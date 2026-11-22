@@ -36,6 +36,8 @@ internal sealed class GraphVersionState
             {
                 Values = Copy(identity.Values),
             })
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
 
         Kind = kind;
@@ -60,6 +62,8 @@ internal sealed class GraphVersionState
             {
                 Value = GraphScalarValueCodec.Clone(value.Value),
             })
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
 
     private static GraphVersionProof CopyProof(
@@ -100,6 +104,7 @@ internal sealed record GraphVersionIdentityValues<TGraphKey, TNodeKey, TEdgeKey>
 /// <summary>An owned optimistic proof for one complete node address and incarnation.</summary>
 /// <typeparam name="TGraphKey">The graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The canonical node-key type.</typeparam>
+[PublicAPI]
 public sealed class GraphNodeVersion<TGraphKey, TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -132,6 +137,7 @@ public sealed class GraphNodeVersion<TGraphKey, TNodeKey>
 /// <typeparam name="TGraphKey">The graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The canonical endpoint-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The logical edge-key type.</typeparam>
+[PublicAPI]
 public sealed class GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -163,6 +169,7 @@ public sealed class GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>
 
 /// <summary>An owned optimistic proof for one complete graph-instance incarnation.</summary>
 /// <typeparam name="TGraphKey">The graph-instance key type.</typeparam>
+[PublicAPI]
 public sealed class GraphInstanceVersion<TGraphKey>
     where TGraphKey : notnull
 {

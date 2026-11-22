@@ -15,7 +15,7 @@ internal static class MySqlGraphHostProofStore
         ArgumentNullException.ThrowIfNull(domainKey);
         binding.ValidateReferenceAddress();
 
-        if (!binding.Descriptor.HostReadProofs.Any(candidate => ReferenceEquals(candidate, proof))
+        if (binding.Descriptor.HostReadProofs.All(candidate => !ReferenceEquals(candidate, proof))
             || proof.DomainKeyType != binding.Descriptor.GraphKeyType
             || !proof.DomainKeyType.IsInstanceOfType(domainKey))
         {
@@ -108,6 +108,8 @@ internal static class MySqlGraphHostProofStore
         privateRoot = MySqlGraphSourceQuery.Addresses(
             privateRoot,
             primary.Properties,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             [new MySqlGraphCandidate(values.Values.ToArray())]);
 
         var selected = metadata.FindProperty(privateProperty)
@@ -403,9 +405,13 @@ internal static class MySqlGraphHostProofStore
                 ranges.Add(Range.ForKey(this, dependency.Metadata, dependency.DomainKey));
             }
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Ranges = Array.AsReadOnly(ranges.ToArray());
             _featureSources = features is null
                 ? null
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 : Array.AsReadOnly(features.ToArray());
         }
 
@@ -807,6 +813,8 @@ internal static class MySqlGraphHostProofStore
             Metadata = metadata;
             Store = store;
             Database = database;
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             _properties = properties.ToArray();
             _values = new object?[values.Count];
             Properties = Array.AsReadOnly(_properties);
@@ -899,6 +907,8 @@ internal static class MySqlGraphHostProofStore
             Binding = binding;
             Table = new MySqlGraphMutationTable(metadata, binding.Context.GetService<ISqlGenerationHelper>());
             _values = values.ToDictionary(pair => pair.Key, pair => Snapshot(pair.Key, pair.Value));
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             ScopeProperties = Array.AsReadOnly(values.Keys.ToArray());
             DomainKey = domainKey;
             DomainOperand = domainOperand;

@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Distinguishes a proved path from a proved absence of any admissible structural route.</summary>
+[PublicAPI]
 public enum GraphPathOutcome
 {
     /// <summary>A complete admissible path was found.</summary>
@@ -14,6 +15,7 @@ public enum GraphPathOutcome
 /// <typeparam name="TGraphKey">The complete graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete original edge key.</typeparam>
+[PublicAPI]
 public sealed class GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

@@ -37,7 +37,7 @@ public sealed class GraphBidirectionalSearchTests
     /// <summary>Preserves minimum hops and real original witnesses, including cycles and mixed orientations.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task PairCandidateMatchesIndependentShortestRelation(
+    public async Task ShortestPathAsync_PairCandidate_MatchesIndependentShortestRelation(
         int mask,
         int kindValue,
         int directionValue
@@ -102,7 +102,7 @@ public sealed class GraphBidirectionalSearchTests
 
     /// <summary>A small opposite frontier cannot justify stopping after an arbitrary longer first meeting.</summary>
     [Fact]
-    public async Task UnequalLayerSizesStillChooseTheShorterCompleteConnection()
+    public async Task ShortestPathAsync_UnequalLayerSizes_StillChooseTheShorterCompleteConnection()
     {
         // Arrange
         var edges = new List<TestEdge<int>>
@@ -144,7 +144,7 @@ public sealed class GraphBidirectionalSearchTests
 
     /// <summary>Exact exhausted work reports its owned budget failure and relinquishes both search balls.</summary>
     [Fact]
-    public async Task ExhaustedSharedBudgetReleasesBothSidesWithoutAFalseAnswer()
+    public async Task CanReachAsync_ExhaustedSharedBudget_ReleasesBothSidesWithoutAFalseAnswer()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(
@@ -175,7 +175,7 @@ public sealed class GraphBidirectionalSearchTests
 
     /// <summary>Native read and independent cursor-cleanup failures both remain observable.</summary>
     [Fact]
-    public async Task ReadAndCleanupFailuresKeepTheirOriginalIdentity()
+    public async Task CanReachAsync_ReadAndCleanupFailures_KeepTheirOriginalIdentity()
     {
         // Arrange
         var primary = new InvalidOperationException("primary");

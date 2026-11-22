@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Provides anonymous structural-edge conveniences only for simple-edge key writers.</summary>
+[PublicAPI]
 public static class GraphMutationExtensions
 {
     /// <summary>Ensures a simple edge addressed by its complete endpoints and structural kind.</summary>

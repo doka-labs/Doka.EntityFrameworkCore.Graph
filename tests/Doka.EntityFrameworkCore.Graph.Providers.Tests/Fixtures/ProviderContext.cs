@@ -256,6 +256,7 @@ internal sealed class ProviderContext : DbContext
     }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ProviderGraph : GraphAccess<long, long, long>
 {
     internal static GraphData<ProviderNodeData> NodeData { get; } = new("providers.node-data");
@@ -271,6 +272,7 @@ internal sealed record ProviderNodeData(string Name);
 
 internal sealed record ProviderEdgeData(string Label);
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ProviderNode
 {
     public long Id { get; set; }
@@ -279,6 +281,7 @@ internal sealed class ProviderNode
     public TimeSpan? MaximumWait { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ProviderEdge
 {
     public long Id { get; set; }
@@ -292,6 +295,7 @@ internal sealed class ProviderEdge
     public GraphEdgeAvailabilityRule AvailabilityRule { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ProviderNodeWindow
 {
     public long Id { get; set; }
@@ -300,6 +304,7 @@ internal sealed class ProviderNodeWindow
     public DateTime? EndUtc { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ProviderEdgeWindow
 {
     public long Id { get; set; }
@@ -308,6 +313,7 @@ internal sealed class ProviderEdgeWindow
     public DateTime? EndUtc { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ProviderDurationSection
 {
     public long Id { get; set; }
@@ -321,6 +327,7 @@ internal sealed class ProviderDurationSection
     public long ElapsedTicks { get; set; } = 1;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ProviderUtcRule
 {
     public long Id { get; set; }
@@ -331,6 +338,7 @@ internal sealed class ProviderUtcRule
     public long? Count { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ProviderRuleException
 {
     public long Id { get; set; }
@@ -339,6 +347,7 @@ internal sealed class ProviderRuleException
     public DateTime? EndUtc { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ProviderBulkInput
 {
     public long Id { get; set; }

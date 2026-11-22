@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphRecurrenceOwnershipTests
 {
     [Fact]
-    public async Task EmptyCoverageCompletesWithoutProjectionOrExceptionReaderAtZeroCapacity()
+    public async Task ReadNextAsync_EmptyCoverage_CompletesWithoutProjectionOrExceptionReaderAtZeroCapacity()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -31,7 +31,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task SourceRecordIsNotConstructedBeforeItsReservationSucceeds()
+    public async Task ReadNextAsync_SourceRecord_IsNotConstructedBeforeItsReservationSucceeds()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -59,7 +59,7 @@ public sealed class GraphRecurrenceOwnershipTests
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
-    public async Task PositiveCapacityFailureReleasesCurrentLookaheadAndAnyUnhandedOutputHeader(
+    public async Task ReadNextAsync_PositiveCapacityFailure_ReleasesCurrentLookaheadAndAnyUnhandedOutputHeader(
         long capacity
     )
     {
@@ -97,7 +97,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task EofProofSucceedsAtExactRetainedCapacityWithoutAnotherBatch()
+    public async Task ReadNextAsync_EofProof_SucceedsAtExactRetainedCapacityWithoutAnotherBatch()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -128,7 +128,7 @@ public sealed class GraphRecurrenceOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task FinalNoncontributingSourceWorkCannotHideTimeOrCancellationBeforeEof(
+    public async Task ReadNextAsync_FinalNoncontributingSource_WorkCannotHideTimeOrCancellationBeforeEof(
         bool cancel
     )
     {
@@ -191,7 +191,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task ConsumerPauseExpiresSharedTimeWithoutAdvancingReportedCoverage()
+    public async Task ReadNextAsync_ConsumerPause_ExpiresSharedTimeWithoutAdvancingReportedCoverage()
     {
         // Arrange
         var clock = new GraphRecurrenceTestFixtures.ManualClock();
@@ -229,7 +229,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task AbsentTimeBudgetNeverConsultsTheSuppliedClock()
+    public async Task CollectAsync_AbsentTimeBudget_NeverConsultsTheSuppliedClock()
     {
         // Arrange
         var clock = new GraphRecurrenceTestFixtures.ManualClock();
@@ -262,7 +262,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task CancellationAfterAHandoffKeepsTheLastProvedPrefixAndReleasesPendingState()
+    public async Task ReadNextAsync_CancellationAfterAHandoff_KeepsTheLastProvedPrefixAndReleasesPendingState()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -296,7 +296,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task PreviouslyReturnedBatchRemainsStableDuringLaterReads()
+    public async Task ReadNextAsync_PreviouslyReturnedBatch_RemainsStableDuringLaterReads()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -324,7 +324,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public void InvalidBatchAppendCompensatesReservationAndRetainsItsAdministrationOnly()
+    public void Append_InvalidBatchAppend_CompensatesReservationAndRetainsItsAdministrationOnly()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -351,7 +351,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task ReadAndBothCleanupFailuresPreserveEveryOriginalExceptionObject()
+    public async Task ReadNextAsync_ReadAndBothCleanupFailures_PreserveEveryOriginalExceptionObject()
     {
         // Arrange
         var primary = new ArgumentException("read");
@@ -400,7 +400,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task LaterExceptionReadFailureDiscardsBufferedOutputAndDoesNotCommitItsWatermark()
+    public async Task ReadNextAsync_LaterExceptionReadFailureDiscardsBufferedOutputAnd_DoesNotCommitItsWatermark()
     {
         // Arrange
         var primary = new ArgumentException("second native read");
@@ -442,7 +442,7 @@ public sealed class GraphRecurrenceOwnershipTests
     [Theory]
     [InlineData(6L, false)]
     [InlineData(7L, true)]
-    public async Task SharedCutAdministrationKeepsTheFirstPrefixOverlapHonest(
+    public async Task ReadNextAsync_SharedCutAdministration_KeepsTheFirstPrefixOverlapHonest(
         long capacity,
         bool reachesSecondRead
     )
@@ -504,7 +504,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task SoleCleanupBudgetFaultRemainsTheOriginalFailureInsteadOfSuccessfulEof()
+    public async Task ReadNextAsync_SoleCleanupBudgetFault_RemainsTheOriginalFailureInsteadOfSuccessfulEof()
     {
         // Arrange
         var cleanup = new GraphBudgetExceededException(
@@ -538,7 +538,7 @@ public sealed class GraphRecurrenceOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CancellationInterruptsActuallySuspendedExceptionOpeningOrReading(
+    public async Task ReadNextAsync_Cancellation_InterruptsActuallySuspendedExceptionOpeningOrReading(
         bool suspendRead
     )
     {
@@ -595,7 +595,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task EarlyDisposalAwaitsNativeCleanupAndReleasesEveryRemainingRecord()
+    public async Task ReadNextAsync_EarlyDisposal_AwaitsNativeCleanupAndReleasesEveryRemainingRecord()
     {
         // Arrange
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -629,7 +629,7 @@ public sealed class GraphRecurrenceOwnershipTests
     }
 
     [Fact]
-    public async Task ExceptionReaderIsBoundedAndClosedBeforeFurtherSourceWork()
+    public async Task CollectAsync_ExceptionReader_IsBoundedAndClosedBeforeFurtherSourceWork()
     {
         // Arrange
         var execution = new GraphExecutionScope(

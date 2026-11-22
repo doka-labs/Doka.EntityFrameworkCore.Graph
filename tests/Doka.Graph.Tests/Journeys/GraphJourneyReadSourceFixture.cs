@@ -314,6 +314,8 @@ internal sealed class JourneyLiteralAvailability : IGraphJourneyAvailabilitySour
         ReadOnlySpan<GraphJourneyTemporalRange> windows
     )
     {
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         _windows = windows.ToArray();
     }
 
@@ -429,6 +431,8 @@ internal sealed class JourneyLiteralDurations : IGraphDurationContributionSource
         ReadOnlySpan<GraphDurationContribution> contributions
     )
     {
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         _contributions = contributions.ToArray();
     }
 

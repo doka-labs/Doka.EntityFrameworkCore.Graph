@@ -13,7 +13,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
     [InlineData(true, "nullable-double")]
     [InlineData(false, "nullable-single")]
     [InlineData(true, "nullable-single")]
-    public async Task UnrepresentableNumericNaNIsRejected(
+    public async Task BoundaryFailureAsync_UnrepresentableNumericNaN_IsRejected(
         bool database,
         string representation
     )
@@ -48,7 +48,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RepresentableInfinitiesKeepTheirNativeOrder(
+    public async Task LowerBoundAsync_RepresentableInfinities_KeepTheirNativeOrder(
         bool database
     )
     {
@@ -77,7 +77,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ExplicitNullableNullRemainsAValidOperand(
+    public async Task LowerBoundAsync_ExplicitNullableNull_RemainsAValidOperand(
         bool database
     )
     {
@@ -104,7 +104,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ExplicitTextConversionIsAppliedBeforeOperandValidation(
+    public async Task LowerBoundAsync_ExplicitTextConversion_IsAppliedBeforeOperandValidation(
         bool database
     )
     {
@@ -127,7 +127,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DecimalBoundaryMatchesNativeNumericOrder(
+    public async Task LowerBoundAsync_DecimalBoundary_MatchesNativeNumericOrder(
         bool database
     )
     {
@@ -160,7 +160,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
     [InlineData(true, "duration")]
     [InlineData(false, "unsigned")]
     [InlineData(true, "unsigned")]
-    public void KnownUnsupportedNativeTypesAreReportedFromMetadata(
+    public void InspectSupport_KnownUnsupportedNativeTypes_AreReportedFromMetadata(
         bool database,
         string index
     )

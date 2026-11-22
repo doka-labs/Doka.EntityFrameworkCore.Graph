@@ -175,8 +175,8 @@ internal static partial class GraphCompiledModelBindings
                     .Distinct(StringComparer.Ordinal)
                     .Count()
                 != paths.Length
-                || paths.Any(path => !sources.Any(source => source.Path == path
-                    && source.Kind is GraphSourceKind.Edge)))
+                || paths.Any(path => sources.All(source => !(source.Path == path
+                    && source.Kind is GraphSourceKind.Edge))))
             {
                 throw Invalid("An original decoder must identify actual declared original sources.");
             }
@@ -250,6 +250,8 @@ internal static partial class GraphCompiledModelBindings
             array
                 .EnumerateArray()
                 .Select(Property)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
     }
 }

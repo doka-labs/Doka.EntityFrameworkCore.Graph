@@ -12,7 +12,7 @@ public sealed class GraphVirtualEndpointIndexTests
     [InlineData("mixed", 1, true)]
     [InlineData("equal-literals", 2, false)]
     [InlineData("different-literals", 1, true)]
-    public void EndpointConstraintsPreserveAllCanonicalCoordinatesOrRequireRuntimeIntegrity(
+    public void Descriptor_EndpointConstraints_PreserveAllCanonicalCoordinatesOrRequireRuntimeIntegrity(
         string shape,
         int expectedRelationships,
         bool runtimeIntegrity
@@ -78,7 +78,7 @@ public sealed class GraphVirtualEndpointIndexTests
     }
 
     [Fact]
-    public void VirtualScopeCoordinateDoesNotCreateAPartialPrincipalAddress()
+    public void Descriptor_VirtualScope_CoordinateDoesNotCreateAPartialPrincipalAddress()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -320,11 +320,13 @@ public sealed class GraphVirtualEndpointIndexTests
 
     public sealed class ScopedEndpointGraph : GraphAccess<ResourceKey, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Population
     {
         public long StorageId { get; set; }
@@ -333,6 +335,7 @@ public sealed class GraphVirtualEndpointIndexTests
         public long LocalId { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Relationship
     {
         public long StorageId { get; set; }

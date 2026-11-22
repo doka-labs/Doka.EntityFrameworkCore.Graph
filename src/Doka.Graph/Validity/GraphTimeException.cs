@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Classifies invalid graph time input without relying on a human-readable message.</summary>
+[PublicAPI]
 public enum GraphTimeFailureReason
 {
     /// <summary>The converted UTC start is later than the converted UTC end.</summary>
@@ -24,6 +25,7 @@ public enum GraphTimeFailureReason
 /// Input details are available to the caller for error handling. They are not automatically logged
 /// or exported as diagnostic tags. A converter's own exception is preserved instead of wrapped here.
 /// </remarks>
+[PublicAPI]
 public sealed class GraphTimeException : ArgumentException
 {
     /// <summary>Creates an error from a rule that has already identified the invalid input.</summary>

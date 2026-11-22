@@ -42,7 +42,7 @@ public sealed class GraphSetUniformBatchTests
     /// <summary>Sharing an identical origin never merges duplicate rows or weakens native input/count checks.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task UniformOriginPreservesVariedKeysDuplicatesAndNativeCommandGuards(
+    public async Task AppendAsync_UniformOrigin_PreservesVariedKeysDuplicatesAndNativeCommandGuards(
         string target,
         bool installed,
         string schedule

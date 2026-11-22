@@ -4,7 +4,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphFailureAttachmentTests
 {
     [Fact]
-    public void InspectingAnUnannotatedHostFailureDoesNotInvokeItsThrowingDataGetter()
+    public void Inspect_InspectingAnUnannotatedHostFailure_DoesNotInvokeItsThrowingDataGetter()
     {
         // Arrange
         var primary = new ThrowingDataException(null);
@@ -18,7 +18,8 @@ public sealed class GraphFailureAttachmentTests
     }
 
     [Fact]
-    public void AttachingFactsPreservesTheOriginalHostFailureWithoutInvokingItsThrowingDataGetter()
+    public void
+        AttachCompletedBoundary_AttachingFacts_PreservesTheOriginalHostFailureWithoutInvokingItsThrowingDataGetter()
     {
         // Arrange
         var cause = new InvalidOperationException("The original Host cause.");
@@ -46,7 +47,7 @@ public sealed class GraphFailureAttachmentTests
     }
 
     [Fact]
-    public void ReadOnlyHostDataDoesNotPreventAttachmentAndRemainsUntouched()
+    public void AttachCompletedBoundary_ReadOnlyHostData_DoesNotPreventAttachmentAndRemainsUntouched()
     {
         // Arrange
         var cause = new InvalidOperationException("The original cause.");
@@ -71,7 +72,7 @@ public sealed class GraphFailureAttachmentTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ReattachingToHostFailuresPreservesEarlierSnapshotsAndExactCleanupObjects(
+    public void AttachCompletedBoundary_ReattachingToHostFailures_PreservesEarlierSnapshotsAndExactCleanupObjects(
         bool readOnly
     )
     {
@@ -107,7 +108,7 @@ public sealed class GraphFailureAttachmentTests
     [InlineData(0, "disposition")]
     [InlineData(1, "cleanupFailures")]
     [InlineData(2, "cleanupFailures")]
-    public void InvalidReplacementLeavesThePriorHostFailureAnnotationIntact(
+    public void AttachCompletedBoundary_InvalidReplacement_LeavesThePriorHostFailureAnnotationIntact(
         int variant,
         string parameterName
     )
@@ -145,7 +146,7 @@ public sealed class GraphFailureAttachmentTests
     }
 
     [Fact]
-    public void HostEqualityAndHashCallbacksCannotMergeOrInterceptExceptionIdentity()
+    public void AttachCompletedBoundary_HostEqualityAndHashCallbacks_CannotMergeOrInterceptExceptionIdentity()
     {
         // Arrange
         var first = new HostileIdentityException();

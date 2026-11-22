@@ -41,7 +41,7 @@ public sealed class GraphNativeHealthFailureOriginTests
     /// <summary>Cannot reinterpret a foreign 1305 thrown by Host callbacks as an inactive transaction.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ForeignMissingSavepointErrorKeepsItsOriginalCallbackIdentity(
+    public async Task ReadTransactionStateAsync_ForeignMissingSavepointError_KeepsItsOriginalCallbackIdentity(
         string target,
         string stage
     )

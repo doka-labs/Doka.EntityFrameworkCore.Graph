@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Tracks reference ownership only for the lifetime of a mutable model.</summary>
 internal static class GraphIndexOwnership
 {
+    [UsedImplicitly]
     private static readonly ConditionalWeakTable<IConventionModel, Ownership> s_models = new();
 
     internal static Ownership For(
@@ -114,6 +115,8 @@ internal static class GraphIndexOwnership
                 ? array.Clone()
                 : annotation.Value,
             annotation.GetConfigurationSource()))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static bool Matches(
@@ -342,6 +345,8 @@ internal static class GraphIndexOwnership
         )
         {
             Index = index;
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Properties = index.Properties.ToArray();
             Unique = index.IsUnique;
             Descending = index.IsDescending?.ToArray();
@@ -375,6 +380,8 @@ internal static class GraphIndexOwnership
         {
             Key = key;
             Source = key.GetConfigurationSource();
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Properties = key.Properties.ToArray();
             Annotations = Capture(key.GetAnnotations());
             Definitions.Add(definition);
@@ -401,6 +408,8 @@ internal static class GraphIndexOwnership
         {
             Key = key;
             Source = key.GetConfigurationSource();
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Properties = key.Properties.ToArray();
             PrincipalKey = key.PrincipalKey;
             DeleteBehavior = key.DeleteBehavior;

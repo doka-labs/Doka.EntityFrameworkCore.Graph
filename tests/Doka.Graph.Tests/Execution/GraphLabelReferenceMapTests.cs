@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphLabelReferenceMapTests
 {
     [Fact]
-    public void QualifiedFullKeysShareOnlyTheirActualPayloadAliasAndKeepDifferentScopesSeparate()
+    public void Put_QualifiedFullKeys_ShareOnlyTheirActualPayloadAliasAndKeepDifferentScopesSeparate()
     {
         // Arrange
         var execution = Scope(4);
@@ -41,7 +41,7 @@ public sealed class GraphLabelReferenceMapTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ThrowingPublicationCompensatesOnlyTheUnpublishedOwner(
+    public void Put_ThrowingPublication_CompensatesOnlyTheUnpublishedOwner(
         bool replacement
     )
     {
@@ -82,7 +82,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void ReplacementKeepsOldAndNewVersionsLiveThroughTheActualComparerPublication()
+    public void Put_Replacement_KeepsOldAndNewVersionsLiveThroughTheActualComparerPublication()
     {
         // Arrange
         var execution = Scope(3);
@@ -135,7 +135,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void ANewEntryBudgetDenialLeavesTheExistingLabelAndEmptyMapUnchanged()
+    public void Put_ANewEntryBudgetDenial_LeavesTheExistingLabelAndEmptyMapUnchanged()
     {
         // Arrange
         var execution = Scope(1);
@@ -164,7 +164,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void InvalidLabelCannotPublishAKeyAfterTheEntryWasReserved()
+    public void Put_InvalidLabel_CannotPublishAKeyAfterTheEntryWasReserved()
     {
         // Arrange
         var execution = Scope(1);
@@ -183,7 +183,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void ClearContinuesAfterAStaleAliasFaultAndPreservesItsIndependentPrimary()
+    public void CaptureClear_Clear_ContinuesAfterAStaleAliasFaultAndPreservesItsIndependentPrimary()
     {
         // Arrange
         var execution = Scope(4);
@@ -222,7 +222,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void ClearCanRepublishWhileDisposeRejectsNewOwnershipBeforeAcquisition()
+    public void CaptureClear_Clear_CanRepublishWhileDisposeRejectsNewOwnershipBeforeAcquisition()
     {
         // Arrange
         var execution = Scope(2);
@@ -250,7 +250,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void MapAndParentCleanupDoNotCheckpointTheCanceledOperation()
+    public void GraphLabelReferenceMap_MapAndParentCleanup_DoNotCheckpointTheCanceledOperation()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -279,7 +279,7 @@ public sealed class GraphLabelReferenceMapTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AbsentOrMismatchedRetirementPreservesTheCurrentEntryAndPrimary(
+    public void CaptureRemove_AbsentOrMismatchedRetirement_PreservesTheCurrentEntryAndPrimary(
         bool absent
     )
     {
@@ -318,7 +318,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void OldExpectedIndexCannotRemoveItsPublishedReplacement()
+    public void CaptureRemove_OldExpectedIndex_CannotRemoveItsPublishedReplacement()
     {
         // Arrange
         var execution = Scope(3);
@@ -353,7 +353,7 @@ public sealed class GraphLabelReferenceMapTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void ComparerFailureAtEitherRetirementLookupPreservesTheEntryAliasAndCount(
+    public void CaptureRemove_ComparerFailureAtEitherRetirementLookup_PreservesTheEntryAliasAndCount(
         int phase
     )
     {
@@ -390,7 +390,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void SuccessfulRetirementDropsOnlyItsMapOwnerWhileTheChildKeepsItsOriginalParent()
+    public void CaptureRemove_SuccessfulRetirement_DropsOnlyItsMapOwnerWhileTheChildKeepsItsOriginalParent()
     {
         // Arrange
         var execution = Scope(3);
@@ -422,7 +422,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void RemovalStillReleasesItsMapRecordAfterAnIndependentStaleAliasCleanupFailure()
+    public void CaptureRemove_Removal_StillReleasesItsMapRecordAfterAnIndependentStaleAliasCleanupFailure()
     {
         // Arrange
         var execution = Scope(2);
@@ -455,7 +455,7 @@ public sealed class GraphLabelReferenceMapTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ObservedPublicationFailureCompensatesItsExactEntryAndPayloadAliases(
+    public void Put_ObservedPublicationFailure_CompensatesItsExactEntryAndPayloadAliases(
         bool replacement
     )
     {
@@ -544,7 +544,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void ObservedIndexClassificationNeverInvokesTheQualifiedKeyComparer()
+    public void ContainsObservedIndex_ObservedIndexClassification_NeverInvokesTheQualifiedKeyComparer()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -585,7 +585,7 @@ public sealed class GraphLabelReferenceMapTests
     }
 
     [Fact]
-    public void ObservedReplacementAndRemovalClassifyTheOldParentWithoutAnotherWitnessRegistry()
+    public void Create_ObservedReplacementAndRemoval_ClassifyTheOldParentWithoutAnotherWitnessRegistry()
     {
         // Arrange
         var observations = new GraphExecutionObservations();

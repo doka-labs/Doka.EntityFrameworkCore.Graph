@@ -51,7 +51,7 @@ public sealed class GraphRoleAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CreationProvenanceDistinguishesExplicitDataDefaultsGenerationAndStructuralRoles(
+    public void Source_CreationProvenance_DistinguishesExplicitDataDefaultsGenerationAndStructuralRoles(
         bool defaultedData
     )
     {
@@ -119,7 +119,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void ConfiguredComparerSnapshotNormalizationRunsOnceBeforeConstantManifestPublication()
+    public void Descriptor_ConfiguredComparerSnapshotNormalization_RunsOnceBeforeConstantManifestPublication()
     {
         // Arrange
         byte[] caller = [4, 5, 6];
@@ -175,7 +175,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void CallerArrayMutationAfterModelCreationCannotChangeTheCachedConstantSnapshot()
+    public void Get_CallerArrayMutationAfterModelCreation_CannotChangeTheCachedConstantSnapshot()
     {
         // Arrange
         byte[] callerValue = [1, 2, 3];
@@ -226,7 +226,7 @@ public sealed class GraphRoleAcceptanceTests
     [InlineData(GraphKind.Directed)]
     [InlineData(GraphKind.Undirected)]
     [InlineData(GraphKind.Mixed)]
-    public void SimpleOwnerComponentsKeepCanonicalPathsThroughReorderedAndRenamedParts(
+    public void Graph_SimpleOwnerComponents_KeepCanonicalPathsThroughReorderedAndRenamedParts(
         GraphKind kind
     )
     {
@@ -290,7 +290,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void JoinBackedEndpointsKeepPublicGuidIdentityAndAllThreeNativeTuples()
+    public void Descriptor_JoinBackedEndpoints_KeepPublicGuidIdentityAndAllThreeNativeTuples()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -370,7 +370,7 @@ public sealed class GraphRoleAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ConditionalScimUserAndGroupProjectionsPreserveExplicitOptionality(
+    public void Descriptor_ConditionalScimUserAndGroupProjections_PreserveExplicitOptionality(
         bool optional
     )
     {
@@ -431,7 +431,7 @@ public sealed class GraphRoleAcceptanceTests
     [Theory]
     [InlineData("missing")]
     [InlineData("wrong")]
-    public void HostDataProjectionDoesNotInheritTargetGraphScopeOrParticipationFilters(
+    public void Descriptor_HostDataProjection_DoesNotInheritTargetGraphScopeOrParticipationFilters(
         string variant
     )
     {
@@ -463,7 +463,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void ExplicitScopedProjectionUsesDeclaredScopePositionsAndCanReferenceHostStorageIdentity()
+    public void Descriptor_ExplicitScopedProjection_UsesDeclaredScopePositionsAndCanReferenceHostStorageIdentity()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -505,7 +505,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void CompositeShadowScopeIdentityEndpointsAndOwnerRolesReuseLateHostProperties()
+    public void Descriptor_CompositeShadowScopeIdentityEndpointsAndOwnerRoles_ReuseLateHostProperties()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -557,7 +557,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void AGlobalHostProjectionCanBeSharedByParticipationRowsInTwoGraphs()
+    public void AddRange_AGlobalHostProjection_CanBeSharedByParticipationRowsInTwoGraphs()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -616,7 +616,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void ComponentOwnerRolesPreserveNativeNodeEdgeAndRuleTuples()
+    public void Descriptor_ComponentOwnerRoles_PreserveNativeNodeEdgeAndRuleTuples()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -714,7 +714,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void PublicMappingBindsEachDefinitionAndPreservesStructuralRules()
+    public void Descriptor_PublicMapping_BindsEachDefinitionAndPreservesStructuralRules()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -758,7 +758,7 @@ public sealed class GraphRoleAcceptanceTests
 
     /// <summary>A fixed instance mapping rejects a different caller-supplied graph key without IO.</summary>
     [Fact]
-    public void FixedMappingRejectsAnUnrelatedInstanceKey()
+    public void InGraph_FixedMapping_RejectsAnUnrelatedInstanceKey()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -775,7 +775,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void CompositeIdentityNavigationAndProjectionKeepCompleteNativeComponentOrder()
+    public void Descriptor_CompositeIdentityNavigationAndProjection_KeepCompleteNativeComponentOrder()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -842,7 +842,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void DataPresenceDefaultsAndHostProofsAreConsumedWithoutOverwritingNativeFacets()
+    public void Descriptor_DataPresence_DefaultsAndHostProofsAreConsumedWithoutOverwritingNativeFacets()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -902,7 +902,7 @@ public sealed class GraphRoleAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OptionalDataValuePreservesItsExplicitPresence(
+    public void GraphRoleAcceptance_OptionalDataValue_PreservesItsExplicitPresence(
         bool specified
     )
     {
@@ -930,7 +930,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void CostAndDurationHandlesRetainExactTypesSignsFormsAndWriteDestinations()
+    public void Descriptor_CostAndDurationHandles_RetainExactTypesSignsFormsAndWriteDestinations()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1013,7 +1013,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void TimeValidityRecurrenceExceptionAndTransferFormsSurviveRuntimeFinalization()
+    public void Descriptor_TimeValidityRecurrenceExceptionAnd_TransferFormsSurviveRuntimeFinalization()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1100,7 +1100,7 @@ public sealed class GraphRoleAcceptanceTests
     }
 
     [Fact]
-    public void ShadowFieldAndPrivateFixedProofRolesKeepNativeAddresses()
+    public void Descriptor_ShadowFieldAndPrivateFixedProofRoles_KeepNativeAddresses()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

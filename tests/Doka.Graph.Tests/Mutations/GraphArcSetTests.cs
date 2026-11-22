@@ -20,7 +20,7 @@ public sealed class GraphArcSetTests
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected, false, true, 2)]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected, true, false, 1)]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected, true, true, 1)]
-    public void CompleteOrientationsPreserveTheOriginalBeforeAnyReverse(
+    public void Create_CompleteOrientations_PreserveTheOriginalBeforeAnyReverse(
         GraphKind graphKind,
         EdgeKind edgeKind,
         bool isSelf,
@@ -57,7 +57,7 @@ public sealed class GraphArcSetTests
     [InlineData(GraphKind.Mixed, EdgeKind.Directed, true)]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected, false)]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected, true)]
-    public void ForbiddenSelfLoopCannotProduceAnArcSet(
+    public void Create_ForbiddenSelfLoop_CannotProduceAnArcSet(
         GraphKind graphKind,
         EdgeKind edgeKind,
         bool isMultigraph
@@ -80,7 +80,7 @@ public sealed class GraphArcSetTests
     [InlineData(GraphKind.Directed, EdgeKind.Undirected, true)]
     [InlineData(GraphKind.Undirected, EdgeKind.Directed, false)]
     [InlineData(GraphKind.Undirected, EdgeKind.Directed, true)]
-    public void IncompatibleKindPrecedesQualifiedSelfRejection(
+    public void Create_IncompatibleKind_PrecedesQualifiedSelfRejection(
         GraphKind graphKind,
         EdgeKind edgeKind,
         bool isSelf
@@ -105,7 +105,7 @@ public sealed class GraphArcSetTests
     [InlineData(2, true)]
     [InlineData(int.MaxValue, false)]
     [InlineData(int.MaxValue, true)]
-    public void UnknownKindPrecedesQualifiedSelfRejection(
+    public void Create_UnknownKind_PrecedesQualifiedSelfRejection(
         int rawKind,
         bool isSelf
     )
@@ -122,7 +122,7 @@ public sealed class GraphArcSetTests
     }
 
     [Fact]
-    public void MissingRulesPrecedesInvalidKind()
+    public void Create_MissingRules_PrecedesInvalidKind()
     {
         // Arrange
         const EdgeKind invalidKind = (EdgeKind)17;
@@ -144,7 +144,7 @@ public sealed class GraphArcSetTests
     [InlineData(EdgeKind.Undirected, false, 2)]
     [InlineData(EdgeKind.Undirected, false, int.MaxValue)]
     [InlineData(EdgeKind.Undirected, true, 1)]
-    public void CreatedSetRejectsIndicesOutsideItsCompleteCount(
+    public void IsReversed_CreatedSet_RejectsIndicesOutsideItsCompleteCount(
         EdgeKind edgeKind,
         bool isSelf,
         int index
@@ -163,7 +163,7 @@ public sealed class GraphArcSetTests
     }
 
     [Fact]
-    public void DefaultSetIsEmpty()
+    public void GraphArcSet_DefaultSet_IsEmpty()
     {
         // Arrange
         var arcs = default(GraphArcSet);
@@ -180,7 +180,7 @@ public sealed class GraphArcSetTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(int.MaxValue)]
-    public void DefaultSetHasNoReadableOrientation(
+    public void IsReversed_DefaultSet_HasNoReadableOrientation(
         int index
     )
     {
@@ -198,7 +198,7 @@ public sealed class GraphArcSetTests
     [Theory]
     [InlineData(false, 2)]
     [InlineData(true, 1)]
-    public void AdapterQualifiedEqualityDeterminesUndirectedExpansion(
+    public void Create_AdapterQualifiedEquality_DeterminesUndirectedExpansion(
         bool ignoreCase,
         int expectedCount
     )
@@ -223,7 +223,7 @@ public sealed class GraphArcSetTests
     [InlineData(null, null, "source")]
     [InlineData(null, "target", "source")]
     [InlineData("source", null, "target")]
-    public void PublicNullEndpointsPrecedeKindValidationAndComparer(
+    public void ValidateEdge_PublicNullEndpoints_PrecedeKindValidationAndComparer(
         string? source,
         string? target,
         string expectedParameter
@@ -249,7 +249,7 @@ public sealed class GraphArcSetTests
     [InlineData(-1, true)]
     [InlineData(2, false)]
     [InlineData(2, true)]
-    public void PublicUnknownKindDoesNotInvokeComparer(
+    public void ValidateEdge_PublicUnknownKind_DoesNotInvokeComparer(
         int rawKind,
         bool allowSelfLoops
     )
@@ -273,7 +273,7 @@ public sealed class GraphArcSetTests
     [InlineData(GraphKind.Directed, EdgeKind.Undirected, true)]
     [InlineData(GraphKind.Undirected, EdgeKind.Directed, false)]
     [InlineData(GraphKind.Undirected, EdgeKind.Directed, true)]
-    public void PublicIncompatibleKindDoesNotInvokeComparer(
+    public void ValidateEdge_PublicIncompatibleKind_DoesNotInvokeComparer(
         GraphKind graphKind,
         EdgeKind edgeKind,
         bool allowSelfLoops
@@ -303,7 +303,7 @@ public sealed class GraphArcSetTests
     [InlineData(GraphKind.Mixed, EdgeKind.Directed, "different")]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected, "same")]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected, "different")]
-    public void PublicAllowedSelfLoopsNeverInvokeComparer(
+    public void ValidateEdge_PublicAllowedSelfLoops_NeverInvokeComparer(
         GraphKind graphKind,
         EdgeKind edgeKind,
         string target
@@ -331,7 +331,7 @@ public sealed class GraphArcSetTests
     [InlineData(GraphKind.Mixed, EdgeKind.Directed, true)]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected, false)]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected, true)]
-    public void PublicForbiddenSelfLoopPolicyInvokesQualifiedEqualityExactlyOnce(
+    public void ValidateEdge_PublicForbiddenSelfLoopPolicy_InvokesQualifiedEqualityExactlyOnce(
         GraphKind graphKind,
         EdgeKind edgeKind,
         bool qualifiedIsSelf
@@ -368,7 +368,7 @@ public sealed class GraphArcSetTests
     [InlineData(GraphKind.Undirected, EdgeKind.Undirected)]
     [InlineData(GraphKind.Mixed, EdgeKind.Directed)]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected)]
-    public void PublicQualifiedComparerFailurePreservesItsIdentity(
+    public void ValidateEdge_PublicQualifiedComparerFailure_PreservesItsIdentity(
         GraphKind graphKind,
         EdgeKind edgeKind
     )
@@ -390,7 +390,7 @@ public sealed class GraphArcSetTests
     [Theory]
     [InlineData("Member", true)]
     [InlineData("MEMBER", false)]
-    public void PublicNullComparerUsesDefaultClrEquality(
+    public void ValidateEdge_PublicNullComparer_UsesDefaultClrEquality(
         string target,
         bool expectedSelf
     )
@@ -418,7 +418,7 @@ public sealed class GraphArcSetTests
     [InlineData("MEMBER", 7, true)]
     [InlineData("Group", 7, false)]
     [InlineData("MEMBER", 8, false)]
-    public void PublicQualifiedEqualityIncludesTheCompleteResourceKey(
+    public void ValidateEdge_PublicQualifiedEquality_IncludesTheCompleteResourceKey(
         string targetKind,
         int targetId,
         bool expectedSelf

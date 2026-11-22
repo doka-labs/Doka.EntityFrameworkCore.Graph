@@ -14,9 +14,11 @@ in every profile where they reproduce.
 
 The [2026-11-05 attribution correction](testing.md#known-external-transport-failures)
 identifies the retained pair as a Doka `BINARY(16)`/`byte[]` mapping defect and
-a separate Connector GUID escaping defect. The latest six-profile result is
-six failures of each kind. Historical execution counts and outcomes below are
+a separate Connector GUID escaping defect. That checkpoint's six-profile result
+contains six failures of each kind. Historical execution counts and outcomes below are
 unchanged; correcting attribution does not close or turn either failure green.
+The [November 21 dependency qualification](coverage.md#dependency-update-qualification-november-21-2026)
+records the later Doka and Connector updates and their actual verification scope.
 
 ## Earlier repair dispositions
 

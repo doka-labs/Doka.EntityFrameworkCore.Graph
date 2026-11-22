@@ -33,7 +33,7 @@ public sealed class UtcPeriodCursorTests
 
     [Theory]
     [MemberData(nameof(FiniteCases))]
-    public async Task FiniteRulesMatchIndependentExplicitOccurrenceTickSets(
+    public async Task DrainAsync_FiniteRules_MatchIndependentExplicitOccurrenceTickSets(
         int start,
         int width,
         int period,
@@ -76,7 +76,7 @@ public sealed class UtcPeriodCursorTests
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, true)]
-    public async Task FormallyPositiveWindowBeforeMinValueStillConsumesItsCountPrefix(
+    public async Task DrainAsync_FormallyPositiveWindowBeforeMinValue_StillConsumesItsCountPrefix(
         long count,
         bool expected
     )
@@ -104,7 +104,7 @@ public sealed class UtcPeriodCursorTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task GenuineUnboundedSourceSidesRetainTheirMeaning(
+    public async Task DrainAsync_GenuineUnboundedSourceSides_RetainTheirMeaning(
         bool unboundedStart,
         bool unboundedEnd
     )
@@ -141,7 +141,7 @@ public sealed class UtcPeriodCursorTests
     }
 
     [Fact]
-    public async Task MaximumDateTimePointUsesFiniteExcludedSuccessorWithoutInventingInfinity()
+    public async Task DrainAsync_MaximumDateTimePoint_UsesFiniteExcludedSuccessorWithoutInventingInfinity()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -168,7 +168,7 @@ public sealed class UtcPeriodCursorTests
     }
 
     [Fact]
-    public async Task FiniteShiftPastDateTimeRangeIsComparedExactlyBeforeOperationalClipping()
+    public async Task DrainAsync_FiniteShiftPastDateTimeRange_IsComparedExactlyBeforeOperationalClipping()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(
@@ -189,7 +189,7 @@ public sealed class UtcPeriodCursorTests
     }
 
     [Fact]
-    public void LateTinyCoverageJumpsToAbsoluteOccurrenceWithoutPrefixIteration()
+    public void ReadNext_LateTinyCoverage_JumpsToAbsoluteOccurrenceWithoutPrefixIteration()
     {
         // Arrange
         const long point = 3_000_000_000_000_000_000;
@@ -208,7 +208,7 @@ public sealed class UtcPeriodCursorTests
     [Theory]
     [InlineData(4, true)]
     [InlineData(8, false)]
-    public async Task DirectLateCoverageKeepsTheAbsoluteCountPrefixInsteadOfRebasingIt(
+    public async Task DrainAsync_DirectLateCoverage_KeepsTheAbsoluteCountPrefixInsteadOfRebasingIt(
         long point,
         bool expected
     )
@@ -246,7 +246,7 @@ public sealed class UtcPeriodCursorTests
     [InlineData(-1, 3, -1)]
     [InlineData(0, 3, 0)]
     [InlineData(7, 3, 2)]
-    public void IndexDivisionUsesMathematicalFloorForNegativeDifferences(
+    public void FloorDivide_IndexDivision_UsesMathematicalFloorForNegativeDifferences(
         long numerator,
         long denominator,
         long expected
@@ -263,7 +263,7 @@ public sealed class UtcPeriodCursorTests
     }
 
     [Fact]
-    public async Task LastOriginalStartBeforeTheFirstWindowProvesEmptyWithoutRetainedRecords()
+    public async Task ReadNextAsync_LastOriginalStartBeforeTheFirstWindow_ProvesEmptyWithoutRetainedRecords()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -289,7 +289,7 @@ public sealed class UtcPeriodCursorTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void NonpositivePeriodIsClassifiedBeforeExecution(
+    public void Prepare_NonpositivePeriod_IsClassifiedBeforeExecution(
         long period
     )
     {
@@ -308,7 +308,7 @@ public sealed class UtcPeriodCursorTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void NonpositiveCountIsClassifiedBeforeLaterBoundsCanHideIt(
+    public void Prepare_NonpositiveCount_IsClassifiedBeforeLaterBoundsCanHideIt(
         long count
     )
     {
@@ -328,7 +328,7 @@ public sealed class UtcPeriodCursorTests
     [InlineData(1, 1, GraphTimeFailureReason.EmptyWindow)]
     [InlineData(2, 1, GraphTimeFailureReason.ReversedWindow)]
     [InlineData(1, 2, GraphTimeFailureReason.CollapsedWindow)]
-    public void RawWindowValidationRemainsOwnedByTimePolicy(
+    public void Prepare_RawWindowValidation_RemainsOwnedByTimePolicy(
         long start,
         long end,
         GraphTimeFailureReason expected
@@ -348,7 +348,7 @@ public sealed class UtcPeriodCursorTests
     }
 
     [Fact]
-    public async Task StoredMicrosecondFloorDoesNotFloorTheLaterQueryInstant()
+    public async Task DrainAsync_StoredMicrosecond_FloorDoesNotFloorTheLaterQueryInstant()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(
@@ -372,7 +372,7 @@ public sealed class UtcPeriodCursorTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task StoredBoundsUseDeclaredPrecisionWithoutReducingFineQueryTicks(
+    public async Task DrainAsync_StoredBounds_UseDeclaredPrecisionWithoutReducingFineQueryTicks(
         bool lastStartBound
     )
     {
@@ -412,7 +412,7 @@ public sealed class UtcPeriodCursorTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void StrictStoredPrecisionRejectsFineBoundsAtTheActualPreparationBoundary(
+    public void Prepare_StrictStoredPrecision_RejectsFineBoundsAtTheActualPreparationBoundary(
         bool lastStartBound
     )
     {
@@ -434,7 +434,7 @@ public sealed class UtcPeriodCursorTests
     }
 
     [Fact]
-    public void StoredFieldConverterRunsOncePerNonUtcFieldAndIsNotRetainedInTheDescriptor()
+    public void Prepare_StoredFieldConverter_RunsOncePerNonUtcFieldAndIsNotRetainedInTheDescriptor()
     {
         // Arrange
         var calls = 0;

@@ -98,11 +98,15 @@ internal static class GraphRelationalInputProjection
             PhysicalAliases = select
                 .Projection
                 .Select(projection => projection.Alias)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             Mappings = select
                 .Projection
                 .Select(projection => projection.Expression.TypeMapping
                     ?? throw Unsupported())
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
         };
 
@@ -180,6 +184,8 @@ internal static class GraphRelationalInputProjection
                 alias = prefix + "_" + (++suffix).ToString(CultureInfo.InvariantCulture);
             }
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             updated ??= select.Projection.ToArray();
             updated[index] = new ProjectionExpression(projection.Expression, alias);
         }

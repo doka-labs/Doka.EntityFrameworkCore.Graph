@@ -44,7 +44,8 @@ public sealed class ProviderPreparedSuspensionTests
     /// <summary>First coverage reserves rollback state before a coordinated instance and child insertion.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task FirstCoordinatedInstanceNodesAndOriginalPublishCoverageWithoutLateBootstrap(
+    public async Task
+        SaveGraphHostChangesAsync_FirstCoordinatedInstanceNodesAndOriginal_PublishCoverageWithoutLateBootstrap(
         string target
     )
     {
@@ -97,7 +98,7 @@ public sealed class ProviderPreparedSuspensionTests
     /// <summary>Validates before state once, rejects corruption before callbacks, and preserves rollback.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Cases))]
-    public async Task BroadHostSaveConsumesOnePreparedBeforeDefinitionAndKeepsNativeGuards(
+    public async Task SaveGraphHostChangesAsync_BroadHost_SaveConsumesOnePreparedBeforeDefinitionAndKeepsNativeGuards(
         string target,
         string scenario
     )
@@ -341,20 +342,24 @@ public sealed class ProviderPreparedSuspensionTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PreparedGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node
     {
         public long GraphId { get; set; } = 1;
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Instance
     {
         public long Id { get; set; }
         public int Revision { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Edge
     {
         public long GraphId { get; set; } = 1;

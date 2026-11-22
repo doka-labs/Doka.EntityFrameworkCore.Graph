@@ -45,6 +45,8 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 _projection = _locator
                     .Concat(entry.Properties.Where(entry.IsWritten))
                     .Distinct()
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray();
 
                 _positions = _projection
@@ -145,6 +147,8 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
             return _intrinsic[index] is not null
                 && !before.Applies(index)
+                // WHY: Keep the existing bound reader predicate instead of introducing a negating callback wrapper.
+                // ReSharper disable once SimplifyLinqExpressionUseAll
                 && !_locator.Any(Entry.IsUnknown);
         }
 

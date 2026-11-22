@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphMutationInputReaderTests
 {
     [Fact]
-    public async Task InputReadFailureKeepsItsIdentityBeforeAnIndependentReaderCleanupFailure()
+    public async Task ReadOrdinalAsync_InputReadFailure_KeepsItsIdentityBeforeAnIndependentReaderCleanupFailure()
     {
         // Arrange
         var primary = new IOException("native input read failed");

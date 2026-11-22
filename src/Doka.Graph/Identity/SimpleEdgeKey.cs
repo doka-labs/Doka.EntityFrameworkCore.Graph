@@ -8,6 +8,8 @@ namespace Doka.Graph;
 /// Ordinary equality is CLR value equality; persisted identity needs qualified mapping equality.
 /// Key values and their equality rules must remain stable while retained in a collection.
 /// </remarks>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly struct SimpleEdgeKey<TNodeKey> : IEquatable<SimpleEdgeKey<TNodeKey>>
     where TNodeKey : notnull
 {
@@ -115,6 +117,7 @@ public readonly struct SimpleEdgeKey<TNodeKey> : IEquatable<SimpleEdgeKey<TNodeK
 }
 
 /// <summary>Creates mapping-qualified equality for structural simple-edge keys.</summary>
+[PublicAPI]
 public static class SimpleEdgeKey
 {
     /// <summary>Creates reusable edge identity equality using a qualified complete-node comparer.</summary>

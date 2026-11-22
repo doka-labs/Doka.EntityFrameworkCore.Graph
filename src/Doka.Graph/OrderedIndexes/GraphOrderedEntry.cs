@@ -5,6 +5,7 @@ namespace Doka.Graph;
 /// <typeparam name="TNodeKey">The complete node key type.</typeparam>
 /// <typeparam name="TSortKey">The qualified scalar or composite sort key type.</typeparam>
 /// <remarks>Referenced key objects must retain stable value semantics while indexed.</remarks>
+[PublicAPI]
 public readonly struct GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

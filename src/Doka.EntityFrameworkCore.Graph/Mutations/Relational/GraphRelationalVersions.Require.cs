@@ -14,10 +14,10 @@ internal static partial class GraphRelationalVersions
     {
         if (expected.Count == 0
             && store.Binding.Descriptor.PrivateInstanceProofs is null
-            && !store.Binding.Descriptor.Sources.Any(source => source.PrivateProofs is not null
+            && store.Binding.Descriptor.Sources.All(source => !(source.PrivateProofs is not null
                 || (source.Kind is GraphSourceKind.Instance
                     && source.Roles.Any(sourceRole =>
-                        sourceRole.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation))))
+                        sourceRole.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)))))
         {
             return;
         }

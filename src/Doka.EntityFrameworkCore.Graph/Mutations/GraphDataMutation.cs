@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Shares typed existing-data replacement and selected-field update contracts.</summary>
 /// <typeparam name="TData">The declared mapped data shape.</typeparam>
+[PublicAPI]
 public abstract class GraphDataMutation<TData>
 {
     /// <summary>Inspects the complete mapped existing-data operation without evaluating input.</summary>

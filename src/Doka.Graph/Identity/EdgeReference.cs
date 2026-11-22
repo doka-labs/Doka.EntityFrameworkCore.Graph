@@ -11,6 +11,8 @@ namespace Doka.Graph;
 /// value retains its complete bound domain or relative local meaning without a context or connection.
 /// Key values and their equality rules must remain stable while retained in a collection.
 /// </remarks>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly struct
     EdgeReference<TGraphKey, TNodeKey, TEdgeKey> : IEquatable<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
     where TGraphKey : notnull
@@ -105,6 +107,7 @@ public readonly struct
 }
 
 /// <summary>Creates mapping-qualified equality for graph-scoped edge identities.</summary>
+[PublicAPI]
 public static class EdgeReference
 {
     /// <summary>Creates reusable equality for mapped graph and edge identities.</summary>

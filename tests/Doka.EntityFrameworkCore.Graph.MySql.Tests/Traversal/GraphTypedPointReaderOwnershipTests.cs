@@ -111,7 +111,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     /// <summary>Reads genuine values while retaining Host cleanup and the first failure's exact identity.</summary>
     [Theory]
     [MemberData(nameof(OwnershipSchedules))]
-    public async Task TypedPointsPreserveNativeDataAndOrderedHostCleanup(
+    public async Task ProjectScalarsAsync_TypedPoints_PreserveNativeDataAndOrderedHostCleanup(
         string target,
         string schedule
     )
@@ -307,7 +307,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     /// <summary>A rejected in-place binary mutation cannot become a later genuine point template.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task RejectedBinaryInputMutationDoesNotRewriteTheRetainedNativePoint(
+    public async Task ProjectScalarsAsync_RejectedBinaryInputMutation_DoesNotRewriteTheRetainedNativePoint(
         string target
     )
     {
@@ -454,7 +454,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     /// <summary>Records ordinary EF cleanup when its Host cancels in the actual executed-reader callback.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task OrdinaryEfCancellationControlRecordsActualReturnedReaderCleanup(
+    public async Task ToListAsync_OrdinaryEfCancellation_ControlRecordsActualReturnedReaderCleanup(
         string target
     )
     {
@@ -546,7 +546,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     /// <summary>Rechecks exact source-row owners after genuine native callbacks.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task SourceRowDependenciesRequireTheExactBorrowedPageBindingAndFrame(
+    public async Task RequireSameSourcePage_SourceRowDependencies_RequireTheExactBorrowedPageBindingAndFrame(
         string target
     )
     {
@@ -747,7 +747,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     /// <summary>Keeps genuine input lifetimes through scratch callbacks without erasing completed effects.</summary>
     [Theory]
     [MemberData(nameof(WorkspaceInputSchedules))]
-    public async Task WorkspaceEffectsBorrowNativeRowsThroughDispatchAndOriginalCleanup(
+    public async Task ExecuteWorkspaceAsync_WorkspaceEffects_BorrowNativeRowsThroughDispatchAndOriginalCleanup(
         string target,
         string schedule
     )
@@ -926,7 +926,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     /// <summary>Keeps detached native positions tied to their genuine current cursor after page release.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task DetachedNativeOperandsBorrowTheExactCurrentViewUntilItsRootIsReleased(
+    public async Task RequireCurrent_DetachedNativeOperands_BorrowTheExactCurrentViewUntilItsRootIsReleased(
         string target
     )
     {
@@ -1472,9 +1472,13 @@ public sealed class GraphTypedPointReaderOwnershipTests
                     if (_schedule is "binary-in-place")
                     {
                         var bytes = Assert.IsType<byte[]>(parameter.Value);
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         BytesBeforeMutation = bytes.ToArray();
                         bytes[0] = 2;
                         SameMutableValue = ReferenceEquals(bytes, parameter.Value);
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         BytesAfterMutation = bytes.ToArray();
                         MutationCount++;
                     }
@@ -1805,6 +1809,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     public sealed class TypedReaderLongGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Separates the typed-reader lifecycle controls from binary wire qualification.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TypedReaderLongEdge : INativeHostEntity
     {
         /// <summary>Records accidental Host entity construction during observation.</summary>
@@ -1833,6 +1838,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     }
 
     /// <summary>Maps one actual graph population.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TypedReaderInstance : INativeHostEntity
     {
         /// <summary>Records accidental Host entity construction during observation.</summary>
@@ -1846,6 +1852,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     }
 
     /// <summary>Maps actual endpoint identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TypedReaderNode : INativeHostEntity
     {
         /// <summary>Records accidental Host entity construction during observation.</summary>
@@ -1862,6 +1869,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
     }
 
     /// <summary>Retains a native binary locator separate from its graph edge identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TypedReaderEdge : INativeHostEntity
     {
         /// <summary>Records accidental Host entity construction during observation.</summary>

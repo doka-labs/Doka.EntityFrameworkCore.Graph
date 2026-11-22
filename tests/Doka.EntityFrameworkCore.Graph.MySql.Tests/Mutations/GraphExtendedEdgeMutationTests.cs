@@ -18,7 +18,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Uses native equality for no-ops and updates only the explicitly selected mapped field.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DataChangesUseNativeEqualityAndSelectedAssignments(
+    public async Task ReplaceAsync_Data_ChangesUseNativeEqualityAndSelectedAssignments(
         string target
     )
     {
@@ -91,7 +91,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Captures every mapped optional input getter exactly once before applying the simple bulk.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TypedBulkEvaluatesOptionalAssignmentGettersOnce(
+    public async Task ExecuteAsync_TypedBulk_EvaluatesOptionalAssignmentGettersOnce(
         string target
     )
     {
@@ -145,7 +145,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Verifies physical data after source-filter withdrawal while retaining the Host original.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DataWithdrawalRetainsThePhysicalOriginalAndRemovesGraphParticipation(
+    public async Task UpdateAsync_DataWithdrawal_RetainsThePhysicalOriginalAndRemovesGraphParticipation(
         string target
     )
     {
@@ -197,7 +197,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Returns independent native generated originals even when all endpoints are identical.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task GeneratedEdgesReturnExactNativeIdentities(
+    public async Task CreateEdgeAsync_GeneratedEdges_ReturnExactNativeIdentities(
         string target
     )
     {
@@ -250,7 +250,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Attributes the original despite a stale session identity and a trigger's generated insert.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task GeneratedIdentityIsNotTakenFromAStaleSessionOrTriggerInsert(
+    public async Task CreateEdgeAsync_GeneratedIdentity_IsNotTakenFromAStaleSessionOrTriggerInsert(
         string target
     )
     {
@@ -321,7 +321,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Preserves the old original when the replacement fails its required endpoint check.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReplacementFailureRollsBackTheCompleteExchange(
+    public async Task ReplaceWithNewAsync_ReplacementFailure_RollsBackTheCompleteExchange(
         string target
     )
     {
@@ -374,7 +374,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Correlates returned identities with their input's stored payload rather than batch order.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CorrelatedCreationPublishesExactInputOutputsAndExpiresTheHandingScope(
+    public async Task ExecuteWithReferencesAsync_CorrelatedCreation_PublishesExactInputOutputsAndExpiresTheHandingScope(
         string target
     )
     {
@@ -460,7 +460,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Rolls back generated originals when the output callback fails after reading results.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CorrelationCallbackFailureRestoresTheCompleteAuthoritativePrefix(
+    public async Task ExecuteWithReferencesAsync_CorrelationCallbackFailure_RestoresTheCompleteAuthoritativePrefix(
         string target
     )
     {
@@ -515,7 +515,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Spills a large finite input before writes and preserves exact named idempotency outcomes.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NamedBulkSpillsTypedInputAndKeepsOneAtomicReceipt(
+    public async Task ExecuteAsync_NamedBulkSpillsTypedInputAnd_KeepsOneAtomicReceipt(
         string target
     )
     {
@@ -584,7 +584,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Finishes a failing finite async input including disposal before applying original mutations.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AsyncSourceFailurePreservesItsIdentityAndHasNoAuthoritativeEffect(
+    public async Task ExecuteAsync_AsyncSourceFailure_PreservesItsIdentityAndHasNoAuthoritativeEffect(
         string target
     )
     {
@@ -654,7 +654,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Preserves a source read failure when disposal independently fails before original effects.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InputReadAndDisposeFailuresPreservePrimaryIdentityAndCleanupEvidence(
+    public async Task ExecuteAsync_InputReadAnd_DisposeFailuresPreservePrimaryIdentityAndCleanupEvidence(
         string target
     )
     {
@@ -698,7 +698,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Copies a qualified SQL projection to input storage before generating originals.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ProjectedBulkUsesNativeInsertSelectWithoutMaterializingHostEntities(
+    public async Task ExecuteAsync_ProjectedBulk_UsesNativeInsertSelectWithoutMaterializingHostEntities(
         string target
     )
     {
@@ -753,7 +753,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Freezes reference and Host data selection in SQL before deleting exact originals.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SelectedRemovalAppliesReferenceAndDataPredicatesOnTheServer(
+    public async Task RemoveAsync_SelectedRemoval_AppliesReferenceAndDataPredicatesOnTheServer(
         string target
     )
     {
@@ -803,7 +803,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Publishes a server-default string key independently of the returned physical identity.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task GeneratedServerDefaultKeyComesFromTheExactReturnedOriginal(
+    public async Task CreateEdgeAsync_GeneratedServer_DefaultKeyComesFromTheExactReturnedOriginal(
         string target
     )
     {
@@ -843,7 +843,7 @@ public sealed class GraphExtendedEdgeMutationTests
     /// <summary>Retains same-column duplicates and constant typed data in exact SQL-projected correlation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ProjectedTypedCorrelationPreservesEveryNativeInputColumn(
+    public async Task ExecuteWithReferencesAsync_ProjectedTypedCorrelation_PreservesEveryNativeInputColumn(
         string target
     )
     {
@@ -1026,12 +1026,15 @@ public sealed class GraphExtendedEdgeMutationTests
     );
 
     /// <summary>Defines a multigraph with a native identity key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ExtendedGraph : GraphAccess<long, long, long>;
 
     /// <summary>Defines explicit typed data that controls ordinary edge participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FilteredGraph : GraphAccess<long, long, long>;
 
     /// <summary>Defines a multigraph with a native server-default logical key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DefaultKeyGraph : GraphAccess<long, long, string>;
 
     private sealed class FailingInput : IAsyncEnumerable<EdgeInput<long>>,
@@ -1080,6 +1083,7 @@ public sealed class GraphExtendedEdgeMutationTests
     }
 
     /// <summary>Represents the authoritative native original.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ExtendedEdge : INativeHostEntity
     {
         /// <summary>Observes unintended Host construction.</summary>

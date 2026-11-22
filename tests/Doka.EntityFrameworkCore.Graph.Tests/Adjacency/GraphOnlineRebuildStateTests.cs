@@ -124,7 +124,7 @@ public sealed class GraphOnlineRebuildStateTests
         false,
         GraphRebuildActivationState.Unknown,
         GraphRecoveryRequirement.Unknown)]
-    public void RecoveryFactsRequireTheCompleteCoherentStageTuple(
+    public void GraphOnlineRebuildState_RecoveryFacts_RequireTheCompleteCoherentStageTuple(
         byte stage,
         ulong active,
         ulong? target,
@@ -157,7 +157,7 @@ public sealed class GraphOnlineRebuildStateTests
     }
 
     [Fact]
-    public void NoOwnedJobIsDistinctFromAnUnobservableOrMalformedOwnedJob()
+    public void GraphOnlineRebuildState_NoOwnedJob_IsDistinctFromAnUnobservableOrMalformedOwnedJob()
     {
         // Arrange
         var absent = new GraphOnlineRebuildObservation(true, 0, 0, GraphOnlineRebuildStage.Cleaned, 1, null);

@@ -41,7 +41,7 @@ public sealed class GraphPrivateProofModeTransportTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Modes))]
-    public async Task ActualParameterBytesAndPreparedInsertIsolateTheInstalledCheck(
+    public async Task HexAsync_ActualParameterBytesAndPreparedInsert_IsolateTheInstalledCheck(
         string target,
         string sqlMode
     )
@@ -242,6 +242,7 @@ public sealed class GraphPrivateProofModeTransportTests
     }
 
     /// <summary>Supplies the actual selected Graph CHECK scalar mapping.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TransportValue
     {
         /// <summary>Gets or sets the physical fixture identity.</summary>

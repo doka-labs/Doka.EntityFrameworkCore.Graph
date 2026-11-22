@@ -53,6 +53,8 @@ internal sealed class GraphTelemetryProbe : IDisposable
         {
             if (IsOwner)
             {
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 Measurements.Add(new Measurement(instrument.Name, measurement, tags.ToArray()));
             }
         });
@@ -61,6 +63,8 @@ internal sealed class GraphTelemetryProbe : IDisposable
         {
             if (IsOwner)
             {
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 Measurements.Add(new Measurement(instrument.Name, measurement, tags.ToArray()));
             }
         });

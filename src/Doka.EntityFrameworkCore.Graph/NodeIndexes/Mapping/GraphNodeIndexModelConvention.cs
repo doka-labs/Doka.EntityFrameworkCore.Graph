@@ -326,6 +326,8 @@ internal static class GraphNodeIndexModelConvention
     ) => names
         .Select(name => row.FindProperty(name)
             ?? throw Invalid("A node-index ownership component is missing."))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static string[] Names(
@@ -334,6 +336,8 @@ internal static class GraphNodeIndexModelConvention
     ) => Enumerable
         .Range(0, count)
         .Select(index => prefix + index.ToString(CultureInfo.InvariantCulture))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static void ForeignKey(

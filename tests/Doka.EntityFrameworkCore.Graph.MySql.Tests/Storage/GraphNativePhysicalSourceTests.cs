@@ -226,7 +226,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Retains native CI predicates, every PK component and independent mutable seek snapshots.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompositeNativePagesKeepConvertedValuesAndIndependentSeekSnapshots(
+    public async Task AcquireAsync_CompositeNativePages_KeepConvertedValuesAndIndependentSeekSnapshots(
         string target
     )
     {
@@ -283,7 +283,8 @@ public sealed class GraphNativePhysicalSourceTests
 
                     // WHY: The next query must retain the actual last PK, not this mutable page value.
                     Array.Fill(Assert.IsType<byte[]>(page.Value(0, token)), (byte)255);
-                    await ScalarAsync(context, "SELECT 1", cancellationToken);
+                    var interleaved = await ScalarAsync(context, "SELECT 1", cancellationToken);
+                    Assert.Equal(1L, interleaved);
                 }
             }
 
@@ -328,7 +329,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Combines disjoint protected prefixes without accepting another requested prefix by mutation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AlternativeRangesPageEachActualRowOnce(
+    public async Task AcquireAsync_AlternativeRanges_PageEachActualRowOnce(
         string target
     )
     {
@@ -397,7 +398,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Keeps requested mutable native prefix values separate from caller and page buffers.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompletePrefixSnapshotsDoNotShareCallerOrPageByteArrays(
+    public async Task AcquireAsync_CompletePrefixSnapshots_DoNotShareCallerOrPageByteArrays(
         string target
     )
     {
@@ -474,7 +475,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Drains the whole physical range while selecting only the leaf's intrinsic native type.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SelectedTphLeafPagesDoNotMaterializeSiblingNullableColumns(
+    public async Task AcquireAsync_SelectedTphLeafPages_DoNotMaterializeSiblingNullableColumns(
         string target
     )
     {
@@ -591,7 +592,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Uses native lock-wait errors to prove the complete acquired range before reading a page.</summary>
     [Theory]
     [MemberData(nameof(RangeCases))]
-    public async Task FullRangeDrainProtectsInsertGapsBeforeAnyBoundedPage(
+    public async Task AcquireAsync_FullRange_DrainProtectsInsertGapsBeforeAnyBoundedPage(
         string target,
         bool empty
     )
@@ -667,7 +668,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Ignores wrapper values, rejects fabricated dispatch and preserves actual disposal failures.</summary>
     [Theory]
     [MemberData(nameof(ReaderCases))]
-    public async Task NativeReaderOriginAndCleanupAreRequiredAtEachBoundary(
+    public async Task AcquireAsync_NativeReaderOriginAndCleanup_AreRequiredAtEachBoundary(
         string target,
         string mode,
         bool pageBoundary,
@@ -775,7 +776,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Rejects actual final native parameter redirection before an empty prefix can gain authority.</summary>
     [Theory]
     [MemberData(nameof(RedirectCases))]
-    public async Task RedirectedEmptyPrefixCannotPublishARangeOrPage(
+    public async Task AcquireAsync_Redirected_EmptyPrefixCannotPublishARangeOrPage(
         string target,
         string stage,
         bool pageBoundary
@@ -845,7 +846,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Preserves genuine cancellation and shared execution limits with every owner released.</summary>
     [Theory]
     [MemberData(nameof(BudgetCases))]
-    public async Task FailedPageKeepsExecutionOriginAndBalancesRetainedOwnership(
+    public async Task AcquireAsync_FailedPage_KeepsExecutionOriginAndBalancesRetainedOwnership(
         string target,
         string mode
     )
@@ -945,7 +946,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Proves genuine empty EOF with capacity for only the range and cursor.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task EmptyPageNeedsNoFictitiousRowOrPageReservation(
+    public async Task AcquireAsync_EmptyPage_NeedsNoFictitiousRowOrPageReservation(
         string target
     )
     {
@@ -994,7 +995,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Retains a genuine read primary and each later cleanup failure on the existing boundary.</summary>
     [Theory]
     [MemberData(nameof(RangeCases))]
-    public async Task PageReadPrimarySurvivesOriginalOwnerDisposalFailure(
+    public async Task AcquireAsync_PageReadPrimary_SurvivesOriginalOwnerDisposalFailure(
         string target,
         bool canceled
     )
@@ -1089,7 +1090,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Rejects mutation of the same actual native array before publishing range or page authority.</summary>
     [Theory]
     [MemberData(nameof(RedirectCases))]
-    public async Task InPlaceBinaryPrefixChangeCannotPublishARangeOrPage(
+    public async Task AcquireAsync_InPlaceBinaryPrefix_ChangeCannotPublishARangeOrPage(
         string target,
         string stage,
         bool pageBoundary
@@ -1183,7 +1184,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Detaches a real binary command despite shallow snapshots and permissive Host equality.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ShallowProviderSnapshotStillOwnsNativeBinaryCommandAndExpectedBytes(
+    public async Task AcquireAsync_ShallowProviderSnapshot_StillOwnsNativeBinaryCommandAndExpectedBytes(
         string target
     )
     {
@@ -1302,7 +1303,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Rejects weaker native isolation before an empty physical read can certify absence.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReadCommittedEmptyRangeCannotPublishPhysicalRangeOrPageCapabilities(
+    public async Task AcquireAsync_ReadCommitted_EmptyRangeCannotPublishPhysicalRangeOrPageCapabilities(
         string target
     )
     {
@@ -1385,7 +1386,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Seeks actual native keys independently of the model decoder's roundtrip behavior.</summary>
     [Theory]
     [MemberData(nameof(ConvertedKeyCases))]
-    public async Task CustomConvertedPrimaryKeyPagesRetainOriginalProviderSeekAtoms(
+    public async Task AcquireAsync_CustomConvertedPrimaryKeyPages_RetainOriginalProviderSeekAtoms(
         string target,
         bool lossyDecoder
     )
@@ -1539,7 +1540,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Keeps complete native character keys before the mapped char customizer discards UTF16 units.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeCharacterPrimaryKeySeekRetainsCompleteSupplementaryScalarStrings(
+    public async Task AcquireAsync_NativeCharacterPrimaryKey_SeekRetainsCompleteSupplementaryScalarStrings(
         string target
     )
     {
@@ -1681,7 +1682,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Keeps native numeric PK identity before the driver's tinyint Boolean normalization.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeTinyintPrimaryKeySeekRetainsDistinctNoncanonicalBooleanNumbers(
+    public async Task AcquireAsync_NativeTinyintPrimaryKey_SeekRetainsDistinctNoncanonicalBooleanNumbers(
         string target
     )
     {
@@ -1820,7 +1821,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Proves the actual native signed projection exposes values lost by Boolean driver getters.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeTinyintSignedProjectionHasAnExactIntegralDriverCarrier(
+    public async Task ExecuteReaderAsync_NativeTinyintSignedProjection_HasAnExactIntegralDriverCarrier(
         string target
     )
     {
@@ -1886,7 +1887,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Replays the actual original native scope even when a Host encoder changes later.</summary>
     [Theory]
     [MemberData(nameof(RangeCases))]
-    public async Task AcquiredPrefixReplaysOnceConvertedNativeInputForEmptyAndPopulatedRanges(
+    public async Task AcquireAsync_AcquiredPrefix_ReplaysOnceConvertedNativeInputForEmptyAndPopulatedRanges(
         string target,
         bool empty
     )
@@ -2013,7 +2014,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Rejects invalid finite point shapes before any native point result can be published.</summary>
     [Theory]
     [MemberData(nameof(PointBoundCases))]
-    public async Task PointGroupShapeAndMaskBoundsFailBeforeNativeMatchRead(
+    public async Task AcquireAsync_PointGroupShapeAndMaskBounds_FailBeforeNativeMatchRead(
         string target,
         bool incompleteTuple
     )
@@ -2063,6 +2064,8 @@ public sealed class GraphNativePhysicalSourceTests
                     cancellationToken);
             });
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             commands = database.Probe.Commands.ToArray();
         }
 
@@ -2086,7 +2089,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Returns each real row once while native aliases can match multiple candidate groups.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PointGroupsReturnCompleteRealRowsOnceWithNativeMatchMembership(
+    public async Task AcquireAsync_PointGroups_ReturnCompleteRealRowsOnceWithNativeMatchMembership(
         string target
     )
     {
@@ -2141,10 +2144,14 @@ public sealed class GraphNativePhysicalSourceTests
                         Enumerable
                             .Range(0, groups.Length)
                             .Select(group => page.Matches(row, group))
+                            // WHY: Keep this eager materialization explicit instead of using a spread.
+                            // ReSharper disable once UseCollectionExpression
                             .ToArray());
                 }
             }
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             commands = database.Probe.Commands.ToArray();
         }
 
@@ -2173,7 +2180,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Preserves the actual unsigned 64th bit without duplicating forward/reverse aliases.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PointGroupsPreserveAll64NativeMaskBitsAndReuseParameterSlots(
+    public async Task AcquireAsync_PointGroups_PreserveAll64NativeMaskBitsAndReuseParameterSlots(
         string target
     )
     {
@@ -2227,9 +2234,13 @@ public sealed class GraphNativePhysicalSourceTests
                 matches = Enumerable
                     .Range(0, 64)
                     .Select(group => page.Matches(0, group))
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray();
             }
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             commands = database.Probe.Commands.ToArray();
         }
 
@@ -2253,7 +2264,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Observes genuine empty point EOF without allocating a result page or fictitious row.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task EmptyPointGroupsNeedOnlyHeldRangeAndInputTupleReservations(
+    public async Task AcquireAsync_EmptyPointGroups_NeedOnlyHeldRangeAndInputTupleReservations(
         string target
     )
     {
@@ -2307,7 +2318,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Snapshots all caller point coordinates before the first native qualification await.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PointInputsRemainIndependentWhenCallerMutatesDuringNativeQualification(
+    public async Task AcquireAsync_PointInputs_RemainIndependentWhenCallerMutatesDuringNativeQualification(
         string target
     )
     {
@@ -2367,7 +2378,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Requires genuine native point values and the original EF owner even under Host callbacks.</summary>
     [Theory]
     [MemberData(nameof(PointReaderCases))]
-    public async Task PointGroupReaderOriginAndCleanupRemainAuthoritative(
+    public async Task AcquireAsync_PointGroupReaderOriginAndCleanup_RemainAuthoritative(
         string target,
         string mode
     )
@@ -2452,7 +2463,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Rejects actual in-place native point-parameter changes before returning match evidence.</summary>
     [Theory]
     [MemberData(nameof(PointParameterCases))]
-    public async Task PointGroupParameterMutationCannotPublishNativeMatches(
+    public async Task AcquireAsync_PointGroupParameterMutation_CannotPublishNativeMatches(
         string target,
         string stage
     )
@@ -2527,7 +2538,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Preserves each actual execution budget and caller token across bounded point lookup cleanup.</summary>
     [Theory]
     [MemberData(nameof(BudgetCases))]
-    public async Task PointGroupLimitsAndCancellationReleaseAllCandidateAndResultOwnership(
+    public async Task AcquireAsync_PointGroupLimitsAndCancellation_ReleaseAllCandidateAndResultOwnership(
         string target,
         string mode
     )
@@ -2626,7 +2637,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Keeps a real point decoder failure primary when the original EF cleanup owner also fails.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PointGroupDecoderPrimaryRetainsLaterOriginalOwnerDisposalFailure(
+    public async Task AcquireAsync_PointGroupDecoderPrimary_RetainsLaterOriginalOwnerDisposalFailure(
         string target
     )
     {
@@ -2699,7 +2710,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Reuses an observed native key without decoding it back through the Host encoder.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ObservedRawPrimaryKeyPointRetainsLossyDecoderProviderIdentity(
+    public async Task AcquireAsync_ObservedRawPrimaryKeyPoint_RetainsLossyDecoderProviderIdentity(
         string target
     )
     {
@@ -2812,7 +2823,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Uses the original sealed range prefix for complete point matches, including empty ranges.</summary>
     [Theory]
     [MemberData(nameof(RangeCases))]
-    public async Task PointGroupPrefixReplaysOriginalNativeInputForEmptyAndPopulatedRanges(
+    public async Task AcquireAsync_PointGroupPrefix_ReplaysOriginalNativeInputForEmptyAndPopulatedRanges(
         string target,
         bool empty
     )
@@ -2948,7 +2959,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Prevents authentic raw scalar lineage from becoming permission for another mapped column.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ObservedRawOperandCannotReplaceAnotherActualPrimaryKeyProperty(
+    public async Task AcquireAsync_ObservedRawOperand_CannotReplaceAnotherActualPrimaryKeyProperty(
         string target
     )
     {
@@ -3396,6 +3407,7 @@ public sealed class GraphNativePhysicalSourceTests
     ) => IsPhysical(sql)
         && sql.Contains("__doka_matches", StringComparison.Ordinal);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PhysicalRow : INativeHostEntity
     {
         public PhysicalRow()
@@ -3411,12 +3423,14 @@ public sealed class GraphNativePhysicalSourceTests
         public string Kind { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private abstract class LeafRow : INativeHostEntity
     {
         public string Scope { get; set; } = string.Empty;
         public int Ordinal { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class SelectedLeaf : LeafRow
     {
         public string Required { get; set; } = string.Empty;
@@ -3456,11 +3470,13 @@ public sealed class GraphNativePhysicalSourceTests
 
     private sealed class PrefixGraph : GraphAccess<PrefixKey, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PrefixInstance
     {
         public PrefixKey Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PrefixNode
     {
         public long StorageId { get; set; }
@@ -3469,6 +3485,7 @@ public sealed class GraphNativePhysicalSourceTests
         public string Payload { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PrefixEdge
     {
         public long StorageId { get; set; }
@@ -3496,6 +3513,7 @@ public sealed class GraphNativePhysicalSourceTests
         internal void Reset() => Encoded = 0;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class CharacterPhysicalRow : INativeHostEntity
     {
         public string Scope { get; set; } = string.Empty;
@@ -3503,6 +3521,7 @@ public sealed class GraphNativePhysicalSourceTests
         public string Payload { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class TinyPhysicalRow : INativeHostEntity
     {
         public string Scope { get; set; } = string.Empty;
@@ -3512,6 +3531,7 @@ public sealed class GraphNativePhysicalSourceTests
 
     private readonly record struct ConvertedPhysicalKey(long Value);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConvertedPhysicalRow : INativeHostEntity
     {
         public ConvertedPhysicalRow()

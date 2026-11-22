@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphRecurrenceOccurrenceTests
 {
     [Fact]
-    public void OriginalUtcIndicesAreNotReconstructedFromAConnectedUnion()
+    public void HasNextFor_OriginalUtcIndices_AreNotReconstructedFromAConnectedUnion()
     {
         // Arrange
         var rule = GraphDurationContributionTests.Rule(0, 3, 1, 3);
@@ -62,7 +62,7 @@ public sealed class GraphRecurrenceOccurrenceTests
     [Theory]
     [InlineData(false, 2, null)]
     [InlineData(true, 4, 3L)]
-    public void CalendarPositionsDoNotInventGlobalCountAfterAnUncountedSeek(
+    public void HasOccurrenceFor_CalendarPositions_DoNotInventGlobalCountAfterAnUncountedSeek(
         bool counted,
         long position,
         long? countReceipt
@@ -122,7 +122,7 @@ public sealed class GraphRecurrenceOccurrenceTests
     }
 
     [Fact]
-    public void OmittedFirstPartnerDoesNotRenumberTheSecondSelection()
+    public void Add_OmittedFirstPartner_DoesNotRenumberTheSecondSelection()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -147,7 +147,7 @@ public sealed class GraphRecurrenceOccurrenceTests
     }
 
     [Fact]
-    public async Task BothFoldPartnersShareCountButKeepIndependentOriginalDurationOrigins()
+    public async Task DrainAsync_BothFoldPartners_ShareCountButKeepIndependentOriginalDurationOrigins()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 25);
@@ -214,7 +214,7 @@ public sealed class GraphRecurrenceOccurrenceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TrueAvailabilityRetainsFiniteKSeparatelyFromInfinity(
+    public async Task WindowsAsync_TrueAvailability_RetainsFiniteKSeparatelyFromInfinity(
         bool infinite
     )
     {
@@ -244,7 +244,7 @@ public sealed class GraphRecurrenceOccurrenceTests
     }
 
     [Fact]
-    public async Task ProgressiveDurationPrefixDoesNotReadOrRetainAFutureUtcRelation()
+    public async Task ReadAsync_ProgressiveDurationPrefix_DoesNotReadOrRetainAFutureUtcRelation()
     {
         // Arrange
         var source = new GraphRecurringDurationSource(
@@ -291,7 +291,7 @@ public sealed class GraphRecurrenceOccurrenceTests
     }
 
     [Fact]
-    public async Task LargeFiniteCalendarCountHasABoundedFirstPrefixAndNoFutureRelationBuffer()
+    public async Task ReadAsync_LargeFiniteCalendarCount_HasABoundedFirstPrefixAndNoFutureRelationBuffer()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 1, 1);
@@ -359,7 +359,7 @@ public sealed class GraphRecurrenceOccurrenceTests
     }
 
     [Fact]
-    public async Task FutureConflictCannotAdvanceThePreviouslyHandedOffSafePrefix()
+    public async Task ReadAsync_Future_ConflictCannotAdvanceThePreviouslyHandedOffSafePrefix()
     {
         // Arrange
         var template = GraphDurationContributionTests.Template(
@@ -410,7 +410,7 @@ public sealed class GraphRecurrenceOccurrenceTests
     }
 
     [Fact]
-    public async Task OrdinaryAdapterHandsOffCanonicalSectionPrefixWithoutReadingTheFuture()
+    public async Task ReadAsync_OrdinaryAdapter_HandsOffCanonicalSectionPrefixWithoutReadingTheFuture()
     {
         // Arrange
         var profile = GraphDurationProfile.Create(

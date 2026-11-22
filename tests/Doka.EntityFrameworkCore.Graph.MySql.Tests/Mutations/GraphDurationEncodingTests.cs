@@ -6,7 +6,7 @@ public sealed class GraphDurationEncodingTests
     [InlineData(1, 3)]
     [InlineData(-1, 3)]
     [InlineData(long.MinValue + 1, long.MaxValue)]
-    public void ExactAffineReferenceRoundTripsTheCanonicalFunction(
+    public void Reference_ExactAffineReference_RoundTripsTheCanonicalFunction(
         long change,
         long elapsed
     )
@@ -52,7 +52,7 @@ public sealed class GraphDurationEncodingTests
     }
 
     [Fact]
-    public void HugeExactInterceptDoesNotOverflowDuringModularReferenceRecovery()
+    public void Reference_HugeExactIntercept_DoesNotOverflowDuringModularReferenceRecovery()
     {
         // Arrange
         var origin = new DateTime(DateTime.MaxValue.Ticks - 100, DateTimeKind.Utc);

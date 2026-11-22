@@ -94,3 +94,13 @@ application. The distinction between direct stored membership and derived
 User groups follows [RFC 7643 sections 4.1.2 and 4.2](https://www.rfc-editor.org/rfc/rfc7643.html).
 Representation-version ownership is described in
 [RFC 7644 section 3.14](https://www.rfc-editor.org/rfc/rfc7644.html).
+
+## Verify the actual demonstration
+
+The public `ScimMembershipDemo.RunAsync` entry accepts an empty caller-owned schema,
+the native server version, a borrowed `TextWriter`, and an explicit
+`CancellationToken`. The console entry uses that same scenario. Consumer
+tests invoke it directly with isolated databases and check its reported
+results and final database state; they do not substitute an independently
+seeded service scenario for the demo. The separate fresh-process startup
+lane continues to check Docker client initialization.

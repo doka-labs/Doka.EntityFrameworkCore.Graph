@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Describes the mapping's default ordering, completed as necessary for unique page positions.</summary>
 /// <typeparam name="TEntity">The existing EF-mapped host row or explicitly selected host entity type.</typeparam>
 /// <remarks>Records typed model declarations. Finalization qualifies them against the completed host model.</remarks>
+[PublicAPI]
 public sealed class GraphOrderBuilder<TEntity>
     where TEntity : class
 {

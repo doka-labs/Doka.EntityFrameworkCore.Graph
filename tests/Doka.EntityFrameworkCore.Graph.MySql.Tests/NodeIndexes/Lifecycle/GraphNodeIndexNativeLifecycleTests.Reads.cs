@@ -33,7 +33,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     /// <summary>Executes public spatial and ordered queries through the actual native read platform.</summary>
     [Theory]
     [MemberData(nameof(IndexCases))]
-    public async Task PublicIndexesRefreshOpenAndSearchThroughNativeProvider(
+    public async Task RefreshAsync_PublicIndexes_RefreshOpenAndSearchThroughNativeProvider(
         string target,
         GraphNodeIndexStorage storage,
         GraphNodeIndexVisibility visibility

@@ -31,7 +31,7 @@ public sealed class ProviderSetCandidateTests
 
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task IndexedBasisKeepsCompletePagesCountsAndTwoWayPositions(
+    public async Task ToPageAsync_IndexedBasis_KeepsCompletePagesCountsAndTwoWayPositions(
         string target
     )
     {
@@ -81,7 +81,7 @@ public sealed class ProviderSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task OffPageNonTotalProjectionRetainsTheReferenceSuccess(
+    public async Task ToPageAsync_OffPageNonTotalProjection_RetainsTheReferenceSuccess(
         string target,
         bool candidate
     )
@@ -110,7 +110,7 @@ public sealed class ProviderSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task CommonReverseExistencePreservesOriginsTargetsAndPerTargetSelfExclusion(
+    public async Task ToListAsync_Common_ReverseExistencePreservesOriginsTargetsAndPerTargetSelfExclusion(
         string target,
         bool candidate
     )
@@ -175,7 +175,7 @@ public sealed class ProviderSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task ThreeTargetConvergenceReducesOnlyExistenceAndPreservesAllElevenRealPairs(
+    public async Task ToListAsync_ThreeTargetConvergenceReducesOnlyExistenceAnd_PreservesAllElevenRealPairs(
         string target,
         bool candidate
     )
@@ -233,7 +233,7 @@ public sealed class ProviderSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task ExistenceRejectsUnprovedDirectnessSpecializationAndKeepsTraversalConditions(
+    public async Task ToListAsync_Existence_RejectsUnprovedDirectnessSpecializationAndKeepsTraversalConditions(
         string target,
         bool candidate
     )
@@ -310,7 +310,7 @@ public sealed class ProviderSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task ComposedScalarBasisKeepsNativeNullableOrderSeekAndExactEmptyPageCount(
+    public async Task ToPageAsync_ComposedScalarBasis_KeepsNativeNullableOrderSeekAndExactEmptyPageCount(
         string target,
         bool candidate
     )
@@ -383,7 +383,7 @@ public sealed class ProviderSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task ConstantScalarAndComplexOutputFallbackPreserveHiddenIdentity(
+    public async Task ToPageAsync_ConstantScalarAndComplexOutputFallback_PreserveHiddenIdentity(
         string target,
         bool candidate
     )

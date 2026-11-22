@@ -1326,6 +1326,7 @@ public sealed class WriterReadBasisContext : DbContext
 }
 
 /// <summary>Separates immutable filter topologies while sharing each model across all runtime tenant values.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class WriterReadBasisModelCacheKeyFactory : IModelCacheKeyFactory
 {
     /// <inheritdoc />
@@ -1338,6 +1339,7 @@ public sealed class WriterReadBasisModelCacheKeyFactory : IModelCacheKeyFactory
 }
 
 /// <summary>A flat host node with payload and participation values deliberately outside covering indexes.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class WriterReadNode : INativeHostEntity
 {
     /// <summary>Gets or sets the physical principal identity.</summary>
@@ -1397,6 +1399,7 @@ public sealed class WriterReadNamedNode : INativeHostEntity
 }
 
 /// <summary>An independent filtered relation used to expose unchanged-node/mutated-dependency schedules.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class WriterReadRule : INativeHostEntity
 {
     /// <summary>Gets or sets the physical rule identity.</summary>
@@ -1428,6 +1431,7 @@ public sealed class WriterReadRule : INativeHostEntity
 }
 
 /// <summary>An actual host edge with canonical Guid identity and complete scoped long endpoint relationships.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class WriterReadEdge : INativeHostEntity
 {
     /// <summary>Gets or sets the physical original identity.</summary>
@@ -1468,6 +1472,7 @@ public sealed class WriterReadEdge : INativeHostEntity
 }
 
 /// <summary>A Host-owned row whose committed presence/value exposes whole-transaction rollback.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class WriterReadSentinel : INativeHostEntity
 {
     /// <summary>Gets or sets the independently addressed sentinel or barrier identity.</summary>

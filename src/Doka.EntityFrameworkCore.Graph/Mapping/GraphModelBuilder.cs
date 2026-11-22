@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Describes graph rules over an existing EF model without requiring host entity inheritance.</summary>
 /// <typeparam name="TGraph">The graph access definition type, independent of host entity inheritance.</typeparam>
 /// <remarks>Records typed model declarations. Finalization qualifies them against the completed host model.</remarks>
+[PublicAPI]
 public sealed class GraphModelBuilder<TGraph>
     where TGraph : GraphAccess
 {

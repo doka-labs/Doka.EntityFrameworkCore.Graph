@@ -4,7 +4,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphValueTests
 {
     [Fact]
-    public void DefaultInputIsOmitted()
+    public void GraphValue_DefaultInput_IsOmitted()
     {
         // Arrange
         var input = default(GraphValue<string?>);
@@ -17,7 +17,7 @@ public sealed class GraphValueTests
     }
 
     [Fact]
-    public void NamedOmittedInputHasNoReadableValue()
+    public void GraphValue_NamedOmittedInput_HasNoReadableValue()
     {
         // Arrange
         var input = GraphValue.Omitted<int>();
@@ -31,7 +31,7 @@ public sealed class GraphValueTests
     }
 
     [Fact]
-    public void ExplicitNullRemainsSpecified()
+    public void GraphValue_ExplicitNull_RemainsSpecified()
     {
         // Arrange
         var input = GraphValue.Specified<string?>(null);
@@ -45,7 +45,7 @@ public sealed class GraphValueTests
     }
 
     [Fact]
-    public void ExplicitDefaultValueRemainsSpecified()
+    public void GraphValue_Explicit_DefaultValueRemainsSpecified()
     {
         // Arrange
         var input = GraphValue.Specified(0);
@@ -59,7 +59,7 @@ public sealed class GraphValueTests
     }
 
     [Fact]
-    public void ExplicitValueIsPreserved()
+    public void GraphValue_ExplicitValue_IsPreserved()
     {
         // Arrange
         var input = GraphValue.Specified<string>("present");
@@ -73,7 +73,7 @@ public sealed class GraphValueTests
     }
 
     [Fact]
-    public void PresenceWrapperDoesNotCopyReferencedPayload()
+    public void Specified_PresenceWrapper_DoesNotCopyReferencedPayload()
     {
         // Arrange
         var payload = new[] { 1, 2, 3 };

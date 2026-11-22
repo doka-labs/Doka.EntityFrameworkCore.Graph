@@ -197,6 +197,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             var columns = anchors
                 ? Columns("O")
                     .Concat(Columns("K"))
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()
                 : Columns("K");
 

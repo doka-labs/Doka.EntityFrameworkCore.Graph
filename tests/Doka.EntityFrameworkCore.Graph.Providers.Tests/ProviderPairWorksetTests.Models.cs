@@ -1,5 +1,6 @@
 namespace Doka.Graph.Providers.Tests;
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class PairGraph : GraphAccess<long, string, long>;
 
 internal abstract class PairContext : DbContext
@@ -119,11 +120,13 @@ internal sealed class PairInstalledContext : PairContext
     protected override bool Installed => true;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class PairInstance
 {
     public long Id { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class PairNode
 {
     public long Graph { get; set; }
@@ -131,6 +134,7 @@ internal sealed class PairNode
     public string Key { get; set; } = string.Empty;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class PairEdge
 {
     public long Graph { get; set; }

@@ -1,5 +1,3 @@
-using IsolationLevel = System.Data.IsolationLevel;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 internal abstract partial class GraphRelationalMutationExecutor : IGraphOnlineRebuildExecutor

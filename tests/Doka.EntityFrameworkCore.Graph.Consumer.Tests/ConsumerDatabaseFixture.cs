@@ -152,6 +152,12 @@ internal sealed class ConsumerDatabase
         _version = version;
     }
 
+    /// <summary>Gets this case's isolated connection string without allocating another context.</summary>
+    internal string ConnectionString => _connectionString;
+
+    /// <summary>Gets the actual server version selected by the shared engine fixture.</summary>
+    internal MySqlServerVersion Version => _version;
+
     public async ValueTask DisposeAsync()
     {
         await using var connection = new MySqlConnection(_administration);

@@ -20,7 +20,7 @@ public sealed class GraphFixtureRegistrationTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ContextRegistrationCannotCrossTheDisposalSnapshot(
+    public async Task RegisterAfterSnapshotAsync_ContextRegistration_CannotCrossTheDisposalSnapshot(
         string target
     )
     {
@@ -44,7 +44,7 @@ public sealed class GraphFixtureRegistrationTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PoolRegistrationCannotCrossTheDisposalSnapshot(
+    public async Task RegisterAfterSnapshotAsync_PoolRegistration_CannotCrossTheDisposalSnapshot(
         string target
     )
     {

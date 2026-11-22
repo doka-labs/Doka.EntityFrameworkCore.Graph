@@ -8,7 +8,7 @@ public sealed class GraphJourneyOwnershipTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public async Task ActualWorkAcquisitionPrecedesDeferredDurationSelection(
+    public async Task ExecuteAsync_Actual_WorkAcquisitionPrecedesDeferredDurationSelection(
         long work
     )
     {
@@ -56,7 +56,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task ARejectedActualArcCostsOneAndItsFinalEofCostsZero()
+    public async Task ExecuteAsync_ARejectedActualArc_CostsOneAndItsFinalEofCostsZero()
     {
         // Arrange
         var source = new GraphJourneyReadSourceFixture<string>(
@@ -90,7 +90,7 @@ public sealed class GraphJourneyOwnershipTests
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, true)]
-    public async Task ASecondDepartureNeedsAnotherAttemptAndExactEofDoesNotInventAThird(
+    public async Task ExploreAsync_ASecondDeparture_NeedsAnotherAttemptAndExactEofDoesNotInventAThird(
         long work,
         bool complete
     )
@@ -152,7 +152,7 @@ public sealed class GraphJourneyOwnershipTests
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, true)]
-    public async Task TwoPendingTargetIntervalsCannotCloneTheFirstAnalyticalCredit(
+    public async Task ExploreAsync_TwoPendingTargetIntervals_CannotCloneTheFirstAnalyticalCredit(
         long work,
         bool complete
     )
@@ -207,7 +207,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task TheSamePhysicalEdgeFromAnotherTimeStateDoesNotReuseAnOldExaminationCredit()
+    public async Task ExecuteAsync_TheSamePhysicalEdgeFromAnotherTimeState_DoesNotReuseAnOldExaminationCredit()
     {
         // Arrange
         var availability = new JourneyLiteralAvailability([new GraphJourneyTemporalRange(2, 3)]);
@@ -261,7 +261,7 @@ public sealed class GraphJourneyOwnershipTests
     [Theory]
     [InlineData(2, false)]
     [InlineData(3, true)]
-    public async Task RealAgendaDescriptionAndTicketHaveIndependentlyReservedOwnership(
+    public async Task Add_RealAgendaDescriptionAndTicket_HaveIndependentlyReservedOwnership(
         long cap,
         bool queued
     )
@@ -308,7 +308,7 @@ public sealed class GraphJourneyOwnershipTests
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(5)]
-    public void RealLabelAndFullKeyPublicationRespectTheIndependentTightCap(
+    public void TryAdd_RealLabelAndFullKeyPublication_RespectTheIndependentTightCap(
         long cap
     )
     {
@@ -395,7 +395,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task NativeReadAndCleanupFailuresKeepBothExactObjectsAndReleaseAllOwners()
+    public async Task ExploreAsync_NativeReadAndCleanupFailures_KeepBothExactObjectsAndReleaseAllOwners()
     {
         // Arrange
         var read = new IOException("controlled journey read");
@@ -434,7 +434,7 @@ public sealed class GraphJourneyOwnershipTests
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
     [InlineData(GraphBudgetKind.ElapsedTime)]
-    public async Task ARealEarlierExecutionBudgetFailureRemainsTheSameSourceError(
+    public async Task ExploreAsync_ARealEarlierExecutionBudgetFailure_RemainsTheSameSourceError(
         GraphBudgetKind kind
     )
     {
@@ -490,7 +490,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task AnOwnedElapsedStopAfterIncumbentPreparationTransfersOnlyThatCompleteWitness()
+    public async Task ExploreAsync_AnOwnedElapsed_StopAfterIncumbentPreparationTransfersOnlyThatCompleteWitness()
     {
         // Arrange
         var diagnostics = new GraphJourneyDiagnostics();
@@ -556,7 +556,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task CancellationInsideRawProjectionStillReleasesEveryActualOwner()
+    public async Task ExploreAsync_CancellationInsideRawProjection_StillReleasesEveryActualOwner()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -587,7 +587,8 @@ public sealed class GraphJourneyOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AnInternallyClosedRealCutSourceCannotTurnItsOwnedCleanupFailureIntoAnExploratoryStop(
+    public async Task
+        ExploreAsync_AnInternallyClosedRealCutSource_CannotTurnItsOwnedCleanupFailureIntoAnExploratoryStop(
         bool asynchronous
     )
     {
@@ -638,7 +639,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task DominanceRetiresMapAndIndexOwnersWithoutErasingALiveChildOrBanningAnImprovedPrefix()
+    public async Task Prune_Dominance_RetiresMapAndIndexOwnersWithoutErasingALiveChildOrBanningAnImprovedPrefix()
     {
         // Arrange
         var request = new GraphJourneyRequest(
@@ -735,7 +736,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task FairContinuationRotationTransfersTheExistingTicketWithoutAnotherReservation()
+    public async Task Pop_FairContinuationRotation_TransfersTheExistingTicketWithoutAnotherReservation()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -781,7 +782,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task ZeroEdgeMembershipWaitsForTheSecondBatchThatActuallyProvesItsInstant()
+    public async Task ExecuteAsync_ZeroEdgeMembership_WaitsForTheSecondBatchThatActuallyProvesItsInstant()
     {
         // Arrange
         var rows = new GraphJourneyTemporalRange[129];
@@ -823,7 +824,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public void ElapsedInterruptionAfterPartialTimedOutputRestoresTheLiveHistoryBeforeFinalCleanup()
+    public void Create_PartialTimedOutputInterruption_RestoresLiveHistoryBeforeCleanup()
     {
         // Arrange
         GraphExecutionScope? observedExecution = null;
@@ -948,7 +949,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public void TimedOutputReservationDenialPreservesTheActualHistoryAtOneRecordBelowItsRequiredOverlap()
+    public void Create_TimedOutputReservationDenial_PreservesHistoryBelowRequiredOverlap()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -1015,7 +1016,7 @@ public sealed class GraphJourneyOwnershipTests
     [InlineData(4, false)]
     [InlineData(5, false)]
     [InlineData(6, true)]
-    public async Task WideFamilyHandoffOwnsItsDescriptionAndTicketBeforeTheSourceCanRetire(
+    public async Task ReadAsync_WideFamilyHandoff_OwnsItsDescriptionAndTicketBeforeTheSourceCanRetire(
         long capacity,
         bool published
     )
@@ -1159,7 +1160,7 @@ public sealed class GraphJourneyOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OrdinaryAgendaWorkWinsAnEqualFullPairOrAnUnoptimizedBoundaryQueue(
+    public async Task Pop_OrdinaryAgenda_WorkWinsAnEqualFullPairOrAnUnoptimizedBoundaryQueue(
         bool optimize
     )
     {
@@ -1241,7 +1242,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task DetachedWideWorkKeepsItsOriginalFunctionPhaseAndLiveParentAcrossLaterPieceValues()
+    public async Task Admit_DetachedWide_WorkKeepsItsOriginalFunctionPhaseAndLiveParentAcrossLaterPieceValues()
     {
         // Arrange
         var k = (BigInteger)DateTime.MaxValue.Ticks + 1;
@@ -1344,7 +1345,7 @@ public sealed class GraphJourneyOwnershipTests
     }
 
     [Fact]
-    public async Task AProducerTurnReadsOneBatchOrExaminesOneCachedDomainIncludingARejectedFrame()
+    public async Task ReadAsync_AProducerTurn_ReadsOneBatchOrExaminesOneCachedDomainIncludingARejectedFrame()
     {
         // Arrange
         var execution = new GraphExecutionScope(

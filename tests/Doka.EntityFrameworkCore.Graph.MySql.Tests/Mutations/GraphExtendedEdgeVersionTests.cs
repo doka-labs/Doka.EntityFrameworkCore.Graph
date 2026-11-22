@@ -16,7 +16,7 @@ public sealed class GraphExtendedEdgeVersionTests
     /// <summary>Preserves no-op stamps and rejects stale data before invoking its patch callback.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PrivateDataVersionPreservesNoopsAndRejectsStaleUpdatesBeforeInput(
+    public async Task ReplaceAsync_PrivateDataVersion_PreservesNoopsAndRejectsStaleUpdatesBeforeInput(
         string target
     )
     {
@@ -95,7 +95,7 @@ public sealed class GraphExtendedEdgeVersionTests
     /// <summary>Retires a withdrawn owner proof and creates a new incarnation on later re-admission.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FilteredDataWithdrawalRetiresPrivateOwnerAndPreventsAba(
+    public async Task ReplaceAsync_FilteredDataWithdrawal_RetiresPrivateOwnerAndPreventsAba(
         string target
     )
     {

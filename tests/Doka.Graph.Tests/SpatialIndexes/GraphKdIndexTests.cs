@@ -11,7 +11,7 @@ public sealed class GraphKdIndexTests
 
     /// <summary>Single-node inspection borrows captured memory without materializing a tree-sized result.</summary>
     [Fact]
-    public void SingleNodeInspectionDoesNotRetainAWholeInspectionCollection()
+    public void InspectNode_SingleNodeInspection_DoesNotRetainAWholeInspectionCollection()
     {
         // Arrange
         var index = Create(1, [Point(1, 1d), Point(2, 2d), Point(3, 3d)]);
@@ -42,7 +42,7 @@ public sealed class GraphKdIndexTests
     [Theory]
     [InlineData(-1)]
     [InlineData(1)]
-    public void SingleNodeInspectionRejectsMissingOrdinals(
+    public void InspectNode_SingleNodeInspection_RejectsMissingOrdinals(
         int ordinal
     )
     {
@@ -64,7 +64,7 @@ public sealed class GraphKdIndexTests
     [InlineData(71)]
     [InlineData(121)]
     [InlineData(217)]
-    public void WideBinaryExponentSearchMatchesIndependentIntegerConstructionOracle(
+    public void Nearest_WideBinaryExponentSearch_MatchesIndependentIntegerConstructionOracle(
         int seed
     )
     {
@@ -130,7 +130,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void SharedExecutionRetainsItsWorkAndReleasesQueryScratch()
+    public void Nearest_SharedExecution_RetainsItsWorkAndReleasesQueryScratch()
     {
         // Arrange
         var index = Create(1, [Point(1, 1), Point(2, 2), Point(3, 3)]);
@@ -156,7 +156,7 @@ public sealed class GraphKdIndexTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void DisposingPartiallyConsumedStreamReleasesSharedScopeFrontier(
+    public void GetEnumerator_DisposingPartiallyConsumedStream_ReleasesSharedScopeFrontier(
         bool radius
     )
     {
@@ -189,7 +189,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void ConstructionBudgetFailureIsNotWrappedBySorting()
+    public void Constructor_ConstructionBudgetFailure_IsNotWrappedBySorting()
     {
         // Arrange
         var points = Generate(1, 31);
@@ -209,7 +209,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void StreamingComparerFailurePreservesOriginalExceptionAndReleasesRetainedStates()
+    public void EnumerateRadius_StreamingComparerFailure_PreservesOriginalExceptionAndReleasesRetainedStates()
     {
         // Arrange
         var fail = false;
@@ -245,7 +245,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void ConstructionObservesCancellationTriggeredDuringNodeComparison()
+    public void Constructor_Construction_ObservesCancellationTriggeredDuringNodeComparison()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -277,7 +277,7 @@ public sealed class GraphKdIndexTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void CancellationAfterFinalYieldIsObservedBeforeEnumerationCompletes(
+    public void MoveNext_CancellationAfterFinal_YieldIsObservedBeforeEnumerationCompletes(
         bool radius
     )
     {
@@ -309,7 +309,7 @@ public sealed class GraphKdIndexTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(7)]
-    public void SearchesMatchIndependentIntegerDistanceReference(
+    public void Select_Searches_MatchIndependentIntegerDistanceReference(
         int dimensions
     )
     {
@@ -376,7 +376,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void EqualCoordinatesRetainEveryIdentityAndResolveTiesByNodeOrder()
+    public void Nearest_Equal_CoordinatesRetainEveryIdentityAndResolveTiesByNodeOrder()
     {
         // Arrange
         GraphKdPoint<int, int>[] points = [Point(9, 1, 2), Point(3, 1, 2), Point(5, 1, 2)];
@@ -398,7 +398,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void SquaredDistanceUnderflowDoesNotTurnDistinctDistancesIntoTies()
+    public void Nearest_SquaredDistanceUnderflow_DoesNotTurnDistinctDistancesIntoTies()
     {
         // Arrange
         var index = Create(1, [Point(1, 2e-300), Point(2, 1e-300)]);
@@ -417,7 +417,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void SquaredDistanceOverflowDoesNotTurnDistinctDistancesIntoTies()
+    public void Nearest_SquaredDistanceOverflow_DoesNotTurnDistinctDistancesIntoTies()
     {
         // Arrange
         var index = Create(2, [Point(1, double.MaxValue, double.MaxValue), Point(2, double.MaxValue, 0)]);
@@ -437,7 +437,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void SubtractionOverflowStillPreservesExactDistanceOrder()
+    public void Nearest_SubtractionOverflow_StillPreservesExactDistanceOrder()
     {
         // Arrange
         var index = Create(1, [Point(1, double.MaxValue), Point(2, double.MaxValue / 2)]);
@@ -452,7 +452,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void RoundedEqualSumsStillRespectTheSmallerExactBinaryDistance()
+    public void Nearest_Rounded_EqualSumsStillRespectTheSmallerExactBinaryDistance()
     {
         // Arrange
         var index = Create(2, [Point(1, 1, Math.ScaleB(1, -30)), Point(2, 1, 0)]);
@@ -469,7 +469,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void MinimumSubnormalRadiusIsInclusiveAndDoesNotAdmitTwiceTheRadius()
+    public void WithinRadius_MinimumSubnormalRadius_IsInclusiveAndDoesNotAdmitTwiceTheRadius()
     {
         // Arrange
         var index = Create(1, [Point(1, double.Epsilon * 2), Point(2, double.Epsilon)]);
@@ -486,7 +486,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void IndexCapturesSourceCoordinatesAndCollection()
+    public void Clear_Index_CapturesSourceCoordinatesAndCollection()
     {
         // Arrange
         double[] coordinates = [1, 2];
@@ -506,7 +506,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void InspectionIsBalancedAndPreservesEveryPointExactlyOnce()
+    public void Inspect_Inspection_IsBalancedAndPreservesEveryPointExactlyOnce()
     {
         // Arrange
         var index = Create(3, Generate(3, 257));
@@ -529,7 +529,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void NearestPrunesAnOrderedOneDimensionalDataSet()
+    public void Nearest_Nearest_PrunesAnOrderedOneDimensionalDataSet()
     {
         // Arrange
         var points = Enumerable
@@ -549,7 +549,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void ZeroDistanceAtFirstNodeRankCompletesWithoutScanningEveryCoincidentPoint()
+    public void Nearest_ZeroDistanceAtFirstNodeRank_CompletesWithoutScanningEveryCoincidentPoint()
     {
         // Arrange
         var points = Enumerable
@@ -569,7 +569,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void RadiusStreamCanYieldBeforeInspectingEveryMatch()
+    public void First_RadiusStream_CanYieldBeforeInspectingEveryMatch()
     {
         // Arrange
         var points = Enumerable
@@ -590,7 +590,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void RangeStreamCanYieldBeforeInspectingEveryMatch()
+    public void First_RangeStream_CanYieldBeforeInspectingEveryMatch()
     {
         // Arrange
         var points = Enumerable
@@ -611,7 +611,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void CancelledSearchDoesNotMutateTheCapturedIndex()
+    public void Nearest_CancelledSearch_DoesNotMutateTheCapturedIndex()
     {
         // Arrange
         var index = Create(1, [Point(1, 1)]);
@@ -628,7 +628,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void EmptyIndexesAndZeroRequestedNeighborsReturnEmptyResults()
+    public void Nearest_EmptyIndexesAndZeroRequestedNeighbors_ReturnEmptyResults()
     {
         // Arrange
         var empty = Create(1, []);
@@ -652,7 +652,7 @@ public sealed class GraphKdIndexTests
     [InlineData(double.NaN)]
     [InlineData(double.NegativeInfinity)]
     [InlineData(double.PositiveInfinity)]
-    public void NonfinitePointCoordinatesAreRejected(
+    public void Constructor_NonfinitePoint_CoordinatesAreRejected(
         double coordinate
     )
     {
@@ -667,7 +667,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void DuplicateNodeIdentityIsRejected()
+    public void Create_DuplicateNodeIdentity_IsRejected()
     {
         // Arrange
         GraphKdPoint<int, int>[] points = [Point(1, 1), Point(1, 2)];
@@ -680,7 +680,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void NonuniqueNodeTieOrderIsRejected()
+    public void Constructor_NonuniqueNodeTieOrder_IsRejected()
     {
         // Arrange
         GraphKdPoint<int, int>[] points = [Point(1, 1), Point(2, 2)];
@@ -703,7 +703,7 @@ public sealed class GraphKdIndexTests
     [InlineData("dimensions")]
     [InlineData("radius")]
     [InlineData("boundaries")]
-    public void InvalidSearchArgumentsAreRejected(
+    public void Nearest_InvalidSearchArguments_AreRejected(
         string argument
     )
     {
@@ -737,7 +737,7 @@ public sealed class GraphKdIndexTests
     }
 
     [Fact]
-    public void SearchWorkBudgetIsEnforced()
+    public void Nearest_Search_WorkBudgetIsEnforced()
     {
         // Arrange
         var index = Create(1, [Point(1, 1)]);

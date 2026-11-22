@@ -526,6 +526,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
 
             Retain(1);
             reserved = true;
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             var envelope = new Envelope(binding, protection.HostScopeValues.ToArray(), protection)
             {
                 VerifyInstance = pendingInstance is not null,

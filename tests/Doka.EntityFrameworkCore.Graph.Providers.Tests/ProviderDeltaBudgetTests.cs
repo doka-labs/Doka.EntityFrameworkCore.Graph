@@ -15,7 +15,7 @@ public sealed class ProviderDeltaBudgetTests
     /// <summary>An empty net change does not remove the work required to establish its initial relation.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ZeroTransitionDeltaBudgetRejectsNonemptyCaptureBeforeAnUnchangedGroup(
+    public async Task ExecuteAsync_ZeroTransitionDeltaBudget_RejectsNonemptyCaptureBeforeAnUnchangedGroup(
         string target
     )
     {

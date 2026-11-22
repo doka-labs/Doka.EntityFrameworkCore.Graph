@@ -50,7 +50,7 @@ public sealed class GraphNativeInstalledStageDomainTests
     /// <summary>Qualifies real installed fields before one genuine claim and deletes only that operation.</summary>
     [Theory]
     [MemberData(nameof(SourceProfiles))]
-    public async Task InstalledStageUsesActualMappedDomainsAndOneRealOperationClaim(
+    public async Task CreateInstalledAsync_InstalledStage_UsesActualMappedDomainsAndOneRealOperationClaim(
         string target,
         string profile
     )
@@ -242,7 +242,7 @@ public sealed class GraphNativeInstalledStageDomainTests
     /// <summary>Rejects actual domain, producer, index and owner-FK drift before any claim is dispatched.</summary>
     [Theory]
     [MemberData(nameof(Drifts))]
-    public async Task InstalledStageSchemaDriftNeverAcquiresOperationOwnership(
+    public async Task CreateInstalledAsync_InstalledStageSchemaDrift_NeverAcquiresOperationOwnership(
         string target,
         string drift
     )
@@ -420,7 +420,7 @@ public sealed class GraphNativeInstalledStageDomainTests
     /// <summary>A real duplicate never grants ownership or deletes the preexisting operation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InstalledOperationCollisionPreservesTheOtherActualOwner(
+    public async Task CreateInstalledAsync_InstalledOperationCollision_PreservesTheOtherActualOwner(
         string target
     )
     {
@@ -529,7 +529,7 @@ public sealed class GraphNativeInstalledStageDomainTests
     /// <summary>Retains genuine completion despite result forgery and never clears uncertain ownership.</summary>
     [Theory]
     [MemberData(nameof(Schedules))]
-    public async Task InstalledClaimAndCleanupFollowOriginalNativeReceipts(
+    public async Task CreateInstalledAsync_InstalledClaimAndCleanup_FollowOriginalNativeReceipts(
         string target,
         string mode
     )
@@ -950,6 +950,7 @@ public sealed class GraphNativeInstalledStageDomainTests
     public sealed class InstalledStageGraph<TKey> : GraphAccess<long, TKey>
         where TKey : notnull { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InstalledNode<TKey> : INativeHostEntity
         where TKey : notnull
     {
@@ -957,6 +958,7 @@ public sealed class GraphNativeInstalledStageDomainTests
         public required TKey Value { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InstalledEdge<TKey> : INativeHostEntity
         where TKey : notnull
     {

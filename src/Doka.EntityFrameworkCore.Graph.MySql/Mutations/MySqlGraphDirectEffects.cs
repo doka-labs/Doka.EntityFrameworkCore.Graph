@@ -58,6 +58,8 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
             columns.AddRange(edges.Components.Select((_, index) => "E" + index.ToString(CultureInfo.InvariantCulture)));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         _columns = columns.ToArray();
     }
 

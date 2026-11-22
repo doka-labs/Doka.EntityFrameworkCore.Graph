@@ -15,7 +15,7 @@ public sealed class GraphJourneyContinuationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SecondsScaleAffineConnectionUsesExactInverseWithoutTickExpansion(
+    public async Task ExecuteAsync_SecondsScaleAffineConnection_UsesExactInverseWithoutTickExpansion(
         bool excluded
     )
     {
@@ -62,7 +62,7 @@ public sealed class GraphJourneyContinuationTests
 
     /// <summary>Discards an entire minutes-scale family only after complete outgoing adjacency EOF.</summary>
     [Fact]
-    public async Task MinutesScaleDeadEndFamilyHasABoundedNegativeProof()
+    public async Task ExecuteAsync_MinutesScaleDead_EndFamilyHasABoundedNegativeProof()
     {
         // Arrange
         var source = Source(
@@ -90,7 +90,7 @@ public sealed class GraphJourneyContinuationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PositiveTransferUnderNoWaitEmptiesOnlyNonTargetDepartureFamilies(
+    public async Task ExecuteAsync_Positive_TransferUnderNoWaitEmptiesOnlyNonTargetDepartureFamilies(
         bool target
     )
     {
@@ -148,7 +148,7 @@ public sealed class GraphJourneyContinuationTests
     [InlineData(GraphJourneyObjective.Any, true, true)]
     [InlineData(GraphJourneyObjective.EarliestArrival, true, true)]
     [InlineData(GraphJourneyObjective.Fastest, true, true)]
-    public async Task SmallDisjointSignedCasesMatchTheReferenceAndLiteralAnswer(
+    public async Task ExecuteAsync_SmallDisjointSignedCases_MatchTheReferenceAndLiteralAnswer(
         GraphJourneyObjective objective,
         bool negative,
         bool reverse
@@ -249,7 +249,7 @@ public sealed class GraphJourneyContinuationTests
     [InlineData("missing", GraphDurationFailureReason.MissingDuration, true)]
     [InlineData("conflict", GraphDurationFailureReason.ConflictingSources, true)]
     [InlineData("negative", GraphDurationFailureReason.NegativeDuration, true)]
-    public async Task NecessaryAvailabilityDoesNotValidateOrSuppressOutgoingDurationErrors(
+    public async Task ExecuteAsync_NecessaryAvailability_DoesNotValidateOrSuppressOutgoingDurationErrors(
         string mode,
         GraphDurationFailureReason reason,
         bool targetBound
@@ -302,7 +302,7 @@ public sealed class GraphJourneyContinuationTests
 
     /// <summary>Preserves a direct target and ordinary revisits instead of requiring a further hop.</summary>
     [Fact]
-    public async Task RequestedTargetAndZeroEdgeWitnessesDoNotRequireContinuation()
+    public async Task ExecuteAsync_RequestedTargetAndZeroEdgeWitnesses_DoNotRequireContinuation()
     {
         // Arrange
         var source = Source(
@@ -343,7 +343,7 @@ public sealed class GraphJourneyContinuationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ContinuationBudgetStopIsOwnedAndReleasesAllProbeResources(
+    public async Task ExploreAsync_ContinuationBudget_StopIsOwnedAndReleasesAllProbeResources(
         bool targetBound
     )
     {
@@ -384,7 +384,7 @@ public sealed class GraphJourneyContinuationTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task ContinuationFailurePreservesPrimaryIdentityAndCleanup(
+    public async Task ExecuteAsync_ContinuationFailure_PreservesPrimaryIdentityAndCleanup(
         bool cancel,
         bool targetBound
     )
@@ -458,7 +458,7 @@ public sealed class GraphJourneyContinuationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TargetArrivalFloorBoundsSecondsScaleCycleWithOrWithoutDeadline(
+    public async Task ExecuteAsync_TargetArrival_FloorBoundsSecondsScaleCycleWithOrWithoutDeadline(
         bool deadline
     )
     {
@@ -517,7 +517,7 @@ public sealed class GraphJourneyContinuationTests
     [InlineData(GraphJourneyObjective.Any, 2)]
     [InlineData(GraphJourneyObjective.EarliestArrival, 2)]
     [InlineData(GraphJourneyObjective.Fastest, 2)]
-    public async Task TargetFloorSmallModesMatchReferenceInBothDirectionsAndUndirectedGraphs(
+    public async Task ExecuteAsync_Target_FloorSmallModesMatchReferenceInBothDirectionsAndUndirectedGraphs(
         GraphJourneyObjective objective,
         int mode
     )
@@ -625,7 +625,7 @@ public sealed class GraphJourneyContinuationTests
 
     /// <summary>Stops a real infinite recurrence once the earliest incoming prefix is certified.</summary>
     [Fact]
-    public async Task TargetFloorUsesEarliestPrefixWithoutDrainingInfinitePeriodicFuture()
+    public async Task EarliestTargetArrivalAsync_Target_FloorUsesEarliestPrefixWithoutDrainingInfinitePeriodicFuture()
     {
         // Arrange
         var periodic = GraphRecurrencePreparation.Prepare(
@@ -661,7 +661,7 @@ public sealed class GraphJourneyContinuationTests
 
     /// <summary>Uses readiness when a prefix has not yet certified its returned positive window.</summary>
     [Fact]
-    public async Task TargetFloorUnknownPrefixFallsBackWithoutFalseAbsence()
+    public async Task EarliestTargetArrivalAsync_Target_FloorUnknownPrefixFallsBackWithoutFalseAbsence()
     {
         // Arrange
         var availability = new UnprovedPrefixAvailability();
@@ -688,7 +688,7 @@ public sealed class GraphJourneyContinuationTests
 
     /// <summary>Includes an unbounded incoming edge when other target edges start later.</summary>
     [Fact]
-    public async Task TargetFloorUnboundedIncomingPreservesAnEarlierTwoHopRoute()
+    public async Task ExecuteAsync_Target_FloorUnboundedIncomingPreservesAnEarlierTwoHopRoute()
     {
         // Arrange
         var source = Source(
@@ -716,7 +716,7 @@ public sealed class GraphJourneyContinuationTests
 
     /// <summary>A complete negative incoming proof closes the query without unrelated forward expansion.</summary>
     [Fact]
-    public async Task TargetFloorEmptyIncomingProvesAbsenceWithoutUnrelatedForwardReads()
+    public async Task ExecuteAsync_Target_FloorEmptyIncomingProvesAbsenceWithoutUnrelatedForwardReads()
     {
         // Arrange
         var sentinel = new InvalidOperationException("ordinary-forward-read");
@@ -763,7 +763,7 @@ public sealed class GraphJourneyContinuationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TargetFloorCompleteCoveragePreservesPositiveAndNegativeCertificates(
+    public async Task EarliestTargetArrivalAsync_Target_FloorCompleteCoveragePreservesPositiveAndNegativeCertificates(
         bool available
     )
     {
@@ -805,7 +805,7 @@ public sealed class GraphJourneyContinuationTests
 
     /// <summary>An incoming proof failure propagates instead of becoming a completed negative result.</summary>
     [Fact]
-    public async Task TargetFloorIncomingFailureCannotCertifyAbsence()
+    public async Task ExecuteAsync_Target_FloorIncomingFailureCannotCertifyAbsence()
     {
         // Arrange
         var failure = new InvalidOperationException("incoming-proof-failed");
@@ -843,7 +843,7 @@ public sealed class GraphJourneyContinuationTests
 
     /// <summary>Skips optional target IO when the whole source already proves time-translation invariance.</summary>
     [Fact]
-    public async Task TargetFloorDoesNotActivateOnACertifiedTimeInvariantDefinition()
+    public async Task ExecuteAsync_Target_FloorDoesNotActivateOnACertifiedTimeInvariantDefinition()
     {
         // Arrange
         var source = Source(
@@ -870,7 +870,7 @@ public sealed class GraphJourneyContinuationTests
 
     /// <summary>Leaves contradictory deadlines and required membership checks at their ordinary authority.</summary>
     [Fact]
-    public async Task TargetFloorPreservesDeadlineReferenceAndZeroTargetControls()
+    public async Task ExecuteAsync_Target_FloorPreservesDeadlineReferenceAndZeroTargetControls()
     {
         // Arrange
         var source = Source([new JourneyTestEdge<string>(1, "S", "T", TimeSpan.Zero, Availability: Windows(4, 5))]);
@@ -923,7 +923,7 @@ public sealed class GraphJourneyContinuationTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task LazyArrivalFloorRebuildsNormalBoundaryAndActiveKeysWithoutLosingOwners(
+    public async Task RaiseArrivalFloor_LazyArrival_FloorRebuildsNormalBoundaryAndActiveKeysWithoutLosingOwners(
         int mode
     )
     {
@@ -977,6 +977,39 @@ public sealed class GraphJourneyContinuationTests
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => agenda.RaiseArrivalFloor(10));
         execution.Release(filler);
+        var failedMinimum = agenda.Minimum;
+        var failedActivePriority = active.Priority;
+        var failedRetained = execution.RetainedRecords;
+
+        if (mode == 1)
+        {
+            agenda.RaiseArrivalFloor(10);
+        }
+
+        var rebuiltActivePriority = active.Priority;
+        (GraphJourneyWork<string, int>? Work, BigInteger Primary)[] observedOrder = [];
+
+        if (mode != 2)
+        {
+            await agenda.CompleteAsync();
+            observedOrder = new (GraphJourneyWork<string, int>?, BigInteger)[4];
+
+            // WHY: Capture each owned pop before completion so all observations remain in the single Assert phase.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < observedOrder.Length; index++)
+            {
+                var work = agenda.Pop();
+                observedOrder[index] = (work, work?.Priority.Primary ?? long.MinValue);
+                await agenda.CompleteAsync();
+            }
+        }
+
+        // WHY: Release the temporal agenda/state before checking the final ownership ledger.
+        // ReSharper disable once DisposeOnUsingVariable
+        await agenda.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
+        state.Dispose();
 
         // Assert
         if (mode == 0)
@@ -985,14 +1018,13 @@ public sealed class GraphJourneyContinuationTests
         }
         else
         {
-            Assert.Equal(new GraphJourneyPriority(0, 4), agenda.Minimum);
-            Assert.Equal(new GraphJourneyPriority(0, 0), active.Priority);
-            Assert.Equal(before, execution.RetainedRecords);
+            Assert.Equal(new GraphJourneyPriority(0, 4), failedMinimum);
+            Assert.Equal(new GraphJourneyPriority(0, 0), failedActivePriority);
+            Assert.Equal(before, failedRetained);
 
             if (mode == 1)
             {
                 Assert.IsType<GraphBudgetExceededException>(error);
-                agenda.RaiseArrivalFloor(10);
             }
             else
             {
@@ -1005,24 +1037,18 @@ public sealed class GraphJourneyContinuationTests
 
         if (mode != 2)
         {
-            Assert.Equal(new GraphJourneyPriority(10, 0), active.Priority);
-            await agenda.CompleteAsync();
+            Assert.Equal(new GraphJourneyPriority(10, 0), rebuiltActivePriority);
+            AgendaProbeWork[] expectedOrder = [boundaryFast, fast, slow, boundarySlow];
 
-            foreach (var expected in new[] { boundaryFast, fast, slow, boundarySlow })
+            // WHY: Pair the captured pops and priorities with their independently declared expected ordinal.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < expectedOrder.Length; index++)
             {
-                Assert.Same(expected, agenda.Pop());
-                Assert.Equal(10, expected.Priority.Primary);
-                await agenda.CompleteAsync();
+                Assert.Same(expectedOrder[index], observedOrder[index].Work);
+                Assert.Equal(10, observedOrder[index].Primary);
             }
         }
 
-        // WHY: Release the temporal agenda/state before checking zero retained records and rejection of later work
-        // against the closed state.
-        // ReSharper disable once DisposeOnUsingVariable
-        await agenda.DisposeAsync();
-
-        // ReSharper disable once DisposeOnUsingVariable
-        state.Dispose();
         Assert.Equal(0, execution.RetainedRecords);
 
         foreach (var work in new[]

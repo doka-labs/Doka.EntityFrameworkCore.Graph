@@ -345,6 +345,8 @@ internal static class GraphScalabilityWorkload
             populationPage
                 .Items
                 .Select(row => row.Key)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             localAdd.Outcome,
             localRemove.Outcome,

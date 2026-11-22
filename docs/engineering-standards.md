@@ -1,6 +1,10 @@
 # Engineering Standards
 
-As of November 10, 2026.
+As of November 19, 2026. This self-contained English catalog adopts the
+central Engineering Standards snapshot identified in the
+[Graph application record](engineering-standards-application.md).
+The application record distinguishes common rules, retained Graph policies,
+and separately authorized tooling; it is not a second independent rule catalog.
 
 ## Contents
 
@@ -70,6 +74,14 @@ per-file maintenance or changes to compilation, metadata ownership, or
 the library's service-registration role. They also clarify preserving
 interpretable expression trees when C# 14 can select a span overload.
 
+The November 17-19, 2026 additions define method/file size guidelines,
+prefer equivalent `All` predicates, qualify recurring inspection groups,
+preserve explicit constructors and property mutability, and distinguish
+localized artifacts from technical repository prose. MADR `date` again
+means the latest actual decision update. Repository cleanup profiles are
+checked against the maintainer's current global Custom profile before
+adoption, with the deliberate Markdown exclusion retained.
+
 ## Language and Preserved Contracts
 
 All authored project and repository content uses US English. This applies
@@ -84,6 +96,15 @@ domain-relevant test payloads are not translated as prose.
 Their documented contract and meaning remain intact.
 Human-readable explanations and messages do not become exceptions
 merely because they appear in code or test files.
+
+A product that explicitly supports additional languages may use them in
+designated localization resources, localized interface text, language-specific
+fixtures, or separately agreed documents. Its decision record identifies
+the BCP-47 language tags, source and fallback languages, and affected artifacts.
+Code, identifiers, comments, technical documentation, decision records, and
+commit messages remain US English. The explicitly localized artifacts use
+UTF-8 and are exempt from the repository's ASCII rule. This permission does
+not introduce an additional supported language into Graph automatically.
 
 ## Maintainability and Resource Use
 
@@ -187,6 +208,16 @@ class or runtime instance per task nor additional intermediary layers.
 A shared foundation follows the product boundaries actually agreed.
 Using another project as a reference does not automatically introduce
 shared source components, dependencies, or tools.
+
+Use approximately 40 lines per method, counted from its signature through its
+closing brace, and approximately 400 lines per file as review guidelines,
+not hard gates. A linear coordinator of named steps may moderately exceed
+the guideline. Clear excess is decomposed by responsibility: long operations
+into named steps, substantial exclusively owned shared state into a run owner,
+large public APIs into topic partials, and unrelated types into separate files.
+A justified exception, such as a parser loop whose decomposition adds work per
+character or cell, has a concrete WHY. Do not introduce helpers or allocations
+solely to meet a line count.
 
 ## Organization in Vertical Slices
 
@@ -346,6 +377,12 @@ closures or helper objects are introduced solely to force an expression.
 Rider layout, why comments, and the verified combination of language
 and target platform remain authoritative.
 
+Prefer `All(predicate)` to an equivalent negated `Any(predicate)`. Negate the
+predicate exactly and preserve null handling, short-circuit evaluation, and
+qualified query translation. This makes the universal condition explicit
+without relying on a leading `!`. An IDE suggestion alone is not an equivalence
+proof or permission to move a database predicate into application memory.
+
 ## Spans and Loops
 
 - `ReadOnlySpan<T>` and `Span<T>` are used wherever they make sense for
@@ -403,6 +440,26 @@ slice produces a string result and may copy/allocate, whereas a span or
 memory slice is a view subject to its owner's lifetime. The expression
 form is chosen for the required result contract without an extra copy or
 materialization solely to obtain a preferred syntax.
+
+### Loops Instead of Tail Recursion
+
+Prefer an equivalent, clear loop for tail-recursive processing. A tail call is
+the method's final processing step; the iterative version carries its state
+explicitly instead of growing the call stack with input-dependent depth.
+The Rider/ReSharper tail-recursion inspection is a review trigger, not a proof
+that its quick fix preserves the contract.
+
+Preserve termination, results, evaluation order, side effects, cancellation,
+and exception behavior. Compute new arguments from the correct previous state.
+Check resource lifetime and release ordering around `try`/`finally`, `using`,
+locks, and asynchronous work. A justified exception explains the technical or
+domain reason and bounded recursion depth. Other recursive algorithms retain
+the representation appropriate to their data structure and resource contract.
+Performance claims require diagnostic evidence, not a timing gate.
+
+The rule's November 8, 2026 source basis is the
+[JetBrains tail-recursion inspection](https://www.jetbrains.com/help/resharper/TailRecursiveCall.html)
+and the [.NET stack-overflow contract](https://learn.microsoft.com/en-us/dotnet/api/system.stackoverflowexception?view=net-10.0).
 
 ### Memory and Buffer Lifetime
 
@@ -550,6 +607,8 @@ blanket preference for every case nor a blanket prohibition in
 `.editorconfig`. Automatic conversion of fields to auto-properties
 is disabled in the Rider cleanup profile `Built-in: Custom`;
 a deliberate decision for the specific type remains possible.
+Automatic setter removal (`CSMakeAutoPropertyGetOnly`) is also disabled:
+the type's contract determines whether a property remains mutable.
 
 ### Readonly Receivers and Defensive Struct Copies
 
@@ -757,6 +816,10 @@ still required are not released prematurely.
 
 - All public APIs receive documentation. For C#, this means XML
   documentation on every public type and member.
+  Graph's explicitly agreed framework-test entry exception is recorded in
+  the [application record](engineering-standards-application.md#test-platform-and-resource-policy):
+  descriptive Fact/Theory names document those entry methods, while meaningful
+  class/helper XML and all public shipping-API documentation remain required.
 - Internal and private APIs also receive XML documentation when it helps
   IDE users understand the contract, parameters, result, ownership,
   invariants, or side effects.
@@ -816,8 +879,49 @@ because its layout differs from the desired Rider formatting.
 
 Project-defined cleanup profiles are versioned in the solution's team-shared
 settings layer. Their effective options must be reproducible without a
-maintainer's personal settings. Cleanup is still followed by diff and build
-verification; a saved profile does not prove a behavior-preserving result.
+maintainer's personal settings. The content reference is the maintainer's
+current global `Built-in: Custom` profile for the installed Rider version,
+not an unchecked copy from another repository. Compare every adoption or
+change against that original and explain deliberate differences. The
+repository's Markdown exclusion and explicit setter-preservation option
+remain mandatory even when the global format stores a default implicitly.
+Cleanup is still followed by diff and build verification; a saved profile
+does not prove a behavior-preserving result.
+
+Inspection groups are first checked against this catalog rather than
+automatically classified as optional style. Implement each applicable change
+or retain it with the permitted local rationale and suppression; inspect
+equivalent source sites even when the IDE does not report them.
+
+### Individual Inspection Groups
+
+- `InvertIf` is not a finding. Apply it only for a concrete readability benefit;
+  otherwise retain the existing form without an explanatory comment.
+- `UseCollectionExpression` follows the collection rules. Suitable construction
+  and arguments use collection expressions, with an explicit target type when
+  necessary. Fluent `.ToArray()`/`.ToList()` materialization is not rewritten to
+  a spread. Such reported sites retain a concrete WHY and a local
+  `// ReSharper disable once UseCollectionExpression` comment.
+- `ConvertToExtensionBlock` follows the qualified C# 14 extension-block rule.
+  It does not concern constructors; primary constructors remain excluded.
+- `MethodHasAsyncOverload` uses the asynchronous overload and actual token in
+  asynchronous work. A test of the synchronous contract or a real technical
+  exception retains a WHY and the matching local Rider comment.
+- `ConvertIfStatementToReturnStatement` is applied for a short, readable binary
+  conditional. Keep `if` without a comment when conversion would produce nested
+  conditionals or a hard-to-read expression.
+- `IDE0055` is not a finding by itself. Rider remains the layout reference;
+  the separate explicit blank-line rules below are still checked.
+- Actually dead internal code is removed. Reflection-bound and expression-tree
+  fixtures are not classified as dead solely from direct-call analysis.
+- Public API remains governed by PublicApiAnalyzers and its shipped/unshipped
+  baselines. Public types additionally use Rider `[PublicAPI]`; actual implicit
+  reflection consumers use `[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]`.
+  The annotation reference is build-only with `PrivateAssets="all"`; conditional
+  annotation emission stays disabled and no annotation assembly or dependency
+  enters shipping artifacts. Shared linked helpers use a justified file-scoped
+  inspection treatment instead. Introducing the package still requires the
+  project's explicit dependency approval and actual artifact verification.
 
 Automatic cleanup excludes Markdown documents. Prose, code notation and
 mathematical expressions are reviewed explicitly; a formatter must not silently
@@ -1028,7 +1132,9 @@ fields are single-line lists of unique entries. `decision-makers`
 is not empty; `consulted` and the relationship lists may be empty.
 `informed` is exactly `["@doka-labs/core-maintainers"]` and must not
 be empty. Relationships contain only ADR IDs.
-`date` uses a valid calendar date in `YYYY-MM-DD` format.
+`date` uses a valid calendar date in `YYYY-MM-DD` form and identifies the
+latest actual decision update, matching the last `Decision History` entry.
+The original recording date belongs to the first history entry.
 
 Frontmatter is the only current metadata source. Status, date, and
 scope are not repeated in the body as a labeled metadata block.
@@ -1120,15 +1226,15 @@ significant later adjustments as dated list entries:
 - YYYY-MM-DD: Rationale, review, or another evidenced event.
 ```
 
-The first entry uses the shown recording phrase and its date matches
-`date`. All dates are valid and chronologically nondecreasing.
-Status transitions use the shown phrase exactly; further rationales
-may receive their own dated entries. The complete status chain
-is valid and ends at the current metadata status.
+The first entry uses the shown recording phrase and preserves the actual
+recording date. The last event's date matches `date`. All dates are valid
+and chronologically nondecreasing. Status transitions use the shown phrase
+exactly; further rationales may receive their own dated entries.
+The complete status chain is valid and ends at the current metadata status.
 
-Later changes or profile migrations do not overwrite the recording
-date; their date is added as a separate event. When a previously
-agreed decision is recorded later, the actual recording date and
+Later changes or profile migrations preserve the original recording entry,
+append an actual dated event, and set `date` to that latest event. When a
+previously agreed decision is recorded later, the actual recording date and
 evidenced earlier approval remain separately identifiable.
 Historical dates, approvals, and implementation states are not invented.
 

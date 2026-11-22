@@ -41,7 +41,7 @@ public sealed class ProviderSchemaTests
     /// <summary>Reports the genuine library/engine rather than inferring it from an image or NuGet version.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ActualNativeVersionAndCompatibilityMatchTheSelectedTarget(
+    public async Task ObserveAsync_ActualNativeVersionAndCompatibility_MatchTheSelectedTarget(
         string target
     )
     {
@@ -76,7 +76,7 @@ public sealed class ProviderSchemaTests
     /// <summary>Verifies mapped graph indexes in the real catalog after EF creates the native schema.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task SchemaCreationInstallsTheDeclaredGraphAccessIndexes(
+    public async Task ExecuteReaderAsync_SchemaCreation_InstallsTheDeclaredGraphAccessIndexes(
         string target
     )
     {

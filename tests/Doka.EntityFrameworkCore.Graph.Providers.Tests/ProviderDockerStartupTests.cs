@@ -18,7 +18,7 @@ public sealed class ProviderDockerStartupTests
     /// <summary>The portable fixture initializes its first real PostgreSQL client before construction.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public async Task ProviderStartupUsesTheUnlimitedClient()
+    public async Task RunAsync_ProviderStartup_UsesTheUnlimitedClient()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -26,7 +26,7 @@ public sealed class ProviderDockerStartupTests
         // Act
         var result = await GraphDockerStartupProcess.RunAsync(
             typeof(ProviderDockerStartupTests),
-            nameof(ProviderStartupUsesTheUnlimitedClient),
+            nameof(RunAsync_ProviderStartup_UsesTheUnlimitedClient),
             false,
             StartProviderAsync,
             cancellationToken);
@@ -38,7 +38,7 @@ public sealed class ProviderDockerStartupTests
     /// <summary>The same actual startup check rejects a builder created before provider initialization.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public async Task PrematureBuilderIsRejectedAfterRealProviderStartup()
+    public async Task RunAsync_PrematureBuilder_IsRejectedAfterRealProviderStartup()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -46,7 +46,7 @@ public sealed class ProviderDockerStartupTests
         // Act
         var result = await GraphDockerStartupProcess.RunAsync(
             typeof(ProviderDockerStartupTests),
-            nameof(PrematureBuilderIsRejectedAfterRealProviderStartup),
+            nameof(RunAsync_PrematureBuilder_IsRejectedAfterRealProviderStartup),
             true,
             StartProviderAsync,
             cancellationToken);
@@ -59,25 +59,25 @@ public sealed class ProviderDockerStartupTests
     /// <summary>The SCIM sample's actual console entry point configures its own first client.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task ScimSampleStartupUsesTheUnlimitedClient() => CheckSampleAsync(
+    public Task CheckSampleAsync_ScimSampleStartup_UsesTheUnlimitedClient() => CheckSampleAsync(
         typeof(ScimGraphContext),
-        nameof(ScimSampleStartupUsesTheUnlimitedClient),
+        nameof(CheckSampleAsync_ScimSampleStartup_UsesTheUnlimitedClient),
         TestContext.Current.CancellationToken);
 
     /// <summary>The family sample cannot inherit initialization from the SCIM sample's process.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task FamilySampleStartupUsesTheUnlimitedClient() => CheckSampleAsync(
+    public Task CheckSampleAsync_FamilySampleStartup_UsesTheUnlimitedClient() => CheckSampleAsync(
         typeof(FamilyTreeContext),
-        nameof(FamilySampleStartupUsesTheUnlimitedClient),
+        nameof(CheckSampleAsync_FamilySampleStartup_UsesTheUnlimitedClient),
         TestContext.Current.CancellationToken);
 
     /// <summary>The routing sample exercises its console startup and full resource cleanup independently.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task RoutingSampleStartupUsesTheUnlimitedClient() => CheckSampleAsync(
+    public Task CheckSampleAsync_RoutingSampleStartup_UsesTheUnlimitedClient() => CheckSampleAsync(
         typeof(RoutingStop),
-        nameof(RoutingSampleStartupUsesTheUnlimitedClient),
+        nameof(CheckSampleAsync_RoutingSampleStartup_UsesTheUnlimitedClient),
         TestContext.Current.CancellationToken);
 
     /// <summary>
@@ -85,9 +85,9 @@ public sealed class ProviderDockerStartupTests
     /// </summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task IndexSampleStartupUsesTheUnlimitedClient() => CheckSampleAsync(
+    public Task CheckSampleAsync_IndexSampleStartup_UsesTheUnlimitedClient() => CheckSampleAsync(
         typeof(IndexCatalogContext),
-        nameof(IndexSampleStartupUsesTheUnlimitedClient),
+        nameof(CheckSampleAsync_IndexSampleStartup_UsesTheUnlimitedClient),
         TestContext.Current.CancellationToken);
 
     private async Task StartProviderAsync(

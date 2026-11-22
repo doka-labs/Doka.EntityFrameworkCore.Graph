@@ -5,7 +5,7 @@ public sealed class GraphPrivateProofOriginTests
 {
     /// <summary>Retains both declared FK meanings when one physical private coordinate is shared.</summary>
     [Fact]
-    public void PhysicalSharedCoordinateRetainsBothCompletePrincipalCorrespondences()
+    public void Bind_PhysicalShared_CoordinateRetainsBothCompletePrincipalCorrespondences()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -38,7 +38,7 @@ public sealed class GraphPrivateProofOriginTests
 
     /// <summary>Literal-driven Name layout preserves each principal row occurrence rather than a first alias.</summary>
     [Fact]
-    public void NamedLiteralCoordinatesKeepTheirActualSourceAndTargetOccurrences()
+    public void Bind_NamedLiteral_CoordinatesKeepTheirActualSourceAndTargetOccurrences()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -200,6 +200,7 @@ public sealed class GraphPrivateProofOriginTests
     );
 
     /// <summary>Declares distinct native alternate keys for the same canonical node family.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OriginNode
     {
         /// <summary>Gets or sets the canonical identity.</summary>
@@ -213,6 +214,7 @@ public sealed class GraphPrivateProofOriginTests
     }
 
     /// <summary>Maps both endpoint references through the same physical dependent column.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OriginEdge
     {
         /// <summary>Gets or sets the physical edge locator.</summary>

@@ -39,7 +39,7 @@ public sealed class GraphNativeTemporaryDomainTests
     /// <summary>Checks actual engine catalog visibility and full indexes on the same restricted connection.</summary>
     [Theory]
     [MemberData(nameof(LiteralModes))]
-    public async Task OwnedTemporaryCatalogsPreserveEngineVisibilityUnderRestrictedPrivileges(
+    public async Task CreateCommand_OwnedTemporaryCatalogs_PreserveEngineVisibilityUnderRestrictedPrivileges(
         string target,
         bool noBackslashEscapes
     )
@@ -288,7 +288,7 @@ public sealed class GraphNativeTemporaryDomainTests
     /// <summary>Records actual producer facets independently of copied value-domain compatibility.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TemporarySHOWExposesDefaultsGeneratedColumnsAutoincrementAndOnupdate(
+    public async Task CreateCommand_TemporarySHOW_ExposesDefaultsGeneratedColumnsAutoincrementAndOnupdate(
         string target
     )
     {
@@ -391,7 +391,7 @@ public sealed class GraphNativeTemporaryDomainTests
     /// <summary>Rejects ALTER as a scratch-table strategy because it commits the active host transaction.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RemovingATemporaryEnumDefaultPreservesItsDomainButCommitsTheTransaction(
+    public async Task ExecuteAsync_RemovingATemporaryEnum_DefaultPreservesItsDomainButCommitsTheTransaction(
         string target
     )
     {
@@ -474,7 +474,7 @@ public sealed class GraphNativeTemporaryDomainTests
     /// <summary>Records MariaDB's privilege requirement and MySQL's genuine unsupported TYPE OF syntax.</summary>
     [Theory]
     [MemberData(nameof(LiteralModes))]
-    public async Task TemporaryFiniteTypeofReportsNativeSyntaxOrPrivilegeBoundary(
+    public async Task ObserveFiniteAsync_TemporaryFiniteTypeof_ReportsNativeSyntaxOrPrivilegeBoundary(
         string target,
         bool noBackslashEscapes
     )

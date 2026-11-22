@@ -7,7 +7,7 @@ public sealed class GraphRulesTests
     [InlineData(GraphKind.Directed)]
     [InlineData(GraphKind.Undirected)]
     [InlineData(GraphKind.Mixed)]
-    public void RulesDefaultToSimpleGraphWithoutSelfLoops(
+    public void Constructor_Rules_DefaultToSimpleGraphWithoutSelfLoops(
         GraphKind kind
     )
     {
@@ -27,7 +27,7 @@ public sealed class GraphRulesTests
     [InlineData(GraphKind.Directed)]
     [InlineData(GraphKind.Undirected)]
     [InlineData(GraphKind.Mixed)]
-    public void RulesPreserveExplicitIndependentOptions(
+    public void Constructor_Rules_PreserveExplicitIndependentOptions(
         GraphKind kind
     )
     {
@@ -47,7 +47,7 @@ public sealed class GraphRulesTests
     [InlineData(-1)]
     [InlineData(3)]
     [InlineData(int.MaxValue)]
-    public void UnknownGraphKindIsRejected(
+    public void Constructor_UnknownGraphKind_IsRejected(
         int rawKind
     )
     {
@@ -67,7 +67,7 @@ public sealed class GraphRulesTests
     [InlineData(GraphKind.Undirected, EdgeKind.Undirected)]
     [InlineData(GraphKind.Mixed, EdgeKind.Directed)]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected)]
-    public void PermittedNonSelfEdgeIsAccepted(
+    public void ValidateEdge_PermittedNonSelfEdge_IsAccepted(
         GraphKind graphKind,
         EdgeKind edgeKind
     )
@@ -85,7 +85,7 @@ public sealed class GraphRulesTests
     [Theory]
     [InlineData(GraphKind.Directed, EdgeKind.Undirected)]
     [InlineData(GraphKind.Undirected, EdgeKind.Directed)]
-    public void IncompatibleEdgeKindProducesClassifiedFailure(
+    public void ValidateEdge_IncompatibleEdgeKind_ProducesClassifiedFailure(
         GraphKind graphKind,
         EdgeKind edgeKind
     )
@@ -107,7 +107,7 @@ public sealed class GraphRulesTests
     [InlineData(GraphKind.Undirected, EdgeKind.Undirected)]
     [InlineData(GraphKind.Mixed, EdgeKind.Directed)]
     [InlineData(GraphKind.Mixed, EdgeKind.Undirected)]
-    public void SelfLoopIsRejectedByDefault(
+    public void ValidateEdge_SelfLoop_IsRejectedByDefault(
         GraphKind graphKind,
         EdgeKind edgeKind
     )
@@ -127,7 +127,7 @@ public sealed class GraphRulesTests
     [Theory]
     [InlineData(EdgeKind.Directed)]
     [InlineData(EdgeKind.Undirected)]
-    public void ExplicitSelfLoopOptionAcceptsStoredSelfEdge(
+    public void ValidateEdge_ExplicitSelfLoopOption_AcceptsStoredSelfEdge(
         EdgeKind edgeKind
     )
     {
@@ -142,7 +142,7 @@ public sealed class GraphRulesTests
     }
 
     [Fact]
-    public void MultigraphModeDoesNotImplicitlyPermitSelfLoops()
+    public void ValidateEdge_MultigraphMode_DoesNotImplicitlyPermitSelfLoops()
     {
         // Arrange
         var rules = new GraphRules(GraphKind.Directed, isMultigraph: true);
@@ -157,7 +157,7 @@ public sealed class GraphRulesTests
     }
 
     [Fact]
-    public void SelfLoopValidationConsumesQualifiedCompleteKeyEquality()
+    public void ValidateEdge_SelfLoopValidation_ConsumesQualifiedCompleteKeyEquality()
     {
         // Arrange
         var rules = new GraphRules(GraphKind.Directed);
@@ -173,7 +173,7 @@ public sealed class GraphRulesTests
     }
 
     [Fact]
-    public void DefaultClrEqualityDoesNotInventCaseInsensitiveIdentity()
+    public void ValidateEdge_DefaultClrEquality_DoesNotInventCaseInsensitiveIdentity()
     {
         // Arrange
         var rules = new GraphRules(GraphKind.Directed);
@@ -188,7 +188,7 @@ public sealed class GraphRulesTests
     [Theory]
     [InlineData(-1)]
     [InlineData(2)]
-    public void UnknownEdgeKindCannotBeAdmittedByMixedGraph(
+    public void ValidateEdge_UnknownEdgeKind_CannotBeAdmittedByMixedGraph(
         int rawKind
     )
     {
@@ -206,7 +206,7 @@ public sealed class GraphRulesTests
     [Theory]
     [InlineData(null, "target", "source")]
     [InlineData("source", null, "target")]
-    public void EdgeValidationRejectsNullEndpoint(
+    public void ValidateEdge_EdgeValidation_RejectsNullEndpoint(
         string? source,
         string? target,
         string parameterName
@@ -228,7 +228,7 @@ public sealed class GraphRulesTests
     [InlineData(GraphReferenceRole.Graph)]
     [InlineData(GraphReferenceRole.Node)]
     [InlineData(GraphReferenceRole.Edge)]
-    public void RequiredReferenceFailureRetainsItsRoleAndReason(
+    public void Constructor_RequiredReferenceFailure_RetainsItsRoleAndReason(
         GraphReferenceRole role
     )
     {
@@ -245,7 +245,7 @@ public sealed class GraphRulesTests
     }
 
     [Fact]
-    public void UnknownReferenceRoleIsRejected()
+    public void Constructor_UnknownReferenceRole_IsRejected()
     {
         // Arrange
         const GraphReferenceRole role = (GraphReferenceRole)17;
@@ -259,7 +259,7 @@ public sealed class GraphRulesTests
     }
 
     [Fact]
-    public void GraphFailurePreservesExplicitOriginalCause()
+    public void Constructor_GraphFailure_PreservesExplicitOriginalCause()
     {
         // Arrange
         var original = new InvalidOperationException("Original failure.");
@@ -272,7 +272,7 @@ public sealed class GraphRulesTests
     }
 
     [Fact]
-    public void UnknownGraphErrorCodeIsRejected()
+    public void Constructor_UnknownGraphErrorCode_IsRejected()
     {
         // Arrange
         const GraphErrorCode code = (GraphErrorCode)71;

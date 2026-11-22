@@ -9,7 +9,7 @@ public sealed class GraphEdgePrefetchTests
 
     /// <summary>Reading ahead preserves the future source's unexamined work until ordinary demand.</summary>
     [Fact]
-    public async Task RawFutureSourcesDoNotChargeTransitionsOrValidateUnusedEdgeFacts()
+    public async Task PrepareAsync_RawFutureSources_DoNotChargeTransitionsOrValidateUnusedEdgeFacts()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -63,7 +63,7 @@ public sealed class GraphEdgePrefetchTests
 
     /// <summary>Cancellation after factory acquisition closes the returned cursor before any preparation.</summary>
     [Fact]
-    public async Task FactoryDemandFlowsAndCanceledAcquisitionReleasesItsOwner()
+    public async Task PrepareAsync_FactoryDemandFlowsAndCanceledAcquisition_ReleasesItsOwner()
     {
         // Arrange
         using var demand = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -102,7 +102,7 @@ public sealed class GraphEdgePrefetchTests
 
     /// <summary>A canceled future-source read releases every owned cursor and preserves the token failure.</summary>
     [Fact]
-    public async Task CancellationDuringRawReadReleasesThePartiallyPreparedSource()
+    public async Task PrepareAsync_CancellationDuringRawRead_ReleasesThePartiallyPreparedSource()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -136,7 +136,7 @@ public sealed class GraphEdgePrefetchTests
 
     /// <summary>Both preparation and cleanup errors survive a failed speculative native source.</summary>
     [Fact]
-    public async Task PreparationAndIndependentCleanupFailuresAreBothReported()
+    public async Task PrepareAsync_PreparationAndIndependentCleanupFailures_AreBothReported()
     {
         // Arrange
         var primary = new InvalidOperationException("prepare");
@@ -181,7 +181,7 @@ public sealed class GraphEdgePrefetchTests
 
     /// <summary>Failure rollback never calls a comparer whose behavior changed during native preparation.</summary>
     [Fact]
-    public async Task FailedPreparationPreservesOriginalAndCleanupWhenComparerNowThrows()
+    public async Task PrepareAsync_FailedPreparation_PreservesOriginalAndCleanupWhenComparerNowThrows()
     {
         // Arrange
         var primary = new InvalidOperationException("native prepare");
@@ -231,7 +231,7 @@ public sealed class GraphEdgePrefetchTests
 
     /// <summary>A failed lookup leaves ownership available to comparer-independent final cleanup.</summary>
     [Fact]
-    public async Task LookupComparerFailureDoesNotOrphanAPreparedNativeCursor()
+    public async Task Take_LookupComparerFailure_DoesNotOrphanAPreparedNativeCursor()
     {
         // Arrange
         var comparer = new ThrowingComparer();
@@ -269,7 +269,7 @@ public sealed class GraphEdgePrefetchTests
 
     /// <summary>Explicit candidate choices survive resolution even without any artificial execution ceiling.</summary>
     [Fact]
-    public void ResolvingUnlimitedOptionsPreservesTheActualPerCallCandidate()
+    public void Resolve_ResolvingUnlimitedOptions_PreservesTheActualPerCallCandidate()
     {
         // Arrange
         var algorithms = new GraphAlgorithmOptions

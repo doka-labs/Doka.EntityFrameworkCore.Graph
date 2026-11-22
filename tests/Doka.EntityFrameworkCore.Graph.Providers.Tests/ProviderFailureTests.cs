@@ -15,7 +15,7 @@ public sealed class ProviderFailureTests
     /// <summary>Separates exact failure from exploratory uncertainty without leaving an active native reader.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ExhaustedTransitionBudgetNeverReturnsAnUnprovedCompleteResult(
+    public async Task ToListAsync_ExhaustedTransitionBudget_NeverReturnsAnUnprovedCompleteResult(
         string target
     )
     {
@@ -58,7 +58,7 @@ public sealed class ProviderFailureTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task HostLimitsCannotBeRaisedByIndividualRequests(
+    public async Task ShortestAsync_HostLimits_CannotBeRaisedByIndividualRequests(
         string target
     )
     {
@@ -99,7 +99,7 @@ public sealed class ProviderFailureTests
     /// <summary>Retains original cancellation identity and leaves closed borrowed connections closed.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PrecanceledTerminalsPreserveCancellationBeforeNativeExecution(
+    public async Task ToListAsync_PrecanceledTerminals_PreserveCancellationBeforeNativeExecution(
         string target
     )
     {
@@ -149,7 +149,7 @@ public sealed class ProviderFailureTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task EarlyStreamDisposalReleasesNativeOwnershipForTheNextRequest(
+    public async Task AsAsyncEnumerable_EarlyStreamDisposal_ReleasesNativeOwnershipForTheNextRequest(
         string target
     )
     {
@@ -201,7 +201,7 @@ public sealed class ProviderFailureTests
     /// <summary>Rejects an unqualified Host SQL root while retaining ordinary same-context EF composition.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task UnknownHostSqlIsRejectedInsteadOfInheritingGraphResultProvenance(
+    public async Task ToListAsync_UnknownHostSql_IsRejectedInsteadOfInheritingGraphResultProvenance(
         string target
     )
     {
@@ -252,7 +252,7 @@ public sealed class ProviderFailureTests
     /// <summary>A zero retained-state budget cannot advertise an unproved complete native page.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task RetainedStateExhaustionKeepsPageCompletenessAndTotalCountSeparate(
+    public async Task ToPageAsync_RetainedStateExhaustion_KeepsPageCompletenessAndTotalCountSeparate(
         string target
     )
     {
@@ -298,7 +298,7 @@ public sealed class ProviderFailureTests
     /// <summary>Checks the deterministic zero-duration contract without a runtime-speed threshold.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ZeroElapsedBudgetStopsAtExecutionStartAndReleasesNativeOwnership(
+    public async Task ShortestAsync_ZeroElapsedBudget_StopsAtExecutionStartAndReleasesNativeOwnership(
         string target
     )
     {

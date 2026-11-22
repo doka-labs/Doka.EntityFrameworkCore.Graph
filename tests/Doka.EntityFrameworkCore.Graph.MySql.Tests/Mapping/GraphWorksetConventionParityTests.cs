@@ -30,7 +30,7 @@ public sealed class GraphWorksetConventionParityTests
     /// <param name="target">The selected MariaDB profile.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeSnapshotPreservesConvertedHostSchemaAndPrivateTypesWithoutPhantomDiff(
+    public async Task GenerateSnapshot_NativeSnapshot_PreservesConvertedHostSchemaAndPrivateTypesWithoutPhantomDiff(
         string target
     )
     {
@@ -123,7 +123,7 @@ public sealed class GraphWorksetConventionParityTests
     /// <param name="target">The selected MariaDB profile.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompiledUseModelPreservesHostRoundTripNativeHeaderAndNumericFrontierContinuation(
+    public async Task GenerateModel_Compiled_UseModelPreservesHostRoundTripNativeHeaderAndNumericFrontierContinuation(
         string target
     )
     {
@@ -453,6 +453,8 @@ public sealed class GraphWorksetConventionParityTests
 
         return result
             .Order(StringComparer.Ordinal)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 }

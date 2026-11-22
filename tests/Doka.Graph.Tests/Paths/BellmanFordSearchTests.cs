@@ -3,7 +3,8 @@ namespace Doka.Graph.Tests;
 public sealed class BellmanFordSearchTests
 {
     [Fact]
-    public async Task ATargetRelevantNegativeCycleOutsideSourceReachabilityDoesNotRemoveTheMinimum()
+    public async Task
+        MinimumSignedCostAsync_ATargetRelevantNegativeCycleOutsideSourceReachability_DoesNotRemoveTheMinimum()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -36,7 +37,7 @@ public sealed class BellmanFordSearchTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OnlyASourceReachableCycleThatCanReachTheTargetRemovesAFiniteMinimum(
+    public async Task MinimumSignedCostAsync_OnlyASourceReachableCycleThat_CanReachTheTargetRemovesAFiniteMinimum(
         bool connectCycle
     )
     {
@@ -88,7 +89,7 @@ public sealed class BellmanFordSearchTests
     }
 
     [Fact]
-    public async Task AReturnCycleCanRemoveTheMinimumForASelfQuery()
+    public async Task MinimumSignedCostAsync_A_ReturnCycleCanRemoveTheMinimumForASelfQuery()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -116,7 +117,7 @@ public sealed class BellmanFordSearchTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task NegativeSelfLoopAndUndirectedReturnAreRelevantNegativeCycles(
+    public async Task MinimumSignedCostAsync_NegativeSelfLoopAndUndirected_ReturnAreRelevantNegativeCycles(
         bool undirected
     )
     {
@@ -153,7 +154,7 @@ public sealed class BellmanFordSearchTests
     }
 
     [Fact]
-    public async Task LargeLongPrefixCanCompensateBeforeTheWinningProjection()
+    public async Task MinimumSignedCostAsync_LargeLongPrefix_CanCompensateBeforeTheWinningProjection()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -181,7 +182,7 @@ public sealed class BellmanFordSearchTests
     }
 
     [Fact]
-    public async Task ADecimalFractionSurvivesAnOtherwiseUnrepresentablePrefix()
+    public async Task MinimumSignedCostAsync_ADecimalFraction_SurvivesAnOtherwiseUnrepresentablePrefix()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, decimal>(
@@ -209,7 +210,7 @@ public sealed class BellmanFordSearchTests
     }
 
     [Fact]
-    public async Task ATinyNegativeCycleContributionCannotBeRoundedAway()
+    public async Task MinimumSignedCostAsync_ATinyNegativeCycleContribution_CannotBeRoundedAway()
     {
         // Arrange
         const decimal large = 10000000000000000000000000000m;
@@ -241,7 +242,7 @@ public sealed class BellmanFordSearchTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task MissingCostsCannotDisappearFromTheUnweightedRelevanceRelation(
+    public async Task MinimumSignedCostAsync_MissingCosts_CannotDisappearFromTheUnweightedRelevanceRelation(
         bool unreachableAncestor
     )
     {
@@ -291,7 +292,7 @@ public sealed class BellmanFordSearchTests
     }
 
     [Fact]
-    public async Task MissingCostOutsideTheTargetRelevantRegionIsNotRequired()
+    public async Task MinimumSignedCostAsync_MissingCostOutsideTheTargetRelevantRegion_IsNotRequired()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -317,7 +318,7 @@ public sealed class BellmanFordSearchTests
     }
 
     [Fact]
-    public async Task AnUnrepresentableWinningCostCannotSelectAWorseRepresentableAlternative()
+    public async Task MinimumSignedCostAsync_AnUnrepresentableWinningCost_CannotSelectAWorseRepresentableAlternative()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -344,7 +345,7 @@ public sealed class BellmanFordSearchTests
     }
 
     [Fact]
-    public async Task UnrepresentableProvisionalTargetDoesNotPreventALaterExactWinner()
+    public async Task ExploreMinimumSignedCostAsync_UnrepresentableProvisionalTarget_DoesNotPreventALaterExactWinner()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -378,7 +379,7 @@ public sealed class BellmanFordSearchTests
     [InlineData(0, false)]
     [InlineData(4, false)]
     [InlineData(5, true)]
-    public async Task SharedWorkStopDuringRelevanceOrRoundsRemainsUnknown(
+    public async Task ExploreMinimumSignedCostAsync_Shared_WorkStopDuringRelevanceOrRoundsRemainsUnknown(
         long limit,
         bool hasCandidate
     )
@@ -424,7 +425,7 @@ public sealed class BellmanFordSearchTests
     }
 
     [Fact]
-    public async Task CompletedReverseExclusionProvesNoRouteWithoutReadingCosts()
+    public async Task MinimumSignedCostAsync_Completed_ReverseExclusionProvesNoRouteWithoutReadingCosts()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -449,7 +450,7 @@ public sealed class BellmanFordSearchTests
     }
 
     [Fact]
-    public async Task ReverseSignedPathRetainsOriginalDirectedIdentities()
+    public async Task MinimumSignedCostAsync_ReverseSignedPath_RetainsOriginalDirectedIdentities()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, decimal>(

@@ -1,7 +1,7 @@
 ---
 id: D-069
 status: proposed
-date: 2026-11-09
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -38,15 +38,15 @@ qualify populated migration chains or optional SafeMigrations composition.
 
 ## Considered Options
 
-- Keep the large scopes and rely on package boundaries and initial schema tests.
-- Split files mechanically and emulate migration operations in tests.
-- Decompose actual responsibilities and qualify complete generated migrations.
+- Keep the large scopes and initial schema tests
+- Split files mechanically and emulate migration operations
+- Decompose responsibilities and qualify generated migrations
 
 ## Decision Outcome
 
-Chosen option: "Decompose actual responsibilities and qualify complete generated
-migrations", because it addresses change coupling and tooling compatibility at
-their actual boundaries.
+Chosen option: "Decompose responsibilities and qualify generated migrations",
+because it addresses change coupling and tooling compatibility at their actual
+boundaries.
 
 Source-size inventories identify review candidates, not arbitrary correctness or
 performance thresholds. Retaining a long closed grammar or state machine needs
@@ -112,6 +112,7 @@ public API, or a mandatory SafeMigrations dependency.
 
 ### Decision History
 
+- 2026-11-09: Decision recorded with status proposed.
 - 2026-11-09: The decision-maker authorized correction of the identified
   modularity and migration-qualification gaps and approved four test-only
   SafeMigrations 10.7.0 adapter dependencies. Formal ADR acceptance remains pending.
@@ -123,6 +124,10 @@ public API, or a mandatory SafeMigrations dependency.
 - 2026-11-09: The decision-maker separately selected keeping the ordinary
   SQLite cyclic-table retirement generation boundary open. The positive
   lifecycle cases remain failing; no replacement retirement path was authorized.
+
+- 2026-11-19: Aligned option names and repository-source wording with the profile; restored the
+  recorded November 9 creation entry from repository history and documented the existing November 10
+  qualification text. Formal acceptance remains pending.
 
 ### Implementation References
 
@@ -143,4 +148,4 @@ authorize a copied migration executor or a driver-major upgrade.
 
 ### Sources
 
-- Repository source, generated migration tests and the linked ownership contracts.
+- No external sources; repository evidence only.

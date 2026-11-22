@@ -105,6 +105,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
     }
 
     /// <summary>Preserves the shared complete node-key type across independent node populations.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PopulationGraph : GraphAccess<int, string> { }
 
     /// <summary>Maps independent native NOCASE identities and deliberately incompatible index claims.</summary>
@@ -220,6 +221,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
     }
 
     /// <summary>Supplies one explicit graph instance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance
     {
         /// <summary>Gets or sets its complete graph key.</summary>
@@ -227,6 +229,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
     }
 
     /// <summary>Supplies the preferred physical node population.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FirstNode
     {
         /// <summary>Gets or sets the complete graph key.</summary>
@@ -243,6 +246,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
     }
 
     /// <summary>Supplies an independent physical population that can claim the same native node identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SecondNode
     {
         /// <summary>Gets or sets the complete graph key.</summary>

@@ -6,7 +6,7 @@ public sealed class GraphReferenceRegistrationTests
     [InlineData(typeof(string))]
     [InlineData(typeof(GraphReferenceProvider))]
     [InlineData(typeof(IGraphProviderModelPolicy))]
-    public void ReferenceProviderSelectionRequiresAConcreteNativeService(
+    public void Constructor_ReferenceProviderSelection_RequiresAConcreteNativeService(
         Type type
     )
     {
@@ -22,7 +22,7 @@ public sealed class GraphReferenceRegistrationTests
     }
 
     [Fact]
-    public void NativeRegistrationPublishesOneSingletonWithoutSharingContextRoutes()
+    public void ApplyServices_NativeRegistration_PublishesOneSingletonWithoutSharingContextRoutes()
     {
         // Arrange
         var extension = NativeExtension();
@@ -63,7 +63,7 @@ public sealed class GraphReferenceRegistrationTests
     [InlineData("factory")]
     [InlineData("instance")]
     [InlineData("duplicate")]
-    public void ConflictingReferenceDescriptorsAreRejectedBeforeTryAdd(
+    public void ApplyServices_ConflictingReferenceDescriptors_AreRejectedBeforeTryAdd(
         string kind
     )
     {
@@ -104,7 +104,7 @@ public sealed class GraphReferenceRegistrationTests
     }
 
     [Fact]
-    public void ReferenceTypeIsPartOfSharedServiceShapeAndDebugInformation()
+    public void PopulateDebugInfo_ReferenceType_IsPartOfSharedServiceShapeAndDebugInformation()
     {
         // Arrange
         var extension = NativeExtension();
@@ -126,7 +126,7 @@ public sealed class GraphReferenceRegistrationTests
     }
 
     [Fact]
-    public void BudgetOverlaysAndParameterlessRegistrationPreserveReferenceSelection()
+    public void UseMySql_BudgetOverlaysAndParameterlessRegistration_PreserveReferenceSelection()
     {
         // Arrange
         var builder = new DbContextOptionsBuilder<MappingContext>();
@@ -162,7 +162,7 @@ public sealed class GraphReferenceRegistrationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void MissingOrDuplicateResolvedServicesAreRejected(
+    public void ResolveReferenceProvider_MissingOrDuplicateResolvedServices_AreRejected(
         bool duplicate
     )
     {
@@ -185,7 +185,7 @@ public sealed class GraphReferenceRegistrationTests
     [InlineData("matching")]
     [InlineData("missing")]
     [InlineData("duplicate")]
-    public void ActualExternalEFServiceProviderPreservesExactlyOneSelectedReferenceService(
+    public void InGraph_ActualExternalEFServiceProvider_PreservesExactlyOneSelectedReferenceService(
         string kind
     )
     {
@@ -240,7 +240,7 @@ public sealed class GraphReferenceRegistrationTests
     }
 
     [Fact]
-    public void MissingReferenceSelectionIsLegalForModelOnlyOptionsButCannotBindAReference()
+    public void ResolveReferenceProvider_MissingReferenceSelection_IsLegalForModelOnlyOptionsButCannotBindAReference()
     {
         // Arrange
         var original = NativeExtension();

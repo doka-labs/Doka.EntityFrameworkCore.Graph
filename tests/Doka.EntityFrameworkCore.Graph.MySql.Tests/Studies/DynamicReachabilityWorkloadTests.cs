@@ -44,7 +44,7 @@ public sealed class DynamicReachabilityWorkloadTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task MatchedColdWarmAndWriteWorkloadsReportTotalObservedCosts(
+    public async Task CreateContext_MatchedColdWarmAndWriteWorkloads_ReportTotalObservedCosts(
         string target,
         string shape,
         string mix

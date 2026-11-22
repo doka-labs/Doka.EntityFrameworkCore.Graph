@@ -5,7 +5,7 @@ public sealed class GraphCompilerCancellationTests
 {
     /// <summary>A pre-canceled compile preserves its caller token before starting compiler work.</summary>
     [Fact]
-    public async Task PreCanceledCompilationPreservesTheOriginalToken()
+    public async Task CompileAsync_PreCanceledCompilation_PreservesTheOriginalToken()
     {
         // Arrange
         using var compiler = new GraphCompilerDriver();

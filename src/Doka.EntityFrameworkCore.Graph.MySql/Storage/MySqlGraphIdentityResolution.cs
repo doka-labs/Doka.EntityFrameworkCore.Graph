@@ -27,6 +27,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
             .Descriptor
             .Sources
             .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         _instances = request
@@ -34,6 +36,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
             .Descriptor
             .Sources
             .Where(source => source.Kind is GraphSourceKind.Instance)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -738,11 +742,15 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
         var firstRoot = MySqlGraphSourceQuery.Addresses(
             Root(first),
             MySqlGraphSourceQuery.Locator(first),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             [new MySqlGraphCandidate(firstKey.ToArray())]);
 
         var secondRoot = MySqlGraphSourceQuery.Addresses(
             Root(second),
             MySqlGraphSourceQuery.Locator(second),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             [new MySqlGraphCandidate(secondKey.ToArray())]);
 
         var left = Expression.Parameter(firstRoot.ElementType, "firstPrincipal");

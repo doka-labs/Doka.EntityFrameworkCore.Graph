@@ -5,7 +5,7 @@ public sealed class GraphNodeIndexHostSaveTests
 {
     /// <summary>Changed nodes in one domain share one publication per index and release their ledger.</summary>
     [Fact]
-    public async Task PreparationDeduplicatesDomainsAndReleasesItsOwnRetention()
+    public async Task PrepareAsync_Preparation_DeduplicatesDomainsAndReleasesItsOwnRetention()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -58,7 +58,7 @@ public sealed class GraphNodeIndexHostSaveTests
 
     /// <summary>Cancelled preparation cannot resolve a domain or retain a partial ledger after disposal.</summary>
     [Fact]
-    public async Task CancelledPreparationReleasesItsPartialCapture()
+    public async Task PrepareAsync_CancelledPreparation_ReleasesItsPartialCapture()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -105,7 +105,7 @@ public sealed class GraphNodeIndexHostSaveTests
 
     /// <summary>A fixed-only plan never obtains a live maintenance participant or resolves a binding.</summary>
     [Fact]
-    public void FixedOnlyPlanRetainsTheOriginalFastPath()
+    public void Create_FixedOnlyPlan_RetainsTheOriginalFastPath()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

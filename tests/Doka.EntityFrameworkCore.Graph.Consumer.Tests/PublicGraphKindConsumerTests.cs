@@ -15,7 +15,7 @@ public sealed class PublicGraphKindConsumerTests
     /// <summary>Ensures a reverse undirected claim idempotently while rejecting another claimed structure.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task UndirectedReverseEnsureRetainsTheOriginalAndConflictsDoNotReplaceIt(
+    public async Task AddNamedEdgeAsync_Undirected_ReverseEnsureRetainsTheOriginalAndConflictsDoNotReplaceIt(
         string target
     )
     {
@@ -83,7 +83,7 @@ public sealed class PublicGraphKindConsumerTests
     /// <summary>Keeps directed opposites, an undirected original and parallel named originals independent.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task MixedCoexistenceAndNamedParallelDeletionPreserveOtherOriginals(
+    public async Task ExecuteAsync_MixedCoexistenceAndNamedParallelDeletion_PreserveOtherOriginals(
         string target
     )
     {
@@ -199,9 +199,11 @@ public sealed class PublicGraphKindConsumerTests
     }
 
     /// <summary>Declares named undirected originals through an independent graph access type.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UndirectedGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Declares independent directed and undirected named originals in one mixed graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MixedGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Maps separate authoritative edge tables to distinct graph-kind definitions.</summary>
@@ -292,6 +294,7 @@ public sealed class PublicGraphKindConsumerTests
     }
 
     /// <summary>Represents a node independently of graph access inheritance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class KindNode
     {
         /// <summary>Gets or sets the canonical node identity.</summary>
@@ -299,6 +302,7 @@ public sealed class PublicGraphKindConsumerTests
     }
 
     /// <summary>Represents one named undirected original with a stable stored orientation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UndirectedEdge
     {
         /// <summary>Gets or sets the independent edge identity.</summary>
@@ -312,6 +316,7 @@ public sealed class PublicGraphKindConsumerTests
     }
 
     /// <summary>Represents one independent named original carrying its explicit direction kind.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MixedEdge
     {
         /// <summary>Gets or sets the independent edge identity.</summary>

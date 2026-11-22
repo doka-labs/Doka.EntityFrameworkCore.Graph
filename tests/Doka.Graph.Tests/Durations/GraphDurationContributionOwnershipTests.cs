@@ -8,7 +8,7 @@ public sealed class GraphDurationContributionOwnershipTests
     [InlineData(2, false)]
     [InlineData(3, false)]
     [InlineData(4, true)]
-    public async Task ExactOutputOverlapIsReservedBeforeTheNextRow(
+    public async Task Retain_ExactOutputOverlap_IsReservedBeforeTheNextRow(
         long capacity,
         bool completes
     )
@@ -77,7 +77,7 @@ public sealed class GraphDurationContributionOwnershipTests
     }
 
     [Fact]
-    public async Task FailedSecondProfileAppendDoesNotCommitTheUnhandedFirstPrefix()
+    public async Task ReadAsync_FailedSecondProfileAppend_DoesNotCommitTheUnhandedFirstPrefix()
     {
         // Arrange
         var profile = GraphDurationProfile.Create(
@@ -126,7 +126,7 @@ public sealed class GraphDurationContributionOwnershipTests
     }
 
     [Fact]
-    public async Task HardEndClosesUtcGenerationWithoutReplayingExcludedFiniteCount()
+    public async Task ReadAsync_Hard_EndClosesUtcGenerationWithoutReplayingExcludedFiniteCount()
     {
         // Arrange
         var clock = new ArmedContributionClock();
@@ -178,7 +178,7 @@ public sealed class GraphDurationContributionOwnershipTests
     }
 
     [Fact]
-    public async Task IrrelevantPrototypeSectionsDoNotBecomeRetainedIndexContinuations()
+    public async Task ReadAsync_IrrelevantPrototypeSections_DoNotBecomeRetainedIndexContinuations()
     {
         // Arrange
         var sections = new GraphDurationSection[257];
@@ -224,7 +224,7 @@ public sealed class GraphDurationContributionOwnershipTests
     }
 
     [Fact]
-    public async Task SourceAndCleanupFailuresRemainTheOriginalObjects()
+    public async Task ReadAsync_SourceAndCleanupFailures_RemainTheOriginalObjects()
     {
         // Arrange
         var primary = new ArgumentException("cut read");
@@ -267,7 +267,7 @@ public sealed class GraphDurationContributionOwnershipTests
     }
 
     [Fact]
-    public async Task OperationCancellationInterruptsSuspendedTrueCutReadWithoutALeakedOwner()
+    public async Task ReadAsync_OperationCancellation_InterruptsSuspendedTrueCutReadWithoutALeakedOwner()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -309,7 +309,7 @@ public sealed class GraphDurationContributionOwnershipTests
     }
 
     [Fact]
-    public async Task IncompleteCutEofCannotCertifyAValidContribution()
+    public async Task ReadAsync_IncompleteCutEof_CannotCertifyAValidContribution()
     {
         // Arrange
         var cuts = new ContributionCutProbe([]) { Complete = false };
@@ -337,7 +337,7 @@ public sealed class GraphDurationContributionOwnershipTests
     }
 
     [Fact]
-    public async Task SortBudgetFailureIsNotWrappedAsAComparerError()
+    public async Task ReadAsync_SortBudgetFailure_IsNotWrappedAsAComparerError()
     {
         // Arrange
         var clock = new ArmedContributionClock();
@@ -381,7 +381,7 @@ public sealed class GraphDurationContributionOwnershipTests
     }
 
     [Fact]
-    public async Task ConsumerPauseUsesTheOriginalClockAndReleasesUnconsumedRows()
+    public async Task ReadAsync_ConsumerPause_UsesTheOriginalClockAndReleasesUnconsumedRows()
     {
         // Arrange
         var clock = new GraphRecurrenceTestFixtures.ManualClock();
@@ -422,7 +422,7 @@ public sealed class GraphDurationContributionOwnershipTests
     }
 
     [Fact]
-    public async Task ProjectionAndRecurrenceDoNotSpendAnUnrequestedGraphExamination()
+    public async Task ReadAsync_ProjectionAndRecurrence_DoNotSpendAnUnrequestedGraphExamination()
     {
         // Arrange
         var execution = new GraphExecutionScope(

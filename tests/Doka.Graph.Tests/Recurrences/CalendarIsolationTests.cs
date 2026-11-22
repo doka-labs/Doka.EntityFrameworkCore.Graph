@@ -4,7 +4,7 @@ namespace Doka.Graph.Tests;
 public sealed class CalendarIsolationTests
 {
     [Fact]
-    public void RawCalendarConstructionDoesNotActivateZoneLookupOrRulePreparation()
+    public void Constructor_RawCalendarConstruction_DoesNotActivateZoneLookupOrRulePreparation()
     {
         // Arrange
         const string missingZone = "Calendar-zone-that-does-not-exist";

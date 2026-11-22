@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Classifies graph-owned failures independently from ordinary query and mutation outcomes.</summary>
+[PublicAPI]
 public enum GraphErrorCode
 {
     /// <summary>The graph definition or its host mapping is inconsistent.</summary>

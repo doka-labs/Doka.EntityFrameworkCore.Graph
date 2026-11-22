@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Identifies the explicit lifecycle operation being qualified for a named node index.</summary>
+[PublicAPI]
 public enum GraphNodeIndexOperation
 {
     /// <summary>Opens or reads an already initialized index generation.</summary>

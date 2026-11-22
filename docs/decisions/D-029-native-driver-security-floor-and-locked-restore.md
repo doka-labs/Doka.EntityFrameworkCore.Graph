@@ -213,6 +213,8 @@ part of that application's qualification.
 - 2026-11-04: Updated the current outcome to the approved Doka 10.6.3 baseline, direct shipping driver floor and nonshipping consumer-tree transitive-pinning policy. The original five-project restore observations remain historical. This documentation correction does not accept the proposal or establish current pack/restore execution.
 - 2026-11-05: The user explicitly approved Doka 10.6.4 integration and the repaired fixed-binary reader. The shipping provider floor is 10.6.4; MySqlConnector qualification remains 2.6.2 and its shipping range is unchanged. This dependency approval does not accept the rest of this proposed record. See the separate focused qualification in coverage.
 
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 - 2026-11-21: The user explicitly authorized Doka 10.7.0, MySqlConnector 3.0.0,
   SafeMigrations 10.7.3 and compatible dependency servicing within .NET 10.
   Updated the current provider/driver floors and GUID success contract; retained

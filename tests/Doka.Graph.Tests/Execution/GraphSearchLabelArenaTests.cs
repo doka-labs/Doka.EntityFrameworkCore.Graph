@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphSearchLabelArenaTests
 {
     [Fact]
-    public void DeniedReservationPrecedesCompletePayloadConstruction()
+    public void Reserve_DeniedReservation_PrecedesCompletePayloadConstruction()
     {
         // Arrange
         var execution = Scope(0);
@@ -30,7 +30,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void OverlappingReservationIsRejectedBeforeAcquiringAnotherRecord()
+    public void Reserve_OverlappingReservation_IsRejectedBeforeAcquiringAnotherRecord()
     {
         // Arrange
         var execution = Scope(1);
@@ -59,7 +59,7 @@ public sealed class GraphSearchLabelArenaTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ForeignTicketsCannotConsumeTheOtherArenasPendingOwner(
+    public void Commit_ForeignTickets_CannotConsumeTheOtherArenasPendingOwner(
         bool commit
     )
     {
@@ -102,7 +102,7 @@ public sealed class GraphSearchLabelArenaTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ConsumedTicketsCannotCommitOrCancelANewerIssuance(
+    public void Commit_ConsumedTickets_CannotCommitOrCancelANewerIssuance(
         bool previouslyCommitted
     )
     {
@@ -147,7 +147,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void PendingParentReferenceSurvivesItsCallersReleaseAndTransfersIntoTheChild()
+    public void Commit_PendingParentReference_SurvivesItsCallersReleaseAndTransfersIntoTheChild()
     {
         // Arrange
         var execution = Scope(2);
@@ -174,7 +174,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void FailedConstructionCompensatesParentAndPayloadAndPreservesTheOriginalObject()
+    public void Commit_FailedConstruction_CompensatesParentAndPayloadAndPreservesTheOriginalObject()
     {
         // Arrange
         var execution = Scope(2);
@@ -206,7 +206,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void InvalidParentCompensatesTheAcquiredReservationAndLeavesTheArenaUsable()
+    public void Reserve_InvalidParent_CompensatesTheAcquiredReservationAndLeavesTheArenaUsable()
     {
         // Arrange
         var execution = Scope(1);
@@ -228,7 +228,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void RetiredSlotsRejectBorrowAndReuseOnlyAfterTheLastIndependentAliasReleases()
+    public void CaptureRelease_RetiredSlots_RejectBorrowAndReuseOnlyAfterTheLastIndependentAliasReleases()
     {
         // Arrange
         var execution = Scope(2);
@@ -263,7 +263,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void DeepParentRetirementIsIterativeAndReturnsEveryActualLiveRecord()
+    public void CaptureRelease_DeepParentRetirement_IsIterativeAndReturnsEveryActualLiveRecord()
     {
         // Arrange
         const int depth = 100_000;
@@ -294,7 +294,7 @@ public sealed class GraphSearchLabelArenaTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void PendingCompensationAndDisposalReleaseOwnersAfterCancellationOrElapsedExhaustion(
+    public void Throw_PendingCompensationAndDisposal_ReleaseOwnersAfterCancellationOrElapsedExhaustion(
         bool elapsed,
         bool compensate
     )
@@ -352,7 +352,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void AStaleReleasePreservesPrimaryAndCleanupObjectsWithoutHidingTheFault()
+    public void CaptureRelease_AStale_ReleasePreservesPrimaryAndCleanupObjectsWithoutHidingTheFault()
     {
         // Arrange
         var execution = Scope(1);
@@ -375,7 +375,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void ObservedPendingCompensationAndFreeReuseRetainOnePayloadUnitPerActualOwner()
+    public void Reserve_ObservedPendingCompensationAndFree_ReuseRetainOnePayloadUnitPerActualOwner()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -439,7 +439,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void ObservedAliasesBorrowOnlyScalarMetadataAndDoNotDuplicateThePayloadBudget()
+    public void Create_ObservedAliases_BorrowOnlyScalarMetadataAndDoNotDuplicateThePayloadBudget()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -489,7 +489,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void UnobservedArenaAndMapKeepTheirSemanticOwnersWithoutCreatingDiagnosticViews()
+    public void Create_UnobservedArenaAndMap_KeepTheirSemanticOwnersWithoutCreatingDiagnosticViews()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -530,7 +530,7 @@ public sealed class GraphSearchLabelArenaTests
     }
 
     [Fact]
-    public void ObservedParentScanningAndIterativeRetirementAccountForTheActualDeepChain()
+    public void Create_ObservedParentScanningAndIterativeRetirement_AccountForTheActualDeepChain()
     {
         // Arrange
         const int depth = 32;

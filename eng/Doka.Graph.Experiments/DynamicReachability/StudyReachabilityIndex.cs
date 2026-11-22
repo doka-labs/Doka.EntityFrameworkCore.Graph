@@ -134,6 +134,8 @@ internal sealed class StudyReachabilityIndex
 
         result.Sort();
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return result.ToArray();
     }
 

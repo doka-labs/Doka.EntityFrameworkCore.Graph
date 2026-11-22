@@ -19,7 +19,7 @@ public sealed class GraphExceptionHierarchyTests
     [InlineData(GraphMappingFailureReason.InvalidManifest, "GX-MANIFEST")]
     [InlineData(GraphMappingFailureReason.ModelChangedAfterQualification, "GX-MODEL-CHANGED")]
     [InlineData(GraphMappingFailureReason.ContextCapture, "GX-MODEL-CONTEXTCAPTURE")]
-    public void MappingRetainsPreciseReasonAndEveryExistingDiagnosticString(
+    public void Constructor_Mapping_RetainsPreciseReasonAndEveryExistingDiagnosticString(
         GraphMappingFailureReason reason,
         string expectedDiagnostic
     )
@@ -40,7 +40,7 @@ public sealed class GraphExceptionHierarchyTests
     }
 
     [Fact]
-    public void UnclassifiedMappingConstructorRetainsInvalidModelDiagnostic()
+    public void Constructor_UnclassifiedMappingConstructor_RetainsInvalidModelDiagnostic()
     {
         // Arrange
         const string? message = "Unclassified mapping failure.";
@@ -67,7 +67,7 @@ public sealed class GraphExceptionHierarchyTests
     [InlineData(GraphQueryFailureReason.SourceIdentityConflict, GraphErrorCode.InvalidData)]
     [InlineData(GraphQueryFailureReason.EndpointIntegrityViolation, GraphErrorCode.InvalidData)]
     [InlineData(GraphQueryFailureReason.CleanupRequiresHostAbort, GraphErrorCode.ExecutionPrerequisiteMissing)]
-    public void QueryRetainsPreciseReasonWithinTheSharedCategory(
+    public void Constructor_Query_RetainsPreciseReasonWithinTheSharedCategory(
         GraphQueryFailureReason reason,
         GraphErrorCode expectedCode
     )
@@ -88,7 +88,7 @@ public sealed class GraphExceptionHierarchyTests
 
     /// <summary>Preserves a classified schema failure's original cause for host diagnostics.</summary>
     [Fact]
-    public void SchemaQualificationRetainsTheOriginalCause()
+    public void Constructor_SchemaQualification_RetainsTheOriginalCause()
     {
         // Arrange
         var cause = new InvalidOperationException("The mapped column is absent.");
@@ -106,7 +106,7 @@ public sealed class GraphExceptionHierarchyTests
 
     /// <summary>Requires an actual original cause when the schema-qualification overload is selected.</summary>
     [Fact]
-    public void SchemaQualificationRejectsAMissingCause()
+    public void Constructor_SchemaQualification_RejectsAMissingCause()
     {
         // Arrange
         const GraphQueryFailureReason reason = GraphQueryFailureReason.UnsupportedCombination;
@@ -125,7 +125,7 @@ public sealed class GraphExceptionHierarchyTests
     [InlineData(-1)]
     [InlineData(15)]
     [InlineData(int.MaxValue)]
-    public void UnknownMappingReasonIsRejected(
+    public void Constructor_UnknownMappingReason_IsRejected(
         int value
     )
     {
@@ -144,7 +144,7 @@ public sealed class GraphExceptionHierarchyTests
     [InlineData(-1)]
     [InlineData(12)]
     [InlineData(int.MaxValue)]
-    public void UnknownQueryReasonIsRejected(
+    public void Constructor_UnknownQueryReason_IsRejected(
         int value
     )
     {
@@ -163,7 +163,7 @@ public sealed class GraphExceptionHierarchyTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void CommonExceptionsRejectNullMessagesThroughTheCoreContract(
+    public void GraphExceptionHierarchy_CommonExceptions_RejectNullMessagesThroughTheCoreContract(
         int constructor
     )
     {

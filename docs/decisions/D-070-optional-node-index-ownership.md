@@ -1,7 +1,7 @@
 ---
 id: D-070
 status: proposed
-date: 2026-11-11
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -36,16 +36,15 @@ does not formally accept this proposed record.
 
 ## Considered Options
 
-- Represent partitions and red/black balancing as additional business graph rows.
-- Select one automatic process/database hybrid and silently synchronize it.
-- Expose explicit indexes over references using existing native boundaries.
-- Update published payload in place without retaining a generation contract.
+- Business tree rows
+- Automatic hybrid
+- Explicit reference indexes
+- In-place published payload
 
 ## Decision Outcome
 
-Chosen option: "Expose explicit indexes over references using existing native
-boundaries", because search storage and business relationships have different
-identities, lifetimes, and mutation responsibilities.
+Chosen option: "Explicit reference indexes", because search storage and business
+relationships have different identities, lifetimes, and mutation responsibilities.
 
 The Core package owns exact k-d algorithms and the managed ordered structure.
 The latter reuses the .NET balanced collection, with node identity breaking
@@ -78,23 +77,23 @@ resolution remains in source SQL; it does not add a query per node.
 
 ### Consequences
 
-- Good: Algorithm, mapping, identity, IO, protection, and Host responsibilities
+- Good, because algorithm, mapping, identity, IO, protection, and Host responsibilities
   retain separate owners, including shared cleanup and telemetry contracts.
-- Good: K-d traversal uses compact topology and conservative bounds with an
+- Good, because k-d traversal uses compact topology and conservative bounds with an
   exact fallback. Persistent searches do not reload a complete process index.
-- Good: Native ordered singleton operations and bounded projection batches
+- Good, because native ordered singleton operations and bounded projection batches
   preserve native comparison without a SQL call per comparison or reference.
-- Good: Same-rental reader pins reject premature generation deletion; other
+- Good, because same-rental reader pins reject premature generation deletion; other
   work units keep their native view for an active stream/page operation.
-- Bad: Complete-generation renewal and synchronous maintenance consume work
+- Bad, because complete-generation renewal and synchronous maintenance consume work
   proportional to the affected selected population. This is an explicit cost,
   not a logarithmic EF update claim.
-- Good: Publication reclaims unretained obsolete generations in bounded batches
+- Good, because publication reclaims unretained obsolete generations in bounded batches
   within its protected transaction. Local reader pins preserve needed generations.
-- Bad: Retained old generations consume storage until readers are disposed and
+- Bad, because retained old generations consume storage until readers are disposed and
   a later publication or explicit retirement removes them. Include that cost in
   operational usage and measurements.
-- Bad: An unqualified native codec or comparison profile cannot be replaced
+- Bad, because an unqualified native codec or comparison profile cannot be replaced
   with a superficially convenient CLR comparer.
 
 ### Confirmation
@@ -114,25 +113,25 @@ resolution remains in source SQL; it does not add a query per node.
 
 ### Business tree rows
 
-- Good: Applications needing durable partitions could address those entities.
-- Bad: Balancing would alter business topology and introduce a second identity
+- Good, because applications needing durable partitions could address those entities.
+- Bad, because balancing would alter business topology and introduce a second identity
   contract without such a product requirement.
 
 ### Automatic hybrid
 
-- Good: Could hide an initial storage choice from the caller.
-- Bad: Makes cache visibility, commit, recovery, and memory ownership implicit.
+- Good, because it could hide an initial storage choice from the caller.
+- Bad, because it makes cache visibility, commit, recovery, and memory ownership implicit.
 
 ### Explicit reference indexes
 
-- Good: Preserves selected storage, visibility, typed references, and Host control.
-- Good: Normal graph operations acquire no optional payload when unconfigured.
-- Bad: Qualification and resource lifetimes must remain explicit at the API.
+- Good, because it preserves selected storage, visibility, typed references, and Host control.
+- Good, because normal graph operations acquire no optional payload when unconfigured.
+- Bad, because qualification and resource lifetimes must remain explicit at the API.
 
 ### In-place published payload
 
-- Good: Can avoid copying unchanged payload on a small mutation.
-- Bad: Without a separate version/retention mechanism, old readers can observe
+- Good, because it can avoid copying unchanged payload on a small mutation.
+- Bad, because without a separate version/retention mechanism, old readers can observe
   new values under an old generation identity. It is not equivalent to the
   selected immutable-generation contract.
 
@@ -150,6 +149,9 @@ resolution remains in source SQL; it does not add a query per node.
 ### Decision History
 
 - 2026-11-11: Decision recorded with status proposed.
+
+- 2026-11-19: Aligned exact option names and consequence/option rationale phrasing with the profile.
+  Implementation authorization does not formally accept this proposal.
 
 ### Implementation References
 

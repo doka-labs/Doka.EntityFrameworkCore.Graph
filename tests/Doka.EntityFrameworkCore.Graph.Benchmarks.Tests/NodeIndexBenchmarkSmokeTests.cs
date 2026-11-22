@@ -1,6 +1,3 @@
-using BenchmarkDotNet.Filters;
-using BenchmarkDotNet.Jobs;
-
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks.Tests;
 
 /// <summary>Runs every real index operation in isolated .NET 10 Dry processes only on explicit request.</summary>
@@ -23,7 +20,7 @@ public sealed class NodeIndexBenchmarkSmokeTests
     [Trait("Lane", "NodeIndexBenchmarkSmoke")]
     [InlineData(typeof(NodeIndexKdBenchmarks))]
     [InlineData(typeof(NodeIndexOrderedBenchmarks))]
-    public void EveryIndexOperationExecutesRealDryWork(
+    public void Run_EveryIndexOperation_ExecutesRealDryWork(
         Type type
     )
     {

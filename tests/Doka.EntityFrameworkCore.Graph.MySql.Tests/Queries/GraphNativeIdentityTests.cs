@@ -77,7 +77,7 @@ public sealed class GraphNativeIdentityTests
 
     [Theory]
     [MemberData(nameof(CompositeScopes))]
-    public async Task CompositeScopeAndNodeComponentsDoNotCrossTenantGraphOrKindBoundaries(
+    public async Task ShortestAsync_CompositeScopeAndNodeComponents_DoNotCrossTenantGraphOrKindBoundaries(
         string target,
         long tenant,
         long graphId,
@@ -140,7 +140,7 @@ public sealed class GraphNativeIdentityTests
 
     [Theory]
     [MemberData(nameof(ConvertedRepresentations))]
-    public async Task ConvertedKeysUseNativeCaseAndAccentEqualityAndReturnStoredRepresentatives(
+    public async Task ContainsNodeAsync_ConvertedKeys_UseNativeCaseAndAccentEqualityAndReturnStoredRepresentatives(
         string target,
         string requestedSource
     )
@@ -218,7 +218,7 @@ public sealed class GraphNativeIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CanonicalGuidWitnessesFollowExistingLongForeignKeysWithoutGuidLongRelationships(
+    public async Task ShortestAsync_CanonicalGuidWitnesses_FollowExistingLongForeignKeysWithoutGuidLongRelationships(
         string target
     )
     {
@@ -331,7 +331,7 @@ public sealed class GraphNativeIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NamedSharedRootSelectsOnlyTheDeclaredPopulationForExistenceAndEdges(
+    public async Task ContainsNodeAsync_NamedSharedRoot_SelectsOnlyTheDeclaredPopulationForExistenceAndEdges(
         string target
     )
     {
@@ -428,7 +428,7 @@ public sealed class GraphNativeIdentityTests
 
     [Theory]
     [MemberData(nameof(NamedPropertyCases))]
-    public async Task ExistingShadowAndPrivateFieldPropertiesSupplyActualNativeEndpointIdentity(
+    public async Task ShortestAsync_ExistingShadowAndPrivateFieldProperties_SupplyActualNativeEndpointIdentity(
         string target,
         bool field
     )
@@ -520,7 +520,7 @@ public sealed class GraphNativeIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DistinctSharedOriginalsClaimingOneIdentityFailInsteadOfReturningABoolean(
+    public async Task ContainsNodeAsync_DistinctSharedOriginalsClaimingOneIdentity_FailInsteadOfReturningABoolean(
         string target
     )
     {

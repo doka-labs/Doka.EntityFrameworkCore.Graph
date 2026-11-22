@@ -163,6 +163,8 @@ public sealed partial class GraphMigrationDatabase
 
         return rows
             .OrderBy(row => row.Table, StringComparer.Ordinal)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -241,6 +243,8 @@ public sealed partial class GraphMigrationDatabase
 
         return rows
             .Order(StringComparer.Ordinal)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 }

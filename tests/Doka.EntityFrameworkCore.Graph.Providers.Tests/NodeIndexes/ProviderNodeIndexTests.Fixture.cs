@@ -161,6 +161,7 @@ public sealed partial class ProviderNodeIndexTests
     }
 
     /// <summary>Identifies the independent public index consumer graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class IndexGraph : GraphAccess<int, long> { }
 
     /// <summary>Captures a nullable composite sort key independently of Host entity ownership.</summary>
@@ -328,6 +329,7 @@ public sealed partial class ProviderNodeIndexTests
     }
 
     /// <summary>Supplies a complete graph-instance key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance
     {
         /// <summary>Gets or sets the graph key.</summary>
@@ -335,6 +337,7 @@ public sealed partial class ProviderNodeIndexTests
     }
 
     /// <summary>Supplies the original native identity, coordinates, composite order and membership.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the graph key.</summary>

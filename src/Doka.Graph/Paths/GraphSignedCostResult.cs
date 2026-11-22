@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Distinguishes the three proved outcomes of explicitly signed path optimization.</summary>
+[PublicAPI]
 public enum GraphSignedCostOutcome
 {
     /// <summary>A finite exact optimum and its minimum-hop witness were proved.</summary>
@@ -18,6 +19,7 @@ public enum GraphSignedCostOutcome
 /// <typeparam name="TNodeKey">The complete canonical node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete original edge key.</typeparam>
 /// <typeparam name="TCost">The selected native long or decimal cost type.</typeparam>
+[PublicAPI]
 public sealed class GraphSignedCostResult<TGraphKey, TNodeKey, TEdgeKey, TCost>
     where TGraphKey : notnull
     where TNodeKey : notnull

@@ -243,6 +243,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
         _retained += count;
     }
 
+    [UsedImplicitly]
     private static DomainComparer<TKey> CreateComparer<TKey>(
         GraphBinding binding
     )

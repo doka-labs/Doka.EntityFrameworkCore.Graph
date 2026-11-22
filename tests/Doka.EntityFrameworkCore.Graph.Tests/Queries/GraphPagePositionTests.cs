@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphPagePositionTests
 {
     [Fact]
-    public void PositionRoundtripOwnsHiddenValuesAndExportBytes()
+    public void Import_Position_RoundtripOwnsHiddenValuesAndExportBytes()
     {
         // Arrange
         var binary = new byte[] { 1, 2, 3 };
@@ -38,7 +38,7 @@ public sealed class GraphPagePositionTests
     [InlineData("[\"doka-graph-position\",1,\"query:order\",[]]")]
     [InlineData("[\"doka-graph-position\",1,\"query:order\",[[\"i64\",\"1\"],[\"i64\",\"2\"]]]")]
     [InlineData("[\"doka-graph-position\",1,\"query:order\",[[\"null\",null]]]")]
-    public void ImportRejectsIncompatibleEnvelopesAndOrderComponents(
+    public void Import_Import_RejectsIncompatibleEnvelopesAndOrderComponents(
         string json
     )
     {
@@ -53,7 +53,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void ImportRejectsOversizedInputBeforeParsing()
+    public void Import_Import_RejectsOversizedInputBeforeParsing()
     {
         // Arrange
         var bytes = new byte[GraphPagePosition.MaximumEncodedBytes + 1];
@@ -66,7 +66,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void HostShortenedPageUsesItsActualOutputBoundary()
+    public void PositionAt_HostShortenedPage_UsesItsActualOutputBoundary()
     {
         // Arrange
         var positions = new[]
@@ -89,7 +89,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void PageProofWithUnknownRequestedCountIsIncompleteAndHasNoInventedTotal()
+    public void Constructor_PageProofWithUnknownRequestedCount_IsIncompleteAndHasNoInventedTotal()
     {
         // Arrange
         var page = new GraphPage<string>(["candidate"], null, [new GraphPagePosition("query:order", [1L])]);
@@ -108,7 +108,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void IndependentlyProvedCountDoesNotInventAnOrderedPage()
+    public void Constructor_IndependentlyProvedCount_DoesNotInventAnOrderedPage()
     {
         // Arrange
         string[] candidates = ["candidate"];
@@ -124,7 +124,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void CompletePageAndCountProofsMustAgree()
+    public void Constructor_CompletePageAndCountProofs_MustAgree()
     {
         // Arrange
         var page = new GraphPage<string>([], null, []);
@@ -142,7 +142,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void QueryPositionBindingIncludesStableScalarStaticFieldValues()
+    public void Create_QueryPositionBinding_IncludesStableScalarStaticFieldValues()
     {
         // Arrange
         StaticInput.Limit = 7;
@@ -158,7 +158,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void QueryPositionBindingRejectsUnknownStaticObjectContent()
+    public void Create_QueryPositionBinding_RejectsUnknownStaticObjectContent()
     {
         // Arrange
         Expression<Func<object>> condition = () => StaticInput.Unsupported;
@@ -177,7 +177,7 @@ public sealed class GraphPagePositionTests
     [InlineData("assignment")]
     [InlineData("list")]
     [InlineData("nested")]
-    public void QueryBindingPreservesMemberInitializationDestinations(
+    public void Create_QueryBinding_PreservesMemberInitializationDestinations(
         string shape
     )
     {
@@ -193,7 +193,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void QueryBindingRejectsUnknownObjectsWithoutInvokingTheirGetters()
+    public void Create_QueryBinding_RejectsUnknownObjectsWithoutInvokingTheirGetters()
     {
         // Arrange
         var input = new OpaqueInput();
@@ -208,7 +208,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void QueryBindingRejectsCustomEnumerationBeforeItsFirstMove()
+    public void Create_QueryBinding_RejectsCustomEnumerationBeforeItsFirstMove()
     {
         // Arrange
         var input = new ThrowingSequence();
@@ -223,7 +223,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public async Task UnsupportedQueryBindingFailsImportAndOffsetPageBeforeOpen()
+    public async Task ImportPosition_UnsupportedQueryBinding_FailsImportAndOffsetPageBeforeOpen()
     {
         // Arrange
         var rows = new long[] { 1 }.AsQueryable();
@@ -272,7 +272,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void QueryBindingRejectsCapturedHostQueryWithoutDatabaseIo()
+    public void Create_QueryBinding_RejectsCapturedHostQueryWithoutDatabaseIo()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -296,7 +296,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void QueryBindingPreservesClosedCollectionsAndIgnoresHashsetInsertionOrder()
+    public void Create_QueryBinding_PreservesClosedCollectionsAndIgnoresHashsetInsertionOrder()
     {
         // Arrange
         IEnumerable<long> input = new HashSet<long>
@@ -339,7 +339,7 @@ public sealed class GraphPagePositionTests
     }
 
     [Fact]
-    public void ProofFreeFixedInstancePositionBindingUsesItsClosedLiteralWithoutNativeProofFacts()
+    public void GraphPagePosition_ProofFreeFixedInstancePositionBinding_UsesItsClosedLiteralWithoutNativeProofFacts()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -411,14 +411,17 @@ public sealed class GraphPagePositionTests
         public BindingHost Second { get; } = new();
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class BindingHost
     {
         public long Id { get; set; }
         public long A { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FixedBindingGraph : GraphAccess<int, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FixedBindingEdge
     {
         public long From { get; set; }

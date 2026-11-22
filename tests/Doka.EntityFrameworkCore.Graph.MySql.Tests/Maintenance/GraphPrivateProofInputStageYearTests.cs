@@ -21,7 +21,7 @@ public sealed class GraphPrivateProofInputStageYearTests
     /// <summary>Distinguishes an original once-bound YEAR comparison from a widened integer-column join.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeYearOwnerConstantNormalizationIsNotAGenericIntegerStage(
+    public async Task CreateCommand_NativeYearOwnerConstantNormalization_IsNotAGenericIntegerStage(
         string target
     )
     {
@@ -349,6 +349,7 @@ public sealed class GraphPrivateProofInputStageYearTests
     public sealed class YearGraph : GraphAccess<long, long> { }
 
     /// <summary>Supplies canonical parent endpoint values.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class YearNode
     {
         /// <summary>Gets or sets the canonical and physical identity.</summary>
@@ -356,6 +357,7 @@ public sealed class GraphPrivateProofInputStageYearTests
     }
 
     /// <summary>Declares the real simple-edge parent of the converted owner.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class YearEdge
     {
         /// <summary>Gets or sets the physical identity.</summary>
@@ -369,6 +371,7 @@ public sealed class GraphPrivateProofInputStageYearTests
     }
 
     /// <summary>Maps an intentionally non-injective whole simple key to native YEAR.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class YearWindow
     {
         /// <summary>Gets or sets the actual physical identity.</summary>

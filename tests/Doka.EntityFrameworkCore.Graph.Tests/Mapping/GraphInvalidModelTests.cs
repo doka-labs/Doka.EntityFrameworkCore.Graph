@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphInvalidModelTests
 {
     [Fact]
-    public void LateRenameOfAnUnselectedOptionalUnindexedCaptionRemainsValid()
+    public void Descriptor_LateRenameOfAnUnselectedOptionalUnindexedCaption_RemainsValid()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -46,7 +46,7 @@ public sealed class GraphInvalidModelTests
     [Theory]
     [InlineData("endpoint")]
     [InlineData("default")]
-    public void LateChangesToSelectedEndpointOrDeclaredCreationDefaultAreRejected(
+    public void GraphInvalidModel_Late_ChangesToSelectedEndpointOrDeclaredCreationDefaultAreRejected(
         string changed
     )
     {
@@ -145,7 +145,7 @@ public sealed class GraphInvalidModelTests
     [InlineData("value")]
     [InlineData("key")]
     [InlineData("provider")]
-    public void SelectedComparerContextCaptureIsRejectedBeforeGettersOrSnapshotCallbacks(
+    public void GraphInvalidModel_SelectedComparerContext_CaptureIsRejectedBeforeGettersOrSnapshotCallbacks(
         string selected
     )
     {
@@ -217,7 +217,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void GeneratedFixedProofKeyConverterUsesTheSameContextCaptureGuard()
+    public void GraphInvalidModel_GeneratedFixedProofKeyConverter_UsesTheSameContextCaptureGuard()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -256,7 +256,7 @@ public sealed class GraphInvalidModelTests
     [Theory]
     [InlineData(GraphKind.Directed)]
     [InlineData(GraphKind.Undirected)]
-    public void NestedNodeKindCannotReplaceTheMissingRootSimpleEdgeKindInAnOwnerLayout(
+    public void GraphInvalidModel_NestedNodeKind_CannotReplaceTheMissingRootSimpleEdgeKindInAnOwnerLayout(
         GraphKind kind
     )
     {
@@ -277,7 +277,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void ExplicitlyNullableNativeNodeIdentityIsRejectedEvenWithANonnullableClrDeclaration()
+    public void GraphInvalidModel_ExplicitlyNullableNativeNodeIdentity_IsRejectedEvenWithANonnullableClrDeclaration()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -319,7 +319,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void SelectedValueConverterCannotCaptureAContextInASharedGraphBinding()
+    public void GraphInvalidModel_SelectedValueConverter_CannotCaptureAContextInASharedGraphBinding()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -350,7 +350,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void EfPropertyComponentGenericTypeMustMatchTheExistingShadowProperty()
+    public void GraphInvalidModel_EfPropertyComponentGenericType_MustMatchTheExistingShadowProperty()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -377,7 +377,8 @@ public sealed class GraphInvalidModelTests
     [InlineData("wrong-target")]
     [InlineData("canonical-split")]
     [InlineData("canonical-compose")]
-    public void CompositePartsRejectArbitraryCallsDynamicNamesWrongTargetsAndCanonicalEfPropertyCalls(
+    public void
+        GraphInvalidModel_CompositeParts_RejectArbitraryCallsDynamicNamesWrongTargetsAndCanonicalEfPropertyCalls(
         string variant
     )
     {
@@ -442,7 +443,7 @@ public sealed class GraphInvalidModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void EndpointNavigationRejectsNativeFKsThatMapADifferentGraphScope(
+    public void GraphInvalidModel_EndpointNavigation_RejectsNativeFKsThatMapADifferentGraphScope(
         bool targetEndpoint
     )
     {
@@ -492,7 +493,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void MistypedEfPropertyComponentIsRejectedWithoutCreatingAShadowProperty()
+    public void GraphInvalidModel_MistypedEfPropertyComponent_IsRejectedWithoutCreatingAShadowProperty()
     {
         // Arrange
         ModelBuilder? host = null;
@@ -526,7 +527,7 @@ public sealed class GraphInvalidModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OwnedRowFilterReadsDoNotSupplyRequiredCreationFieldsButHostDefaultsDo(
+    public void GraphInvalidModel_OwnedRow_FilterReadsDoNotSupplyRequiredCreationFieldsButHostDefaultsDo(
         bool hostDefault
     )
     {
@@ -579,7 +580,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void GraphSourceExpressionsRejectCapturedContexts()
+    public void GraphInvalidModel_GraphSourceExpressions_RejectCapturedContexts()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -608,7 +609,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void GraphSourceExpressionsRejectCapturedModelBuildersWithoutAContextCapture()
+    public void GraphInvalidModel_GraphSourceExpressions_RejectCapturedModelBuildersWithoutAContextCapture()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -636,7 +637,7 @@ public sealed class GraphInvalidModelTests
     [InlineData("protected-key", GraphMappingFailureReason.ProtectedWrite)]
     [InlineData("host-proof-table", GraphMappingFailureReason.SchemaConflict)]
     [InlineData("shared-proof-table", GraphMappingFailureReason.SchemaConflict)]
-    public void InvalidStructuralWriteAndPrivateTableContractsAreRejected(
+    public void GraphInvalidModel_InvalidStructuralWriteAndPrivateTableContracts_AreRejected(
         string variant,
         GraphMappingFailureReason expected
     )
@@ -705,7 +706,7 @@ public sealed class GraphInvalidModelTests
     [InlineData("canonical", "GX-MODEL-CANON")]
     [InlineData("private-conflict", "GX-PRIVATE-CONFLICT")]
     [InlineData("private-incomplete", "GX-PRIVATE-INCOMPLETE")]
-    public void CompileValidDeclarationsFailDistinguishedMappingInvariantsBeforeIo(
+    public void GraphInvalidModel_CompileValidDeclarations_FailDistinguishedMappingInvariantsBeforeIo(
         string variant,
         string expectedCode
     )
@@ -765,7 +766,7 @@ public sealed class GraphInvalidModelTests
     [InlineData("same")]
     [InlineData("node-key")]
     [InlineData("kind")]
-    public void RepeatedIdenticalRolesAreIdempotentAndConflictingRolesAreRejected(
+    public void Descriptor_RepeatedIdenticalRoles_AreIdempotentAndConflictingRolesAreRejected(
         string variant
     )
     {
@@ -811,7 +812,7 @@ public sealed class GraphInvalidModelTests
 
     /// <summary>Preserves the same declaration owner after consecutive conflicting role replacements.</summary>
     [Fact]
-    public void ConsecutiveConflictingRolesLeaveTheOriginalDefinitionUnchanged()
+    public void Descriptor_ConsecutiveConflictingRoles_LeaveTheOriginalDefinitionUnchanged()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -853,7 +854,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void FailedCallbackKeepsPriorNestedDataAndCostDeclarations()
+    public void Descriptor_FailedCallback_KeepsPriorNestedDataAndCostDeclarations()
     {
         // Arrange
         var note = new GraphData<string?>("note");
@@ -905,7 +906,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void NamedPropertyConfiguredAfterDeclarationIsResolvedAtFinalization()
+    public void Descriptor_NamedPropertyConfiguredAfterDeclaration_IsResolvedAtFinalization()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -952,7 +953,7 @@ public sealed class GraphInvalidModelTests
     }
 
     [Fact]
-    public void MistypedNamedRoleIsRejectedWithoutCreatingAProperty()
+    public void GraphInvalidModel_MistypedNamedRole_IsRejectedWithoutCreatingAProperty()
     {
         // Arrange
         ModelBuilder? host = null;
@@ -993,7 +994,7 @@ public sealed class GraphInvalidModelTests
     [InlineData("record")]
     [InlineData("tuple")]
     [InlineData("throwing")]
-    public void ComponentShapesSupportScalarAnonymousRecordAndTupleWithoutRunningConstructors(
+    public void Create_ComponentShapes_SupportScalarAnonymousRecordAndTupleWithoutRunningConstructors(
         string shape
     )
     {
@@ -1029,7 +1030,7 @@ public sealed class GraphInvalidModelTests
 
     /// <summary>Rejects case-folded member ambiguity before any component constructor can execute.</summary>
     [Fact]
-    public void CaseInsensitiveConstructorBindingRequiresOneReadableMember()
+    public void Components_CaseInsensitiveConstructorBinding_RequiresOneReadableMember()
     {
         // Arrange
         Expression<Func<PersonId, CaseFoldAmbiguousParts>> split = key => new CaseFoldAmbiguousParts(key.Value);
@@ -1048,7 +1049,7 @@ public sealed class GraphInvalidModelTests
     [InlineData("repeat", "repeat")]
     [InlineData("missing", "duplicate")]
     [InlineData("ambiguous", "ambiguous")]
-    public void ComponentShapesRejectDuplicateMissingAndAmbiguousParts(
+    public void GraphInvalidModel_ComponentShapes_RejectDuplicateMissingAndAmbiguousParts(
         string variant,
         string expected
     )
@@ -1088,7 +1089,7 @@ public sealed class GraphInvalidModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NonnegativeConstantsRejectNegativeValues(
+    public void GraphInvalidModel_NonnegativeConstants_RejectNegativeValues(
         bool duration
     )
     {
@@ -1122,7 +1123,7 @@ public sealed class GraphInvalidModelTests
 
     /// <summary>Rejected declarations leave the same builder able to publish signed costs.</summary>
     [Fact]
-    public void RejectedNonnegativeDeclarationsDoNotPoisonSignedCosts()
+    public void HasGraph_RejectedNonnegativeDeclarations_DoNotPoisonSignedCosts()
     {
         // Arrange
         var model = new ModelBuilder();

@@ -5,7 +5,7 @@ public sealed class CalendarCountTests
     [Theory]
     [InlineData("RC001", GraphMissingDay.Skip, 3, 5, 31)]
     [InlineData("RC002", GraphMissingDay.LastDay, 2, 3, 31)]
-    public async Task CountConsumesOnlyValidOriginalMonthlyPositions(
+    public async Task DrainAsync_Count_ConsumesOnlyValidOriginalMonthlyPositions(
         string caseId,
         GraphMissingDay missing,
         int middleMonth,
@@ -55,7 +55,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc003RemovingMarchDoesNotRefillWithJuly()
+    public async Task DrainAsync_Rc003RemovingMarch_DoesNotRefillWithJuly()
     {
         // Arrange
         var rule = Monthly(GraphMissingDay.Skip);
@@ -91,7 +91,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC004TwoExceptionFragmentsStillConsumeOneOccurrence()
+    public async Task DrainAsync_RC004TwoExceptionFragments_StillConsumeOneOccurrence()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -132,7 +132,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc005BothFoldWindowsBelongToTheSameLogicalCountUnit()
+    public async Task DrainAsync_Rc005BothFoldWindows_BelongToTheSameLogicalCountUnit()
     {
         // Arrange
         var midnight = CalendarTestFixtures.Utc(2026, 10, 25);
@@ -164,7 +164,7 @@ public sealed class CalendarCountTests
     [Theory]
     [InlineData("SelectedOmission", GraphGeneratedWindowPolicy.SkipOccurrence)]
     [InlineData("SelectedFailure", GraphGeneratedWindowPolicy.Error)]
-    public void EverySelectedPartnerIsValidatedBeforeALogicalOccurrenceCanBeCounted(
+    public void AddBoundaries_EverySelectedPartner_IsValidatedBeforeALogicalOccurrenceCanBeCounted(
         string caseId,
         GraphGeneratedWindowPolicy policy
     )
@@ -228,7 +228,7 @@ public sealed class CalendarCountTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task RC006MixedPositiveAndOmittedPartnersConsumeOneSourceCountUnit(
+    public async Task DrainAsync_RC006MixedPositiveAndOmittedPartners_ConsumeOneSourceCountUnit(
         long count
     )
     {
@@ -274,7 +274,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc008MixedSelectedPartnerErrorCannotPublishAPartialSourceOccurrence()
+    public async Task ReadNextAsync_Rc008MixedSelectedPartnerError_CannotPublishAPartialSourceOccurrence()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 7, 1);
@@ -316,7 +316,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc007FirstEntirelyOmittedPositionDoesNotConsumeCount()
+    public async Task DrainAsync_Rc007FirstEntirelyOmittedPosition_DoesNotConsumeCount()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -344,7 +344,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc009UnionHappensAfterTheTwoUtcOccurrencesAreSelected()
+    public async Task DrainAsync_Rc009_UnionHappensAfterTheTwoUtcOccurrencesAreSelected()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(
@@ -370,7 +370,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc010DistinctOriginalDatesCountTwiceBeforeTheirIdenticalUtcWindowsAreUnited()
+    public async Task DrainAsync_Rc010DistinctOriginalDatesCountTwiceBeforeTheirIdenticalUtcWindows_AreUnited()
     {
         // Arrange
         var zone = CalendarTestFixtures.Forward28HourJump();
@@ -400,7 +400,7 @@ public sealed class CalendarCountTests
     [Theory]
     [InlineData(5, 1)]
     [InlineData(7, 0)]
-    public async Task Rc011CountStartsAtTheRuleAnchorForEveryIndependentQuery(
+    public async Task DrainAsync_Rc011_CountStartsAtTheRuleAnchorForEveryIndependentQuery(
         int month,
         int expected
     )
@@ -426,7 +426,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc012UtcCountAlsoDoesNotRefillAnExcludedSecondDay()
+    public async Task DrainAsync_Rc012UtcCountAlso_DoesNotRefillAnExcludedSecondDay()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(
@@ -464,7 +464,7 @@ public sealed class CalendarCountTests
     [InlineData(0L)]
     [InlineData(-1L)]
     [InlineData(null)]
-    public void Rc013CountIsPositiveWhenSetAndOptionalOtherwise(
+    public void Prepare_Rc013Count_IsPositiveWhenSetAndOptionalOtherwise(
         long? count
     )
     {
@@ -493,7 +493,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc014FiniteEmptyCoverageDoesNotSearchUnneededFutureToFillCount()
+    public async Task DrainAsync_Rc014Finite_EmptyCoverageDoesNotSearchUnneededFutureToFillCount()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -517,7 +517,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc016CountExhaustionDoesNotInspectALaterMissingDayError()
+    public async Task DrainAsync_Rc016CountExhaustion_DoesNotInspectALaterMissingDayError()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -546,7 +546,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task Rc017IndependentRulesKeepIndependentCountPrefixes()
+    public async Task DrainAsync_Rc017IndependentRules_KeepIndependentCountPrefixes()
     {
         // Arrange
         var zone = CalendarTestFixtures.UtcZone();

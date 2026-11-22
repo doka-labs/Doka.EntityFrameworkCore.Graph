@@ -6,7 +6,7 @@ public sealed partial class GraphScalarValueCodecTests
     /// <param name="caseId">The serializable identity of the scalar value variant.</param>
     [Theory]
     [MemberData(nameof(Scalars))]
-    public void ClosedScalarRoundtripPreservesExactValueAndType(
+    public void Write_ClosedScalar_RoundtripPreservesExactValueAndType(
         ScalarCase caseId
     )
     {
@@ -54,7 +54,7 @@ public sealed partial class GraphScalarValueCodecTests
     [InlineData("[\"bool\",true,0]")]
     [InlineData("[\"datetime\",\"638000000000000000/3\"]")]
     [InlineData("[\"bytes\",\"invalid!\"]")]
-    public void ClosedScalarRejectsUnknownTagsShapesAndOutOfRangeValues(
+    public void Read_ClosedScalar_RejectsUnknownTagsShapesAndOutOfRangeValues(
         string json
     )
     {
@@ -71,7 +71,7 @@ public sealed partial class GraphScalarValueCodecTests
     }
 
     [Fact]
-    public void ClosedScalarRejectsUnmappedClrObject()
+    public void Clone_ClosedScalar_RejectsUnmappedClrObject()
     {
         // Arrange
         var value = new { Value = 42 };

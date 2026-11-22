@@ -147,7 +147,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         selected.UnionWith(table.Properties.Where(property => property.ValueGenerated is not ValueGenerated.Never));
 
-        if (!Binding.Descriptor.Sources.Any(source => ReferenceEquals(source.Metadata, scope.Source.Metadata)))
+        if (Binding.Descriptor.Sources.All(source => !ReferenceEquals(source.Metadata, scope.Source.Metadata)))
         {
             selected.UnionWith(GraphRelationalMutationSelection.Snapshot(Binding.Descriptor, scope.Source.Metadata));
         }

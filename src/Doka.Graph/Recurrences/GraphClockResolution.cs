@@ -3,6 +3,7 @@ namespace Doka.Graph;
 /// <summary>Requires an explicit policy for both missing and repeated local clock values.</summary>
 /// <param name="Gap">The response to a local value with no real UTC inverse.</param>
 /// <param name="Fold">The response to a local value with two real UTC inverses.</param>
+[PublicAPI]
 public sealed record GraphClockResolution(
     GraphClockGap Gap,
     GraphClockFold Fold

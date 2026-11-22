@@ -4,7 +4,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
 {
     /// <summary>Repeated synchronous saves retain only the active generation and genuinely retained readers.</summary>
     [Fact]
-    public async Task RepeatedHostSavesDoNotAccumulateUnretainedIndexGenerations()
+    public async Task SaveChangesAsync_RepeatedHost_SavesDoNotAccumulateUnretainedIndexGenerations()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

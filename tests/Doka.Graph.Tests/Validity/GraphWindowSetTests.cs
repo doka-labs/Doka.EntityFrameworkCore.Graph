@@ -24,7 +24,7 @@ public sealed class GraphWindowSetTests
     public static TheoryData<int, int, int> CoverageCases { get; } = CreateCoverageCases();
 
     [Fact]
-    public void EmptyInputHasNoAvailableInstant()
+    public void Create_EmptyInput_HasNoAvailableInstant()
     {
         // Arrange
         var instant = s_originUtc;
@@ -39,7 +39,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void OverlappingAndTouchingInputsBecomeOneMaximalWindow()
+    public void Create_OverlappingAndTouchingInputs_BecomeOneMaximalWindow()
     {
         // Arrange
         GraphTimeWindow[] input = [Window(4, 8), Window(0, 3), Window(2, 4), Window(0, 3)];
@@ -53,7 +53,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void PositiveGapRemainsUnavailable()
+    public void Create_PositiveGap_RemainsUnavailable()
     {
         // Arrange
         GraphTimeWindow[] input = [Window(4, 6), Window(0, 3)];
@@ -70,7 +70,7 @@ public sealed class GraphWindowSetTests
 
     [Theory]
     [MemberData(nameof(RawWindowPairs))]
-    public void CanonicalizationPreservesIndependentRawWindowMembership(
+    public void Create_Canonicalization_PreservesIndependentRawWindowMembership(
         int firstIndex,
         int secondIndex
     )
@@ -90,7 +90,7 @@ public sealed class GraphWindowSetTests
 
     [Theory]
     [MemberData(nameof(MaskPairs))]
-    public void UnionMatchesIndependentBooleanUnion(
+    public void Union_Union_MatchesIndependentBooleanUnion(
         int firstMask,
         int secondMask
     )
@@ -111,7 +111,7 @@ public sealed class GraphWindowSetTests
 
     [Theory]
     [MemberData(nameof(MaskPairs))]
-    public void IntersectionMatchesIndependentBooleanIntersection(
+    public void Intersect_Intersection_MatchesIndependentBooleanIntersection(
         int firstMask,
         int secondMask
     )
@@ -132,7 +132,7 @@ public sealed class GraphWindowSetTests
 
     [Theory]
     [MemberData(nameof(MaskPairs))]
-    public void WithdrawalMatchesIndependentBooleanDifference(
+    public void Except_Withdrawal_MatchesIndependentBooleanDifference(
         int firstMask,
         int secondMask
     )
@@ -153,7 +153,7 @@ public sealed class GraphWindowSetTests
 
     [Theory]
     [MemberData(nameof(RawWindowPairs))]
-    public void UnionWithInfiniteBoundsMatchesRawPredicates(
+    public void Union_UnionWithInfiniteBounds_MatchesRawPredicates(
         int firstIndex,
         int secondIndex
     )
@@ -176,7 +176,7 @@ public sealed class GraphWindowSetTests
 
     [Theory]
     [MemberData(nameof(RawWindowPairs))]
-    public void IntersectionWithInfiniteBoundsMatchesRawPredicates(
+    public void Intersect_IntersectionWithInfiniteBounds_MatchesRawPredicates(
         int firstIndex,
         int secondIndex
     )
@@ -199,7 +199,7 @@ public sealed class GraphWindowSetTests
 
     [Theory]
     [MemberData(nameof(RawWindowPairs))]
-    public void WithdrawalWithInfiniteBoundsMatchesRawPredicates(
+    public void Except_WithdrawalWithInfiniteBounds_MatchesRawPredicates(
         int firstIndex,
         int secondIndex
     )
@@ -221,7 +221,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void WithdrawingMiddleCoverageSplitsTheWindow()
+    public void Except_WithdrawingMiddleCoverage_SplitsTheWindow()
     {
         // Arrange
         var original = GraphWindowSet.Create([Window(0, 10)]);
@@ -236,7 +236,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void OneWithdrawalMaySpanSeveralOriginalWindows()
+    public void Except_OneWithdrawal_MaySpanSeveralOriginalWindows()
     {
         // Arrange
         var original = GraphWindowSet.Create([Window(0, 2), Window(4, 6), Window(8, 10)]);
@@ -250,7 +250,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void MultipleWithdrawalsPreserveBothInfiniteSidesAcrossAnOriginalGap()
+    public void Except_MultipleWithdrawals_PreserveBothInfiniteSidesAcrossAnOriginalGap()
     {
         // Arrange
         var original = GraphWindowSet.Create([new GraphTimeWindow(null, At(2)), new GraphTimeWindow(At(4), null)]);
@@ -269,7 +269,7 @@ public sealed class GraphWindowSetTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void BinaryOperationsPreserveBothInputSetsAndTheirMembership(
+    public void Union_BinaryOperations_PreserveBothInputSetsAndTheirMembership(
         int operation
     )
     {
@@ -298,7 +298,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void RemovingTheWholeTimeSetProducesEmptyAvailability()
+    public void Except_RemovingTheWholeTimeSet_ProducesEmptyAvailability()
     {
         // Arrange
         var original = GraphWindowSet.Create([Window(0, 2), Window(4, 6)]);
@@ -312,7 +312,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void WithdrawingItselfProducesEmptyAvailability()
+    public void Except_WithdrawingItself_ProducesEmptyAvailability()
     {
         // Arrange
         var original = GraphWindowSet.Create([Window(0, 2), Window(4, 6)]);
@@ -325,7 +325,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void ContactWithoutOverlapHasAnEmptyIntersection()
+    public void Intersect_ContactWithoutOverlap_HasAnEmptyIntersection()
     {
         // Arrange
         var first = GraphWindowSet.Create([Window(0, 3)]);
@@ -339,7 +339,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void ExactWithdrawalDoesNotRemoveBoundaryNeighbors()
+    public void Except_ExactWithdrawal_DoesNotRemoveBoundaryNeighbors()
     {
         // Arrange
         var first = GraphWindowSet.Create([Window(0, 3), Window(7, 10)]);
@@ -353,7 +353,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void UnboundedSidesCanMeetAtOneInstant()
+    public void Create_UnboundedSides_CanMeetAtOneInstant()
     {
         // Arrange
         GraphTimeWindow[] input = [new(null, At(0)), new(At(0), null)];
@@ -366,7 +366,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void WithdrawingFiniteWindowFromUnboundedKeepsBothInfiniteSides()
+    public void Except_WithdrawingFiniteWindowFromUnbounded_KeepsBothInfiniteSides()
     {
         // Arrange
         var withdrawal = GraphWindowSet.Create([Window(0, 3)]);
@@ -383,7 +383,7 @@ public sealed class GraphWindowSetTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void WithdrawingAnInfiniteSideKeepsTheOppositeSide(
+    public void Except_WithdrawingAnInfiniteSide_KeepsTheOppositeSide(
         bool lower
     )
     {
@@ -411,7 +411,7 @@ public sealed class GraphWindowSetTests
     [InlineData(0, true)]
     [InlineData(2, true)]
     [InlineData(3, false)]
-    public void MembershipUsesAnInclusiveStartAndExclusiveEnd(
+    public void Contains_Membership_UsesAnInclusiveStartAndExclusiveEnd(
         int tick,
         bool expected
     )
@@ -428,7 +428,7 @@ public sealed class GraphWindowSetTests
 
     [Theory]
     [MemberData(nameof(CoverageCases))]
-    public void ContinuousCoverageMatchesIndependentTickEnumeration(
+    public void Covers_ContinuousCoverage_MatchesIndependentTickEnumeration(
         int mask,
         int departure,
         int arrival
@@ -451,7 +451,7 @@ public sealed class GraphWindowSetTests
     [InlineData(2, 2, true)]
     [InlineData(3, 3, false)]
     [InlineData(3, 4, false)]
-    public void CoverageStillRequiresDepartureWhenDurationIsZero(
+    public void Covers_Coverage_StillRequiresDepartureWhenDurationIsZero(
         int departure,
         int arrival,
         bool expected
@@ -468,7 +468,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void TouchingWindowsProvideContinuousTraversalCoverage()
+    public void Covers_TouchingWindows_ProvideContinuousTraversalCoverage()
     {
         // Arrange
         var set = GraphWindowSet.Create([Window(0, 3), Window(3, 6)]);
@@ -481,7 +481,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void WindowGapPreventsContinuousTraversalCoverage()
+    public void Covers_WindowGap_PreventsContinuousTraversalCoverage()
     {
         // Arrange
         var set = GraphWindowSet.Create([Window(0, 3), Window(4, 6)]);
@@ -494,7 +494,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void ReversedTraversalBoundsAreRejected()
+    public void Covers_ReversedTraversalBounds_AreRejected()
     {
         // Arrange
         var set = GraphWindowSet.Unbounded;
@@ -510,7 +510,7 @@ public sealed class GraphWindowSetTests
     [Theory]
     [InlineData(DateTimeKind.Local)]
     [InlineData(DateTimeKind.Unspecified)]
-    public void MembershipDoesNotReinterpretAnUnconvertedInput(
+    public void Contains_Membership_DoesNotReinterpretAnUnconvertedInput(
         DateTimeKind kind
     )
     {
@@ -530,7 +530,7 @@ public sealed class GraphWindowSetTests
     [InlineData(true, DateTimeKind.Unspecified)]
     [InlineData(false, DateTimeKind.Local)]
     [InlineData(false, DateTimeKind.Unspecified)]
-    public void CoverageDoesNotReinterpretUnconvertedBounds(
+    public void Covers_Coverage_DoesNotReinterpretUnconvertedBounds(
         bool departure,
         DateTimeKind kind
     )
@@ -558,7 +558,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void UpperInfinityIncludesTheLargestRepresentableInstant()
+    public void Contains_UpperInfinity_IncludesTheLargestRepresentableInstant()
     {
         // Arrange
         var maximum = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -572,7 +572,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void AFiniteMaximumEndStillExcludesThatInstant()
+    public void Contains_AFiniteMaximum_EndStillExcludesThatInstant()
     {
         // Arrange
         var maximum = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -586,7 +586,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void UnboundedTraversalCanArriveAtTheMaximumInstant()
+    public void Covers_UnboundedTraversal_CanArriveAtTheMaximumInstant()
     {
         // Arrange
         var maximum = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -599,7 +599,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void FiniteEndPermitsArrivalAtTheMaximumInstant()
+    public void Covers_Finite_EndPermitsArrivalAtTheMaximumInstant()
     {
         // Arrange
         var maximum = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -613,7 +613,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void LowerInfinityBeforeMinimumIsNotReplacedWithAMinimumSentinel()
+    public void Create_LowerInfinityBeforeMinimum_IsNotReplacedWithAMinimumSentinel()
     {
         // Arrange
         var minimum = DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
@@ -629,7 +629,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void RemovingAllRepresentableInstantsKeepsTheFormalLowerInfiniteWindow()
+    public void Except_RemovingAllRepresentableInstants_KeepsTheFormalLowerInfiniteWindow()
     {
         // Arrange
         var minimum = DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
@@ -644,7 +644,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void IntersectionPreservesTheFormalWindowBeforeMinimum()
+    public void Intersect_Intersection_PreservesTheFormalWindowBeforeMinimum()
     {
         // Arrange
         var minimum = DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
@@ -660,7 +660,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void RemovingFiniteMaximumCoverageKeepsTheMaximumInstant()
+    public void Except_RemovingFiniteMaximumCoverage_KeepsTheMaximumInstant()
     {
         // Arrange
         var maximum = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -676,7 +676,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void CallerBufferMutationCannotChangeTheOwnedSet()
+    public void Create_CallerBufferMutation_CannotChangeTheOwnedSet()
     {
         // Arrange
         GraphTimeWindow[] input = [Window(0, 3), Window(5, 8)];
@@ -692,7 +692,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void LargeRedundantInputRetainsOnlyItsCanonicalWindow()
+    public void Create_LargeRedundantInput_RetainsOnlyItsCanonicalWindow()
     {
         // Arrange
         var input = new GraphTimeWindow[2048];
@@ -708,7 +708,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void StoredMicrosecondsDoNotRoundMembershipInstants()
+    public void Contains_StoredMicroseconds_DoNotRoundMembershipInstants()
     {
         // Arrange
         var set = GraphWindowSet.Create([Window(1, 21)], GraphTimePolicy.Microseconds);
@@ -724,7 +724,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void AValidNeighborCannotRepairAnEmptyRawWindow()
+    public void Create_AValidNeighbor_CannotRepairAnEmptyRawWindow()
     {
         // Arrange
         GraphTimeWindow[] input = [Window(0, 100), Window(3, 3)];
@@ -740,7 +740,7 @@ public sealed class GraphWindowSetTests
     }
 
     [Fact]
-    public void AValidNeighborCannotRepairAPrecisionCollapsedWindow()
+    public void Create_AValidNeighbor_CannotRepairAPrecisionCollapsedWindow()
     {
         // Arrange
         GraphTimeWindow[] input = [Window(0, 100), Window(2, 8)];
@@ -759,7 +759,7 @@ public sealed class GraphWindowSetTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void NullSetOperandIsRejected(
+    public void Union_NullSetOperand_IsRejected(
         int operation
     )
     {
@@ -783,7 +783,7 @@ public sealed class GraphWindowSetTests
     [Theory]
     [InlineData(-1)]
     [InlineData(1)]
-    public void IndexerRejectsAnOutOfRangeIndex(
+    public void GraphWindowSet_Indexer_RejectsAnOutOfRangeIndex(
         int index
     )
     {
@@ -816,6 +816,8 @@ public sealed class GraphWindowSetTests
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return result.ToArray();
     }
 
@@ -885,6 +887,8 @@ public sealed class GraphWindowSetTests
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return GraphWindowSet.Create(input.ToArray());
     }
 

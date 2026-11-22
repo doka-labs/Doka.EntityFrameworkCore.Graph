@@ -47,7 +47,7 @@ public sealed partial class GraphMigrationLifecycleTests
     /// <param name="target">The actual native target selected for this migration lane.</param>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task InitialMigrationInstallsActualGraphTablesIndexesAndHistory(
+    public async Task MigrateAsync_InitialMigration_InstallsActualGraphTablesIndexesAndHistory(
         string target
     )
     {
@@ -68,7 +68,7 @@ public sealed partial class GraphMigrationLifecycleTests
     /// <param name="target">The actual native target selected for this migration lane.</param>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PopulatedUpgradePreservesHostRowsAndApplicationIndexes(
+    public async Task MigrateAsync_PopulatedUpgrade_PreservesHostRowsAndApplicationIndexes(
         string target
     )
     {
@@ -95,7 +95,7 @@ public sealed partial class GraphMigrationLifecycleTests
     /// <param name="target">The actual native target selected for this migration lane.</param>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task MigratedHostDataSupportsPublicRebuildAndReachability(
+    public async Task RebuildGraphAndReadAsync_MigratedHostData_SupportsPublicRebuildAndReachability(
         string target
     )
     {
@@ -121,7 +121,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: Server-only contracts have no applicable rows when only SQLite is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(NativeTargets))]
-    public async Task DownPreservesHostRowsAndRestoresBaselineCatalog(
+    public async Task MigrateAsync_Down_PreservesHostRowsAndRestoresBaselineCatalog(
         string target
     )
     {
@@ -151,7 +151,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: Server-only contracts have no applicable rows when only SQLite is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(NativeTargets))]
-    public async Task ReapplyAfterDownRestoresGraphSchemaAndPreservesHostRows(
+    public async Task MigrateAsync_ReapplyAfterDown_RestoresGraphSchemaAndPreservesHostRows(
         string target
     )
     {
@@ -184,7 +184,7 @@ public sealed partial class GraphMigrationLifecycleTests
     /// <param name="target">The actual native target selected for this migration lane.</param>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task UnchangedGraphRescaffoldHasEmptyUpAndDownAndNoPendingChanges(
+    public async Task ScaffoldAsync_UnchangedGraphRescaffold_HasEmptyUpAndDownAndNoPendingChanges(
         string target
     )
     {
@@ -218,7 +218,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: Server-only contracts have no applicable rows when only SQLite is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(NativeTargets))]
-    public async Task MappingRetirementDropsOnlyGraphOwnedSchema(
+    public async Task MigrateAsync_MappingRetirement_DropsOnlyGraphOwnedSchema(
         string target
     )
     {
@@ -258,7 +258,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: Server-only contracts have no applicable rows when only SQLite is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(NativeTargets))]
-    public async Task ConflictingHostIndexDoesNotReplaceDataOrAdvanceHistory(
+    public async Task MigrateAsync_ConflictingHostIndex_DoesNotReplaceDataOrAdvanceHistory(
         string target
     )
     {

@@ -67,7 +67,8 @@ public sealed class GraphWorksetModelTests
 
     [Theory]
     [MemberData(nameof(WorksetProfiles))]
-    public async Task NativeSchemaSnapshotAndCompiledBindingsPreserveQueryRootsAndExplicitInstalledTables(
+    public async Task
+        GenerateSnapshot_NativeSchemaSnapshotAndCompiledBindings_PreserveQueryRootsAndExplicitInstalledTables(
         string target,
         bool installed
     )
@@ -396,6 +397,8 @@ public sealed class GraphWorksetModelTests
                         + ":"
                         + string.Join(",", key.PrincipalKey.Properties.Select(property => property.Name)))))
         .Order(StringComparer.Ordinal)
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static Type SnapshotPropertyType(
@@ -476,6 +479,8 @@ public sealed class GraphWorksetModelTests
         .Where(fact => fact.Contains(":Doka:MySql:", StringComparison.Ordinal)
             || fact.Contains(":Relational:Collation:", StringComparison.Ordinal))
         .Order(StringComparer.Ordinal)
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static string FacetValue(
@@ -537,6 +542,8 @@ public sealed class GraphWorksetModelTests
 
         return result
             .Order(StringComparer.Ordinal)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 }

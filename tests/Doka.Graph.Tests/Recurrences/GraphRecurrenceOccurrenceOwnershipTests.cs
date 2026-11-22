@@ -9,7 +9,7 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
     [InlineData(3)]
     [InlineData(8)]
     [InlineData(64)]
-    public void PendingCalendarPartnersEitherTransferOrReleaseAfterDeniedReservation(
+    public void HasOccurrenceFor_PendingCalendarPartnersEither_TransferOrReleaseAfterDeniedReservation(
         long capacity
     )
     {
@@ -67,7 +67,7 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
     }
 
     [Fact]
-    public void DisposingAfterFirstFoldPartnerReleasesItsIndependentPendingPartner()
+    public void HasOccurrenceFor_DisposingAfterFirstFoldPartner_ReleasesItsIndependentPendingPartner()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 25);
@@ -103,7 +103,7 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
     }
 
     [Fact]
-    public void CountPrefixTimeBudgetDoesNotBecomeEmptyOriginalSelection()
+    public void HasOccurrenceFor_CountPrefixTimeBudget_DoesNotBecomeEmptyOriginalSelection()
     {
         // Arrange
         var clock = new ArmedContributionClock { Armed = true };
@@ -143,7 +143,7 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
     }
 
     [Fact]
-    public void CancellationUsesTheOriginalOperationTokenInsideSelection()
+    public void Cancel_Cancellation_UsesTheOriginalOperationTokenInsideSelection()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

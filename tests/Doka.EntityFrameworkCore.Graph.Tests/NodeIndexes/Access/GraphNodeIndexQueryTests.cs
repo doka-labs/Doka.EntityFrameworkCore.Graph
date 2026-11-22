@@ -5,7 +5,7 @@ public sealed class GraphNodeIndexQueryTests
 {
     /// <summary>Counting must preserve the first offset page rather than replace it with the final suffix.</summary>
     [Fact]
-    public async Task OffsetWithCountPreservesRequestedPage()
+    public async Task ToPageAsync_OffsetWithCount_PreservesRequestedPage()
     {
         // Arrange
         var query = Create(new GraphQueryOptions { MaxExaminedTransitions = 8 });
@@ -23,7 +23,7 @@ public sealed class GraphNodeIndexQueryTests
 
     /// <summary>A backward start selects the last bounded suffix in presentation order.</summary>
     [Fact]
-    public async Task BackwardStartKeepsOnlyLastRequestedRows()
+    public async Task ToPageAsync_BackwardStart_KeepsOnlyLastRequestedRows()
     {
         // Arrange
         var query = Create(new GraphQueryOptions { MaxRetainedSearchStates = 6 });
@@ -41,7 +41,7 @@ public sealed class GraphNodeIndexQueryTests
     [Theory]
     [InlineData(SeekDirection.Forward, 3L, 4, 5)]
     [InlineData(SeekDirection.Backward, 4L, 2, 3)]
-    public async Task SeekRespectsExclusiveBoundary(
+    public async Task ToPageAsync_Seek_RespectsExclusiveBoundary(
         SeekDirection direction,
         long boundary,
         int first,
@@ -63,7 +63,7 @@ public sealed class GraphNodeIndexQueryTests
 
     /// <summary>A zero-sized page still obtains its explicitly requested complete count.</summary>
     [Fact]
-    public async Task EmptyPageCanRequestCompleteCount()
+    public async Task ToPageAsync_EmptyPage_CanRequestCompleteCount()
     {
         // Arrange
         var query = Create(new GraphQueryOptions());
@@ -81,7 +81,7 @@ public sealed class GraphNodeIndexQueryTests
 
     /// <summary>Foreign generation/query positions are rejected before any population execution.</summary>
     [Fact]
-    public void PositionRequiresExactQueryBinding()
+    public void ImportPosition_Position_RequiresExactQueryBinding()
     {
         // Arrange
         var query = Create(new GraphQueryOptions());
@@ -98,7 +98,7 @@ public sealed class GraphNodeIndexQueryTests
 
     /// <summary>Cancellation remains observable even when no page rows are requested.</summary>
     [Fact]
-    public async Task AlreadyCanceledEmptyPageDoesNotSucceed()
+    public async Task ToPageAsync_AlreadyCanceled_EmptyPageDoesNotSucceed()
     {
         // Arrange
         var query = Create(new GraphQueryOptions());

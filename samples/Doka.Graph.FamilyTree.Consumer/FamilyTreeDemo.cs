@@ -1,15 +1,33 @@
 namespace Doka.Graph.FamilyTree.Consumer;
 
 /// <summary>Runs the shared-child family example through the public service and Host transaction boundary.</summary>
-internal static class FamilyTreeDemo
+public static class FamilyTreeDemo
 {
-    internal static async Task RunAsync(
+    internal static Task RunAsync(
         SampleDatabase database,
+        TextWriter output,
+        CancellationToken cancellationToken
+    ) => RunAsync(database.ConnectionString, database.Version, output, cancellationToken);
+
+    /// <summary>
+    /// Runs the console demonstration over a caller-owned empty schema and reports its actual results.
+    /// </summary>
+    /// <param name="connectionString">The connection to an empty schema owned by the caller.</param>
+    /// <param name="version">The qualified native server version.</param>
+    /// <param name="output">The borrowed destination for ancestry, distinctness, and rollback results.</param>
+    /// <param name="cancellationToken">The signal for ordinary demonstration work.</param>
+    /// <returns>Completion after the fresh-context rollback verification.</returns>
+    public static async Task RunAsync(
+        string connectionString,
+        MySqlServerVersion version,
+        TextWriter output,
         CancellationToken cancellationToken
     )
     {
+        ArgumentNullException.ThrowIfNull(output);
+        cancellationToken.ThrowIfCancellationRequested();
         var options = new DbContextOptionsBuilder<FamilyTreeContext>()
-            .UseMySql(database.ConnectionString, database.Version, provider => provider.UseGraphs())
+            .UseMySql(connectionString, version, provider => provider.UseGraphs())
             .Options;
 
         var family = Guid.NewGuid();
@@ -19,6 +37,8 @@ internal static class FamilyTreeDemo
         var child = Guid.NewGuid();
         var isolated = Guid.NewGuid();
 
+        // WHY: Keep both Host transactions and the fresh rollback observation contiguous in this teaching scenario;
+        // no context or scenario state escapes into helper-owned objects merely to shorten the demonstration.
         await using (var host = new FamilyTreeContext(options))
         {
             await host.Database.EnsureCreatedAsync(cancellationToken);
@@ -60,26 +80,30 @@ internal static class FamilyTreeDemo
                 .OrderBy(person => person.DisplayName)
                 .ToListAsync(cancellationToken);
 
-            Console.WriteLine("Shared child's ancestors: "
-                + string.Join(", ", ancestors.Select(person => person.DisplayName)));
+            await output.WriteLineAsync(("Shared child's ancestors: "
+                + string.Join(", ", ancestors.Select(person => person.DisplayName))).AsMemory(), cancellationToken);
 
             var descendants = await service
                 .DescendantsOf(family, grandparent)
                 .ToListAsync(cancellationToken);
 
-            Console.WriteLine($"Grandparent's distinct descendants: {descendants.Count} (shared child counted once).");
+            await output.WriteLineAsync(
+                $"Grandparent's distinct descendants: {descendants.Count} (shared child counted once).".AsMemory(),
+                cancellationToken);
             var isolatedAncestors = await service
                 .AncestorsOf(family, isolated)
                 .ToListAsync(cancellationToken);
 
-            Console.WriteLine($"Isolated person's ancestors: {isolatedAncestors.Count}.");
+            await output.WriteLineAsync($"Isolated person's ancestors: {isolatedAncestors.Count}.".AsMemory(),
+                cancellationToken);
 
             await service.RemoveParentageAsync(family, firstParent, child, cancellationToken);
             var remaining = await service
                 .ParentsOf(family, child)
                 .ToListAsync(cancellationToken);
 
-            Console.WriteLine($"Parents after removing one relation: {remaining.Count}.");
+            await output.WriteLineAsync($"Parents after removing one relation: {remaining.Count}.".AsMemory(),
+                cancellationToken);
 
             // WHY: Rollback belongs to the Host; a fresh context below observes the restored relation.
             await transaction.RollbackAsync(CancellationToken.None);
@@ -94,7 +118,7 @@ internal static class FamilyTreeDemo
             .ParentsOf(family, child)
             .ToListAsync(cancellationToken);
 
-        Console.WriteLine($"Parents after Host rollback: {restored.Count}.");
+        await output.WriteLineAsync($"Parents after Host rollback: {restored.Count}.".AsMemory(), cancellationToken);
         await read.CommitAsync(cancellationToken);
     }
 

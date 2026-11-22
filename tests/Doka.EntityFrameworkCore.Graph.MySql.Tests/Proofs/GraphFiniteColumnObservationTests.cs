@@ -153,7 +153,7 @@ public sealed class GraphFiniteColumnObservationTests
     /// <summary>Reuses one actual table qualification and revokes its facts at compensation and scope close.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RepeatedProtectedTableQualificationIsScopedAndRevokedByCompensation(
+    public async Task ConsumeProtectionAsync_RepeatedProtectedTableQualification_IsScopedAndRevokedByCompensation(
         string target
     )
     {
@@ -222,7 +222,7 @@ public sealed class GraphFiniteColumnObservationTests
     /// <summary>Qualifies native protection with ordinary SELECT and no additional SHOW requirement.</summary>
     [Theory]
     [MemberData(nameof(SelectGrantCases))]
-    public async Task ActualTableQualificationPreservesTableAndColumnOnlySELECTGrants(
+    public async Task ExecuteReaderAsync_ActualTableQualification_PreservesTableAndColumnOnlySELECTGrants(
         string target,
         bool columnOnly
     )
@@ -300,7 +300,7 @@ public sealed class GraphFiniteColumnObservationTests
     /// <summary>Distinguishes legacy catalog visibility from actual same-session temporary name resolution.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeCatalogInventoryDoesNotReplaceTheHostNoShadowPrecondition(
+    public async Task CreateCommand_NativeCatalogInventory_DoesNotReplaceTheHostNoShadowPrecondition(
         string target
     )
     {
@@ -402,7 +402,7 @@ public sealed class GraphFiniteColumnObservationTests
     /// <summary>Keeps ordinary scalar qualification on its existing single native catalog command.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NonfiniteColumnsKeepTheSingleCatalogPathWithoutANewHostTransaction(
+    public async Task ReadAsync_NonfiniteColumns_KeepTheSingleCatalogPathWithoutANewHostTransaction(
         string target
     )
     {
@@ -446,7 +446,7 @@ public sealed class GraphFiniteColumnObservationTests
     /// <summary>Rejects temporary shadows and views whose finite labels equal the mapped base table.</summary>
     [Theory]
     [MemberData(nameof(ResolvedObjects))]
-    public async Task NameResolvedNonbaseObjectsCannotSupplyPermanentFiniteSchemaProof(
+    public async Task ReadAsync_NameResolvedNonbaseObjects_CannotSupplyPermanentFiniteSchemaProof(
         string target,
         string resolvedObject
     )
@@ -517,7 +517,7 @@ public sealed class GraphFiniteColumnObservationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Domains))]
-    public async Task CompleteNativeMembersPreserveUnicodeControlsOrdinalsAndHostWork(
+    public async Task ReadAsync_CompleteNativeMembers_PreserveUnicodeControlsOrdinalsAndHostWork(
         string target,
         string profile,
         bool noBackslashEscapes
@@ -595,7 +595,7 @@ public sealed class GraphFiniteColumnObservationTests
     /// <summary>Blocks actual ALTER of the complete member count while the native observation is valid.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ActualTableMetadataLockBlocksDomainAlterUntilTheHostBoundary(
+    public async Task ReadAsync_ActualTableMetadataLock_BlocksDomainAlterUntilTheHostBoundary(
         string target
     )
     {
@@ -629,6 +629,8 @@ public sealed class GraphFiniteColumnObservationTests
             owned
                 .Labels
                 .Concat(["appended"])
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             false,
             false);
@@ -695,7 +697,8 @@ public sealed class GraphFiniteColumnObservationTests
     /// <summary>Ignores Host reader substitutions while preserving actual original-owner cleanup failures.</summary>
     [Theory]
     [MemberData(nameof(Failures))]
-    public async Task HostMemberReaderControlsCannotOverrideNativeValuesOrOriginalOwnerCleanup(
+    public async Task
+        MutationObservationAsync_HostMemberReader_ControlsCannotOverrideNativeValuesOrOriginalOwnerCleanup(
         string target,
         bool mutation,
         string schedule
@@ -766,7 +769,7 @@ public sealed class GraphFiniteColumnObservationTests
     /// <summary>Preserves real provided-token cancellation and independent original-reader disposal failure.</summary>
     [Theory]
     [MemberData(nameof(CancellationOwners))]
-    public async Task ProvidedTokenCancellationPreservesEachActualCleanupOwner(
+    public async Task MutationObservationAsync_ProvidedTokenCancellation_PreservesEachActualCleanupOwner(
         string target,
         bool mutation
     )
@@ -1079,6 +1082,8 @@ public sealed class GraphFiniteColumnObservationTests
             values.Add(reader.GetString(0));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return values.ToArray();
     }
 
@@ -1129,6 +1134,8 @@ public sealed class GraphFiniteColumnObservationTests
             values.Add(reader.GetInt64(0));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return values.ToArray();
     }
 
@@ -1310,6 +1317,7 @@ public sealed class GraphFiniteColumnObservationTests
     }
 
     /// <summary>Stores numeric-or-text finite data independently of graph entity materialization.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FiniteValue
     {
         /// <summary>Gets or sets the actual fixture's physical identity.</summary>

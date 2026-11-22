@@ -11,7 +11,7 @@ public sealed class GraphOnlineCoordinateTests
     [InlineData((int)GraphAdjacencyOnlineCoordinate.Revision, "OnlineRevision")]
     [InlineData((int)GraphAdjacencyOnlineCoordinate.ActiveGeneration, "ActiveGeneration")]
     [InlineData((int)GraphAdjacencyOnlineCoordinate.TargetGeneration, "TargetGeneration")]
-    public void CoordinateRetainsItsPersistedColumn(
+    public void ColumnName_Coordinate_RetainsItsPersistedColumn(
         int coordinate,
         string expected
     )
@@ -28,7 +28,7 @@ public sealed class GraphOnlineCoordinateTests
     }
 
     [Fact]
-    public void UnknownCoordinateHasNoPersistedColumn()
+    public void ColumnName_Unknown_CoordinateHasNoPersistedColumn()
     {
         // Arrange
         const GraphAdjacencyOnlineCoordinate coordinate = (GraphAdjacencyOnlineCoordinate)int.MaxValue;

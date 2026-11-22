@@ -126,6 +126,8 @@ internal static partial class GraphCompiledModelBindings
                     owner));
             }
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             return result.ToArray();
         }
 
@@ -187,14 +189,20 @@ internal static partial class GraphCompiledModelBindings
                 Array.AsReadOnly(value[3]
                     .EnumerateArray()
                     .Select(Text)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()),
                 Array.AsReadOnly(value[4]
                     .EnumerateArray()
                     .Select(Text)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()),
                 Array.AsReadOnly(value[5]
                     .EnumerateArray()
                     .Select(Text)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()));
 
             if (tables.HeaderEntityName != prefix + ":Header"

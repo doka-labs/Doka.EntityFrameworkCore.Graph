@@ -9,7 +9,7 @@ public sealed class GraphNodeIndexImpactTests
     [InlineData(nameof(BasicNode.IsActive), true)]
     [InlineData(nameof(BasicNode.TenantId), true)]
     [InlineData(nameof(BasicNode.Revision), false)]
-    public void LiveInputsSelectOnlyAffectedEntries(
+    public void CaptureEntries_LiveInputs_SelectOnlyAffectedEntries(
         string property,
         bool expected
     )
@@ -58,7 +58,7 @@ public sealed class GraphNodeIndexImpactTests
     [InlineData("coordinate", nameof(BasicNode.TenantId))]
     [InlineData("order", nameof(BasicNode.TenantId))]
     [InlineData("predicate", nameof(BasicNode.IsActive))]
-    public void IsolatedInputFamiliesAreAdmitted(
+    public void CaptureEntries_IsolatedInputFamilies_AreAdmitted(
         string role,
         string property
     )
@@ -138,7 +138,7 @@ public sealed class GraphNodeIndexImpactTests
 
     /// <summary>A query-output sort value does not enter an otherwise unrelated index-only write footprint.</summary>
     [Fact]
-    public void UnrelatedDefaultOrderDoesNotAdmitIndexOnlyWrites()
+    public void CaptureEntries_Unrelated_DefaultOrderDoesNotAdmitIndexOnlyWrites()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -176,7 +176,7 @@ public sealed class GraphNodeIndexImpactTests
 
     /// <summary>Freezes the admitted domain before later tracker edits can change the routing decision.</summary>
     [Fact]
-    public void CapturedDomainDoesNotFollowLaterTrackerEdits()
+    public void CaptureEntries_CapturedDomain_DoesNotFollowLaterTrackerEdits()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -223,7 +223,7 @@ public sealed class GraphNodeIndexImpactTests
     [Theory]
     [InlineData(EntityState.Added)]
     [InlineData(EntityState.Deleted)]
-    public void InstanceLifecycleSelectsEveryLiveIndex(
+    public void CaptureEntries_InstanceLifecycle_SelectsEveryLiveIndex(
         EntityState state
     )
     {
@@ -263,7 +263,7 @@ public sealed class GraphNodeIndexImpactTests
 
     /// <summary>Fixed snapshots do not turn ordinary Host saves into synchronous index work.</summary>
     [Fact]
-    public void FixedIndexesHaveNoLiveAdmission()
+    public void GetHostSaveIndex_FixedIndexes_HaveNoLiveAdmission()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -282,7 +282,7 @@ public sealed class GraphNodeIndexImpactTests
 
     /// <summary>A live spatial index must not admit inputs used only by a fixed ordered index.</summary>
     [Fact]
-    public void MixedVisibilityDoesNotAdmitFixedOnlyInputs()
+    public void Find_MixedVisibility_DoesNotAdmitFixedOnlyInputs()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -322,7 +322,7 @@ public sealed class GraphNodeIndexImpactTests
 
     /// <summary>Process generations protect their transactional revision metadata without persisting points.</summary>
     [Fact]
-    public void ProcessRevisionOwnersBelongToTheProtectedClosure()
+    public void All_ProcessRevisionOwners_BelongToTheProtectedClosure()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -354,7 +354,7 @@ public sealed class GraphNodeIndexImpactTests
     [Theory]
     [InlineData(GraphNodeIndexVisibility.Fixed)]
     [InlineData(GraphNodeIndexVisibility.Synchronous)]
-    public void PrivateTablesBelongToTheExistingProtectedClosure(
+    public void All_PrivateTables_BelongToTheExistingProtectedClosure(
         GraphNodeIndexVisibility visibility
     )
     {

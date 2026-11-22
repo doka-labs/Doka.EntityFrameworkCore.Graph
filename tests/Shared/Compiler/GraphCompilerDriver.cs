@@ -51,6 +51,8 @@ internal sealed partial class GraphCompilerDriver : IDisposable
             .Append(typeof(MySqlDbContextOptionsBuilder).Assembly.Location)
             .Append(typeof(GraphCompilerDriver).Assembly.Location)
             .Distinct(StringComparer.Ordinal)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

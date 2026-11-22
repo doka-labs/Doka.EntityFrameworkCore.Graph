@@ -80,7 +80,7 @@ public sealed class GraphWeightedCandidateTests
 
     [Theory]
     [MemberData(nameof(SignedStrategies))]
-    public async Task MixedScaleCompensatedPrefixWidensWithoutChangingTheExactWinner(
+    public async Task MinimumSignedCostAsync_MixedScaleCompensatedPrefix_WidensWithoutChangingTheExactWinner(
         int candidate
     )
     {
@@ -126,7 +126,7 @@ public sealed class GraphWeightedCandidateTests
 
     [Theory]
     [MemberData(nameof(SignedStrategies))]
-    public async Task IrrelevantMissingNegativeCycleDoesNotValidateOrDestroyAFiniteRoute(
+    public async Task MinimumSignedCostAsync_IrrelevantMissingNegativeCycle_DoesNotValidateOrDestroyAFiniteRoute(
         int candidate
     )
     {
@@ -174,7 +174,7 @@ public sealed class GraphWeightedCandidateTests
 
     [Theory]
     [MemberData(nameof(NonnegativeStrategies))]
-    public async Task RepeatedImprovementsRetainTheExactHopWinnerAndReportWholeSearchDiagnostics(
+    public async Task MinimumCostAsync_RepeatedImprovements_RetainTheExactHopWinnerAndReportWholeSearchDiagnostics(
         int candidate
     )
     {
@@ -258,7 +258,7 @@ public sealed class GraphWeightedCandidateTests
 
     [Theory]
     [MemberData(nameof(SignedStrategies))]
-    public async Task WorkOrRetentionStopRetiresEveryCandidateOwner(
+    public async Task MinimumSignedCostAsync_WorkOrRetention_StopRetiresEveryCandidateOwner(
         int candidate
     )
     {
@@ -308,7 +308,7 @@ public sealed class GraphWeightedCandidateTests
 
     [Theory]
     [MemberData(nameof(FailureStrategies))]
-    public async Task CandidateReadFailureKeepsOriginalAndIndependentCleanupFailures(
+    public async Task ForCompactLong_CandidateReadFailure_KeepsOriginalAndIndependentCleanupFailures(
         int candidate
     )
     {
@@ -388,7 +388,7 @@ public sealed class GraphWeightedCandidateTests
     }
 
     [Fact]
-    public void IndexedFrontierHasOneOpenRecordPerNodeAndReplacesItsImmutableLabelAlias()
+    public void Add_IndexedFrontier_HasOneOpenRecordPerNodeAndReplacesItsImmutableLabelAlias()
     {
         // Arrange
         var heap = new GraphIndexedFrontier<int, int>(EqualityComparer<int>.Default, Comparer<int>.Default);
@@ -426,7 +426,7 @@ public sealed class GraphWeightedCandidateTests
     }
 
     [Fact]
-    public void IndexedOwnerRetiresEveryAliasWhenTheNativeComparerFailsDuringDequeue()
+    public void BeginExpansion_IndexedOwner_RetiresEveryAliasWhenTheNativeComparerFailsDuringDequeue()
     {
         // Arrange
         var comparer = new FaultingNodeComparer();
@@ -463,7 +463,7 @@ public sealed class GraphWeightedCandidateTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void WorklistComparerFailurePreservesThePrimaryAndRetiresOnlyItsOwnRecords(
+    public void Add_WorklistComparerFailure_PreservesThePrimaryAndRetiresOnlyItsOwnRecords(
         bool duringAdd
     )
     {

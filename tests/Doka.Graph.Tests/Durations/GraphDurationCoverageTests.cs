@@ -8,7 +8,7 @@ public sealed class GraphDurationCoverageTests
 
     [Theory]
     [MemberData(nameof(CoverageCases))]
-    public void EveryAvailableTickMustBeDefinedWithoutRequiringUnavailableTicks(
+    public void RequireCoverage_EveryAvailableTick_MustBeDefinedWithoutRequiringUnavailableTicks(
         int available,
         int defined
     )
@@ -37,7 +37,7 @@ public sealed class GraphDurationCoverageTests
     }
 
     [Fact]
-    public void EmptyProfileAndEmptyAvailabilityHaveNoMissingDuration()
+    public void RequireCoverage_EmptyProfileAnd_EmptyAvailabilityHaveNoMissingDuration()
     {
         // Arrange
         var profile = GraphDurationProfile.Empty;
@@ -51,7 +51,7 @@ public sealed class GraphDurationCoverageTests
     }
 
     [Fact]
-    public void AFormalAvailabilityRangeBeforeMinValueInventsNoRepresentableTick()
+    public void RequireCoverage_AFormalAvailabilityRangeBeforeMinValue_InventsNoRepresentableTick()
     {
         // Arrange
         var profile = GraphDurationProfile.Empty;
@@ -66,7 +66,7 @@ public sealed class GraphDurationCoverageTests
     }
 
     [Fact]
-    public void MaxValueIsARealDepartureWithAFiniteExcludedMPlusOneBoundary()
+    public void RequireCoverage_MaxValue_IsARealDepartureWithAFiniteExcludedMPlusOneBoundary()
     {
         // Arrange
         var maximum = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -87,7 +87,7 @@ public sealed class GraphDurationCoverageTests
     }
 
     [Fact]
-    public void AFiniteEndAtMaxValueDoesNotCoverTheMaxValueTick()
+    public void RequireCoverage_AFinite_EndAtMaxValueDoesNotCoverTheMaxValueTick()
     {
         // Arrange
         var maximum = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -109,7 +109,7 @@ public sealed class GraphDurationCoverageTests
     }
 
     [Fact]
-    public void TouchingEquivalentDomainsMergeWithoutLosingTheUnboundedEnd()
+    public void Create_TouchingEquivalentDomains_MergeWithoutLosingTheUnboundedEnd()
     {
         // Arrange
         var maximum = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -137,7 +137,7 @@ public sealed class GraphDurationCoverageTests
     }
 
     [Fact]
-    public void CanonicalAvailabilityGapsDoNotRequireAnArtificialDuration()
+    public void RequireCoverage_CanonicalAvailabilityGaps_DoNotRequireAnArtificialDuration()
     {
         // Arrange
         var profile = GraphDurationProfile.Create(
@@ -157,7 +157,7 @@ public sealed class GraphDurationCoverageTests
     }
 
     [Fact]
-    public void DifferentTouchingDurationFunctionsJointlyCoverOneAvailabilityWindow()
+    public void RequireCoverage_DifferentTouchingDurationFunctions_JointlyCoverOneAvailabilityWindow()
     {
         // Arrange
         var profile = GraphDurationProfile.Create(
@@ -177,7 +177,7 @@ public sealed class GraphDurationCoverageTests
     }
 
     [Fact]
-    public void FineAvailableTicksAreNotReducedToTheStoredPrecision()
+    public void RequireCoverage_FineAvailableTicks_AreNotReducedToTheStoredPrecision()
     {
         // Arrange
         var profile = GraphDurationProfile.Create(
@@ -195,7 +195,7 @@ public sealed class GraphDurationCoverageTests
     }
 
     [Fact]
-    public void NullAvailabilityRemainsAnArgumentError()
+    public void RequireCoverage_NullAvailability_RemainsAnArgumentError()
     {
         // Arrange
         var profile = GraphDurationProfile.Empty;

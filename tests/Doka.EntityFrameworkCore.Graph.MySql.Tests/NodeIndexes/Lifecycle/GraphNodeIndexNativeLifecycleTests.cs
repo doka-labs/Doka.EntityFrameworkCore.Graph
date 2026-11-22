@@ -36,7 +36,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     /// <summary>Records real private writes when local rollback markers are unavailable.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task PrivateEffectRequiresTruthfulRollbackDisposition(
+    public async Task RunAsync_PrivateEffect_RequiresTruthfulRollbackDisposition(
         string target,
         bool savepoints
     )

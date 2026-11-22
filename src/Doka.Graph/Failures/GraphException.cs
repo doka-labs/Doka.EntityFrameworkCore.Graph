@@ -2,6 +2,7 @@ namespace Doka.Graph;
 
 /// <summary>Reports a classified graph-owned failure without wrapping native provider errors or cancellation.</summary>
 /// <remarks>Ordinary no-route results and idempotent mutation outcomes are not graph failures.</remarks>
+[PublicAPI]
 public class GraphException : InvalidOperationException
 {
     /// <summary>Creates a graph failure with a stable code and an optional original cause.</summary>

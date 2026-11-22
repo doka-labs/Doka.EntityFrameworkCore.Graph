@@ -110,7 +110,7 @@ public sealed class GraphNativeFaultOriginTests
     /// <summary>Retains the actual later abort, rather than a handled duplicate or marker-cleanup failure.</summary>
     [Theory]
     [MemberData(nameof(NativeProfiles))]
-    public async Task ActualForwardAbortReplacesHandledFaultButCleanupDoesNotReplaceIt(
+    public async Task RecordPossibleEffect_Actual_ForwardAbortReplacesHandledFaultButCleanupDoesNotReplaceIt(
         string target,
         bool noEvents,
         bool efRows
@@ -290,7 +290,7 @@ public sealed class GraphNativeFaultOriginTests
     /// <summary>Does not promote an old real native error thrown by a Host callback to ADO execution origin.</summary>
     [Theory]
     [MemberData(nameof(CallbackProfiles))]
-    public async Task HostCallbackOldNativeErrorsPreserveIdentityWithoutNativeOrigin(
+    public async Task RecordPossibleEffect_HostCallbackOldNativeErrors_PreserveIdentityWithoutNativeOrigin(
         string target,
         string profile
     )
@@ -382,7 +382,7 @@ public sealed class GraphNativeFaultOriginTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PendingErrorTaskAndNestedOldErrorKeepTheOriginalForwardEvidence(
+    public async Task BeginCommandExecution_PendingErrorTaskAndNestedOldError_KeepTheOriginalForwardEvidence(
         string target
     )
     {
@@ -493,7 +493,7 @@ public sealed class GraphNativeFaultOriginTests
     /// <summary>Never uses a selected logger's false decision to qualify a deliberately foreign logger route.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ForeignLoggerWithoutAnAliasCannotConsumeAnotherLoggersFalseDecision(
+    public async Task BeginCommandExecution_ForeignLoggerWithoutAnAlias_CannotConsumeAnotherLoggersFalseDecision(
         string target
     )
     {
@@ -566,7 +566,7 @@ public sealed class GraphNativeFaultOriginTests
     /// <summary>Rejects actual commands redirected outside a no-N marker before their native I/O.</summary>
     [Theory]
     [MemberData(nameof(RedirectionProfiles))]
-    public async Task ForeignCommandsAreRejectedBeforeNativeIoWithoutAllocatingAProofAuthority(
+    public async Task RecordPossibleEffect_ForeignCommands_AreRejectedBeforeNativeIoWithoutAllocatingAProofAuthority(
         string target,
         string profile
     )
@@ -638,7 +638,7 @@ public sealed class GraphNativeFaultOriginTests
     /// <summary>Balances only the reader's extra EF reference after a no-N creation rejection.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RejectedNoProofReaderCreationRetainsOnlyTheOriginalHostOpenReference(
+    public async Task RecordPossibleEffect_RejectedNoProofReaderCreation_RetainsOnlyTheOriginalHostOpenReference(
         string target
     )
     {
@@ -726,7 +726,7 @@ public sealed class GraphNativeFaultOriginTests
     /// <summary>Does not infer native execution from a suppressed command whose executed callback throws.</summary>
     [Theory]
     [MemberData(nameof(DriverProfiles))]
-    public async Task SuppressionAndAFailingExecutedCallbackSupplyNoNativeOrigin(
+    public async Task ExecuteTargetAsync_SuppressionAndAFailingExecutedCallback_SupplyNoNativeOrigin(
         string target,
         bool asynchronous
     )
@@ -784,7 +784,7 @@ public sealed class GraphNativeFaultOriginTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task HostErrorReplacementDoesNotEraseActualExecutionEvidence(
+    public async Task ExecuteAsync_HostErrorReplacement_DoesNotEraseActualExecutionEvidence(
         string target
     )
     {
@@ -845,7 +845,7 @@ public sealed class GraphNativeFaultOriginTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SuccessfulCallbackCompletionAllowsAReusedCommandsNoEventFault(
+    public async Task BeginCommandExecution_SuccessfulCallbackCompletion_AllowsAReusedCommandsNoEventFault(
         string target
     )
     {
@@ -970,7 +970,7 @@ public sealed class GraphNativeFaultOriginTests
     /// </summary>
     [Theory]
     [MemberData(nameof(DriverProfiles))]
-    public async Task DriverInfoCallbackOldErrorRequiresActualActivityAndEpochEvidence(
+    public async Task ExecuteAsync_DriverInfoCallbackOldError_RequiresActualActivityAndEpochEvidence(
         string target,
         bool trackedRollback
     )
@@ -1310,24 +1310,28 @@ public sealed class GraphNativeFaultOriginTests
             : logger;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OriginRow
     {
         public long Id { get; set; }
         public long Value { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OldRow
     {
         public long Id { get; set; }
         public long Value { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DuplicateRow
     {
         public long Id { get; set; }
         public long Value { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class SentinelRow
     {
         public long Id { get; set; }

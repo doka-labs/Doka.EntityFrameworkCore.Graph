@@ -66,7 +66,7 @@ public sealed class GraphNativePrefixPointTests
     /// <summary>Uses the originally converted native key for both the held prefix and the complete point.</summary>
     [Theory]
     [MemberData(nameof(Ranges))]
-    public async Task PrefixPointInputPreservesOriginalNativeValueWithoutARowWitness(
+    public async Task AcquireAsync_PrefixPointInput_PreservesOriginalNativeValueWithoutARowWitness(
         string target,
         bool empty
     )
@@ -157,7 +157,7 @@ public sealed class GraphNativePrefixPointTests
     /// <summary>Rejects laundering an authenticated predicate input into another physical point owner.</summary>
     [Theory]
     [MemberData(nameof(Owners))]
-    public async Task PrefixPointInputRequiresItsExactCapturedPropertyAndOriginalRange(
+    public async Task AcquireAsync_PrefixPointInput_RequiresItsExactCapturedPropertyAndOriginalRange(
         string target,
         string mode
     )
@@ -303,7 +303,7 @@ public sealed class GraphNativePrefixPointTests
     /// <summary>A native NULL predicate input cannot become a complete nonnull primary-key coordinate.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ConvertedNativeNullPrefixCannotMintAPrimaryKeyPointInput(
+    public async Task AcquireAsync_ConvertedNativeNullPrefix_CannotMintAPrimaryKeyPointInput(
         string target
     )
     {
@@ -486,6 +486,7 @@ public sealed class GraphNativePrefixPointTests
         internal void Reset() => Encoded = 0;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PrefixRow : INativeHostEntity
     {
         public PrefixRow()

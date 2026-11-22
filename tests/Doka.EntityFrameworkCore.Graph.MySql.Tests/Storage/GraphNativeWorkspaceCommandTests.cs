@@ -118,7 +118,7 @@ public sealed class GraphNativeWorkspaceCommandTests
     /// <summary>Keeps original affected counts and genuine ownership through Host faults and cancellation.</summary>
     [Theory]
     [MemberData(nameof(Schedules))]
-    public async Task WorkspaceEffectsRequireOriginalNativeCompletionAndIndependentCleanup(
+    public async Task ExecuteWorkspaceAsync_WorkspaceEffects_RequireOriginalNativeCompletionAndIndependentCleanup(
         string target,
         string schedule
     )
@@ -359,7 +359,7 @@ public sealed class GraphNativeWorkspaceCommandTests
     /// <summary>Shares the original-count receipt with existing read-session workspace creation and cleanup.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task QueryWorkspaceLeaseUsesNativeCountsWithoutAMutationFrame(
+    public async Task ExecuteWorkspaceAsync_QueryWorkspaceLease_UsesNativeCountsWithoutAMutationFrame(
         string target
     )
     {
@@ -429,7 +429,7 @@ public sealed class GraphNativeWorkspaceCommandTests
     /// <summary>Reuses once-bound native values and facets without invoking the original converter again.</summary>
     [Theory]
     [MemberData(nameof(InputRecipes))]
-    public async Task InitializedInputRecipesPreserveNativeFacetsNullAndOnceOnlyEncoding(
+    public async Task ExecuteWorkspaceAsync_InitializedInputRecipes_PreserveNativeFacetsNullAndOnceOnlyEncoding(
         string target,
         string schedule
     )
@@ -588,7 +588,7 @@ public sealed class GraphNativeWorkspaceCommandTests
     /// <summary>Retains original ADO evidence without promoting a replacement exception into server proof.</summary>
     [Theory]
     [MemberData(nameof(FailureOrigins))]
-    public async Task WorkspaceFailureCallbackExcludesHostReplacementAndExecutingErrors(
+    public async Task ExecuteWorkspaceAsync_WorkspaceFailureCallback_ExcludesHostReplacementAndExecutingErrors(
         string target,
         string schedule
     )

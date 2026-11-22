@@ -5,7 +5,7 @@ public sealed class GraphFixtureLifetimeTests
 {
     /// <summary>Run cancellation reaches shared startup after xUnit disposes its initialization snapshot.</summary>
     [Fact]
-    public async Task RunCancellationReachesTheFixtureAfterInitializationContextDisposal()
+    public async Task CancelAsync_RunCancellation_ReachesTheFixtureAfterInitializationContextDisposal()
     {
         // WHY: Each synthetic framework context stays inside its own execution flow. The real
         // test context is inherited into Task.Run and is never modified or disposed in the parent.
@@ -42,7 +42,7 @@ public sealed class GraphFixtureLifetimeTests
 
     /// <summary>Fixture teardown cancels pending startup after the framework's running snapshot ends.</summary>
     [Fact]
-    public async Task FixtureTeardownCancelsStartupAfterRunningContextDisposal()
+    public async Task DisposeAsync_FixtureTeardown_CancelsStartupAfterRunningContextDisposal()
     {
         await Task.Run(
             async () =>

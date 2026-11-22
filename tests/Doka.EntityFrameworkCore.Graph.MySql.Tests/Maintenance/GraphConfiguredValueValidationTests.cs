@@ -214,7 +214,7 @@ public sealed class GraphConfiguredValueValidationTests
     /// <summary>Checks actual effective reads, UTC reconstruction, owner grouping and exact capped counts.</summary>
     [Theory]
     [MemberData(nameof(Values))]
-    public async Task SelectedValuesAndCompleteProfilesFollowTheSharedCoreContract(
+    public async Task ValidateAsync_SelectedValuesAnd_CompleteProfilesFollowTheSharedCoreContract(
         string target,
         string scenario,
         long expected,
@@ -266,7 +266,7 @@ public sealed class GraphConfiguredValueValidationTests
     /// <summary>Actual native owner equality preserves converted atoms and complete reordered simple tuples.</summary>
     [Theory]
     [MemberData(nameof(SimpleOwners))]
-    public async Task CompleteSimpleOwnersKeepNativeScopeAndUndirectedSymmetry(
+    public async Task ValidateAsync_CompleteSimpleOwners_KeepNativeScopeAndUndirectedSymmetry(
         string target,
         bool atomic,
         bool reverse
@@ -359,7 +359,7 @@ public sealed class GraphConfiguredValueValidationTests
     /// <summary>An opaque owner is scanned through genuine preacquired parent chunks in both APIs.</summary>
     [Theory]
     [MemberData(nameof(GlobalAtomicOwners))]
-    public async Task GlobalAtomicAuxiliaryReadsKeepBoundedActualParentChunks(
+    public async Task Open_GlobalAtomicAuxiliaryReads_KeepBoundedActualParentChunks(
         string target,
         bool queryChunks
     )
@@ -454,7 +454,7 @@ public sealed class GraphConfiguredValueValidationTests
     /// <summary>A multigraph's named key remains independent even when its CLR type is SimpleEdgeKey.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task ConvertedSimpleKeyTypeDoesNotReplaceAMultigraphNamedIdentity(
+    public async Task ValidateAsync_ConvertedSimpleKeyType_DoesNotReplaceAMultigraphNamedIdentity(
         string target
     )
     {
@@ -491,7 +491,7 @@ public sealed class GraphConfiguredValueValidationTests
     /// <summary>No exhausted operation can return a truncated valid report or retain an open reader.</summary>
     [Theory]
     [MemberData(nameof(Budgets))]
-    public async Task ExhaustedOptionalBudgetsPropagateWithoutASuccessReport(
+    public async Task ValidateAsync_ExhaustedOptionalBudgets_PropagateWithoutASuccessReport(
         string target,
         string budget
     )
@@ -536,7 +536,7 @@ public sealed class GraphConfiguredValueValidationTests
     /// <summary>Cancellation is an operation failure, independently of finding retention.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task CancellationIsPreservedInsteadOfBecomingAValueFinding(
+    public async Task ValidateAsync_Cancellation_IsPreservedInsteadOfBecomingAValueFinding(
         string target
     )
     {
@@ -573,7 +573,7 @@ public sealed class GraphConfiguredValueValidationTests
     /// <summary>A native command fault retains its identity and cannot be translated to configured data.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task NativeSourceFailurePreservesTheOriginalExceptionIdentity(
+    public async Task ValidateAsync_NativeSourceFailure_PreservesTheOriginalExceptionIdentity(
         string target
     )
     {
@@ -606,7 +606,7 @@ public sealed class GraphConfiguredValueValidationTests
     /// <summary>Generated runtime metadata preserves effective reads and exact named section groups.</summary>
     [Theory]
     [MemberData(nameof(CompiledModels))]
-    public async Task CompiledNativeModelPreservesEffectiveValueValidation(
+    public async Task ValidateAsync_CompiledNativeModel_PreservesEffectiveValueValidation(
         string target,
         bool profiles
     )
@@ -693,7 +693,7 @@ public sealed class GraphConfiguredValueValidationTests
     /// <summary>Native complete tuple ownership keeps converted CI atoms, scope and participation together.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task CompositeConvertedOwnerUsesAllNativeCoordinatesAndTheActualParentFilter(
+    public async Task ValidateAsync_CompositeConvertedOwner_UsesAllNativeCoordinatesAndTheActualParentFilter(
         string target
     )
     {
@@ -1936,15 +1936,19 @@ public sealed class GraphConfiguredValueValidationTests
         .HasLinearRate(row => row.Change, row => row.Elapsed);
 
     /// <summary>Uses native scoped independent original identities for configured value inspection.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ValueGraph : GraphAccess<long, int, string> { }
 
     /// <summary>Uses complete structural identities in a mixed graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SimpleValueGraph : GraphAccess<long, int> { }
 
     /// <summary>Uses the Core simple-key value as an independent named multigraph identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NamedSimpleValueGraph : GraphAccess<long, int, SimpleEdgeKey<int>> { }
 
     /// <summary>Uses complete composite graph and converted original owner identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeValueGraph : GraphAccess<ValueScopeKey, int, ValueCompositeEdgeKey> { }
 
     /// <summary>Identifies a graph by both native coordinates.</summary>
@@ -1968,6 +1972,7 @@ public sealed class GraphConfiguredValueValidationTests
     );
 
     /// <summary>Supplies actual composite graph population storage.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeValueInstance : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -1984,6 +1989,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies nodes in a complete composite scope.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeValueNode : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -2003,6 +2009,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies a complete converted original owner and source participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeValueEdge : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -2037,6 +2044,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies an auxiliary complete owner tuple with logical converter-observable bad bounds.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeValueWindow : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -2068,6 +2076,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies the structural native owner of a simple auxiliary row.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SimpleValueEdge : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -2096,6 +2105,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies atomic or complete tuple owner storage with converter-observable invalid bounds.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SimpleValueWindow : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -2130,6 +2140,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies actual graph-instance storage.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ValueInstance : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -2143,6 +2154,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies structural nodes and independent journey read inputs.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ValueNode : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -2165,6 +2177,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies actual selected scalar values without entity materialization.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ValueEdge : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -2217,6 +2230,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies narrow auxiliary windows with a native scoped owner.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class ValueWindow : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -2270,6 +2284,7 @@ public sealed class GraphConfiguredValueValidationTests
     public sealed class ValueOtherSection : ValueSection { }
 
     /// <summary>Supplies stored inputs for structured UTC and calendar rules.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ValueRule : ValueWindow
     {
         /// <summary>Gets or sets the exact elapsed UTC period input.</summary>

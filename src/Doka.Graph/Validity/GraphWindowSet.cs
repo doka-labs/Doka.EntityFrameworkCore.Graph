@@ -7,6 +7,7 @@ namespace Doka.Graph;
 /// time or a reserved DateTime value. Definition, object identity and contribution ownership remain
 /// responsibilities of the caller's binding; these operations combine time sets on one UTC axis.
 /// </remarks>
+[PublicAPI]
 public sealed class GraphWindowSet
 {
     private readonly GraphTimeWindow[] _windows;

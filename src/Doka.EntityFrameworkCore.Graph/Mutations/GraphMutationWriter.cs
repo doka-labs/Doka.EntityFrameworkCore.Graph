@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Selects a delivered writer operation for metadata-only support inspection.</summary>
+[PublicAPI]
 public enum GraphMutationOperation
 {
     /// <summary>Inspects idempotent single-edge addition with the current mapping and typed claims.</summary>
@@ -17,6 +18,7 @@ public enum GraphMutationOperation
 }
 
 /// <summary>Selects a delivered operation on one addressed logical edge.</summary>
+[PublicAPI]
 public enum GraphEdgeMutationOperation
 {
     /// <summary>Inspects idempotent addition with explicitly supplied original-edge structure.</summary>
@@ -40,6 +42,7 @@ public enum GraphEdgeMutationOperation
 /// <typeparam name="TNodeKey">The complete node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The structural or independent logical edge-key type.</typeparam>
 /// <remarks>Construction and support inspection neither read graph rows nor evaluate payload getters.</remarks>
+[PublicAPI]
 public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -304,6 +307,7 @@ public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
 /// <typeparam name="TNodeKey">The complete node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The structural or independent logical edge-key type.</typeparam>
 /// <typeparam name="TData">The declared typed payload or nullable scalar type.</typeparam>
+[PublicAPI]
 public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -377,6 +381,7 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
 /// <typeparam name="TNodeKey">The complete node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The structural or independent logical edge-key type.</typeparam>
 /// <typeparam name="TData">The declared typed payload or nullable scalar type.</typeparam>
+[PublicAPI]
 public sealed partial class GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>
     where TGraphKey : notnull
     where TNodeKey : notnull

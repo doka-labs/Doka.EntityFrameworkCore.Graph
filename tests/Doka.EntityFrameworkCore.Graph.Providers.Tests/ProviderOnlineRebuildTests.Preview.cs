@@ -5,7 +5,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>The online preview exposes missing active coverage; a paused rebuild can initialize it.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task OnlinePreviewBlocksMissingActiveCoverageWhilePausedInitializationRemainsReady(
+    public async Task PlanRebuildAsync_OnlinePreview_BlocksMissingActiveCoverageWhilePausedInitializationRemainsReady(
         string target
     )
     {
@@ -36,7 +36,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Committed activation with required cleanup is a visible blocker for another online rebuild.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task OnlinePreviewBlocksAReplacementStillRequiringCleanup(
+    public async Task PlanRebuildAsync_OnlinePreview_BlocksAReplacementStillRequiringCleanup(
         string target
     )
     {
@@ -78,7 +78,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Current exact active coverage with no pending ownership qualifies a read-only online preview.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task OnlinePreviewIsReadyForCompleteCurrentCoverageWithNoPendingRecovery(
+    public async Task PlanRebuildAsync_OnlinePreview_IsReadyForCompleteCurrentCoverageWithNoPendingRecovery(
         string target
     )
     {

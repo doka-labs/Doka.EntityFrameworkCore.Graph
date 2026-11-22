@@ -34,7 +34,7 @@ public sealed class GraphFrontierSeekRegressionTests
 
     [Theory]
     [MemberData(nameof(Limits))]
-    public async Task TemporaryFrontierSeekKeepsLowerPhysicalKeysAtALaterAnchorWithoutDoubleCharging(
+    public async Task ExploreAsync_TemporaryFrontier_SeekKeepsLowerPhysicalKeysAtALaterAnchorWithoutDoubleCharging(
         string target,
         long limit
     )

@@ -14,7 +14,7 @@ public sealed class GraphReferenceProviderTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void BorrowedConnectionAndDataSourceRoutesUseTheActualSelectedNativeConnection(
+    public void InGraph_BorrowedConnectionAndDataSourceRoutes_UseTheActualSelectedNativeConnection(
         bool dataSource
     )
     {
@@ -75,7 +75,7 @@ public sealed class GraphReferenceProviderTests
     [InlineData("Server=127.0.0.1;Database=GraphReferences;", 3306u)]
     [InlineData("Host=127.0.0.1;Initial Catalog=GraphReferences;Port=3306;", 3306u)]
     [InlineData("Server=127.0.0.1;Database=GraphReferences;Port=43127;", 43127u)]
-    public void NativeConfigurationProjectsExactNonsecretAddressFields(
+    public void CaptureAddress_NativeConfiguration_ProjectsExactNonsecretAddressFields(
         string connectionString,
         uint port
     )
@@ -110,7 +110,7 @@ public sealed class GraphReferenceProviderTests
     [InlineData("Server=127.0.0.1;Database=GraphReferences;Server Redirection Mode=Required;")]
     [InlineData("Database=GraphReferences;")]
     [InlineData("Server=127.0.0.1;")]
-    public void UnsupportedRoutesAreRejectedWithoutOpeningAConnection(
+    public void CaptureAddress_UnsupportedRoutes_AreRejectedWithoutOpeningAConnection(
         string connectionString
     )
     {
@@ -134,7 +134,7 @@ public sealed class GraphReferenceProviderTests
     [InlineData("Server=127.0.0.1;Database=graphreferences;")]
     [InlineData("Server=127.0.0.1;Database=Other;")]
     [InlineData("Server=127.0.0.1;Database=GraphReferences;Port=3307;")]
-    public void AddressComparisonPreservesEndpointDatabaseAndPortDistinctions(
+    public void ValidateAddress_AddressComparison_PreservesEndpointDatabaseAndPortDistinctions(
         string other
     )
     {
@@ -153,7 +153,7 @@ public sealed class GraphReferenceProviderTests
     }
 
     [Fact]
-    public void SecretsAndUnrelatedConnectionOptionsDoNotChangeTheReferenceNamespace()
+    public void CaptureAddress_SecretsAndUnrelatedConnectionOptions_DoNotChangeTheReferenceNamespace()
     {
         // Arrange
         using var first = GraphReferenceTestContexts.Create();
@@ -180,7 +180,7 @@ public sealed class GraphReferenceProviderTests
     [Theory]
     [InlineData(null)]
     [InlineData("Other")]
-    public void RuntimeDatabaseEvidenceMustMatchEvenWhenThePublicConfigurationMatches(
+    public void ValidateExecutionAddress_RuntimeDatabaseEvidence_MustMatchEvenWhenThePublicConfigurationMatches(
         string? database
     )
     {
@@ -204,7 +204,7 @@ public sealed class GraphReferenceProviderTests
     }
 
     [Fact]
-    public void MatchingExecutionProjectionDoesNotOpenAClosedNativeConnection()
+    public void ValidateExecutionAddress_MatchingExecutionProjection_DoesNotOpenAClosedNativeConnection()
     {
         // Arrange
         using var context = GraphReferenceTestContexts.Create();
@@ -234,7 +234,7 @@ public sealed class GraphReferenceProviderTests
     [InlineData("Server=127.0.0.1;Database=graphreferences;")]
     [InlineData("Server=127.0.0.1;Database=Other;")]
     [InlineData("Server=127.0.0.1;Database=GraphReferences;Port=3307;")]
-    public void SameConnectionReconfigurationInvalidatesTheBoundAddress(
+    public void CaptureAddress_SameConnectionReconfiguration_InvalidatesTheBoundAddress(
         string configuration
     )
     {
@@ -264,7 +264,7 @@ public sealed class GraphReferenceProviderTests
     [InlineData("Server=127.0.0.1;Database=GraphReferences;Protocol=UnixSocket;")]
     [InlineData("Server=127.0.0.1;Database=GraphReferences;Server Redirection Mode=Preferred;")]
     [InlineData("Server=127.0.0.1;Database=GraphReferences;Server Redirection Mode=Required;")]
-    public void UnsupportedReconfigurationCannotBorrowAPreviousProjection(
+    public void ValidateAddress_UnsupportedReconfiguration_CannotBorrowAPreviousProjection(
         string configuration
     )
     {
@@ -295,7 +295,7 @@ public sealed class GraphReferenceProviderTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeDatabaseChangeCannotReuseAWarmConfiguredAddress(
+    public async Task ChangeDatabaseAsync_NativeDatabase_ChangeCannotReuseAWarmConfiguredAddress(
         string target
     )
     {
@@ -326,7 +326,7 @@ public sealed class GraphReferenceProviderTests
     }
 
     [Fact]
-    public void OpaqueConnectionDisplayFieldsCannotClaimANativeAddressNamespace()
+    public void ValidateExecutionAddress_OpaqueConnectionDisplayFields_CannotClaimANativeAddressNamespace()
     {
         // Arrange
         using var context = GraphReferenceTestContexts.Create();
@@ -347,7 +347,7 @@ public sealed class GraphReferenceProviderTests
     [InlineData("wrong-type")]
     [InlineData("wrong-provider")]
     [InlineData("unselected")]
-    public void ResolvedNativeReferenceServicesMustMatchBothSelectedTypeAndProvider(
+    public void ResolveReferenceProvider_ResolvedNativeReferenceServices_MustMatchBothSelectedTypeAndProvider(
         string kind
     )
     {
@@ -377,7 +377,7 @@ public sealed class GraphReferenceProviderTests
     }
 
     [Fact]
-    public void NativeRegistrationRejectsAPreviouslySelectedForeignReferenceService()
+    public void UseMySql_NativeRegistration_RejectsAPreviouslySelectedForeignReferenceService()
     {
         // Arrange
         using var context = GraphReferenceTestContexts.Create();
@@ -406,7 +406,7 @@ public sealed class GraphReferenceProviderTests
     }
 
     [Fact]
-    public void OpenGenericProviderTypeIsNotAConcreteSingletonImplementation()
+    public void Constructor_OpenGenericProviderType_IsNotAConcreteSingletonImplementation()
     {
         // Arrange
         using var context = GraphReferenceTestContexts.Create();

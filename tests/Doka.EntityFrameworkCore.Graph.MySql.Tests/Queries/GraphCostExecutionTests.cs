@@ -22,7 +22,7 @@ public sealed class GraphCostExecutionTests
     /// <summary>Finds exact integer and decimal winners and minimizes hops beneath equal costs.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExactNativeValuesAndCostThenHopWinnersMatchLiteralOracles(
+    public async Task MinimumAsync_ExactNativeValuesAndCostThenHopWinners_MatchLiteralOracles(
         string target
     )
     {
@@ -119,7 +119,7 @@ public sealed class GraphCostExecutionTests
     /// <summary>Checks hidden invalid values before a cheap direct route can produce early success.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompleteContractRejectsHiddenNegativeAndMissingCostsButHonorsNativeAdmission(
+    public async Task MinimumAsync_CompleteContract_RejectsHiddenNegativeAndMissingCostsButHonorsNativeAdmission(
         string target
     )
     {
@@ -183,7 +183,7 @@ public sealed class GraphCostExecutionTests
     /// <summary>Separates relevant cycles, irrelevant branches and final winning range failures.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SignedRelevanceAndFinalWinningRangeUseExistingCoreSemantics(
+    public async Task MinimumAsync_SignedRelevanceAndFinalWinningRange_UseExistingCoreSemantics(
         string target
     )
     {
@@ -244,7 +244,7 @@ public sealed class GraphCostExecutionTests
     /// <summary>Maintains explicit unknown exploration, exact budget faults and original cancellation tokens.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task BudgetAndCancellationDoNotBecomeNegativeProofsOrLeakedResources(
+    public async Task ExploreMinimumAsync_BudgetAndCancellation_DoNotBecomeNegativeProofsOrLeakedResources(
         string target
     )
     {
@@ -296,7 +296,7 @@ public sealed class GraphCostExecutionTests
     /// <summary>Sets typed values with actual no-op/version/group effects and Host rollback ownership.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TypedSetPreservesVersionsNoopsDirectEffectsAndOuterRollback(
+    public async Task SetAsync_TypedSet_PreservesVersionsNoopsDirectEffectsAndOuterRollback(
         string target
     )
     {
@@ -419,7 +419,7 @@ public sealed class GraphCostExecutionTests
     /// <summary>Inspects the complete selected type/sign/role request without native IO.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SupportInspectionAndExecutionShareSelectedRoleQualification(
+    public async Task InspectSupport_SupportInspectionAndExecution_ShareSelectedRoleQualification(
         string target
     )
     {
@@ -499,7 +499,7 @@ public sealed class GraphCostExecutionTests
     /// <summary>Cancels after actual selected-role native execution and releases its real reader.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CancellationAfterNativeCostProjectionPreservesTokenAndReaderOwnership(
+    public async Task MinimumAsync_CancellationAfterNativeCostProjection_PreservesTokenAndReaderOwnership(
         string target
     )
     {
@@ -545,7 +545,7 @@ public sealed class GraphCostExecutionTests
     /// <summary>Rejects a removed incarnation even after the same logical edge and cost return.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CostSetRechecksOriginalIncarnationAfterRemoveAndReinsert(
+    public async Task RemoveAsync_CostSetRechecksOriginalIncarnationAfter_RemoveAndReinsert(
         string target
     )
     {
@@ -637,7 +637,7 @@ public sealed class GraphCostExecutionTests
     /// <summary>Retains unmapped-source originals as missing costs and applies the same native admission.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PartialRoleSourcesPreserveMissingValuesAndSignedTargetRelevance(
+    public async Task InspectSupport_PartialRoleSources_PreserveMissingValuesAndSignedTargetRelevance(
         string target
     )
     {
@@ -884,9 +884,11 @@ public sealed class GraphCostExecutionTests
     }
 
     /// <summary>Provides exact mapped costs with independent logical edge identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CostGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Provides the real node population without materializing entities in graph queries.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CostNode : INativeHostEntity
     {
         /// <summary>Records construction during graph execution.</summary>
@@ -900,6 +902,7 @@ public sealed class GraphCostExecutionTests
     }
 
     /// <summary>Supplies all four exact role variants and nullable persisted missing-value controls.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CostEdge : INativeHostEntity
     {
         /// <summary>Records construction during graph execution.</summary>
@@ -931,6 +934,7 @@ public sealed class GraphCostExecutionTests
     }
 
     /// <summary>Supplies a heterogeneous original source without an effective selected cost role.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UnpricedEdge
     {
         /// <summary>Gets or sets the original identity.</summary>

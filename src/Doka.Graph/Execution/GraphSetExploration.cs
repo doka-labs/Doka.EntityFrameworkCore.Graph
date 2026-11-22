@@ -2,6 +2,7 @@ namespace Doka.Graph;
 
 /// <summary>Owns already produced set values and distinguishes a complete set from an exploratory subset.</summary>
 /// <typeparam name="T">The requested owned output value type.</typeparam>
+[PublicAPI]
 public sealed class GraphSetExploration<T> : IReadOnlyList<T>
 {
     private readonly List<T> _values;

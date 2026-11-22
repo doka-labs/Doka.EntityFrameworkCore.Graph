@@ -139,9 +139,9 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphVersionE
         if (role is not GraphVersionRole.Instance
             && binding.Descriptor.FixedInstanceKey is null
             && binding.Descriptor.PrivateInstanceProofs?.Incarnation is not true
-            && !binding.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Instance
+            && binding.Descriptor.Sources.All(source => !(source.Kind is GraphSourceKind.Instance
                 && (source.PrivateProofs?.Incarnation is true
-                    || source.Roles.Any(value => value.Kind is GraphRoleKind.Incarnation))))
+                    || source.Roles.Any(value => value.Kind is GraphRoleKind.Incarnation)))))
         {
             return new GraphSupport(
                 GraphSupportStatus.Unsupported,

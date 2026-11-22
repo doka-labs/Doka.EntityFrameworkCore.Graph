@@ -1,5 +1,6 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+[PublicAPI]
 public static partial class GraphContextExtensions
 {
     /// <summary>Creates typed graph access bound once to this context's actual model and current rental.</summary>

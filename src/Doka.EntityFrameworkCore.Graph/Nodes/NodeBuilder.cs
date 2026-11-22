@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Describes node identity, optional host projections, ordering, validity, and transfer roles.</summary>
 /// <typeparam name="TEntity">The existing EF-mapped host row or explicitly selected host entity type.</typeparam>
 /// <remarks>Records typed model declarations. Finalization qualifies them against the completed host model.</remarks>
+[PublicAPI]
 public partial class NodeBuilder<TEntity>
     : GraphSourceBuilder<NodeBuilder<TEntity>, TEntity>
     where TEntity : class

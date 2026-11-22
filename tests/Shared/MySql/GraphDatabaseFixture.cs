@@ -307,7 +307,11 @@ internal sealed class NativeDatabase : IAsyncDisposable
 
         lock (_gate)
         {
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             contexts = _contexts.ToArray();
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             pools = _pools.ToArray();
         }
 

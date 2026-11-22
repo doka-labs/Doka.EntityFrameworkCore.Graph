@@ -75,7 +75,7 @@ public sealed class GraphBroadWorksetTests
     /// <param name="broadScope">Whether the graph scope also requires an operation-only physical key.</param>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task NativeRowwiseAdmissionKeepsLongDistinctKeysAliasesAndSequenceOwnership(
+    public async Task OpenAsync_NativeRowwiseAdmission_KeepsLongDistinctKeysAliasesAndSequenceOwnership(
         string target,
         bool installed,
         bool broadScope
@@ -141,6 +141,8 @@ public sealed class GraphBroadWorksetTests
 
         using (var portion = await workset.ReadCurrentAsync(8, cancellationToken))
         {
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             frontier = portion!.Nodes.ToArray();
             first = portion.FirstSequence;
             last = portion.LastSequence;
@@ -186,6 +188,8 @@ public sealed class GraphBroadWorksetTests
                     [],
                     cancellationToken))
                 .Select(row => (string)row["Column"]!)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
 
             await foreign!.SeedAsync(values.Start, cancellationToken);
@@ -322,7 +326,7 @@ public sealed class GraphBroadWorksetTests
     /// <param name="cancel">Whether the operation fails through cancellation instead of its state budget.</param>
     [Theory]
     [MemberData(nameof(FailureCases))]
-    public async Task BroadWorksetBudgetAndCancellationFailuresPreserveCleanup(
+    public async Task CancelAsync_BroadWorksetBudgetAndCancellationFailures_PreserveCleanup(
         string target,
         bool installed,
         bool broadScope,
@@ -439,7 +443,7 @@ public sealed class GraphBroadWorksetTests
     /// <param name="broadScope">Whether graph scopes require operation-only physical ownership.</param>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task PublicCanReachPreservesBroadNativeIdentityAndMatchesTheReferenceRoute(
+    public async Task GetRelationalTypeMapping_Public_CanReachPreservesBroadNativeIdentityAndMatchesTheReferenceRoute(
         string target,
         bool installed,
         bool broadScope
@@ -848,6 +852,8 @@ public sealed class GraphBroadWorksetTests
         .Where(row => Equals(row["Key_name"], "PRIMARY"))
         .OrderBy(row => Convert.ToInt32(row["Seq_in_index"], CultureInfo.InvariantCulture))
         .Select(row => (string)row["Column_name"]!)
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static Task<long> RemainingAsync(
@@ -895,12 +901,15 @@ public sealed class GraphBroadWorksetTests
     );
 
     /// <summary>Declares full text node identities in an ordinary numeric graph scope.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BroadNodeGraph : GraphAccess<long, string>;
 
     /// <summary>Declares full text graph scopes and node identities independently of physical locators.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BroadScopeGraph : GraphAccess<string, string>;
 
     /// <summary>Supplies an independent numeric locator for a complete native graph scope.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BroadInstance : INativeHostEntity
     {
         /// <summary>Gets or sets the physical host locator.</summary>
@@ -911,6 +920,7 @@ public sealed class GraphBroadWorksetTests
     }
 
     /// <summary>Retains full text canonical identities behind independent numeric host locators.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BroadNode : INativeHostEntity
     {
         /// <summary>Gets or sets the physical host locator.</summary>
@@ -927,6 +937,7 @@ public sealed class GraphBroadWorksetTests
     }
 
     /// <summary>Stores full native endpoint identities without a prefix or surrogate graph identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BroadEdge : INativeHostEntity
     {
         /// <summary>Gets or sets the physical host locator.</summary>

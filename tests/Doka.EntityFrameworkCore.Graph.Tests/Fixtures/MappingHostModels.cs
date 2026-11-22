@@ -42,8 +42,10 @@ public sealed class UtcDateTimeConverter : ValueConverter<DateTime, DateTime>
         : base(value => value.ToUniversalTime(), value => DateTime.SpecifyKind(value, DateTimeKind.Utc)) { }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class FamilyGraph : GraphAccess<FamilyId, PersonId> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimGraph : GraphAccess<ScopeKey, ResourceKey, MembershipId>
 {
     public static readonly GraphData<RelationValues> Relations = new("relations");
@@ -53,6 +55,7 @@ public sealed class ScimGraph : GraphAccess<ScopeKey, ResourceKey, MembershipId>
     public static readonly GraphSignedCosts<long> Adjustment = GraphCosts.SignedInt64("adjustment");
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RouteGraph : GraphAccess<Guid, Guid, Guid>
 {
     public static readonly GraphCosts<long> Fare = GraphCosts.Int64("fare");
@@ -64,12 +67,16 @@ public sealed class RouteGraph : GraphAccess<Guid, Guid, Guid>
     public static readonly GraphData<ScheduleValues> Schedule = new("schedule");
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class MixedGraph : GraphAccess<Guid, long> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ShadowGraph : GraphAccess<Guid, long> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class FixedGraph : GraphAccess<FamilyId, long> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class BasicGraph : GraphAccess<Guid, long> { }
 
 public sealed class WrongKeyGraph : GraphAccess<Guid, Guid> { }
@@ -93,11 +100,13 @@ public sealed record ScheduleValues(
     TimeSpan End
 );
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class FamilyTree
 {
     public FamilyId Id { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class FamilyMember
 {
     public FamilyId FamilyTreeId { get; set; }
@@ -105,12 +114,14 @@ public sealed class FamilyMember
     public FamilyUser User { get; set; } = null!;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class FamilyUser
 {
     public PersonId Id { get; set; }
     public string DisplayName { get; set; } = string.Empty;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class FamilyRelation
 {
     public FamilyId FamilyTreeId { get; set; }
@@ -118,6 +129,7 @@ public sealed class FamilyRelation
     public PersonId ChildUserId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class SourceScope
 {
     public Guid TenantId { get; set; }
@@ -127,6 +139,7 @@ public sealed class SourceScope
     public Guid Incarnation { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ResourceRow
 {
     public Guid TenantId { get; set; }
@@ -140,6 +153,7 @@ public sealed class ResourceRow
     public ScimGroup? Group { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimUser
 {
     public Guid TenantId { get; set; }
@@ -149,6 +163,7 @@ public sealed class ScimUser
     public string UserName { get; set; } = string.Empty;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimGroup
 {
     public Guid TenantId { get; set; }
@@ -158,6 +173,7 @@ public sealed class ScimGroup
     public string DisplayName { get; set; } = string.Empty;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class MembershipRow
 {
     public Guid TenantId { get; set; }
@@ -177,11 +193,13 @@ public sealed class MembershipRow
     public Guid Incarnation { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RouteScope
 {
     public Guid Id { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RouteNode
 {
     public Guid GraphId { get; set; }
@@ -193,6 +211,7 @@ public sealed class RouteNode
     public TimeSpan? MaximumWait { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RouteEdge
 {
     public Guid GraphId { get; set; }
@@ -211,6 +230,7 @@ public sealed class RouteEdge
     public TimeSpan LocalClose { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class EdgeWindow
 {
     public long StorageId { get; set; }
@@ -221,6 +241,7 @@ public sealed class EdgeWindow
     public DateTime? UntilUtc { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class DurationRow
 {
     public long StorageId { get; set; }
@@ -235,6 +256,7 @@ public sealed class DurationRow
     public long ElapsedTicks { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class PeriodicRow
 {
     public Guid GraphId { get; set; }
@@ -247,6 +269,7 @@ public sealed class PeriodicRow
     public long? Count { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RuleExclusion
 {
     public long StorageId { get; set; }
@@ -256,6 +279,7 @@ public sealed class RuleExclusion
     public DateTime? UntilUtc { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class CalendarExclusion
 {
     public long StorageId { get; set; }
@@ -265,11 +289,13 @@ public sealed class CalendarExclusion
     public DateTime? UntilUtc { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class BasicScope
 {
     public Guid Id { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class BasicNode
 {
     public long StorageId { get; set; }
@@ -282,6 +308,7 @@ public sealed class BasicNode
     public Guid Incarnation { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class BasicEdge
 {
     public long StorageId { get; set; }
@@ -293,6 +320,7 @@ public sealed class BasicEdge
     public byte[]? BinaryPayload { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ShadowNode
 {
     // WHY: EF maps this field by its name; an auto-property would turn that role into shadow state.
@@ -306,17 +334,20 @@ public sealed class ShadowNode
     ) => _nodeCode = value;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class FixedNode
 {
     public long Id { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class FixedEdge
 {
     public long FromId { get; set; }
     public long ToId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ComponentWindow
 {
     public long StorageId { get; set; }
@@ -328,6 +359,7 @@ public sealed class ComponentWindow
     public DateTime? UntilUtc { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ComponentRule
 {
     public long StorageId { get; set; }
@@ -342,6 +374,7 @@ public sealed class ComponentRule
     public TimeSpan Period { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ComponentExclusion
 {
     public long StorageId { get; set; }
@@ -353,6 +386,7 @@ public sealed class ComponentExclusion
     public DateTime? UntilUtc { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ComponentDuration
 {
     public long StorageId { get; set; }
@@ -371,12 +405,14 @@ public sealed class ComponentDuration
 
 public sealed class TextGraph : GraphAccess<Guid, string> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class TextNode
 {
     public long StorageId { get; set; }
     public string Id { get; set; } = string.Empty;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class TextEdge
 {
     public long StorageId { get; set; }
@@ -386,6 +422,7 @@ public sealed class TextEdge
 
 public sealed class ShadowComponentGraph : GraphAccess<ScopeKey, ResourceKey, MembershipId> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ShadowComponentWindow
 {
     public long StorageId { get; set; }
@@ -395,6 +432,7 @@ public sealed class ShadowComponentWindow
 
 public sealed class ProjectionGraph : GraphAccess<Guid, long> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ProjectionParticipation
 {
     public long StorageId { get; set; }
@@ -405,6 +443,7 @@ public sealed class ProjectionParticipation
     public ProjectionTarget Entity { get; set; } = null!;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ProjectionTarget
 {
     public long StorageId { get; set; }
@@ -412,6 +451,7 @@ public sealed class ProjectionTarget
     public long Id { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class GlobalEndpointEdge
 {
     public long StorageId { get; set; }
@@ -421,10 +461,13 @@ public sealed class GlobalEndpointEdge
     public BasicNode Source { get; set; } = null!;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class JoinedSimpleGraph : GraphAccess<ScopeKey, Guid> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class JoinedMultiGraph : GraphAccess<ScopeKey, Guid, Guid> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class JoinedNode
 {
     public long StorageId { get; set; }
@@ -433,6 +476,7 @@ public sealed class JoinedNode
     public Guid PublicId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class JoinedEdge
 {
     public long StorageId { get; set; }
@@ -445,6 +489,7 @@ public sealed class JoinedEdge
     public JoinedNode Target { get; set; } = null!;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class JoinedWindow
 {
     public long StorageId { get; set; }
@@ -457,6 +502,7 @@ public sealed class JoinedWindow
     public DateTime? UntilUtc { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class JoinedDuration
 {
     public long StorageId { get; set; }
@@ -474,12 +520,16 @@ public sealed class JoinedDuration
     public long ElapsedTicks { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerDirectedGraph : GraphAccess<ScopeKey, ResourceKey> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerUndirectedGraph : GraphAccess<ScopeKey, ResourceKey> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerMixedGraph : GraphAccess<ScopeKey, ResourceKey> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerNode
 {
     public long StorageId { get; set; }
@@ -489,6 +539,7 @@ public sealed class OwnerNode
     public long LocalId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerFixedEdge
 {
     public long StorageId { get; set; }
@@ -500,6 +551,7 @@ public sealed class OwnerFixedEdge
     public long ToLocalId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerMixedEdge
 {
     public long StorageId { get; set; }
@@ -512,6 +564,7 @@ public sealed class OwnerMixedEdge
     public EdgeKind Direction { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerWindow
 {
     public long StorageId { get; set; }
@@ -537,6 +590,7 @@ public readonly record struct OwnerAliasNodeKey(
 
 public sealed class OwnerMalformedGraph : GraphAccess<ScopeKey, OwnerAliasNodeKey> { }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerAliasNode
 {
     public long StorageId { get; set; }
@@ -546,6 +600,7 @@ public sealed class OwnerAliasNode
     public long LocalId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerAliasEdge
 {
     public long StorageId { get; set; }
@@ -557,6 +612,7 @@ public sealed class OwnerAliasEdge
     public long ToLocalId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerAliasWindow
 {
     public long StorageId { get; set; }

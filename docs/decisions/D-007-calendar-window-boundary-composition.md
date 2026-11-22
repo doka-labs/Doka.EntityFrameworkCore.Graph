@@ -1,7 +1,7 @@
 ---
 id: D-007
 status: accepted
-date: 2026-10-28
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -216,6 +216,9 @@ import/export commitment.
 - 2026-10-28: The user accepted C: local start/end boundaries and a start plus fixed elapsed duration as explicit forms. Handling empty or reversed generated windows follows separately.
 
 - 2026-10-29: Added the record to the standalone repository corpus; preserved sources and contract/case identifiers. Inclusion grants no new acceptance or implementation confirmation.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

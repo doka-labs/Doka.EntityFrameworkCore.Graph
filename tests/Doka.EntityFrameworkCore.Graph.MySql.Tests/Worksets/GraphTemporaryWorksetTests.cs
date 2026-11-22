@@ -60,7 +60,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeRoundsPreserveDistinctFrontiersAndRequireClosedPortionsBeforeExchange(
+    public async Task SeedAsync_NativeRounds_PreserveDistinctFrontiersAndRequireClosedPortionsBeforeExchange(
         string target
     )
     {
@@ -98,6 +98,8 @@ public sealed class GraphTemporaryWorksetTests
         await workset.SeedAsync(1, cancellationToken);
         using (var first = await workset.ReadCurrentAsync(2, cancellationToken))
         {
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             rounds.Add(first!.Nodes.ToArray());
             activeError = await Record.ExceptionAsync(async () => await workset.AdvanceAsync(cancellationToken));
         }
@@ -140,7 +142,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(BatchSizes))]
-    public async Task NewIdentityCountsAndCommandGrowthFollowBoundedNativeBatches(
+    public async Task AddNextBatchAsync_NewIdentityCountsAndCommandGrowth_FollowBoundedNativeBatches(
         string target,
         int count
     )
@@ -214,7 +216,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ConvertedTemporaryKeysDeduplicateUsingActualNativeCaseAndAccentEquality(
+    public async Task AddNextBatchAsync_ConvertedTemporaryKeys_DeduplicateUsingActualNativeCaseAndAccentEquality(
         string target
     )
     {
@@ -288,7 +290,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CorrespondingFromSqlReadsKeepOneSQLShapeAcrossSeparateTemporaryOperations(
+    public async Task CreateAsync_CorrespondingFromSqlReads_KeepOneSQLShapeAcrossSeparateTemporaryOperations(
         string target
     )
     {
@@ -328,6 +330,8 @@ public sealed class GraphTemporaryWorksetTests
             using var observation = database.Probe.Observe();
             using (var portion = await workset.ReadCurrentAsync(2, cancellationToken))
             {
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 values.Add(portion!.Nodes.ToArray());
             }
 
@@ -355,7 +359,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TemporaryCreateAndDropDoNotCommitTheHostsPendingSentinel(
+    public async Task CreateAsync_Temporary_CreateAndDropDoNotCommitTheHostsPendingSentinel(
         string target
     )
     {
@@ -435,7 +439,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task APreexistingTemporaryCollisionIsNeverAdoptedOrDroppedByGraphCleanup(
+    public async Task CreateAsync_APreexistingTemporaryCollision_IsNeverAdoptedOrDroppedByGraphCleanup(
         string target
     )
     {
@@ -509,7 +513,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphSessionCleanupTests.CompletionFaults), MemberType = typeof(GraphSessionCleanupTests))]
-    public async Task NativeCompletedCreateIsOwnedAndCleanedWhenTheHostCompletionCallbackThrows(
+    public async Task CreateAsync_NativeCompleted_CreateIsOwnedAndCleanedWhenTheHostCompletionCallbackThrows(
         string target,
         bool nativeTimeout
     )
@@ -603,7 +607,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(ResetModes))]
-    public async Task SuccessfulCleanupLeavesNoTemporaryRolesWhenTheSameNativePoolSessionIsRentedAgain(
+    public async Task CreateContext_SuccessfulCleanup_LeavesNoTemporaryRolesWhenTheSameNativePoolSessionIsRentedAgain(
         string target,
         bool reset
     )
@@ -664,7 +668,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CanceledExecutionStillDropsOwnedTemporaryRolesWithoutCancelingRequiredCleanup(
+    public async Task CancelAsync_CanceledExecution_StillDropsOwnedTemporaryRolesWithoutCancelingRequiredCleanup(
         string target
     )
     {
@@ -729,7 +733,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExhaustedInsertionCapacityCanProveAnExistingDuplicateWithoutAcceptingANewState(
+    public async Task AddNextBatchAsync_ExhaustedInsertionCapacity_CanProveAnExistingDuplicateWithoutAcceptingANewState(
         string target
     )
     {
@@ -800,7 +804,7 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ZeroRoomUnionProofPreservesLatin1BinaryIdentityForEachUnseenInput(
+    public async Task AddNextBatchAsync_ZeroRoom_UnionProofPreservesLatin1BinaryIdentityForEachUnseenInput(
         string target
     )
     {
@@ -902,7 +906,7 @@ public sealed class GraphTemporaryWorksetTests
     /// <param name="target">The selected native database target.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FittingFullHostUtf8KeyUsesSequenceIdentityWhenCompleteHelperPkExceedsBudget(
+    public async Task CreateAsync_FittingFullHostUtf8Key_UsesSequenceIdentityWhenCompleteHelperPkExceedsBudget(
         string target
     )
     {
@@ -1205,6 +1209,8 @@ public sealed class GraphTemporaryWorksetTests
 
             if (portion is null)
             {
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 return nodes.ToArray();
             }
 
@@ -1246,9 +1252,11 @@ public sealed class GraphTemporaryWorksetTests
     }
 
     /// <summary>Declares native string identity with a narrow independent multigraph edge key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WorkspaceGraph : GraphAccess<long, string, int> { }
 
     /// <summary>A real host population whose physical locator does not inflate its native unique suffix.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WorkspaceNode : INativeHostEntity
     {
         /// <summary>Gets or sets the narrow physical locator.</summary>
@@ -1262,6 +1270,7 @@ public sealed class GraphTemporaryWorksetTests
     }
 
     /// <summary>A real host edge retaining its narrow primary key as independent graph identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WorkspaceEdge : INativeHostEntity
     {
         /// <summary>Gets or sets the physical and canonical edge identity.</summary>

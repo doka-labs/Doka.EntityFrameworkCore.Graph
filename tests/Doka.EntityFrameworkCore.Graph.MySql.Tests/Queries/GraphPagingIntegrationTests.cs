@@ -82,7 +82,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task OffsetSeekAndPreSliceCountShareUniqueNativeOrder(
+    public async Task ToPageAsync_Offset_SeekAndPreSliceCountShareUniqueNativeOrder(
         string target
     )
     {
@@ -149,7 +149,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ProofFreeFixedInstanceSupportsOffsetAndImportedSeekPositions(
+    public async Task ToPageAsync_ProofFreeFixedInstance_SupportsOffsetAndImportedSeekPositions(
         string target
     )
     {
@@ -208,7 +208,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task HiddenProjectionKeysPreserveNullCollationAndDescendingSeekSemantics(
+    public async Task ToPageAsync_HiddenProjectionKeys_PreserveNullCollationAndDescendingSeekSemantics(
         string target
     )
     {
@@ -294,7 +294,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ZeroSizePageStillValidatesRequiredAnchorAndPreservesTotal(
+    public async Task ToPageAsync_ZeroSizePage_StillValidatesRequiredAnchorAndPreservesTotal(
         string target
     )
     {
@@ -335,7 +335,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task PositionRoundtripSurvivesAnchorDeletionAndIndependentModelBinding(
+    public async Task ImportPosition_Position_RoundtripSurvivesAnchorDeletionAndIndependentModelBinding(
         string target
     )
     {
@@ -406,7 +406,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(ReplacementCases))]
-    public async Task LongOffsetComposesActualNativeAndFinalHostPostprocessors(
+    public async Task ToPageAsync_LongOffset_ComposesActualNativeAndFinalHostPostprocessors(
         string target,
         int replacement
     )
@@ -490,7 +490,7 @@ public sealed class GraphPagingIntegrationTests
     /// <param name="specific">Whether the Host replaces one specific native implementation.</param>
     [Theory]
     [MemberData(nameof(EquivalentReplacementCases))]
-    public async Task EquivalentHostReplacementTimingsShareSingletonsAndKeepDistinctScopes(
+    public async Task GetService_EquivalentHostReplacementTimings_ShareSingletonsAndKeepDistinctScopes(
         string target,
         bool specific
     )
@@ -567,7 +567,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(OpaqueCompilationCases))]
-    public async Task OpaqueCompilationFactoryPreservesHostQueriesAndRejectsGraphBeforeIo(
+    public async Task ToListAsync_OpaqueCompilationFactory_PreservesHostQueriesAndRejectsGraphBeforeIo(
         string target,
         bool specific
     )
@@ -665,7 +665,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task GuidAndBinarySeekFollowActualNativeOrderWithoutClrComparison(
+    public async Task ToPageAsync_GuidAndBinary_SeekFollowActualNativeOrderWithoutClrComparison(
         string target
     )
     {
@@ -766,7 +766,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ExplorationSeparatesUnprovedPageAndCountFromBudgetStopAndCancellation(
+    public async Task ExplorePageAsync_Exploration_SeparatesUnprovedPageAndCountFromBudgetStopAndCancellation(
         string target
     )
     {
@@ -815,7 +815,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ConvertedScalarIdentityRoundtripsThroughItsDeclaredPrimitiveCodec(
+    public async Task ToPageAsync_ConvertedScalarIdentity_RoundtripsThroughItsDeclaredPrimitiveCodec(
         string target
     )
     {
@@ -876,7 +876,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task CompositeIdentityKeepsAllHiddenComponentsAfterDuplicateProjection(
+    public async Task ToPageAsync_CompositeIdentity_KeepsAllHiddenComponentsAfterDuplicateProjection(
         string target
     )
     {
@@ -948,7 +948,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ImportRejectsMissingExtraAndWrongTypedComponentsBeforeNativeIo(
+    public async Task Select_Import_RejectsMissingExtraAndWrongTypedComponentsBeforeNativeIo(
         string target
     )
     {
@@ -1028,7 +1028,7 @@ public sealed class GraphPagingIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task LogicalDirectnessOrderPositionsIgnorePrivateWorkspaceIdentityAcrossContexts(
+    public async Task ImportPosition_LogicalDirectnessOrderPositions_IgnorePrivateWorkspaceIdentityAcrossContexts(
         string target
     )
     {
@@ -1163,8 +1163,10 @@ public sealed class GraphPagingIntegrationTests
             .Invoke(options, []);
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FixedPagingGraph : GraphAccess<long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OpaqueCompilationFactory
         : IQueryCompilationContextFactory
     {

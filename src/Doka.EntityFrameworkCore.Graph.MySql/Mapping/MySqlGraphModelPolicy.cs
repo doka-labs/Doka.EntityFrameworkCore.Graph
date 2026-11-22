@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Qualifies MySQL-family model metadata while leaving graph rules in the shared compiler.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 {
     private readonly ISqlGenerationHelper _sql;
@@ -361,6 +362,8 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             .Concat(GraphIndexOwnership.ProofEntities(definition))
             .Concat(definition.Adjacency?.Tables.Values ?? Enumerable.Empty<IConventionEntityType>())
             .Distinct()
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray(),
 
         // WHY: Ordinary capture and compiled validation consume the same complete selected
@@ -840,6 +843,8 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 
         return columns
             .Distinct()
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -1104,7 +1109,7 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 
         if (endpoint.BindingKind == GraphEndpointBindingKind.PrincipalJoin)
         {
-            var canonical = endpoint.CanonicalPrincipalKey
+            _ = endpoint.CanonicalPrincipalKey
                 ?? throw Unsupported("A joined endpoint must retain its complete canonical principal tuple.");
 
             if (endpoint.Navigation is null
@@ -1115,11 +1120,6 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             {
                 throw Unsupported("A joined endpoint must retain its complete physical relationship.");
             }
-
-            _ = canonical;
-            QualifyComponents(canonicalNodeKey, endpoint.Components);
-
-            return;
         }
 
         QualifyComponents(canonicalNodeKey, endpoint.Components);
@@ -1210,6 +1210,8 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             .SelectMany(owner => CaptureProperty(owner, property)
                 .Select(fact => fact.Collation))
             .Distinct(StringComparer.OrdinalIgnoreCase)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray()
         : [];
 

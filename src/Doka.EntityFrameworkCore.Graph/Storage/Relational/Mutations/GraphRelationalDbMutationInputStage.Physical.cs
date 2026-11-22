@@ -226,8 +226,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage
             var correspondence = GraphRelationalPhysicalIdentity.Correspondence(origin, point.Source);
 
             if (correspondence is null
-                || !correspondence.Any(pair => ReferenceEquals(pair.First, original)
-                    && ReferenceEquals(pair.Second, property)))
+                || correspondence.All(pair => !(ReferenceEquals(pair.First, original)
+                    && ReferenceEquals(pair.Second, property))))
             {
                 throw Invalid("A staged primary coordinate belongs to another actual physical locator.");
             }

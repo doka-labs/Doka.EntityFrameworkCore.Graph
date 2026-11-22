@@ -17,7 +17,7 @@ public sealed class GraphTraversalTests
 
     [Theory]
     [MemberData(nameof(ReachabilityCases))]
-    public async Task ReachableSetsMatchIndependentTransitiveClosure(
+    public async Task ReachableAsync_ReachableSets_MatchIndependentTransitiveClosure(
         int mask,
         GraphKind kind,
         int rawDirection,
@@ -59,7 +59,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task OutputFilteringDoesNotRemoveAnIntermediateNode()
+    public async Task ReachableAsync_OutputFiltering_DoesNotRemoveAnIntermediateNode()
     {
         // Arrange
         var source = Chain();
@@ -85,7 +85,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task ExcludingAnchorFromOutputDoesNotStopItsExpansionOrReintroduceItThroughACycle()
+    public async Task ReachableAsync_ExcludingAnchorFromOutput_DoesNotStopItsExpansionOrReintroduceItThroughACycle()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(
@@ -113,7 +113,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task ExplicitAnchorInclusionPreservesAnIsolatedExistingNode()
+    public async Task ReachableAsync_ExplicitAnchorInclusion_PreservesAnIsolatedExistingNode()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(s_nodeSeven, Array.Empty<TestEdge<int>>());
@@ -136,7 +136,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task MissingTargetIsAReferenceFailureEvenWhenStartIsExcluded()
+    public async Task CanReachAsync_MissingTarget_IsAReferenceFailureEvenWhenStartIsExcluded()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(s_nodeZero, Array.Empty<TestEdge<int>>());
@@ -160,7 +160,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task EmptyOutputPredicateDoesNotHideMissingAnchor()
+    public async Task ReachableAsync_EmptyOutputPredicate_DoesNotHideMissingAnchor()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(s_nodeZero, Array.Empty<TestEdge<int>>());
@@ -182,7 +182,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task NodeAdmissionPrunesTraversalWithoutPerNeighborInspection()
+    public async Task CanReachAsync_NodeAdmission_PrunesTraversalWithoutPerNeighborInspection()
     {
         // Arrange
         var source = Chain();
@@ -204,7 +204,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task EdgeAdmissionPrunesTraversal()
+    public async Task CanReachAsync_EdgeAdmission_PrunesTraversal()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(
@@ -227,7 +227,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task NativeQualifiedAliasesProduceCanonicalOutputAndOneVisitedIdentity()
+    public async Task ReachableAsync_NativeQualifiedAliases_ProduceCanonicalOutputAndOneVisitedIdentity()
     {
         // Arrange
         var source = new GraphReadSourceFixture<string>(
@@ -258,7 +258,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task ReflexivityNeedsNoStoredEdgeOrRetainedSearchRecord()
+    public async Task CanReachAsync_Reflexivity_NeedsNoStoredEdgeOrRetainedSearchRecord()
     {
         // Arrange
         var source = new GraphReadSourceFixture<string>(
@@ -288,7 +288,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task DirectNeighborsRemainDistinctAcrossParallelOppositeUndirectedAndSelfEdges()
+    public async Task NeighborsAsync_DirectNeighbors_RemainDistinctAcrossParallelOppositeUndirectedAndSelfEdges()
     {
         // Arrange
         var source = MixedDirectSource();
@@ -314,7 +314,7 @@ public sealed class GraphTraversalTests
     [Theory]
     [InlineData(0, 1, 2, 4, 5)]
     [InlineData(1, 3, 4, 5, 6)]
-    public async Task DirectEdgesRetainIndependentOriginalIdentitiesAndStoredEndpointOrder(
+    public async Task EdgesAsync_DirectEdges_RetainIndependentOriginalIdentitiesAndStoredEndpointOrder(
         int rawDirection,
         int first,
         int second,
@@ -358,7 +358,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task InvalidStoredKindCannotBeHiddenByAnExcludedEdge()
+    public async Task CanReachAsync_InvalidStoredKind_CannotBeHiddenByAnExcludedEdge()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(
@@ -392,7 +392,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task HighDegreeReadsStayBoundedWithoutNeighborInspectionQueries()
+    public async Task ReachableAsync_HighDegreeReads_StayBoundedWithoutNeighborInspectionQueries()
     {
         // Arrange
         var nodes = new int[101];
@@ -429,7 +429,7 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task ReturnedSetsRemainStableAfterBuffersClearAndLaterQueriesRun()
+    public async Task ReachableAsync_ReturnedSets_RemainStableAfterBuffersClearAndLaterQueriesRun()
     {
         // Arrange
         var source = Chain();
@@ -458,7 +458,8 @@ public sealed class GraphTraversalTests
     }
 
     [Fact]
-    public async Task DirectEdgeDeduplicationConsumesQualifiedIdentityWithoutCollapsingDistinctParallelEdges()
+    public async Task
+        EdgesAsync_DirectEdgeDeduplication_ConsumesQualifiedIdentityWithoutCollapsingDistinctParallelEdges()
     {
         // Arrange
         var comparer = new QualifiedTestEdgeComparer();

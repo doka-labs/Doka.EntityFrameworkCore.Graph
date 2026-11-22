@@ -5,7 +5,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>A rolled-back nonfinal batch must differ from the previous committed capturing tuple.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NonfinalBuildRollbackDoesNotAuthorizeAnotherBuild(
+    public async Task RebuildOnlineAsync_NonfinalBuildRollback_DoesNotAuthorizeAnotherBuild(
         string target
     )
     {
@@ -70,7 +70,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>The actual foreign Host transaction must finish before recovery can acquire its barrier.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task UnfinishedForeignPhaseTransactionIsRejectedWithoutSelfBlockingRecovery(
+    public async Task RebuildOnlineAsync_UnfinishedForeignPhaseTransaction_IsRejectedWithoutSelfBlockingRecovery(
         string target
     )
     {

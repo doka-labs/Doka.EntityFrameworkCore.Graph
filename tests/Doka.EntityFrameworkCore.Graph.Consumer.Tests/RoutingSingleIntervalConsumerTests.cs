@@ -17,7 +17,7 @@ public sealed class RoutingSingleIntervalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task SinglePresenceDistinguishesEmptyUnboundedAndUnrepresentableSplit(
+    public async Task WithdrawAsync_SinglePresence_DistinguishesEmptyUnboundedAndUnrepresentableSplit(
         string target
     )
     {
@@ -102,7 +102,7 @@ public sealed class RoutingSingleIntervalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task RequiredFifoAndCoverageAreValidatedAtTheActualMutationBoundary(
+    public async Task ReplaceProfileAsync_RequiredFifoAndCoverage_AreValidatedAtTheActualMutationBoundary(
         string target
     )
     {
@@ -348,16 +348,19 @@ internal sealed class SingleRoutingContext : DbContext
     }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SingleRoutingGraph : GraphAccess<long, long, long>
 {
     internal static GraphDurations Profile { get; } = new("single.fifo");
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SingleRoutingStop
 {
     public long Id { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SingleRoutingLink
 {
     public long Id { get; set; }

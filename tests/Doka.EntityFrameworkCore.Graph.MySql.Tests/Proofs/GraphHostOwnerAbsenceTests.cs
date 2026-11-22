@@ -157,7 +157,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>Retains real owner absence, including a component shared by zero-valued selected roles.</summary>
     [Theory]
     [MemberData(nameof(PresenceCases))]
-    public async Task NativeMissingOwnerIsNotATokenBaseline(
+    public async Task TryAcquireOwnerAbsenceAsync_NativeMissingOwner_IsNotATokenBaseline(
         string target,
         bool present,
         bool combined
@@ -232,7 +232,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>Rechecks the original absence shape after effects rather than creating a late baseline.</summary>
     [Theory]
     [MemberData(nameof(EffectCases))]
-    public async Task OwnEffectCannotReplaceAMissingOwnerReceipt(
+    public async Task RecordPossibleEffect_OwnEffect_CannotReplaceAMissingOwnerReceipt(
         string target,
         bool insertMissing
     )
@@ -337,7 +337,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>Protects the actual complete graph-domain index gap without guessing a missing physical PK.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ActualMissingDomainGapBlocksMatchingInsertButNotDisjointGraph(
+    public async Task ExecuteAsync_ActualMissingDomainGap_BlocksMatchingInsertButNotDisjointGraph(
         string target
     )
     {
@@ -425,7 +425,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>Invalidates forward receipt use even after genuine same-epoch marker compensation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReconciledAbsenceReceiptCannotRefreshIntoAnotherOperation(
+    public async Task RecordPossibleEffect_ReconciledAbsenceReceipt_CannotRefreshIntoAnotherOperation(
         string target
     )
     {
@@ -503,7 +503,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>Holds each real missing private owner without allocating or initializing its row.</summary>
     [Theory]
     [MemberData(nameof(PrivateCases))]
-    public async Task MixedAndPrivateOwnerAbsenceDoesNotInitializeAnyComponent(
+    public async Task TryAcquireOwnerAbsenceAsync_MixedAndPrivateOwnerAbsence_DoesNotInitializeAnyComponent(
         string target,
         string mode
     )
@@ -607,7 +607,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>A null component value is still a present owner and cannot issue an absence handle.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PresentOwnerWithANullSelectedValueIsNotNativeRowAbsence(
+    public async Task TryAcquireOwnerAbsenceAsync_PresentOwnerWithANullSelectedValue_IsNotNativeRowAbsence(
         string target
     )
     {
@@ -664,7 +664,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>Never borrows absence across another binding, a later acquisition or disposed state.</summary>
     [Theory]
     [MemberData(nameof(LifetimeCases))]
-    public async Task OriginalAbsenceLifetimeDoesNotWidenOrRefresh(
+    public async Task Dispose_OriginalAbsenceLifetime_DoesNotWidenOrRefresh(
         string target,
         string mode
     )
@@ -772,7 +772,8 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>Never publishes absence when the native catalog read or its independent cleanup fails.</summary>
     [Theory]
     [MemberData(nameof(FaultCases))]
-    public async Task FailedAbsenceAcquisitionRetainsOriginalPrimaryAndOrderedActualCleanup(
+    public async Task
+        TryAcquireOwnerAbsenceAsync_FailedAbsenceAcquisition_RetainsOriginalPrimaryAndOrderedActualCleanup(
         string target,
         bool cancel
     )
@@ -880,7 +881,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>Uses actual native domain equality rather than CLR keys or an invented missing physical PK.</summary>
     [Theory]
     [MemberData(nameof(CompositeCases))]
-    public async Task CompleteOwnerDomainPreservesLiteralsAndNativeTextAliases(
+    public async Task TryAcquireOwnerAbsenceAsync_CompleteOwnerDomain_PreservesLiteralsAndNativeTextAliases(
         string target,
         string mode
     )
@@ -1023,7 +1024,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>Rejects a different real scope from borrowing the original missing-owner locks.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnotherNativeFrameCannotBorrowAnExistingAbsenceReceipt(
+    public async Task RequireAbsentAsync_AnotherNativeFrame_CannotBorrowAnExistingAbsenceReceipt(
         string target
     )
     {
@@ -1117,7 +1118,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>A Host wrapper cannot supply selected-owner absence, token values or native comparison truth.</summary>
     [Theory]
     [MemberData(nameof(OwnerReaderCases))]
-    public async Task HostReaderCannotReplaceGenuineOwnerPresenceValuesOrNativeComparison(
+    public async Task TryAcquireOwnerAbsenceAsync_HostReader_CannotReplaceGenuineOwnerPresenceValuesOrNativeComparison(
         string target,
         string mode
     )
@@ -1220,7 +1221,7 @@ public sealed class GraphHostOwnerAbsenceTests
     /// <summary>A returned reader cannot invent a row for false native full-tuple and domain predicates.</summary>
     [Theory]
     [MemberData(nameof(FalseOwnerCases))]
-    public async Task HostReaderCannotInventNativeOwnerContainmentOrPhysicalIdentity(
+    public async Task ContainsOwnerAsync_HostReader_CannotInventNativeOwnerContainmentOrPhysicalIdentity(
         string target,
         bool contains
     )
@@ -1322,7 +1323,7 @@ public sealed class GraphHostOwnerAbsenceTests
             """,
         cancellationToken);
 
-    private static async Task<int> ExecuteFrameAsync(
+    private static async Task ExecuteFrameAsync(
         MySqlGraphMutationScope frame,
         string sql,
         CancellationToken cancellationToken
@@ -1334,7 +1335,7 @@ public sealed class GraphHostOwnerAbsenceTests
 
         command.CommandText = sql;
 
-        return await command.ExecuteNonQueryAsync(cancellationToken);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task<int> ExecuteAsync(
@@ -1854,6 +1855,7 @@ public sealed class GraphHostOwnerAbsenceTests
     public sealed class CompositeAbsenceGraph : GraphAccess<CompositeDomain, long> { }
 
     /// <summary>Uses an independent physical owner PK and one native text scope coordinate.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeOwner
     {
         /// <summary>Gets or sets the independent native owner locator.</summary>
@@ -1870,6 +1872,7 @@ public sealed class GraphHostOwnerAbsenceTests
     }
 
     /// <summary>Supplies the full canonical scope independently of the owner's literal coordinate.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeNode
     {
         /// <summary>Gets or sets the native and canonical node identity.</summary>
@@ -1886,6 +1889,7 @@ public sealed class GraphHostOwnerAbsenceTests
     public sealed class AbsenceGraph : GraphAccess<long, long> { }
 
     /// <summary>Separates the physical PK from the complete canonical graph identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Owner
     {
         /// <summary>Gets or sets the independent physical locator.</summary>
@@ -1905,6 +1909,7 @@ public sealed class GraphHostOwnerAbsenceTests
     }
 
     /// <summary>Supplies an ordinary explicitly covered structural source for the owner declaration.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the physical and canonical node identifier.</summary>

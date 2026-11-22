@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Adds graph schema qualification and descriptor capture to the provider's convention pipeline.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class GraphConventionSetPlugin : IConventionSetPlugin
 {
     private readonly IReadOnlyList<IGraphProviderModelPolicy> _policies;

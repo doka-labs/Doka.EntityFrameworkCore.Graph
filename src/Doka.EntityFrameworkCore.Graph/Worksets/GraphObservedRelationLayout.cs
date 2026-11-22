@@ -86,10 +86,10 @@ internal sealed class GraphObservedRelationLayout
         GraphKeyDescriptor endpoint
     )
     {
-        if (!definition.Sources.Any(candidate => ReferenceEquals(candidate, dependentSource))
-            || !GraphWorksetDescriptor
+        if (definition.Sources.All(candidate => !ReferenceEquals(candidate, dependentSource))
+            || GraphWorksetDescriptor
                 .KeySlots(dependentSource)
-                .Any(item => ReferenceEquals(item.Key, endpoint)))
+                .All(item => !ReferenceEquals(item.Key, endpoint)))
         {
             throw Invalid("An observed relation requires its actual declared dependent and endpoint occurrence.");
         }

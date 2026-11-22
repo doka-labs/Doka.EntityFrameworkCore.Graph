@@ -15,7 +15,7 @@ public sealed class GraphPathTests
 
     [Theory]
     [MemberData(nameof(PathCases))]
-    public async Task MinimumHopPathsMatchIndependentAllPairsDistances(
+    public async Task ShortestPathAsync_MinimumHopPaths_MatchIndependentAllPairsDistances(
         int mask,
         GraphKind kind,
         int rawDirection
@@ -88,7 +88,7 @@ public sealed class GraphPathTests
     }
 
     [Fact]
-    public async Task AlreadyAtAnIsolatedTargetReturnsAnEmptyPathWithoutSearchRecords()
+    public async Task ShortestPathAsync_AlreadyAtAnIsolatedTarget_ReturnsAnEmptyPathWithoutSearchRecords()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(s_nodeSeven, Array.Empty<TestEdge<int>>());
@@ -118,7 +118,7 @@ public sealed class GraphPathTests
     }
 
     [Fact]
-    public async Task ExcludedExistingTargetProducesAProvedNoRouteResult()
+    public async Task FindPathAsync_ExcludedExistingTarget_ProducesAProvedNoRouteResult()
     {
         // Arrange
         var source = GraphTraversalTests.Chain();
@@ -141,7 +141,7 @@ public sealed class GraphPathTests
     }
 
     [Fact]
-    public async Task ReverseUndirectedStepRetainsItsOriginalEndpointsAndIdentity()
+    public async Task ShortestPathAsync_ReverseUndirectedStep_RetainsItsOriginalEndpointsAndIdentity()
     {
         // Arrange
         var source = new GraphReadSourceFixture<string>(
@@ -170,7 +170,7 @@ public sealed class GraphPathTests
     }
 
     [Fact]
-    public async Task ParallelEdgesRetainOneRealOriginalIdentityRatherThanAnEndpointCount()
+    public async Task FindPathAsync_ParallelEdges_RetainOneRealOriginalIdentityRatherThanAnEndpointCount()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(
@@ -195,7 +195,7 @@ public sealed class GraphPathTests
     }
 
     [Fact]
-    public async Task PathWitnessRemainsStableAfterBuffersClearAndALaterReverseSearch()
+    public async Task ShortestPathAsync_PathWitness_RemainsStableAfterBuffersClearAndALaterReverseSearch()
     {
         // Arrange
         var source = GraphTraversalTests.Chain();
@@ -228,7 +228,7 @@ public sealed class GraphPathTests
     }
 
     [Fact]
-    public async Task APartialWitnessThatCannotFitTheFinalStepIsNotPublishedAsAPath()
+    public async Task ExploreShortestPathAsync_APartialWitnessThat_CannotFitTheFinalStepIsNotPublishedAsAPath()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(s_nodesZeroOne, new[] { new TestEdge<int>(1, 0, 1) })
@@ -255,7 +255,7 @@ public sealed class GraphPathTests
     }
 
     [Fact]
-    public async Task CompleteWitnessFitsAtTheExactCombinedSearchAndOutputCapacity()
+    public async Task ExploreFindPathAsync_CompleteWitness_FitsAtTheExactCombinedSearchAndOutputCapacity()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(s_nodesZeroOne, new[] { new TestEdge<int>(1, 0, 1) })
@@ -283,7 +283,7 @@ public sealed class GraphPathTests
     }
 
     [Fact]
-    public async Task CompletedExplorationDistinguishesNoRouteFromIncompleteUnknown()
+    public async Task ExploreShortestPathAsync_CompletedExploration_DistinguishesNoRouteFromIncompleteUnknown()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(s_nodesZeroOne, Array.Empty<TestEdge<int>>());
@@ -306,7 +306,7 @@ public sealed class GraphPathTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public async Task MinimumHopProofDoesNotFollowALongerLastDiscoveredBranchFirst(
+    public async Task ShortestPathAsync_MinimumHopProof_DoesNotFollowALongerLastDiscoveredBranchFirst(
         int rawDirection
     )
     {
@@ -353,7 +353,7 @@ public sealed class GraphPathTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ReconstructionFailureAfterTheFirstStepPreservesPrimaryAndAttemptsEveryOwner(
+    public void Create_ReconstructionFailureAfterTheFirstStep_PreservesPrimaryAndAttemptsEveryOwner(
         bool stealReservations
     )
     {

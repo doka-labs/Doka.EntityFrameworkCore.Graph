@@ -8,7 +8,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DirectNodeCreationUpdatesActiveIndexes(
+    public async Task EnsureAsync_DirectNodeCreation_UpdatesActiveIndexes(
         bool database
     )
     {
@@ -41,7 +41,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DirectNodeRemovalUpdatesActiveIndexes(
+    public async Task RemoveAsync_DirectNodeRemoval_UpdatesActiveIndexes(
         bool database
     )
     {
@@ -74,7 +74,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [InlineData(false, false)]
     [InlineData(true, true)]
     [InlineData(true, false)]
-    public async Task DirectNodeDataUpdatesActiveIndexes(
+    public async Task ReplaceAsync_DirectNodeData_UpdatesActiveIndexes(
         bool database,
         bool active
     )
@@ -115,7 +115,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task EdgeOnlyClearDoesNotPublishNodeIndexes(
+    public async Task ClearEdgesAsync_EdgeOnly_ClearDoesNotPublishNodeIndexes(
         bool database
     )
     {
@@ -144,7 +144,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DirectInstanceEndRetiresActiveIndexes(
+    public async Task EndAsync_DirectInstance_EndRetiresActiveIndexes(
         bool database
     )
     {
@@ -191,7 +191,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DirectMutationSavepointRollbackRestoresCurrentIndexView(
+    public async Task ReplaceAsync_DirectMutationSavepointRollback_RestoresCurrentIndexView(
         bool database
     )
     {

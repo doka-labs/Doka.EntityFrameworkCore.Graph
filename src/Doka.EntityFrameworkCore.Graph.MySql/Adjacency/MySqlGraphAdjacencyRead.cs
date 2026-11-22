@@ -624,6 +624,7 @@ internal sealed class MySqlGraphAdjacencyRead
         string message
     ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record ActiveGeneration(
         ulong? Generation,
         byte? Proof,

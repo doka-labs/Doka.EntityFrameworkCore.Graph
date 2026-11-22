@@ -9,6 +9,10 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
   </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: Descriptor topics retain one nested family without per-part maintenance. -->
+    <Compile Update="Worksets/GraphWorksetDescriptor.*.cs">
+      <DependentUpon>GraphWorksetDescriptor.cs</DependentUpon>
+    </Compile>
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
     <Compile Update="Indexes/GraphIndexPlanner.*.cs">
       <DependentUpon>GraphIndexPlanner.cs</DependentUpon>

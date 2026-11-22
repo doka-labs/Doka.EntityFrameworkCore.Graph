@@ -9,7 +9,7 @@ public sealed class GraphHostReadProofIndexTests
     [InlineData("shadow")]
     [InlineData("unrelated")]
     [InlineData("converted")]
-    public void DependencyDomainGetsANonuniqueFullPrefix(
+    public void GetService_DependencyDomain_GetsANonuniqueFullPrefix(
         string mode
     )
     {
@@ -62,7 +62,7 @@ public sealed class GraphHostReadProofIndexTests
 
     /// <summary>Reuses a longer qualified Host path and preserves its ownership and declaration.</summary>
     [Fact]
-    public void ExistingLongerHostDomainIndexIsReusedWithoutARedundantGraphIndex()
+    public void FindEntityType_ExistingLongerHostDomainIndex_IsReusedWithoutARedundantGraphIndex()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -97,7 +97,7 @@ public sealed class GraphHostReadProofIndexTests
 
     /// <summary>Uses one domain path when two independent definitions declare the same writer projection.</summary>
     [Fact]
-    public void SharedDependencyRequirementsDoNotDuplicateTheSameNativeIndex()
+    public void GetIndexes_SharedDependencyRequirements_DoNotDuplicateTheSameNativeIndex()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -129,7 +129,7 @@ public sealed class GraphHostReadProofIndexTests
 
     /// <summary>Fixed all-row domains keep the existing complete primary path without an empty index.</summary>
     [Fact]
-    public void FixedDependencyReusesItsCompletePhysicalPrimaryLocator()
+    public void FindEntityType_FixedDependency_ReusesItsCompletePhysicalPrimaryLocator()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -157,7 +157,7 @@ public sealed class GraphHostReadProofIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CompositeDomainReusesAQualifiedPermutationOfTheHostPrefix(
+    public void FindEntityType_CompositeDomain_ReusesAQualifiedPermutationOfTheHostPrefix(
         bool reverse
     )
     {
@@ -192,7 +192,7 @@ public sealed class GraphHostReadProofIndexTests
 
     /// <summary>Generated models preserve the installed dependency index and its native provider facts.</summary>
     [Fact]
-    public async Task ActualGeneratedModelPreservesTheNewDependencyAccessPath()
+    public async Task CompileAsync_ActualGeneratedModel_PreservesTheNewDependencyAccessPath()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -540,6 +540,7 @@ public sealed class GraphHostReadProofIndexTests
     );
 
     /// <summary>Owns the existing mapped proof components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Scope
     {
         /// <summary>Gets or sets the canonical instance identity.</summary>
@@ -553,6 +554,7 @@ public sealed class GraphHostReadProofIndexTests
     }
 
     /// <summary>Provides an existing selected node source.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the physical and canonical node identity.</summary>
@@ -563,6 +565,7 @@ public sealed class GraphHostReadProofIndexTests
     }
 
     /// <summary>Provides an unrelated physical writer root with no automatic foreign-key index.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Rule
     {
         /// <summary>Gets or sets its physical identity.</summary>
@@ -576,6 +579,7 @@ public sealed class GraphHostReadProofIndexTests
     }
 
     /// <summary>Owns complete composite instance proof components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeScope
     {
         /// <summary>Gets or sets the tenant coordinate.</summary>
@@ -592,6 +596,7 @@ public sealed class GraphHostReadProofIndexTests
     }
 
     /// <summary>Provides a complete composite writer domain.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeRule
     {
         /// <summary>Gets or sets its physical identity.</summary>
@@ -605,6 +610,7 @@ public sealed class GraphHostReadProofIndexTests
     }
 
     /// <summary>Provides a selected node population independently of the explicit dependency.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeNode
     {
         /// <summary>Gets or sets its physical and canonical node identity.</summary>

@@ -8,7 +8,7 @@ public sealed class GraphDerivedReadEligibilityTests
     [InlineData("static-host", true)]
     [InlineData("static-mapped", true)]
     [InlineData("contextual", false)]
-    public async Task ActualSourceInputsPreserveStaticAdjacencyAndDeclineContextualEligibility(
+    public async Task CanUseAsync_ActualSourceInputs_PreserveStaticAdjacencyAndDeclineContextualEligibility(
         string profile,
         bool expected
     )
@@ -64,7 +64,7 @@ public sealed class GraphDerivedReadEligibilityTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RuntimeCaptureInspectsLateInputsAndExcludesItsOwnPublicationParameter(
+    public void Publish_Runtime_CaptureInspectsLateInputsAndExcludesItsOwnPublicationParameter(
         bool lateInput
     )
     {

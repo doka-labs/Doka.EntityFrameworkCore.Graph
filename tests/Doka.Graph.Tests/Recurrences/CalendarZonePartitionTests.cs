@@ -5,7 +5,7 @@ public sealed class CalendarZonePartitionTests
     [Theory]
     [InlineData(-1)]
     [InlineData(1)]
-    public void RawInclusiveUtcEndpointsRetainEveryOneTickCell(
+    public void Create_RawInclusiveUtcEndpoints_RetainEveryOneTickCell(
         long offset
     )
     {
@@ -49,7 +49,7 @@ public sealed class CalendarZonePartitionTests
     }
 
     [Fact]
-    public void LeapToCommonAddYearsClampEmitsBothFebruaryPredicatePreimages()
+    public void Create_LeapToCommon_AddYearsClampEmitsBothFebruaryPredicatePreimages()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(NormalizedYearZone(2024));
@@ -87,7 +87,7 @@ public sealed class CalendarZonePartitionTests
     }
 
     [Fact]
-    public void CommonToLeapNormalizationKeepsMarchBoundaryAndExactEndComparison()
+    public void Create_CommonToLeapNormalization_KeepsMarchBoundaryAndExactEndComparison()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(NormalizedYearZone(2025));
@@ -153,7 +153,7 @@ public sealed class CalendarZonePartitionTests
         1,
         60,
         120)]
-    public void NamedZoneNativeCellsAgreeWithLiteralUtcTransitionNeighbors(
+    public void Create_NamedZoneNativeCells_AgreeWithLiteralUtcTransitionNeighbors(
         string zoneId,
         int year,
         int month,
@@ -216,7 +216,7 @@ public sealed class CalendarZonePartitionTests
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(6)]
-    public void PositiveAndZeroPartitionCapacityFailuresReleaseAllAcquiredRecords(
+    public void Create_PositiveAndZeroPartitionCapacityFailures_ReleaseAllAcquiredRecords(
         long capacity
     )
     {
@@ -253,7 +253,7 @@ public sealed class CalendarZonePartitionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void FiniteUtcAxisEndsKeepUnclampedLocalImages(
+    public void Create_FiniteUtcAxis_EndsKeepUnclampedLocalImages(
         bool maximum
     )
     {
@@ -299,7 +299,7 @@ public sealed class CalendarZonePartitionTests
     }
 
     [Fact]
-    public void AnInactiveOverflowingRuleDoesNotRejectTheRequestedValidRule()
+    public void Create_AnInactiveOverflowingRule_DoesNotRejectTheRequestedValidRule()
     {
         // Arrange
         var start = TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 2, 0, 0), 1, 1);
@@ -370,7 +370,7 @@ public sealed class CalendarZonePartitionTests
     [InlineData(2025, -120, -30, false, true)]
     [InlineData(2026, 60, 30, true, true)]
     [InlineData(2026, 60, -30, false, false)]
-    public void SourceMarkerAndExtremeYearCellsKeepNativeLabelsAtAllNeighborTicks(
+    public void Create_SourceMarkerAndExtremeYearCells_KeepNativeLabelsAtAllNeighborTicks(
         int year,
         int baseMinutes,
         int daylightMinutes,
@@ -465,7 +465,7 @@ public sealed class CalendarZonePartitionTests
     [InlineData("NextStart")]
     [InlineData("NextSouthern")]
     [InlineData("MissingNext")]
-    public void MultiRuleMarkerHelpersMatchIndependentLiteralUtcIntervals(
+    public void Create_MultiRuleMarkerHelpers_MatchIndependentLiteralUtcIntervals(
         string scenario
     )
     {
@@ -525,7 +525,7 @@ public sealed class CalendarZonePartitionTests
     [Theory]
     [InlineData(2024)]
     [InlineData(2025)]
-    public void PreviousNorthernRuleFailurePreservesBothLeapNormalizationDirections(
+    public void Create_PreviousNorthernRuleFailure_PreservesBothLeapNormalizationDirections(
         int year
     )
     {
@@ -587,7 +587,7 @@ public sealed class CalendarZonePartitionTests
     [Theory]
     [InlineData(-1)]
     [InlineData(1)]
-    public void RawTwoTickIslandIsComparedAgainstEveryIndependentUtcPoint(
+    public void Create_RawTwoTickIsland_IsComparedAgainstEveryIndependentUtcPoint(
         long offset
     )
     {
@@ -638,6 +638,8 @@ public sealed class CalendarZonePartitionTests
 
         // Assert
         Assert.Equal(literal, actual);
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         AssertNativeWitnesses(points.ToArray());
         Assert.Equal(0, execution.RetainedRecords);
     }
@@ -645,7 +647,7 @@ public sealed class CalendarZonePartitionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NativeUtcExtremeGuardOverridesAnInteriorRawUtcActivationCut(
+    public void Create_NativeUtcExtremeGuard_OverridesAnInteriorRawUtcActivationCut(
         bool maximum
     )
     {
@@ -842,6 +844,8 @@ public sealed class CalendarZonePartitionTests
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return result.ToArray();
     }
 
@@ -871,6 +875,8 @@ public sealed class CalendarZonePartitionTests
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return result.ToArray();
     }
 

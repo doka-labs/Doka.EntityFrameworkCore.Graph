@@ -6,7 +6,7 @@ public sealed class GraphTelemetryPublicTests
 {
     /// <summary>Attaching a listener changes no commands and never exports mapping or Host payloads.</summary>
     [Fact]
-    public async Task ListenerDoesNotChangePublicMembershipSqlOrDiscloseGraphValues()
+    public async Task ContainsNodeAsync_Listener_DoesNotChangePublicMembershipSqlOrDiscloseGraphValues()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -41,7 +41,7 @@ public sealed class GraphTelemetryPublicTests
     [InlineData("count", "graph.query.count")]
     [InlineData("page", "graph.query.page")]
     [InlineData("empty-page", "graph.query.page")]
-    public async Task PublicSetTerminalsHaveOneCompletedLogicalLifetime(
+    public async Task ToListAsync_PublicSetTerminals_HaveOneCompletedLogicalLifetime(
         string terminal,
         string expectedOperation
     )
@@ -85,7 +85,7 @@ public sealed class GraphTelemetryPublicTests
 
     /// <summary>Stream telemetry starts at first demand and distinguishes early disposal from EOF.</summary>
     [Fact]
-    public async Task PublicStreamIsLazyAndEarlyDisposalFinishesItsOwnedLifetime()
+    public async Task MoveNextAsync_PublicStream_IsLazyAndEarlyDisposalFinishesItsOwnedLifetime()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -123,7 +123,7 @@ public sealed class GraphTelemetryPublicTests
 
     /// <summary>Natural stream exhaustion records a completed proof after reader cleanup.</summary>
     [Fact]
-    public async Task PublicStreamEOFFinishesOnceAfterConsumption()
+    public async Task AsAsyncEnumerable_PublicStreamEOF_FinishesOnceAfterConsumption()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -162,7 +162,7 @@ public sealed class GraphTelemetryPublicTests
 
     /// <summary>Cancellation during a consumer pause is reported after the original reader is released.</summary>
     [Fact]
-    public async Task PublicStreamCancellationRetainsItsTokenAndFailedLifetime()
+    public async Task MoveNextAsync_PublicStreamCancellation_RetainsItsTokenAndFailedLifetime()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -205,7 +205,7 @@ public sealed class GraphTelemetryPublicTests
     [Theory]
     [InlineData(false, "graph.mutation.edge_ensure")]
     [InlineData(true, "graph.mutation.bulk")]
-    public async Task PublicMutationRoutesEmitOneLogicalCompletion(
+    public async Task ExecuteAsync_PublicMutationRoutes_EmitOneLogicalCompletion(
         bool bulk,
         string expectedOperation
     )
@@ -237,7 +237,7 @@ public sealed class GraphTelemetryPublicTests
 
     /// <summary>Real grouped mutations share one trace while preserving actual native graph effects.</summary>
     [Fact]
-    public async Task PublicAtomicGroupSuppressesChildMutationSpans()
+    public async Task ExecuteAsync_PublicAtomicGroup_SuppressesChildMutationSpans()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -269,7 +269,7 @@ public sealed class GraphTelemetryPublicTests
 
     /// <summary>Explicit inspection is an observable operation; constructing its description is not.</summary>
     [Fact]
-    public async Task PublicValidationEmitsTheActualMaintenanceOperationOnly()
+    public async Task ValidateAsync_PublicValidation_EmitsTheActualMaintenanceOperationOnly()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -298,7 +298,7 @@ public sealed class GraphTelemetryPublicTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task ThrowingCallbacksDoNotChangeNativeQueryContextOrResult(
+    public async Task ContainsNodeAsync_ThrowingCallbacks_DoNotChangeNativeQueryContextOrResult(
         bool failStarted,
         bool failStopped
     )
@@ -342,7 +342,7 @@ public sealed class GraphTelemetryPublicTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task ThrowingCallbacksPreserveStreamAndConsumerContexts(
+    public async Task MoveNextAsync_ThrowingCallbacks_PreserveStreamAndConsumerContexts(
         bool failStarted,
         bool failStopped
     )

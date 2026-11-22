@@ -28,7 +28,7 @@ public sealed class GraphHostProofStoreTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void BinaryOwnerComparerPreservesBytewiseEqualityAcrossExecutionModes(
+    public void Compile_BinaryOwnerComparer_PreservesBytewiseEqualityAcrossExecutionModes(
         bool equal,
         bool interpreted
     )
@@ -60,7 +60,7 @@ public sealed class GraphHostProofStoreTests
     /// <summary>Uses actual column equality and complete stored addresses for opaque stamps.</summary>
     [Theory]
     [MemberData(nameof(Compositions))]
-    public async Task NativeStampComparisonAndOwnerIdentityUseTheActualLockedRow(
+    public async Task CompareCurrentAsync_NativeStampComparisonAndOwnerIdentity_UseTheActualLockedRow(
         string target,
         bool combined
     )
@@ -144,7 +144,7 @@ public sealed class GraphHostProofStoreTests
     /// <summary>Preserves actual row absence and never initializes an owner as a side effect of reading it.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task MissingNativeOwnerRemainsMissingAfterACurrentRead(
+    public async Task ReadCurrentAsync_MissingNativeOwner_RemainsMissingAfterACurrentRead(
         string target
     )
     {
@@ -198,7 +198,7 @@ public sealed class GraphHostProofStoreTests
     /// <summary>Detaches returned binary stamps even when the actual Host comparer snapshots by reference.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AShallowHostBinaryComparerCannotMutateARetainedNativeStamp(
+    public async Task ReadCurrentAsync_AShallowHostBinaryComparer_CannotMutateARetainedNativeStamp(
         string target
     )
     {
@@ -276,7 +276,7 @@ public sealed class GraphHostProofStoreTests
     /// <summary>Uses native utf8mb4 equality when two CLR domains address the same physical owner.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeCaseInsensitiveOwnerAliasesShareTheActualPhysicalTuple(
+    public async Task ReadCurrentAsync_NativeCaseInsensitiveOwnerAliases_ShareTheActualPhysicalTuple(
         string target
     )
     {
@@ -349,7 +349,7 @@ public sealed class GraphHostProofStoreTests
     /// <summary>Uses a genuine WP operand, all declared proofs and a bounded ordinary participation page.</summary>
     [Theory]
     [MemberData(nameof(Compositions))]
-    public async Task SourceBeforeMembershipIsSealedBeforeEffectsAndKeepsItsActualOwner(
+    public async Task ObserveSourceBeforeAsync_SourceBeforeMembership_IsSealedBeforeEffectsAndKeepsItsActualOwner(
         string target,
         bool union
     )
@@ -485,7 +485,7 @@ public sealed class GraphHostProofStoreTests
     /// <summary>Rejects a different graph despite an otherwise shared binding and native session.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task SourceAuthorityCannotRebindTheSameFrameToAnUnprotectedGraphOperand(
+    public async Task LocalAsync_SourceAuthority_CannotRebindTheSameFrameToAnUnprotectedGraphOperand(
         string target
     )
     {
@@ -560,7 +560,7 @@ public sealed class GraphHostProofStoreTests
     /// <summary>Preserves native utf8mb4 aliases while binding all roots to one real operation operand.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task SourceAuthorityUsesNativeCaseInsensitiveScopeAndOneBorrowedOperand(
+    public async Task OpenSourceReadAsync_SourceAuthority_UsesNativeCaseInsensitiveScopeAndOneBorrowedOperand(
         string target
     )
     {
@@ -648,7 +648,7 @@ public sealed class GraphHostProofStoreTests
     /// <summary>Does not authorize a different graph merely because an owner's mapped scope is constant.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AConstantScopeComponentRejectsADifferentCanonicalGraphOperand(
+    public async Task ReadCurrentAsync_AConstantScopeComponent_RejectsADifferentCanonicalGraphOperand(
         string target
     )
     {
@@ -975,9 +975,11 @@ public sealed class GraphHostProofStoreTests
     );
 
     /// <summary>Declares text graph domains whose native equality folds case.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextGraph : GraphAccess<string, long> { }
 
     /// <summary>Owns a Host proof in a native case-insensitive text domain.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextOwner
     {
         /// <summary>Gets or sets its complete mapped domain.</summary>
@@ -991,6 +993,7 @@ public sealed class GraphHostProofStoreTests
     }
 
     /// <summary>Provides nodes in the same actual text domain.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextNode
     {
         /// <summary>Gets or sets its complete graph domain.</summary>
@@ -1001,6 +1004,7 @@ public sealed class GraphHostProofStoreTests
     }
 
     /// <summary>Provides simple directed text-domain edges.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextEdge
     {
         /// <summary>Gets or sets its complete graph domain.</summary>
@@ -1017,6 +1021,7 @@ public sealed class GraphHostProofStoreTests
     public sealed class BinaryGraph : GraphAccess<long, long> { }
 
     /// <summary>Uses a deliberately shallow Host comparer to exercise proof snapshot ownership.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BinaryOwner
     {
         /// <summary>Gets or sets the actual complete native owner key.</summary>

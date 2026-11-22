@@ -9,7 +9,7 @@ public sealed class BenchmarkBuildDeadlineTests
     /// <summary>Every generated .NET 10 build receives the native infinite Process.WaitForExit value.</summary>
     [Theory]
     [MemberData(nameof(Workloads))]
-    public void AttributedDryPartitionsHaveNoIncidentalBuildDeadline(
+    public void CreateForBuild_AttributedDryPartitions_HaveNoIncidentalBuildDeadline(
         Type type
     )
     {

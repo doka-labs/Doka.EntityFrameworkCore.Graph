@@ -5,7 +5,7 @@ public sealed class BenchmarkDockerStartupTests
 {
     /// <summary>A skipped child cannot provide startup evidence through a successful runner exit.</summary>
     [Fact]
-    public void SkippedChildCannotPassAsAStartup()
+    public void RequireExecutedResult_SkippedChild_CannotPassAsAStartup()
     {
         // Arrange
         const int successfulExit = 0;
@@ -19,7 +19,7 @@ public sealed class BenchmarkDockerStartupTests
 
     /// <summary>A child matching no facts is rejected even if its ordinary runner exits successfully.</summary>
     [Fact]
-    public async Task EmptyChildSelectionCannotPassAsAStartup()
+    public async Task RunAsync_EmptyChildSelection_CannotPassAsAStartup()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -41,7 +41,7 @@ public sealed class BenchmarkDockerStartupTests
 
     /// <summary>Already canceled calls cannot launch or execute an owned startup.</summary>
     [Fact]
-    public async Task CanceledCallIsRejectedBeforeStartingTheChild()
+    public async Task RunAsync_CanceledCall_IsRejectedBeforeStartingTheChild()
     {
         // Arrange
         using var canceled = new CancellationTokenSource();
@@ -52,7 +52,7 @@ public sealed class BenchmarkDockerStartupTests
         {
             await GraphDockerStartupProcess.RunAsync(
                 typeof(BenchmarkDockerStartupTests),
-                nameof(CanceledCallIsRejectedBeforeStartingTheChild),
+                nameof(RunAsync_CanceledCall_IsRejectedBeforeStartingTheChild),
                 false,
                 static _ => throw new InvalidOperationException("Canceled startup must not run."),
                 canceled.Token);
@@ -65,17 +65,17 @@ public sealed class BenchmarkDockerStartupTests
     /// <summary>The native benchmark branch configures the first real cached client in a fresh process.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task NativeBenchmarkStartupUsesTheUnlimitedClient() => CheckAsync(
+    public Task CheckAsync_NativeBenchmarkStartup_UsesTheUnlimitedClient() => CheckAsync(
         "mariadb123",
-        nameof(NativeBenchmarkStartupUsesTheUnlimitedClient),
+        nameof(CheckAsync_NativeBenchmarkStartup_UsesTheUnlimitedClient),
         TestContext.Current.CancellationToken);
 
     /// <summary>The independent PostgreSQL benchmark branch cannot rely on an earlier native startup.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task PostgresBenchmarkStartupUsesTheUnlimitedClient() => CheckAsync(
+    public Task CheckAsync_PostgresBenchmarkStartup_UsesTheUnlimitedClient() => CheckAsync(
         "postgres18",
-        nameof(PostgresBenchmarkStartupUsesTheUnlimitedClient),
+        nameof(CheckAsync_PostgresBenchmarkStartup_UsesTheUnlimitedClient),
         TestContext.Current.CancellationToken);
 
     private static async Task CheckAsync(

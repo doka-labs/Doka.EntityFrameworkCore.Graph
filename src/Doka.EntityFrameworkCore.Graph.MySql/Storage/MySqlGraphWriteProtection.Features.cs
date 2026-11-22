@@ -75,7 +75,7 @@ internal sealed partial class MySqlGraphWriteProtection
         CancellationToken cancellationToken
     )
     {
-        if (!Descriptor.Sources.Any(child => StringComparer.Ordinal.Equals(child.OwnerPath, source.Path)))
+        if (Descriptor.Sources.All(child => !StringComparer.Ordinal.Equals(child.OwnerPath, source.Path)))
         {
             return;
         }

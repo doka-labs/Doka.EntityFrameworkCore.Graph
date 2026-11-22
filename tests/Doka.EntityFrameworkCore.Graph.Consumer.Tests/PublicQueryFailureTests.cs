@@ -15,7 +15,7 @@ public sealed class PublicQueryFailureTests
     /// <summary>Exact traversal fails on exhaustion while exploration reports an unproved stopped set.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task ZeroTransitionBudgetDistinguishesExactFailureFromExploratoryStop(
+    public async Task ToListAsync_ZeroTransitionBudget_DistinguishesExactFailureFromExploratoryStop(
         string target
     )
     {
@@ -61,7 +61,7 @@ public sealed class PublicQueryFailureTests
     /// <summary>A stopped page keeps page completeness separate from an independently proved total.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task ZeroRetainedBudgetNeverAdvertisesAnUnprovedCompletePage(
+    public async Task ToPageAsync_ZeroRetainedBudget_NeverAdvertisesAnUnprovedCompletePage(
         string target
     )
     {
@@ -106,7 +106,7 @@ public sealed class PublicQueryFailureTests
     /// <summary>Pre-canceled exact and exploratory terminals preserve cancellation before graph IO.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task CanceledTerminalsNeverConvertCancellationToAnExplorationStop(
+    public async Task ToListAsync_CanceledTerminals_NeverConvertCancellationToAnExplorationStop(
         string target
     )
     {
@@ -157,7 +157,7 @@ public sealed class PublicQueryFailureTests
     /// <summary>Foreign-context Host composition is rejected while both borrowed connections remain closed.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task ForeignContextHostQueryIsRejectedDuringDescription(
+    public async Task WhereExists_ForeignContextHostQuery_IsRejectedDuringDescription(
         string target
     )
     {
@@ -203,7 +203,7 @@ public sealed class PublicQueryFailureTests
     /// <summary>Empty result requests still validate explicit required anchors before returning a page.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task MissingRequiredAnchorIsNotHiddenByZeroPageSizeOrFalseFilter(
+    public async Task ToPageAsync_MissingRequiredAnchor_IsNotHiddenByZeroPageSizeOrFalseFilter(
         string target
     )
     {
@@ -247,7 +247,7 @@ public sealed class PublicQueryFailureTests
     /// <summary>Early async disposal releases native ownership before another terminal reuses the context.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task EarlyStreamDisposalReleasesReadersAndAllowsContextReuse(
+    public async Task AsAsyncEnumerable_EarlyStreamDisposal_ReleasesReadersAndAllowsContextReuse(
         string target
     )
     {

@@ -130,6 +130,7 @@ public sealed class PublicContractContext : DbContext
 }
 
 /// <summary>Uses independent logical edge identities with parallel edges permitted.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class PublicContractGraph : GraphAccess<long, long, Guid> { }
 
 /// <summary>Defines the explicit creation and mutation payload independent of Host entity shape.</summary>
@@ -141,6 +142,7 @@ public sealed record ContractData(
 );
 
 /// <summary>Represents graph-owned participation without a required Host entity projection.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ContractNode
 {
     /// <summary>Gets or sets the complete node identity.</summary>
@@ -148,6 +150,7 @@ public sealed class ContractNode
 }
 
 /// <summary>Keeps physical storage identity separate from the independent logical edge identity.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ContractEdge
 {
     /// <summary>Gets or sets the native generated physical key.</summary>
@@ -170,6 +173,7 @@ public sealed class ContractEdge
 }
 
 /// <summary>Supplies a separate qualified EF query without relying on a local query provider.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ContractInput
 {
     /// <summary>Gets or sets the input row's stable order identity.</summary>

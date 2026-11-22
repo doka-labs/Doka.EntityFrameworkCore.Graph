@@ -1,4 +1,7 @@
 #nullable enable
 Doka.EntityFrameworkCore.Graph.MySqlGraphOptionsBuilderExtensions
+Doka.EntityFrameworkCore.Graph.MySqlGraphOptionsBuilderExtensions.extension(Doka.EntityFrameworkCore.MySql.MySqlDbContextOptionsBuilder!)
+Doka.EntityFrameworkCore.Graph.MySqlGraphOptionsBuilderExtensions.extension(Doka.EntityFrameworkCore.MySql.MySqlDbContextOptionsBuilder!).UseGraphs() -> Doka.EntityFrameworkCore.MySql.MySqlDbContextOptionsBuilder!
+Doka.EntityFrameworkCore.Graph.MySqlGraphOptionsBuilderExtensions.extension(Doka.EntityFrameworkCore.MySql.MySqlDbContextOptionsBuilder!).UseGraphs(System.Action<Doka.EntityFrameworkCore.Graph.GraphOptionsBuilder!>! configure) -> Doka.EntityFrameworkCore.MySql.MySqlDbContextOptionsBuilder!
 static Doka.EntityFrameworkCore.Graph.MySqlGraphOptionsBuilderExtensions.UseGraphs(this Doka.EntityFrameworkCore.MySql.MySqlDbContextOptionsBuilder! optionsBuilder) -> Doka.EntityFrameworkCore.MySql.MySqlDbContextOptionsBuilder!
 static Doka.EntityFrameworkCore.Graph.MySqlGraphOptionsBuilderExtensions.UseGraphs(this Doka.EntityFrameworkCore.MySql.MySqlDbContextOptionsBuilder! optionsBuilder, System.Action<Doka.EntityFrameworkCore.Graph.GraphOptionsBuilder!>! configure) -> Doka.EntityFrameworkCore.MySql.MySqlDbContextOptionsBuilder!

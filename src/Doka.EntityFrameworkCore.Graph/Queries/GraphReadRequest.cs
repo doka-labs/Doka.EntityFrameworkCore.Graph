@@ -56,5 +56,7 @@ internal class GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>
         IReadOnlyList<T> values
     ) => values.Count == 0
         ? Array.Empty<T>()
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         : Array.AsReadOnly(values.ToArray());
 }

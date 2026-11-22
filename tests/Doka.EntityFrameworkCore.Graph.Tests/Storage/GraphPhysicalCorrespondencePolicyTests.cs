@@ -5,7 +5,7 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
 {
     /// <summary>Equal metadata never evaluates the provider-specific table selector.</summary>
     [Fact]
-    public void SameMetadataDoesNotInspectProviderTables()
+    public void Correspondence_SameMetadata_DoesNotInspectProviderTables()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -36,7 +36,7 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
 
     /// <summary>Distinct metadata retains actual provider-selected tables and original property identities.</summary>
     [Fact]
-    public void CrossModelAliasUsesBothQualifiedTableSelections()
+    public void Correspondence_CrossModelAlias_UsesBothQualifiedTableSelections()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -71,7 +71,7 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
 
     /// <summary>Different native tables have no correspondence rather than a fabricated shared key.</summary>
     [Fact]
-    public void DifferentTablesHaveNoPhysicalCorrespondence()
+    public void Correspondence_DifferentTables_HaveNoPhysicalCorrespondence()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -90,7 +90,7 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
 
     /// <summary>Multiple physical tables cannot certify one complete cross-source alias.</summary>
     [Fact]
-    public void MultipleSelectedTablesRejectPhysicalCorrespondence()
+    public void Correspondence_MultipleSelectedTables_RejectPhysicalCorrespondence()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -122,7 +122,7 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
 
     /// <summary>Every primary coordinate must have one counterpart.</summary>
     [Fact]
-    public void DifferentPrimaryCoordinateCountsRejectPhysicalCorrespondence()
+    public void Correspondence_DifferentPrimary_CoordinateCountsRejectPhysicalCorrespondence()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -145,7 +145,7 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
 
     /// <summary>Equal native names do not conceal different CLR primary coordinate types.</summary>
     [Fact]
-    public void DifferentClrCoordinateTypesRejectPhysicalCorrespondence()
+    public void Correspondence_DifferentClr_CoordinateTypesRejectPhysicalCorrespondence()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -168,7 +168,7 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
 
     /// <summary>A primary column is matched by its actual mapped name, not its CLR property name.</summary>
     [Fact]
-    public void MissingNativeColumnCounterpartRejectsPhysicalCorrespondence()
+    public void Correspondence_MissingNativeColumnCounterpart_RejectsPhysicalCorrespondence()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -243,6 +243,7 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Locator<TKey>
         where TKey : struct
     {

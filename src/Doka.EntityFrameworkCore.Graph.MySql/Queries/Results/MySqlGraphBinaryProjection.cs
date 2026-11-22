@@ -8,6 +8,7 @@ internal static class MySqlGraphBinaryProjection
     private static readonly ConditionalWeakTable<DbDataReader, HashSet<int>> s_layouts = new();
 
     /// <summary>Marks a qualified Graph scalar projection for native SQL translation.</summary>
+    [UsedImplicitly]
     public static T Value<T>(
         T value
     ) => throw new InvalidOperationException(
@@ -81,6 +82,7 @@ internal static class MySqlGraphBinaryProjection
         && mapping.Size == 16;
 
     /// <summary>Reads original bytes, including values shorter than their declared VARBINARY length.</summary>
+    [UsedImplicitly]
     public static byte[] Read(
         DbDataReader reader,
         int ordinal

@@ -21,7 +21,7 @@ public sealed class GraphNativeCollationFactsTests
     [InlineData("nodes", true, true)]
     [InlineData("originals", true, true)]
     [InlineData("both", true, true)]
-    public void AdjacencyColumnsPreserveActualPhysicalCharacterAffinity(
+    public void Get_AdjacencyColumns_PreserveActualPhysicalCharacterAffinity(
         string layout,
         bool named,
         bool characterGuid
@@ -75,7 +75,7 @@ public sealed class GraphNativeCollationFactsTests
     [Theory]
     [InlineData("enum")]
     [InlineData("set")]
-    public void CopiedFiniteColumnsPreserveTheirDeclaredNativeBinaryCollation(
+    public void Get_CopiedFiniteColumns_PreserveTheirDeclaredNativeBinaryCollation(
         string mode
     )
     {
@@ -117,7 +117,7 @@ public sealed class GraphNativeCollationFactsTests
     [InlineData("set", true)]
     [InlineData("integer", false)]
     [InlineData("datetime", false)]
-    public void CapturedNativeFacetsFollowTheStoreMappingInsteadOfTheClrType(
+    public void GetService_CapturedNativeFacets_FollowTheStoreMappingInsteadOfTheClrType(
         string mode,
         bool character
     )
@@ -231,7 +231,7 @@ public sealed class GraphNativeCollationFactsTests
     [InlineData("table", null)]
     [InlineData("table-explicit", "ascii")]
     [InlineData("table-conflict", "utf8mb4")]
-    public void MoreSpecificCollationsDoNotClaimAnUnqualifiedInheritedCharset(
+    public void CaptureFixedAddress_MoreSpecificCollations_DoNotClaimAnUnqualifiedInheritedCharset(
         string mode,
         string? expectedCharset
     )
@@ -303,7 +303,7 @@ public sealed class GraphNativeCollationFactsTests
 
     /// <summary>Rejects conflicting same-column declarations before replacing explicitly configured intent.</summary>
     [Fact]
-    public void ConflictingInlineAndMappedCharsetsCannotSilentlyReplaceTheExplicitColumnCharset()
+    public void CaptureFixedAddress_ConflictingInlineAndMappedCharsets_CannotSilentlyReplaceTheExplicitColumnCharset()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -404,6 +404,8 @@ public sealed class GraphNativeCollationFactsTests
 
             return (Property: property, Expected: expected);
         }))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static void Configure(
@@ -580,6 +582,7 @@ public sealed class GraphNativeCollationFactsTests
     public sealed class NamedFacetGraph : GraphAccess<long, string, Guid> { }
 
     /// <summary>Owns the graph identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FacetScope
     {
         /// <summary>Gets or sets the graph identity.</summary>
@@ -587,6 +590,7 @@ public sealed class GraphNativeCollationFactsTests
     }
 
     /// <summary>Separates canonical text identity from its physical Guid locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FacetNode
     {
         /// <summary>Gets or sets the actual Guid locator.</summary>
@@ -600,6 +604,7 @@ public sealed class GraphNativeCollationFactsTests
     }
 
     /// <summary>Supplies native original and endpoint witnesses.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FacetOriginal
     {
         /// <summary>Gets or sets the physical original identity.</summary>

@@ -5,7 +5,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 {
     /// <summary>Preserves old generations and typed scalar converters without saving unrelated Host entries.</summary>
     [Fact]
-    public async Task PublicationPreservesOldGenerationAndDoesNotSaveHostChanges()
+    public async Task WriteGenerationAsync_Publication_PreservesOldGenerationAndDoesNotSaveHostChanges()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -55,7 +55,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Rejects stale compare/publish claims and refuses to remove the active generation.</summary>
     [Fact]
-    public async Task StalePublicationAndActiveRetirementCannotReplaceTheOwner()
+    public async Task TryPublishAsync_StalePublicationAndActiveRetirement_CannotReplaceTheOwner()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -81,7 +81,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Native transaction rollback removes staged rows and header publication together.</summary>
     [Fact]
-    public async Task HostRollbackRemovesGenerationAndPublication()
+    public async Task WriteGenerationAsync_HostRollback_RemovesGenerationAndPublication()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -117,7 +117,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Generation identity alone cannot cross the stored graph-coordinate domain.</summary>
     [Fact]
-    public async Task ForeignGraphCannotReadOrPublishAnotherGraphsGeneration()
+    public async Task ReadNodeAsync_ForeignGraph_CannotReadOrPublishAnotherGraphsGeneration()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -141,7 +141,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Retirement and explicit drop remove only derived index data.</summary>
     [Fact]
-    public async Task RetireOldThenDropLeavesNoPrivateGenerationHistory()
+    public async Task RemoveGenerationAsync_RetireOldThen_DropLeavesNoPrivateGenerationHistory()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -171,7 +171,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Orders duplicate keys in SQL with deterministic ordinals and graph scope parameters.</summary>
     [Fact]
-    public async Task OrderedStorageUsesNativeScalarsAndCompleteGenerationScope()
+    public async Task QueryOrdered_OrderedStorage_UsesNativeScalarsAndCompleteGenerationScope()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -207,7 +207,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Stages a multi-batch generation without serializing it or tracking private rows.</summary>
     [Fact]
-    public async Task LargeInputIsWrittenInBoundedNativeBatches()
+    public async Task WriteGenerationAsync_LargeInput_IsWrittenInBoundedNativeBatches()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -459,6 +459,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
     }
 
     /// <summary>Retains Host identity, source coordinates, and unrelated mutable payload.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the graph identity.</summary>
@@ -475,6 +476,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
     }
 
     /// <summary>Owns an explicit graph-instance source in the test model.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Scope
     {
         /// <summary>Gets or sets the complete graph-instance key.</summary>

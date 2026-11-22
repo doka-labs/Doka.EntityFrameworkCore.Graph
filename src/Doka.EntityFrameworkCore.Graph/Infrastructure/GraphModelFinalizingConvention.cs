@@ -11,6 +11,8 @@ internal sealed class GraphModelFinalizingConvention : IModelFinalizingConventio
         ITypeMappingSource typeMappingSource
     )
     {
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         _policies = Array.AsReadOnly(policies.ToArray());
         _typeMappingSource = typeMappingSource;
     }
@@ -32,6 +34,8 @@ internal sealed class GraphModelCaptureConvention : IModelFinalizingConvention
         ITypeMappingSource typeMappingSource
     )
     {
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         _policies = Array.AsReadOnly(policies.ToArray());
         _typeMappingSource = typeMappingSource;
     }

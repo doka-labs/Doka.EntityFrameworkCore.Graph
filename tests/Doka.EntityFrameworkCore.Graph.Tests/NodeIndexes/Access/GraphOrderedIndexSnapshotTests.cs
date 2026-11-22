@@ -9,7 +9,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task EnumerationFindAndRangePreserveConfiguredOrder(
+    public async Task KeysAsync_Enumeration_FindAndRangePreserveConfiguredOrder(
         bool process,
         bool descending
     )
@@ -58,7 +58,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task NavigationPreservesDuplicateTiesAndNullEndpoints(
+    public async Task MinimumAsync_Navigation_PreservesDuplicateTiesAndNullEndpoints(
         bool process,
         bool descending
     )
@@ -109,7 +109,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task MissingAndForeignReferencesAreRejected(
+    public async Task SuccessorAsync_MissingAndForeignReferences_AreRejected(
         bool process
     )
     {
@@ -138,7 +138,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
 
     /// <summary>Explicit generation retirement cannot turn a stale persistent view into empty success.</summary>
     [Fact]
-    public async Task RetiredPersistentGenerationIsRejected()
+    public async Task MinimumAsync_RetiredPersistentGeneration_IsRejected()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -157,7 +157,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CancellationIsObservedBeforeNavigation(
+    public async Task MinimumAsync_Cancellation_IsObservedBeforeNavigation(
         bool process
     )
     {
@@ -181,7 +181,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task CompositeBoundsPreserveLexicographicOrder(
+    public async Task ReadAsync_CompositeBounds_PreserveLexicographicOrder(
         bool process,
         bool descending
     )
@@ -250,7 +250,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DisposalRejectsDeferredReadsWithoutInvalidatingAnotherView(
+    public async Task Dispose_Disposal_RejectsDeferredReadsWithoutInvalidatingAnotherView(
         bool process
     )
     {
@@ -289,7 +289,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task EmptyIntersectionsPreserveRangeSemantics(
+    public async Task CountAsync_EmptyIntersections_PreserveRangeSemantics(
         bool process,
         bool descending
     )
@@ -335,7 +335,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task ConvertedSortValuesPreserveNativeOrderAndTypedResults(
+    public async Task ReadAsync_ConvertedSortValues_PreserveNativeOrderAndTypedResults(
         bool process,
         bool descending
     )
@@ -397,7 +397,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task EmptyGenerationPreservesOldViewAndReturnsNoBoundaries(
+    public async Task MinimumAsync_EmptyGeneration_PreservesOldViewAndReturnsNoBoundaries(
         bool process
     )
     {
@@ -431,7 +431,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task InvalidatedPublicationRejectsAllReboundReaders(
+    public async Task Invalidate_InvalidatedPublication_RejectsAllReboundReaders(
         bool process
     )
     {
@@ -460,7 +460,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
 
     /// <summary>Retirement is refused until every independent persistent reader releases its generation pin.</summary>
     [Fact]
-    public async Task PersistentPinsRemainUntilEveryViewIsDisposed()
+    public async Task Rebind_PersistentPins_RemainUntilEveryViewIsDisposed()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

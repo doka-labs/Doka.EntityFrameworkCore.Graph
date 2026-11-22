@@ -351,6 +351,7 @@ internal static class GraphRelationalProjection
         IReadOnlyDictionary<string, Expression> members
     ) => new ReferenceMembers(predicate.Parameters[0], referenceType, members).Visit(predicate.Body);
 
+    [UsedImplicitly]
     private static Expression Capture<T>(
         object? value
     )

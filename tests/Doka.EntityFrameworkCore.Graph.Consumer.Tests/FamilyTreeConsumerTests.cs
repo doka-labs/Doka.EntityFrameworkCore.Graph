@@ -21,7 +21,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>A shared child retains two parents and a diamond has one distinct grandparent.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task SharedChildAndDiamondAncestryUseNativePublicCompositionWithoutTracking(
+    public async Task ToListAsync_SharedChildAndDiamondAncestry_UseNativePublicCompositionWithoutTracking(
         string target
     )
     {
@@ -95,7 +95,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>Participation is independent of having any incoming or outgoing parent relation.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task IsolatedPersonRemainsANodeWithEmptyAncestryAndDescendants(
+    public async Task ContainsNodeAsync_IsolatedPerson_RemainsANodeWithEmptyAncestryAndDescendants(
         string target
     )
     {
@@ -133,7 +133,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>A missing required person is distinguishable from an existing person without ancestors.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task MissingRequiredPersonReportsAReferenceFailure(
+    public async Task ToListAsync_MissingRequiredPerson_ReportsAReferenceFailure(
         string target
     )
     {
@@ -165,7 +165,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>Equal local person IDs do not authorize reinterpreting a bound reference from another family.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ForeignFamilyReferenceIsRejectedWithoutChangingAValidLocalRelation(
+    public async Task AddParentageAsync_ForeignFamilyReference_IsRejectedWithoutChangingAValidLocalRelation(
         string target
     )
     {
@@ -210,7 +210,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>Removing one selected parent preserves the other and explicit Host rollback restores both.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task SelectedRelationRemovalPreservesTheOtherParentAndHostRollbackRestoresIt(
+    public async Task RemoveParentageAsync_SelectedRelationRemoval_PreservesTheOtherParentAndHostRollbackRestoresIt(
         string target
     )
     {

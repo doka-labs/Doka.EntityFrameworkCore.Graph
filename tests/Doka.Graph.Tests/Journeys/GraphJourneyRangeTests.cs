@@ -18,7 +18,7 @@ public sealed class GraphJourneyRangeTests
     [InlineData(GraphJourneyObjective.Any)]
     [InlineData(GraphJourneyObjective.EarliestArrival)]
     [InlineData(GraphJourneyObjective.Fastest)]
-    public async Task AValidNativeProofPrecedesUncompetitiveTargetTailIoUnderOneTransition(
+    public async Task ExploreAsync_AValidNativeProof_PrecedesUncompetitiveTargetTailIoUnderOneTransition(
         GraphJourneyObjective objective
     )
     {
@@ -97,7 +97,7 @@ public sealed class GraphJourneyRangeTests
 
     /// <summary>Shows unnecessary tail I/O independently of a tight examination budget.</summary>
     [Fact]
-    public async Task AValidNativeEarliestProofOpensOnlyItsOrdinaryTargetSource()
+    public async Task ExploreAsync_AValidNativeEarliestProof_OpensOnlyItsOrdinaryTargetSource()
     {
         // Arrange
         var target = new RecordingAvailability();
@@ -151,7 +151,7 @@ public sealed class GraphJourneyRangeTests
     [InlineData(GraphJourneyObjective.Any)]
     [InlineData(GraphJourneyObjective.EarliestArrival)]
     [InlineData(GraphJourneyObjective.Fastest)]
-    public async Task RelevantMPlusOneIsRangeInabilityWithoutAnInventedDeadline(
+    public async Task ExecuteAsync_RelevantMPlusOne_IsRangeInabilityWithoutAnInventedDeadline(
         GraphJourneyObjective objective
     )
     {
@@ -180,7 +180,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task AnActualInclusiveArrivalDeadlineExcludesTheSameWideCandidate()
+    public async Task ExecuteAsync_AnActualInclusiveArrivalDeadline_ExcludesTheSameWideCandidate()
     {
         // Arrange
         var source = Direct(TimeSpan.FromTicks(1));
@@ -208,7 +208,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task DurationProjectionKeepsItsExistingDistinctFailure()
+    public async Task ExecuteAsync_DurationProjection_KeepsItsExistingDistinctFailure()
     {
         // Arrange
         var duration = new JourneyLiteralDurations(
@@ -243,7 +243,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(GraphJourneyObjective.Existence)]
     [InlineData(GraphJourneyObjective.Any)]
-    public async Task ExistenceAndAnyContinuePastAWideObligationToAValidWitness(
+    public async Task ExecuteAsync_ExistenceAndAny_ContinuePastAWideObligationToAValidWitness(
         GraphJourneyObjective objective
     )
     {
@@ -288,7 +288,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ACompetitiveLateFastestBoundaryCannotBeHiddenByARepresentableSlowerRoute(
+    public async Task ExecuteAsync_ACompetitiveLateFastestBoundary_CannotBeHiddenByARepresentableSlowerRoute(
         bool twoHopTie
     )
     {
@@ -331,7 +331,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AValidEqualOrBetterFullPairNeutralizesTheWideLowerPair(
+    public async Task ExecuteAsync_AValid_EqualOrBetterFullPairNeutralizesTheWideLowerPair(
         bool prefixNotTarget
     )
     {
@@ -377,7 +377,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ATrueFiniteKThroughoutEndIsNotReconstructedAsInfinity(
+    public async Task ExecuteAsync_ATrueFiniteKThroughout_EndIsNotReconstructedAsInfinity(
         bool finite
     )
     {
@@ -430,7 +430,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(2, true)]
     [InlineData(20, false)]
-    public async Task AProvedTrueTerminalEndBeyondKExcludesOnlyArrivalsBeyondThatActualEnd(
+    public async Task ExecuteAsync_AProvedTrueTerminal_EndBeyondKExcludesOnlyArrivalsBeyondThatActualEnd(
         long duration,
         bool unresolved
     )
@@ -481,7 +481,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task PartialTailMetadataCannotTurnAWideContinuationIntoNoRoute()
+    public async Task ExecuteAsync_PartialTailMetadata_CannotTurnAWideContinuationIntoNoRoute()
     {
         // Arrange
         var source = Direct(TimeSpan.FromTicks(2), new IncompleteTail());
@@ -514,7 +514,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ACompleteQualifiedTargetTailExcludesTheWideArrivalBeforeNativeProjection(
+    public async Task ExecuteAsync_A_CompleteQualifiedTargetTailExcludesTheWideArrivalBeforeNativeProjection(
         bool finiteWindow
     )
     {
@@ -553,7 +553,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task AnUnprojectableArrivalNeverBecomesAFakeTargetSourceDemand()
+    public async Task ExecuteAsync_AnUnprojectableArrival_NeverBecomesAFakeTargetSourceDemand()
     {
         // Arrange
         var target = new TargetProbe();
@@ -583,7 +583,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(2, true)]
     [InlineData(20, false)]
-    public async Task AQualifiedTrueTargetEndBeyondKExcludesOnlyArrivalsBeyondThatEnd(
+    public async Task ExecuteAsync_AQualifiedTrueTarget_EndBeyondKExcludesOnlyArrivalsBeyondThatEnd(
         long duration,
         bool unresolved
     )
@@ -629,7 +629,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task AnActualTargetExclusionPrecedesDurationProjectionFailure()
+    public async Task ExecuteAsync_AnActualTargetExclusion_PrecedesDurationProjectionFailure()
     {
         // Arrange
         var target = new JourneyLiteralAvailability([]);
@@ -661,7 +661,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task AnUnavailableImmediateIntermediateTailAlsoExcludesItsWideContinuation()
+    public async Task ExecuteAsync_AnUnavailableImmediateIntermediateTailAlso_ExcludesItsWideContinuation()
     {
         // Arrange
         var intermediate = new JourneyLiteralAvailability([]);
@@ -694,7 +694,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task AFilteredAwayFutureTargetWindowWithholdsExclusionEvenAfterNativeCompletion()
+    public async Task ExecuteAsync_AFilteredAwayFutureTargetWindow_WithholdsExclusionEvenAfterNativeCompletion()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -744,7 +744,7 @@ public sealed class GraphJourneyRangeTests
     [InlineData((int)TailFault.OwnedCleanupBudget)]
     [InlineData((int)TailFault.OwnedAsyncCleanupBudget)]
     [InlineData((int)TailFault.SourceAndCleanup)]
-    public async Task TargetTailFailuresPreserveTheirActualOriginAndRetireEveryOwner(
+    public async Task ExploreAsync_TargetTailFailures_PreserveTheirActualOriginAndRetireEveryOwner(
         int faultValue
     )
     {
@@ -823,7 +823,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task AValidEqualFullPairCanCloseAfterAQualifiedPossibleWideTargetTail()
+    public async Task ExecuteAsync_AValid_EqualFullPairCanCloseAfterAQualifiedPossibleWideTargetTail()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -858,7 +858,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, true)]
-    public async Task DisjointQualifiedTailDomainsCannotCloneTheirFirstAnalysisCredit(
+    public async Task ExploreAsync_DisjointQualifiedTailDomains_CannotCloneTheirFirstAnalysisCredit(
         long work,
         bool complete
     )
@@ -912,7 +912,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(6, false)]
     [InlineData(7, true)]
-    public async Task TailHandoffCountsBothInputRowsAndCopiedRowsUntilTheirOwnersClose(
+    public async Task ReadAsync_TailHandoffCountsBothInputRowsAndCopiedRowsUntilTheirOwners_Close(
         long capacity,
         bool complete
     )
@@ -983,7 +983,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task QualifiedWideExclusionAndItsNativeConsequenceShareOneActualDomainFrame(
+    public async Task ExploreAsync_QualifiedWideExclusionAndItsNativeConsequence_ShareOneActualDomainFrame(
         long work
     )
     {
@@ -1024,7 +1024,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task PartialTailMetadataWaitsForTheHandedOffFutureDomainBeforeExclusion()
+    public async Task ExecuteAsync_PartialTailMetadata_WaitsForTheHandedOffFutureDomainBeforeExclusion()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -1063,7 +1063,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task CertifiedTargetDomainsRefineTheMinimumWidePairBeforeComparingAnIncumbent()
+    public async Task ExecuteAsync_CertifiedTargetDomains_RefineTheMinimumWidePairBeforeComparingAnIncumbent()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -1123,7 +1123,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task ACompleteTargetTailCanRequireSeveralBoundedSourceBatchesWithoutAHorizon()
+    public async Task ExecuteAsync_A_CompleteTargetTailCanRequireSeveralBoundedSourceBatchesWithoutAHorizon()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -1166,7 +1166,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public void AMinimumBoundarySummaryRetainsOneRealRecordAcrossUpdatesAndReleasesIt()
+    public void Add_AMinimumBoundarySummary_RetainsOneRealRecordAcrossUpdatesAndReleasesIt()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -1194,7 +1194,7 @@ public sealed class GraphJourneyRangeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OrdinaryCompletionBeforeKReusesItsActualGlobalTailProofWithoutAnotherSourceDemand(
+    public async Task ExecuteAsync_OrdinaryCompletionBeforeK_ReusesItsActualGlobalTailProofWithoutAnotherSourceDemand(
         bool nativeAvailable
     )
     {
@@ -1266,7 +1266,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task AStrictlyCompetitiveUnknownFastestWideFamilyCannotBeHiddenByAnOrdinaryCostTwoRoute()
+    public async Task ExecuteAsync_AStrictlyCompetitiveUnknownFastestWideFamily_CannotBeHiddenByAnOrdinaryCostTwoRoute()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -1317,7 +1317,7 @@ public sealed class GraphJourneyRangeTests
     }
 
     [Fact]
-    public async Task AnOrdinaryWitnessWithAnEqualFullPairCanFinishWithoutOpeningItsPendingWideProof()
+    public async Task ExecuteAsync_AnOrdinaryWitnessWithAn_EqualFullPairCanFinishWithoutOpeningItsPendingWideProof()
     {
         // Arrange
         var target =
@@ -1505,6 +1505,8 @@ public sealed class GraphJourneyRangeTests
         )
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rowsPerRead);
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             _windows = windows.ToArray();
             _rowsPerRead = rowsPerRead;
             _partialCertificate = partialCertificate;

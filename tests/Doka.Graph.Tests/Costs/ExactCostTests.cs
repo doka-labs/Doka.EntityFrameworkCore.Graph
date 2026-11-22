@@ -14,7 +14,7 @@ public sealed class ExactCostTests
 
     [Theory]
     [MemberData(nameof(IntegerValues))]
-    public void NativeIntegerValueRoundTripsExactly(
+    public void ToInt64_NativeIntegerValue_RoundTripsExactly(
         long input,
         bool compact
     )
@@ -37,7 +37,7 @@ public sealed class ExactCostTests
 
     [Theory]
     [MemberData(nameof(DecimalValues))]
-    public void NativeDecimalValueRoundTripsExactly(
+    public void ToDecimal_NativeDecimalValue_RoundTripsExactly(
         decimal input,
         bool compact
     )
@@ -60,7 +60,7 @@ public sealed class ExactCostTests
 
     [Theory]
     [MemberData(nameof(DecimalSums))]
-    public void DecimalAdditionMatchesLiteralExpectation(
+    public void ToDecimal_DecimalAddition_MatchesLiteralExpectation(
         decimal left,
         decimal right,
         decimal expected,
@@ -89,7 +89,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void IntegerIntermediateAboveLongMaximumCanCompensateExactly(
+    public void ToInt64_IntegerIntermediateAboveLongMaximum_CanCompensateExactly(
         bool compact
     )
     {
@@ -116,7 +116,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void IntegerIntermediateBelowLongMinimumCanCompensateExactly(
+    public void ToInt64_IntegerIntermediateBelowLongMinimum_CanCompensateExactly(
         bool compact
     )
     {
@@ -145,7 +145,7 @@ public sealed class ExactCostTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void NonrepresentableIntegerResultHasADistinctClassifiedFailure(
+    public void ToInt64_NonrepresentableIntegerResult_HasADistinctClassifiedFailure(
         bool compact,
         bool negative
     )
@@ -178,7 +178,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NegatingNativeLongMinimumPreservesItsExactPositiveMagnitude(
+    public void Negate_NegatingNativeLongMinimum_PreservesItsExactPositiveMagnitude(
         bool compact
     )
     {
@@ -208,7 +208,7 @@ public sealed class ExactCostTests
     [InlineData(long.MaxValue, long.MinValue, 1, true)]
     [InlineData(7, 7, 0, false)]
     [InlineData(7, 7, 0, true)]
-    public void IntegerOrderingMatchesTheMathematicalOrder(
+    public void CompareTo_IntegerOrdering_MatchesTheMathematicalOrder(
         long left,
         long right,
         int expected,
@@ -235,7 +235,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void EqualLargeNativeIntegersHaveNumericEqualityAndCompatibleHashes(
+    public void Equals_EqualLargeNativeIntegers_HaveNumericEqualityAndCompatibleHashes(
         bool compact
     )
     {
@@ -269,7 +269,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AnUnrepresentableLargerCandidateRemainsComparableWithoutInvalidatingASmallerResult(
+    public void CompareTo_AnUnrepresentableLargerCandidate_RemainsComparableWithoutInvalidatingASmallerResult(
         bool compact
     )
     {
@@ -297,7 +297,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void CompactPositiveAdditionPromotesBeforeOverflow()
+    public void Add_CompactPositiveAddition_PromotesBeforeOverflow()
     {
         // Arrange
         var input = new CompactInteger(Int128.MaxValue);
@@ -312,7 +312,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void CompactNegativeAdditionPromotesBeforeOverflow()
+    public void Add_CompactNegativeAddition_PromotesBeforeOverflow()
     {
         // Arrange
         var input = new CompactInteger(Int128.MinValue);
@@ -327,7 +327,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void CompactPositiveSubtractionPromotesBeforeOverflow()
+    public void Subtract_CompactPositiveSubtraction_PromotesBeforeOverflow()
     {
         // Arrange
         var input = new CompactInteger(Int128.MaxValue);
@@ -342,7 +342,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void CompactNegativeSubtractionPromotesBeforeOverflow()
+    public void Subtract_CompactNegativeSubtraction_PromotesBeforeOverflow()
     {
         // Arrange
         var input = new CompactInteger(Int128.MinValue);
@@ -357,7 +357,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void CompactMinimumNegationPromotesBeforeOverflow()
+    public void Negate_CompactMinimumNegation_PromotesBeforeOverflow()
     {
         // Arrange
         var input = new CompactInteger(Int128.MinValue);
@@ -371,7 +371,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void CompactMinimumSubtractingItselfDoesNotNeedAnOverflowingIntermediateNegation()
+    public void Subtract_CompactMinimumSubtractingItself_DoesNotNeedAnOverflowingIntermediateNegation()
     {
         // Arrange
         var input = new CompactInteger(Int128.MinValue);
@@ -387,7 +387,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CompactScaleMultiplicationPromotesTheOriginalCoefficientBeforeOverflow(
+    public void MultiplyPositive_CompactScaleMultiplication_PromotesTheOriginalCoefficientBeforeOverflow(
         bool negative
     )
     {
@@ -412,7 +412,7 @@ public sealed class ExactCostTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void CompactScaleMultiplicationDistinguishesTheLastFittingAndFirstOverflowingCoefficient(
+    public void MultiplyPositive_CompactScaleMultiplication_DistinguishesTheLastFittingAndFirstOverflowingCoefficient(
         bool negative,
         bool firstOverflow
     )
@@ -441,7 +441,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void ExpandedPrefixCanCompensateToTheNativeResultWithoutDemotion()
+    public void ToInt64_ExpandedPrefix_CanCompensateToTheNativeResultWithoutDemotion()
     {
         // Arrange
         var prefix = new CompactInteger(Int128.MaxValue).Add(CompactInteger.From(1));
@@ -457,7 +457,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void SmallAndExpandedIntegerRepresentationsHaveNumericEqualityAndCompatibleHashing()
+    public void CompareTo_SmallAndExpandedIntegerRepresentations_HaveNumericEqualityAndCompatibleHashing()
     {
         // Arrange
         var small = CompactInteger.From(42);
@@ -474,7 +474,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void ExpandedAndSmallIntegerComparisonPreservesMagnitudeInBothDirections()
+    public void CompareTo_ExpandedAndSmallIntegerComparison_PreservesMagnitudeInBothDirections()
     {
         // Arrange
         var large = CompactInteger.FromBigInteger(BigInteger.One << 130);
@@ -489,7 +489,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void ExpandedNegativeIntegerOrdersBelowNativeMinimumInBothComparisonDirections()
+    public void CompareTo_ExpandedNegativeInteger_OrdersBelowNativeMinimumInBothComparisonDirections()
     {
         // Arrange
         var expanded = CompactInteger.FromBigInteger(-(BigInteger.One << 130));
@@ -506,7 +506,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DecimalWideAlignmentKeepsTheSmallTermForLaterCompensation(
+    public void ToDecimal_DecimalWideAlignment_KeepsTheSmallTermForLaterCompensation(
         bool compact
     )
     {
@@ -532,7 +532,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void DecimalAlignmentPromotesToTheLiteral187BitCoefficient()
+    public void Add_DecimalAlignment_PromotesToTheLiteral187BitCoefficient()
     {
         // Arrange
         const decimal large = 10000000000000000000000000000m;
@@ -553,7 +553,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TinyNegativeDifferenceAfterALargePrefixRemainsNegative(
+    public void ToDecimal_TinyNegativeDifferenceAfterALargePrefix_RemainsNegative(
         bool compact
     )
     {
@@ -581,7 +581,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AnUnrepresentableSmallDifferenceStillOrdersExactlyBeforeFinalProjection(
+    public void CompareTo_AnUnrepresentableSmallDifference_StillOrdersExactlyBeforeFinalProjection(
         bool compact
     )
     {
@@ -607,7 +607,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExactDecimalResultDoesNotRoundAwayAnUnrepresentableFraction(
+    public void ToDecimal_ExactDecimalResult_DoesNotRoundAwayAnUnrepresentableFraction(
         bool compact
     )
     {
@@ -634,7 +634,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExactProjectionRejectsANonzeroRemainderAfterRemovingOneTrailingZero(
+    public void ToDecimal_ExactProjection_RejectsANonzeroRemainderAfterRemovingOneTrailingZero(
         bool compact
     )
     {
@@ -663,7 +663,7 @@ public sealed class ExactCostTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void DecimalResultBeyondItsMagnitudeRangeIsRejectedExactly(
+    public void ToDecimal_DecimalResultBeyondItsMagnitudeRange_IsRejectedExactly(
         bool compact,
         bool negative
     )
@@ -695,7 +695,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExactTrailingZeroReductionCanRecoverARepresentableDecimal(
+    public void ToDecimal_ExactTrailingZeroReduction_CanRecoverARepresentableDecimal(
         bool compact
     )
     {
@@ -714,7 +714,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TrailingZeroReductionPreservesNegativeSign(
+    public void ToDecimal_TrailingZeroReduction_PreservesNegativeSign(
         bool compact
     )
     {
@@ -733,7 +733,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ReducingAll28TrailingZerosKeepsTheExactLargeValue(
+    public void ToDecimal_ReducingAll28TrailingZeros_KeepsTheExactLargeValue(
         bool compact
     )
     {
@@ -752,7 +752,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DifferentDecimalScalesHaveNumericEqualityAndCompatibleHashing(
+    public void CompareCompactDecimals_DifferentDecimalScales_HaveNumericEqualityAndCompatibleHashing(
         bool compact
     )
     {
@@ -774,7 +774,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void BothSignsAndDifferentScalesOfZeroHaveTheSameNumericMeaning(
+    public void CompareCompactDecimals_BothSignsAndDifferentScalesOfZero_HaveTheSameNumericMeaning(
         bool compact
     )
     {
@@ -793,7 +793,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void SmallAndExpandedDecimalCoefficientsCompareWithTheSameNumericHash()
+    public void CompareCompactDecimals_SmallAndExpandedDecimalCoefficients_CompareWithTheSameNumericHash()
     {
         // Arrange
         var small = CompactDecimal.From(1.25m);
@@ -811,7 +811,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DecimalNegationPreservesAllCoefficientBitsAndScale(
+    public void ToDecimal_DecimalNegation_PreservesAllCoefficientBitsAndScale(
         bool compact
     )
     {
@@ -836,7 +836,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SameScaleDecimalOrderingKeepsTheSignificantSignAndMagnitude(
+    public void CompareTo_SameScaleDecimalOrdering_KeepsTheSignificantSignAndMagnitude(
         bool compact
     )
     {
@@ -860,7 +860,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DecoderReadsAll96MagnitudeBitsAndTheIndependentSign(
+    public void Decode_Decoder_ReadsAll96MagnitudeBitsAndTheIndependentSign(
         bool negative
     )
     {
@@ -880,7 +880,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void DecimalInputsRetainActualScaleInsteadOfExpandingEveryValueTo28()
+    public void From_DecimalInputs_RetainActualScaleInsteadOfExpandingEveryValueTo28()
     {
         // Arrange
         const decimal input = 1.25m;
@@ -898,7 +898,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NativeMagnitudeBoundaryFitsTheCandidatesInitialInt128Form(
+    public void From_NativeMagnitudeBoundary_FitsTheCandidatesInitialInt128Form(
         bool negative
     )
     {
@@ -920,7 +920,7 @@ public sealed class ExactCostTests
     [InlineData(29, true)]
     [InlineData(255, false)]
     [InlineData(255, true)]
-    public void UnsupportedInternalDecimalScaleIsRejected(
+    public void From_UnsupportedInternalDecimalScale_IsRejected(
         byte scale,
         bool compact
     )
@@ -940,7 +940,7 @@ public sealed class ExactCostTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void ScaleMultiplierMustBePositive(
+    public void MultiplyPositive_ScaleMultiplier_MustBePositive(
         long factor
     )
     {
@@ -960,7 +960,7 @@ public sealed class ExactCostTests
     [InlineData(long.MaxValue, 0, true)]
     [InlineData(long.MaxValue, 1, false)]
     [InlineData(0, 0, true)]
-    public void ProvisionalIntegerProjectionPreservesExactBoundaryAndResetsFailureOutput(
+    public void TryToInt64_ProvisionalIntegerProjection_PreservesExactBoundaryAndResetsFailureOutput(
         long boundary,
         int adjustment,
         bool representable
@@ -989,7 +989,7 @@ public sealed class ExactCostTests
     [InlineData(4)]
     [InlineData(5)]
     [InlineData(6)]
-    public void ProvisionalDecimalProjectionUsesTheSameExactRepresentabilityRule(
+    public void TryToDecimal_ProvisionalDecimalProjection_UsesTheSameExactRepresentabilityRule(
         int scenario
     )
     {
@@ -1019,7 +1019,7 @@ public sealed class ExactCostTests
     }
 
     [Fact]
-    public void ProvisionalDecimalProjectionDoesNotTurnInvalidScaleConfigurationIntoFalse()
+    public void TryToDecimal_ProvisionalDecimalProjection_DoesNotTurnInvalidScaleConfigurationIntoFalse()
     {
         // Arrange
         var zero = BigInteger.Zero;

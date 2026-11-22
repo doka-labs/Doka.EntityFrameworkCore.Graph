@@ -5,7 +5,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>Public node creation supplies index values independently of tracked Host entities.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task DirectNodeCreationMaintainsOnlySynchronousViews(
+    public async Task EnsureAsync_DirectNodeCreation_MaintainsOnlySynchronousViews(
         string target,
         bool database,
         bool synchronous
@@ -71,7 +71,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>Removing a business node retains references in an already captured older generation.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task DirectNodeRemovalMaintainsCurrentViewsAndRetainsOldCapturedReferences(
+    public async Task RemoveAsync_DirectNodeRemoval_MaintainsCurrentViewsAndRetainsOldCapturedReferences(
         string target,
         bool database,
         bool synchronous
@@ -121,7 +121,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>Current Host projection identifies removed references without inventing historical entities.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task CurrentHostResolutionPreservesCapturedValuesAndMarksMissingReferences(
+    public async Task Remove_CurrentHostResolution_PreservesCapturedValuesAndMarksMissingReferences(
         string target,
         bool database,
         bool synchronous

@@ -895,7 +895,7 @@ internal static partial class MySqlGraphNativeColumnFacts
             RequireDefinition(frame, definition, cancellationToken);
             observation.RequireScalarCurrent(frame, cancellationToken);
 
-            if (!definition.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+            if (definition.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
             {
                 throw Unsupported("A protected source domain requires its actual declared source.");
             }
@@ -1436,13 +1436,13 @@ internal static partial class MySqlGraphNativeColumnFacts
             if (position < 0
                 || principal.Length != dependent.Length
                 || !ReferenceEquals(principal[position], foreign.Principal)
-                || !owner
+                || owner
                     .Metadata
                     .GetForeignKeys()
-                    .Any(candidate => candidate.Properties.SequenceEqual(dependent)
+                    .All(candidate => !(candidate.Properties.SequenceEqual(dependent)
                         && candidate.PrincipalKey.Properties.SequenceEqual(principal)
                         && candidate.PrincipalEntityType.Name == key.PrincipalEntityName
-                        && (key.NavigationName is null || candidate.DependentToPrincipal?.Name == key.NavigationName)))
+                        && (key.NavigationName is null || candidate.DependentToPrincipal?.Name == key.NavigationName))))
             {
                 throw Unsupported("The private use is not this owner's actual declared complete FK correspondence.");
             }

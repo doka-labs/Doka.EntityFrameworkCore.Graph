@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Identifies the model invariant that prevented graph binding.</summary>
+[PublicAPI]
 public enum GraphMappingFailureReason
 {
     /// <summary>The declaration does not form a complete supported graph model.</summary>
@@ -50,6 +51,7 @@ public enum GraphMappingFailureReason
 }
 
 /// <summary>Reports a graph model qualification failure before graph data is accessed.</summary>
+[PublicAPI]
 public sealed class GraphMappingException : GraphException
 {
     /// <summary>Creates an otherwise unclassified graph model error.</summary>

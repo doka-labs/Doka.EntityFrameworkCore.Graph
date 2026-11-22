@@ -96,8 +96,8 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                     .AvailabilityRelationAsync(owner, input, false, cancellationToken)
                     .ConfigureAwait(false))
             || (operation is GraphAvailabilityMutationOperation.Replace
-                && !_protection.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Recurrence
-                    && StringComparer.Ordinal.Equals(source.OwnerPath, owner.Source.Path))
+                && _protection.Descriptor.Sources.All(source => !(source.Kind is GraphSourceKind.Recurrence
+                    && StringComparer.Ordinal.Equals(source.OwnerPath, owner.Source.Path)))
                 && await MySqlGraphConfiguredValueValidation
                     .AvailabilityRelationAsync(owner, input, true, cancellationToken)
                     .ConfigureAwait(false)
@@ -629,6 +629,8 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
             var policy = _protection.Descriptor.TimePolicy ?? GraphTimePolicy.Ticks;
             var existing = GraphDurationProfile.Create(
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 sections.ToArray(),
                 policy,
                 (read.Flags & GraphRoleFlags.RequireFifo) != 0);
@@ -840,6 +842,8 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 .SelectMany(role => role.Properties)
                 .Select(property => property.Metadata))
         .Distinct()
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static Dictionary<IProperty, object?> Row(

@@ -1,7 +1,7 @@
 ---
 id: D-068
 status: proposed
-date: 2026-11-06
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -166,6 +166,9 @@ this proof. All original R2 eligibility conditions remain in its single predicat
   history and source sections while preserving the existing interval proof,
   implementation references and proposed status. No formal acceptance is inferred
   from the existing implementation, review or commit authorization.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

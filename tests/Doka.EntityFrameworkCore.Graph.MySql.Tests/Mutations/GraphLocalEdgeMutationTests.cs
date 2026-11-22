@@ -110,7 +110,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Retains omission separately from explicit null and zero without evaluating getters twice.</summary>
     [Theory]
     [MemberData(nameof(InputCases))]
-    public async Task TypedOptionalClaimsKeepPresenceAndEvaluateEachGetterOnce(
+    public async Task Read_TypedOptionalClaims_KeepPresenceAndEvaluateEachGetterOnce(
         string target,
         int mode
     )
@@ -188,7 +188,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Preserves an input getter's original failure and releases partial claim accounting.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TypedGetterFailureKeepsItsIdentityAndReleasesPartialClaims(
+    public async Task Read_TypedGetterFailure_KeepsItsIdentityAndReleasesPartialClaims(
         string target
     )
     {
@@ -232,7 +232,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Rejects explicit null on the actual nonnullable destination without a native effect.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExplicitNullDoesNotBecomeOmissionForARequiredDestination(
+    public async Task Read_ExplicitNull_DoesNotBecomeOmissionForARequiredDestination(
         string target
     )
     {
@@ -279,7 +279,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Persists explicit null/default and omission through the real public native writer.</summary>
     [Theory]
     [MemberData(nameof(InputCases))]
-    public async Task PublicTypedEnsurePreservesOmissionNullAndDefaultValues(
+    public async Task AddEdgeAsync_PublicTypedEnsure_PreservesOmissionNullAndDefaultValues(
         string target,
         int mode
     )
@@ -363,7 +363,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Does not demand creation-only values when the requested original is already present.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicStructureOnlyEnsureAcceptsExistingRequiredPayloadWithoutCreationInput(
+    public async Task AddEdgeAsync_PublicStructureOnlyEnsure_AcceptsExistingRequiredPayloadWithoutCreationInput(
         string target
     )
     {
@@ -429,7 +429,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Rejects a genuinely missing required creation value before dispatching any original insert.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicNewRequiredPayloadWithoutNativeDefaultRequiresExplicitInput(
+    public async Task AddEdgeAsync_PublicNewRequiredPayloadWithoutNative_DefaultRequiresExplicitInput(
         string target
     )
     {
@@ -476,7 +476,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Uses utf8mb4_unicode_ci native equality for an explicitly claimed existing payload.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicExistingDataClaimUsesNativeCaseInsensitiveEquality(
+    public async Task AddEdgeAsync_PublicExistingDataClaim_UsesNativeCaseInsensitiveEquality(
         string target
     )
     {
@@ -524,7 +524,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Reports a genuine supplied-data conflict without replacing the stored value.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicExistingDataConflictPreservesTheActualOriginal(
+    public async Task AddEdgeAsync_PublicExistingData_ConflictPreservesTheActualOriginal(
         string target
     )
     {
@@ -578,7 +578,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Uses native IS NULL for an explicit null claim without replacing or defaulting existing data.</summary>
     [Theory]
     [MemberData(nameof(NullClaimCases))]
-    public async Task PublicExistingExplicitNullClaimObeysActualNativeNullSemantics(
+    public async Task AddEdgeAsync_PublicExistingExplicitNullClaim_ObeysActualNativeNullSemantics(
         string target,
         bool matches
     )
@@ -659,7 +659,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Deletes the actual authoritative original and treats a later absence as an ordinary outcome.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicRemoveDeletesOneActualOriginal(
+    public async Task RemoveAsync_Public_RemoveDeletesOneActualOriginal(
         string target
     )
     {
@@ -710,7 +710,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicRemoveReportsOrdinaryAbsenceWithValidRequiredReferences(
+    public async Task RemoveAsync_Public_RemoveReportsOrdinaryAbsenceWithValidRequiredReferences(
         string target
     )
     {
@@ -754,7 +754,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Checks required principals even when the addressed structural edge has no original.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicAbsentSimpleEdgeDoesNotHideAMissingRequiredNode(
+    public async Task RemoveAsync_PublicAbsentSimpleEdge_DoesNotHideAMissingRequiredNode(
         string target
     )
     {
@@ -804,7 +804,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(NamedCases))]
-    public async Task PublicNamedAddPreservesExplicitZeroAndActualMixedStructure(
+    public async Task AddNamedEdgeAsync_PublicNamed_AddPreservesExplicitZeroAndActualMixedStructure(
         string target,
         EdgeKind kind,
         bool self
@@ -868,7 +868,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicNamedUndirectedReverseEnsurePreservesTheStoredOriginalOrientation(
+    public async Task AddNamedEdgeAsync_PublicNamedUndirected_ReverseEnsurePreservesTheStoredOriginalOrientation(
         string target
     )
     {
@@ -916,7 +916,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Rejects a differing claimed structure of the same named original without changing that row.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicNamedConflictingStructureReportsIdentityConflict(
+    public async Task AddNamedEdgeAsync_PublicNamedConflictingStructure_ReportsIdentityConflict(
         string target
     )
     {
@@ -966,7 +966,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Does not turn a missing required graph population into an already-absent named edge.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicNamedAbsenceStillRequiresTheActualGraphInstance(
+    public async Task RemoveAsync_PublicNamedAbsence_StillRequiresTheActualGraphInstance(
         string target
     )
     {
@@ -1008,7 +1008,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Removes one independently addressed relationship while keeping a parallel original intact.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicNamedRemoveKeepsOtherOriginalsBetweenTheSameEndpoints(
+    public async Task RemoveAsync_PublicNamed_RemoveKeepsOtherOriginalsBetweenTheSameEndpoints(
         string target
     )
     {
@@ -1057,7 +1057,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ServerCreationCases))]
-    public async Task PublicCreationConsumesActualSqlDefaultOrUnmappedComputedData(
+    public async Task AddEdgeAsync_PublicCreation_ConsumesActualSqlDefaultOrUnmappedComputedData(
         string target,
         bool computed,
         bool typed
@@ -1137,7 +1137,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Rejects a writable typed data declaration for a computed destination at model validation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ComputedDestinationCannotBeDeclaredAsWritableTypedData(
+    public async Task CreateDatabaseAsync_ComputedDestination_CannotBeDeclaredAsWritableTypedData(
         string target
     )
     {
@@ -1165,7 +1165,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Writes the actual principal foreign keys without substituting public Guid identities.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicReferenceEndpointAddUsesTheProtectedPhysicalPrincipals(
+    public async Task AddEdgeAsync_PublicReferenceEndpoint_AddUsesTheProtectedPhysicalPrincipals(
         string target
     )
     {
@@ -1234,7 +1234,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Returns stored converted key representatives after native case and accent equality.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicConvertedEndpointAddReturnsNativeCanonicalRepresentatives(
+    public async Task AddEdgeAsync_PublicConvertedEndpoint_AddReturnsNativeCanonicalRepresentatives(
         string target
     )
     {
@@ -1299,7 +1299,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Writes every graph and endpoint component through its actual mapped property.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicCompositeAddKeepsCompleteScopeAndEndpointComponents(
+    public async Task AddEdgeAsync_PublicComposite_AddKeepsCompleteScopeAndEndpointComponents(
         string target
     )
     {
@@ -1388,7 +1388,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicTphAddUsesTheSelectedActualLeafDiscriminator(
+    public async Task AddNamedEdgeAsync_PublicTph_AddUsesTheSelectedActualLeafDiscriminator(
         string target
     )
     {
@@ -1442,7 +1442,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProofCases))]
-    public async Task PublicSelectedProofMutationConsumesActualRuleClosureAndNativeSuccessor(
+    public async Task ToString_PublicSelectedProofMutation_ConsumesActualRuleClosureAndNativeSuccessor(
         string target,
         bool remove
     )
@@ -1525,7 +1525,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Verifies selected-proof no-ops without changing the native proof or dispatching original DML.</summary>
     [Theory]
     [MemberData(nameof(ProofCases))]
-    public async Task PublicSelectedProofNoopKeepsTheActualPredecessor(
+    public async Task ToString_PublicSelectedProofNoop_KeepsTheActualPredecessor(
         string target,
         bool present
     )
@@ -1598,7 +1598,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicSelectedProofRejectsChangedOldRuleBaselineBeforeOriginalDml(
+    public async Task AddEdgeAsync_PublicSelectedProof_RejectsChangedOldRuleBaselineBeforeOriginalDml(
         string target
     )
     {
@@ -1662,7 +1662,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Preserves a genuine native snapshot conflict and reports its completed whole-Host abort.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicSelectedProofPreservesActualNativeSnapshotConflictAndHostAbort(
+    public async Task AddEdgeAsync_PublicSelectedProof_PreservesActualNativeSnapshotConflictAndHostAbort(
         string target
     )
     {
@@ -1776,7 +1776,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Independently observes native changed-owner locking under explicit OFF and ON settings.</summary>
     [Theory]
     [MemberData(nameof(NativeSnapshotCases))]
-    public async Task RawNativeChangedOwnerLockObeysTheExplicitSnapshotProfile(
+    public async Task ExecuteReaderAsync_RawNativeChangedOwnerLock_ObeysTheExplicitSnapshotProfile(
         string target,
         bool snapshot
     )
@@ -1877,7 +1877,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Rolls back a verified original insertion when its required native proof does not advance.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicSelectedProofWithoutActualNativeSuccessorCannotPublishAReceipt(
+    public async Task AddEdgeAsync_PublicSelectedProofWithoutActualNativeSuccessor_CannotPublishAReceipt(
         string target
     )
     {
@@ -1922,7 +1922,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Requires an actual closed dependency domain before original DML, including omitted defaults.</summary>
     [Theory]
     [MemberData(nameof(AffectedDomainCases))]
-    public async Task PublicSelectedProofQualifiesKnownAndUnknownAffectedDomainsBeforeOriginalDml(
+    public async Task AddEdgeAsync_PublicSelectedProof_QualifiesKnownAndUnknownAffectedDomainsBeforeOriginalDml(
         string target,
         int mode
     )
@@ -2395,15 +2395,19 @@ public sealed class GraphLocalEdgeMutationTests
     }
 
     /// <summary>Defines the real mapped graph used by the original writer controls.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LocalGraph : GraphAccess<long, long> { }
 
     /// <summary>Declares independently named originals and explicit kinds within one mixed graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LocalNamedGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Declares one actual mapped TPH leaf as its original edge source.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LocalTphGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Maps one logical named relationship independently of its generated physical row locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class LocalOriginal
     {
         /// <summary>Gets or sets the generated native row locator.</summary>
@@ -2429,9 +2433,11 @@ public sealed class GraphLocalEdgeMutationTests
     public sealed class LocalTphOriginal : LocalOriginal { }
 
     /// <summary>Declares nonlocal Rule membership with a selected native Host proof.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LocalProofGraph : GraphAccess<long, long> { }
 
     /// <summary>Owns an opaque Host revision and a native nonreusing lifetime for the protected fixture.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LocalProofOwner : INativeHostEntity
     {
         /// <summary>Records unexpected entity construction during observed Graph operations.</summary>

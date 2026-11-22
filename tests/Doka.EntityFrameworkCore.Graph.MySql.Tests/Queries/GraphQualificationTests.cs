@@ -13,7 +13,7 @@ public sealed class GraphQualificationTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InspectSupportKeepsTheConnectionClosedAndReportsExecutionPrerequisites(
+    public async Task InspectSupport_Inspect_SupportKeepsTheConnectionClosedAndReportsExecutionPrerequisites(
         string target
     )
     {
@@ -62,7 +62,7 @@ public sealed class GraphQualificationTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task HostNodesDataPredicateUsesTheMappedHostPopulationInActualNativePathAdmission(
+    public async Task InspectSupport_HostNodesDataPredicate_UsesTheMappedHostPopulationInActualNativePathAdmission(
         string target
     )
     {
@@ -113,7 +113,7 @@ public sealed class GraphQualificationTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task UnmappedDataPredicateIsRejectedByTheSameInspectedAndExecutedRequestBeforeIo(
+    public async Task InspectSupport_UnmappedDataPredicate_IsRejectedByTheSameInspectedAndExecutedRequestBeforeIo(
         string target
     )
     {

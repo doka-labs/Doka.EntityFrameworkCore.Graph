@@ -16,7 +16,7 @@ public sealed class GraphWorksetConventionTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task HostConvertersRoundTripWhilePrivateOperationalPropertiesKeepNativeTypes(
+    public async Task SingleAsync_HostConverters_RoundTripWhilePrivateOperationalPropertiesKeepNativeTypes(
         string target
     )
     {
@@ -71,7 +71,7 @@ public sealed class GraphWorksetConventionTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeRecursiveHeaderDecodesAnswersIndependentlyOfHostBooleanConverter(
+    public async Task CanReachAsync_NativeRecursiveHeader_DecodesAnswersIndependentlyOfHostBooleanConverter(
         string target
     )
     {
@@ -116,7 +116,7 @@ public sealed class GraphWorksetConventionTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TemporaryFrontierKeepsNumericSequenceOrderAcrossNineToTenAndReachesEof(
+    public async Task ReadFrontierAsync_TemporaryFrontier_KeepsNumericSequenceOrderAcrossNineToTenAndReachesEof(
         string target
     )
     {
@@ -224,6 +224,8 @@ public sealed class GraphWorksetConventionTests
         await workset.SeedAsync(1, cancellationToken);
         using (var portion = await workset.ReadCurrentAsync(2, cancellationToken))
         {
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             seed = portion!.Nodes.ToArray();
         }
 
@@ -257,7 +259,11 @@ public sealed class GraphWorksetConventionTests
             seedEnd is null,
             added,
             advanced,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             actual.ToArray(),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             sequences.ToArray(),
             exhausted,
             execution.RetainedRecords);
@@ -433,9 +439,11 @@ public sealed class GraphWorksetConventionTests
     }
 
     /// <summary>Provides scalar logical long identities through the ordinary typed graph entry point.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ConventionGraph : GraphAccess<long, long> { }
 
     /// <summary>A physical integer locator with a separately converted logical graph key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ConventionInstance
     {
         /// <summary>Gets or sets the host's physical primary key.</summary>
@@ -446,6 +454,7 @@ public sealed class GraphWorksetConventionTests
     }
 
     /// <summary>A host node retaining all three globally configured conversion families.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ConventionNode
     {
         /// <summary>Gets or sets the host's physical primary key.</summary>
@@ -465,6 +474,7 @@ public sealed class GraphWorksetConventionTests
     }
 
     /// <summary>A host edge whose physical integer identity is independent of its converted endpoints.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ConventionEdge
     {
         /// <summary>Gets or sets the host's physical primary key.</summary>

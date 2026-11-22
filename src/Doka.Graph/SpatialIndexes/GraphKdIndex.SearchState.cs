@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-
 namespace Doka.Graph;
 
 public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>

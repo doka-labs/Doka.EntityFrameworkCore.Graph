@@ -20,7 +20,7 @@ public sealed class GraphNativeExplainFactsTests
     [InlineData("PRIMARY", "", false)]
     [InlineData("SUBQUERY", "p", false)]
     [InlineData(null, "p", false)]
-    public void TabularSelectReceiptRequiresNativeKindAndTable(
+    public void HasNativeSelectPlan_Tabular_SelectReceiptRequiresNativeKindAndTable(
         string? select,
         string? table,
         bool expected
@@ -39,7 +39,7 @@ public sealed class GraphNativeExplainFactsTests
     /// <summary>Restores actual diagnostic configuration when native EXPLAIN itself rejects the query.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FailedNativeDiagnosticPreservesTheOriginalErrorSessionAndHostTransaction(
+    public async Task ReadLinearJsonAsync_FailedNativeDiagnostic_PreservesTheOriginalErrorSessionAndHostTransaction(
         string target
     )
     {
@@ -105,7 +105,7 @@ public sealed class GraphNativeExplainFactsTests
         {"query_type":"select","json_schema_version":"2.0",
          "query_plan":{"access_type":"rows_fetched_before_execution"}}
         """)]
-    public void NativeSelectPlanRootsAreRecognized(
+    public void HasNativeSelectPlan_Native_SelectPlanRootsAreRecognized(
         string json
     )
     {
@@ -137,7 +137,7 @@ public sealed class GraphNativeExplainFactsTests
         """
         {"query_type":"select","json_schema_version":"2.0","query_plan":{},"query_block":{"select_id":1}}
         """)]
-    public void UnqualifiedPlanRepresentationsAreRejected(
+    public void HasNativeSelectPlan_UnqualifiedPlanRepresentations_AreRejected(
         string json
     )
     {

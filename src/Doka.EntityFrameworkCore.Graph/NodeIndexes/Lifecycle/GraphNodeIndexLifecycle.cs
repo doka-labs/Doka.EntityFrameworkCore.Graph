@@ -17,7 +17,7 @@ internal static class GraphNodeIndexLifecycle
         binding.Validate();
 
         if (binding.Restricted
-            || !binding.Descriptor.NodeIndexes.Any(candidate => ReferenceEquals(candidate, index)))
+            || binding.Descriptor.NodeIndexes.All(candidate => !ReferenceEquals(candidate, index)))
         {
             throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
                 "Index lifecycle operations require the unrestricted mapped index of this exact graph definition.");

@@ -8,7 +8,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
     [InlineData("read")]
     [InlineData("count")]
     [InlineData("page")]
-    public async Task AlreadyCancelledTerminalDoesNotOpenSource(
+    public async Task DrainAsync_AlreadyCancelledTerminal_DoesNotOpenSource(
         string terminal
     )
     {
@@ -58,7 +58,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>A summary-budget failure releases captured projection rows by their exact role.</summary>
     [Fact]
-    public async Task PageSummaryBudgetFailureReleasesCapturedRows()
+    public async Task ToPageAsync_PageSummaryBudgetFailure_ReleasesCapturedRows()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -82,7 +82,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>Cancellation after one captured page row releases both native-source and page-owned roles.</summary>
     [Fact]
-    public async Task PageCancellationReleasesCapturedRows()
+    public async Task ToPageAsync_PageCancellation_ReleasesCapturedRows()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -113,7 +113,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
     [InlineData("read")]
     [InlineData("count")]
     [InlineData("page")]
-    public async Task SourceFailureAndCleanupAreObservedAfterBothComplete(
+    public async Task DrainAsync_SourceFailureAndCleanup_AreObservedAfterBothComplete(
         string terminal
     )
     {
@@ -167,7 +167,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>A page's retained-row failure remains primary when iterator disposal also fails.</summary>
     [Fact]
-    public async Task PageConsumerBudgetFailureSurvivesCursorCleanup()
+    public async Task ToPageAsync_PageConsumerBudgetFailure_SurvivesCursorCleanup()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();

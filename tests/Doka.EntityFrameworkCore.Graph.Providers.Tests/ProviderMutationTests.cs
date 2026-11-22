@@ -45,7 +45,7 @@ public sealed class ProviderMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task NamedBulkPreservesIndependentIdentityAndReportsExactNoops(
+    public async Task ExecuteAsync_NamedBulk_PreservesIndependentIdentityAndReportsExactNoops(
         string target,
         int source
     )
@@ -111,7 +111,7 @@ public sealed class ProviderMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task GeneratedBulkRetainsExactCorrelationsAndCallbackLifetime(
+    public async Task ExecuteWithReferencesAsync_GeneratedBulk_RetainsExactCorrelationsAndCallbackLifetime(
         string target,
         int source
     )
@@ -192,7 +192,7 @@ public sealed class ProviderMutationTests
     /// <summary>Changes selected typed fields without implicit Host saves or tracker synchronization.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task TypedDataMutationsPreserveOriginalStructureAndNoopVersions(
+    public async Task UpdateAsync_TypedDataMutations_PreserveOriginalStructureAndNoopVersions(
         string target
     )
     {
@@ -246,7 +246,7 @@ public sealed class ProviderMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task GroupNetDeltaPreservesAlternativeMembershipAndEffectLifetime(
+    public async Task ExecuteAsync_GroupNetDelta_PreservesAlternativeMembershipAndEffectLifetime(
         string target
     )
     {
@@ -330,7 +330,7 @@ public sealed class ProviderMutationTests
     /// <summary>Rolls back all earlier children after a business rejection while preserving outer Host work.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task FailedGroupCompensatesEveryChildWithoutCommittingOrAbortingTheHost(
+    public async Task ExecuteAsync_FailedGroup_CompensatesEveryChildWithoutCommittingOrAbortingTheHost(
         string target
     )
     {
@@ -401,7 +401,7 @@ public sealed class ProviderMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NodeAndInstanceLifecyclesPreserveTheirDistinctExplicitMeanings(
+    public async Task RemoveAsync_NodeAndInstanceLifecycles_PreserveTheirDistinctExplicitMeanings(
         string target
     )
     {
@@ -471,7 +471,7 @@ public sealed class ProviderMutationTests
     /// <summary>Completes finite input capture before any destination effect when the source later fails.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task FailingInputSourcePreservesItsExceptionAndLeavesNoPartialDestination(
+    public async Task ExecuteAsync_FailingInputSource_PreservesItsExceptionAndLeavesNoPartialDestination(
         string target
     )
     {
@@ -512,7 +512,7 @@ public sealed class ProviderMutationTests
     /// <summary>Captures an overlapping native input relation before inserting generated destination rows.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task DatabaseProjectionInputIsFiniteEvenWhenItReadsTheDestinationTable(
+    public async Task ExecuteAsync_DatabaseProjectionInput_IsFiniteEvenWhenItReadsTheDestinationTable(
         string target
     )
     {
@@ -564,7 +564,7 @@ public sealed class ProviderMutationTests
 
     /// <summary>Rejects cancellation before publishing an asynchronous source's first item.</summary>
     [Fact]
-    public async Task AsyncInputRejectsCancellationBeforeFirstDemand()
+    public async Task MoveNextAsync_AsyncInput_RejectsCancellationBeforeFirstDemand()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -584,7 +584,7 @@ public sealed class ProviderMutationTests
 
     /// <summary>Observes cancellation between source demands without publishing another item.</summary>
     [Fact]
-    public async Task AsyncInputRejectsCancellationBetweenDemands()
+    public async Task CancelAsync_AsyncInput_RejectsCancellationBetweenDemands()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

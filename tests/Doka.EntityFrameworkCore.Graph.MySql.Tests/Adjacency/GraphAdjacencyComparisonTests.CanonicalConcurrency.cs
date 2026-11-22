@@ -28,7 +28,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     /// <summary>Requires a real native wait between reverse public writers and proves the committed identity.</summary>
     [Theory]
     [MemberData(nameof(CanonicalWriterSchedules))]
-    public async Task ReversePublicWritersPreserveOneOriginalAfterThePredecessorCommitsOrRollsBack(
+    public async Task AddEdgeAsync_ReversePublicWriters_PreserveOneOriginalAfterThePredecessorCommitsOrRollsBack(
         string target,
         string layout,
         bool commit

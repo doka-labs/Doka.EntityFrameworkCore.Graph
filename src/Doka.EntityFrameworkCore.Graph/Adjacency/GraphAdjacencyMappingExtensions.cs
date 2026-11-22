@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Configures an optional persistent adjacency representation for one graph definition.</summary>
+[PublicAPI]
 public sealed class GraphAdjacencyBuilder
 {
     internal GraphAdjacencyBuilder(
@@ -76,6 +77,7 @@ public sealed class GraphAdjacencyBuilder
 }
 
 /// <summary>Publishes optional adjacency configuration atomically with the graph declaration.</summary>
+[PublicAPI]
 public static class GraphAdjacencyMappingExtensions
 {
     /// <summary>Selects persistent adjacency and its fixed physical representation.</summary>

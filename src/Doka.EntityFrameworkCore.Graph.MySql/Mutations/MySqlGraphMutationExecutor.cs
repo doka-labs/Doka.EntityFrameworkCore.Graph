@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Connects the typed mutation facade to the actual native writer and maintenance owners.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor, IGraphAdjacencyMaintenanceExecutor
 {
     /// <inheritdoc />

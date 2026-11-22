@@ -58,7 +58,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AnARowWithInheritedFieldsDoesNotWriteTheIndependentSiblingBDomain(
+    public async Task SaveGraphHostChangesAsync_AnARowWithInheritedFields_DoesNotWriteTheIndependentSiblingBDomain(
         string target
     )
     {
@@ -187,7 +187,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     /// <summary>A deliberately writable discriminator must account for both original and proposed subtypes.</summary>
     [Theory]
     [MemberData(nameof(Transitions))]
-    public async Task AWritableDiscriminatorTransitionRequiresBothActualDomainSuccessors(
+    public async Task SaveGraphHostChangesAsync_AWritableDiscriminatorTransition_RequiresBothActualDomainSuccessors(
         string target,
         bool advanceB
     )
@@ -333,7 +333,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     /// <summary>Known A insertion/deletion must not advance the independent disjoint B population.</summary>
     [Theory]
     [MemberData(nameof(Changes))]
-    public async Task StableAOnlyInsertionAndDeletionDoNotRequireASiblingBSuccessor(
+    public async Task SaveGraphHostChangesAsync_StableAOnlyInsertionAndDeletion_DoNotRequireASiblingBSuccessor(
         string target,
         bool remove
     )
@@ -438,7 +438,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     /// <summary>A disjoint filtered sibling does not require the existence of its graph owner.</summary>
     [Theory]
     [MemberData(nameof(MissingSiblingOwners))]
-    public async Task AnAOnlyWriteDoesNotRequireAnUnrelatedSiblingGraphToExist(
+    public async Task SaveGraphHostChangesAsync_AnAOnlyWrite_DoesNotRequireAnUnrelatedSiblingGraphToExist(
         string target,
         EntityState state
     )
@@ -572,7 +572,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     /// <summary>Uses the actual generated discriminator instead of frozen or temporary attempted values.</summary>
     [Theory]
     [MemberData(nameof(Generated))]
-    public async Task GeneratedDiscriminatorOutputsCloseTheRealTransitionBeforeAcceptance(
+    public async Task SaveGraphHostChangesAsync_GeneratedDiscriminatorOutputs_CloseTheRealTransitionBeforeAcceptance(
         string target,
         bool temporary
     )
@@ -686,7 +686,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     /// <summary>Real generated output can remain outside an absent sibling but cannot enter it without proof.</summary>
     [Theory]
     [MemberData(nameof(GeneratedMissingOwners))]
-    public async Task GeneratedOutputKeepsAMissingSiblingExcludedOrRejectsItsActualEntry(
+    public async Task SaveGraphHostChangesAsync_GeneratedOutput_KeepsAMissingSiblingExcludedOrRejectsItsActualEntry(
         string target,
         bool enterSibling
     )
@@ -822,7 +822,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     /// <summary>Native discriminator aliases cannot be dismissed by CLR subtype or ordinal label equality.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeCaseInsensitiveDiscriminatorAliasesKeepEveryAffectedProofDomain(
+    public async Task SaveGraphHostChangesAsync_NativeCaseInsensitiveDiscriminatorAliases_KeepEveryAffectedProofDomain(
         string target
     )
     {
@@ -929,7 +929,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     /// <remarks>This control does not execute or qualify the shared-table Host-save route.</remarks>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ATrueTableSplitAliasKeepsTheCoveredOwnerInItsActualNativeModelPlan(
+    public async Task CaptureEntries_ATrueTable_SplitAliasKeepsTheCoveredOwnerInItsActualNativeModelPlan(
         string target
     )
     {
@@ -1310,6 +1310,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     public sealed class SplitGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Owns only A's opaque Host proof and stable lifetime.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OwnerA
     {
         /// <summary>Gets or sets the complete graph coordinate.</summary>
@@ -1323,6 +1324,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     }
 
     /// <summary>Owns only B's opaque Host proof and stable lifetime.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OwnerB
     {
         /// <summary>Gets or sets the complete graph coordinate.</summary>
@@ -1336,6 +1338,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     }
 
     /// <summary>Declares real inherited fields on the actual mapped TPH base.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public abstract class SourceBase
     {
         /// <summary>Gets or sets the physical and canonical node identity.</summary>
@@ -1390,6 +1393,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     }
 
     /// <summary>Owns the selected logical population in a genuinely shared physical row.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitPrincipal
     {
         /// <summary>Gets or sets the physical node identity.</summary>
@@ -1406,6 +1410,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     }
 
     /// <summary>Can write the exact same physical graph and value columns through another actual EF root.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitAlias
     {
         /// <summary>Gets or sets the shared physical identity.</summary>

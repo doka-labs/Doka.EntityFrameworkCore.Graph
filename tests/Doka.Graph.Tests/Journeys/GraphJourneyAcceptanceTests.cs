@@ -77,7 +77,7 @@ public sealed class GraphJourneyAcceptanceTests
     /// <summary>Checks the literal assertion and optimum without imposing a canonical tied branch.</summary>
     [Theory]
     [MemberData(nameof(LiteralCases))]
-    public async Task AcceptedLiteralJourneysMatchTheirExactIndependentAnswers(
+    public async Task ExecuteAsync_AcceptedLiteralJourneys_MatchTheirExactIndependentAnswers(
         string caseId,
         int reductions
     )
@@ -161,7 +161,7 @@ public sealed class GraphJourneyAcceptanceTests
     /// <summary>Separates existence, witnesses, optima, completed negatives and exploratory metadata.</summary>
     [Theory]
     [MemberData(nameof(TerminalModes))]
-    public async Task EveryTerminalFamilyReportsTheProofItActuallyCompleted(
+    public async Task ExploreAsync_EveryTerminalFamily_ReportsTheProofItActuallyCompleted(
         GraphJourneyObjective objective,
         bool connected,
         bool exploratory
@@ -240,7 +240,7 @@ public sealed class GraphJourneyAcceptanceTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task ARealZeroBudgetIsAnErrorForExactAndAnUnknownForExploration(
+    public async Task ExploreAsync_ARealZeroBudget_IsAnErrorForExactAndAnUnknownForExploration(
         bool retained,
         bool exploratory
     )
@@ -320,7 +320,7 @@ public sealed class GraphJourneyAcceptanceTests
     [InlineData("GA-067N", "fraction", true)]
     [InlineData("GX-DURATION-MISSING", "missing", false)]
     [InlineData("GX-DURATION-MISSING", "missing", true)]
-    public async Task MissingAmbiguousAndNegativeDurationsRemainClassifiedErrors(
+    public async Task ExploreAsync_MissingAmbiguousAndNegativeDurations_RemainClassifiedErrors(
         string caseId,
         string variant,
         bool exploratory
@@ -423,7 +423,7 @@ public sealed class GraphJourneyAcceptanceTests
     [InlineData("GA-115N", "fifo", GraphDurationFailureReason.NonFifo)]
     [InlineData("GA-075N", "gap", GraphDurationFailureReason.MissingDuration)]
     [InlineData("GA-075N", "overlap", GraphDurationFailureReason.ConflictingSections)]
-    public void ProfileContractValidationDoesNotInventInterpolationOrRepairInvalidData(
+    public void GraphJourneyAcceptance_ProfileContractValidation_DoesNotInventInterpolationOrRepairInvalidData(
         string caseId,
         string variant,
         GraphDurationFailureReason expected
@@ -468,7 +468,7 @@ public sealed class GraphJourneyAcceptanceTests
     [Theory]
     [InlineData(0)]
     [InlineData(15)]
-    public async Task EqualRedundantRawProfileSectionsAreValid(
+    public async Task RequireCoverage_EqualRedundantRawProfileSections_AreValid(
         int reductions
     )
     {
@@ -512,7 +512,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     /// <summary>Rejects unequal raw thirds at one departure even though both effective durations ceil to one.</summary>
     [Fact]
-    public async Task EqualEffectiveTicksDoNotHideConflictingRawLiteralContributions()
+    public async Task ExecuteAsync_EqualEffectiveTicks_DoNotHideConflictingRawLiteralContributions()
     {
         // Arrange
         var durations = new JourneyLiteralDurations(
@@ -550,7 +550,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     /// <summary>Accepts different raw functions that agree at the only available departure tick.</summary>
     [Fact]
-    public async Task RawLiteralFunctionsCanAgreeOnlyOnTheSingleAvailableTick()
+    public async Task ExecuteAsync_RawLiteralFunctions_CanAgreeOnlyOnTheSingleAvailableTick()
     {
         // Arrange
         var durations = new JourneyLiteralDurations(
@@ -603,7 +603,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     /// <summary>Checks GX-FIFO-CONSTANT by requesting the stronger guarantee on a complete constant section.</summary>
     [Fact]
-    public void AConstantProfileCarriesAProvedFifoGuarantee()
+    public void Create_AConstantProfile_CarriesAProvedFifoGuarantee()
     {
         // Arrange
         GraphDurationSection[] sections =
@@ -624,7 +624,7 @@ public sealed class GraphJourneyAcceptanceTests
     [Theory]
     [InlineData("GX-DURATION-SOURCES-CONSTANT", true, 6)]
     [InlineData("GX-DURATION-SOURCES-FIXED", false, 5)]
-    public async Task SharedAndPerOriginalConstantsUseTheirExplicitProjectedValues(
+    public async Task ExecuteAsync_SharedAndPerOriginalConstants_UseTheirExplicitProjectedValues(
         string caseId,
         bool shared,
         long elapsed
@@ -680,7 +680,7 @@ public sealed class GraphJourneyAcceptanceTests
     [Theory]
     [InlineData("GA-102P", 0, true)]
     [InlineData("GA-102N", 10, false)]
-    public async Task RecurringAvailabilityAndNodeConditionsAreBothApplied(
+    public async Task ExecuteAsync_RecurringAvailabilityAndNodeConditions_AreBothApplied(
         string caseId,
         long start,
         bool exists
@@ -738,7 +738,7 @@ public sealed class GraphJourneyAcceptanceTests
     [Theory]
     [InlineData(0)]
     [InlineData(15)]
-    public async Task AClosedConstantRelationNeedsNoImplicitPlanningDeadline(
+    public async Task ExecuteAsync_AClosedConstantRelation_NeedsNoImplicitPlanningDeadline(
         int reductions
     )
     {
@@ -772,7 +772,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     /// <summary>Checks GX-SELF-MISSING before a zero-edge shortcut can create a false success.</summary>
     [Fact]
-    public async Task AMissingSelfOperandIsAReferenceError()
+    public async Task ExecuteAsync_AMissingSelfOperand_IsAReferenceError()
     {
         // Arrange
         var source = new GraphJourneyReadSourceFixture<string>([], []);
@@ -801,7 +801,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     /// <summary>Checks GX-SELF-CONTEXT with separate core bindings sharing one scalar node spelling.</summary>
     [Fact]
-    public async Task ANodeExistingInAnotherBindingCannotSatisfyTheBoundSelfQuery()
+    public async Task ExecuteAsync_ANodeExistingInAnotherBinding_CannotSatisfyTheBoundSelfQuery()
     {
         // Arrange
         var bound = new GraphJourneyReadSourceFixture<string>([], []);
@@ -845,7 +845,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     /// <summary>Checks GX-SELF-INACTIVE as a completed negative with an existing operand.</summary>
     [Fact]
-    public async Task APresentButTemporallyInactiveSelfNodeHasNoZeroEdgeJourney()
+    public async Task ExecuteAsync_APresentButTemporallyInactiveSelfNode_HasNoZeroEdgeJourney()
     {
         // Arrange
         var windows = new JourneyLiteralAvailability([new GraphJourneyTemporalRange(10, 20)]);
@@ -871,7 +871,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     /// <summary>Checks the explicit GA-028N state fixture and both of its continuation decisions.</summary>
     [Fact]
-    public void ALaterFirstDepartureDoesNotDominateABetterRemainingTotalWaitBudget()
+    public void Dominates_ALaterFirstDeparture_DoesNotDominateABetterRemainingTotalWaitBudget()
     {
         // Arrange
         var request = Request(objective: GraphJourneyObjective.Fastest, total: 5);
@@ -967,7 +967,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     /// <summary>Checks GA-059N through state replacement, surviving parent aliases and timed reconstruction.</summary>
     [Fact]
-    public void AChildKeepsItsExactOldPredecessorAfterABetterCurrentVersionIsPublished()
+    public void Initial_AChild_KeepsItsExactOldPredecessorAfterABetterCurrentVersionIsPublished()
     {
         // Arrange
         var request = Request(wait: GraphJourneyWaitMode.Forbidden);
@@ -1083,7 +1083,7 @@ public sealed class GraphJourneyAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SourceAndCleanupFailuresRemainErrorsWithTheirOriginalObjects(
+    public async Task ExploreAsync_SourceAndCleanupFailures_RemainErrorsWithTheirOriginalObjects(
         bool exploratory
     )
     {
@@ -1140,7 +1140,7 @@ public sealed class GraphJourneyAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PrecanceledTerminalsPreserveCancellationWithoutOpeningAReader(
+    public async Task ExploreAsync_PrecanceledTerminals_PreserveCancellationWithoutOpeningAReader(
         bool exploratory
     )
     {
@@ -1196,7 +1196,7 @@ public sealed class GraphJourneyAcceptanceTests
     [InlineData("excluded-target", false)]
     [InlineData("missing-source", true)]
     [InlineData("missing-target", true)]
-    public async Task PopulationReferencesAreNotOrdinaryTraversalFilters(
+    public async Task ExecuteAsync_PopulationReferences_AreNotOrdinaryTraversalFilters(
         string variant,
         bool referenceError
     )
@@ -1253,7 +1253,7 @@ public sealed class GraphJourneyAcceptanceTests
     [InlineData("undirected", true, true)]
     [InlineData("mixed", false, true)]
     [InlineData("parallel", false, true)]
-    public async Task OriginalGraphKindDirectionAndIdentityRemainVisibleInTimedWitnesses(
+    public async Task ExecuteAsync_OriginalGraphKindDirectionAndIdentity_RemainVisibleInTimedWitnesses(
         string variant,
         bool reverse,
         bool exists
@@ -1333,7 +1333,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     /// <summary>Rejects a recognized source edge kind that contradicts the bound graph definition.</summary>
     [Fact]
-    public async Task AnOriginalKindCannotEscapeTheBoundDefinitionRules()
+    public async Task ExecuteAsync_AnOriginalKind_CannotEscapeTheBoundDefinitionRules()
     {
         // Arrange
         var source = new GraphJourneyReadSourceFixture<string>(

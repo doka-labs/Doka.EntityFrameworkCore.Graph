@@ -18,7 +18,7 @@ public sealed class MySqlTestDeadlockTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FullScanPreparationCannotWaitForTheHostConflictRecord(
+    public async Task AbortHostAsync_FullScanPreparation_CannotWaitForTheHostConflictRecord(
         string target
     )
     {
@@ -87,7 +87,7 @@ public sealed class MySqlTestDeadlockTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task LockedBallastIsDetectedBeforeTheIntendedCycleAndReleased(
+    public async Task AbortHostAsync_LockedBallast_IsDetectedBeforeTheIntendedCycleAndReleased(
         string target
     )
     {
@@ -156,7 +156,7 @@ public sealed class MySqlTestDeadlockTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task MissingLockCycleIsRejectedAfterReleasingTheCompetitor(
+    public async Task AbortHostAsync_MissingLockCycle_IsRejectedAfterReleasingTheCompetitor(
         string target
     )
     {

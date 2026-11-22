@@ -42,7 +42,7 @@ internal static partial class GraphPrivateProofSchema
     )
     {
         if (component.Literal is null
-            || !key.Components.Any(candidate => ReferenceEquals(candidate, component)))
+            || key.Components.All(candidate => !ReferenceEquals(candidate, component)))
         {
             return null;
         }
@@ -180,7 +180,7 @@ internal static partial class GraphPrivateProofSchema
     )
     {
         if (owner is not null
-            && !definition.Sources.Any(source => ReferenceEquals(source, owner)))
+            && definition.Sources.All(source => !ReferenceEquals(source, owner)))
         {
             throw Invalid("A private proof owner belongs to another graph definition.");
         }
@@ -292,6 +292,8 @@ internal static partial class GraphPrivateProofSchema
                     null,
                     5,
                     index))
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             _ when owner?.Key is { } named => Components(named, 1),
             _ when owner?.Kind is GraphSourceKind.Edge => Components(owner.SourceKey, 2)
@@ -310,11 +312,15 @@ internal static partial class GraphPrivateProofSchema
                                 0),
                         }
                         : [])
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             _ => [],
         };
 
         var identity = auxiliary
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             ? locator.ToArray()
             : owner?.Kind switch
             {
@@ -327,6 +333,8 @@ internal static partial class GraphPrivateProofSchema
                             ? [identityKind.Metadata]
                             : [])
                     .Distinct()
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray(),
                 _ => [],
             };
@@ -574,6 +582,8 @@ internal static partial class GraphPrivateProofSchema
             {
                 Name = prefix + index.ToString(CultureInfo.InvariantCulture),
             })
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         static Coordinate<TProperty>[] Physical(
@@ -595,6 +605,8 @@ internal static partial class GraphPrivateProofSchema
                         Name = prefix + index.ToString(CultureInfo.InvariantCulture),
                         Physical = true,
                     })
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

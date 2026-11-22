@@ -7,7 +7,7 @@ public sealed class GraphModelParityTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task LiteralAdjacencySnapshotPreservesFullSchemaAndPrimitiveShape(
+    public async Task CompileAsync_LiteralAdjacencySnapshot_PreservesFullSchemaAndPrimitiveShape(
         bool compactNodes,
         bool compactOriginals
     )
@@ -68,7 +68,7 @@ public sealed class GraphModelParityTests
     }
 
     [Fact]
-    public void RuntimeAndDesignModelsPublishTheSamePrimitiveManifestAndReboundRoles()
+    public void GetService_RuntimeAndDesignModels_PublishTheSamePrimitiveManifestAndReboundRoles()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -110,7 +110,7 @@ public sealed class GraphModelParityTests
     }
 
     [Fact]
-    public async Task ActualNativeSnapshotGenerationCompilesAndPreservesRelationalAndGraphMetadata()
+    public async Task GenerateSnapshot_ActualNativeSnapshotGeneration_CompilesAndPreservesRelationalAndGraphMetadata()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -283,6 +283,8 @@ public sealed class GraphModelParityTests
             + descriptor.NodeKeyType
             + ":"
             + descriptor.EdgeKeyType)
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static string[] NativeFacets(
@@ -321,6 +323,8 @@ public sealed class GraphModelParityTests
                                 + ":"
                                 + NativeValue(annotation.Value)))))
         .Order(StringComparer.Ordinal)
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static string NativeValue(

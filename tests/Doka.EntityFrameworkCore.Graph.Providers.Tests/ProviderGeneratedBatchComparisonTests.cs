@@ -45,7 +45,7 @@ public sealed class ProviderGeneratedBatchComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(Cases))]
-    public async Task CompleteGeneratedIdentityIsAttributedToItsActualInput(
+    public async Task ExecuteWithReferencesAsync_CompleteGeneratedIdentity_IsAttributedToItsActualInput(
         string target,
         bool bundled,
         bool typedData
@@ -183,7 +183,7 @@ public sealed class ProviderGeneratedBatchComparisonTests
     [MemberData(
         nameof(ProviderMutationComparisonTests.Strategies),
         MemberType = typeof(ProviderMutationComparisonTests))]
-    public async Task FailureAfterACompletedBatchRestoresTheCompletePrefix(
+    public async Task ExecuteAsync_FailureAfterACompletedBatch_RestoresTheCompletePrefix(
         string target,
         bool bundled
     )
@@ -249,7 +249,7 @@ public sealed class ProviderGeneratedBatchComparisonTests
     [MemberData(
         nameof(ProviderMutationComparisonTests.Strategies),
         MemberType = typeof(ProviderMutationComparisonTests))]
-    public async Task FilteredDeltaSourceDoesNotReadADisconnectedInvalidBranch(
+    public async Task ExecuteAsync_FilteredDeltaSource_DoesNotReadADisconnectedInvalidBranch(
         string target,
         bool reconstruct
     )
@@ -413,6 +413,7 @@ public sealed class ProviderGeneratedBatchComparisonTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class BatchGraph : GraphAccess<long, long, BatchKey>
     {
         internal static GraphData<BatchData> Data { get; } = new("providers.batch-data");
@@ -428,12 +429,14 @@ public sealed class ProviderGeneratedBatchComparisonTests
         long Amount
     );
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class BatchNode
     {
         public long Id { get; set; }
         public bool Enabled { get; set; } = true;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class BatchEdge
     {
         public long Id { get; set; }

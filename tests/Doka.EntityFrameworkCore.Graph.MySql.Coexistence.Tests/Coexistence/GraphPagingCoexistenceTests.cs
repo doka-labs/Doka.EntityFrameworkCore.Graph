@@ -15,7 +15,7 @@ public sealed class GraphPagingCoexistenceTests
 
     [Theory]
     [MemberData(nameof(RegistrationOrders))]
-    public async Task NativeLongOffsetPreservesBothGraphAndNestedsetRegistrationOrders(
+    public async Task ToPageAsync_NativeLongOffset_PreservesBothGraphAndNestedsetRegistrationOrders(
         string target,
         bool nestedSetFirst
     )

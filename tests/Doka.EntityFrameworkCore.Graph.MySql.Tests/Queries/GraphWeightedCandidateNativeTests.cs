@@ -20,7 +20,7 @@ public sealed class GraphWeightedCandidateNativeTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task QualifiedCandidatesKeepNativeCostHopAndRelevantCycleContracts(
+    public async Task WithQueryOptions_QualifiedCandidates_KeepNativeCostHopAndRelevantCycleContracts(
         string target
     )
     {

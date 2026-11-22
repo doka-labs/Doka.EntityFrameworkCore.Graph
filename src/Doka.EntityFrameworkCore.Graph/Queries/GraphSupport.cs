@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Identifies qualification of the complete provider, mapping, terminal and options combination.</summary>
+[PublicAPI]
 public enum GraphSupportStatus
 {
     /// <summary>The complete combination has no remaining reported prerequisites.</summary>
@@ -17,6 +18,7 @@ public enum GraphSupportStatus
 }
 
 /// <summary>Reports one machine-readable prerequisite without performing an execution probe.</summary>
+[PublicAPI]
 public sealed class GraphSupportRequirement
 {
     internal GraphSupportRequirement(
@@ -32,6 +34,7 @@ public sealed class GraphSupportRequirement
 }
 
 /// <summary>Reports metadata qualification without opening connections or establishing a future read view.</summary>
+[PublicAPI]
 public sealed class GraphSupport
 {
     internal GraphSupport(
@@ -48,6 +51,8 @@ public sealed class GraphSupport
         }
 
         Status = status;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Requirements = Array.AsReadOnly(requirements.ToArray());
     }
 

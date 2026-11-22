@@ -50,3 +50,13 @@ Every snapshot reader is explicitly disposed. The Host owns its transaction,
 Persistent data remains in its mapped tables until explicit index removal or
 the demonstration's owned database cleanup. A fixed reader's coordinates and
 priorities describe the captured generation, not historical Host entities.
+
+## Verify the actual demonstration
+
+The public `IndexDemo.RunAsync` entry accepts an empty caller-owned schema,
+the native server version, a borrowed `TextWriter`, and an explicit
+`CancellationToken`. The console entry uses that same scenario. Consumer
+tests invoke it directly with isolated databases and check its reported
+results and final database state; they do not substitute an independently
+seeded service scenario for the demo. The separate fresh-process startup
+lane continues to check Docker client initialization.

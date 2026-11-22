@@ -5,7 +5,7 @@ public sealed class GraphDurationSourceObservationTests
     [Theory]
     [InlineData(null)]
     [InlineData(4L)]
-    public async Task SelectedUtcPrefixRemainsVisibleAfterInternalRowsRetire(
+    public async Task Retain_SelectedUtcPrefix_RemainsVisibleAfterInternalRowsRetire(
         long? limit
     )
     {
@@ -89,7 +89,7 @@ public sealed class GraphDurationSourceObservationTests
     }
 
     [Fact]
-    public async Task DeniedUtcOutputReservationLeavesNoUnhandedOwner()
+    public async Task Retain_DeniedUtcOutputReservation_LeavesNoUnhandedOwner()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -129,7 +129,7 @@ public sealed class GraphDurationSourceObservationTests
     }
 
     [Fact]
-    public async Task AbsoluteProfileBorrowsItsInputAndOwnsOnlyProjectedOutput()
+    public async Task DrainAsync_AbsoluteProfile_BorrowsItsInputAndOwnsOnlyProjectedOutput()
     {
         // Arrange
         var profile = GraphDurationProfile.Create(
@@ -173,7 +173,7 @@ public sealed class GraphDurationSourceObservationTests
     }
 
     [Fact]
-    public async Task DeniedSecondAbsoluteAppendRestoresCoverageAndOutputOwnership()
+    public async Task Retain_DeniedSecondAbsoluteAppend_RestoresCoverageAndOutputOwnership()
     {
         // Arrange
         var profile = GraphDurationProfile.Create([Constant(0, 1, 1), Constant(2, 3, 2)]);
@@ -220,7 +220,7 @@ public sealed class GraphDurationSourceObservationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RawSourceAgreementUsesActualDiscreteValues(
+    public async Task DrainAsync_RawSourceAgreement_UsesActualDiscreteValues(
         bool conflict
     )
     {
@@ -287,7 +287,7 @@ public sealed class GraphDurationSourceObservationTests
     }
 
     [Fact]
-    public async Task CalendarMaskDoesNotResetOriginalDurationPhase()
+    public async Task DrainAsync_CalendarMask_DoesNotResetOriginalDurationPhase()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 1, 1);
@@ -354,7 +354,7 @@ public sealed class GraphDurationSourceObservationTests
     }
 
     [Fact]
-    public async Task FaultAfterCopiedCutsPreservesIndependentCleanupObjects()
+    public async Task Retain_FaultAfterCopiedCuts_PreservesIndependentCleanupObjects()
     {
         // Arrange
         var primary = new ArgumentException("cut EOF failure");
@@ -400,7 +400,7 @@ public sealed class GraphDurationSourceObservationTests
     }
 
     [Fact]
-    public async Task SuspendedTrueCutCancellationUsesOriginalOperationToken()
+    public async Task Retain_SuspendedTrueCutCancellation_UsesOriginalOperationToken()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -446,7 +446,7 @@ public sealed class GraphDurationSourceObservationTests
     }
 
     [Fact]
-    public async Task WideRawCoefficientReportsSignedEncodingWidth()
+    public async Task DrainAsync_WideRawCoefficient_ReportsSignedEncodingWidth()
     {
         // Arrange
         var source = new GraphRecurringDurationSource(
@@ -580,6 +580,8 @@ public sealed class GraphDurationSourceObservationTests
         failure = GraphReadCleanup.Release(execution, 1, failure, GraphRetainedRole.SourceCursor);
         GraphReadCleanup.Throw(failure);
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return (rows.ToArray(), cursor!.Coverage);
     }
 }

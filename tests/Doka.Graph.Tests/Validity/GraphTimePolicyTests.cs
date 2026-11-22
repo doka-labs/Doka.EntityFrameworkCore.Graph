@@ -17,7 +17,7 @@ public sealed class GraphTimePolicyTests
     [InlineData(1)]
     [InlineData(7)]
     [InlineData(9)]
-    public void TickPrecisionPreservesFineUtcInput(
+    public void NormalizeStored_TickPrecision_PreservesFineUtcInput(
         int ticks
     )
     {
@@ -43,7 +43,7 @@ public sealed class GraphTimePolicyTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
-    public void MicrosecondStorageFloorsEachFineTickWithinTheSameMicrosecond(
+    public void NormalizeStored_MicrosecondStorage_FloorsEachFineTickWithinTheSameMicrosecond(
         int fineTicks
     )
     {
@@ -60,7 +60,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void StoredNormalizationIsIdempotent()
+    public void NormalizeStored_StoredNormalization_IsIdempotent()
     {
         // Arrange
         var input = s_originUtc.AddTicks(37);
@@ -76,7 +76,7 @@ public sealed class GraphTimePolicyTests
     [Theory]
     [InlineData(1)]
     [InlineData(9)]
-    public void AQueryInstantKeepsTicksEvenUnderMicrosecondStoragePolicy(
+    public void ToUtc_AQueryInstant_KeepsTicksEvenUnderMicrosecondStoragePolicy(
         int fineTicks
     )
     {
@@ -94,7 +94,7 @@ public sealed class GraphTimePolicyTests
     [Theory]
     [InlineData(DateTimeKind.Unspecified)]
     [InlineData(DateTimeKind.Local)]
-    public void DefaultInputInterpretationMatchesTheFrameworkContract(
+    public void ToUtc_DefaultInputInterpretation_MatchesTheFrameworkContract(
         DateTimeKind kind
     )
     {
@@ -111,7 +111,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void AlreadyUtcInputBypassesCustomInterpretation()
+    public void ToUtc_AlreadyUtcInput_BypassesCustomInterpretation()
     {
         // Arrange
         var policy = new GraphTimePolicy(
@@ -132,7 +132,7 @@ public sealed class GraphTimePolicyTests
     [InlineData(-330)]
     [InlineData(0)]
     [InlineData(330)]
-    public void OffsetInputRetainsItsMomentAndTicks(
+    public void ToUtc_OffsetInput_RetainsItsMomentAndTicks(
         int offsetMinutes
     )
     {
@@ -148,7 +148,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void CustomInterpretationReceivesTheOriginalNonUtcInputExactlyOnce()
+    public void ToUtc_CustomInterpretation_ReceivesTheOriginalNonUtcInputExactlyOnce()
     {
         // Arrange
         var input = DateTime.SpecifyKind(s_originUtc.AddTicks(7), DateTimeKind.Unspecified);
@@ -171,7 +171,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void CustomInterpretationRunsBeforeStoredPrecisionProjection()
+    public void NormalizeStored_CustomInterpretation_RunsBeforeStoredPrecisionProjection()
     {
         // Arrange
         var input = DateTime.SpecifyKind(s_originUtc, DateTimeKind.Unspecified);
@@ -187,7 +187,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void NormalizingAgainDoesNotReapplyTheCustomInputConverter()
+    public void NormalizeStored_NormalizingAgain_DoesNotReapplyTheCustomInputConverter()
     {
         // Arrange
         var calls = 0;
@@ -215,7 +215,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void ConverterFailurePreservesTheOriginalException()
+    public void ToUtc_ConverterFailure_PreservesTheOriginalException()
     {
         // Arrange
         var failure = new InvalidOperationException("Explicit converter failure.");
@@ -232,7 +232,7 @@ public sealed class GraphTimePolicyTests
     [Theory]
     [InlineData(DateTimeKind.Local)]
     [InlineData(DateTimeKind.Unspecified)]
-    public void ConverterOutputMustBeExplicitlyUtc(
+    public void ToUtc_ConverterOutput_MustBeExplicitlyUtc(
         DateTimeKind outputKind
     )
     {
@@ -258,7 +258,7 @@ public sealed class GraphTimePolicyTests
     [Theory]
     [InlineData(0)]
     [InlineData(10)]
-    public void StrictMicrosecondPolicyAcceptsExactlyRepresentableValues(
+    public void NormalizeStored_StrictMicrosecondPolicy_AcceptsExactlyRepresentableValues(
         int ticks
     )
     {
@@ -276,7 +276,7 @@ public sealed class GraphTimePolicyTests
     [Theory]
     [InlineData(1)]
     [InlineData(9)]
-    public void StrictMicrosecondPolicyClassifiesFinerScalarInput(
+    public void NormalizeStored_StrictMicrosecondPolicy_ClassifiesFinerScalarInput(
         int fineTicks
     )
     {
@@ -297,7 +297,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void StrictTickPolicyDoesNotInventAMicrosecondRestriction()
+    public void NormalizeStored_StrictTickPolicy_DoesNotInventAMicrosecondRestriction()
     {
         // Arrange
         var input = s_originUtc.AddTicks(7);
@@ -314,7 +314,7 @@ public sealed class GraphTimePolicyTests
     [InlineData(-1)]
     [InlineData(2)]
     [InlineData(int.MaxValue)]
-    public void UnknownPrecisionIsRejectedAtConfigurationBoundary(
+    public void Constructor_UnknownPrecision_IsRejectedAtConfigurationBoundary(
         int rawPrecision
     )
     {
@@ -333,7 +333,7 @@ public sealed class GraphTimePolicyTests
     [InlineData(-1)]
     [InlineData(2)]
     [InlineData(int.MaxValue)]
-    public void UnknownPrecisionLossPolicyIsRejectedAtConfigurationBoundary(
+    public void Constructor_UnknownPrecisionLossPolicy_IsRejectedAtConfigurationBoundary(
         int rawPrecisionLoss
     )
     {
@@ -353,7 +353,7 @@ public sealed class GraphTimePolicyTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void ExplicitlyUnboundedSidesRemainDistinctFromFiniteBounds(
+    public void NormalizeWindow_ExplicitlyUnboundedSides_RemainDistinctFromFiniteBounds(
         bool hasStart,
         bool hasEnd
     )
@@ -383,7 +383,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void NormalizingAWindowConvertsEachFiniteBoundOnce()
+    public void NormalizeWindow_NormalizingAWindow_ConvertsEachFiniteBoundOnce()
     {
         // Arrange
         var calls = 0;
@@ -409,7 +409,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void AWindowWithoutFiniteBoundsDoesNotInvokeAnInputConverter()
+    public void NormalizeWindow_AWindowWithoutFiniteBounds_DoesNotInvokeAnInputConverter()
     {
         // Arrange
         var policy = new GraphTimePolicy(
@@ -427,7 +427,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void InitiallyEmptyWindowIsRejectedBeforePrecisionIsLost()
+    public void NormalizeWindow_Initially_EmptyWindowIsRejectedBeforePrecisionIsLost()
     {
         // Arrange
         var input = new GraphTimeWindow(s_originUtc.AddTicks(7), s_originUtc.AddTicks(7));
@@ -443,7 +443,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void ReversedWindowCannotBeHiddenByFlooringBothBoundsToTheSameValue()
+    public void NormalizeWindow_ReversedWindow_CannotBeHiddenByFlooringBothBoundsToTheSameValue()
     {
         // Arrange
         var input = new GraphTimeWindow(s_originUtc.AddTicks(8), s_originUtc.AddTicks(2));
@@ -459,7 +459,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void SixHundredNanosecondWindowHasADistinctNormalizationCollapse()
+    public void NormalizeWindow_SixHundredNanosecondWindow_HasADistinctNormalizationCollapse()
     {
         // Arrange
         var input = new GraphTimeWindow(s_originUtc.AddTicks(2), s_originUtc.AddTicks(8));
@@ -475,7 +475,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void ASubmicrosecondWindowCrossingAStoredBoundaryRemainsNonempty()
+    public void NormalizeWindow_ASubmicrosecondWindowCrossingAStoredBoundary_RemainsNonempty()
     {
         // Arrange
         var input = new GraphTimeWindow(s_originUtc.AddTicks(9), s_originUtc.AddTicks(11));
@@ -488,7 +488,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void TickPrecisionRetainsTheSameSixHundredNanosecondWindow()
+    public void NormalizeWindow_TickPrecision_RetainsTheSameSixHundredNanosecondWindow()
     {
         // Arrange
         var input = new GraphTimeWindow(s_originUtc.AddTicks(2), s_originUtc.AddTicks(8));
@@ -503,7 +503,7 @@ public sealed class GraphTimePolicyTests
     [Theory]
     [InlineData(8, 2, GraphTimeFailureReason.ReversedWindow)]
     [InlineData(7, 7, GraphTimeFailureReason.EmptyWindow)]
-    public void IntervalOrderingIsValidatedBeforeTheStrictPrecisionRule(
+    public void NormalizeWindow_IntervalOrdering_IsValidatedBeforeTheStrictPrecisionRule(
         int startTicks,
         int endTicks,
         GraphTimeFailureReason reason
@@ -524,7 +524,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void StrictWindowFailureRetainsItsOriginalAndWouldBeNormalizedBounds()
+    public void NormalizeWindow_StrictWindowFailure_RetainsItsOriginalAndWouldBeNormalizedBounds()
     {
         // Arrange
         var input = new GraphTimeWindow(s_originUtc.AddTicks(7), s_originUtc.AddTicks(21));
@@ -543,7 +543,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void StrictWindowValidationAlsoChecksItsFiniteEnd()
+    public void NormalizeWindow_StrictWindowValidationAlso_ChecksItsFiniteEnd()
     {
         // Arrange
         var input = new GraphTimeWindow(s_originUtc, s_originUtc.AddTicks(11));
@@ -560,7 +560,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void StrictPrecisionDoesNotReplaceCollapseWithAnEmptySuccessfulWindow()
+    public void NormalizeWindow_StrictPrecision_DoesNotReplaceCollapseWithAnEmptySuccessfulWindow()
     {
         // Arrange
         var input = new GraphTimeWindow(s_originUtc.AddTicks(2), s_originUtc.AddTicks(8));
@@ -579,7 +579,7 @@ public sealed class GraphTimePolicyTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void UtcScalarExtremaAreFlooredWithoutOverflowOrSentinelSubstitution(
+    public void NormalizeStored_UtcScalarExtrema_AreFlooredWithoutOverflowOrSentinelSubstitution(
         bool maximum
     )
     {
@@ -603,7 +603,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void ExplicitFiniteExtremaRemainBoundsRatherThanUnboundedSides()
+    public void NormalizeWindow_ExplicitFiniteExtrema_RemainBoundsRatherThanUnboundedSides()
     {
         // Arrange
         var minimum = DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
@@ -619,7 +619,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void StrictMicrosecondPolicyReportsTheMaximumValuePrecisionLossWithoutOverflow()
+    public void NormalizeStored_StrictMicrosecondPolicy_ReportsTheMaximumValuePrecisionLossWithoutOverflow()
     {
         // Arrange
         var input = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -635,7 +635,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void WindowOrderUsesConvertedUtcInstantsRatherThanUnmarkedWallTimes()
+    public void NormalizeWindow_WindowOrder_UsesConvertedUtcInstantsRatherThanUnmarkedWallTimes()
     {
         // Arrange
         var policy = new GraphTimePolicy(
@@ -654,7 +654,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void ConvertedReversedWindowIsRejectedEvenWhenRawWallTimesAreOrdered()
+    public void NormalizeWindow_ConvertedReversedWindow_IsRejectedEvenWhenRawWallTimesAreOrdered()
     {
         // Arrange
         var policy = new GraphTimePolicy(
@@ -676,7 +676,7 @@ public sealed class GraphTimePolicyTests
     }
 
     [Fact]
-    public void NormalUtcNowAndTheExistingUtcConverterNeedNoPrecisionPreparation()
+    public void NormalizeWindow_NormalUtcNowAndTheExistingUtcConverter_NeedNoPrecisionPreparation()
     {
         // Arrange
         var input = DateTime.UtcNow.ToUniversalTime();

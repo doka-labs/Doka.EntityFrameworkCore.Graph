@@ -253,6 +253,8 @@ internal static partial class GraphModelCompiler
         ) => Array.AsReadOnly(
             tuple
                 .Select(Property)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
 
         return new GraphAdjacencyDescriptor(

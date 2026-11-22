@@ -42,7 +42,7 @@ public sealed class DynamicReachabilityOnlineStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task OnlinePhaseCommitsRevalidateStudyInputAndNativeReader(
+    public async Task RebuildOnlineAsync_OnlinePhaseCommits_RevalidateStudyInputAndNativeReader(
         string target,
         int strategy
     )
@@ -130,6 +130,8 @@ public sealed class DynamicReachabilityOnlineStudyTests
                         .OrderBy(key => key)
                         .ToListAsync(callbackCancellationToken);
 
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     comparisons.Add((candidate, native.ToArray()));
                 },
                 cancellationToken);
@@ -154,7 +156,7 @@ public sealed class DynamicReachabilityOnlineStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(ProcessCases))]
-    public async Task ProcessLossAfterPhaseCommitPreservesDurableRecovery(
+    public async Task Start_ProcessLossAfterPhaseCommit_PreservesDurableRecovery(
         string target,
         int strategy,
         string lostPhase
@@ -237,7 +239,7 @@ public sealed class DynamicReachabilityOnlineStudyTests
         start.ArgumentList.Add("-method");
         start.ArgumentList.Add(
             typeof(DynamicReachabilityOnlineStudyTests).FullName
-            + ".ProcessLossAfterPhaseCommitPreservesDurableRecovery");
+            + ".Start_ProcessLossAfterPhaseCommit_PreservesDurableRecovery");
 
         start.ArgumentList.Add("-displayName");
         start.ArgumentList.Add($"*strategy: {strategy}, lostPhase: \"{lostPhase}\")");

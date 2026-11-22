@@ -29,7 +29,7 @@ public sealed class GraphEntityProjectionSingleRootTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NativeCompilerKeepsOneMySqlResultRootAroundNamedHostProjectionBranches(
+    public void SelectNodeEntities_NativeCompiler_KeepsOneMySqlResultRootAroundNamedHostProjectionBranches(
         bool mariaDb
     )
     {
@@ -118,7 +118,7 @@ public sealed class GraphEntityProjectionSingleRootTests
     /// <param name="target">The selected native server profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task NamedHostProjectionsKeepNativeFiltersHiddenKeyOrderAndDetachedEntities(
+    public async Task CaptureFailureSqlAsync_NamedHostProjections_KeepNativeFiltersHiddenKeyOrderAndDetachedEntities(
         string target
     )
     {
@@ -203,7 +203,7 @@ public sealed class GraphEntityProjectionSingleRootTests
     /// <param name="target">The selected native server profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task OrdinaryEfControlRecordsTheNativeMariaDbNavigationAliasDefect(
+    public async Task ToListAsync_OrdinaryEf_ControlRecordsTheNativeMariaDbNavigationAliasDefect(
         string target
     )
     {
@@ -264,7 +264,7 @@ public sealed class GraphEntityProjectionSingleRootTests
     /// <param name="target">The selected native server profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task OrdinaryEfSourceOwnedNavigationProjectionPreservesFiltersOrderAndEntities(
+    public async Task CaptureFailureSqlAsync_OrdinaryEfSourceOwnedNavigationProjection_PreservesFiltersOrderAndEntities(
         string target
     )
     {
@@ -605,6 +605,7 @@ public sealed class GraphEntityProjectionSingleRootTests
     }
 
     /// <summary>Projects one Host type from independently named source populations.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ProjectionGraph : GraphAccess<long, long>;
 
     private sealed class ProjectionSource
@@ -617,6 +618,7 @@ public sealed class GraphEntityProjectionSingleRootTests
         public ProjectedHost Host { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ProjectedHost : INativeHostEntity
     {
         public long Id { get; set; }

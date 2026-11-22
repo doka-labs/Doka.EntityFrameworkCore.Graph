@@ -17,7 +17,7 @@ public sealed class GraphVersionIdentityTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ConvertedCompositeBinaryIdentityIsOwnedAndRetainsOriginalInstance(
+    public async Task ImportNodeVersion_ConvertedCompositeBinaryIdentity_IsOwnedAndRetainsOriginalInstance(
         string target
     )
     {
@@ -331,6 +331,7 @@ public sealed class GraphVersionIdentityTests
     }
 
     /// <summary>Uses converted composite graph and node identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeGraph : GraphAccess<CompositeGraphKey, CompositeNodeKey> { }
 
     /// <summary>Retains an explicitly mapped scalar value object.</summary>
@@ -353,6 +354,7 @@ public sealed class GraphVersionIdentityTests
     );
 
     /// <summary>Supplies the authoritative composite instance address.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeInstance : INativeHostEntity
     {
         /// <summary>Gets or sets the tenant coordinate.</summary>
@@ -363,6 +365,7 @@ public sealed class GraphVersionIdentityTests
     }
 
     /// <summary>Supplies the complete native principal address.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeNode : INativeHostEntity
     {
         /// <summary>Gets or sets the tenant coordinate.</summary>
@@ -382,6 +385,7 @@ public sealed class GraphVersionIdentityTests
     }
 
     /// <summary>Declares actual direct endpoint mappings for the same composite canonical domain.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeEdge : INativeHostEntity
     {
         /// <summary>Gets or sets the physical original identity.</summary>

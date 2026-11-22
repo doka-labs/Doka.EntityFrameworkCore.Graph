@@ -1,5 +1,6 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+[PublicAPI]
 public sealed partial class GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>
 {
     /// <summary>Replaces supplied mapped node values while preserving omitted optional assignments.</summary>

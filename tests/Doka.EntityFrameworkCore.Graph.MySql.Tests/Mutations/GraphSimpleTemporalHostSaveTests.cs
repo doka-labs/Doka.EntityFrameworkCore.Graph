@@ -13,7 +13,8 @@ public sealed class GraphSimpleTemporalHostSaveTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ControlledSaveAddsASimpleOwnerAndConvertedWindowUnderActualEndpointProtection(
+    public async Task
+        SaveGraphHostChangesAsync_Controlled_SaveAddsASimpleOwnerAndConvertedWindowUnderActualEndpointProtection(
         string target
     )
     {
@@ -194,19 +195,23 @@ public sealed class GraphSimpleTemporalHostSaveTests
             (EdgeKind)int.Parse(parts[2], CultureInfo.InvariantCulture));
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SimpleGraph : GraphAccess<long, long>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Population
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         public long GraphId { get; set; }
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Edge
     {
         public long Id { get; set; }
@@ -215,6 +220,7 @@ public sealed class GraphSimpleTemporalHostSaveTests
         public long Target { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Window
     {
         public long Id { get; set; }

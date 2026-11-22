@@ -28,7 +28,7 @@ public sealed class GraphCheckInventoryTests
         false,
         false)]
     [InlineData("`Owner` > 0", "(`Owner` > 0", false, false, false)]
-    public void PreparedPredicatesPreserveTheDeclaredRepresentation(
+    public void Observe_PreparedPredicates_PreserveTheDeclaredRepresentation(
         string expected,
         string actual,
         bool noBackslashEscapes,
@@ -65,7 +65,7 @@ public sealed class GraphCheckInventoryTests
 
     /// <summary>Matches independent constraints in catalog order without consuming a declaration twice.</summary>
     [Fact]
-    public void CatalogPredicatesConsumeDistinctDeclarations()
+    public void Observe_CatalogPredicates_ConsumeDistinctDeclarations()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -97,7 +97,7 @@ public sealed class GraphCheckInventoryTests
 
     /// <summary>Separate constraints may intentionally declare identical expressions.</summary>
     [Fact]
-    public void IdenticalDeclarationsStillRequireDistinctCatalogEntries()
+    public void Observe_IdenticalDeclarations_StillRequireDistinctCatalogEntries()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -127,7 +127,7 @@ public sealed class GraphCheckInventoryTests
 
     /// <summary>A declaration normalized for an earlier catalog row remains available to its own row.</summary>
     [Fact]
-    public void GeneratedFallbackReusesUnconsumedDeclarationsAcrossCatalogRows()
+    public void Observe_GeneratedFallback_ReusesUnconsumedDeclarationsAcrossCatalogRows()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -168,7 +168,7 @@ public sealed class GraphCheckInventoryTests
 
     /// <summary>An exhausted declaration budget releases every previously compiled predicate.</summary>
     [Fact]
-    public void FailedInventoryConstructionReleasesPartialState()
+    public void Constructor_FailedInventoryConstruction_ReleasesPartialState()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -198,7 +198,7 @@ public sealed class GraphCheckInventoryTests
 
     /// <summary>A failed observed-row reservation releases both transient and declared predicate state.</summary>
     [Fact]
-    public void FailedCatalogPreparationReleasesBothOwners()
+    public void Observe_FailedCatalogPreparation_ReleasesBothOwners()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -233,7 +233,7 @@ public sealed class GraphCheckInventoryTests
 
     /// <summary>Cancellation during catalog observation is not interpreted as an unsupported predicate.</summary>
     [Fact]
-    public void CancellationReleasesThePreparedInventory()
+    public void Observe_Cancellation_ReleasesThePreparedInventory()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();

@@ -21,7 +21,7 @@ public sealed class GraphFixtureServiceOwnershipTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ConcurrentCompatibleContextsShareTheOwnedServiceRoot(
+    public async Task Run_ConcurrentCompatibleContexts_ShareTheOwnedServiceRoot(
         string target
     )
     {
@@ -58,7 +58,7 @@ public sealed class GraphFixtureServiceOwnershipTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task SingletonProfilesAreIsolatedAndRegisteredExactlyOnce(
+    public async Task GetService_SingletonProfiles_AreIsolatedAndRegisteredExactlyOnce(
         string target
     )
     {
@@ -118,7 +118,7 @@ public sealed class GraphFixtureServiceOwnershipTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task CustomServiceRootsKeepLaterScopedInterceptors(
+    public async Task GetService_CustomServiceRoots_KeepLaterScopedInterceptors(
         string target
     )
     {
@@ -165,7 +165,7 @@ public sealed class GraphFixtureServiceOwnershipTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task CompatibleDatabasesShareRootsWithoutSharingContextLifetimes(
+    public async Task DisposeAsync_CompatibleDatabases_ShareRootsWithoutSharingContextLifetimes(
         string target
     )
     {
@@ -197,7 +197,7 @@ public sealed class GraphFixtureServiceOwnershipTests
     /// <param name="target">The selected native engine profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task DisposedDatabaseRejectsContextCreation(
+    public async Task DisposeAsync_DisposedDatabase_RejectsContextCreation(
         string target
     )
     {
@@ -239,6 +239,7 @@ public sealed class GraphFixtureServiceOwnershipTests
     }
 
     /// <summary>Supplies an actual service replacement without requiring model construction.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class AlternateCacheKeyFactory : IModelCacheKeyFactory
     {
         /// <summary>Creates the actual DI-selected replacement.</summary>

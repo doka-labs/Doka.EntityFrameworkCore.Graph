@@ -29,7 +29,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// <summary>Profile-backed minute journeys close with unlimited waiting and no execution limits.</summary>
     [Theory]
     [MemberData(nameof(UnrestrictedWaitingCases))]
-    public async Task MinuteProfilesPreserveUnrestrictedWaitingWithoutExecutionLimits(
+    public async Task EarliestAsync_MinuteProfiles_PreserveUnrestrictedWaitingWithoutExecutionLimits(
         string target,
         bool deadline
     )

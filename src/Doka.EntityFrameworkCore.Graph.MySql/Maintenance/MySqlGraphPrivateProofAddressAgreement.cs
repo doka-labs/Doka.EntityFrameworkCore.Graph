@@ -50,10 +50,14 @@ internal static class MySqlGraphPrivateProofAddressAgreement
 
         return new Projection(
             row,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Array.AsReadOnly(reads.ToArray()),
             forwardIndex,
             reverseIndex,
             kindIndex,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Array.AsReadOnly(claims.ToArray()));
 
         Expression Branch(

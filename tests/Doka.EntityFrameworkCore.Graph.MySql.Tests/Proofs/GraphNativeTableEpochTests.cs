@@ -15,7 +15,7 @@ public sealed class GraphNativeTableEpochTests
     /// <summary>Preserves the actual cache failure and conservative cleanup after native rollback.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CachedTableFactsCannotSurviveOfficialNativeTransactionRollback(
+    public async Task RunAsync_CachedTableFacts_CannotSurviveOfficialNativeTransactionRollback(
         string target
     )
     {
@@ -120,6 +120,8 @@ public sealed class GraphNativeTableEpochTests
             values.Add(reader.GetInt64(0));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return values.ToArray();
     }
 

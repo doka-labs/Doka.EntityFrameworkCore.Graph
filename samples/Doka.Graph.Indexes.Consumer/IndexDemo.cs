@@ -1,18 +1,36 @@
 namespace Doka.Graph.Indexes.Consumer;
 
 /// <summary>Demonstrates optional index activation, captured readers, live maintenance, and Host rollback.</summary>
-internal static class IndexDemo
+public static class IndexDemo
 {
     private static readonly double[] s_origin = [0, 0];
     private static readonly double[] s_boxUpper = [1, 1];
 
-    internal static async Task RunAsync(
+    internal static Task RunAsync(
         SampleDatabase database,
+        TextWriter output,
+        CancellationToken cancellationToken
+    ) => RunAsync(database.ConnectionString, database.Version, output, cancellationToken);
+
+    /// <summary>
+    /// Runs the console index scenarios in an empty caller-owned schema and reports actual query results.
+    /// </summary>
+    /// <param name="connectionString">The connection to an empty schema owned by the caller.</param>
+    /// <param name="version">The qualified native server version.</param>
+    /// <param name="output">The borrowed destination for fixed, live, and restored index results.</param>
+    /// <param name="cancellationToken">The signal for ordinary demonstration work.</param>
+    /// <returns>Completion after the restored live generation has been queried and committed.</returns>
+    public static async Task RunAsync(
+        string connectionString,
+        MySqlServerVersion version,
+        TextWriter output,
         CancellationToken cancellationToken
     )
     {
+        ArgumentNullException.ThrowIfNull(output);
+        cancellationToken.ThrowIfCancellationRequested();
         var options = new DbContextOptionsBuilder<IndexCatalogContext>()
-            .UseMySql(database.ConnectionString, database.Version, provider => provider.UseGraphs())
+            .UseMySql(connectionString, version, provider => provider.UseGraphs())
             .Options;
 
         await using var host = new IndexCatalogContext(options);
@@ -26,6 +44,8 @@ internal static class IndexDemo
             .Graph<PointCatalogGraph>()
             .InGraph(7L);
 
+        // WHY: Original snapshot readers stay owned through the savepoint, live publications, rollback, and commit.
+        // Keep those lifetimes visible together; no phase object or escaped reader is needed for this small demo.
         using var fixedSpatial = await graph
             .KdIndex("nearby-fixed")
             .RefreshAsync(cancellationToken);
@@ -42,17 +62,17 @@ internal static class IndexDemo
             .OrderedIndex<long?>("priority-live")
             .RefreshAsync(cancellationToken);
 
-        await PrintAsync("Nearest to origin",
+        await PrintAsync(output, "Nearest to origin",
             fixedSpatial.Nearest(s_origin, 1),
             static match => match.Node.Key,
             cancellationToken);
 
-        await PrintAsync("Inclusive box [0,0]..[1,1]",
+        await PrintAsync(output, "Inclusive box [0,0]..[1,1]",
             liveSpatial.WithinRange(s_origin, s_boxUpper),
             static match => match.Node.Key,
             cancellationToken);
 
-        await PrintAsync("Priority: null first, duplicate priorities retained",
+        await PrintAsync(output, "Priority: null first, duplicate priorities retained",
             fixedPriority.Enumerate(false),
             static entry => entry.Reference.Key,
             cancellationToken);
@@ -77,18 +97,18 @@ internal static class IndexDemo
             .OrderedIndex<long?>("priority-live")
             .OpenAsync(cancellationToken))
         {
-            await PrintAsync("Live nearest after moving point 1",
+            await PrintAsync(output, "Live nearest after moving point 1",
                 currentSpatial.Nearest(s_origin, 1),
                 static match => match.Node.Key,
                 cancellationToken);
 
-            await PrintAsync("Live priority after excluding point 2",
+            await PrintAsync(output, "Live priority after excluding point 2",
                 currentPriority.Enumerate(false),
                 static entry => entry.Reference.Key,
                 cancellationToken);
         }
 
-        await PrintAsync("Fixed priority still contains the original points",
+        await PrintAsync(output, "Fixed priority still contains the original points",
             fixedPriority.Enumerate(false),
             static entry => entry.Reference.Key,
             cancellationToken);
@@ -103,12 +123,12 @@ internal static class IndexDemo
             .OrderedIndex<long?>("priority-live")
             .OpenAsync(cancellationToken);
 
-        await PrintAsync("Live nearest after Host rollback",
+        await PrintAsync(output, "Live nearest after Host rollback",
             restoredSpatial.Nearest(s_origin, 1),
             static match => match.Node.Key,
             cancellationToken);
 
-        await PrintAsync("Live priority after Host rollback",
+        await PrintAsync(output, "Live priority after Host rollback",
             restoredPriority.Enumerate(false),
             static entry => entry.Reference.Key,
             cancellationToken);
@@ -117,6 +137,7 @@ internal static class IndexDemo
     }
 
     private static async Task PrintAsync<TResult>(
+        TextWriter output,
         string label,
         GraphNodeIndexQuery<TResult> query,
         Func<TResult, long> nodeKey,
@@ -135,6 +156,6 @@ internal static class IndexDemo
             keys.Add(nodeKey(item));
         }
 
-        Console.WriteLine($"{label}: {string.Join(", ", keys)}");
+        await output.WriteLineAsync($"{label}: {string.Join(", ", keys)}".AsMemory(), cancellationToken);
     }
 }

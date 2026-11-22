@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Distinguishes a persisted change from an already matching value.</summary>
+[PublicAPI]
 public enum GraphChangeOutcome
 {
     /// <summary>The operation changed stored state.</summary>
@@ -12,9 +13,11 @@ public enum GraphChangeOutcome
 
 /// <summary>Reports the stored effect of one explicit data mutation.</summary>
 /// <param name="Outcome">Whether any selected stored value changed.</param>
+[PublicAPI]
 public sealed record GraphChangeReceipt(GraphChangeOutcome Outcome);
 
 /// <summary>Selects one typed data terminal for metadata inspection.</summary>
+[PublicAPI]
 public enum GraphDataMutationOperation
 {
     /// <summary>Replaces explicitly supplied mapped values.</summary>
@@ -26,6 +29,7 @@ public enum GraphDataMutationOperation
 
 /// <summary>Describes immutable, explicitly selected typed field assignments.</summary>
 /// <typeparam name="TData">The mapped typed data shape.</typeparam>
+[PublicAPI]
 public sealed class GraphDataChanges<TData>
 {
     private readonly GraphDataChangeAssignment[] _assignments;

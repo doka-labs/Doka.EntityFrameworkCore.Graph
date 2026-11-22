@@ -124,6 +124,8 @@ internal static class GraphAdjacencyReadRegressionScenario
 
         return before
             .Select(row => row.Key)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

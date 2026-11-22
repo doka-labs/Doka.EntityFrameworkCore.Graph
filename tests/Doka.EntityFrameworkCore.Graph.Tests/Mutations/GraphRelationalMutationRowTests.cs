@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphRelationalMutationRowTests
 {
     [Fact]
-    public void MutableMappedValuesAreDetachedAndDisposalReturnsAllReservations()
+    public void Value_MutableMappedValues_AreDetachedAndDisposalReturnsAllReservations()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -39,7 +39,7 @@ public sealed class GraphRelationalMutationRowTests
     }
 
     [Fact]
-    public void RepeatedCanonicalKeyCaptureKeepsOneOriginalWitness()
+    public void CaptureKey_RepeatedCanonicalKey_CaptureKeepsOneOriginalWitness()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -75,7 +75,7 @@ public sealed class GraphRelationalMutationRowTests
     }
 
     [Fact]
-    public void FailedKeyReservationPreservesTheExistingRowWithoutLeakingATicket()
+    public void CaptureKey_FailedKeyReservation_PreservesTheExistingRowWithoutLeakingATicket()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -109,7 +109,7 @@ public sealed class GraphRelationalMutationRowTests
     }
 
     [Fact]
-    public void FailedScalarCaptureReturnsThePartialRowReservation()
+    public void Constructor_FailedScalar_CaptureReturnsThePartialRowReservation()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

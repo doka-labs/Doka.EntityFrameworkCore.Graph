@@ -237,6 +237,8 @@ internal static partial class GraphIndexPlanner
                 source.EdgeKind is { } kind
                     ? [kind]
                     : [])
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray())
         : Identity(definition, source);
 
@@ -267,6 +269,8 @@ internal static partial class GraphIndexPlanner
         parts
             .SelectMany(part => part)
             .Distinct()
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
 
     internal static bool HasPrincipalKey(

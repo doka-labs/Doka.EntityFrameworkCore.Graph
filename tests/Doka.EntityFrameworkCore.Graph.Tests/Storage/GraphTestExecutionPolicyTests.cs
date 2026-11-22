@@ -12,7 +12,7 @@ public sealed class GraphTestExecutionPolicyTests
     [InlineData("67", 67)]
     [InlineData(" 67 ", 67)]
     [InlineData("2147483647", int.MaxValue)]
-    public void ValidSecondsPreserveTheExplicitValue(
+    public void ParseSeconds_ValidSeconds_PreserveTheExplicitValue(
         string? text,
         int expected
     )
@@ -35,7 +35,7 @@ public sealed class GraphTestExecutionPolicyTests
     [InlineData("1,5")]
     [InlineData("2147483648")]
     [InlineData("secret-value")]
-    public void InvalidSecondsReportTheSettingWithoutEchoingItsValue(
+    public void ParseSeconds_InvalidSeconds_ReportTheSettingWithoutEchoingItsValue(
         string text
     )
     {
@@ -55,7 +55,7 @@ public sealed class GraphTestExecutionPolicyTests
 
     /// <summary>A watchdog cannot be configured outside the runtime timer's supported range.</summary>
     [Fact]
-    public void WatchdogRejectsAnUnrepresentableTimer()
+    public void ParseWatchdogSeconds_Watchdog_RejectsAnUnrepresentableTimer()
     {
         // Arrange
         const string text = "4294968";
@@ -74,7 +74,7 @@ public sealed class GraphTestExecutionPolicyTests
 
     /// <summary>Zero keeps manual cancellation available and propagates cancellation from the real caller.</summary>
     [Fact]
-    public void UnlimitedWatchdogPreservesParentCancellation()
+    public void Cancel_UnlimitedWatchdog_PreservesParentCancellation()
     {
         // Arrange
         using var parent = new CancellationTokenSource();
@@ -90,7 +90,7 @@ public sealed class GraphTestExecutionPolicyTests
 
     /// <summary>Recovery cancellation is a different owner from an already canceled forward operation.</summary>
     [Fact]
-    public void IndependentWatchdogDoesNotInheritForwardCancellation()
+    public void Cancel_IndependentWatchdog_DoesNotInheritForwardCancellation()
     {
         // Arrange
         using var forward = new CancellationTokenSource();

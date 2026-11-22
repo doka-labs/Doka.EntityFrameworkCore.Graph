@@ -112,6 +112,8 @@ internal static class GraphModelFactSelection
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return Array.AsReadOnly(properties.ToArray());
     }
 
@@ -203,6 +205,8 @@ internal static class GraphModelFactSelection
                 .SelectMany(entity => entity.GetProperties()));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return Array.AsReadOnly(properties.ToArray());
     }
 
@@ -232,6 +236,8 @@ internal static class GraphModelFactSelection
                 .Select(role => source.Metadata.FindNavigation(role.NavigationName!))
                 .OfType<IReadOnlyNavigation>());
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return Array.AsReadOnly(properties.ToArray());
     }
 
@@ -316,6 +322,8 @@ internal static class GraphModelFactSelection
             properties.Add(discriminator);
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return Array.AsReadOnly(properties.ToArray());
     }
 
@@ -350,6 +358,8 @@ internal static class GraphModelFactSelection
                 condition
                     .Required
                     .Concat(condition.AnyNonNull)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray());
     }
 
@@ -367,9 +377,9 @@ internal static class GraphModelFactSelection
             return s_emptyPresence;
         }
 
-        if (!entity
+        if (entity
             .FindRowInternalForeignKeys(table)
-            .Any(static key => key.IsUnique))
+            .All(static key => !key.IsUnique))
         {
             return s_emptyPresence;
         }
@@ -390,9 +400,9 @@ internal static class GraphModelFactSelection
             .ToArray();
 
         var unshared = nonKey
-            .Where(property => !principals.Any(principal => principal
+            .Where(property => principals.All(principal => principal
                 .GetProperties()
-                .Any(candidate => candidate.GetColumnName(table) == property.GetColumnName(table))))
+                .All(candidate => !(candidate.GetColumnName(table) == property.GetColumnName(table)))))
             .ToArray();
 
         var required = nonKey

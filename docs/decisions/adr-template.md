@@ -73,6 +73,9 @@ private working files are not product evidence.
 
 - YYYY-MM-DD: Decision recorded with status proposed.
 
+Append later updates with their actual dates. The frontmatter `date` matches
+the last history event; the first entry preserves the original recording date.
+
 ### Implementation References
 
 - Link the appropriate artifacts that actually exist.

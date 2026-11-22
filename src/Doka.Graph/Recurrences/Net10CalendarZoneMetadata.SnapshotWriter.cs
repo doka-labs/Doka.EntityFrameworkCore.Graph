@@ -76,6 +76,8 @@ internal static partial class Net10CalendarZoneMetadata
 
             // WHY: The fresh array has no external alias; clearing writer scratch cannot change the published metadata.
             _capture?.Retain(_rules.Count);
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             var snapshot = new CalendarZoneSnapshot(frozenZone, _basis, _rules.ToArray(), _capture);
             _published = true;
 

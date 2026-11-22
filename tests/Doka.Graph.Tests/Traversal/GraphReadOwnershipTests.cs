@@ -8,7 +8,8 @@ public sealed class GraphReadOwnershipTests
     private static readonly int[] s_nodesZeroOneTwo = [0, 1, 2];
 
     [Fact]
-    public async Task ARealAwaitedProducerExposesInputOutputOverlapEvenAfterItsInputBatchWasDisposed()
+    public async Task
+        CopyObservedBatchAsync_ARealAwaitedProducer_ExposesInputOutputOverlapEvenAfterItsInputBatchWasDisposed()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -73,7 +74,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public void ActualFailedProjectionCompensatesItsPendingRoleExactlyOnceWithoutACommittedRow()
+    public void Append_ActualFailedProjection_CompensatesItsPendingRoleExactlyOnceWithoutACommittedRow()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -165,7 +166,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public void BatchReservesBeforeConstructingAnInvalidProjection()
+    public void Append_Batch_ReservesBeforeConstructingAnInvalidProjection()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -196,7 +197,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public void FailedProjectionConstructionReturnsItsReservation()
+    public void Append_FailedProjectionConstruction_ReturnsItsReservation()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -223,7 +224,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public void DisposedBatchRejectsReadsAndRepeatedDisposalDoesNotReleaseTwice()
+    public void Dispose_DisposedBatch_RejectsReadsAndRepeatedDisposalDoesNotReleaseTwice()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -246,7 +247,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task ExactProofCanFinishAtBothCardinalLimitsWithoutAnEofAllocation()
+    public async Task CanReachAsync_ExactProof_CanFinishAtBothCardinalLimitsWithoutAnEofAllocation()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(s_nodesZeroOneTwo, new[] { new TestEdge<int>(1, 0, 1) })
@@ -278,7 +279,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task BooleanSearchNeedsNoPredecessorArena()
+    public async Task CanReachAsync_BooleanSearch_NeedsNoPredecessorArena()
     {
         // Arrange
         var source = new GraphReadSourceFixture<int>(s_nodesZeroOne, new[] { new TestEdge<int>(1, 0, 1) })
@@ -303,7 +304,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task DirectEdgeOutputsDoNotRetainAnUnusedNodeDiscoveryHistory()
+    public async Task EdgesAsync_DirectEdgeOutputs_DoNotRetainAnUnusedNodeDiscoveryHistory()
     {
         // Arrange
         var nodes = new int[21];
@@ -340,7 +341,7 @@ public sealed class GraphReadOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RejectedTransitionIsChargedExactlyOnceAtItsActualExaminingStage(
+    public async Task CanReachAsync_RejectedTransition_IsChargedExactlyOnceAtItsActualExaminingStage(
         bool chargeInSource
     )
     {
@@ -369,7 +370,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task ExploratoryTransitionStopIsUnknownRatherThanFalse()
+    public async Task ExploreReachabilityAsync_ExploratoryTransition_StopIsUnknownRatherThanFalse()
     {
         // Arrange
         var source = GraphTraversalTests.Chain();
@@ -409,7 +410,8 @@ public sealed class GraphReadOwnershipTests
     [InlineData(GraphBudgetKind.RetainedSearchStates, 1)]
     [InlineData(GraphBudgetKind.RetainedSearchStates, 2)]
     [InlineData(GraphBudgetKind.RetainedSearchStates, 3)]
-    public async Task EarlierExecutionBudgetFailureRemainsTheSameSourceErrorForEveryExploratoryTerminal(
+    public async Task
+        ExploreReachabilityAsync_EarlierExecutionBudgetFailure_RemainsTheSameSourceErrorForEveryExploratoryTerminal(
         GraphBudgetKind dimension,
         int terminal
     )
@@ -489,7 +491,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task ExploratorySetTransfersOnlyOutputsAlreadyRetainedBeforeTheStop()
+    public async Task ExploreReachableAsync_ExploratorySet_TransfersOnlyOutputsAlreadyRetainedBeforeTheStop()
     {
         // Arrange
         var source = GraphTraversalTests.Chain();
@@ -517,7 +519,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task ExactModeThrowsForTheSameIncompleteSet()
+    public async Task ReachableAsync_ExactMode_ThrowsForTheSameIncompleteSet()
     {
         // Arrange
         var source = GraphTraversalTests.Chain();
@@ -541,7 +543,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task AReadFaultAndCursorCleanupFaultRetainBothOriginalObjects()
+    public async Task CanReachAsync_AReadFaultAndCursorCleanupFault_RetainBothOriginalObjects()
     {
         // Arrange
         var primary = new InvalidOperationException("read");
@@ -576,7 +578,7 @@ public sealed class GraphReadOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CleanupBudgetExceptionIsNeverConvertedToExploratorySuccess(
+    public async Task ExploreReachabilityAsync_CleanupBudgetException_IsNeverConvertedToExploratorySuccess(
         bool earlyPositive
     )
     {
@@ -616,7 +618,7 @@ public sealed class GraphReadOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CurrentExecutionBudgetFailureDuringCleanupRemainsAnError(
+    public async Task ExploreReachabilityAsync_CurrentExecutionBudgetFailureDuringCleanup_RemainsAnError(
         bool earlyPositive
     )
     {
@@ -683,7 +685,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task CleanupFaultPreventsSuccessfulPartialAnswer()
+    public async Task ExploreReachabilityAsync_CleanupFault_PreventsSuccessfulPartialAnswer()
     {
         // Arrange
         var cleanup = new InvalidOperationException("dispose");
@@ -716,7 +718,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task FailedOpenReturnsCursorReservationAndActiveFrontierOwnership()
+    public async Task CanReachAsync_Failed_OpenReturnsCursorReservationAndActiveFrontierOwnership()
     {
         // Arrange
         var original = new InvalidOperationException("open");
@@ -744,7 +746,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task CancellationDuringSuspendedOpenReleasesItsReservedRecord()
+    public async Task CanReachAsync_CancellationDuringSuspended_OpenReleasesItsReservedRecord()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -787,7 +789,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task CancellationDuringSuspendedReadClosesTheCursorAndReleasesAllRecords()
+    public async Task CanReachAsync_CancellationDuringSuspendedRead_ClosesTheCursorAndReleasesAllRecords()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -831,7 +833,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task SuccessfulTerminalAwaitsGenuinelySuspendedCursorDisposal()
+    public async Task CanReachAsync_SuccessfulTerminal_AwaitsGenuinelySuspendedCursorDisposal()
     {
         // Arrange
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -871,7 +873,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task SuspendedCleanupFaultRetainsItsIdentityAlongsideTheReadFault()
+    public async Task CanReachAsync_SuspendedCleanupFault_RetainsItsIdentityAlongsideTheReadFault()
     {
         // Arrange
         var primary = new InvalidOperationException("read");
@@ -916,7 +918,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task StreamClockStartsAtFirstDemandAndIncludesConsumerPause()
+    public async Task Advance_StreamClockStartsAtFirstDemandAnd_IncludesConsumerPause()
     {
         // Arrange
         var clock = new TraversalTestClock();
@@ -958,7 +960,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task EarlyStreamDisposalReleasesHeldOutputAndAllReadOwners()
+    public async Task MoveNextAsync_EarlyStreamDisposal_ReleasesHeldOutputAndAllReadOwners()
     {
         // Arrange
         var source = GraphTraversalTests.Chain();
@@ -990,7 +992,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task ElapsedTimeSpentDuringCleanupCannotBecomeAnExactSuccessfulAnswer()
+    public async Task CanReachAsync_ElapsedTimeSpentDuringCleanup_CannotBecomeAnExactSuccessfulAnswer()
     {
         // Arrange
         var clock = new TraversalTestClock();
@@ -1025,7 +1027,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task GenuineSuspendedOpenAndReadCompleteSequentiallyBeforeReturningAnAnswer()
+    public async Task CanReachAsync_GenuineSuspended_OpenAndReadCompleteSequentiallyBeforeReturningAnAnswer()
     {
         // Arrange
         var openEntered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1077,7 +1079,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task CancellationRemainsAnErrorInExploratoryMode()
+    public async Task ExploreReachabilityAsync_Cancellation_RemainsAnErrorInExploratoryMode()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -1102,7 +1104,8 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task AccountingInvariantFaultsStillAttemptEveryOwnerAndPreserveTheNativeCleanupFailure()
+    public async Task
+        ExploreReachableAsync_AccountingInvariantFaults_StillAttemptEveryOwnerAndPreserveTheNativeCleanupFailure()
     {
         // Arrange
         var nativeCleanup = new InvalidOperationException("native cleanup");
@@ -1146,7 +1149,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task StreamReleaseInvariantFaultCannotBeMaskedByCursorCleanupFailure()
+    public async Task MoveNextAsync_Stream_ReleaseInvariantFaultCannotBeMaskedByCursorCleanupFailure()
     {
         // Arrange
         var nativeCleanup = new InvalidOperationException("native cleanup");
@@ -1191,7 +1194,7 @@ public sealed class GraphReadOwnershipTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public async Task HostHardTransitionLimitConstrainsAGenerousExactCall(
+    public async Task CanReachAsync_HostHardTransitionLimit_ConstrainsAGenerousExactCall(
         long hardLimit
     )
     {
@@ -1225,7 +1228,7 @@ public sealed class GraphReadOwnershipTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public async Task HostHardTransitionLimitMakesAGenerousExploratoryCallExplicitlyUndecided(
+    public async Task ExploreReachabilityAsync_HostHardTransitionLimit_MakesAGenerousExploratoryCallExplicitlyUndecided(
         long hardLimit
     )
     {
@@ -1253,7 +1256,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task OmittedCallLimitConsumesTheConfiguredHostDefault()
+    public async Task CanReachAsync_OmittedCallLimit_ConsumesTheConfiguredHostDefault()
     {
         // Arrange
         var source = GraphTraversalTests.Chain();
@@ -1280,7 +1283,7 @@ public sealed class GraphReadOwnershipTests
     }
 
     [Fact]
-    public async Task ExplicitCallLimitReplacesAHostDefaultWhenNoHardLimitConstrainsIt()
+    public async Task CanReachAsync_ExplicitCallLimit_ReplacesAHostDefaultWhenNoHardLimitConstrainsIt()
     {
         // Arrange
         var source = GraphTraversalTests.Chain();

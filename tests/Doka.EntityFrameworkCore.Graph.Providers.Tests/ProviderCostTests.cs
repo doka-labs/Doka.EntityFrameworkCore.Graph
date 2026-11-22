@@ -17,7 +17,7 @@ public sealed class ProviderCostTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ExactLongAndDecimalCostsKeepCostThenHopOrder(
+    public async Task MinimumAsync_ExactLongAndDecimalCosts_KeepCostThenHopOrder(
         string target
     )
     {
@@ -82,7 +82,7 @@ public sealed class ProviderCostTests
     /// <summary>Distinguishes a relevant negative cycle from an unreachable cycle in the same graph.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task SignedCostsReportOnlyTargetRelevantUnboundedMinima(
+    public async Task MinimumAsync_SignedCosts_ReportOnlyTargetRelevantUnboundedMinima(
         string target
     )
     {
@@ -136,7 +136,7 @@ public sealed class ProviderCostTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CostSettersAreExactConditionalAndRollbackWithTheHost(
+    public async Task SetAsync_CostSetters_AreExactConditionalAndRollbackWithTheHost(
         string target
     )
     {

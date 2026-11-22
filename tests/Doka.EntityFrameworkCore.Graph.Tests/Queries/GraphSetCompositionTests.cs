@@ -7,7 +7,7 @@ public sealed class GraphSetCompositionTests
     private static readonly int[] s_indices1And2And3 = [1, 2, 3];
 
     [Fact]
-    public void ProjectedReferenceFilterPreservesIntermediateRowsAndExpandsCompleteKeyMembers()
+    public void Select_ProjectedReference_FilterPreservesIntermediateRowsAndExpandsCompleteKeyMembers()
     {
         // Arrange
         var graph = new GraphReference<int>(7);
@@ -37,7 +37,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public void CorrelatedExistsPreservesOriginAndMatchesCompleteResourceIdentity()
+    public void WhereExists_CorrelatedExists_PreservesOriginAndMatchesCompleteResourceIdentity()
     {
         // Arrange
         var graph = new GraphReference<int>(7);
@@ -65,7 +65,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public void OrderedProjectionCompletesNonuniqueOrderBeforeThenbyAndRetainsHiddenIdentity()
+    public void Select_OrderedProjection_CompletesNonuniqueOrderBeforeThenbyAndRetainsHiddenIdentity()
     {
         // Arrange
         var rows = new[] { new NativeNode(2, 1), new NativeNode(1, 2), new NativeNode(1, 1) }.AsQueryable();
@@ -94,7 +94,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public void DefaultOrderAppliesAtMaterializationWithoutChangingTheCompositionRoot()
+    public void Select_DefaultOrder_AppliesAtMaterializationWithoutChangingTheCompositionRoot()
     {
         // Arrange
         var rows = new[] { new NativeNode(2, 1), new NativeNode(1, 2) }.AsQueryable();
@@ -127,7 +127,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public void JoinExpandsReferenceKeyAndProjectionBeforeNativeResultFilter()
+    public void Select_Join_ExpandsReferenceKeyAndProjectionBeforeNativeResultFilter()
     {
         // Arrange
         var graph = new GraphReference<int>(7);
@@ -177,7 +177,7 @@ public sealed class GraphSetCompositionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ConstructorKeyJoinTranslatesAllCoordinatesWithoutRecordObjectEquality(
+    public void Join_ConstructorKey_JoinTranslatesAllCoordinatesWithoutRecordObjectEquality(
         bool boxed
     )
     {
@@ -232,7 +232,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public void UnwrappedNullableOrderKeyRetainsTheDeclaredProviderValueCodecWithoutIo()
+    public void Order_UnwrappedNullableOrderKey_RetainsTheDeclaredProviderValueCodecWithoutIo()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -285,7 +285,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public void HostGroupProjectionKeepsItsActualInputShapeDuringComposition()
+    public void Join_HostGroupProjection_KeepsItsActualInputShapeDuringComposition()
     {
         // Arrange
         var graph = new GraphReference<int>(7);
@@ -324,7 +324,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public void OrientedStepMemberExpansionPreservesTheCoreStepViewsAndOriginalEdge()
+    public void Where_OrientedStepMemberExpansion_PreservesTheCoreStepViewsAndOriginalEdge()
     {
         // Arrange
         var graph = new GraphReference<int>(7);
@@ -369,7 +369,7 @@ public sealed class GraphSetCompositionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OrientedStepConstructorRejectsAnInvalidOriginalEdge(
+    public void Constructor_OrientedStepConstructor_RejectsAnInvalidOriginalEdge(
         bool reversed
     )
     {
@@ -387,7 +387,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public async Task SharedReadOwnerIsCreatedOnceAndAllCleanupRunsWhenOneOwnerFails()
+    public async Task DisposeAsync_SharedReadOwner_IsCreatedOnceAndAllCleanupRunsWhenOneOwnerFails()
     {
         // Arrange
         var context = new GraphQueryReadContext(new GraphQueryOptions(), CancellationToken.None);
@@ -413,7 +413,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public async Task ReachableModifiersPreserveAccumulatedOutputFiltersInBothOrders()
+    public async Task OpenAsync_ReachableModifiers_PreserveAccumulatedOutputFiltersInBothOrders()
     {
         // Arrange
         var graph = new GraphReference<int>(7);
@@ -467,7 +467,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public async Task ConnectionSelfPairModifierPreservesPriorOutputPredicates()
+    public async Task OpenAsync_ConnectionSelfPairModifier_PreservesPriorOutputPredicates()
     {
         // Arrange
         var graph = new GraphReference<int>(7);
@@ -504,7 +504,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public async Task MetadataDescriptionAppliesTheSamePipelineWithoutOpeningTheNativeRead()
+    public async Task Describe_MetadataDescription_AppliesTheSamePipelineWithoutOpeningTheNativeRead()
     {
         // Arrange
         var rows = new[] { new NativeNode(2, 3), new NativeNode(1, 3), new NativeNode(1, 2) }.AsQueryable();
@@ -561,7 +561,7 @@ public sealed class GraphSetCompositionTests
     [InlineData(SetQueryOperation.Stream)]
     [InlineData(SetQueryOperation.Page)]
     [InlineData(SetQueryOperation.ExplorePage)]
-    public async Task CanceledTerminalsDoNotValidateDescribeOrOpenAFailingRead(
+    public async Task ToListAsync_CanceledTerminals_DoNotValidateDescribeOrOpenAFailingRead(
         SetQueryOperation operation
     )
     {
@@ -646,7 +646,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public void PositionBindingReadsOnlyDeclaredKeyCoordinatesAndIgnoresUnmappedMembers()
+    public void Binding_PositionBindingReadsOnlyDeclaredKey_CoordinatesAndIgnoresUnmappedMembers()
     {
         // Arrange
         FingerprintKey.UnmappedGetterReads = 0;
@@ -736,7 +736,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [Fact]
-    public void ReusedQueryBindingObservesChangedByteArrayAnchorValuesBetweenCalls()
+    public void Binding_ReusedQueryBinding_ObservesChangedByteArrayAnchorValuesBetweenCalls()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -825,8 +825,10 @@ public sealed class GraphSetCompositionTests
         (_, _) => ValueTask.FromResult(relation),
         describe: () => relation);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BinaryFingerprintGraph : GraphAccess<int, byte[], int> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BinaryFingerprintNode
     {
         public int StorageId { get; set; }
@@ -834,6 +836,7 @@ public sealed class GraphSetCompositionTests
         public byte[] Key { get; set; } = [];
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BinaryFingerprintEdge
     {
         public int StorageId { get; set; }
@@ -842,6 +845,7 @@ public sealed class GraphSetCompositionTests
         public byte[] To { get; set; } = [];
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FingerprintGraph : GraphAccess<FingerprintKey, FingerprintKey, int> { }
 
     public sealed class FingerprintKey
@@ -883,11 +887,13 @@ public sealed class GraphSetCompositionTests
         ) => Id = id;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FingerprintInstance
     {
         public int Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FingerprintNode
     {
         public int StorageId { get; set; }
@@ -895,6 +901,7 @@ public sealed class GraphSetCompositionTests
         public int Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FingerprintEdge
     {
         public int StorageId { get; set; }
@@ -914,6 +921,7 @@ public sealed class GraphSetCompositionTests
         string Value
     );
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class NullableOrderRow
     {
         public int Id { get; set; }

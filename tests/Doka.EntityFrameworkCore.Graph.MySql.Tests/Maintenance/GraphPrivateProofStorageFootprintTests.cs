@@ -39,7 +39,7 @@ public sealed class GraphPrivateProofStorageFootprintTests
     /// <summary>Skips only already witnessed empty details and reuses exact requested-column completeness.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task CompleteInventoryAvoidsEmptyDetailsAndDuplicateColumnDiscovery(
+    public async Task AcquireAsync_CompleteInventory_AvoidsEmptyDetailsAndDuplicateColumnDiscovery(
         string target,
         string shape
     )
@@ -227,6 +227,7 @@ public sealed class GraphPrivateProofStorageFootprintTests
     public sealed class EmptyPrivateGraph : GraphAccess<long, long> { }
 
     /// <summary>Supplies the required ordinary graph source without declaring an instance owner.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class EmptyOwner : INativeHostEntity
     {
         /// <summary>Records forbidden Host construction during metadata observation.</summary>

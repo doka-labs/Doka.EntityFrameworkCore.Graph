@@ -31,7 +31,7 @@ public sealed partial class GraphCompiledModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ActualGeneratedModelsPreserveBroadInstalledSequenceIdentities(
+    public async Task CompileAsync_ActualGeneratedModels_PreserveBroadInstalledSequenceIdentities(
         bool broadScope
     )
     {
@@ -204,7 +204,7 @@ public sealed partial class GraphCompiledModelTests
     [InlineData("provider")]
     [InlineData("inherited-provider")]
     [InlineData("inherited-converted-provider")]
-    public async Task ActualGeneratedModelsPreserveCustomSelectedChannelComparisonAndHashes(
+    public async Task NodeKey_ActualGeneratedModels_PreserveCustomSelectedChannelComparisonAndHashes(
         string profile
     )
     {
@@ -351,7 +351,7 @@ public sealed partial class GraphCompiledModelTests
     [InlineData("intermediate-provider")]
     [InlineData("inherited-provider-override")]
     [InlineData("converted-provider-override")]
-    public async Task ActualGeneratedComparerDriftCannotSatisfyTheMappingFallbackGuard(
+    public async Task GraphCompiledModel_ActualGeneratedComparerDrift_CannotSatisfyTheMappingFallbackGuard(
         string variant
     )
     {
@@ -480,7 +480,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     [Fact]
-    public async Task ActualCompiledModelPreservesTheDeclaredGraphInstanceComparison()
+    public async Task CompileAsync_ActualCompiledModel_PreservesTheDeclaredGraphInstanceComparison()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -556,7 +556,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     [Fact]
-    public void PureReferenceComparisonDeclarationsDoNotChangeThePersistentAdjacencyLayout()
+    public void Descriptor_PureReferenceComparisonDeclarations_DoNotChangeThePersistentAdjacencyLayout()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -583,7 +583,7 @@ public sealed partial class GraphCompiledModelTests
     [InlineData("equals")]
     [InlineData("hash")]
     [InlineData("arity")]
-    public async Task ComparisonManifestRejectsDriftAfterARealGeneratedPositiveBaseline(
+    public async Task GraphCompiledModel_ComparisonManifest_RejectsDriftAfterARealGeneratedPositiveBaseline(
         string variant
     )
     {
@@ -686,7 +686,7 @@ public sealed partial class GraphCompiledModelTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task ActualNativeCompiledModelPreservesLiteralAdjacencyAndFullStorageShape(
+    public async Task CompileAsync_ActualNativeCompiledModel_PreservesLiteralAdjacencyAndFullStorageShape(
         bool compactNodes,
         bool compactOriginals
     )
@@ -767,7 +767,7 @@ public sealed partial class GraphCompiledModelTests
     [InlineData("shape-rules")]
     [InlineData("shape-native")]
     [InlineData("shape-check")]
-    public async Task LiteralAdjacencyClosedGrammarRejectsAfterRealGeneratedBindingBaseline(
+    public async Task GraphCompiledModel_LiteralAdjacencyClosedGrammar_RejectsAfterRealGeneratedBindingBaseline(
         string variant
     )
     {
@@ -906,7 +906,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     [Fact]
-    public async Task SeparateContextsShareOneSuccessfulCompiledFixedKeyReconstruction()
+    public async Task BindAfterStart_SeparateContexts_ShareOneSuccessfulCompiledFixedKeyReconstruction()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -996,7 +996,7 @@ public sealed partial class GraphCompiledModelTests
     [InlineData("arity", "field count")]
     [InlineData("missing-property", "missing")]
     [InlineData("unknown-type", "known type")]
-    public async Task MalformedManifestRecordsRejectAfterTheActualNativeGeneratedBaselineSucceeds(
+    public async Task CompileAsync_MalformedManifestRecords_RejectAfterTheActualNativeGeneratedBaselineSucceeds(
         string variant,
         string expectedMessage
     )
@@ -1105,7 +1105,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     [Fact]
-    public async Task AmbiguousActualClrIdentitiesCannotResolveAManifestTypeAfterANativeBaseline()
+    public async Task CompileAsync_AmbiguousActualClrIdentities_CannotResolveAManifestTypeAfterANativeBaseline()
     {
         // Arrange
         const string identitySource = """
@@ -1295,7 +1295,7 @@ public sealed partial class GraphCompiledModelTests
     [InlineData(GraphKind.Directed)]
     [InlineData(GraphKind.Undirected)]
     [InlineData(GraphKind.Mixed)]
-    public async Task NativeCompiledSimpleOwnerBindingsPreserveRootAndNestedKindPaths(
+    public async Task GenerateModel_NativeCompiledSimpleOwnerBindings_PreserveRootAndNestedKindPaths(
         GraphKind kind
     )
     {
@@ -1391,7 +1391,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     [Fact]
-    public async Task CompiledManifestBindsActualHostTypesAfterTheSameAssemblyChangesVersion()
+    public async Task CompileAsync_CompiledManifest_BindsActualHostTypesAfterTheSameAssemblyChangesVersion()
     {
         // Arrange
         const string hostSource =
@@ -1557,7 +1557,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     [Fact]
-    public async Task NativeCompiledJoinBindingsPreservePublicGuidReadsAndNativeStorageTuples()
+    public async Task GenerateModel_NativeCompiled_JoinBindingsPreservePublicGuidReadsAndNativeStorageTuples()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1648,7 +1648,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     [Fact]
-    public async Task NativeDokaGeneratedModelCompilesAndUseModelPreservesAllSixGraphDefinitions()
+    public async Task GenerateModel_NativeDokaGeneratedModel_CompilesAndUseModelPreservesAllSixGraphDefinitions()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1765,7 +1765,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     [Fact]
-    public async Task CapturedTimeConverterWorksOrdinaryAndIsExplicitlyRejectedByCompiledProfile()
+    public async Task ToUtc_CapturedTimeConverter_WorksOrdinaryAndIsExplicitlyRejectedByCompiledProfile()
     {
         // Arrange
         var offset = TimeSpan.FromHours(3);
@@ -1850,7 +1850,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     [Fact]
-    public void HostFilterProfileIsExplicitlySeparateFromEf10CompiledProfile()
+    public void GenerateModel_Host_FilterProfileIsExplicitlySeparateFromEf10CompiledProfile()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1913,9 +1913,11 @@ public sealed partial class GraphCompiledModelTests
     private static partial Regex KnownMappedRowType();
 
     /// <summary>Defines broad canonical nodes independently of their physical source identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BroadStorageGraph : GraphAccess<string, string>;
 
     /// <summary>Supplies an explicitly filtered graph-instance population.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BroadStorageScope
     {
         /// <summary>Gets or sets the finite physical scope identity.</summary>
@@ -1926,6 +1928,7 @@ public sealed partial class GraphCompiledModelTests
     }
 
     /// <summary>Retains complete scope and node values outside the physical operation key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BroadStorageNode
     {
         /// <summary>Gets or sets the finite physical node identity.</summary>

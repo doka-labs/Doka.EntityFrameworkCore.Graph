@@ -7,7 +7,7 @@ public sealed class GraphHostProofModelIndexTests
     private static readonly string[] s_namesGraphAddress0GraphAddress1 = ["GraphAddress0", "GraphAddress1"];
 
     [Fact]
-    public void RequestedDirectCaptureAddsActualSourceAdmissionWithoutChangingTheModelIndex()
+    public void WithDirectCapture_RequestedDirect_CaptureAddsActualSourceAdmissionWithoutChangingTheModelIndex()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -31,7 +31,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void RequestedDirectCaptureRejectsForeignModelDespiteTheSharedEmptyIndex()
+    public void Create_RequestedDirect_CaptureRejectsForeignModelDespiteTheSharedEmptyIndex()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -66,7 +66,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void AdjacencyWithoutOptionalProofsSelectsTheActualHostWriterFootprint()
+    public void GetHostProofIndex_AdjacencyWithoutOptionalProofs_SelectsTheActualHostWriterFootprint()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -94,7 +94,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("none")]
     [InlineData("host")]
     [InlineData("private")]
-    public void OrdinaryIndexDiscoversOnlyActualSelectedDefinitionsBeforeAnyTypedGraph(
+    public void GetHostProofIndex_OrdinaryIndex_DiscoversOnlyActualSelectedDefinitionsBeforeAnyTypedGraph(
         string mode
     )
     {
@@ -131,7 +131,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void NoGraphModelAndUnselectedGraphModelShareTheEmptyForwardingIndex()
+    public void GetHostProofIndex_NoGraphModelAndUnselectedGraphModel_ShareTheEmptyForwardingIndex()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -154,7 +154,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void PublishedInventoryAndSelectedFootprintsExposeOnlyReadOnlyCollections()
+    public void ReadAccessTypes_PublishedInventoryAndSelectedFootprints_ExposeOnlyReadOnlyCollections()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -180,7 +180,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void AnEntityWithTheSameClrTypeFromAnotherActualModelIsNotAnIndexEntry()
+    public void GetHostProofIndex_AnEntityWithTheSameClrTypeFromAnotherActualModel_IsNotAnIndexEntry()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -200,7 +200,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void NonfixedPrivateInstanceProofsUseTheCompletePublicGraphAddress()
+    public void GetHostProofIndex_NonfixedPrivateInstanceProofs_UseTheCompletePublicGraphAddress()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -237,7 +237,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GlobalPrivateProofDomainCoversEveryQualifiedInstanceLiteralBranch(
+    public void Single_GlobalPrivateProofDomain_CoversEveryQualifiedInstanceLiteralBranch(
         bool reverse
     )
     {
@@ -328,7 +328,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("correlated", true)]
     [InlineData("mixed", false)]
     [InlineData("mixed", true)]
-    public void FamilyPredicatesPreserveFullBranchesAndGenuineMappedAlternatives(
+    public void GetService_FamilyPredicates_PreserveFullBranchesAndGenuineMappedAlternatives(
         string variant,
         bool reverse
     )
@@ -396,7 +396,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void FamilySqlIsStableAcrossSourceDeclarationOrder(
+    public void FamilyChecks_FamilySql_IsStableAcrossSourceDeclarationOrder(
         bool correlated
     )
     {
@@ -433,7 +433,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("char(8)", "char(16)", "varchar(16)", false)]
     [InlineData("char(8)", "char(16)", "varchar(16)", true)]
     [InlineData("char(16)", "char(16)", "char(16)", false)]
-    public void NativeStringFamilyKeepsFullWidthCharsetCollationAndPadding(
+    public void FamilyAddress_NativeStringFamily_KeepsFullWidthCharsetCollationAndPadding(
         string firstType,
         string secondType,
         string expected,
@@ -469,7 +469,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public void NativeDecimalFamilyPreservesIntegerCapacityScaleAndUnsignedPosition(
+    public void FamilyAddress_NativeDecimalFamily_PreservesIntegerCapacityScaleAndUnsignedPosition(
         bool isUnsigned,
         bool reverse
     )
@@ -499,7 +499,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void NativeDecimalFamilyReportsTheConcreteUnrepresentable65DigitLimit()
+    public void GraphHostProofModelIndex_NativeDecimalFamily_ReportsTheConcreteUnrepresentable65DigitLimit()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -526,7 +526,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DecimalFamiliesThatAlreadyQualifyKeepNegativeValuesFromEverySignedMember(
+    public void FamilyAddress_DecimalFamiliesThatAlready_QualifyKeepNegativeValuesFromEverySignedMember(
         bool reverse
     )
     {
@@ -548,7 +548,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void NativeTemporalFamilyRetainsTheFinestAvailableFractionalPrecision()
+    public void FamilyAddress_NativeTemporalFamily_RetainsTheFinestAvailableFractionalPrecision()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -572,7 +572,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("varbinary(8)", "varbinary(16)", "varbinary(16)")]
     [InlineData("binary(8)", "binary(16)", "varbinary(16)")]
     [InlineData("binary(16)", "binary(16)", "binary(16)")]
-    public void NativeBinaryFamilyPreservesOriginalBytesWithoutNewFixedWidthPadding(
+    public void FamilyAddress_NativeBinaryFamily_PreservesOriginalBytesWithoutNewFixedWidthPadding(
         string first,
         string second,
         string expected
@@ -600,7 +600,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void BitFamiliesPreserveTheFullNativeWidthThroughTheSharedFacetReader(
+    public void FamilyAddress_BitFamilies_PreserveTheFullNativeWidthThroughTheSharedFacetReader(
         bool reverse
     )
     {
@@ -628,7 +628,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("bit(0)", null)]
     [InlineData("bit(8) unsigned", null)]
     [InlineData("decimal(8,2)", null)]
-    public void NativePositiveSingleFacetReaderKeepsItsClosedExistingGrammar(
+    public void DeclaredSize_NativePositiveSingleFacetReader_KeepsItsClosedExistingGrammar(
         string storeType,
         int? expected
     )
@@ -648,7 +648,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("allmapped")]
     [InlineData("correlated")]
     [InlineData("mixed")]
-    public async Task GeneratedModelsPreserveTheCompleteSelectedInstanceFamily(
+    public async Task CompileAsync_GeneratedModels_PreserveTheCompleteSelectedInstanceFamily(
         string variant
     )
     {
@@ -681,7 +681,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void AConvertedFamilyKeepsItsModelProviderTypesAndCompleteNativeCapacity()
+    public void FamilyAddress_AConvertedFamily_KeepsItsModelProviderTypesAndCompleteNativeCapacity()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -721,7 +721,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData("enum('a','b')", "enum('b','c')", "enum('a','b','c')")]
     [InlineData("set('a','b')", "set('b','c')", "set('a','b','c')")]
-    public void GlobalProofsPreserveExistingQualifiedFiniteStringDeclarationFamilies(
+    public void Get_GlobalProofs_PreserveExistingQualifiedFiniteStringDeclarationFamilies(
         string first,
         string second,
         string canonical
@@ -776,7 +776,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("enum('a\\'b')", 3)]
     [InlineData("enum('x\\%')", 3)]
     [InlineData("enum('\U0001F600','a')", 1)]
-    public void FiniteTextCapacityPreservesAllLegalLiteralInterpretations(
+    public void TryRead_FiniteTextCapacity_PreservesAllLegalLiteralInterpretations(
         string type,
         int expected
     )
@@ -806,7 +806,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("enum('a'/*ignored*/)")]
     [InlineData("set('a,b')")]
     [InlineData("enum('a') COLLATE utf8mb4_unicode_ci COLLATE utf8mb4_bin")]
-    public void FiniteTextReaderRejectsUnqualifiedWholeDeclarations(
+    public void TryRead_FiniteTextReader_RejectsUnqualifiedWholeDeclarations(
         string type
     )
     {
@@ -823,7 +823,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData("ENUM ( 'a' , 'bb' ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", 2)]
     [InlineData("set('a','b') CHARSET='utf8mb4' COLLATE `utf8mb4_unicode_ci`", 3)]
-    public void FiniteTextReaderRetainsExplicitDomainTokens(
+    public void TryRead_FiniteTextReader_RetainsExplicitDomainTokens(
         string type,
         int expected
     )
@@ -846,7 +846,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void QuotedLabelCaseIsDataWhenFiniteDeclarationsDiffer(
+    public void FamilyAddress_QuotedLabelCase_IsDataWhenFiniteDeclarationsDiffer(
         bool reverse
     )
     {
@@ -871,7 +871,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData("enum('a','b')", "enum('a','b')")]
     [InlineData("set('a','b')", "set('a','b')")]
-    public void ExactlyEqualNativeFiniteDeclarationsKeepTheirExistingStorage(
+    public void FamilyAddress_Exactly_EqualNativeFiniteDeclarationsKeepTheirExistingStorage(
         string first,
         string second
     )
@@ -896,7 +896,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExplicitFiniteDomainAttributesAreTheSameSourceAndDestinationAuthority(
+    public void FamilyAddress_ExplicitFiniteDomainAttributes_AreTheSameSourceAndDestinationAuthority(
         bool reverse
     )
     {
@@ -940,7 +940,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("enum('a') CHARACTER SET utf8mb4", "enum('b') CHARACTER SET utf8mb4")]
     [InlineData("enum('a') COLLATE utf8mb4_bin", "enum('b') COLLATE utf8mb4_unicode_ci")]
     [InlineData("enum('a') CHARACTER SET binary COLLATE binary", "enum('b') CHARACTER SET binary COLLATE binary")]
-    public void UnqualifiedOrIncompatibleFiniteNativeDomainsFailBeforeIo(
+    public void GraphHostProofModelIndex_UnqualifiedOrIncompatibleFiniteNativeDomains_FailBeforeIo(
         string first,
         string second
     )
@@ -971,7 +971,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData("enum('a')", "enum('A')", "enum('a')")]
     [InlineData("set('a','b')", "set('b','a')", "set('a','b')")]
-    public async Task GeneratedModelsKeepTheActualFiniteFamilyVarcharAndNativeDomain(
+    public async Task CompileAsync_GeneratedModels_KeepTheActualFiniteFamilyVarcharAndNativeDomain(
         string first,
         string second,
         string canonical
@@ -1021,7 +1021,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(300)]
     [InlineData(767)]
-    public void FiniteCapacityKeepsMariaDbValuesWithoutAnArtificial255CharacterCeiling(
+    public void FamilyAddress_FiniteCapacity_KeepsMariaDbValuesWithoutAnArtificial255CharacterCeiling(
         int count
     )
     {
@@ -1045,7 +1045,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void CompleteFiniteTextKeysKeepNativeIndexBudgetRejectionInsteadOfTruncating()
+    public void Get_CompleteFiniteTextKeys_KeepNativeIndexBudgetRejectionInsteadOfTruncating()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1081,10 +1081,14 @@ public sealed class GraphHostProofModelIndexTests
                         key
                             .Properties
                             .Select(property => property.Name)
+                            // WHY: Keep this eager materialization explicit instead of using a spread.
+                            // ReSharper disable once UseCollectionExpression
                             .ToArray(),
                         key
                             .Properties
                             .Select(property => property.ClrType)
+                            // WHY: Keep this eager materialization explicit instead of using a spread.
+                            // ReSharper disable once UseCollectionExpression
                             .ToArray(),
                         coordinate.GetMaxLength(),
                         coordinate.GetColumnType());
@@ -1124,7 +1128,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("varchar(36)", true)]
     [InlineData("binary(16)", false)]
     [InlineData("uuid", false)]
-    public void GuidFamilyCollationsFollowActualTextStorageInsteadOfTransportType(
+    public void FamilyAddress_GuidFamilyCollations_FollowActualTextStorageInsteadOfTransportType(
         string storeType,
         bool text
     )
@@ -1162,7 +1166,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void NativeCharacterProviderValuesRetainTheirActualTextCollationAndWidth()
+    public void FamilyAddress_NativeCharacterProviderValues_RetainTheirActualTextCollationAndWidth()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1187,7 +1191,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task NativeOperationalTransportStaysSeparateFromLogicalPropertiesInGeneratedModels(
+    public async Task OperationalFacts_NativeOperationalTransport_StaysSeparateFromLogicalPropertiesInGeneratedModels(
         bool installed
     )
     {
@@ -1288,6 +1292,8 @@ public sealed class GraphHostProofModelIndexTests
                     .Converter?.ProviderClrType,
                 property.GetRelationalTypeMapping()
                     .StoreType))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -1301,6 +1307,8 @@ public sealed class GraphHostProofModelIndexTests
         .GetCheckConstraints()
         .Select(check => check.Sql)
         .Order(StringComparer.Ordinal)
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static IProperty FamilyAddress(
@@ -1314,7 +1322,7 @@ public sealed class GraphHostProofModelIndexTests
         .FindProperty("GraphAddress" + index.ToString(CultureInfo.InvariantCulture))!;
 
     [Fact]
-    public void ActualGeneratedAddressesIncludeIndependentPhysicalNodeKeysAndPropagatedEndpointFKs()
+    public void GetHostProofIndex_ActualGeneratedAddresses_IncludeIndependentPhysicalNodeKeysAndPropagatedEndpointFKs()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1372,7 +1380,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void PhysicalLocatorFactSelectionCoversNodesHostNodesAndInstances(
+    public void GetHostProofIndex_PhysicalLocatorFactSelection_CoversNodesHostNodesAndInstances(
         bool hostNodes
     )
     {
@@ -1410,7 +1418,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void MutableSnapshotsAndSharedColumnAliasesUseTheActualEntryProperty()
+    public void GetHostProofIndex_MutableSnapshotsAndSharedColumnAliases_UseTheActualEntryProperty()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1443,7 +1451,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void UnconsumedHostPayloadFacetsDoNotChangeTheSelectedManifest()
+    public void GetHostProofIndex_UnconsumedHostPayloadFacets_DoNotChangeTheSelectedManifest()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1463,7 +1471,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void NewlyConsumedNodePhysicalLocatorRejectsContextCapturedConvertersWithoutEvaluation()
+    public void GetHostProofIndex_NewlyConsumedNodePhysicalLocator_RejectsContextCapturedConvertersWithoutEvaluation()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1499,7 +1507,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("none")]
     [InlineData("host")]
     [InlineData("private")]
-    public async Task ActualGeneratedUseModelDiscoversTheSameIndexBeforeAnyTypedGraph(
+    public async Task CompileAsync_ActualGenerated_UseModelDiscoversTheSameIndexBeforeAnyTypedGraph(
         string mode
     )
     {
@@ -1537,7 +1545,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public async Task ConcurrentGeneratedIndexAndTypedRequestsJoinCompleteSingleDescriptorInstances()
+    public async Task WhenAll_ConcurrentGeneratedIndexAndTypedRequests_JoinCompleteSingleDescriptorInstances()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1602,7 +1610,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("invalid-json")]
     [InlineData("null-manifest-and-missing-inventory")]
     [InlineData("integer-manifest-and-missing-inventory")]
-    public async Task ActualGeneratedIndexRejectsMalformedInventoryOrManifestWithoutTypeFallback(
+    public async Task GetHostProofIndex_ActualGeneratedIndex_RejectsMalformedInventoryOrManifestWithoutTypeFallback(
         string fault
     )
     {
@@ -1639,7 +1647,13 @@ public sealed class GraphHostProofModelIndexTests
             Assert.IsType<GraphMappingException>(failure)
                 .Reason);
 
-        Assert.NotEqual(sources.Values.ToArray(), changed.Values.ToArray());
+        Assert.NotEqual(sources.Values
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
+            .ToArray(), changed.Values
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
+            .ToArray());
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
@@ -1695,6 +1709,8 @@ public sealed class GraphHostProofModelIndexTests
                 + property.SnapshotComparer.Type))
         .Prepend(string.Join(",", index.Definitions.Select(definition => definition.AccessType.FullName)))
         .Order(StringComparer.Ordinal)
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static Dictionary<string, string> Corrupt(
@@ -2422,11 +2438,13 @@ public sealed class GraphHostProofModelIndexTests
         string StoreType
     );
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitDuplicate
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitMapped
     {
         public byte Kind { get; set; }
@@ -2441,18 +2459,21 @@ public sealed class GraphHostProofModelIndexTests
 
     public sealed class CorrelatedGraph : GraphAccess<CorrelatedKey, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CorrelatedA
     {
         public byte Flavor { get; set; }
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CorrelatedB
     {
         public byte Kind { get; set; }
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CorrelatedNode
     {
         public long Id { get; set; }
@@ -2470,18 +2491,21 @@ public sealed class GraphHostProofModelIndexTests
     public sealed class RangeGraph<T> : GraphAccess<RangeKey<T>, long>
         where T : notnull { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeA<T>
         where T : notnull
     {
         public T Id { get; set; } = default!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeB<T>
         where T : notnull
     {
         public T Id { get; set; } = default!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeNode<T>
         where T : notnull
     {
@@ -2497,16 +2521,19 @@ public sealed class GraphHostProofModelIndexTests
 
     public sealed class SplitGraph : GraphAccess<SplitScopeKey, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitScopeA
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitScopeB
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitNode
     {
         public long Id { get; set; }
@@ -2534,12 +2561,14 @@ public sealed class GraphHostProofModelIndexTests
 
     public sealed class ForeignGraph : GraphAccess<Guid, Guid, Guid> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ProofScope
     {
         public long StorageId { get; set; }
         public Guid PublicId { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ProofNode
     {
         public long StorageId { get; set; }
@@ -2551,6 +2580,7 @@ public sealed class GraphHostProofModelIndexTests
         public ProofDetails? Details { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ProofDetails
     {
         public long StorageId { get; set; }
@@ -2558,6 +2588,7 @@ public sealed class GraphHostProofModelIndexTests
         public string Unrelated { get; set; } = "";
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ProofEdge
     {
         public long StorageId { get; set; }
@@ -2569,6 +2600,7 @@ public sealed class GraphHostProofModelIndexTests
         public ProofNode Target { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Unrelated
     {
         public long Id { get; set; }

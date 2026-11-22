@@ -6,7 +6,7 @@ public sealed class CalendarPatternTests
     [InlineData(GraphMissingDay.Skip, 0)]
     [InlineData(GraphMissingDay.LastDay, 28)]
     [InlineData(GraphMissingDay.Error, -1)]
-    public void MD001MD002MD003FebruaryMissingDayHasOnlyTheExplicitResponse(
+    public void TryReadDate_MD001MD002MD003FebruaryMissingDay_HasOnlyTheExplicitResponse(
         GraphMissingDay policy,
         int expectedDay
     )
@@ -39,7 +39,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void Md004MonthEndReplacementKeepsOriginalDay()
+    public void Read_Md004Month_EndReplacementKeepsOriginalDay()
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
@@ -61,7 +61,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void Md005LeapFebruaryUsesItsActualLastDay()
+    public void Read_Md005LeapFebruary_UsesItsActualLastDay()
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
@@ -81,7 +81,7 @@ public sealed class CalendarPatternTests
     [InlineData(GraphMissingDay.Skip)]
     [InlineData(GraphMissingDay.LastDay)]
     [InlineData(GraphMissingDay.Error)]
-    public void Md006ExistingDayIsNeverReplaced(
+    public void Read_Md006ExistingDay_IsNeverReplaced(
         GraphMissingDay policy
     )
     {
@@ -103,7 +103,7 @@ public sealed class CalendarPatternTests
     [InlineData(GraphMissingDay.Skip, 0)]
     [InlineData(GraphMissingDay.LastDay, 28)]
     [InlineData(GraphMissingDay.Error, -1)]
-    public void Md007YearlyLeapDayUsesTheSameMissingDayAuthority(
+    public void TryReadDate_Md007YearlyLeapDay_UsesTheSameMissingDayAuthority(
         GraphMissingDay policy,
         int expectedDay
     )
@@ -139,7 +139,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void Md008YearlyReplacementReturnsToLeapDay()
+    public void Read_Md008YearlyReplacement_ReturnsToLeapDay()
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
@@ -158,7 +158,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void Md009OmittedMonthDoesNotMoveThePhase()
+    public void Read_Md009OmittedMonth_DoesNotMoveThePhase()
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
@@ -183,7 +183,7 @@ public sealed class CalendarPatternTests
     [InlineData(1, 13, 1)]
     [InlineData(1, 1, 0)]
     [InlineData(1, 1, -1)]
-    public void Md010InvalidDayMonthOrIntervalIsAConfigurationError(
+    public void Rule_Md010InvalidDayMonthOrInterval_IsAConfigurationError(
         int day,
         int month,
         int interval
@@ -218,7 +218,7 @@ public sealed class CalendarPatternTests
     [InlineData(12)]
     [InlineData(13)]
     [InlineData(14)]
-    public void EveryMalformedPatternFamilyHasTheExactDefinitionFailure(
+    public void Prepare_EveryMalformedPatternFamily_HasTheExactDefinitionFailure(
         int form
     )
     {
@@ -255,7 +255,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void DailyWeeklyAndOriginalMonthIntervalsHaveLiteralPhases()
+    public void Read_DailyWeeklyAndOriginalMonthIntervals_HaveLiteralPhases()
     {
         // Arrange
         var anchor = CalendarTestFixtures.Utc(2026, 1, 7, 18);
@@ -296,7 +296,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public async Task AnchorUsesLocalDateAndAllowsAnEarlierSameDateClock()
+    public async Task DrainAsync_Anchor_UsesLocalDateAndAllowsAnEarlierSameDateClock()
     {
         // Arrange
         var rule = Rule(new GraphCalendarPattern.Daily(1), CalendarTestFixtures.Utc(2026, 1, 1, 18));
@@ -318,7 +318,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public async Task OffsetAnchorUsesTheActualLocalDateRatherThanTheUtcDate()
+    public async Task DrainAsync_OffsetAnchor_UsesTheActualLocalDateRatherThanTheUtcDate()
     {
         // Arrange
         var zone = TimeZoneInfo.CreateCustomTimeZone(
@@ -357,7 +357,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void PreAnchorYearlyDateDoesNotEvaluateItsMissingDayError()
+    public void Read_PreAnchorYearlyDate_DoesNotEvaluateItsMissingDayError()
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
@@ -376,7 +376,7 @@ public sealed class CalendarPatternTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NativeLowercaseUtcLookupBindsTheResolvedCanonicalIdentity(
+    public void Prepare_NativeLowercaseUtcLookup_BindsTheResolvedCanonicalIdentity(
         bool suppliedSnapshot
     )
     {
@@ -400,7 +400,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void ExplicitDifferentSnapshotCannotMasqueradeAsTheDeclaredZone()
+    public void Prepare_ExplicitDifferentSnapshot_CannotMasqueradeAsTheDeclaredZone()
     {
         // Arrange
         var raw = new GraphRecurrence.Calendar(

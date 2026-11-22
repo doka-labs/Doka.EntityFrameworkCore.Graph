@@ -26,6 +26,8 @@ internal abstract partial class GraphRelationalModelPolicy
             .Concat(GraphIndexOwnership.ProofEntities(definition))
             .Concat(definition.Adjacency?.Tables.Values ?? Enumerable.Empty<IConventionEntityType>())
             .Distinct()
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray(),
 
         // WHY: Ordinary capture and compiled validation consume the same complete selected
@@ -364,9 +366,13 @@ internal abstract partial class GraphRelationalModelPolicy
         Properties = Array.AsReadOnly(
             properties
                 .Select(property => property.Name)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray()),
         Descending = descending is null
             ? null
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             : Array.AsReadOnly(descending.ToArray()),
         Filter = filter,
     };
@@ -404,6 +410,8 @@ internal abstract partial class GraphRelationalModelPolicy
 
         return properties
             .Distinct()
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 }

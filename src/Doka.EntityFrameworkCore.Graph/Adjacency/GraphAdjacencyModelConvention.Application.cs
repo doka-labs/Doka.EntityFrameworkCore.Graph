@@ -30,7 +30,7 @@ internal static partial class GraphAdjacencyModelConvention
             var node = _adjacency.Endpoints[0].Source;
             _nodeKey = node.Key ?? throw Conflict("An adjacency node source lost its existing key.");
             _anchor = _adjacency.Endpoints.Count == 1
-                && !_nodeKey.Components.Any(component => component.Literal is not null)
+                && _nodeKey.Components.All(component => component.Literal is null)
                     ? NarrowAnchor(node, policy)
                     : null;
 
@@ -59,7 +59,7 @@ internal static partial class GraphAdjacencyModelConvention
                         owned.Definition == definition.Identity && owned.HasSnapshot)
                     .ToArray();
 
-                if (!planned.Any(owned => owned.Role is GraphAdjacencyTableRole.Scope))
+                if (planned.All(owned => !(owned.Role is GraphAdjacencyTableRole.Scope)))
                 {
                     throw Conflict("Final adjacency capture requires its sealed schema-plan-owned table roles.");
                 }

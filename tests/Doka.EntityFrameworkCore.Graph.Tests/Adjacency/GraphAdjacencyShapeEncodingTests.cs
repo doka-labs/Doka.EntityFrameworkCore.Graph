@@ -5,7 +5,7 @@ public sealed class GraphAdjacencyShapeEncodingTests
 {
     /// <summary>Shares document and digest encoding for repeated consumers of one immutable model shape.</summary>
     [Fact]
-    public void SameShapeIdentityReusesOneCompleteEncoding()
+    public void For_SameShapeIdentity_ReusesOneCompleteEncoding()
     {
         // Arrange
         var shape = new GraphStorageShape(4, "{\"version\":4}", "01020A");
@@ -23,7 +23,7 @@ public sealed class GraphAdjacencyShapeEncodingTests
 
     /// <summary>Keeps independently owned model shapes from sharing mutable transport buffers.</summary>
     [Fact]
-    public void EqualDocumentsWithDistinctModelOwnersKeepIndependentBuffers()
+    public void For_EqualDocumentsWithDistinctModelOwners_KeepIndependentBuffers()
     {
         // Arrange
         var firstShape = new GraphStorageShape(4, "{\"version\":4}", "01020A");

@@ -49,7 +49,8 @@ public sealed class ProviderHostNodeTransitionTests
     /// <summary>A mutable Host alias can move a canonical compact key without becoming an EF Added entry.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Cases))]
-    public async Task CanonicalNodeMovementUpdatesRetainedCompactGenerationsAndPreservesRollback(
+    public async Task
+        SaveGraphHostChangesAsync_CanonicalNodeMovement_UpdatesRetainedCompactGenerationsAndPreservesRollback(
         string target,
         string scenario
     )
@@ -162,7 +163,7 @@ public sealed class ProviderHostNodeTransitionTests
     /// <summary>Native incident identity work grows with node degree rather than all pairs of incident rows.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CanonicalNodeIncidentWorkHasNoQuadraticIdentityComparisonRoundtrips(
+    public async Task SaveGraphHostChangesAsync_CanonicalNodeIncident_WorkHasNoQuadraticIdentityComparisonRoundtrips(
         string target
     )
     {
@@ -229,7 +230,7 @@ public sealed class ProviderHostNodeTransitionTests
     /// <summary>Capturing generations receive the same canonical-node transition as the active generation.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CanonicalNodeMoveDuringOnlineCapturePublishesBothCompactGenerations(
+    public async Task RebuildOnlineAsync_CanonicalNode_MoveDuringOnlineCapturePublishesBothCompactGenerations(
         string target
     )
     {
@@ -503,6 +504,7 @@ public sealed class ProviderHostNodeTransitionTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class MoveGraph : GraphAccess<long, long, long>
     {
         internal static GraphData<Label> NodeData { get; } = new("move.node");
@@ -511,6 +513,7 @@ public sealed class ProviderHostNodeTransitionTests
 
     private sealed record Label(string Value);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node
     {
         public long StorageId { get; set; }
@@ -520,6 +523,7 @@ public sealed class ProviderHostNodeTransitionTests
         public Writer Writer { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Writer
     {
         public long StorageId { get; set; }
@@ -529,6 +533,7 @@ public sealed class ProviderHostNodeTransitionTests
         public Node Graph { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Edge
     {
         public long Id { get; set; }

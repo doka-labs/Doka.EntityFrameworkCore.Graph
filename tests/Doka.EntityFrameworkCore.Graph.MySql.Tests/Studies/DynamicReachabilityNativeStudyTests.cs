@@ -41,7 +41,7 @@ public sealed class DynamicReachabilityNativeStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task CurrentNativeViewDetectsOwnWritersAndRestartAfterRollback(
+    public async Task BeginTransactionAsync_CurrentNativeView_DetectsOwnWritersAndRestartAfterRollback(
         string target,
         int strategy
     )
@@ -175,7 +175,7 @@ public sealed class DynamicReachabilityNativeStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task CanceledValidationCannotReturnACachedAnswer(
+    public async Task ReachableAsync_CanceledValidation_CannotReturnACachedAnswer(
         string target,
         int strategy
     )
@@ -221,7 +221,7 @@ public sealed class DynamicReachabilityNativeStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task IndependentWriterCommitRequiresCurrentViewRevalidation(
+    public async Task BeginTransactionAsync_IndependentWriterCommit_RequiresCurrentViewRevalidation(
         string target,
         int strategy
     )
@@ -295,7 +295,7 @@ public sealed class DynamicReachabilityNativeStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task NativeCompositionFallbackPreservesFiltersPagesCountsAndBothDirections(
+    public async Task ReachedAsync_NativeCompositionFallback_PreservesFiltersPagesCountsAndBothDirections(
         string target,
         int strategy
     )
@@ -372,7 +372,7 @@ public sealed class DynamicReachabilityNativeStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task AtomicGroupDeltaMatchesInitialAndFinalStudyRelations(
+    public async Task ExecuteAsync_AtomicGroupDelta_MatchesInitialAndFinalStudyRelations(
         string target,
         int strategy
     )
@@ -425,6 +425,8 @@ public sealed class DynamicReachabilityNativeStudyTests
                     added = changes
                         .Select(change => (change.Source.Key, change.Target.Key))
                         .Order()
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToList();
 
                     removed = await effects.Reachability.Removed.LongCountAsync(callbackCancellationToken);
@@ -454,7 +456,7 @@ public sealed class DynamicReachabilityNativeStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task TrackedHostEndpointAndNodeChangesUseActualSavedInput(
+    public async Task Add_TrackedHostEndpointAndNode_ChangesUseActualSavedInput(
         string target,
         int strategy
     )
@@ -541,7 +543,7 @@ public sealed class DynamicReachabilityNativeStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task GraphAndNodeEndReintroductionRechecksActualRequiredInstance(
+    public async Task ReachableAsync_GraphAndNode_EndReintroductionRechecksActualRequiredInstance(
         string target,
         int strategy
     )

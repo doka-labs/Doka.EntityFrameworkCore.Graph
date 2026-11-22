@@ -5,7 +5,7 @@ public sealed class GraphJourneyCalendarTests
     [Theory]
     [InlineData(12)]
     [InlineData(32)]
-    public async Task UtcExceptionFragmentsRetainTheOriginalElapsedTemplatePhase(
+    public async Task Execute_UtcExceptionFragments_RetainTheOriginalElapsedTemplatePhase(
         long departure
     )
     {
@@ -40,7 +40,7 @@ public sealed class GraphJourneyCalendarTests
     }
 
     [Fact]
-    public async Task ConnectedAvailabilityDoesNotResetTheNextOriginalDurationOrigin()
+    public async Task Execute_ConnectedAvailability_DoesNotResetTheNextOriginalDurationOrigin()
     {
         // Arrange
         var rule = GraphDurationContributionTests.Rule(0, 3, 3, 2);
@@ -72,7 +72,7 @@ public sealed class GraphJourneyCalendarTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ShiftBeforeClippingPreservesAnEmptyPrototypeAndItsRawConflict(
+    public async Task Execute_ShiftBeforeClipping_PreservesAnEmptyPrototypeAndItsRawConflict(
         bool conflict
     )
     {
@@ -126,7 +126,7 @@ public sealed class GraphJourneyCalendarTests
     }
 
     [Fact]
-    public async Task InfiniteIdenticalRawContributionsCloseAnalyticallyInTheRealJourneyConsumer()
+    public async Task ExecuteAsync_InfiniteIdenticalRawContributions_CloseAnalyticallyInTheRealJourneyConsumer()
     {
         // Arrange
         var rule = GraphDurationContributionTests.Rule(null, 0, 1);
@@ -158,7 +158,7 @@ public sealed class GraphJourneyCalendarTests
     }
 
     [Fact]
-    public async Task GeneratedFiniteKStillContainsTheLastRepresentableDeparture()
+    public async Task Execute_GeneratedFiniteK_StillContainsTheLastRepresentableDeparture()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -188,7 +188,7 @@ public sealed class GraphJourneyCalendarTests
     [InlineData(GraphClockGap.ShiftForward, 90, true)]
     [InlineData(GraphClockGap.FirstValidAfter, 60, true)]
     [InlineData(GraphClockGap.Error, 90, false)]
-    public async Task CalendarGapPoliciesRemainExplicitThroughTheJourneyTerminal(
+    public async Task Execute_CalendarGapPolicies_RemainExplicitThroughTheJourneyTerminal(
         GraphClockGap gap,
         int utcMinute,
         bool exists
@@ -240,7 +240,7 @@ public sealed class GraphJourneyCalendarTests
     [InlineData(GraphClockFold.Both, 16, true)]
     [InlineData(GraphClockFold.Both, 76, true)]
     [InlineData(GraphClockFold.Error, 16, false)]
-    public async Task CalendarFoldPartnersShareCountButKeepTheirOwnElapsedPhase(
+    public async Task Execute_CalendarFoldPartners_ShareCountButKeepTheirOwnElapsedPhase(
         GraphClockFold fold,
         int utcMinute,
         bool exists
@@ -307,7 +307,7 @@ public sealed class GraphJourneyCalendarTests
     [InlineData(false, GraphGeneratedWindowPolicy.Error)]
     [InlineData(true, GraphGeneratedWindowPolicy.SkipOccurrence)]
     [InlineData(true, GraphGeneratedWindowPolicy.Error)]
-    public async Task EmptyAndReversedGeneratedWindowsKeepTheirDistinctErrorOrSkipContract(
+    public async Task Execute_EmptyAndReversedGeneratedWindows_KeepTheirDistinctErrorOrSkipContract(
         bool reversed,
         GraphGeneratedWindowPolicy policy
     )
@@ -367,7 +367,7 @@ public sealed class GraphJourneyCalendarTests
     [Theory]
     [InlineData(GraphEdgeAvailabilityRule.AtDeparture, true)]
     [InlineData(GraphEdgeAvailabilityRule.Throughout, false)]
-    public async Task Rb019HardAvailabilityEndDoesNotBecomeAnArrivalDeadline(
+    public async Task Execute_Rb019HardAvailability_EndDoesNotBecomeAnArrivalDeadline(
         GraphEdgeAvailabilityRule occupancy,
         bool exists
     )
@@ -419,7 +419,7 @@ public sealed class GraphJourneyCalendarTests
     [InlineData(GraphMissingDay.Skip, false)]
     [InlineData(GraphMissingDay.LastDay, true)]
     [InlineData(GraphMissingDay.Error, false)]
-    public async Task MissingDayPolicyIsConsumedByTheActualJourneySource(
+    public async Task Execute_MissingDayPolicy_IsConsumedByTheActualJourneySource(
         GraphMissingDay policy,
         bool exists
     )
@@ -462,7 +462,7 @@ public sealed class GraphJourneyCalendarTests
     [Theory]
     [InlineData(4, true)]
     [InlineData(8, false)]
-    public async Task CountAndHardEndDoNotRefillAnExceptionRemovedOccurrence(
+    public async Task Execute_CountAndHard_EndDoNotRefillAnExceptionRemovedOccurrence(
         long departure,
         bool exists
     )
@@ -495,7 +495,7 @@ public sealed class GraphJourneyCalendarTests
     }
 
     [Fact]
-    public async Task ActualRecurringNodeAndDurationSourcesReopenInReverseAbsoluteOrder()
+    public async Task Execute_ActualRecurringNodeAndDurationSources_ReopenInReverseAbsoluteOrder()
     {
         // Arrange
         var rule = GraphDurationContributionTests.Rule(3, 4, 102, 2);
@@ -591,7 +591,7 @@ public sealed class GraphJourneyCalendarTests
     }
 
     [Fact]
-    public async Task AClosedConstantLowerBoundProvesTheFirstCalendarWitnessWithoutReadingAllFutureDates()
+    public async Task ExecuteAsync_AClosedConstantLowerBound_ProvesTheFirstCalendarWitnessWithoutReadingAllFutureDates()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 1, 1);
@@ -640,7 +640,7 @@ public sealed class GraphJourneyCalendarTests
     [InlineData(GraphEdgeAvailabilityRule.Throughout, 5, 0, false)]
     [InlineData(GraphEdgeAvailabilityRule.Throughout, 6, 10, true)]
     [InlineData(GraphEdgeAvailabilityRule.Throughout, 10, 10, true)]
-    public async Task ActualExceptionOutsideTheDepartureDemandStillConstrainsWholeTraversalOccupancy(
+    public async Task ExecuteAsync_ActualExceptionOutsideTheDepartureDemand_StillConstrainsWholeTraversalOccupancy(
         GraphEdgeAvailabilityRule rule,
         long departure,
         long duration,
@@ -695,7 +695,8 @@ public sealed class GraphJourneyCalendarTests
     }
 
     [Fact]
-    public async Task TouchingOriginalWindowsExtendAnOccupancyProofWithoutDuplicatingItsExaminationCredit()
+    public async Task
+        ExecuteAsync_TouchingOriginalWindows_ExtendAnOccupancyProofWithoutDuplicatingItsExaminationCredit()
     {
         // Arrange
         var recurrence = GraphDurationContributionTests.Rule(0, 5, 5, 2);
@@ -736,7 +737,7 @@ public sealed class GraphJourneyCalendarTests
     [Theory]
     [InlineData((int)GraphJourneyReduction.R2)]
     [InlineData((int)GraphJourneyReduction.All)]
-    public async Task AFormerNarrowTargetProofCannotCertifyImitationAcrossALaterException(
+    public async Task ExecuteAsync_AFormerNarrowTargetProof_CannotCertifyImitationAcrossALaterException(
         int reductionValue
     )
     {
@@ -791,7 +792,7 @@ public sealed class GraphJourneyCalendarTests
     }
 
     [Fact]
-    public async Task ADecreasingArrivalImageUsesItsActualOccupancyProofBeforeSelectingTheInteriorFamily()
+    public async Task ExecuteAsync_ADecreasingArrivalImage_UsesItsActualOccupancyProofBeforeSelectingTheInteriorFamily()
     {
         // Arrange
         var recurrence = GraphDurationContributionTests.Rule(0, 20, 100, 1);
@@ -840,7 +841,7 @@ public sealed class GraphJourneyCalendarTests
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, true)]
-    public async Task NodeMaximumStayAloneBoundsWaitingAtAnIntermediateVisit(
+    public async Task Execute_NodeMaximum_StayAloneBoundsWaitingAtAnIntermediateVisit(
         long maximumStay,
         bool exists
     )

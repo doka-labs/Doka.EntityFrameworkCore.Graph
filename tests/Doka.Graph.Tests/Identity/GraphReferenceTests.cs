@@ -4,7 +4,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphReferenceTests
 {
     [Fact]
-    public void EqualGraphKeysHaveValueEquality()
+    public void GraphReference_EqualGraphKeys_HaveValueEquality()
     {
         // Arrange
         var left = new GraphReference<(int Tenant, int Source)>((3, 9));
@@ -19,7 +19,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void CompositeGraphKeyRetainsItsSourceScope()
+    public void GraphReference_CompositeGraphKey_RetainsItsSourceScope()
     {
         // Arrange
         var left = new GraphReference<(int Tenant, int Source)>((3, 9));
@@ -33,7 +33,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedGraphComparerUsesMappedEqualityAndCompatibleHashing()
+    public void Add_QualifiedGraphComparer_UsesMappedEqualityAndCompatibleHashing()
     {
         // Arrange
         var comparer = GraphReference.CreateComparer<string>(StringComparer.OrdinalIgnoreCase);
@@ -51,7 +51,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void DefaultGraphEqualityDoesNotAdoptAnUnconfiguredCollation()
+    public void Equals_DefaultGraphEquality_DoesNotAdoptAnUnconfiguredCollation()
     {
         // Arrange
         var left = new GraphReference<string>("source");
@@ -65,7 +65,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void DefaultGraphReferenceWithReferenceKeyIsRejectedAtUseBoundary()
+    public void GraphReference_DefaultGraphReferenceWithReferenceKey_IsRejectedAtUseBoundary()
     {
         // Arrange
         var reference = default(GraphReference<string>);
@@ -78,7 +78,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void GraphReferenceConstructorRejectsNullKey()
+    public void Constructor_GraphReferenceConstructor_RejectsNullKey()
     {
         // Arrange
         string? key = null;
@@ -93,7 +93,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void ZeroValuedGraphKeyIsNotArbitrarilyRejected()
+    public void GraphReference_ZeroValuedGraphKey_IsNotArbitrarilyRejected()
     {
         // Arrange
         var reference = default(GraphReference<Guid>);
@@ -107,7 +107,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void NodeAddressRetainsBothGraphAndCompleteNodeKey()
+    public void Constructor_NodeAddress_RetainsBothGraphAndCompleteNodeKey()
     {
         // Arrange
         var graph = new GraphReference<int>(13);
@@ -122,7 +122,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void SameLocalNodeKeyInDifferentGraphsDoesNotMerge()
+    public void GraphReference_SameLocalNodeKeyInDifferentGraphs_DoesNotMerge()
     {
         // Arrange
         var first = new NodeReference<int, int>(new GraphReference<int>(1), 17);
@@ -136,7 +136,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void CompleteNodeKeyRetainsResourceKind()
+    public void GraphReference_CompleteNodeKey_RetainsResourceKind()
     {
         // Arrange
         var graph = new GraphReference<int>(1);
@@ -151,7 +151,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void NodeConstructorRejectsUninitializedReferenceTypeGraphKey()
+    public void Constructor_NodeConstructor_RejectsUninitializedReferenceTypeGraphKey()
     {
         // Arrange
         var graph = default(GraphReference<string>);
@@ -164,7 +164,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void NodeReferenceConstructorRejectsNullKey()
+    public void Constructor_NodeReferenceConstructor_RejectsNullKey()
     {
         // Arrange
         var graph = new GraphReference<int>(3);
@@ -180,7 +180,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void DefaultNodeReferenceRejectsMissingNodeKey()
+    public void GraphReference_DefaultNodeReference_RejectsMissingNodeKey()
     {
         // Arrange
         var reference = default(NodeReference<int, string>);
@@ -193,7 +193,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void DefaultNodeReferenceWithValueTypeKeysRemainsRepresentable()
+    public void GraphReference_DefaultNodeReferenceWithValueTypeKeys_RemainsRepresentable()
     {
         // Arrange
         var reference = default(NodeReference<int, int>);
@@ -207,7 +207,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedNodeComparerComposesBothKeyDomains()
+    public void Add_QualifiedNodeComparer_ComposesBothKeyDomains()
     {
         // Arrange
         var comparer = NodeReference.CreateComparer<string, string>(
@@ -228,7 +228,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedNodeComparerDoesNotDiscardGraphScope()
+    public void Equals_QualifiedNodeComparer_DoesNotDiscardGraphScope()
     {
         // Arrange
         var comparer = NodeReference.CreateComparer<string, string>(
@@ -248,7 +248,7 @@ public sealed class GraphReferenceTests
     [Theory]
     [InlineData(EdgeKind.Directed, false)]
     [InlineData(EdgeKind.Undirected, true)]
-    public void SimpleEdgeDirectionControlsReversedEndpointIdentity(
+    public void GraphReference_SimpleEdgeDirection_ControlsReversedEndpointIdentity(
         EdgeKind kind,
         bool expectedEqual
     )
@@ -265,7 +265,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void ReversedUndirectedEdgesHaveCompatibleHashCodes()
+    public void GetHashCode_ReversedUndirectedEdges_HaveCompatibleHashCodes()
     {
         // Arrange
         var first = new SimpleEdgeKey<(int, int)>((1, 9), (2, 3), EdgeKind.Undirected);
@@ -280,7 +280,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void SimpleEdgeIdentityDoesNotApplyComponentwiseMinMax()
+    public void Equals_SimpleEdgeIdentity_DoesNotApplyComponentwiseMinMax()
     {
         // Arrange
         var actualPair = new SimpleEdgeKey<(int, int)>((1, 9), (2, 3), EdgeKind.Undirected);
@@ -294,7 +294,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void SimpleKeyPreservesSuppliedEndpointRepresentation()
+    public void Constructor_SimpleKey_PreservesSuppliedEndpointRepresentation()
     {
         // Arrange
         var first = (7, 3);
@@ -309,7 +309,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void DirectedAndUndirectedRelationshipsHaveIndependentIdentity()
+    public void Equals_DirectedAndUndirectedRelationships_HaveIndependentIdentity()
     {
         // Arrange
         var directed = new SimpleEdgeKey<int>(1, 2, EdgeKind.Directed);
@@ -323,7 +323,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedUndirectedIdentityWorksWithCaseInsensitiveKeys()
+    public void Add_QualifiedUndirectedIdentity_WorksWithCaseInsensitiveKeys()
     {
         // Arrange
         var comparer = SimpleEdgeKey.CreateComparer<string>(StringComparer.OrdinalIgnoreCase);
@@ -341,7 +341,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedDirectedIdentityKeepsOppositeEdges()
+    public void Add_QualifiedDirectedIdentity_KeepsOppositeEdges()
     {
         // Arrange
         var comparer = SimpleEdgeKey.CreateComparer<string>(StringComparer.OrdinalIgnoreCase);
@@ -358,7 +358,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void HashCollisionDoesNotMergeDifferentCompleteEndpointPairs()
+    public void Add_HashCollision_DoesNotMergeDifferentCompleteEndpointPairs()
     {
         // Arrange
         var comparer = SimpleEdgeKey.CreateComparer(new ConstantHashComparer());
@@ -378,7 +378,7 @@ public sealed class GraphReferenceTests
     [Theory]
     [InlineData(-1)]
     [InlineData(2)]
-    public void SimpleKeyRejectsUnknownKind(
+    public void Constructor_SimpleKey_RejectsUnknownKind(
         int rawKind
     )
     {
@@ -396,7 +396,7 @@ public sealed class GraphReferenceTests
     [Theory]
     [InlineData(null, "target", "first")]
     [InlineData("source", null, "second")]
-    public void SimpleKeyConstructorRejectsNullEndpoint(
+    public void Constructor_SimpleKeyConstructor_RejectsNullEndpoint(
         string? first,
         string? second,
         string parameterName
@@ -415,7 +415,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void DefaultSimpleKeyRejectsMissingReferenceEndpoints()
+    public void GraphReference_DefaultSimpleKey_RejectsMissingReferenceEndpoints()
     {
         // Arrange
         var key = default(SimpleEdgeKey<string>);
@@ -428,7 +428,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void IndependentEdgeIdentitySurvivesChangedDescription()
+    public void GraphReference_IndependentEdgeIdentity_SurvivesChangedDescription()
     {
         // Arrange
         var graph = new GraphReference<int>(3);
@@ -445,7 +445,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void ParallelEdgesRetainTheirIndependentIdentities()
+    public void GraphReference_ParallelEdges_RetainTheirIndependentIdentities()
     {
         // Arrange
         var graph = new GraphReference<int>(3);
@@ -460,7 +460,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void SameEdgeKeyInDifferentGraphsDoesNotMerge()
+    public void Equals_SameEdgeKeyInDifferentGraphs_DoesNotMerge()
     {
         // Arrange
         var first = new EdgeReference<int, int, long>(new GraphReference<int>(3), 19, 1, 2, EdgeKind.Directed);
@@ -474,7 +474,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedEdgeIdentityConsumesBothMappedKeyDomains()
+    public void Add_QualifiedEdgeIdentity_ConsumesBothMappedKeyDomains()
     {
         // Arrange
         var comparer = EdgeReference.CreateComparer<string, int, string>(
@@ -507,7 +507,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedEdgeIdentityRetainsDistinctGraphScopes()
+    public void Add_QualifiedEdgeIdentity_RetainsDistinctGraphScopes()
     {
         // Arrange
         var comparer = EdgeReference.CreateComparer<string, int, string>(
@@ -541,7 +541,7 @@ public sealed class GraphReferenceTests
     [Theory]
     [InlineData(EdgeKind.Undirected, false, 1)]
     [InlineData(EdgeKind.Directed, true, 2)]
-    public void QualifiedEdgeIdentityComposesStructuralSimpleKeyEquality(
+    public void Add_QualifiedEdgeIdentity_ComposesStructuralSimpleKeyEquality(
         EdgeKind kind,
         bool expectedInserted,
         int expectedCount
@@ -582,7 +582,7 @@ public sealed class GraphReferenceTests
     [Theory]
     [InlineData(-1)]
     [InlineData(2)]
-    public void EdgeReferenceRejectsUnknownKind(
+    public void Constructor_EdgeReference_RejectsUnknownKind(
         int rawKind
     )
     {
@@ -601,7 +601,7 @@ public sealed class GraphReferenceTests
     [InlineData(null, "source", "target", "key")]
     [InlineData("edge", null, "target", "source")]
     [InlineData("edge", "source", null, "target")]
-    public void EdgeReferenceConstructorRejectsNullKeyOrEndpoint(
+    public void Constructor_EdgeReferenceConstructor_RejectsNullKeyOrEndpoint(
         string? key,
         string? source,
         string? target,
@@ -626,7 +626,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void DefaultEdgeReferenceRejectsMissingReferenceKeys()
+    public void GraphReference_DefaultEdgeReference_RejectsMissingReferenceKeys()
     {
         // Arrange
         var reference = default(EdgeReference<int, string, int>);
@@ -639,7 +639,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void EdgeReferencePreservesCompleteObservedDescription()
+    public void Constructor_EdgeReference_PreservesCompleteObservedDescription()
     {
         // Arrange
         var graph = new GraphReference<int>(3);
@@ -656,7 +656,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void EqualCompleteDomainsAreValuesRatherThanProducerObjectIdentities()
+    public void GraphReference_Equal_CompleteDomainsAreValuesRatherThanProducerObjectIdentities()
     {
         // Arrange
         var firstDomain = Domain();
@@ -690,7 +690,7 @@ public sealed class GraphReferenceTests
     [InlineData(11)]
     [InlineData(12)]
     [InlineData(13)]
-    public void EveryCompleteDomainCoordinateKeepsGraphNodeAndEdgeAddressesDistinct(
+    public void Equals_Every_CompleteDomainCoordinateKeepsGraphNodeAndEdgeAddressesDistinct(
         int differentCoordinate
     )
     {
@@ -714,7 +714,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void EqualBoundDomainsRemainSymmetricAndTransitive()
+    public void GraphReference_EqualBoundDomains_RemainSymmetricAndTransitive()
     {
         // Arrange
         var first = new GraphReference<int>(Domain(), 7);
@@ -736,7 +736,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void RelativeGraphValuesAreNotWildcardsBetweenCompleteDomains()
+    public void GraphReference_RelativeGraphValues_AreNotWildcardsBetweenCompleteDomains()
     {
         // Arrange
         var first = new GraphReference<int>(Domain(), 7);
@@ -758,7 +758,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void RelativeNodeAndEdgeValuesNeverEqualACompleteBoundAddress()
+    public void Equals_RelativeNodeAndEdgeValues_NeverEqualACompleteBoundAddress()
     {
         // Arrange
         var bound = new GraphReference<int>(Domain(), 7);
@@ -782,7 +782,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void ManualNodeAndEdgeAddressesShareTheirSuppliedCompleteGraphDomain()
+    public void Constructor_ManualNodeAndEdgeAddresses_ShareTheirSuppliedCompleteGraphDomain()
     {
         // Arrange
         var domain = Domain();
@@ -801,7 +801,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void ExplicitKeyReuseCreatesARelativeLocalValueWithoutForeignDomain()
+    public void Constructor_ExplicitKey_ReuseCreatesARelativeLocalValueWithoutForeignDomain()
     {
         // Arrange
         var foreign = new GraphReference<(int Tenant, int Source)>(Domain(), (3, 9));
@@ -816,7 +816,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void CompleteDomainDoesNotReplaceCompositeGraphScopeOrResourceKind()
+    public void Add_CompleteDomain_DoesNotReplaceCompositeGraphScopeOrResourceKind()
     {
         // Arrange
         var domain = Domain();
@@ -838,7 +838,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void BoundZeroValuedKeysRemainValidWithoutInventedMissingSentinels()
+    public void GraphReference_BoundZeroValuedKeys_RemainValidWithoutInventedMissingSentinels()
     {
         // Arrange
         var graph = new GraphReference<Guid>(Domain(), Guid.Empty);
@@ -858,7 +858,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedGraphEqualityUsesExactDomainAndMappedGraphKeysTogether()
+    public void Add_QualifiedGraphEquality_UsesExactDomainAndMappedGraphKeysTogether()
     {
         // Arrange
         var comparer = GraphReference.CreateComparer<string>(StringComparer.OrdinalIgnoreCase);
@@ -886,7 +886,7 @@ public sealed class GraphReferenceTests
     [InlineData(11)]
     [InlineData(12)]
     [InlineData(13)]
-    public void QualifiedComparersNeverEraseRelativeOrForeignAddressDomains(
+    public void Equals_QualifiedComparers_NeverEraseRelativeOrForeignAddressDomains(
         int otherDomain
     )
     {
@@ -922,7 +922,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedNodeEqualityHashesCompleteDomainsWithoutCopyingThem()
+    public void Add_QualifiedNodeEqualityHashes_CompleteDomainsWithoutCopyingThem()
     {
         // Arrange
         var comparer = NodeReference.CreateComparer<string, string>(
@@ -943,7 +943,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedIndependentEdgeIdentityKeepsDomainAndIgnoresObservedDescription()
+    public void Add_QualifiedIndependentEdgeIdentity_KeepsDomainAndIgnoresObservedDescription()
     {
         // Arrange
         var comparer = EdgeReference.CreateComparer<string, int, string>(
@@ -981,7 +981,7 @@ public sealed class GraphReferenceTests
     [InlineData(EdgeKind.Undirected, true, true, 2)]
     [InlineData(EdgeKind.Directed, false, true, 2)]
     [InlineData(EdgeKind.Directed, true, true, 2)]
-    public void QualifiedBoundEdgesPreserveSimpleDirectionAndCompleteDomain(
+    public void Add_QualifiedBoundEdges_PreserveSimpleDirectionAndCompleteDomain(
         EdgeKind kind,
         bool differentDomain,
         bool expectedInserted,
@@ -1017,7 +1017,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void BoundIndependentEdgeIdentitySurvivesAChangedObservedDescription()
+    public void GraphReference_BoundIndependentEdgeIdentity_SurvivesAChangedObservedDescription()
     {
         // Arrange
         var first = new EdgeReference<int, int, long>(
@@ -1043,7 +1043,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void ForeignDomainEqualityRejectsBeforeAnyCallerKeyComparerRuns()
+    public void Equals_ForeignDomainEquality_RejectsBeforeAnyCallerKeyComparerRuns()
     {
         // Arrange
         var keys = new ThrowingStringComparer();
@@ -1071,7 +1071,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void QualifiedGraphHashCollisionStillComparesTheCompleteInstanceKey()
+    public void Add_QualifiedGraphHashCollision_StillComparesTheCompleteInstanceKey()
     {
         // Arrange
         var comparer = GraphReference.CreateComparer(new ConstantHashComparer());
@@ -1089,7 +1089,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void StructuralAddressFieldsDoNotCollapseDelimiterShapedValues()
+    public void Equals_StructuralAddressFields_DoNotCollapseDelimiterShapedValues()
     {
         // Arrange
         var firstDomain = new GraphReferenceDomain(
@@ -1111,7 +1111,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void NonTcpAddressDataDoesNotInventADatabaseOrPortRequirementInCore()
+    public void Constructor_NonTcpAddressData_DoesNotInventADatabaseOrPortRequirementInCore()
     {
         // Arrange
         var address = new GraphStoreAddress(1, "file-provider", "file", "graph.db", null, string.Empty);
@@ -1129,7 +1129,7 @@ public sealed class GraphReferenceTests
     [Theory]
     [InlineData(-1)]
     [InlineData(0)]
-    public void StoreAddressRejectsAnUninitializedFormat(
+    public void Constructor_StoreAddress_RejectsAnUninitializedFormat(
         int format
     )
     {
@@ -1149,7 +1149,7 @@ public sealed class GraphReferenceTests
     [InlineData(1, "transport")]
     [InlineData(2, "endpoint")]
     [InlineData(3, "database")]
-    public void StoreAddressRejectsNullRequiredCoordinates(
+    public void Constructor_StoreAddress_RejectsNullRequiredCoordinates(
         int coordinate,
         string expectedParameter
     )
@@ -1186,7 +1186,7 @@ public sealed class GraphReferenceTests
     [InlineData(1, " ", "transport")]
     [InlineData(2, "", "endpoint")]
     [InlineData(2, " ", "endpoint")]
-    public void StoreAddressRejectsBlankNamespaceCoordinatesWithoutNormalizingThem(
+    public void Constructor_StoreAddress_RejectsBlankNamespaceCoordinatesWithoutNormalizingThem(
         int coordinate,
         string value,
         string expectedParameter
@@ -1217,7 +1217,7 @@ public sealed class GraphReferenceTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]
-    public void CompleteDomainRejectsMissingDefinitionIdentity(
+    public void Constructor_CompleteDomain_RejectsMissingDefinitionIdentity(
         string? definition
     )
     {
@@ -1233,7 +1233,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void CompleteDomainRejectsAnUninitializedStoreValue()
+    public void Constructor_CompleteDomain_RejectsAnUninitializedStoreValue()
     {
         // Arrange
         var address = default(GraphStoreAddress);
@@ -1247,7 +1247,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void BoundGraphConstructorRejectsNullDomain()
+    public void Constructor_BoundGraphConstructor_RejectsNullDomain()
     {
         // Arrange
         GraphReferenceDomain? domain = null;
@@ -1261,7 +1261,7 @@ public sealed class GraphReferenceTests
     }
 
     [Fact]
-    public void BoundGraphConstructorRetainsNullKeyValidation()
+    public void Constructor_BoundGraphConstructor_RetainsNullKeyValidation()
     {
         // Arrange
         var domain = Domain();

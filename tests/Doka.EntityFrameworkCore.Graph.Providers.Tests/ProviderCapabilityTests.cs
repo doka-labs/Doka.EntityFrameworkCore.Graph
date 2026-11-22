@@ -15,7 +15,7 @@ public sealed class ProviderCapabilityTests
     /// <summary>Inspects without IO and executes the native routes under their declared prerequisites.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task DeclaredReadWriteAndMaintenanceRoutesExecuteUnderTheRequiredHostScope(
+    public async Task InspectSupport_DeclaredReadWriteAndMaintenanceRoutes_ExecuteUnderTheRequiredHostScope(
         string target
     )
     {
@@ -116,7 +116,7 @@ public sealed class ProviderCapabilityTests
     /// <summary>Requires explicit online mapping without silently selecting the write-paused route.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task UnqualifiedOnlineRebuildReportsTheSameRequirementBeforeAnyNativeExecution(
+    public async Task InspectSupport_UnqualifiedOnline_RebuildReportsTheSameRequirementBeforeAnyNativeExecution(
         string target
     )
     {

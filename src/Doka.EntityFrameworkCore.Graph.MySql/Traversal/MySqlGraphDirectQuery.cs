@@ -218,11 +218,11 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
             {
                 var property = modelProperties[index];
 
-                if (!query
+                if (query
                         .Source
                         .Metadata
                         .GetProperties()
-                        .Any(candidate => ReferenceEquals(candidate, property))
+                        .All(candidate => !ReferenceEquals(candidate, property))
                     || property.GetColumnName(table) is null)
                 {
                     throw Invalid("A model payload slot requires its actual source property and physical column.");
@@ -715,7 +715,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         if (ordinaryRoot.ElementType != source.Metadata.ClrType
             || !ReferenceEquals(definition.Workset.Model, frame.Lease.Context.Model)
             || !ReferenceEquals(source.Metadata.Model, frame.Lease.Context.Model)
-            || !definition.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+            || definition.Sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw Invalid("A direct source query requires its actual definition, ordinary root and current model.");
         }
@@ -1094,7 +1094,13 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
                 useOrdinals[index] = ordinal;
             }
 
-            return new RawLayout(origins.ToArray(), properties, useOrdinals, carriers.ToArray());
+            return new RawLayout(origins
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray(), properties, useOrdinals, carriers
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray());
         }
     }
 

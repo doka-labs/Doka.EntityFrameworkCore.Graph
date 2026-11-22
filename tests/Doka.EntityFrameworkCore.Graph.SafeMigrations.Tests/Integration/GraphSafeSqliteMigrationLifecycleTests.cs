@@ -44,7 +44,7 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task DownPreservesHostRowsAndRestoresBaselineCatalog(
+    public async Task MigrateAsync_Down_PreservesHostRowsAndRestoresBaselineCatalog(
         string target,
         bool configureBeforeGraph
     )
@@ -77,7 +77,7 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ReapplyAfterDownRestoresGraphSchemaAndPreservesHostRows(
+    public async Task MigrateAsync_ReapplyAfterDown_RestoresGraphSchemaAndPreservesHostRows(
         string target,
         bool configureBeforeGraph
     )
@@ -115,7 +115,7 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task MappingRetirementDropsOnlyGraphOwnedSchema(
+    public async Task MigrateAsync_MappingRetirement_DropsOnlyGraphOwnedSchema(
         string target,
         bool configureBeforeGraph
     )
@@ -157,7 +157,7 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task GraphDownPreservesPreparedHostKeysAndData(
+    public async Task MigrateAsync_GraphDown_PreservesPreparedHostKeysAndData(
         string target,
         bool configureBeforeGraph
     )
@@ -194,7 +194,7 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task RetiredGraphAllowsSeparateHostUnprepareMigration(
+    public async Task MigrateAsync_RetiredGraph_AllowsSeparateHostUnprepareMigration(
         string target,
         bool configureBeforeGraph
     )

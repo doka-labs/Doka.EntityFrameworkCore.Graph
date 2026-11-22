@@ -35,7 +35,7 @@ public sealed class GraphNativeMetadataOriginTests
     /// <summary>Rejects substituted engine authority before producing locking readers or later table proof.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SuppressedCatalogCannotCertifyAnActualTemporaryShadowOrAdmitEffects(
+    public async Task OpenAsync_SuppressedCatalog_CannotCertifyAnActualTemporaryShadowOrAdmitEffects(
         string target
     )
     {
@@ -199,7 +199,7 @@ public sealed class GraphNativeMetadataOriginTests
     /// <summary>Rejects genuine catalog rows redirected to another physical table by Host parameters.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RedirectedNativeCatalogParametersCannotCertifyAnotherActualTable(
+    public async Task OpenAsync_RedirectedNativeCatalogParameters_CannotCertifyAnotherActualTable(
         string target
     )
     {
@@ -334,7 +334,7 @@ public sealed class GraphNativeMetadataOriginTests
     /// <summary>Exercises target catalog origin directly after genuine runtime and retained metadata reading.</summary>
     [Theory]
     [MemberData(nameof(DirectCatalogs))]
-    public async Task DirectReadOwnerRejectsSuppressedTableOrColumnCatalog(
+    public async Task RequirePermanentTableAsync_DirectReadOwner_RejectsSuppressedTableOrColumnCatalog(
         string target,
         string catalogKind
     )

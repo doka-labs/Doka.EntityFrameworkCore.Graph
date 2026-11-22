@@ -6,6 +6,7 @@ namespace Doka.Graph;
 /// Missing values impose no invented numeric default. These limits bound execution, not the
 /// admissible paths, database physical work, bytes or total process memory.
 /// </remarks>
+[PublicAPI]
 public sealed record GraphQueryOptions
 {
     private static readonly GraphQueryOptions s_unlimited = new();

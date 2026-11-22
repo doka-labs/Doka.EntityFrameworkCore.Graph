@@ -45,13 +45,13 @@ internal sealed class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdg
 
     public bool IsTimeTranslationInvariant => _request.Read.Binding.Descriptor.Sources.All(source =>
         source.Kind is not (GraphSourceKind.Window or GraphSourceKind.Recurrence)
-        && !source.Roles.Any(role => role.Kind is GraphRoleKind.ValidityStart
+        && source.Roles.All(role => !(role.Kind is GraphRoleKind.ValidityStart
                 or GraphRoleKind.ValidityEnd
                 or GraphRoleKind.ValidityPresence
                 or GraphRoleKind.RecurrenceRead
             || (role.Kind is GraphRoleKind.DurationRead
                 && (role.Flags & GraphRoleFlags.Multiple) != 0
-                && StringComparer.Ordinal.Equals(role.Name, _request.DurationName))));
+                && StringComparer.Ordinal.Equals(role.Name, _request.DurationName)))));
 
     public ValueTask<GraphNodeInspection<TNodeKey>> InspectNodeAsync(
         TNodeKey key,

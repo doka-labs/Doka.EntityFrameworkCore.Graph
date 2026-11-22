@@ -50,7 +50,7 @@ public sealed class GraphIndexAcceptanceTests
     [InlineData("ineligible-longer", new[] { 0, 2 })]
     [InlineData("different-order", new[] { 0, 1 })]
     [InlineData("equal-duplicates", new[] { 0 })]
-    public void ResultLookupCoverPreservesNativeEligibilityAndColumnOrder(
+    public void Covers_ResultLookup_CoverPreservesNativeEligibilityAndColumnOrder(
         string scenario,
         int[] expected
     )
@@ -83,7 +83,7 @@ public sealed class GraphIndexAcceptanceTests
     [Theory]
     [InlineData("varchar(96)", true)]
     [InlineData("longtext", false)]
-    public void OptionalOrderIndexEligibilityPreservesTheCompleteCanonicalDomain(
+    public void Descriptor_OptionalOrderIndexEligibility_PreservesTheCompleteCanonicalDomain(
         string storeType,
         bool indexed
     )
@@ -124,7 +124,7 @@ public sealed class GraphIndexAcceptanceTests
 
     /// <summary>Never turns an impossible mandatory canonical uniqueness key into an optional accelerator.</summary>
     [Fact]
-    public void UnfilteredUnboundedIdentityKeepsItsMandatoryNativeUniquenessRequirement()
+    public void Descriptor_UnfilteredUnboundedIdentity_KeepsItsMandatoryNativeUniquenessRequirement()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -181,7 +181,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void InstanceOnlyParticipationFilterPreventsABlanketOwnedWindowKindCheck()
+    public void Descriptor_InstanceOnlyParticipation_FilterPreventsABlanketOwnedWindowKindCheck()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -217,7 +217,7 @@ public sealed class GraphIndexAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void PayloadFulltextIndexDoesNotDisqualifyGraphAccessPathsEvenWhenThePayloadIsWriteOnlyData(
+    public void Descriptor_PayloadFulltextIndex_DoesNotDisqualifyGraphAccessPathsEvenWhenThePayloadIsWriteOnlyData(
         bool writeOnlyData
     )
     {
@@ -282,7 +282,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void FinalizedSourceModelReleasesTemporarySchemaOwnershipWhileTheModelStaysAlive()
+    public void Descriptor_FinalizedSourceModel_ReleasesTemporarySchemaOwnershipWhileTheModelStaysAlive()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -318,7 +318,7 @@ public sealed class GraphIndexAcceptanceTests
     [Theory]
     [InlineData(GraphKind.Directed, EdgeKind.Directed)]
     [InlineData(GraphKind.Undirected, EdgeKind.Undirected)]
-    public void ExclusiveFixedSimpleOwnerKindIsConstrainedOnTheRootDirectionColumn(
+    public void Graph_ExclusiveFixedSimpleOwnerKind_IsConstrainedOnTheRootDirectionColumn(
         GraphKind kind,
         EdgeKind expected
     )
@@ -379,7 +379,7 @@ public sealed class GraphIndexAcceptanceTests
     [InlineData(false, true, true, false)]
     [InlineData(false, false, false, false)]
     [InlineData(false, false, true, true)]
-    public void SharedFilteredOrHostOwnedWindowTablesDoNotReceiveBlanketFixedKindChecks(
+    public void Descriptor_SharedFilteredOrHostOwnedWindowTables_DoNotReceiveBlanketFixedKindChecks(
         bool shared,
         bool filtered,
         bool graphOwned,
@@ -414,7 +414,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void MixedOwnerKeepsMappedDirectionAndRequiresOrientationQualification()
+    public void Graph_MixedOwner_KeepsMappedDirectionAndRequiresOrientationQualification()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -448,7 +448,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void JoinedSimpleWindowAndDurationOwnersKeepCanonicalLookupWithoutFakeStorageFKs()
+    public void Descriptor_JoinedSimpleWindowAndDurationOwners_KeepCanonicalLookupWithoutFakeStorageFKs()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -499,7 +499,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void JoinedPublicGuidEndpointsUseScopedLongStorageFKsAndSeparateCanonicalUniqueness()
+    public void Graph_JoinedPublicGuidEndpoints_UseScopedLongStorageFKsAndSeparateCanonicalUniqueness()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -585,7 +585,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void GlobalIdNavigationKeepsTheHostFkAndAddsCompleteGraphScopeConstraints()
+    public void Descriptor_GlobalIdNavigation_KeepsTheHostFkAndAddsCompleteGraphScopeConstraints()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -661,7 +661,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void UniqueSupersetAloneDoesNotProveNodeIdentityEvenWithoutEndpointRelationships()
+    public void Graph_UniqueSupersetAlone_DoesNotProveNodeIdentityEvenWithoutEndpointRelationships()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -714,7 +714,7 @@ public sealed class GraphIndexAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NativeCollationIsCapturedAndIncompatibleEndpointEqualityIsRejected(
+    public void GraphIndexAcceptance_NativeCollation_IsCapturedAndIncompatibleEndpointEqualityIsRejected(
         bool incompatible
     )
     {
@@ -803,7 +803,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void UniqueSupersetDoesNotReplaceScopedIdentityOrAnActualPrincipalKey()
+    public void Graph_UniqueSuperset_DoesNotReplaceScopedIdentityOrAnActualPrincipalKey()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -869,7 +869,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void GloballyUniqueNodePrimaryKeyStillRequiresScopedEndpointForeignKeys()
+    public void Graph_GloballyUniqueNodePrimaryKey_StillRequiresScopedEndpointForeignKeys()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -905,7 +905,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void QualifiedHostPathsAreReusedWithDistinctForwardReverseAndUniqueOrderSuffixes()
+    public void Descriptor_QualifiedHostPaths_AreReusedWithDistinctForwardReverseAndUniqueOrderSuffixes()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -986,7 +986,7 @@ public sealed class GraphIndexAcceptanceTests
     [InlineData("filtered")]
     [InlineData("prefix")]
     [InlineData("unknown-engine")]
-    public void UnqualifiedNativeFacetsDoNotProveAnOrderedLeftPrefix(
+    public void Descriptor_UnqualifiedNativeFacets_DoNotProveAnOrderedLeftPrefix(
         string variant
     )
     {
@@ -1066,7 +1066,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void FilteredParticipationDoesNotAddUnconditionalHostIdentityConstraints()
+    public void Descriptor_FilteredParticipation_DoesNotAddUnconditionalHostIdentityConstraints()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1100,7 +1100,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void ReconciliationRemovesOnlyUnchangedGraphObjectsAndRetainsAdoptedRenamedAndChangedIndexes()
+    public void Reconcile_Reconciliation_RemovesOnlyUnchangedGraphObjectsAndRetainsAdoptedRenamedAndChangedIndexes()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1158,6 +1158,8 @@ public sealed class GraphIndexAcceptanceTests
             .Entity(adopted.DeclaringEntityType.ClrType)
             .HasIndex(
                 Names(adopted.Properties)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray(),
                 adopted.Name!);
 
@@ -1186,7 +1188,7 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void ActiveTemporalOwnerPathsAndNativeDdlAreCreatedWithoutDatabaseIo()
+    public void GenerateCreateScript_ActiveTemporalOwnerPathsAndNativeDdl_AreCreatedWithoutDatabaseIo()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1247,6 +1249,7 @@ public sealed class GraphIndexAcceptanceTests
     public sealed class OptionalOrderGraph : GraphAccess<long, string>;
 
     /// <summary>Separates a finite physical identity from its complete canonical graph coordinate.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OptionalOrderNode
     {
         /// <summary>Gets or sets the exact physical source identity.</summary>

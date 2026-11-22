@@ -8,6 +8,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// All relevant graph and host writers must coordinate atomic proof maintenance.
 /// This builder declares no such coordination mechanism by itself.
 /// </remarks>
+[PublicAPI]
 public sealed class GraphPrivateProofBuilder
 {
     private readonly GraphPrivateProofDeclaration _declaration;

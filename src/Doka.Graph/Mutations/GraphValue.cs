@@ -3,6 +3,7 @@ namespace Doka.Graph;
 /// <summary>Distinguishes an omitted value from an explicitly present value, including null.</summary>
 /// <typeparam name="T">The declared value type; use a nullable type when explicit null is permitted.</typeparam>
 /// <remarks>The default value is omitted. This value does not copy or take ownership of a referenced payload.</remarks>
+[PublicAPI]
 public readonly struct GraphValue<T>
 {
     private readonly T _value;
@@ -27,6 +28,7 @@ public readonly struct GraphValue<T>
 }
 
 /// <summary>Creates typed values with explicit presence semantics.</summary>
+[PublicAPI]
 public static class GraphValue
 {
     /// <summary>Marks a value as explicitly supplied, including an explicitly supplied null.</summary>

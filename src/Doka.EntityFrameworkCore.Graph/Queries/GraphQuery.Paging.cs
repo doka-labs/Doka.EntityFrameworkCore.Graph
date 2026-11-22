@@ -151,6 +151,8 @@ public partial class GraphQuery<TResult>
                 ? typeof(Nullable<>).MakeGenericType(type)
                 : type;
         })
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static void RequirePageOrder(
@@ -344,6 +346,8 @@ public partial class GraphQuery<TResult>
             page = new GraphPage<TResult>(
                 rows
                     .Select(row => row.Item)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray(),
                 count,
                 positions);

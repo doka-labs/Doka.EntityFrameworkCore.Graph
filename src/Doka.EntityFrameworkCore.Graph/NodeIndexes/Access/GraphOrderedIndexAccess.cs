@@ -4,6 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TGraphKey">The complete graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TSortKey">The declared scalar or composite sort-key type.</typeparam>
+[PublicAPI]
 public sealed class GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

@@ -10,7 +10,7 @@ public sealed class GraphNativeStageColumnPolicyTests
     [InlineData("'2000-01-01 00:00:00.000000'", "")]
     [InlineData("_utf8mb4\\'2000-01-01 00:00:00\\'", "DEFAULT_GENERATED")]
     [InlineData("_utf8mb4\\'2000-01-01 00:00:00.000000\\'", "DEFAULT_GENERATED")]
-    public void ExactFixedTimestampCatalogDefaultsAreNotAutomaticProducers(
+    public void MatchesNativeProducer_ExactFixedTimestampCatalog_DefaultsAreNotAutomaticProducers(
         string nativeDefault,
         string extra
     )
@@ -56,7 +56,7 @@ public sealed class GraphNativeStageColumnPolicyTests
     [InlineData("'2000-01-01 00:00:00'", "STORED GENERATED", "")]
     [InlineData("'2000-01-01 00:00:00'", "NULL", "")]
     [InlineData("'2000-01-01 00:00:00'", "DEFAULT_GENERATED", "CURRENT_TIMESTAMP()")]
-    public void OtherDefaultsOrProducerFactsAreRejected(
+    public void MatchesNativeProducer_Other_DefaultsOrProducerFactsAreRejected(
         string? nativeDefault,
         string extra,
         string generation
@@ -88,7 +88,7 @@ public sealed class GraphNativeStageColumnPolicyTests
     [InlineData("timestamp", true)]
     [InlineData("datetime", false)]
     [InlineData("bigint", false)]
-    public void FixedTimestampReceiptIsLimitedToTheRequiredNativeTimestamp(
+    public void MatchesNativeProducer_FixedTimestampReceipt_IsLimitedToTheRequiredNativeTimestamp(
         string type,
         bool nullable
     )
@@ -118,7 +118,7 @@ public sealed class GraphNativeStageColumnPolicyTests
 
     /// <summary>Keeps an exhausted retention budget visible instead of interpreting it as unknown SQL.</summary>
     [Fact]
-    public void CatalogDecodingDoesNotSwallowARetentionBudgetFailure()
+    public void MatchesNativeProducer_CatalogDecoding_DoesNotSwallowARetentionBudgetFailure()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -147,7 +147,7 @@ public sealed class GraphNativeStageColumnPolicyTests
 
     /// <summary>Keeps cancellation visible instead of converting it into a rejected catalog literal.</summary>
     [Fact]
-    public void CatalogDecodingDoesNotSwallowCancellation()
+    public void MatchesNativeProducer_CatalogDecoding_DoesNotSwallowCancellation()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();

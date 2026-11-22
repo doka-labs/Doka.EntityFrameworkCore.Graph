@@ -8,6 +8,7 @@ namespace Doka.Graph;
 /// each interval before it enters a canonical window set. The default value is fully unbounded,
 /// not an empty interval, an omitted mutation field, or an unknown date.
 /// </remarks>
+[PublicAPI]
 public readonly record struct GraphTimeWindow(
     DateTime? Start,
     DateTime? End

@@ -41,7 +41,7 @@ public sealed class ProviderCorrelationDomainTests
 
     /// <summary>Reports the SQL Server decimal correlation boundary before native work or source enumeration.</summary>
     [Fact]
-    public void SqlServerReportsCompleteDecimalCorrelationAsUnsupportedOffline()
+    public void InspectReferencesSupport_SqlServer_ReportsCompleteDecimalCorrelationAsUnsupportedOffline()
     {
         // Arrange
         var options = new DbContextOptionsBuilder<ProviderContext>().UseSqlServer(
@@ -81,7 +81,7 @@ public sealed class ProviderCorrelationDomainTests
     /// <summary>Returns every CLR decimal value without rounding to a provider's Host default precision.</summary>
     [Theory]
     [MemberData(nameof(NativeCases))]
-    public async Task NativeCorrelationRoundtripsExtremesAndMixedScales(
+    public async Task ExecuteWithReferencesAsync_NativeCorrelation_RoundtripsExtremesAndMixedScales(
         string target,
         bool staged
     )

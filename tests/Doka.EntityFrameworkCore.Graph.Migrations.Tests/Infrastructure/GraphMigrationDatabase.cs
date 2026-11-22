@@ -180,6 +180,8 @@ public sealed partial class GraphMigrationDatabase : IAsyncDisposable
             .Concat(nodes.Select(row => FormattableString.Invariant($"node:{row.Id}:{row.GraphId}:{row.Payload}")))
             .Concat(edges.Select(row => FormattableString.Invariant(
                 $"edge:{row.Id}:{row.GraphId}:{row.Source}:{row.Target}:{row.Payload}")))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -197,6 +199,8 @@ public sealed partial class GraphMigrationDatabase : IAsyncDisposable
 
         return rows
             .Select(row => row.MigrationId)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 }

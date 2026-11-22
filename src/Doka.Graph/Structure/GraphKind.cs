@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Defines which structural edge kinds a graph definition accepts.</summary>
+[PublicAPI]
 public enum GraphKind
 {
     /// <summary>Accepts directed edges; reverse traversal does not create a reverse edge.</summary>

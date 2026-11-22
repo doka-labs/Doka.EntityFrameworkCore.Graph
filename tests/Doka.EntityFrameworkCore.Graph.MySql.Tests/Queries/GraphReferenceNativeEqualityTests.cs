@@ -57,7 +57,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(MissingPreferredDeclarations))]
-    public async Task AllActualDeclarationsAreNormalizedWhenThePreferredSourceHasNone(
+    public async Task NodeKey_AllActualDeclarations_AreNormalizedWhenThePreferredSourceHasNone(
         string target,
         bool conflict
     )
@@ -126,7 +126,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TheQualifiedUnicodeProviderProfileRejectsANativeDistinctInstance(
+    public async Task Equals_TheQualifiedUnicodeProviderProfile_RejectsANativeDistinctInstance(
         string target
     )
     {
@@ -173,7 +173,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DefaultUnicodeCiIdenticalKeysWorkWithoutAnAliasComparerOrReferenceIo(
+    public async Task NodeKey_DefaultUnicodeCiIdenticalKeys_WorkWithoutAnAliasComparerOrReferenceIo(
         string target
     )
     {
@@ -218,7 +218,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(UnknownAliases))]
-    public async Task UnknownNonexactUnicodeAliasesAreNotReportedAsForeignInstances(
+    public async Task NodeKey_UnknownNonexactUnicodeAliases_AreNotReportedAsForeignInstances(
         string target,
         string left,
         string right
@@ -263,7 +263,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(UnknownAliases))]
-    public async Task DeclaredProviderEqualityMatchesUnicodeCaseAccentAndPaddingWithEqualHashes(
+    public async Task NodeKey_DeclaredProviderEquality_MatchesUnicodeCaseAccentAndPaddingWithEqualHashes(
         string target,
         string left,
         string right
@@ -313,7 +313,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task QualifiedNoPadBinaryProfilePreservesAGenuinelyDistinctSuffix(
+    public async Task NodeKey_QualifiedNoPadBinaryProfile_PreservesAGenuinelyDistinctSuffix(
         string target
     )
     {
@@ -361,7 +361,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AModelOnlyVoComparerDoesNotBecomeAProviderStringContract(
+    public async Task NodeKey_AModelOnlyVoComparer_DoesNotBecomeAProviderStringContract(
         string target
     )
     {
@@ -400,7 +400,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FirstPrincipalProviderProvenanceIsRetainedWithoutDuplicateLocalDeclarations(
+    public async Task NodeKey_FirstPrincipalProviderProvenance_IsRetainedWithoutDuplicateLocalDeclarations(
         string target
     )
     {
@@ -454,7 +454,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnIndependentNativeOracleExposesAFalseOpaqueHostComparisonAssertion(
+    public async Task Equals_AnIndependentNativeOracle_ExposesAFalseOpaqueHostComparisonAssertion(
         string target
     )
     {
@@ -492,7 +492,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ContradictoryDeclaredSourceComparisonsCannotSelectAConvenientFirstProfile(
+    public async Task NodeKey_ContradictoryDeclaredSourceComparisons_CannotSelectAConvenientFirstProfile(
         string target
     )
     {
@@ -534,7 +534,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task UnknownAliasComparisonDoesNotDisableTheNativeLocalKeyQueryRoute(
+    public async Task ContainsNodeAsync_UnknownAliasComparison_DoesNotDisableTheNativeLocalKeyQueryRoute(
         string target
     )
     {
@@ -818,19 +818,23 @@ public sealed class GraphReferenceNativeEqualityTests
     }
 
     /// <summary>Defines one converted-text graph scope without imposing a CLR graph interface on entities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextGraph : GraphAccess<TextKey, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class TextInstance
     {
         public TextKey Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class TextNode
     {
         public long Id { get; set; }
         public TextKey GraphId { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class TextEdge
     {
         public long Id { get; set; }

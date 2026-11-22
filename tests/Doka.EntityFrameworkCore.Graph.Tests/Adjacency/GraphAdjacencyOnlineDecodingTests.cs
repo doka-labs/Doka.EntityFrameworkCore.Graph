@@ -7,7 +7,7 @@ public sealed class GraphAdjacencyOnlineDecodingTests
     [Theory]
     [InlineData(null, true)]
     [InlineData(2UL, false)]
-    public void AllNullOwnershipRetainsActiveAndUnfinishedPublication(
+    public void TryObserve_AllNullOwnership_RetainsActiveAndUnfinishedPublication(
         ulong? target,
         bool coherent
     )
@@ -32,7 +32,7 @@ public sealed class GraphAdjacencyOnlineDecodingTests
 
     /// <summary>Distinguishes an operation-specific unknown from an uninitialized lifetime.</summary>
     [Fact]
-    public void UninitializedTupleCannotClaimARequestedOperation()
+    public void TryObserve_UninitializedTuple_CannotClaimARequestedOperation()
     {
         // Arrange
         object?[] values = [null, null, null, null, null, 1UL, null];
@@ -54,7 +54,7 @@ public sealed class GraphAdjacencyOnlineDecodingTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void PartialNullOwnershipIsMalformed(
+    public void TryObserve_PartialNullOwnership_IsMalformed(
         int missing
     )
     {
@@ -79,7 +79,7 @@ public sealed class GraphAdjacencyOnlineDecodingTests
     [InlineData("phase-unknown")]
     [InlineData("active-type")]
     [InlineData("target-type")]
-    public void MalformedNativeScalarsCannotGrantRecoveryFacts(
+    public void TryObserve_MalformedNativeScalars_CannotGrantRecoveryFacts(
         string variant
     )
     {
@@ -115,7 +115,7 @@ public sealed class GraphAdjacencyOnlineDecodingTests
     [InlineData(3UL, 1UL, true, false)]
     [InlineData(2UL, 9UL, true, false)]
     [InlineData(2UL, 1UL, false, false)]
-    public void CompleteTupleMatchesTheEntireRequestedIdentity(
+    public void TryObserve_CompleteTuple_MatchesTheEntireRequestedIdentity(
         ulong generation,
         ulong previous,
         bool tokenMatches,

@@ -67,7 +67,7 @@ public sealed class GraphNativeContinuationTests
     /// <summary>Checks each physical original once, including filtered early addresses and exact-budget EOF.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
-    public async Task NativePhysicalPagesFollowDatabaseOrderWithoutLosingFilteredOrConvertedOriginals(
+    public async Task OpenEdgesAsync_NativePhysicalPages_FollowDatabaseOrderWithoutLosingFilteredOrConvertedOriginals(
         string target,
         string profile,
         int count
@@ -190,6 +190,8 @@ public sealed class GraphNativeContinuationTests
                 Enumerable
                     .Range(1, count)
                     .Select(value => (long)value)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray(),
                 expected);
         }
@@ -217,7 +219,7 @@ public sealed class GraphNativeContinuationTests
     /// <summary>Checks that a later Current anchor may resume at a physically smaller composite locator.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FrontierContinuationOrdersSequenceBeforeLocatorAndReleasesLastPosition(
+    public async Task OpenEdges_FrontierContinuationOrdersSequenceBeforeLocatorAnd_ReleasesLastPosition(
         string target
     )
     {
@@ -263,6 +265,8 @@ public sealed class GraphNativeContinuationTests
 
         using (var initial = await workset.ReadCurrentAsync(2, cancellationToken))
         {
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             initialNodes = initial!.Nodes.ToArray();
         }
 
@@ -355,7 +359,8 @@ public sealed class GraphNativeContinuationTests
     /// <summary>Checks the real old/new position overlap with only one native original per page.</summary>
     [Theory]
     [MemberData(nameof(TightCaps))]
-    public async Task DirectTightCapAccountsForOneHeldPositionAndDeniesUnreservedNextMaterialization(
+    public async Task
+        ReadTightCursorAsync_DirectTightCap_AccountsForOneHeldPositionAndDeniesUnreservedNextMaterialization(
         string target,
         bool sufficient
     )
@@ -452,7 +457,7 @@ public sealed class GraphNativeContinuationTests
     /// <summary>Counts workspace rows, the live Current portion and both positions independently.</summary>
     [Theory]
     [MemberData(nameof(TightCaps))]
-    public async Task FrontierTightCapAccountsForRealWorkspacePortionAndPosition(
+    public async Task ReadTightCursorAsync_FrontierTightCap_AccountsForRealWorkspacePortionAndPosition(
         string target,
         bool sufficient
     )
@@ -502,6 +507,8 @@ public sealed class GraphNativeContinuationTests
 
         using (var initial = await workset.ReadCurrentAsync(2, cancellationToken))
         {
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             initialNodes = initial!.Nodes.ToArray();
         }
 
@@ -585,7 +592,7 @@ public sealed class GraphNativeContinuationTests
     /// <summary>Checks that denied replacement leaves the real old position and native continuation intact.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PositionReplacementReservesTheNewCopyBeforeReleasingItsExistingNativeBound(
+    public async Task MoveAfter_PositionReplacement_ReservesTheNewCopyBeforeReleasingItsExistingNativeBound(
         string target
     )
     {
@@ -711,7 +718,11 @@ public sealed class GraphNativeContinuationTests
         await cursor.DisposeAsync();
 
         return new TightCursorObservation(
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             values.ToArray(),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             held.ToArray(),
             eof,
             error,
@@ -1090,6 +1101,8 @@ public sealed class GraphNativeContinuationTests
             values.Add(reader.GetInt64(0));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return values.ToArray();
     }
 
@@ -1147,9 +1160,11 @@ public sealed class GraphNativeContinuationTests
     );
 
     /// <summary>A dedicated multigraph keeps logical identity separate from every physical locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SeekGraph : GraphAccess<long, long, long> { }
 
     /// <summary>The mapped physical instance population.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SeekInstance : INativeHostEntity
     {
         /// <summary>Gets or sets the scoped graph identity.</summary>
@@ -1157,6 +1172,7 @@ public sealed class GraphNativeContinuationTests
     }
 
     /// <summary>A node with an independent physical address.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SeekNode : INativeHostEntity
     {
         /// <summary>Records construction independently of the graph materialization observer.</summary>
@@ -1176,6 +1192,7 @@ public sealed class GraphNativeContinuationTests
     }
 
     /// <summary>An original with deliberately independent logical and physical identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SeekEdge : INativeHostEntity
     {
         /// <summary>Records construction independently of the graph materialization observer.</summary>

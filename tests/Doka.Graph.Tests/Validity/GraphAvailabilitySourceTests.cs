@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphAvailabilitySourceTests
 {
     [Fact]
-    public async Task FiniteDemandPreservesTrueBoundsAndWithholdsUndisclosedFutureTail()
+    public async Task OpenAsync_FiniteDemand_PreservesTrueBoundsAndWithholdsUndisclosedFutureTail()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -40,7 +40,7 @@ public sealed class GraphAvailabilitySourceTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(7)]
-    public async Task CompositeRecurrenceAndFiniteSourcesMatchIndependentTickOracle(
+    public async Task OpenAsync_CompositeRecurrenceAndFiniteSources_MatchIndependentTickOracle(
         int maximum
     )
     {
@@ -115,7 +115,7 @@ public sealed class GraphAvailabilitySourceTests
     }
 
     [Fact]
-    public async Task EmptyUnionProvesDemandAndGlobalTailWithoutInventingUnboundedAvailability()
+    public async Task OpenAsync_Empty_UnionProvesDemandAndGlobalTailWithoutInventingUnboundedAvailability()
     {
         // Arrange
         var source = new GraphUnionAvailabilitySource([]);
@@ -141,7 +141,7 @@ public sealed class GraphAvailabilitySourceTests
     }
 
     [Fact]
-    public async Task CompositeRejectsFalseDemandEofAndReleasesAlreadyOpenedSources()
+    public async Task ReadAsync_Composite_RejectsFalseDemandEofAndReleasesAlreadyOpenedSources()
     {
         // Arrange
         var invalid = new IncompleteSource();
@@ -174,7 +174,7 @@ public sealed class GraphAvailabilitySourceTests
     }
 
     [Fact]
-    public async Task CompositePreservesCancellationIdentityAndReleasesHeldHeads()
+    public async Task ReadAsync_Composite_PreservesCancellationIdentityAndReleasesHeldHeads()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();

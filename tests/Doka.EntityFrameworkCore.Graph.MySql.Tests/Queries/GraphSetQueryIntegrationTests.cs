@@ -39,7 +39,7 @@ public sealed class GraphSetQueryIntegrationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ResultProtocolEnumProducerAndValidatorShareTheNativeNumericMapping(
+    public void Get_ResultProtocolEnumProducerAndValidator_ShareTheNativeNumericMapping(
         bool installed
     )
     {
@@ -99,7 +99,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(CacheTargets))]
-    public async Task RepeatedComposedQueriesReuseCompilationWithoutAliasingSimultaneousProducers(
+    public async Task ToListAsync_RepeatedComposedQueries_ReuseCompilationWithoutAliasingSimultaneousProducers(
         string target,
         bool installed
     )
@@ -181,7 +181,7 @@ public sealed class GraphSetQueryIntegrationTests
     /// <param name="installed">Whether the result uses explicitly installed workspace tables.</param>
     [Theory]
     [MemberData(nameof(CacheTargets))]
-    public async Task EvictedCompilationPreservesResultsAndReleasesActualWorkspaceOwnership(
+    public async Task Observe_EvictedCompilation_PreservesResultsAndReleasesActualWorkspaceOwnership(
         string target,
         bool installed
     )
@@ -242,7 +242,7 @@ public sealed class GraphSetQueryIntegrationTests
     /// <summary>Shares compiler services while attributing callbacks only to the observed database.</summary>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task SharedCompilationObserverIgnoresAForeignRegisteredContext(
+    public async Task Observe_SharedCompilationObserver_IgnoresAForeignRegisteredContext(
         string target
     )
     {
@@ -318,7 +318,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task MultiOriginSeekKeepsRepeatedPhysicalEdgesAcrossBoundedFrontierPages(
+    public async Task ToListAsync_MultiOrigin_SeekKeepsRepeatedPhysicalEdgesAcrossBoundedFrontierPages(
         string target
     )
     {
@@ -426,7 +426,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task NativePopulationComposesFilterProjectionAndExactCount(
+    public async Task ToListAsync_NativePopulation_ComposesFilterProjectionAndExactCount(
         string target
     )
     {
@@ -485,7 +485,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task MultiAnchorFrontierPreservesOriginPairsAndNativeDirectFlags(
+    public async Task ToListAsync_MultiAnchorFrontier_PreservesOriginPairsAndNativeDirectFlags(
         string target
     )
     {
@@ -564,7 +564,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task DirectReverseAndGraphCompositionShareTheActualReadOwner(
+    public async Task ToListAsync_Direct_ReverseAndGraphCompositionShareTheActualReadOwner(
         string target
     )
     {
@@ -648,7 +648,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task EmptyOutputStillValidatesRequiredAnchorsAndReleasesNativeTables(
+    public async Task ToListAsync_EmptyOutput_StillValidatesRequiredAnchorsAndReleasesNativeTables(
         string target
     )
     {
@@ -700,7 +700,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ConvertedNativeKeysKeepCollationDeduplicationAndStoredRepresentatives(
+    public async Task ToListAsync_ConvertedNativeKeys_KeepCollationDeduplicationAndStoredRepresentatives(
         string target
     )
     {
@@ -776,7 +776,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task HostJoinAndExplicitEntityProjectionKeepFiltersAndNoTracking(
+    public async Task ToListAsync_Host_JoinAndExplicitEntityProjectionKeepFiltersAndNoTracking(
         string target
     )
     {
@@ -850,7 +850,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task BinarySixteenByteMappingPreservesShortValuesInVisibleHiddenAndEntityOutputs(
+    public async Task ToListAsync_BinarySixteenByteMapping_PreservesShortValuesInVisibleHiddenAndEntityOutputs(
         string target
     )
     {
@@ -970,7 +970,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task InstalledResultFrontiersUseScopedRowsAndLeaveNoTemporaryOrOwnedRows(
+    public async Task ToListAsync_InstalledResultFrontiers_UseScopedRowsAndLeaveNoTemporaryOrOwnedRows(
         string target
     )
     {
@@ -1036,7 +1036,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task CompiledInstalledModelReconstructsRealResultRolesAndExecutesNativeSets(
+    public async Task GenerateModel_CompiledInstalledModel_ReconstructsRealResultRolesAndExecutesNativeSets(
         string target
     )
     {
@@ -1139,7 +1139,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task InstalledResultSchemaDriftRejectsWithoutATemporaryFallback(
+    public async Task ToListAsync_InstalledResultSchemaDrift_RejectsWithoutATemporaryFallback(
         string target
     )
     {
@@ -1197,7 +1197,7 @@ public sealed class GraphSetQueryIntegrationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task OutputAndTraversalGraphKeysKeepActualNativeInstanceEquality(
+    public async Task ToListAsync_OutputAndTraversalGraphKeys_KeepActualNativeInstanceEquality(
         string target
     )
     {
@@ -1358,21 +1358,26 @@ public sealed class GraphSetQueryIntegrationTests
             .OrderBy(key => key);
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasGraph : GraphAccess<string, long>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasInstance
     {
         public string Id { get; set; } = "";
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasNode
     {
         public long Id { get; set; }
         public string GraphId { get; set; } = "";
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BinaryOutputGraph : GraphAccess<long, long>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BinaryOutputNode
     {
         public long Id { get; set; }

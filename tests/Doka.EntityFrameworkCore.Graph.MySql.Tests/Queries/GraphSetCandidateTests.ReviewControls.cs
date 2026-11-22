@@ -28,7 +28,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(VolatileCases))]
-    public async Task UnprovedVolatileNativeOutputKeepsOneDirectReferenceOverMoreThanOneCopyBatch(
+    public async Task BasisQualifiesAsync_UnprovedVolatileNativeOutput_KeepsOneDirectReferenceOverMoreThanOneCopyBatch(
         string target,
         string shape
     )
@@ -151,7 +151,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(GeneratedColumnCases))]
-    public async Task ActualNativeGeneratedColumnsRequireMaterializedValuesForRepeatedHostCopy(
+    public async Task BasisQualifiesAsync_ActualNativeGeneratedColumns_RequireMaterializedValuesForRepeatedHostCopy(
         string target,
         bool stored
     )
@@ -251,7 +251,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task OffPageNativeDecimalOutsideClrRangeIsNotBufferedByTheCandidate(
+    public async Task BasisQualifiesAsync_OffPageNativeDecimalOutsideClrRange_IsNotBufferedByTheCandidate(
         string target
     )
     {
@@ -340,7 +340,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NullableRawNativeOrderIndexPreservesReferencePagesAndBothSeekDirections(
+    public async Task BasisHasIndexAsync_NullableRawNativeOrderIndex_PreservesReferencePagesAndBothSeekDirections(
         string target
     )
     {
@@ -486,7 +486,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NonInvolutiveHostConverterUsesTheReferenceWithoutProviderReencoding(
+    public async Task BasisQualifiesAsync_NonInvolutiveHostConverter_UsesTheReferenceWithoutProviderReencoding(
         string target
     )
     {
@@ -553,7 +553,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeReadFailureRemainsFirstWhenReaderAndCommandDisposalAlsoFail(
+    public async Task StreamAsync_NativeReadFailure_RemainsFirstWhenReaderAndCommandDisposalAlsoFail(
         string target
     )
     {
@@ -642,6 +642,7 @@ public sealed partial class GraphSetCandidateTests
     }
 
     /// <summary>Has a native decimal domain wider than the Host materialization type.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WideOutputHost
     {
         /// <summary>Gets or sets the physical Host identity.</summary>
@@ -652,6 +653,7 @@ public sealed partial class GraphSetCandidateTests
     }
 
     /// <summary>Exercises actual native VIRTUAL and STORED output carriers.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GeneratedOutputHost
     {
         /// <summary>Gets or sets the physical Host identity.</summary>
@@ -662,6 +664,7 @@ public sealed partial class GraphSetCandidateTests
     }
 
     /// <summary>Owns an output-only native filter independently of the graph's stable node source.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class VolatileOutputHost
     {
         /// <summary>Gets or sets the physical Host identity.</summary>

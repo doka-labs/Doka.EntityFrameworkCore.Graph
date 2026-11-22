@@ -47,7 +47,7 @@ public sealed class GraphNativeTemporaryTimestampTests
     /// <summary>Supplies every copied field explicitly while the actual schema has no automatic update.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
-    public async Task FixedInteriorTimestampDefaultIsUnusedByCompleteNativeCopy(
+    public async Task CreateCommand_FixedInteriorTimestamp_DefaultIsUnusedByCompleteNativeCopy(
         string target,
         bool explicitDefaults,
         string timeZone,

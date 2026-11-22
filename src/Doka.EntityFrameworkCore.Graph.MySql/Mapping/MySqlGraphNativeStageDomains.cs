@@ -904,7 +904,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                 .Select(index => Names[index + 2])
                 .ToArray();
 
-            if (!Indexes.Any(index => index.Columns.SequenceEqual(columns)))
+            if (Indexes.All(index => !index.Columns.SequenceEqual(columns)))
             {
                 Indexes.Add(new StageIndex(name, unique, columns));
             }

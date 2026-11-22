@@ -29,7 +29,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(WidePhysicalLayouts))]
-    public async Task WidePhysicalNodeAndOriginalKeysUseTheRequestedProductiveLayout(
+    public async Task MeasureAsync_WidePhysicalNodeAndOriginalKeys_UseTheRequestedProductiveLayout(
         string target,
         string layout,
         int nodes
@@ -288,7 +288,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     /// <summary>Checks removal/reintroduction and independent multiedge identities in every physical layout.</summary>
     [Theory]
     [MemberData(nameof(LockCases))]
-    public async Task WideIdentityLifecycleKeepsParallelOriginalsAndRollsBackAllDerivedChanges(
+    public async Task AddNodeAsync_WideIdentityLifecycle_KeepsParallelOriginalsAndRollsBackAllDerivedChanges(
         string target,
         string layout
     )
@@ -401,7 +401,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     /// <summary>Checks native aliases and colliding local identities in independently scoped compact maps.</summary>
     [Theory]
     [MemberData(nameof(LockCases))]
-    public async Task WideNativeAliasesKeepCollidingLocalNodeAndOriginalKeysInTheirOwnScope(
+    public async Task CanReachAsync_WideNativeAliases_KeepCollidingLocalNodeAndOriginalKeysInTheirOwnScope(
         string target,
         string layout
     )
@@ -667,9 +667,11 @@ public sealed partial class GraphAdjacencyComparisonTests
     );
 
     /// <summary>Uses broad physical and canonical node/original keys without hidden numeric Host anchors.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WidePhysicalGraph : GraphAccess<long, NativeCode, NativeCode> { }
 
     /// <summary>Supplies one actual instance independently of its derived storage.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WidePhysicalInstance
     {
         /// <summary>Gets or sets the Host instance key.</summary>
@@ -677,6 +679,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     }
 
     /// <summary>Supplies a broad full physical node identity, with no auxiliary numeric locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WidePhysicalNode : INativeHostEntity
     {
         /// <summary>Gets or sets the complete instance coordinate.</summary>
@@ -687,6 +690,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     }
 
     /// <summary>Supplies one independently named original with a broad full physical identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WidePhysicalOriginal : INativeHostEntity
     {
         /// <summary>Gets or sets the complete instance coordinate.</summary>

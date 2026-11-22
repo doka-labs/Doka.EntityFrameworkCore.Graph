@@ -21,7 +21,7 @@ public sealed class GraphNativeInstalledStageOracleTests
     /// <summary>Tests changed represented values despite unchanged domain facts and native affected counts.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task TriggerRewriteSurvivesColumnIndexFkChecksAndNativeAffectedCount(
+    public async Task CreateCommand_TriggerRewrite_SurvivesColumnIndexFkChecksAndNativeAffectedCount(
         string target
     )
     {
@@ -161,7 +161,7 @@ public sealed class GraphNativeInstalledStageOracleTests
     /// <summary>Two absent operation ranges can block distinct actual claims in the same empty owner gap.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task DistinctOperationClaimsAfterSharedEmptyGapPreparationCanDeadlock(
+    public async Task ClaimAsync_DistinctOperationClaimsAfterShared_EmptyGapPreparationCanDeadlock(
         string target
     )
     {

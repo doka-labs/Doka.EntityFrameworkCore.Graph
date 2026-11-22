@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Translates closed scalar page comparisons using each actual native column mapping.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class GraphRelationalPagingComparisonPlugin : IMethodCallTranslatorPlugin
 {
     internal const string OffsetFunction = "__doka_graph_long_offset_1";

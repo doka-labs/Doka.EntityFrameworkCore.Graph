@@ -1,7 +1,7 @@
 ---
 id: D-039
 status: proposed
-date: 2026-10-30
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -316,6 +316,9 @@ execution address checks remain independent of this configured projection.
 - 2026-11-03: Recorded one weak configured-route projection owner across all four providers and fresh SQLite environment-dependent resolution.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

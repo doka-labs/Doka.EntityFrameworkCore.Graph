@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class CalendarClockGapTests
 {
     [Fact]
-    public void Gap001ExplicitSkipProducesNoBoundary()
+    public void Resolve_Gap001Explicit_SkipProducesNoBoundary()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal());
@@ -27,7 +27,7 @@ public sealed class CalendarClockGapTests
     [Theory]
     [InlineData(GraphClockGap.ShiftForward, 30, "GAP002")]
     [InlineData(GraphClockGap.FirstValidAfter, 0, "GAP003")]
-    public void ExplicitReplacementPreservesItsOwnMeaning(
+    public void Resolve_ExplicitReplacement_PreservesItsOwnMeaning(
         GraphClockGap policy,
         int expectedMinute,
         string caseId
@@ -62,7 +62,7 @@ public sealed class CalendarClockGapTests
     }
 
     [Fact]
-    public void Gap004ExplicitGapErrorRetainsDistinctReason()
+    public void Resolve_Gap004ExplicitGapError_RetainsDistinctReason()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal());
@@ -86,7 +86,7 @@ public sealed class CalendarClockGapTests
     }
 
     [Fact]
-    public void Gap005ThirtyMinuteGapUsesActualWidth()
+    public void Resolve_Gap005ThirtyMinuteGap_UsesActualWidth()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal(60, 30));
@@ -125,7 +125,7 @@ public sealed class CalendarClockGapTests
     [InlineData(GraphClockGap.ShiftForward)]
     [InlineData(GraphClockGap.FirstValidAfter)]
     [InlineData(GraphClockGap.Error)]
-    public void Gap006UniqueClockIgnoresGapPolicy(
+    public void Resolve_Gap006UniqueClock_IgnoresGapPolicy(
         GraphClockGap policy
     )
     {
@@ -162,7 +162,7 @@ public sealed class CalendarClockGapTests
     }
 
     [Fact]
-    public void Gap007ResolvingAGapDoesNotChangeTheFollowingLocalPatternClock()
+    public void Resolve_Gap007ResolvingAGap_DoesNotChangeTheFollowingLocalPatternClock()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal());
@@ -236,7 +236,7 @@ public sealed class CalendarClockGapTests
         4,
         2,
         40)]
-    public void NamedZoneGapsUseActualUtcImagesIncludingNonDaylightBaseChanges(
+    public void Resolve_NamedZoneGaps_UseActualUtcImagesIncludingNonDaylightBaseChanges(
         string zoneId,
         int year,
         int month,
@@ -273,7 +273,7 @@ public sealed class CalendarClockGapTests
     [Theory]
     [InlineData(60, false)]
     [InlineData(-60, true)]
-    public void RangeMissingInverseCannotBeHiddenBySkip(
+    public void Resolve_RangeMissingInverse_CannotBeHiddenBySkip(
         int minutes,
         bool maximum
     )
@@ -306,7 +306,7 @@ public sealed class CalendarClockGapTests
     }
 
     [Fact]
-    public void LiteralShiftIntoAnotherGapReportsRangeInsteadOfApplyingPolicyAgain()
+    public void Resolve_LiteralShiftIntoAnotherGap_ReportsRangeInsteadOfApplyingPolicyAgain()
     {
         // Arrange
         var origin = new DateTime(

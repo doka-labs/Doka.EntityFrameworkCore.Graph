@@ -24,7 +24,7 @@ public sealed class GraphSafeMigrationTests
     [InlineData("Npgsql.EntityFrameworkCore.PostgreSQL")]
     [InlineData("Microsoft.EntityFrameworkCore.SqlServer")]
     [InlineData("Doka.EntityFrameworkCore.MySql")]
-    public void PackagesRegisterActualDesignServices(
+    public void Where_Packages_RegisterActualDesignServices(
         string provider
     )
     {
@@ -50,7 +50,7 @@ public sealed class GraphSafeMigrationTests
     /// <summary>Replays generated index guards independently of EF migration history.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task CompiledIndexOperationsReplayWithoutChangingDataOrHistory(
+    public async Task ExecuteAsync_CompiledIndexOperations_ReplayWithoutChangingDataOrHistory(
         string target
     )
     {
@@ -83,7 +83,7 @@ public sealed class GraphSafeMigrationTests
     /// <summary>Preserves a complete Graph snapshot through the decorated scaffolder.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task UnchangedSnapshotProducesEmptyUpAndDown(
+    public async Task ScaffoldAsync_UnchangedSnapshot_ProducesEmptyUpAndDown(
         string target
     )
     {
@@ -111,7 +111,7 @@ public sealed class GraphSafeMigrationTests
     /// <summary>Rejects a same-name incompatible index before replay alters Host data or history.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task SameNameWrongColumnIndexFailsClosed(
+    public async Task AnalyzeAsync_SameNameWrongColumnIndex_FailsClosed(
         string target
     )
     {
@@ -136,7 +136,7 @@ public sealed class GraphSafeMigrationTests
             .Tables
             .Single(candidate => candidate.Name == definition.Table && candidate.Schema == definition.Schema);
 
-        var wrongColumn = table.Columns.First(column => !definition.Keys.Any(key => key.Column == column.Name))
+        var wrongColumn = table.Columns.First(column => definition.Keys.All(key => !(key.Column == column.Name)))
             .Name;
 
         await GraphSafeMigrationServices.ReplaceIndexAsync(context, definition, wrongColumn, cancellationToken);
@@ -202,5 +202,7 @@ public sealed class GraphSafeMigrationTests
         .UpOperations
         .OfType<SafeMigrationOperation>()
         .Where(operation => operation.Intent is EnsureIndexIntent)
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 }

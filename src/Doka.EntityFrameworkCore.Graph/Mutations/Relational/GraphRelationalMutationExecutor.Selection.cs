@@ -100,6 +100,7 @@ internal abstract partial class GraphRelationalMutationExecutor
 }
 
 /// <summary>Retains one staged selected edge and its hidden native continuation coordinate.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>(
     EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge,
     long Sequence

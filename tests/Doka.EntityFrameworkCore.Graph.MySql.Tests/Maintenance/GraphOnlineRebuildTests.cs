@@ -59,7 +59,7 @@ public sealed partial class GraphOnlineRebuildTests
     /// <summary>Protects the old active graph while multiple committed batches capture actual writer changes.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task CommittedOnlineRebuildPreservesLiveReadsAndGraphAndHostWriters(
+    public async Task SuccessAsync_CommittedOnline_RebuildPreservesLiveReadsAndGraphAndHostWriters(
         string target,
         string layout,
         bool named
@@ -114,7 +114,7 @@ public sealed partial class GraphOnlineRebuildTests
     /// <summary>Preserves independent phase, activation and recovery outcomes for real native failures.</summary>
     [Theory]
     [MemberData(nameof(Failures))]
-    public async Task NativeFailureFamiliesKeepCommitActivationAndRecoverySeparate(
+    public async Task FailureAsync_NativeFailureFamilies_KeepCommitActivationAndRecoverySeparate(
         string target,
         bool named,
         string scenario
@@ -202,7 +202,7 @@ public sealed partial class GraphOnlineRebuildTests
     /// <summary>Explicit online invocation never falls back to an ordinary write-paused rebuild.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task UnconfiguredOnlineStorageRejectsWithoutInvokingAHostPhase(
+    public async Task RebuildOnlineAsync_UnconfiguredOnlineStorage_RejectsWithoutInvokingAHostPhase(
         string target
     )
     {
@@ -410,6 +410,8 @@ public sealed partial class GraphOnlineRebuildTests
 
         return new SuccessResult(
             receipt.Mode,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             phases.ToArray(),
             status,
             readAfterCapture,

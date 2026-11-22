@@ -18,7 +18,7 @@ public sealed class GraphJourneyObservationTests
     [InlineData((int)GraphJourneyObjective.Any)]
     [InlineData((int)GraphJourneyObjective.EarliestArrival)]
     [InlineData((int)GraphJourneyObjective.Fastest)]
-    public async Task DefaultTerminalsRemainUnobserved(
+    public async Task ExecuteAsync_DefaultTerminals_RemainUnobserved(
         int objectiveValue
     )
     {
@@ -51,7 +51,7 @@ public sealed class GraphJourneyObservationTests
     [InlineData((int)GraphJourneyObjective.Any)]
     [InlineData((int)GraphJourneyObjective.EarliestArrival)]
     [InlineData((int)GraphJourneyObjective.Fastest)]
-    public async Task CompleteObservedTerminalsExposeActualOwnerProgram(
+    public async Task ExecuteAsync_CompleteObservedTerminals_ExposeActualOwnerProgram(
         int objectiveValue
     )
     {
@@ -175,7 +175,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-03: empty actual edge input proves a negative without an invented examination or output.</summary>
     [Fact]
-    public async Task ProvedNegativeCountsOnlyActualEof()
+    public async Task ExecuteAsync_ProvedNegative_CountsOnlyActualEof()
     {
         // Arrange
         var source = new GraphJourneyReadSourceFixture<string>([Node("S"), Node("T")], []);
@@ -208,7 +208,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-04: actual UTC duration and cut producers preserve phase under one fused examination.</summary>
     [Fact]
-    public async Task ActualRecurringDurationAndCutsShareTheFusedCredit()
+    public async Task ExecuteAsync_ActualRecurringDurationAndCuts_ShareTheFusedCredit()
     {
         // Arrange
         var rule = GraphDurationContributionTests.Rule(0, 10, 20, 1);
@@ -295,7 +295,7 @@ public sealed class GraphJourneyObservationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DetachedWideFamilyOwnsTicketAndLazyHelper(
+    public async Task ExecuteAsync_DetachedWideFamily_OwnsTicketAndLazyHelper(
         bool certified
     )
     {
@@ -387,7 +387,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-06: an equal valid full pair finishes without opening a dedicated tail for measurement.</summary>
     [Fact]
-    public async Task EqualFullPairDoesNotOpenSpeculativeTailForMeasurement()
+    public async Task ExecuteAsync_EqualFullPair_DoesNotOpenSpeculativeTailForMeasurement()
     {
         // Arrange
         var target = new AvailabilityRecorder(
@@ -443,7 +443,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-07: real inverse arithmetic exposes encoding width while a true finite end excludes K.</summary>
     [Fact]
-    public async Task ActualWideInverseReportsExistingIntermediateWidths()
+    public async Task ExecuteAsync_ActualWideInverse_ReportsExistingIntermediateWidths()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -509,7 +509,7 @@ public sealed class GraphJourneyObservationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SourceAndCleanupObjectsRemainErrorsWithObservations(
+    public async Task ExploreAsync_SourceAndCleanupObjects_RemainErrorsWithObservations(
         bool exploratory
     )
     {
@@ -569,7 +569,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-09: an actual current examination limit gives an incomplete proof with no partial output.</summary>
     [Fact]
-    public async Task CurrentWorkBudgetStopIsTruthfullyIncomplete()
+    public async Task ExploreAsync_Current_WorkBudgetStopIsTruthfullyIncomplete()
     {
         // Arrange
         var source = TwoHop();
@@ -602,7 +602,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-10: a current-owned acquisition failure during real cursor cleanup remains an error.</summary>
     [Fact]
-    public async Task OwnedCleanupBudgetCannotBecomeExploratorySuccess()
+    public async Task ExploreAsync_OwnedCleanupBudget_CannotBecomeExploratorySuccess()
     {
         // Arrange
         var clock = new ControlledClock();
@@ -643,7 +643,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-11: cancellation reaches the original scope inside its first real cached target-row scan.</summary>
     [Fact]
-    public async Task RemainingNativeMinimumChecksCancellationInsideItsRowScan()
+    public async Task ExecuteAsync_RemainingNativeMinimum_ChecksCancellationInsideItsRowScan()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -682,7 +682,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-12: a fixed deterministic clock enforces elapsed budget within the same metadata scan.</summary>
     [Fact]
-    public async Task RemainingNativeMinimumChecksElapsedBudgetInsideItsRowScan()
+    public async Task ExecuteAsync_RemainingNativeMinimum_ChecksElapsedBudgetInsideItsRowScan()
     {
         // Arrange
         var target = ScanTarget();
@@ -719,7 +719,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-13: a real component history exposes a noncurrent ancestor without another payload owner.</summary>
     [Fact]
-    public void PublishedSubsetFindsRealNoncurrentPredecessorWithoutDuplicatingPayload()
+    public void Initial_PublishedSubset_FindsRealNoncurrentPredecessorWithoutDuplicatingPayload()
     {
         // Arrange
         var diagnostics = Observed();
@@ -808,7 +808,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-14: a real64-edge query reaches output reservation before its logical capacity denial.</summary>
     [Fact]
-    public async Task WholeQueryOutputDenialLeavesNoUnpublishedSteps()
+    public async Task ExecuteAsync_WholeQueryOutputDenial_LeavesNoUnpublishedSteps()
     {
         // Arrange
         var source = Chain(64);
@@ -846,7 +846,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-15: elapsed failure after one true output store clears all64 allocated output slots.</summary>
     [Fact]
-    public async Task WholeQueryPartialOutputClearsTheRealArrayAfterOneStore()
+    public async Task ExecuteAsync_WholeQueryPartialOutput_ClearsTheRealArrayAfterOneStore()
     {
         // Arrange
         var source = Chain(64);
@@ -929,7 +929,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-16: an actual elapsed stop transfers only its already completed independent incumbent.</summary>
     [Fact]
-    public async Task CompleteIncumbentTransfersAfterOptionalStop()
+    public async Task ExploreAsync_CompleteIncumbent_TransfersAfterOptionalStop()
     {
         // Arrange
         var source = new GraphJourneyReadSourceFixture<string>(
@@ -1005,7 +1005,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-17: complete point proof needs two real batches and its natural130-record peak.</summary>
     [Fact]
-    public async Task ZeroEdgePointProofWaitsForItsActualTwoBatches()
+    public async Task ExecuteAsync_ZeroEdgePointProof_WaitsForItsActualTwoBatches()
     {
         // Arrange
         var rows = new GraphJourneyTemporalRange[129];
@@ -1068,7 +1068,7 @@ public sealed class GraphJourneyObservationTests
 
     /// <summary>DJO-18: a real earlier scope's budget failure cannot become the current exploration stop.</summary>
     [Fact]
-    public async Task ForeignRealBudgetFailureIsStillASourceError()
+    public async Task ExploreAsync_ForeignRealBudgetFailure_IsStillASourceError()
     {
         // Arrange
         var earlier = new GraphExecutionScope(

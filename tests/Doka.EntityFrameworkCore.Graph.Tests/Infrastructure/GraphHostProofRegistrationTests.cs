@@ -6,7 +6,7 @@ public sealed class GraphHostProofRegistrationTests
     [InlineData(typeof(string))]
     [InlineData(typeof(IGraphHostProofRegistration))]
     [InlineData(typeof(OpenRegistration<>))]
-    public void InvalidRegistrationTypesAreRejectedByImmutableOptions(
+    public void Constructor_InvalidRegistrationTypes_AreRejectedByImmutableOptions(
         Type type
     )
     {
@@ -29,7 +29,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void RegistrationIsIdempotentAndPreservesHostInterceptorsAndOverlayIdentity()
+    public void ConfigureAdmission_Registration_IsIdempotentAndPreservesHostInterceptorsAndOverlayIdentity()
     {
         // Arrange
         var builder = HostProofTestFixture.NativeOptions();
@@ -54,7 +54,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void AFailedOptionsCallbackDoesNotPublishExtensionOrAdmissionInterceptors()
+    public void UseMySql_AFailedOptionsCallback_DoesNotPublishExtensionOrAdmissionInterceptors()
     {
         // Arrange
         var builder = new DbContextOptionsBuilder<MappingContext>();
@@ -77,7 +77,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void PreservedCustomScopedServicesAreConstructedLazilyAndDisposedOnce()
+    public void WrapServices_PreservedCustomScopedServices_AreConstructedLazilyAndDisposedOnce()
     {
         // Arrange
         var preparer = new HostProofTestPreparer();
@@ -127,7 +127,7 @@ public sealed class GraphHostProofRegistrationTests
     [InlineData("transient")]
     [InlineData("instance")]
     [InlineData("wrong-type")]
-    public void InvalidOriginalDescriptorsRejectWithoutActivation(
+    public void WrapServices_InvalidOriginalDescriptors_RejectWithoutActivation(
         string kind
     )
     {
@@ -174,7 +174,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void SelectedSaveWithoutARealNativeOwnerFailsBeforeSql()
+    public void SaveChanges_Selected_SaveWithoutARealNativeOwnerFailsBeforeSql()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -204,7 +204,7 @@ public sealed class GraphHostProofRegistrationTests
     [InlineData("missing")]
     [InlineData("additional")]
     [InlineData("foreign")]
-    public void FinalResolvedPreparerTopologyIsCheckedBeforeSelectedSaveSql(
+    public void Add_FinalResolvedPreparerTopology_IsCheckedBeforeSelectedSaveSql(
         string kind
     )
     {
@@ -264,7 +264,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void ARegistrationModuleCannotClaimADifferentActualNativeProvider()
+    public void SaveChanges_ARegistrationModule_CannotClaimADifferentActualNativeProvider()
     {
         // Arrange
         using var fixture = new HostProofTestFixture(registrationType: typeof(TestRegistration));
@@ -287,7 +287,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void RepeatedInstallationRejectsRemovedOrDuplicatedPrivateOriginalDescriptors()
+    public void WrapServices_RepeatedInstallation_RejectsRemovedOrDuplicatedPrivateOriginalDescriptors()
     {
         // Arrange
         IServiceCollection services = new ServiceCollection();
@@ -312,7 +312,7 @@ public sealed class GraphHostProofRegistrationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void InvalidFactoryResultsDoNotGainAnOriginalServiceIdentity(
+    public void Original_InvalidFactoryResults_DoNotGainAnOriginalServiceIdentity(
         bool returnsNull
     )
     {
@@ -355,7 +355,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void UnusedPoolResetIsLazyAndDoesNotRequireAContextModelOrConnection()
+    public void GraphHostProofRegistration_UnusedPoolReset_IsLazyAndDoesNotRequireAContextModelOrConnection()
     {
         // Arrange
         IServiceCollection services = new ServiceCollection();
@@ -377,7 +377,7 @@ public sealed class GraphHostProofRegistrationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PoolResetAndNormalScopeDisposalDetachTheExactParticipationOnce(
+    public async Task ResetStateAsync_PoolResetAndNormalScopeDisposal_DetachTheExactParticipationOnce(
         bool asynchronous
     )
     {
@@ -418,7 +418,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void NormalNonpooledContextDisposalDetachesParticipationWithoutAPoolResetAlias()
+    public void Dispose_NormalNonpooledContextDisposal_DetachesParticipationWithoutAPoolResetAlias()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -441,7 +441,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void ALiveDifferentParticipationCannotReplaceOrDetachTheActualRentalHandle()
+    public void BindNativeParticipation_ALiveDifferentParticipation_CannotReplaceOrDetachTheActualRentalHandle()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -477,7 +477,7 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void ResetRevokesReferencesBeforeCleanupAndPreservesPrimaryAndCleanupOrder()
+    public void RequireAttempt_Reset_RevokesReferencesBeforeCleanupAndPreservesPrimaryAndCleanupOrder()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -531,7 +531,7 @@ public sealed class GraphHostProofRegistrationTests
     [InlineData(true, false, true)]
     [InlineData(true, true, false)]
     [InlineData(true, true, true)]
-    public void LateServiceReplacementCannotBypassTheOrdinarySelectedSaveGuard(
+    public void Add_LateServiceReplacement_CannotBypassTheOrdinarySelectedSaveGuard(
         bool executor,
         bool specificOriginal,
         bool beforeGraph
@@ -609,7 +609,8 @@ public sealed class GraphHostProofRegistrationTests
     }
 
     [Fact]
-    public void NativeObserverAliasesShareActualScopedInstancesWithoutTransactionCallbackDuplication()
+    public void
+        GetRequiredService_NativeObserverAliases_ShareActualScopedInstancesWithoutTransactionCallbackDuplication()
     {
         // Arrange
         IServiceCollection registrations = new ServiceCollection();

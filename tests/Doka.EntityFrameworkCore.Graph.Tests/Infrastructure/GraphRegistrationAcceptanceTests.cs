@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphRegistrationAcceptanceTests
 {
     [Fact]
-    public void RepeatedPluginPreservesActualNativeInstancesAndBracketsNativeRuntimeConversionOnce()
+    public void ModifyConventions_RepeatedPlugin_PreservesActualNativeInstancesAndBracketsNativeRuntimeConversionOnce()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -72,7 +72,7 @@ public sealed class GraphRegistrationAcceptanceTests
     }
 
     [Fact]
-    public void RemovingNativeRuntimeConversionFromAnAlreadyProcessedSetIsRejectedOnReapplication()
+    public void ModifyConventions_RemovingNativeRuntimeConversionFromAnAlreadyProcessedSet_IsRejectedOnReapplication()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -107,7 +107,7 @@ public sealed class GraphRegistrationAcceptanceTests
     }
 
     [Fact]
-    public void NativeRegistrationReturnsTheBuilderAndParameterlessCallsPreserveOptions()
+    public void UseMySql_NativeRegistration_ReturnsTheBuilderAndParameterlessCallsPreserveOptions()
     {
         // Arrange
         var builder = new DbContextOptionsBuilder<MappingContext>();
@@ -140,7 +140,7 @@ public sealed class GraphRegistrationAcceptanceTests
     }
 
     [Fact]
-    public void CallbackOverlaysOnlyNonnullDimensionsAndFailureKeepsTheTargetUnchanged()
+    public void UseMySql_CallbackOverlaysOnlyNonnullDimensionsAndFailure_KeepsTheTargetUnchanged()
     {
         // Arrange
         var builder = new DbContextOptionsBuilder<MappingContext>();
@@ -189,7 +189,7 @@ public sealed class GraphRegistrationAcceptanceTests
     }
 
     [Fact]
-    public void ContextsSharingModelAndProviderKeepTheirOwnDefaultsAndHardLimits()
+    public void InGraph_ContextsSharingModelAndProvider_KeepTheirOwnDefaultsAndHardLimits()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -237,7 +237,7 @@ public sealed class GraphRegistrationAcceptanceTests
     }
 
     [Fact]
-    public void OrdinaryHostFiltersUseCurrentTenantEvenWhenGraphDescriptorsAreShared()
+    public void ToQueryString_OrdinaryHost_FiltersUseCurrentTenantEvenWhenGraphDescriptorsAreShared()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -271,7 +271,7 @@ public sealed class GraphRegistrationAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void MissingNativePolicyOrWrongActualProviderIsRejected(
+    public void ResolvePolicy_MissingNativePolicyOrWrongActualProvider_IsRejected(
         bool wrongProvider
     )
     {
@@ -306,7 +306,7 @@ public sealed class GraphRegistrationAcceptanceTests
     }
 
     [Fact]
-    public void NegativeBudgetIsRejectedBeforeRegistrationIsPublished()
+    public void UseMySql_NegativeBudget_IsRejectedBeforeRegistrationIsPublished()
     {
         // Arrange
         var builder = new DbContextOptionsBuilder<MappingContext>();
@@ -326,7 +326,7 @@ public sealed class GraphRegistrationAcceptanceTests
     }
 
     [Fact]
-    public void NativeConventionServicesAreScopedIdempotentAndPreserveOtherPlugins()
+    public void ApplyServices_NativeConventionServices_AreScopedIdempotentAndPreserveOtherPlugins()
     {
         // Arrange
         var services = new ServiceCollection();
@@ -352,7 +352,7 @@ public sealed class GraphRegistrationAcceptanceTests
     [Theory]
     [InlineData(ServiceLifetime.Singleton)]
     [InlineData(ServiceLifetime.Transient)]
-    public void ConflictingNativeConventionLifetimeIsRejected(
+    public void ApplyServices_ConflictingNativeConventionLifetime_IsRejected(
         ServiceLifetime lifetime
     )
     {
@@ -376,7 +376,7 @@ public sealed class GraphRegistrationAcceptanceTests
     [InlineData(typeof(string))]
     [InlineData(typeof(IConventionSetPlugin))]
     [InlineData(typeof(AbstractConventionPlugin))]
-    public void NativeConventionRegistrationRequiresAConcretePlugin(
+    public void Constructor_NativeConventionRegistration_RequiresAConcretePlugin(
         Type type
     )
     {
@@ -394,7 +394,7 @@ public sealed class GraphRegistrationAcceptanceTests
     }
 
     [Fact]
-    public void HostBudgetOverlayPreservesNativeConventionAndServiceShape()
+    public void Build_HostBudgetOverlay_PreservesNativeConventionAndServiceShape()
     {
         // Arrange
         var extension = NativeExtension();
@@ -418,7 +418,7 @@ public sealed class GraphRegistrationAcceptanceTests
     }
 
     [Fact]
-    public void NativeConventionChangesServiceIdentityAndHasDiagnosticShapeInformation()
+    public void PopulateDebugInfo_NativeConvention_ChangesServiceIdentityAndHasDiagnosticShapeInformation()
     {
         // Arrange
         var extension = NativeExtension();

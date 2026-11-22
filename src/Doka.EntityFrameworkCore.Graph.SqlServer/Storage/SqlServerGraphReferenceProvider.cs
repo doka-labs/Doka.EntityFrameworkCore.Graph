@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 
 /// <summary>Names an explicit configured SQL Server route without credentials or resolved aliases.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SqlServerGraphReferenceProvider : GraphRelationalReferenceProvider
 {
     private const string Provider = "Microsoft.EntityFrameworkCore.SqlServer";

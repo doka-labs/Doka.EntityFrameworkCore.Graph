@@ -407,6 +407,8 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
                 .MakeGenericType(
                     arguments
                         .Select(value => value.Type)
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray());
 
             var constructor = type

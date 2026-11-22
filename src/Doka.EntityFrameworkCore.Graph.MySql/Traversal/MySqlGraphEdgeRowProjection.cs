@@ -67,6 +67,7 @@ internal static class MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>
             arguments);
     }
 
+    [UsedImplicitly]
     private static MySqlGraphEdgeRow<TNodeKey> Simple(
         TNodeKey source,
         TNodeKey target,
@@ -89,6 +90,7 @@ internal static class MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>
         sourceClaims,
         targetClaims);
 
+    [UsedImplicitly]
     private static MySqlGraphEdgeRow<TNodeKey, TEdgeKey> Multigraph(
         TNodeKey source,
         TNodeKey target,

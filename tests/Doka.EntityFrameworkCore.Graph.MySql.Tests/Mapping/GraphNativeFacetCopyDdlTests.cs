@@ -78,7 +78,7 @@ public sealed class GraphNativeFacetCopyDdlTests
     /// <summary>Bare Doka receives no Graph registration or declaration and keeps each native facet singular.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public void BareDokaFiniteAndBinaryFacetsGenerateWithoutGraph(
+    public void GenerateCreateScript_BareDokaFiniteAndBinaryFacets_GenerateWithoutGraph(
         string target,
         string profile
     )
@@ -105,7 +105,7 @@ public sealed class GraphNativeFacetCopyDdlTests
     /// <summary>Graph copies preserve native comparison without duplicate facets or binary collations.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public void GraphOwnedFacetCopiesGenerateOneQualifiedNativeDomain(
+    public void GenerateCreateScript_GraphOwnedFacetCopies_GenerateOneQualifiedNativeDomain(
         string target,
         string profile
     )
@@ -134,7 +134,7 @@ public sealed class GraphNativeFacetCopyDdlTests
     /// <summary>An inline certificate cannot authorize a changed copied type or inline collation.</summary>
     [Theory]
     [MemberData(nameof(DeclarationDrifts))]
-    public void ChangedCopiedNativeDeclarationIsRejectedBeforeSchemaGeneration(
+    public void GenerateCreateScript_ChangedCopiedNativeDeclaration_IsRejectedBeforeSchemaGeneration(
         string target,
         bool collation
     )
@@ -182,7 +182,7 @@ public sealed class GraphNativeFacetCopyDdlTests
     /// <summary>Restored snapshots retain inline character domains without phantom migration changes.</summary>
     [Theory]
     [MemberData(nameof(RestoreCases))]
-    public async Task InlineFacetProvenanceSurvivesGeneratedSnapshotRestore(
+    public async Task CompileAsync_InlineFacetProvenance_SurvivesGeneratedSnapshotRestore(
         string target,
         string profile
     )
@@ -245,7 +245,7 @@ public sealed class GraphNativeFacetCopyDdlTests
     /// <summary>Compiled runtime bindings retain the same finite native facts and validate copied addresses.</summary>
     [Theory]
     [MemberData(nameof(RestoreCases))]
-    public async Task InlineFacetProvenanceSurvivesCompiledModelRestore(
+    public async Task GenerateModel_InlineFacetProvenance_SurvivesCompiledModelRestore(
         string target,
         string profile
     )
@@ -362,6 +362,8 @@ public sealed class GraphNativeFacetCopyDdlTests
                             .Select(annotation => annotation.Name + "=" + annotation.Value)),
                 })))
         .Order(StringComparer.Ordinal)
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static DbContext Create<TGraph>(
@@ -714,6 +716,7 @@ public sealed class GraphNativeFacetCopyDdlTests
     }
 
     /// <summary>Stores a native finite canonical identity independently of its physical key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FacetNode<TKey>
         where TKey : notnull
     {
@@ -725,6 +728,7 @@ public sealed class GraphNativeFacetCopyDdlTests
     }
 
     /// <summary>Stores direct endpoints with the exact same native finite declarations as the nodes.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FacetEdge<TKey>
         where TKey : notnull
     {

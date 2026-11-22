@@ -1,7 +1,7 @@
 ---
 id: D-018
 status: accepted
-date: 2026-10-29
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -223,6 +223,9 @@ those are separate journey rules.
 
 - 2026-11-03: Clarified current status wording outside the original history: accepted design and runtime
   confirmation are separate; the original recorded history remains intact.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

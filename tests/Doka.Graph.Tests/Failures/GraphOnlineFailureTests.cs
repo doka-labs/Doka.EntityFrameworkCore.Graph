@@ -4,7 +4,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphOnlineFailureTests
 {
     [Fact]
-    public void OnlineFactsPreservePhaseDispositionOriginalCleanupAndPriorSnapshots()
+    public void AttachOnlineBoundary_OnlineFacts_PreservePhaseDispositionOriginalCleanupAndPriorSnapshots()
     {
         // Arrange
         var primary = new InvalidOperationException("Original native phase failure.");
@@ -36,7 +36,7 @@ public sealed class GraphOnlineFailureTests
     }
 
     [Fact]
-    public void UnestablishedPhaseRollbackIsUnknownEvenWithKnownOnlineActivation()
+    public void AttachOnlineBoundary_UnestablishedPhaseRollback_IsUnknownEvenWithKnownOnlineActivation()
     {
         // Arrange
         var primary = new OperationCanceledException();
@@ -56,7 +56,7 @@ public sealed class GraphOnlineFailureTests
     }
 
     [Fact]
-    public void ReusedHostExceptionDoesNotExportAnOldPhaseRollbackAsCurrentEvidence()
+    public void AttachOnlineBoundary_ReusedHostException_DoesNotExportAnOldPhaseRollbackAsCurrentEvidence()
     {
         // Arrange
         var primary = new InvalidOperationException("A Host callback reuses its earlier exception.");

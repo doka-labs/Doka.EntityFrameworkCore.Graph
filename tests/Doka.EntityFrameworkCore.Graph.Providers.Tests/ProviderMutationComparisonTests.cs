@@ -101,7 +101,7 @@ public sealed class ProviderMutationComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(Inputs))]
-    public async Task RequestedCorrelationsUseTheExactNativeInputDomain(
+    public async Task ExecuteWithReferencesAsync_RequestedCorrelations_UseTheExactNativeInputDomain(
         string target,
         int source,
         bool databaseStaging
@@ -198,7 +198,7 @@ public sealed class ProviderMutationComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(OrdinaryInputs))]
-    public async Task OrdinaryExecuteUsesDirectCaptureOnlyForSmallFiniteSources(
+    public async Task ExecuteAsync_Ordinary_ExecuteUsesDirectCaptureOnlyForSmallFiniteSources(
         string target,
         int source,
         bool databaseStaging,
@@ -311,7 +311,7 @@ public sealed class ProviderMutationComparisonTests
     /// <summary>Never writes a complete prefix when the finite source fails at its final disposal.</summary>
     [Theory]
     [MemberData(nameof(Strategies))]
-    public async Task SourceDisposalFailurePrecedesEveryAuthoritativeEffect(
+    public async Task ExecuteAsync_SourceDisposalFailure_PrecedesEveryAuthoritativeEffect(
         string target,
         bool databaseStaging
     )
@@ -351,7 +351,7 @@ public sealed class ProviderMutationComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(Strategies))]
-    public async Task ReconstructedOldFactsPreserveFilteredGroupNetDeltas(
+    public async Task ExecuteAsync_ReconstructedOldFacts_PreserveFilteredGroupNetDeltas(
         string target,
         bool reconstruct
     )
@@ -479,7 +479,7 @@ public sealed class ProviderMutationComparisonTests
     /// <summary>Excludes reflexive pairs after an actual origin is removed in either delta representation.</summary>
     [Theory]
     [MemberData(nameof(Strategies))]
-    public async Task RemovingAnOriginDoesNotReportImplicitSelfPairs(
+    public async Task ExecuteAsync_RemovingAnOrigin_DoesNotReportImplicitSelfPairs(
         string target,
         bool reconstruct
     )
@@ -539,7 +539,7 @@ public sealed class ProviderMutationComparisonTests
     /// <summary>Captures old origin selection before a callback changes its Host-subquery membership.</summary>
     [Theory]
     [MemberData(nameof(Strategies))]
-    public async Task OldOriginSelectionDoesNotReexecuteAgainstChangedHostAttributes(
+    public async Task ExecuteAsync_OldOriginSelection_DoesNotReexecuteAgainstChangedHostAttributes(
         string target,
         bool reconstruct
     )
@@ -628,7 +628,7 @@ public sealed class ProviderMutationComparisonTests
     /// <summary>Compensates the mutation after old-fact reconstruction and a failing delta consumer.</summary>
     [Theory]
     [MemberData(nameof(Strategies))]
-    public async Task DeltaConsumerFailureRestoresOriginalsAndPreservesTheOuterHostPrefix(
+    public async Task ExecuteAsync_DeltaConsumerFailure_RestoresOriginalsAndPreservesTheOuterHostPrefix(
         string target,
         bool reconstruct
     )

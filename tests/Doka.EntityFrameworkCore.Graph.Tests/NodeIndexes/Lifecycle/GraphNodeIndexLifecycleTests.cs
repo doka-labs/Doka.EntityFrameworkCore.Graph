@@ -5,7 +5,7 @@ public sealed class GraphNodeIndexLifecycleTests
 {
     /// <summary>Publication borrows the actual boundary and leaves unrelated pending Host entries untouched.</summary>
     [Fact]
-    public async Task PublicationUsesActualBoundaryAndPreservesHostTransaction()
+    public async Task RunAsync_Publication_UsesActualBoundaryAndPreservesHostTransaction()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -54,7 +54,7 @@ public sealed class GraphNodeIndexLifecycleTests
 
     /// <summary>Rolls failed publications back to the real marker and preserves the Host transaction.</summary>
     [Fact]
-    public async Task CallbackFailureRollsBackItsPublication()
+    public async Task RunAsync_CallbackFailure_RollsBackItsPublication()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -98,7 +98,7 @@ public sealed class GraphNodeIndexLifecycleTests
 
     /// <summary>A copied descriptor cannot authorize lifecycle work on the actual provider frame.</summary>
     [Fact]
-    public async Task ForeignDescriptorIsRejectedBeforeCallback()
+    public async Task RunAsync_ForeignDescriptor_IsRejectedBeforeCallback()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

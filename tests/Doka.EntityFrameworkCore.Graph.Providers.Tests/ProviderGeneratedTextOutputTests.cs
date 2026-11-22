@@ -14,7 +14,7 @@ public sealed class ProviderGeneratedTextOutputTests
 
     /// <summary>Compiles the declared native character domain through SQL Server's public migration pipeline.</summary>
     [Fact]
-    public void OfflineSchemaPipelinePreservesTheGeneratedPhysicalCharacterDomain()
+    public void GenerateCreateScript_OfflineSchemaPipeline_PreservesTheGeneratedPhysicalCharacterDomain()
     {
         // Arrange
         var options = new DbContextOptionsBuilder<GeneratedTextContext>().UseSqlServer(
@@ -49,7 +49,7 @@ public sealed class ProviderGeneratedTextOutputTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task GeneratedTextKeysRoundtripThroughThePhysicalColumnDomain(
+    public async Task CreateEdgeAsync_GeneratedTextKeys_RoundtripThroughThePhysicalColumnDomain(
         string target
     )
     {
@@ -162,13 +162,16 @@ public sealed class ProviderGeneratedTextOutputTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class GeneratedTextGraph : GraphAccess<long, long, string> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class GeneratedNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class GeneratedTextEdge
     {
         public string Id { get; set; } = string.Empty;

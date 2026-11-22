@@ -1,6 +1,7 @@
 namespace Doka.Graph.Routing.Consumer;
 
 /// <summary>Keeps Host stop data independent of typed graph references.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingStop
 {
     /// <summary>Gets or sets the complete stop identity.</summary>
@@ -17,6 +18,7 @@ public sealed class RoutingStop
 }
 
 /// <summary>Stores original directed links and their explicitly selected graph roles.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingLink
 {
     /// <summary>Gets or sets the logical original edge key.</summary>
@@ -54,6 +56,7 @@ public sealed class RoutingLink
 }
 
 /// <summary>Stores graph-owned stop availability independently of stop existence.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingStopWindow
 {
     /// <summary>Gets or sets the generated physical row key.</summary>
@@ -70,6 +73,7 @@ public sealed class RoutingStopWindow
 }
 
 /// <summary>Stores graph-owned edge availability independently of edge existence.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingLinkWindow
 {
     /// <summary>Gets or sets the generated physical row key.</summary>
@@ -86,6 +90,7 @@ public sealed class RoutingLinkWindow
 }
 
 /// <summary>Stores complete constant or affine duration sections with exact rational rates.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingDurationSection
 {
     /// <summary>Gets or sets the generated physical row key.</summary>
@@ -117,6 +122,7 @@ public sealed class RoutingDurationSection
 }
 
 /// <summary>Stores structured elapsed-period recurrence data with explicit deletion on clear.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingUtcRule
 {
     /// <summary>Gets or sets the unique rule identity.</summary>
@@ -142,6 +148,7 @@ public sealed class RoutingUtcRule
 }
 
 /// <summary>Stores structured calendar rules and explicit clock and invalid-date policies.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingCalendarRule
 {
     /// <summary>Gets or sets the unique rule identity.</summary>
@@ -185,6 +192,7 @@ public sealed class RoutingCalendarRule
 }
 
 /// <summary>Cuts only the addressed UTC recurrence rule; sibling contributions remain independent.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingUtcExceptionRow
 {
     /// <summary>Gets or sets the generated physical row key.</summary>
@@ -201,6 +209,7 @@ public sealed class RoutingUtcExceptionRow
 }
 
 /// <summary>Cuts only the addressed calendar rule without removing its owner.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingCalendarExceptionRow
 {
     /// <summary>Gets or sets the generated physical row key.</summary>

@@ -3,6 +3,8 @@ namespace Doka.Graph.Routing.Consumer;
 /// <summary>Maps an independent routing Host using public EF and Graph declarations.</summary>
 public sealed class RoutingGraphContext : DbContext
 {
+    /// <summary>Initializes the routing Host with caller-configured provider and Graph services.</summary>
+    /// <param name="options">The configured options borrowed by this context.</param>
     public RoutingGraphContext(
         DbContextOptions<RoutingGraphContext> options
     )
@@ -338,6 +340,7 @@ public sealed class RoutingGraphContext : DbContext
 }
 
 /// <summary>Names routing roles without exposing Host entity layout in graph references.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class RoutingGraph : GraphAccess<long, long, long>
 {
     /// <summary>Gets nonnegative integer costs.</summary>

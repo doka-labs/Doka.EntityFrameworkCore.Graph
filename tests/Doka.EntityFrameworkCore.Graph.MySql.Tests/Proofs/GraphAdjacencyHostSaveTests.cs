@@ -53,7 +53,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>Actual Host proof advancement and adjacency publication share the same admitted save.</summary>
     [Theory]
     [MemberData(nameof(Proofs))]
-    public async Task HostProofAndAdjacencyPublishOneActualSavedPrefix(
+    public async Task SaveGraphHostChangesAsync_HostProofAndAdjacency_PublishOneActualSavedPrefix(
         string target,
         bool combined
     )
@@ -136,7 +136,8 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>A dependency-only Host write cannot certify stale endpoint participation.</summary>
     [Theory]
     [MemberData(nameof(Proofs))]
-    public async Task DependencyWithdrawalWithSurvivingOriginalsRollsBackBeforeProofPublication(
+    public async Task
+        SaveGraphHostChangesAsync_DependencyWithdrawalWithSurvivingOriginals_RollsBackBeforeProofPublication(
         string target,
         bool combined
     )
@@ -233,7 +234,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>Participation withdrawal refreshes every retained representation of the actual original.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task HostParticipationWithdrawalPreservesIdentityWithoutDerivedArcs(
+    public async Task SaveGraphHostChangesAsync_HostParticipationWithdrawal_PreservesIdentityWithoutDerivedArcs(
         string target,
         string layout,
         bool named
@@ -307,7 +308,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// detaching.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostNodeWithdrawalRejectsAndRestoresItsIncidentDerivedRelation(
+    public async Task SaveGraphHostChangesAsync_HostNodeWithdrawal_RejectsAndRestoresItsIncidentDerivedRelation(
         string target
     )
     {
@@ -370,7 +371,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>Generated physical keys are captured for all actual entries before EF accepts them.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AdjacencyOnlyBatchedHostInsertPublishesActualGeneratedOriginals(
+    public async Task SaveGraphHostChangesAsync_AdjacencyOnlyBatchedHostInsert_PublishesActualGeneratedOriginals(
         string target
     )
     {
@@ -431,7 +432,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>Changing an endpoint replaces the exact old contribution before publishing the new one.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostEndpointUpdateReplacesTheDerivedOriginalAtomically(
+    public async Task SaveGraphHostChangesAsync_HostEndpoint_UpdateReplacesTheDerivedOriginalAtomically(
         string target
     )
     {
@@ -477,7 +478,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>Removing an actual original does not leave stale derived ownership or orientations.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostDeleteRemovesTheActualDerivedContribution(
+    public async Task SaveGraphHostChangesAsync_HostDelete_RemovesTheActualDerivedContribution(
         string target
     )
     {
@@ -519,7 +520,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>A native duplicate cannot leave one of the batch's originals or arcs committed.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AConflictingHostBatchRestoresTheWholeOriginalAndDerivedPrefix(
+    public async Task SaveGraphHostChangesAsync_AConflictingHostBatch_RestoresTheWholeOriginalAndDerivedPrefix(
         string target
     )
     {
@@ -573,7 +574,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>A Host delegate's failure keeps its identity while the coordinated saved prefix rolls back.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AHostFailureAfterEfExecutionPreservesIdentityAndRollsBackBothRelations(
+    public async Task SaveGraphHostChangesAsync_AHostFailureAfterEfExecution_PreservesIdentityAndRollsBackBothRelations(
         string target
     )
     {
@@ -625,7 +626,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>A concurrent Host update respects a local removal under compatible shared header locks.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostUpdateAndLocalRemoveWaitOnTheOriginalWithoutLosingAtomicity(
+    public async Task RemoveAsync_Host_UpdateAndLocalRemoveWaitOnTheOriginalWithoutLosingAtomicity(
         string target
     )
     {
@@ -759,7 +760,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// acquisition.</summary>
     [Theory]
     [MemberData(nameof(EnvelopeBudgets))]
-    public async Task HostEnvelopeBudgetBoundariesBalancePartiallyAcquiredNativeOwners(
+    public async Task PrepareEnvelopesAsync_HostEnvelopeBudgetBoundaries_BalancePartiallyAcquiredNativeOwners(
         string target,
         int capacity
     )
@@ -843,7 +844,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// effect.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostOriginalScopeMovePreservesEfImmutableKeyContractAndBothScopes(
+    public async Task SaveGraphHostChangesAsync_HostOriginalScope_MovePreservesEfImmutableKeyContractAndBothScopes(
         string target
     )
     {
@@ -916,7 +917,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>Preserves genuine EF preparation failure and releases the coordinator for a later save.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostKeyPreparationFailurePreservesPrimaryCleanupAndCoordinatorReuse(
+    public async Task ExecuteAsync_HostKeyPreparationFailure_PreservesPrimaryCleanupAndCoordinatorReuse(
         string target
     )
     {
@@ -983,7 +984,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>A caught EF preparation failure poisons the group and restores its earlier graph child.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task CaughtHostKeyPreparationFailurePreservesPrimaryAndRestoresGroup(
+    public async Task ExecuteAsync_CaughtHostKeyPreparationFailure_PreservesPrimaryAndRestoresGroup(
         string target
     )
     {
@@ -1057,7 +1058,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>One actual saved original contributes to every retained compatible generation.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostInsertUpdatesEveryGenuineRetainedCompatibleGeneration(
+    public async Task SaveGraphHostChangesAsync_HostInsert_UpdatesEveryGenuineRetainedCompatibleGeneration(
         string target
     )
     {
@@ -1142,7 +1143,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>Withdrawing a live instance rejects the Host unit instead of leaving certified stale arcs.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostInstanceParticipationWithdrawalRestoresTheWholeLiveScope(
+    public async Task SaveGraphHostChangesAsync_HostInstanceParticipationWithdrawal_RestoresTheWholeLiveScope(
         string target
     )
     {
@@ -1226,7 +1227,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>A genuinely new instance persists without claiming coverage until explicit public rebuild.</summary>
     [Theory]
     [MemberData(nameof(InstanceKeys))]
-    public async Task NewHostInstanceRequiresExplicitRebuildBeforeAdjacencyCoverage(
+    public async Task SaveGraphHostChangesAsync_NewHostInstance_RequiresExplicitRebuildBeforeAdjacencyCoverage(
         string target,
         bool generated
     )
@@ -1302,7 +1303,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// step.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostNodeUpdatePreservesAllActualIncidentOriginalContributions(
+    public async Task SaveGraphHostChangesAsync_HostNode_UpdatePreservesAllActualIncidentOriginalContributions(
         string target
     )
     {
@@ -1363,7 +1364,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>Initial children require the explicitly initialized scope before the Host delegate can run.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NewHostInstanceChildrenRequireTheExplicitInitializationBoundary(
+    public async Task SaveGraphHostChangesAsync_NewHostInstanceChildren_RequireTheExplicitInitializationBoundary(
         string target
     )
     {
@@ -1420,7 +1421,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>A failed new-instance save restores the Host prefix without publishing initialization.</summary>
     [Theory]
     [MemberData(nameof(InstanceKeys))]
-    public async Task NewHostInstanceFailurePreservesExceptionIdentityAndRestoresThePrefix(
+    public async Task SaveGraphHostChangesAsync_NewHostInstanceFailure_PreservesExceptionIdentityAndRestoresThePrefix(
         string target,
         bool generated
     )

@@ -36,7 +36,7 @@ public sealed class PublicSimpleReplacementConsumerTests
     /// adjacency.</summary>
     [Theory]
     [MemberData(nameof(Replacements))]
-    public async Task SimpleReplacementExtensionsPreserveIdentityPayloadAndHostOwnership(
+    public async Task WithData_SimpleReplacementExtensions_PreserveIdentityPayloadAndHostOwnership(
         string target,
         bool withData
     )

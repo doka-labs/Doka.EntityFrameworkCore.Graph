@@ -58,7 +58,7 @@ public sealed class GraphGlobalFilterTests
 
     [Theory]
     [MemberData(nameof(TenantCases))]
-    public async Task NamedHostFiltersBindCurrentTenantAndFlagsWithoutLeakingTheFirstContext(
+    public async Task CanReachAsync_NamedHost_FiltersBindCurrentTenantAndFlagsWithoutLeakingTheFirstContext(
         string target,
         long tenant,
         bool includeDisabled,
@@ -192,7 +192,7 @@ public sealed class GraphGlobalFilterTests
 
     [Theory]
     [MemberData(nameof(RuleEngines))]
-    public async Task DbSetPropertyFilterDependenciesRequireActualTransactionalNativeTables(
+    public async Task CanReachAsync_DbSetProperty_FilterDependenciesRequireActualTransactionalNativeTables(
         string target,
         bool myIsam
     )

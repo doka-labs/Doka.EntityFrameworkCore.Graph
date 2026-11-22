@@ -7,7 +7,7 @@ public sealed class ForwardingReaderLifetimeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AsyncDisposalDoesNotReenterSynchronousOrCloseHooks(
+    public async Task DisposeAsync_AsyncDisposal_DoesNotReenterSynchronousOrCloseHooks(
         bool fails
     )
     {
@@ -38,7 +38,7 @@ public sealed class ForwardingReaderLifetimeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SynchronousDisposalDoesNotReplayTheCloseHook(
+    public void ForwardingReaderLifetime_SynchronousDisposal_DoesNotReplayTheCloseHook(
         bool fails
     )
     {

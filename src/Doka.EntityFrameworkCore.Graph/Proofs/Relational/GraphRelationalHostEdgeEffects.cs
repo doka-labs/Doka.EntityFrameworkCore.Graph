@@ -32,6 +32,7 @@ internal abstract class GraphRelationalHostEdgeEffects
         CancellationToken cancellationToken
     );
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Typed<TGraphKey, TNodeKey, TEdgeKey> : GraphRelationalHostEdgeEffects
         where TGraphKey : notnull
         where TNodeKey : notnull

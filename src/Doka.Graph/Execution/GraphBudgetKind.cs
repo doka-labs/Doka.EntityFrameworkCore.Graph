@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Identifies one independently configured graph execution budget.</summary>
+[PublicAPI]
 public enum GraphBudgetKind
 {
     /// <summary>The elapsed execution budget, including open-consumer pauses.</summary>

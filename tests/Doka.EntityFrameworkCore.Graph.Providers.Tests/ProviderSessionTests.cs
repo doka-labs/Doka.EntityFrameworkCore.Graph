@@ -15,7 +15,7 @@ public sealed class ProviderSessionTests
     /// <summary>A multi-statement traversal requires a suitable actual Host view instead of assuming one.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MissingHostReadViewIsRejectedBeforeTraversal(
+    public async Task ShortestAsync_MissingHostReadView_IsRejectedBeforeTraversal(
         string target
     )
     {
@@ -48,7 +48,7 @@ public sealed class ProviderSessionTests
     /// <summary>Rejects the real incompatible level or SQLite's enabled dirty-read pragma.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task IncompatibleNativeReadViewIsNotQualifiedFromAProviderDefault(
+    public async Task ShortestAsync_IncompatibleNativeReadView_IsNotQualifiedFromAProviderDefault(
         string target
     )
     {
@@ -89,7 +89,7 @@ public sealed class ProviderSessionTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task HeldIteratorRejectsASecondContextOperationOnTheSameNativeConnection(
+    public async Task LongCountAsync_HeldIterator_RejectsASecondContextOperationOnTheSameNativeConnection(
         string target
     )
     {
@@ -141,7 +141,7 @@ public sealed class ProviderSessionTests
     /// <summary>Rejects close/reopen even if the underlying pool or SQLite address returns the same store.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ConnectionCloseAndReopenInvalidatesAHeldLogicalOperation(
+    public async Task CloseAsync_Connection_CloseAndReopenInvalidatesAHeldLogicalOperation(
         string target
     )
     {

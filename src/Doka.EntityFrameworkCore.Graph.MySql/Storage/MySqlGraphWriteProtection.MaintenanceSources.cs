@@ -99,7 +99,7 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             var protection = Protection;
 
-            if (!protection.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source))
+            if (protection.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source))
                 || source.Kind is not (GraphSourceKind.Instance
                     or GraphSourceKind.Node
                     or GraphSourceKind.HostNode
@@ -123,7 +123,7 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             var protection = Protection;
 
-            if (!protection.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+            if (protection.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
             {
                 throw InvalidOperation();
             }
@@ -201,7 +201,7 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             dependency.RequireCurrent(protection.Frame, protection.Descriptor);
 
-            if (!protection.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+            if (protection.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
             {
                 throw InvalidOperation();
             }
@@ -324,6 +324,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
             return properties
                 .Distinct()
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
 
             void Add(
@@ -444,6 +446,8 @@ internal sealed partial class MySqlGraphWriteProtection
                 .Address
                 .Concat(binding.Components)
                 .Distinct()
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
         }
 

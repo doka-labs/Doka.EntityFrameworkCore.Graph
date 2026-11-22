@@ -35,7 +35,7 @@ public sealed class GraphMutationRollbackTests
     /// <summary>Rolls back an already executed original effect while preserving the earlier Host sentinel.</summary>
     [Theory]
     [MemberData(nameof(OriginalEffects))]
-    public async Task PostDmlCallbackFailureKeepsOriginalIdentityAndCompleteHostPrefix(
+    public async Task RemoveAsync_PostDmlCallbackFailure_KeepsOriginalIdentityAndCompleteHostPrefix(
         string target,
         bool remove
     )
@@ -126,7 +126,7 @@ public sealed class GraphMutationRollbackTests
     /// <summary>Uses an uncanceled cleanup path after the actual insertion consumed the forward token.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CancellationAfterActualInsertRestoresTheCompleteOriginalUnit(
+    public async Task AddEdgeAsync_CancellationAfterActualInsert_RestoresTheCompleteOriginalUnit(
         string target
     )
     {
@@ -199,7 +199,7 @@ public sealed class GraphMutationRollbackTests
     /// <summary>Retains an actual typed getter failure before the first authoritative write.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicTypedGetterFailureNeverDispatchesHypotheticalCreation(
+    public async Task AddEdgeAsync_PublicTypedGetterFailure_NeverDispatchesHypotheticalCreation(
         string target
     )
     {
@@ -256,7 +256,7 @@ public sealed class GraphMutationRollbackTests
     /// <summary>Rejects the missing Host boundary before writing or automatically saving Host entities.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicMutationRequiresTheActualCompatibleHostTransaction(
+    public async Task AddEdgeAsync_PublicMutation_RequiresTheActualCompatibleHostTransaction(
         string target
     )
     {
@@ -303,7 +303,7 @@ public sealed class GraphMutationRollbackTests
     /// </summary>
     [Theory]
     [MemberData(nameof(OriginalEffects))]
-    public async Task SuppressedDmlWithFakeSuccessCannotProduceAMutationReceipt(
+    public async Task RemoveAsync_SuppressedDmlWithFakeSuccess_CannotProduceAMutationReceipt(
         string target,
         bool remove
     )
@@ -372,7 +372,7 @@ public sealed class GraphMutationRollbackTests
     /// <summary>Restores an actual trigger-produced Host proof together with its failed original insertion.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SelectedProofPostinsertCallbackFailureRestoresTheSameNativePredecessor(
+    public async Task AddEdgeAsync_SelectedProofPostinsertCallbackFailure_RestoresTheSameNativePredecessor(
         string target
     )
     {

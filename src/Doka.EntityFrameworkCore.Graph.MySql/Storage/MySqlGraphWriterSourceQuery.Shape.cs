@@ -61,7 +61,7 @@ internal static partial class MySqlGraphWriterSourceQuery
         MySqlGraphPhysicalReadBasis.Validate(source.Metadata);
         ValidateRawPhysicalLocator(MySqlGraphSourceQuery.Locator(source));
 
-        if (!binding.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+        if (binding.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw Unsupported("Source inquiry requires this actual bound graph definition.");
         }

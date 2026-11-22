@@ -10,7 +10,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void BinaryPayloadComparerPreservesBytewiseEqualityAcrossExecutionModes(
+    public void Compile_BinaryPayloadComparer_PreservesBytewiseEqualityAcrossExecutionModes(
         bool equal,
         bool interpreted
     )
@@ -43,7 +43,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task EmptyIndexPreservesExactExecutorArgumentsResultsAndAsyncTask(
+    public async Task ExecuteAsync_EmptyIndex_PreservesExactExecutorArgumentsResultsAndAsyncTask(
         bool asynchronous
     )
     {
@@ -82,7 +82,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ActualGeneratedZeroIsCapturedFromNormalOrShadowEntryBeforeReset(
+    public void Execute_ActualGeneratedZero_IsCapturedFromNormalOrShadowEntryBeforeReset(
         bool shadow
     )
     {
@@ -137,7 +137,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [InlineData("missing")]
     [InlineData("duplicate")]
     [InlineData("foreign-selection")]
-    public void AClosedPlanRejectsMissingDuplicateOrFabricatedRequiredOutputSelection(
+    public void Prepare_AClosedPlan_RejectsMissingDuplicateOrFabricatedRequiredOutputSelection(
         string kind
     )
     {
@@ -181,7 +181,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AnUnresolvedRequiredOutputNeverPublishesPartialCapture(
+    public async Task ExecuteAsync_AnUnresolvedRequiredOutput_NeverPublishesPartialCapture(
         bool asynchronous
     )
     {
@@ -229,7 +229,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ExactCaptureBudgetIsReservedBeforeMaterializationAndReleasedOnFailure(
+    public async Task ExecuteAsync_Exact_CaptureBudgetIsReservedBeforeMaterializationAndReleasedOnFailure(
         bool enough
     )
     {
@@ -287,7 +287,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CancellationAfterInnerExecutionKeepsTheExactTokenAndClosesTheChild(
+    public async Task ExecuteAsync_CancellationAfterInnerExecution_KeepsTheExactTokenAndClosesTheChild(
         bool asynchronous
     )
     {
@@ -334,7 +334,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task NativeFailureRemainsPrimaryWhenChildReleaseIndependentlyFails(
+    public async Task ExecuteAsync_NativeFailure_RemainsPrimaryWhenChildReleaseIndependentlyFails(
         bool asynchronous
     )
     {
@@ -373,7 +373,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     }
 
     [Fact]
-    public void ANativeOwnerValidationFailurePreventsInnerExecutionAndChildLending()
+    public void Execute_ANativeOwnerValidationFailure_PreventsInnerExecutionAndChildLending()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -404,7 +404,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     }
 
     [Fact]
-    public void AFailedSelectedSnapshotReleasesAllProvisionalOutputOwnership()
+    public void Execute_AFailedSelectedSnapshot_ReleasesAllProvisionalOutputOwnership()
     {
         // Arrange
         var snapshots = new SnapshotControl();
@@ -450,7 +450,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     }
 
     [Fact]
-    public async Task AsyncCaptureWaitsForActualInnerCompletionAndASuccessfulPassCannotReplay()
+    public async Task ExecuteAsync_Async_CaptureWaitsForActualInnerCompletionAndASuccessfulPassCannotReplay()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -518,7 +518,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExplicitNullOrZeroPreflightAvailabilityIsDistinctFromAnUnknownOutput(
+    public void Specified_ExplicitNullOrZeroPreflightAvailability_IsDistinctFromAnUnknownOutput(
         bool zero
     )
     {
@@ -544,7 +544,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ActualPrincipalDependentOutputCorrelationAcceptsOnlyMatchingResolvedValues(
+    public void Execute_ActualPrincipalDependentOutputCorrelation_AcceptsOnlyMatchingResolvedValues(
         bool matching
     )
     {
@@ -670,7 +670,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     }
 
     [Fact]
-    public void OutputPropagationCannotInventAPrincipalRelationship()
+    public void Constructor_OutputPropagation_CannotInventAPrincipalRelationship()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -694,7 +694,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     }
 
     [Fact]
-    public void FrozenAdmissionUsesPreflightValuesEvenIfTrackingAlreadyChangedBeforeConstruction()
+    public void Check_FrozenAdmission_UsesPreflightValuesEvenIfTrackingAlreadyChangedBeforeConstruction()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -738,7 +738,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [InlineData("missing")]
     [InlineData("foreign")]
     [InlineData("unselected")]
-    public void FrozenAdmissionRequiresTheCompleteExactSelectedPropertyDictionary(
+    public void Constructor_FrozenAdmission_RequiresTheCompleteExactSelectedPropertyDictionary(
         string kind
     )
     {
@@ -791,7 +791,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OnlyActualSuccessfulExecutorCapturePublishesAnEmptyOutputSet(
+    public void Execute_OnlyActualSuccessfulExecutor_CapturePublishesAnEmptyOutputSet(
         bool execute
     )
     {
@@ -861,7 +861,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ActualAdmissionDetachesShallowBinarySnapshotsWithoutReplacingHostEquality(
+    public void Check_ActualAdmission_DetachesShallowBinarySnapshotsWithoutReplacingHostEquality(
         bool frozen
     )
     {

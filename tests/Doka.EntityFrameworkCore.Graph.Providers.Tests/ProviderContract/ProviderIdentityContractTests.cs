@@ -42,7 +42,7 @@ public sealed class ProviderIdentityContractTests
     /// <summary>Reads composed enum/Guid identities and writes endpoint FKs through native principal joins.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CompositeConvertedKeysPreservePrincipalJoinReadsAndWrites(
+    public async Task AddNamedEdgeAsync_CompositeConvertedKeys_PreservePrincipalJoinReadsAndWrites(
         string target
     )
     {
@@ -116,7 +116,7 @@ public sealed class ProviderIdentityContractTests
     /// <summary>Uses explicit shadow and private field mappings without reading CLR entity getters.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ShadowAndFieldKeysRemainWritableAndQueryableNativeIdentities(
+    public async Task AddNamedEdgeAsync_ShadowAndFieldKeys_RemainWritableAndQueryableNativeIdentities(
         string target
     )
     {
@@ -189,7 +189,7 @@ public sealed class ProviderIdentityContractTests
     /// <summary>Forces native continuation beyond 128 incidences for Guid, binary and text locators.</summary>
     [Theory]
     [MemberData(nameof(LocatorTargets))]
-    public async Task NativeLocatorContinuationPreservesEveryIncidentOriginal(
+    public async Task ToListAsync_NativeLocatorContinuation_PreservesEveryIncidentOriginal(
         string target,
         string locator
     )
@@ -253,7 +253,7 @@ public sealed class ProviderIdentityContractTests
     /// <summary>Compares graph aliases with an independent SQL oracle under explicit native collations.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NativeAliasAndWorkspaceEqualityMatchTheIndependentSqlOracle(
+    public async Task ToListAsync_NativeAliasAndWorkspaceEquality_MatchTheIndependentSqlOracle(
         string target
     )
     {
@@ -351,7 +351,7 @@ public sealed class ProviderIdentityContractTests
     /// <summary>Rejects an installed workspace coordinate with a conflicting actual native collation.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ChangedInstalledWorkspaceCollationIsRejectedBeforeQueryResults(
+    public async Task ToListAsync_ChangedInstalledWorkspaceCollation_IsRejectedBeforeQueryResults(
         string target
     )
     {
@@ -401,7 +401,7 @@ public sealed class ProviderIdentityContractTests
     /// <summary>Rejects nontranslatable caller predicates without invoking their bodies or returning results.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CallerPredicateWithoutSqlTranslationNeverFallsBackToLocalExecution(
+    public async Task ToListAsync_CallerPredicateWithoutSqlTranslation_NeverFallsBackToLocalExecution(
         string target
     )
     {

@@ -11,7 +11,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
     [InlineData(2147483647L, false)]
     [InlineData(2147483648L, true)]
     [InlineData(long.MaxValue, true)]
-    public void WideCountSelectionPreservesTheExactInt32Boundary(
+    public void RequiresWideCount_WideCountSelection_PreservesTheExactInt32Boundary(
         long maximum,
         bool expected
     )
@@ -34,7 +34,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
     [InlineData(2147483647L, 2147483649L, true, 2L)]
     [InlineData(long.MaxValue - 1, long.MaxValue, true, 1L)]
     [InlineData(long.MaxValue, 0L, false, long.MaxValue)]
-    public void NativeCardinalityDifferencesNeverClampToInt32(
+    public void Changed_NativeCardinalityDifferences_NeverClampToInt32(
         long before,
         long after,
         bool append,
@@ -59,7 +59,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
     [InlineData(2L, 0L, false, 3L, 3L)]
     [InlineData(-1L, 0L, false, -1L, 3L)]
     [InlineData(3L, -1L, true, 3L, 3L)]
-    public void InconsistentCardinalityCannotBePublishedAsSuccess(
+    public void Changed_InconsistentCardinality_CannotBePublishedAsSuccess(
         long before,
         long after,
         bool append,
@@ -86,7 +86,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task NativeCompletionAndCountsProveAppendAndDrain(
+    public async Task ExecuteCountedAsync_NativeCompletionAndCounts_ProveAppendAndDrain(
         bool append
     )
     {
@@ -130,7 +130,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
     /// <summary>Tracked-count drift is discovered before native deletion and cannot clear another population.</summary>
     [Fact]
-    public async Task NativeCountDriftPreventsMutationDispatch()
+    public async Task ExecuteCountedAsync_NativeCountDrift_PreventsMutationDispatch()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -164,7 +164,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
     /// <summary>A successful native command alone cannot fabricate proof that the declared drain occurred.</summary>
     [Fact]
-    public async Task CompletedCommandWithoutTheRequiredEffectIsRejected()
+    public async Task ExecuteCountedAsync_CompletedCommandWithoutTheRequiredEffect_IsRejected()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -199,7 +199,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
     /// Preserves an actual native execution failure rather than replacing it with a post-count result.
     /// </summary>
     [Fact]
-    public async Task NativeStatementFailurePreventsCompletionPublication()
+    public async Task ExecuteCountedAsync_NativeStatementFailure_PreventsCompletionPublication()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -233,7 +233,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
     /// <summary>Cancellation before dispatch leaves the actual native population unchanged.</summary>
     [Fact]
-    public async Task CanceledForwardCountDoesNotDispatchMutation()
+    public async Task ExecuteCountedAsync_Canceled_ForwardCountDoesNotDispatchMutation()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -267,7 +267,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
     /// <summary>Publishes actual native completion before cancellation following the native dispatch escapes.</summary>
     [Fact]
-    public async Task CancellationDuringActualNativeDeleteRetainsTheCompletedCount()
+    public async Task ExecuteCountedAsync_CancellationDuringActualNativeDelete_RetainsTheCompletedCount()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -325,7 +325,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
     /// <summary>Cleanup uses its independent native lifetime after the forward operation was canceled.</summary>
     [Fact]
-    public async Task CountedCleanupRetainsTheNativeOwnerAfterForwardCancellation()
+    public async Task ExecuteCountedAsync_CountedCleanup_RetainsTheNativeOwnerAfterForwardCancellation()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -486,6 +486,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
     private sealed class CountGraph : GraphAccess<long, long, long>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class CountRow
     {
         public long Id { get; set; }

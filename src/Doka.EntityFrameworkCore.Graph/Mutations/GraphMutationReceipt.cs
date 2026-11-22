@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Describes the ordinary result of one logical idempotent edge addition.</summary>
+[PublicAPI]
 public enum GraphAddOutcome
 {
     /// <summary>The requested logical edge was added.</summary>
@@ -11,6 +12,7 @@ public enum GraphAddOutcome
 }
 
 /// <summary>Describes the ordinary result of one logical unconditional edge removal.</summary>
+[PublicAPI]
 public enum GraphRemoveOutcome
 {
     /// <summary>The addressed logical edge was removed.</summary>
@@ -24,6 +26,7 @@ public enum GraphRemoveOutcome
 /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The complete node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The structural or independent logical edge-key type.</typeparam>
+[PublicAPI]
 public sealed class GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -61,6 +64,7 @@ public sealed class GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>
 /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The complete node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The structural or independent logical edge-key type.</typeparam>
+[PublicAPI]
 public sealed class GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

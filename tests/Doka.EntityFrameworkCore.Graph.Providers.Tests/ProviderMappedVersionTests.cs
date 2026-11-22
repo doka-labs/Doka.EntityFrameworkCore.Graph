@@ -17,7 +17,7 @@ public sealed class ProviderMappedVersionTests
     /// <summary>A missing Host generator cannot silently preserve the instance's earlier optimistic token.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MappedInstanceRequiresARealSuccessorAfterAnActualGraphChange(
+    public async Task ReplaceAsync_MappedInstance_RequiresARealSuccessorAfterAnActualGraphChange(
         string target
     )
     {
@@ -71,7 +71,7 @@ public sealed class ProviderMappedVersionTests
     /// <summary>Verifies persisted instance successors produced by genuine native triggers.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MappedInstanceAcceptsAnActualNativeSuccessorAndRejectsTheOldToken(
+    public async Task ReplaceAsync_MappedInstance_AcceptsAnActualNativeSuccessorAndRejectsTheOldToken(
         string target
     )
     {
@@ -150,7 +150,7 @@ public sealed class ProviderMappedVersionTests
     /// <summary>Mapped edge versions require genuine successors just like mapped instance versions.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MappedOwnerRejectsAChangeWithoutAHostGeneratedRevision(
+    public async Task ReplaceAsync_MappedOwner_RejectsAChangeWithoutAHostGeneratedRevision(
         string target
     )
     {
@@ -199,7 +199,7 @@ public sealed class ProviderMappedVersionTests
     /// <summary>Mapped owner tokens advance only from genuine native stored successors.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MappedOwnerAcceptsNativeRevisionAdvancementAndPreservesIncarnation(
+    public async Task ReplaceAsync_MappedOwner_AcceptsNativeRevisionAdvancementAndPreservesIncarnation(
         string target
     )
     {
@@ -270,7 +270,7 @@ public sealed class ProviderMappedVersionTests
     /// <summary>A revised stamp cannot authorize replacing a surviving graph instance's stable lifetime.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MappedInstanceRejectsAChangedIncarnationEvenWhenItsRevisionAdvances(
+    public async Task ReplaceAsync_MappedInstance_RejectsAChangedIncarnationEvenWhenItsRevisionAdvances(
         string target
     )
     {
@@ -332,7 +332,7 @@ public sealed class ProviderMappedVersionTests
     /// <summary>A mapped no-op requires no fabricated successor or Host revision write.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MappedNoopPreservesTheRealInstanceAndOwnerStamps(
+    public async Task ReplaceAsync_MappedNoop_PreservesTheRealInstanceAndOwnerStamps(
         string target
     )
     {
@@ -376,7 +376,7 @@ public sealed class ProviderMappedVersionTests
     /// <summary>A surviving mapped owner cannot exchange its incarnation while advancing a revision.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MappedOwnerRejectsAChangedIncarnationEvenWithANativeRevisionSuccessor(
+    public async Task ReplaceAsync_MappedOwner_RejectsAChangedIncarnationEvenWithANativeRevisionSuccessor(
         string target
     )
     {
@@ -749,10 +749,13 @@ public sealed class ProviderMappedVersionTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InstanceGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OwnerGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VersionInstance
     {
         public long Id { get; set; }
@@ -760,12 +763,14 @@ public sealed class ProviderMappedVersionTests
         public Guid Epoch { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VersionNode
     {
         public long Id { get; set; }
         public long GraphId { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VersionEdge
     {
         public long Id { get; set; }

@@ -9,6 +9,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// its count/page commands and stream consumer pauses. Expressions retain ordinary EF evaluation;
 /// Graph does not snapshot their dependencies. Separate executions use current values.
 /// </remarks>
+[PublicAPI]
 public partial class GraphQuery<TResult>
 {
     internal GraphQuery(
@@ -157,6 +158,8 @@ public partial class GraphQuery<TResult>
                         .Plan
                         .PositionExpressions
                         .Append(predicate)
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray())
                 .DependOn(source.Plan));
     }
@@ -470,6 +473,7 @@ public partial class GraphQuery<TResult>
 
 /// <summary>Adds subsequent native order components before identity completion.</summary>
 /// <typeparam name="TResult">The selected result shape.</typeparam>
+[PublicAPI]
 public sealed class GraphOrderedQuery<TResult> : GraphQuery<TResult>
 {
     internal GraphOrderedQuery(

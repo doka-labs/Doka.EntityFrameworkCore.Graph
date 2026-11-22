@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Identifies one configured PostgreSQL route without resolving or retaining credentials.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class PostgresGraphReferenceProvider : GraphRelationalReferenceProvider
 {
     private const string Provider = "Npgsql.EntityFrameworkCore.PostgreSQL";

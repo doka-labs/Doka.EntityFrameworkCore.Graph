@@ -162,7 +162,7 @@ internal static class GraphResultLookupLayout
 
         if (temporalEdges
             && ((role == 0 && !temporalNodes) || (role == 1 && temporalNodes))
-            && !tuples.Any(tuple => tuple.SequenceEqual(temporalEdge)))
+            && tuples.All(tuple => !tuple.SequenceEqual(temporalEdge)))
         {
             tuples.Add(temporalEdge);
         }
@@ -178,6 +178,8 @@ internal static class GraphResultLookupLayout
                 && int.TryParse(property.Name.AsSpan(prefix.Length), out _))
             .OrderBy(property => int.Parse(property.Name.AsSpan(prefix.Length), CultureInfo.InvariantCulture))
             .Select(property => property.Name)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 }

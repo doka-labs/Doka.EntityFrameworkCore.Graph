@@ -11,7 +11,7 @@ public sealed class GraphNodeIndexClockInputTests
     [InlineData("Npgsql.EntityFrameworkCore.PostgreSQL", true, 9)]
     [InlineData("Microsoft.EntityFrameworkCore.Sqlite", false, 0)]
     [InlineData("Microsoft.EntityFrameworkCore.Sqlite", true, 0)]
-    public void ConverterProviderClockUsesTransportQuantum(
+    public void NormalizeInput_ConverterProviderClock_UsesTransportQuantum(
         string providerName,
         bool beforeEpoch,
         int adjustment
@@ -54,7 +54,7 @@ public sealed class GraphNodeIndexClockInputTests
     [InlineData("Npgsql.EntityFrameworkCore.PostgreSQL", true)]
     [InlineData("Microsoft.EntityFrameworkCore.Sqlite", false)]
     [InlineData("Microsoft.EntityFrameworkCore.Sqlite", true)]
-    public void NativeTimeFamilyPreservesSignedTruncation(
+    public void NormalizeInput_NativeTimeFamily_PreservesSignedTruncation(
         string providerName,
         bool negative
     )
@@ -142,6 +142,7 @@ public sealed class GraphNodeIndexClockInputTests
     }
 
     /// <summary>Retains a model integer whose selected native representation is a clock.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ClockRow
     {
         /// <summary>Gets or sets the mapped identity.</summary>

@@ -1,6 +1,7 @@
 namespace Doka.Graph.Indexes.Consumer;
 
 /// <summary>Owns one independent catalog without inheriting any graph base class.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class PointCatalog
 {
     /// <summary>Gets or sets the complete graph-instance identity.</summary>
@@ -8,6 +9,7 @@ public sealed class PointCatalog
 }
 
 /// <summary>Retains authoritative Host coordinates and priority independently of index generations.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class CatalogPoint
 {
     /// <summary>Gets or sets the owning graph-instance identity.</summary>
@@ -33,4 +35,5 @@ public sealed class CatalogPoint
 }
 
 /// <summary>Binds catalog and point identities independently of the Host entity classes.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class PointCatalogGraph : GraphAccess<long, long> { }

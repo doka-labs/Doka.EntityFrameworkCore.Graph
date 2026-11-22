@@ -12,7 +12,7 @@ public sealed class GraphObservedRelationLayoutTests
 
     /// <summary>Promotes alternate incoming fields and keeps direct and joined purposes distinct.</summary>
     [Fact]
-    public void IncomingAlternateKeysUseTheActualPrincipalCarrierAndPreservePurposeOccurrences()
+    public void ObservedLayout_IncomingAlternateKeys_UseTheActualPrincipalCarrierAndPreservePurposeOccurrences()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -101,7 +101,7 @@ public sealed class GraphObservedRelationLayoutTests
 
     /// <summary>Different source properties retain every use even when native storage shares one column.</summary>
     [Fact]
-    public void IncomingPhysicalAliasesKeepDistinctPropertyUsesAndLookupOrdinals()
+    public void ObservedLayout_IncomingPhysicalAliases_KeepDistinctPropertyUsesAndLookupOrdinals()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -131,7 +131,7 @@ public sealed class GraphObservedRelationLayoutTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void IncomingSharedTableKeyKeepsItsNativeNullableCodecAndSentinel(
+    public void ObservedLayout_IncomingSharedTableKey_KeepsItsNativeNullableCodecAndSentinel(
         bool optional
     )
     {
@@ -174,7 +174,7 @@ public sealed class GraphObservedRelationLayoutTests
     [InlineData("source")]
     [InlineData("endpoint")]
     [InlineData("foreign-model")]
-    public void ObservedLayoutRejectsClonedOrForeignSourceAndEndpointMetadata(
+    public void ObservedLayout_ObservedLayout_RejectsClonedOrForeignSourceAndEndpointMetadata(
         string variant
     )
     {
@@ -210,7 +210,7 @@ public sealed class GraphObservedRelationLayoutTests
 
     /// <summary>Additional finite metadata does not add fields to an ordinary selected SQL projection.</summary>
     [Fact]
-    public void OrdinarySelectedAddressProjectionKeepsOnlyTheRequestedWireFields()
+    public void CreateDbCommand_OrdinarySelectedAddressProjection_KeepsOnlyTheRequestedWireFields()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -264,7 +264,7 @@ public sealed class GraphObservedRelationLayoutTests
     [Theory]
     [InlineData("lookup")]
     [InlineData("shared")]
-    public async Task GeneratedObservedLayoutPreservesOrdinaryMetadataAndAvoidsMigrationStorage(
+    public async Task CompileAsync_GeneratedObservedLayout_PreservesOrdinaryMetadataAndAvoidsMigrationStorage(
         string mode
     )
     {
@@ -331,7 +331,7 @@ public sealed class GraphObservedRelationLayoutTests
     [Theory]
     [InlineData("alias")]
     [InlineData("missing")]
-    public void LateIncomingPrincipalCarrierDriftIsRejectedBeforePublication(
+    public void GraphObservedRelationLayout_LateIncomingPrincipalCarrierDrift_IsRejectedBeforePublication(
         string variant
     )
     {
@@ -374,7 +374,7 @@ public sealed class GraphObservedRelationLayoutTests
     [Theory]
     [InlineData("alias")]
     [InlineData("missing")]
-    public async Task GeneratedIncomingPrincipalFieldDriftIsRejectedBeforeBinding(
+    public async Task Get_GeneratedIncomingPrincipalFieldDrift_IsRejectedBeforeBinding(
         string variant
     )
     {
@@ -821,6 +821,7 @@ public sealed class GraphObservedRelationLayoutTests
     public sealed class LookupGraph : GraphAccess<long, LookupKey, long> { }
 
     /// <summary>Declares inherited physical and alternate identities independently of canonical identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class LookupBase
     {
         /// <summary>Gets or sets the actual physical identity.</summary>
@@ -844,6 +845,7 @@ public sealed class GraphObservedRelationLayoutTests
     }
 
     /// <summary>Uses different principal lookup tuples for the two endpoint occurrences.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LookupEdge
     {
         /// <summary>Gets or sets the physical and named edge identity.</summary>
@@ -869,6 +871,7 @@ public sealed class GraphObservedRelationLayoutTests
     public sealed class AliasGraph : GraphAccess<long, int, long> { }
 
     /// <summary>Owns the shared row and participates as one actual principal occurrence.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasOwner
     {
         /// <summary>Gets or sets the physical identity.</summary>
@@ -885,6 +888,7 @@ public sealed class GraphObservedRelationLayoutTests
     }
 
     /// <summary>Retains its own model origins for the same physical source columns.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasNode
     {
         /// <summary>Gets or sets the physical identity.</summary>
@@ -898,6 +902,7 @@ public sealed class GraphObservedRelationLayoutTests
     }
 
     /// <summary>References distinct principal source occurrences of shared native columns.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasEdge
     {
         /// <summary>Gets or sets the physical and named edge identity.</summary>
@@ -920,6 +925,7 @@ public sealed class GraphObservedRelationLayoutTests
     public sealed class SharedGraph : GraphAccess<long, int, long> { }
 
     /// <summary>Owns the shared row independently of principal participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SharedOwner
     {
         /// <summary>Gets or sets the physical identity.</summary>
@@ -930,6 +936,7 @@ public sealed class GraphObservedRelationLayoutTests
     }
 
     /// <summary>Declares a required model lookup whose physical shared column can be nullable.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SharedNode
     {
         /// <summary>Gets or sets the shared physical identity.</summary>
@@ -943,6 +950,7 @@ public sealed class GraphObservedRelationLayoutTests
     }
 
     /// <summary>Declares actual incoming alternate-key relationships to a shared principal.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SharedEdge
     {
         /// <summary>Gets or sets the physical and named edge identity.</summary>

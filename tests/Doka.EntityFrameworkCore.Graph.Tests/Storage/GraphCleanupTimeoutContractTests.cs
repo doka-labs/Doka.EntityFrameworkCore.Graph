@@ -11,7 +11,7 @@ public sealed class GraphCleanupTimeoutContractTests
     [InlineData(null, true)]
     [InlineData(0, true)]
     [InlineData(67, true)]
-    public async Task AcknowledgedCompletionUsesHostCommandsWithoutAnAddedCleanupDeadline(
+    public async Task ExecuteCountedAsync_AcknowledgedCompletion_UsesHostCommandsWithoutAnAddedCleanupDeadline(
         int? configuredTimeout,
         bool cancelAfterDispatch
     )

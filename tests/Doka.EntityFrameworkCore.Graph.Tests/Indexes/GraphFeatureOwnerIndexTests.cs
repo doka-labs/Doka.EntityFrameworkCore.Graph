@@ -17,7 +17,7 @@ public sealed class GraphFeatureOwnerIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AuxiliaryOwnerPathsPreserveActualColumnsAndCompleteDomainDiscovery(
+    public void Descriptor_AuxiliaryOwnerPaths_PreserveActualColumnsAndCompleteDomainDiscovery(
         bool scoped
     )
     {
@@ -125,7 +125,7 @@ public sealed class GraphFeatureOwnerIndexTests
 
     /// <summary>Uses actual principal and storage endpoint paths for a joined simple owner.</summary>
     [Fact]
-    public void JoinedSimpleOwnerDiscoveryIndexesActualPrincipalsAndNativeEdgeColumns()
+    public void Descriptor_JoinedSimpleOwnerDiscovery_IndexesActualPrincipalsAndNativeEdgeColumns()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -166,7 +166,7 @@ public sealed class GraphFeatureOwnerIndexTests
     [InlineData(GraphKind.Directed)]
     [InlineData(GraphKind.Undirected)]
     [InlineData(GraphKind.Mixed)]
-    public void ComponentSimpleOwnerDiscoveryPreservesActualIdentityAndGraphSuffix(
+    public void Get_ComponentSimpleOwnerDiscovery_PreservesActualIdentityAndGraphSuffix(
         GraphKind kind
     )
     {

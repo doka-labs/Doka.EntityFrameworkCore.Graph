@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Opts a graph mapping into migration-managed operation workspaces.</summary>
+[PublicAPI]
 public static class GraphWorksetMappingExtensions
 {
     /// <summary>Uses migration-managed node, operation-result and consumed observed-principal workspaces.</summary>

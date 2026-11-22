@@ -6,6 +6,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// Positions belong to this query and generation. Streaming, counting, and paging share
 /// the index execution contract; they never implicitly renew or change index storage.
 /// </remarks>
+[PublicAPI]
 public sealed partial class GraphNodeIndexQuery<TResult>
 {
     private readonly Func<GraphExecutionScope, CancellationToken, IAsyncEnumerable<TResult>> _open;

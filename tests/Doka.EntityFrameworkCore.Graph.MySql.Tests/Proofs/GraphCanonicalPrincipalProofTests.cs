@@ -54,7 +54,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// <summary>Retains actual canonical observations until their real child has completed or failed.</summary>
     [Theory]
     [MemberData(nameof(CanonicalTransferCases))]
-    public async Task CanonicalParentTransferOwnsObservedPageOrEofUntilChildRelease(
+    public async Task AttachCanonicalParent_CanonicalParent_TransferOwnsObservedPageOrEofUntilChildRelease(
         string target,
         string schedule
     )
@@ -208,7 +208,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// </summary>
     [Theory]
     [MemberData(nameof(CanonicalOwnershipRejections))]
-    public async Task CanonicalParentOwnershipRejectsUnreadDuplicateCycleAndOtherScope(
+    public async Task AttachCanonicalParent_CanonicalParentOwnership_RejectsUnreadDuplicateCycleAndOtherScope(
         string target,
         string schedule
     )
@@ -422,7 +422,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ScalarHeaderCases))]
-    public async Task CanonicalScalarZeroRequiresTheOriginalHeaderDespiteUnchangedNativeP(
+    public async Task ExecuteAsync_CanonicalScalarZero_RequiresTheOriginalHeaderDespiteUnchangedNativeP(
         string target,
         bool loseHeader
     )
@@ -575,7 +575,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// <summary>Closes the unobserved canonical query export instead of hiding its original execution route.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task GuardedCanonicalSourceCannotExportAnUnobservedQuery(
+    public async Task CurrentQuery_GuardedCanonicalSource_CannotExportAnUnobservedQuery(
         string target
     )
     {
@@ -668,7 +668,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// <summary>Retains the genuine native-only route without requiring a Host-proof declaration or capture.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeOnlyCanonicalHostPresenceNeedsNoHostProofSubcap(
+    public async Task ReadAsync_NativeOnlyCanonicalHostPresence_NeedsNoHostProofSubcap(
         string target
     )
     {
@@ -765,7 +765,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// <summary>Uses original proof unions while preserving canonical Host visibility independently of Graph.</summary>
     [Theory]
     [MemberData(nameof(VisibilityCases))]
-    public async Task CanonicalHostPresenceRetainsOriginalHeadersWithoutGraphWhereSource(
+    public async Task ReadAsync_CanonicalHostPresence_RetainsOriginalHeadersWithoutGraphWhereSource(
         string target,
         bool visible
     )
@@ -893,7 +893,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// <summary>Requires original headers and P even when the actual principal EF population is empty.</summary>
     [Theory]
     [MemberData(nameof(StaleCases))]
-    public async Task EmptyCanonicalPopulationCannotHideLostOriginalHeaderOrPredecessor(
+    public async Task ExecuteAsync_EmptyCanonicalPopulation_CannotHideLostOriginalHeaderOrPredecessor(
         string target,
         string schedule
     )
@@ -1000,7 +1000,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// <summary>Rejects another actual WP owner or a key outside the dependent's declared endpoints.</summary>
     [Theory]
     [MemberData(nameof(InvalidCases))]
-    public async Task CanonicalSubcapRejectsAnotherOwnerOrEndpoint(
+    public async Task ValidateOwner_CanonicalSubcap_RejectsAnotherOwnerOrEndpoint(
         string target,
         string schedule
     )
@@ -1110,7 +1110,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CanonicalSubcapRejectsAnotherNativeFrame(
+    public async Task ValidateCurrent_CanonicalSubcap_RejectsAnotherNativeFrame(
         string target
     )
     {
@@ -1268,6 +1268,8 @@ public sealed class GraphCanonicalPrincipalProofTests
         .HostReadProofs
         .Select(proof =>
             new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, []))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static async Task SeedAsync(
@@ -1472,6 +1474,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     public sealed class CanonicalGraph : GraphAccess<long, long> { }
 
     /// <summary>Owns genuine Host version and lifetime components for the explicit source proofs.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Owner
     {
         /// <summary>Gets or sets the complete graph domain.</summary>
@@ -1488,6 +1491,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     }
 
     /// <summary>Separates physical, canonical and alternate identities from actual EF visibility.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Principal : INativeHostEntity
     {
         /// <summary>Gets or sets the actual complete physical identity.</summary>
@@ -1507,6 +1511,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     }
 
     /// <summary>Uses complete graph-scoped Host FK tuples to reach the canonical node values.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Relationship : INativeHostEntity
     {
         /// <summary>Gets or sets the physical row identity.</summary>

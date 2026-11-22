@@ -67,7 +67,7 @@ public sealed class GraphMutationCompilationTests
     [InlineData("anonymous-multi", "CS1503")]
     [InlineData("add-receipt", "CS0029")]
     [InlineData("remove-receipt", "CS0029")]
-    public async Task TypedPublicMutationControlPrecedesEachExactNegativeDiagnostic(
+    public async Task CompileAsync_TypedPublicMutation_ControlPrecedesEachExactNegativeDiagnostic(
         string variant,
         string expectedCode
     )

@@ -9,6 +9,7 @@ namespace Doka.Graph;
 /// Comparers must be pure, mutually consistent and stable, and retained key objects must be immutable.
 /// Keys may compare equal for different nodes; the qualified reference order resolves those ties.
 /// </remarks>
+[PublicAPI]
 public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

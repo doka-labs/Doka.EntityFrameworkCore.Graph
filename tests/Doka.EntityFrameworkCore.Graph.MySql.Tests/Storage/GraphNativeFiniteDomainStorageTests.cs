@@ -40,7 +40,7 @@ public sealed class GraphNativeFiniteDomainStorageTests
     /// <summary>Requires fresh native bytes, exact additional retention and balanced failure or disposal.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
-    public async Task ProtectedFiniteNativeBytesHaveIndependentEncodingAndOwnedBudget(
+    public async Task AcquireAsync_ProtectedFiniteNativeBytes_HaveIndependentEncodingAndOwnedBudget(
         string target,
         string charset,
         string mode
@@ -208,6 +208,7 @@ public sealed class GraphNativeFiniteDomainStorageTests
     /// <summary>Declares one actual finite source domain and its ordinary graph key.</summary>
     public sealed class FiniteGraph : GraphAccess<long, string> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FiniteRow : INativeHostEntity
     {
         public long Id { get; set; }

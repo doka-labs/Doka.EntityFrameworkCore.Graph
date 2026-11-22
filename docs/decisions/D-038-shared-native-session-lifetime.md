@@ -1,7 +1,7 @@
 ---
 id: D-038
 status: proposed
-date: 2026-10-30
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -230,13 +230,19 @@ transaction, object incarnation or native database.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
+
+- 2026-11-19: Updated current image-catalog source references without changing approval or native
+  behavior.
+
 ### Implementation References
 
 - [Captured rental](../../src/Doka.EntityFrameworkCore.Graph/Access/GraphContextRental.cs) and [binding delegation](../../src/Doka.EntityFrameworkCore.Graph/Access/GraphBinding.cs).
 - [Shared native lease](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphSessionLease.cs), [readonly read adapter](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphReadScope.cs) and [existing session owner](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphSession.cs).
 - [Native lease lifecycle controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphSessionLeaseTests.cs), [read-view controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphReadScopeTests.cs) and [session cleanup controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphSessionCleanupTests.cs).
 - [Real coexistence test](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Coexistence/GraphNestedSetCoexistenceTests.cs), [context](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Coexistence/GraphNestedSetCoexistenceContext.cs) and [isolated package profile](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests.csproj).
-- [Shared server/database fixture](../../tests/Shared/MySql/GraphDatabaseFixture.cs) and [pinned image catalog](../../tests/TestImages.Dockerfile).
+- [Shared server/database fixture](../../tests/Shared/MySql/GraphDatabaseFixture.cs) and [pinned image catalog](../../docker/database-images.Dockerfile).
 - [Component qualification and remaining obligations](../coverage.md#failure-and-native-session-foundation).
 - Current productive integration is recorded in the [qualification ledger](../coverage.md);
   the historical baseline read/package profile alone does not qualify later source.

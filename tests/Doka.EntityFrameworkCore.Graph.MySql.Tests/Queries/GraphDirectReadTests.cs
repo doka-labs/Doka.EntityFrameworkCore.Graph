@@ -104,7 +104,7 @@ public sealed class GraphDirectReadTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ContainsNodeReadsAnOwnedNativeGraph(
+    public async Task ContainsNodeAsync_ContainsNode_ReadsAnOwnedNativeGraph(
         string target
     )
     {
@@ -194,7 +194,7 @@ public sealed class GraphDirectReadTests
 
     [Theory]
     [MemberData(nameof(ReachabilityCases))]
-    public async Task DirectReachabilityMatchesLiteralCyclesDiamondsAndIsolatedNodes(
+    public async Task ExecuteAsync_DirectReachability_MatchesLiteralCyclesDiamondsAndIsolatedNodes(
         string target,
         long source,
         long destination,
@@ -242,7 +242,7 @@ public sealed class GraphDirectReadTests
 
     [Theory]
     [MemberData(nameof(ShortestPathCases))]
-    public async Task DirectShortestPathsMatchIndependentLiteralHopCounts(
+    public async Task ShortestAsync_DirectShortestPaths_MatchIndependentLiteralHopCounts(
         string target,
         long source,
         long destination,
@@ -301,7 +301,7 @@ public sealed class GraphDirectReadTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task DirectFindReturnsAnOwnedWitnessUsingOnlyLiteralOriginalEdges(
+    public async Task FindAsync_Direct_FindReturnsAnOwnedWitnessUsingOnlyLiteralOriginalEdges(
         string target
     )
     {
@@ -342,7 +342,7 @@ public sealed class GraphDirectReadTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task CorrespondingContainsQueriesKeepSqlShapeAndTypedParametersForDistinctAndEqualKeys(
+    public async Task Observe_CorrespondingContainsQueries_KeepSqlShapeAndTypedParametersForDistinctAndEqualKeys(
         string target
     )
     {

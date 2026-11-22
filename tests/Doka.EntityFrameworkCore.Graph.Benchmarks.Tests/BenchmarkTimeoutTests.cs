@@ -13,7 +13,7 @@ public sealed class BenchmarkTimeoutTests
     [InlineData("postgres18", 37)]
     [InlineData("sqlite-memory", 0)]
     [InlineData("sqlite-memory", 37)]
-    public void ExplicitPolicyReachesEfAndNativeCommands(
+    public void ApplyCommandTimeout_ExplicitPolicy_ReachesEfAndNativeCommands(
         string engine,
         int seconds
     )
@@ -50,7 +50,7 @@ public sealed class BenchmarkTimeoutTests
 
     /// <summary>A malformed negative policy is rejected before a provider or connection is acquired.</summary>
     [Fact]
-    public void NegativePolicyIsRejectedBeforeProviderConfiguration()
+    public void ConfigureOptions_NegativePolicy_IsRejectedBeforeProviderConfiguration()
     {
         // Arrange
         var options = new DbContextOptionsBuilder<GraphBenchmarkContext>();
@@ -69,6 +69,7 @@ public sealed class BenchmarkTimeoutTests
     }
 
     /// <summary>Defines the smallest real mapped query needed to inspect its native command.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TimeoutProbe
     {
         /// <summary>Gets or sets the mapped native query key.</summary>

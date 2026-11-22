@@ -12,6 +12,10 @@
     <PackageReference Include="MySqlConnector" />
   </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: Keep native validation evidence, cursors and ownership topics under their shared entry. -->
+    <Compile Update="Maintenance/MySqlGraphAdjacencyValidation.*.cs">
+      <DependentUpon>MySqlGraphAdjacencyValidation.cs</DependentUpon>
+    </Compile>
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
     <Compile Update="Mapping/MySqlGraphModelPolicy.*.cs">
       <DependentUpon>MySqlGraphModelPolicy.cs</DependentUpon>

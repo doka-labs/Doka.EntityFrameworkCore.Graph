@@ -186,30 +186,15 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
             (edge, node) =>
             {
                 var kind = MySqlGraphProjection.EdgeKind(edges.Source, edge, _request.Binding.Descriptor.Kind);
-                Expression reversed = direction is GraphTraversalDirection.Reverse
-                    ? Expression.Equal(kind, Expression.Constant(EdgeKind.Directed))
-                    : Expression.Constant(false);
+                var orientation = GraphFeatureTargetSelection.Orientation(kind, direction);
 
-                var opposite = Expression.AndAlso(
-                    Expression.Equal(kind, Expression.Constant(EdgeKind.Undirected)),
-                    Expression.Not(_source.Identity.Matches(edges.Source.SourceKey!, edge, current)));
-
-                reversed = Expression.OrElse(reversed, opposite);
-                var principal = Expression.Parameter(nodes.Metadata.ClrType, "targetPrincipal");
-                var from = Match(edges.Source.SourceKey!);
-                var to = Match(edges.Source.TargetKey!);
-
-                return Expression.Condition(reversed, from, to);
-
-                Expression Match(
-                    GraphKeyDescriptor endpoint
-                ) => endpoint.PrincipalSourcePath is { } path
-                    && !StringComparer.Ordinal.Equals(path, nodes.Path)
-                        ? Expression.Constant(false)
-                        : MySqlGraphProjection.Replace(
-                            GraphRelationalEndpointMembership.Match(endpoint, nodes, edge, principal),
-                            principal,
-                            node);
+                return GraphFeatureTargetSelection.Match(
+                    edges.Source,
+                    nodes,
+                    edge,
+                    node,
+                    orientation,
+                    _source.Identity.Matches(edges.Source.SourceKey!, edge, current));
             });
     }
 
@@ -405,8 +390,8 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
     {
         _session.Validate(CancellationToken.None);
 
-        if (!_request.Binding.Descriptor.Sources.Any(value => ReferenceEquals(value, source))
-            || roles.Any(role => !source.Roles.Any(value => ReferenceEquals(value, role))))
+        if (_request.Binding.Descriptor.Sources.All(value => !ReferenceEquals(value, source))
+            || roles.Any(role => source.Roles.All(value => !ReferenceEquals(value, role))))
         {
             throw Invalid("Feature reads require actual sources and roles of the bound graph definition.");
         }
@@ -540,6 +525,8 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
                 parameter,
                 row,
                 ownerOrdinal,
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 candidates.ToArray(),
                 rows,
                 parents);
@@ -1045,6 +1032,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
 }
 
 /// <summary>Keeps native parent and child occurrences in one EF query without entity materialization.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphFeaturePair<TParent, TChild>(
     TParent Parent,
     TChild Child

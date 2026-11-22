@@ -25,7 +25,7 @@ public sealed class GraphAsOfTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ExplicitViewPreservesTicksAndDistinguishesPopulationFromTraversal(
+    public async Task ToListAsync_ExplicitView_PreservesTicksAndDistinguishesPopulationFromTraversal(
         string target
     )
     {
@@ -122,7 +122,7 @@ public sealed class GraphAsOfTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task NativePeriodicCalendarAndRuleLocalExceptionsKeepCountsWithoutRefill(
+    public async Task CanReachAsync_NativePeriodicCalendarAndRuleLocalExceptions_KeepCountsWithoutRefill(
         string target
     )
     {
@@ -216,7 +216,7 @@ public sealed class GraphAsOfTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task SetPathAndPageResultsConsumeTheExactViewAndBindPositionsToIt(
+    public async Task ToListAsync_SetPathAndPageResults_ConsumeTheExactViewAndBindPositionsToIt(
         string target
     )
     {
@@ -288,7 +288,7 @@ public sealed class GraphAsOfTests
     /// <param name="target">The selected native database target.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task TemporalAdmissionIndexesItsCompleteConsumedNodeAndEdgeCoordinates(
+    public async Task InitializeAsync_TemporalAdmissionIndexesIts_CompleteConsumedNodeAndEdgeCoordinates(
         string target
     )
     {
@@ -422,7 +422,7 @@ public sealed class GraphAsOfTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task InvalidStoredIntervalFailsTemporalReadAndReleasesItsActualNativeOwner(
+    public async Task CanReachAsync_InvalidStoredInterval_FailsTemporalReadAndReleasesItsActualNativeOwner(
         string target
     )
     {
@@ -480,7 +480,7 @@ public sealed class GraphAsOfTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task MutationDeltaCapturesBothRelationsAtTheInheritedTemporalInstant(
+    public async Task ExecuteAsync_MutationDelta_CapturesBothRelationsAtTheInheritedTemporalInstant(
         string target
     )
     {
@@ -566,7 +566,7 @@ public sealed class GraphAsOfTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task DeclaredClearAssignmentDisablesItsRuleButMalformedActiveRuleNeverMeansAbsence(
+    public async Task CanReachAsync_Declared_ClearAssignmentDisablesItsRuleButMalformedActiveRuleNeverMeansAbsence(
         string target
     )
     {
@@ -897,13 +897,16 @@ public sealed class GraphAsOfTests
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TemporalGraph : GraphAccess<long, long, long>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Population
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         public long GraphId { get; set; }
@@ -913,6 +916,7 @@ public sealed class GraphAsOfTests
         public DateTime? End { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Edge
     {
         public long GraphId { get; set; }
@@ -921,6 +925,7 @@ public sealed class GraphAsOfTests
         public long Target { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Window
     {
         public long Id { get; set; }
@@ -930,6 +935,7 @@ public sealed class GraphAsOfTests
         public DateTime? End { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Periodic
     {
         public long GraphId { get; set; }
@@ -942,6 +948,7 @@ public sealed class GraphAsOfTests
         public bool Enabled { get; set; } = true;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Calendar
     {
         public long GraphId { get; set; }
@@ -952,6 +959,7 @@ public sealed class GraphAsOfTests
         public long? Count { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Cut
     {
         public long Id { get; set; }
@@ -961,6 +969,7 @@ public sealed class GraphAsOfTests
         public DateTime? End { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CalendarCut
     {
         public long Id { get; set; }

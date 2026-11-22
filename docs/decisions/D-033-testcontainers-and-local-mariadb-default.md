@@ -1,7 +1,7 @@
 ---
 id: D-033
 status: accepted
-date: 2026-10-29
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -52,19 +52,19 @@ it combines official server lifecycle handling with explicit local ownership,
 isolated data and reproducible target selection.
 
 Centrally pin `Testcontainers.MariaDb` 4.16.0 and reference it only from the
-native test project. Read the four pinned images from the repository's
-embedded `tests/TestImages.Dockerfile`; do not maintain another image list
+native test project for the original qualification. Read the pinned MariaDB
+images from the repository's
+embedded `docker/database-images.Dockerfile`; do not maintain another image list
 inside the fixture. Native xUnit v3 assembly fixtures own lazy per-target
 server tasks, and each test database receives a new GUID-based name claimed
 by unconditional CREATE success. There is no cross-run resource reuse.
 
 Use the module's MariaDB readiness and random published port, restricted to
-loopback by the fixture. Retain the default Resource Reaper. The checked-in
-project-relative `LocalMariaDb123.runsettings` supplies the ordinary local
-target only when neither explicit runsettings nor `DOKA_GRAPH_TEST_TARGET`
-is set. The resolver uses the same 12.3 fallback for runners that do not
-consume runsettings. An explicit `all-mariadb` selection retains the full
-matrix.
+loopback by the fixture. Retain the default Resource Reaper. The shared target
+resolver supplies the ordinary MariaDB 12.3 default when
+`DOKA_GRAPH_TEST_TARGET` is unset. This applies to Rider, VSTest, and direct
+executable runs without a project runsettings dependency. Explicit target
+selection remains authoritative; `all-mariadb` retains the full MariaDB matrix.
 
 ### Consequences
 
@@ -208,7 +208,8 @@ this record could advance to `implemented`.
 
 - The chosen MariaDB LTS or required matrix changes through an explicit decision.
 - A Testcontainers or xUnit update changes readiness, disposal or parallelism.
-- Rider ignores or overrides the checked-in project-relative runsettings.
+- Rider, VSTest, or a direct executable disagrees on the shared target fallback
+  or an explicitly selected environment target.
 - Simultaneous runs expose resource collisions, data leakage or cleanup gaps.
 - The observed server load requires a measured change to the runner's cap.
 
@@ -235,16 +236,20 @@ this record could advance to `implemented`.
   default and 908 in the matrix. Retained the earlier EF/core execution
   baselines separately and preserved accepted status.
 
+- 2026-11-19: Kept the accepted MariaDB default and isolation contract while moving image ownership
+  to the shared catalog and the default to the common resolver; project runsettings are no longer
+  required.
+
 ### Implementation References
 
 - [Central test dependency](../../Directory.Packages.props),
   [native test project](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj)
   and [locked test graph](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/packages.lock.json).
-- [Pinned image catalog](../../tests/TestImages.Dockerfile)
+- [Pinned image catalog](../../docker/database-images.Dockerfile)
   and [target resolver](../../tests/Shared/MySql/MariaDbTarget.cs).
 - [Module container owner](../../tests/Shared/MySql/MariaDbGraphServer.cs)
   and [assembly/database lifecycle and parallelism](../../tests/Shared/MySql/GraphDatabaseFixture.cs).
-- [Local MariaDB runsettings](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/LocalMariaDb123.runsettings)
+- [Shared default-target resolver](../../tests/Shared/MySql/MariaDbTarget.cs)
   and [shared runner configuration](../../tests/Shared/xunit.runner.json).
 - [Native direct acceptance](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphDirectReadTests.cs),
   [admission/observer controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphTraversalAdmissionTests.cs)

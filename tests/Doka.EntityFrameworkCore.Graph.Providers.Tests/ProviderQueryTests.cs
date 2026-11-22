@@ -15,7 +15,7 @@ public sealed class ProviderQueryTests
     /// <summary>Preserves cyclic SCIM-style memberships, directness and origin-bearing reverse relations.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task DirectAndTransitiveSetsPreserveDirectionAndCanonicalIdentity(
+    public async Task LongCountAsync_DirectAndTransitiveSets_PreserveDirectionAndCanonicalIdentity(
         string target
     )
     {
@@ -162,7 +162,7 @@ public sealed class ProviderQueryTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task RelationalCompositionAndOwnedSeekPositionsKeepExactCounts(
+    public async Task ToPageAsync_RelationalCompositionAndOwned_SeekPositionsKeepExactCounts(
         string target
     )
     {
@@ -248,7 +248,7 @@ public sealed class ProviderQueryTests
     /// <summary>Separates traversal admission from output filters and keeps detached path witnesses usable.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task StaticPathsAndTraversalConditionsUseTheSharedGraphSemantics(
+    public async Task ShortestAsync_StaticPathsAndTraversalConditions_UseTheSharedGraphSemantics(
         string target
     )
     {
@@ -321,7 +321,7 @@ public sealed class ProviderQueryTests
     /// <summary>Preserves each native NULL ordering through graph and Host projection seek boundaries.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NativeNullOrderSurvivesForwardAndBackwardSeekAfterProjection(
+    public async Task ToPageAsync_NativeNullOrder_SurvivesForwardAndBackwardSeekAfterProjection(
         string target
     )
     {

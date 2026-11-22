@@ -24,7 +24,7 @@ public sealed class GraphNativePhysicalNullTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Columns))]
-    public async Task UnsupportedNativeNullAndNonNullRemainDistinct(
+    public async Task AcquireAsync_UnsupportedNativeNullAndNonNull_RemainDistinct(
         string target,
         string column
     )
@@ -210,7 +210,7 @@ public sealed class GraphNativePhysicalNullTests
     /// <summary>Rejects NULL inspection outside the retained page's actual property and native owners.</summary>
     [Theory]
     [MemberData(nameof(Owners))]
-    public async Task NativeNullObservationRequiresActualSelectedPropertyFrameAndLivePage(
+    public async Task AcquireAsync_NativeNullObservation_RequiresActualSelectedPropertyFrameAndLivePage(
         string target,
         string mode
     )
@@ -433,6 +433,7 @@ public sealed class GraphNativePhysicalNullTests
         boundary,
         cancellationToken);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class NullRow : INativeHostEntity
     {
         public NullRow()

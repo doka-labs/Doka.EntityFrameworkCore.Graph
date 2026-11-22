@@ -60,7 +60,7 @@ public sealed class GraphHostProofNormalPathTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CustomOriginalTypeOrFactoryStaysLazyScopedAndDisposedOnce(
+    public void BuildServiceProvider_CustomOriginalTypeOrFactory_StaysLazyScopedAndDisposedOnce(
         bool factory
     )
     {
@@ -129,7 +129,7 @@ public sealed class GraphHostProofNormalPathTests
 
     [Theory]
     [MemberData(nameof(Selections))]
-    public async Task ActualModelSelectionPreservesCommandAggregationAndOriginalLoggerSuppression(
+    public async Task Aggregate_ActualModelSelection_PreservesCommandAggregationAndOriginalLoggerSuppression(
         string target,
         bool selected
     )
@@ -173,7 +173,7 @@ public sealed class GraphHostProofNormalPathTests
     }
 
     [Fact]
-    public void RelationalDiWithoutANativeProviderPreservesARealNullHostCommandAggregate()
+    public void GetRequiredService_RelationalDiWithoutANativeProvider_PreservesARealNullHostCommandAggregate()
     {
         // Arrange
         IServiceCollection registrations = new ServiceCollection();
@@ -213,7 +213,7 @@ public sealed class GraphHostProofNormalPathTests
     [InlineData("preparer")]
     [InlineData("executor")]
     [InlineData("logger")]
-    public void ASelfResolvingOriginalFactoryIsRejectedBeforeAWrapperCanCacheItself(
+    public void Original_ASelfResolvingOriginalFactory_IsRejectedBeforeAWrapperCanCacheItself(
         string service
     )
     {
@@ -275,7 +275,8 @@ public sealed class GraphHostProofNormalPathTests
 
     [Theory]
     [MemberData(nameof(Selections))]
-    public async Task ExplicitHostNullAggregateObservesActualForeignConnectionFaultsWithoutAModelArgument(
+    public async Task
+        ExecuteNonQueryAsync_ExplicitHostNullAggregate_ObservesActualForeignConnectionFaultsWithoutAModelArgument(
         string target,
         bool canceled
     )
@@ -359,7 +360,7 @@ public sealed class GraphHostProofNormalPathTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ModelConstructionCanExecuteARealModelLessCommandWithoutInterceptorReentry(
+    public async Task Aggregate_ModelConstruction_CanExecuteARealModelLessCommandWithoutInterceptorReentry(
         string target
     )
     {
@@ -407,7 +408,7 @@ public sealed class GraphHostProofNormalPathTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FirstOrdinarySaveWithEmptyProofIndexKeepsNativeGeneratedValuesAndNoEpoch(
+    public async Task SaveChangesAsync_FirstOrdinary_SaveWithEmptyProofIndexKeepsNativeGeneratedValuesAndNoEpoch(
         string target
     )
     {
@@ -467,7 +468,7 @@ public sealed class GraphHostProofNormalPathTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OriginalAsyncFaultTaskAndEveryArgumentAreForwardedExactly(
+    public async Task CommandCanceledAsync_OriginalAsyncFaultTaskAndEveryArgument_AreForwardedExactly(
         bool canceled
     )
     {
@@ -571,7 +572,7 @@ public sealed class GraphHostProofNormalPathTests
 
     [Theory]
     [MemberData(nameof(FaultCallbacks))]
-    public async Task NativeEpochFaultIsObservedBeforeAThrowingHostCallback(
+    public async Task ExecuteNonQueryAsync_NativeEpochFault_IsObservedBeforeAThrowingHostCallback(
         string target,
         bool canceled,
         bool asynchronous
@@ -653,7 +654,7 @@ public sealed class GraphHostProofNormalPathTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AReusedPooledLoggerObservesTheNewRentalsActualEpoch(
+    public async Task CreateAsyncScope_AReusedPooledLogger_ObservesTheNewRentalsActualEpoch(
         string target
     )
     {
@@ -729,7 +730,7 @@ public sealed class GraphHostProofNormalPathTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExternalSharedProviderKeepsScopedOriginalsAndObservesAForeignEpoch(
+    public async Task ExecuteNonQueryAsync_ExternalSharedProvider_KeepsScopedOriginalsAndObservesAForeignEpoch(
         string target
     )
     {
@@ -822,7 +823,7 @@ public sealed class GraphHostProofNormalPathTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void LateLoggerReplacementCannotRemoveSelectedFaultObservationBeforeNativeSql(
+    public void Add_LateLoggerReplacement_CannotRemoveSelectedFaultObservationBeforeNativeSql(
         bool specificOriginal,
         bool beforeGraph
     )
@@ -894,7 +895,7 @@ public sealed class GraphHostProofNormalPathTests
 
     [Theory]
     [MemberData(nameof(Selections))]
-    public async Task OriginalHostOrderScalarSuppressionAndResultReplacementsSurviveForwarding(
+    public async Task ExecuteScalarAsync_OriginalHostOrderScalarSuppressionAndResultReplacements_SurviveForwarding(
         string target,
         bool asynchronous
     )

@@ -11,6 +11,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// including their captured values, contextual getters and database functions. Separate executions
 /// use current values; retaining an expression does not snapshot its dependencies.
 /// </remarks>
+[PublicAPI]
 public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

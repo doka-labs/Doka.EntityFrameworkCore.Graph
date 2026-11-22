@@ -5,7 +5,7 @@ public sealed class GraphWeightedArenaIntegrationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SharedArenaPreservesEveryWeightedScalarInBothQueueAndRoundModes(
+    public void Improve_SharedArena_PreservesEveryWeightedScalarInBothQueueAndRoundModes(
         bool enqueue
     )
     {
@@ -81,7 +81,7 @@ public sealed class GraphWeightedArenaIntegrationTests
     }
 
     [Fact]
-    public void StaleQueuedVersionRetainsItsOldPayloadAndParentUntilItsActualPopFinishes()
+    public void BeginExpansion_StaleQueuedVersion_RetainsItsOldPayloadAndParentUntilItsActualPopFinishes()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -139,7 +139,7 @@ public sealed class GraphWeightedArenaIntegrationTests
     }
 
     [Fact]
-    public void ACompletedRoundRemainsTheInputUntilItsReplacementMapIsFullyPublished()
+    public void Improve_ACompleted_RoundRemainsTheInputUntilItsReplacementMapIsFullyPublished()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -190,7 +190,7 @@ public sealed class GraphWeightedArenaIntegrationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void EqualCostAndHopCandidatesDoNotCreateAnotherPayloadOrChangeOriginalHistory(
+    public void Improve_EqualCostAndHopCandidates_DoNotCreateAnotherPayloadOrChangeOriginalHistory(
         bool enqueue
     )
     {
@@ -233,7 +233,7 @@ public sealed class GraphWeightedArenaIntegrationTests
     [Theory]
     [InlineData(false, 1, 0)]
     [InlineData(true, 2, 2)]
-    public void FailedSeedPublicationRetainsOnlyActualPublishedOwnersUntilCleanup(
+    public void Seed_FailedSeedPublication_RetainsOnlyActualPublishedOwnersUntilCleanup(
         bool enqueue,
         long cap,
         long expectedAfterFailure
@@ -267,7 +267,7 @@ public sealed class GraphWeightedArenaIntegrationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PublicDecimalSearchStillUsesExactCostsAndTheSameOwnedWitness(
+    public async Task MinimumSignedCostAsync_PublicDecimalSearch_StillUsesExactCostsAndTheSameOwnedWitness(
         bool allowNegative
     )
     {

@@ -37,7 +37,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Initializes every existing actual private owner and preserves all already initialized stamps.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExplicitInitializationIsCompleteIdempotentAndReceiptOnly(
+    public async Task InitializePrivateProofsAsync_ExplicitInitialization_IsCompleteIdempotentAndReceiptOnly(
         string target
     )
     {
@@ -113,7 +113,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Requires original native 64-bit integer headers and exact boundary values.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task IntegralWirePreservesNative64BitHeadersAndCompleteSignedUnsignedLimits(
+    public async Task ExecuteReaderAsync_IntegralWire_PreservesNative64BitHeadersAndCompleteSignedUnsignedLimits(
         string target
     )
     {
@@ -163,12 +163,16 @@ public sealed class GraphPublicVersionTests
             types = Enumerable
                 .Range(0, reader.FieldCount)
                 .Select(reader.GetFieldType)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
 
             values = first
                 ? Enumerable
                     .Range(0, reader.FieldCount)
                     .Select(reader.GetValue)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()
                 : [];
 
@@ -187,7 +191,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Requires lossless actual ASCII comparison for imported canonical identity scalars.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeAsciiIdentityRoundtripNeverAliasesAnUnrepresentableTokenScalar(
+    public async Task ImportNodeVersion_NativeAsciiIdentity_RoundtripNeverAliasesAnUnrepresentableTokenScalar(
         string target
     )
     {
@@ -296,7 +300,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Preserves native aliases and no-ops while rejecting stale proofs after real reinsertion.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ImportedEdgeProofChecksNativeAliasNoopStaleAndAba(
+    public async Task EnsureAsync_ImportedEdgeProof_ChecksNativeAliasNoopStaleAndAba(
         string target
     )
     {
@@ -399,7 +403,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>An unrelated edge mutation invalidates an instance precondition before a no-op.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InstanceVersionIsRecheckedBeforeNativeNoop(
+    public async Task EnsureAsync_InstanceVersion_IsRecheckedBeforeNativeNoop(
         string target
     )
     {
@@ -455,7 +459,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Consumes actual native revision output and atomically rejects a missing Host-owned successor.</summary>
     [Theory]
     [MemberData(nameof(MappedRevisionCases))]
-    public async Task MappedRevisionUsesActualHostGeneratorAndRejectsUnchangedSuccessor(
+    public async Task ReplaceAsync_MappedRevision_UsesActualHostGeneratorAndRejectsUnchangedSuccessor(
         string target,
         bool generator
     )
@@ -535,7 +539,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Reads native node aliases and rejects old tokens across actual Host removal and readdition.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NodeVersionPreservesNoopAndRejectsActualRemoveReaddAba(
+    public async Task EnsureAsync_NodeVersion_PreservesNoopAndRejectsActualRemoveReaddAba(
         string target
     )
     {
@@ -634,7 +638,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Compensates a real private insert and preserves its failure and usable Host scope.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InitializationFailureAfterActualPrivateInsertRestoresCompletePrefix(
+    public async Task InitializePrivateProofsAsync_InitializationFailureAfterActualPrivateInsert_RestoresCompletePrefix(
         string target
     )
     {
@@ -685,7 +689,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Consumes the outer instance proof once while independently supplied stale states reject.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task GroupInstancePreconditionIsScopedAndDoesNotIgnoreNewStaleTokens(
+    public async Task ExecuteAsync_GroupInstancePrecondition_IsScopedAndDoesNotIgnoreNewStaleTokens(
         string target
     )
     {
@@ -770,7 +774,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Resolves split proof owners and binds surviving Host nodes to the actual instance lifetime.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SplitInstanceProofsAdvanceAndRejectOldNodeTokensAfterEndAndReinitialization(
+    public async Task RemoveAsync_SplitInstanceProofs_AdvanceAndRejectOldNodeTokensAfterEndAndReinitialization(
         string target
     )
     {
@@ -859,7 +863,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Retains native opaque proof bytes even when the Host converter collapses two real revisions.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task LossyHostProofConverterDoesNotNormalizeNativeTokenOrSuccessor(
+    public async Task ReplaceAsync_LossyHostProofConverter_DoesNotNormalizeNativeTokenOrSuccessor(
         string target
     )
     {
@@ -1165,9 +1169,11 @@ public sealed class GraphPublicVersionTests
     }
 
     /// <summary>Uses graph-owned private stamps with actual native case-insensitive string identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class VersionGraph : GraphAccess<long, string> { }
 
     /// <summary>Supplies a native canonical principal.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class VersionNode : INativeHostEntity
     {
         /// <summary>Gets or sets the complete native node identity.</summary>
@@ -1178,6 +1184,7 @@ public sealed class GraphPublicVersionTests
     }
 
     /// <summary>Supplies an original with independent generated physical identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class VersionEdge : INativeHostEntity
     {
         /// <summary>Gets or sets the original's physical identity.</summary>
@@ -1200,6 +1207,7 @@ public sealed class GraphPublicVersionTests
     }
 
     /// <summary>Supplies the authoritative lifetime owner with private version supplementation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class VersionInstance : INativeHostEntity
     {
         /// <summary>Gets or sets the complete instance identity.</summary>

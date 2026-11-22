@@ -5,6 +5,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// Repeated calls preserve omitted dimensions and overlay only explicit non-null values.
 /// Defaults and hard limits remain separate; a call value cannot bypass its host hard limit.
 /// </remarks>
+[PublicAPI]
 public sealed class GraphOptionsBuilder
 {
     private readonly Type? _hostProofRegistrationType;

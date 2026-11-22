@@ -5,7 +5,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <summary>Compares wide/deep discovery and asymmetric pair frontiers on actual native storage.</summary>
     [Theory]
     [MemberData(nameof(ComparisonCases))]
-    public async Task WideAndDeepCandidatesPreserveCompleteNativePairProofs(
+    public async Task Structural_WideAndDeepCandidates_PreserveCompleteNativePairProofs(
         string target,
         bool installed,
         string strategy

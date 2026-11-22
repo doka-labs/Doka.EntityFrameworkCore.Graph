@@ -25,7 +25,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
     /// <summary>Checks native CHECK-compatible retirement before repeated online and ordinary allocation.</summary>
     [Theory]
     [MemberData(nameof(OnlineLifecycleCases))]
-    public async Task RepeatedOnlineAndWritePausedRebuildsRetireOldOwnershipAndPreserveLiveWrites(
+    public async Task LifecycleAsync_RepeatedOnlineAndWritePaused_RebuildsRetireOldOwnershipAndPreserveLiveWrites(
         string target,
         bool named
     )
@@ -299,7 +299,11 @@ public sealed partial class ProviderAdjacencyComparisonTests
             .SingleAsync(cancellationToken);
 
         return new LifecycleResult(
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             headers.ToArray(),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             valid.ToArray(),
             maps,
             removed,

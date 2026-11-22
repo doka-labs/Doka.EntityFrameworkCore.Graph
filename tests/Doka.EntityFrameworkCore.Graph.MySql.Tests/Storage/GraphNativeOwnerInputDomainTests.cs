@@ -64,7 +64,7 @@ public sealed class GraphNativeOwnerInputDomainTests
     /// <summary>Uses actual fields, original parameters and separately observed dictionary storage.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
-    public async Task QualifiedDictionaryOrOriginalRoutePreservesOnceBoundComparison(
+    public async Task CreateTemporaryAsync_QualifiedDictionaryOrOriginalRoute_PreservesOnceBoundComparison(
         string target,
         string profile
     )
@@ -338,7 +338,7 @@ public sealed class GraphNativeOwnerInputDomainTests
     /// <summary>Protects dictionary or source-catalog observation against changed, canceled or dead input.</summary>
     [Theory]
     [MemberData(nameof(Faults))]
-    public async Task ComparisonMetadataUsesOriginalReaderAndPreservesFailure(
+    public async Task ColumnsAsync_ComparisonMetadata_UsesOriginalReaderAndPreservesFailure(
         string target,
         string mode
     )
@@ -471,7 +471,7 @@ public sealed class GraphNativeOwnerInputDomainTests
     /// <summary>Requires the actual source facts, table and input lifetime after successful qualification.</summary>
     [Theory]
     [MemberData(nameof(Lifetimes))]
-    public async Task ComparisonDomainRespectsForeignOrRevokedOwnersAndActualWorkspaceDependence(
+    public async Task Dispose_ComparisonDomain_RespectsForeignOrRevokedOwnersAndActualWorkspaceDependence(
         string target,
         string mode
     )
@@ -667,7 +667,7 @@ public sealed class GraphNativeOwnerInputDomainTests
     /// <summary>Reserves the comparison plan before cloning or creating a native dictionary.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task FullRetainedBudgetNeverDispatchesDictionaryCreate(
+    public async Task CreateTemporaryAsync_FullRetainedBudget_NeverDispatchesDictionaryCreate(
         string target
     )
     {
@@ -1088,11 +1088,13 @@ public sealed class GraphNativeOwnerInputDomainTests
     /// <summary>Declares a real whole-key child owner with the actual mapped native scalar profile.</summary>
     public sealed class InputDomainGraph : GraphAccess<long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InputNode : INativeHostEntity
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InputEdge : INativeHostEntity
     {
         public long Id { get; set; }
@@ -1100,6 +1102,7 @@ public sealed class GraphNativeOwnerInputDomainTests
         public long To { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InputWindow : INativeHostEntity
     {
         public long Id { get; set; }

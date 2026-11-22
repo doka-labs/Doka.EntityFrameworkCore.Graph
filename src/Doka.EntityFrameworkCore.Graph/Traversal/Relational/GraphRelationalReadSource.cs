@@ -43,6 +43,8 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
                 .Descriptor
                 .Sources
                 .Where(source => source.Kind is GraphSourceKind.Edge)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
 
         EdgeComparer = true switch

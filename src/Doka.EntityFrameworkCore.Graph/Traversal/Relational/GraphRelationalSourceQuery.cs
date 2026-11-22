@@ -256,4 +256,5 @@ internal static class GraphRelationalSourceQuery
 }
 
 /// <summary>Retains only a complete physical locator for one charged native candidate.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record GraphRelationalCandidate(object?[] Locator);

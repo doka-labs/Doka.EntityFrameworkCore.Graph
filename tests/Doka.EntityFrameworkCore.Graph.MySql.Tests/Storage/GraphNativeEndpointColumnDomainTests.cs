@@ -22,7 +22,7 @@ public sealed class GraphNativeEndpointColumnDomainTests
     /// <summary>Compares complete raw values without narrowing to the opposite private field's capacity.</summary>
     [Theory]
     [MemberData(nameof(Domains))]
-    public Task ReverseEndpointRelationKeepsSourceFacetsAndNativeNonmatch(
+    public Task InspectAsync_ReverseEndpointRelation_KeepsSourceFacetsAndNativeNonmatch(
         string target,
         string domain
     ) => domain is "varchar"
@@ -227,6 +227,8 @@ public sealed class GraphNativeEndpointColumnDomainTests
                     _ when ReferenceEquals(property, storedTo) => b,
                     _ => forwardValues[property],
                 })
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
         }
 
@@ -272,7 +274,7 @@ public sealed class GraphNativeEndpointColumnDomainTests
     /// <summary>Cannot substitute another genuinely observed property for a required domain witness.</summary>
     [Theory]
     [MemberData(nameof(MissingDomains))]
-    public async Task ReversedEndpointRelationRequiresAllThreeActualObservedDomains(
+    public async Task AcquireAsync_ReversedEndpointRelation_RequiresAllThreeActualObservedDomains(
         string target,
         string missing
     )

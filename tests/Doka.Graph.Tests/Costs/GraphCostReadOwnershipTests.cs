@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphCostReadOwnershipTests
 {
     [Fact]
-    public void FailedMapReplacementDoesNotLeakTheUnpublishedLabelReference()
+    public void Improve_FailedMapReplacement_DoesNotLeakTheUnpublishedLabelReference()
     {
         // Arrange
         var marker = new InvalidOperationException("controlled publication failure");
@@ -66,7 +66,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public void FailedPartialRoundCopyPreservesCompletedInputAndReleasesEveryActualMapOwner()
+    public void Dispose_FailedPartial_RoundCopyPreservesCompletedInputAndReleasesEveryActualMapOwner()
     {
         // Arrange
         var marker = new IOException("controlled partial round copy");
@@ -116,7 +116,7 @@ public sealed class GraphCostReadOwnershipTests
 
     /// <summary>Stops a canceled read demand before dispatch when the operation has a separate token.</summary>
     [Fact]
-    public async Task CanceledDemandDoesNotDispatchAnotherWeightedReadOrAbandonItsCursor()
+    public async Task ReadAsync_CanceledDemand_DoesNotDispatchAnotherWeightedReadOrAbandonItsCursor()
     {
         // Arrange
         using var demand = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -156,7 +156,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public async Task QualificationCleanupBudgetFailureCannotBecomeAnExploratoryStop()
+    public async Task ExploreMinimumCostAsync_QualificationCleanupBudgetFailure_CannotBecomeAnExploratoryStop()
     {
         // Arrange
         var marker = new GraphBudgetExceededException(
@@ -189,7 +189,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public void ProjectionCapacityIsAcquiredBeforeAnInvalidCompleteRowCanBeConstructed()
+    public void Append_ProjectionCapacity_IsAcquiredBeforeAnInvalidCompleteRowCanBeConstructed()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -212,7 +212,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public void FailedProjectionConstructionCompensatesItsReservationAndRejectsUseAfterDispose()
+    public void Append_FailedProjectionConstruction_CompensatesItsReservationAndRejectsUseAfterDispose()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -241,7 +241,7 @@ public sealed class GraphCostReadOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SourceAndConsumerChargingPreserveExactWorkAndRetainedEqualityAtEof(
+    public async Task MinimumCostAsync_SourceAndConsumerCharging_PreserveExactWorkAndRetainedEqualityAtEof(
         bool sourceCharges
     )
     {
@@ -282,7 +282,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public async Task NativeReadAndDisposeFailuresBothRetainTheirOriginalObjects()
+    public async Task ExploreMinimumCostAsync_NativeReadAnd_DisposeFailuresBothRetainTheirOriginalObjects()
     {
         // Arrange
         var read = new InvalidOperationException("controlled weighted read");
@@ -324,7 +324,7 @@ public sealed class GraphCostReadOwnershipTests
     [InlineData(GraphBudgetKind.ExaminedTransitions, true)]
     [InlineData(GraphBudgetKind.RetainedSearchStates, false)]
     [InlineData(GraphBudgetKind.RetainedSearchStates, true)]
-    public async Task EarlierExecutionBudgetFailureCannotBecomeAnExploratoryCostStop(
+    public async Task ExploreMinimumSignedCostAsync_EarlierExecutionBudgetFailure_CannotBecomeAnExploratoryCostStop(
         GraphBudgetKind dimension,
         bool allowNegative
     )
@@ -380,7 +380,7 @@ public sealed class GraphCostReadOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CleanupBudgetFailureAtEofOrEarlyCycleProofRemainsAnError(
+    public async Task ExploreMinimumSignedCostAsync_CleanupBudgetFailureAtEofOrEarlyCycleProof_RemainsAnError(
         bool earlyCycle
     )
     {
@@ -432,7 +432,7 @@ public sealed class GraphCostReadOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CurrentExecutionBudgetFailureDuringWeightedCleanupRemainsAnError(
+    public async Task ExploreMinimumSignedCostAsync_CurrentExecutionBudgetFailureDuringWeightedCleanup_RemainsAnError(
         bool allowNegative
     )
     {
@@ -502,7 +502,7 @@ public sealed class GraphCostReadOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TrulySuspendedOpenOrReadHonorsCancellationAndReleasesAllOwnedRecords(
+    public async Task MinimumCostAsync_TrulySuspended_OpenOrReadHonorsCancellationAndReleasesAllOwnedRecords(
         bool pauseRead
     )
     {
@@ -565,7 +565,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public async Task AResultDoesNotReturnBeforeItsSuspendedCursorDisposalCompletes()
+    public async Task MinimumCostAsync_AResult_DoesNotReturnBeforeItsSuspendedCursorDisposalCompletes()
     {
         // Arrange
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -604,7 +604,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public async Task WeightedReadsWaitForTheActualQualificationResourceToFinishDisposing()
+    public async Task MinimumCostAsync_WeightedReads_WaitForTheActualQualificationResourceToFinishDisposing()
     {
         // Arrange
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -645,7 +645,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public async Task QualificationAndSearchShareOneElapsedClock()
+    public async Task ExploreMinimumCostAsync_QualificationAndSearch_ShareOneElapsedClock()
     {
         // Arrange
         var clock = new WeightedTestClock();
@@ -680,7 +680,8 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public async Task ReconstructionFailureAfterOutputReservationReleasesTheUnpublishedWitness()
+    public async Task
+        ExploreMinimumCostAsync_ReconstructionFailureAfterOutputReservation_ReleasesTheUnpublishedWitness()
     {
         // Arrange
         GraphCostReadSourceFixture<int, long>? source = null;
@@ -733,7 +734,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public async Task AccountingInvariantFaultsDoNotMaskNativeFailuresOrSkipOtherOwners()
+    public async Task ExploreMinimumCostAsync_AccountingInvariantFaults_DoNotMaskNativeFailuresOrSkipOtherOwners()
     {
         // Arrange
         var read = new InvalidOperationException("controlled read");
@@ -771,7 +772,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public async Task EarlierCostPathRemainsStableAfterBuffersClearAndAnotherQueryRuns()
+    public async Task MinimumCostAsync_EarlierCostPath_RemainsStableAfterBuffersClearAndAnotherQueryRuns()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -809,7 +810,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public void AChildWitnessRetainsTheOldParentVersionAfterTheCurrentParentWasReplaced()
+    public void Create_AChildWitness_RetainsTheOldParentVersionAfterTheCurrentParentWasReplaced()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -906,7 +907,7 @@ public sealed class GraphCostReadOwnershipTests
     [InlineData(true, 0)]
     [InlineData(true, 1)]
     [InlineData(true, 8)]
-    public async Task ActualRetainedAcquisitionExhaustionThrowsAndCleansForExactCostQueries(
+    public async Task MinimumSignedCostAsync_ActualRetainedAcquisitionExhaustion_ThrowsAndCleansForExactCostQueries(
         bool allowNegative,
         long limit
     )
@@ -957,7 +958,8 @@ public sealed class GraphCostReadOwnershipTests
     [InlineData(true, 0)]
     [InlineData(true, 1)]
     [InlineData(true, 8)]
-    public async Task ActualRetainedAcquisitionExhaustionRemainsUnknownForExploratoryCostQueries(
+    public async Task
+        ExploreMinimumSignedCostAsync_ActualRetainedAcquisitionExhaustion_RemainsUnknownForExploratoryCostQueries(
         bool allowNegative,
         long limit
     )
@@ -1015,7 +1017,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public async Task ProvisionalOutputUsesTheNonthrowingArithmeticPolicyConsumer()
+    public async Task ExploreMinimumSignedCostAsync_ProvisionalOutput_UsesTheNonthrowingArithmeticPolicyConsumer()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -1048,7 +1050,7 @@ public sealed class GraphCostReadOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SharedArcExaminationChargesRejectedTransitionsExactlyOnce(
+    public void Admit_SharedArcExamination_ChargesRejectedTransitionsExactlyOnce(
         bool sourceCharged
     )
     {
@@ -1088,7 +1090,7 @@ public sealed class GraphCostReadOwnershipTests
     }
 
     [Fact]
-    public void SharedArcExaminationValidatesProjectionOrientationEvenWhenAdmissionWouldReject()
+    public void Admit_SharedArcExamination_ValidatesProjectionOrientationEvenWhenAdmissionWouldReject()
     {
         // Arrange
         var execution = new GraphExecutionScope(

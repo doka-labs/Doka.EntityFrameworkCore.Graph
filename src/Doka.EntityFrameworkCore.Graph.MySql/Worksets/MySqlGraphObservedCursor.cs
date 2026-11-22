@@ -73,7 +73,7 @@ internal sealed class MySqlGraphObservedCursor : IDisposable
             // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var property in properties)
             {
-                if (!relation.Layout.Fields.Any(field => ReferenceEquals(field.Origin, property)))
+                if (relation.Layout.Fields.All(field => !ReferenceEquals(field.Origin, property)))
                 {
                     throw Invalid("The observed cursor selected a field outside its actual source layout.");
                 }

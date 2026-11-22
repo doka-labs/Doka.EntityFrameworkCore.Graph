@@ -2,9 +2,11 @@ namespace Doka.Graph.FamilyTree.Consumer;
 
 /// <summary>Declares graph access separately from the existing Person entity and its Host lifetime.</summary>
 /// <remarks>Family and person IDs are plain Guid values; custom ID wrappers are optional.</remarks>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class FamilyTreeGraph : GraphAccess<Guid, Guid> { }
 
 /// <summary>Supplies an independently scoped family graph instance.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class Family
 {
     /// <summary>Gets or sets the Host-assigned family identity.</summary>
@@ -15,6 +17,7 @@ public sealed class Family
 }
 
 /// <summary>Represents a Host person without inheritance from GraphAccess or another Graph type.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class Person
 {
     /// <summary>Gets or sets the family within which this person participates.</summary>
@@ -28,6 +31,7 @@ public sealed class Person
 }
 
 /// <summary>Stores one direct parent-to-child relation using its complete structural identity.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class Parentage
 {
     /// <summary>Gets or sets the family shared by both participating endpoints.</summary>

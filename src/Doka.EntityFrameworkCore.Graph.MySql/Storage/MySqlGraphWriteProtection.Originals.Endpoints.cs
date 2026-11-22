@@ -37,7 +37,7 @@ internal sealed partial class MySqlGraphWriteProtection
         root.ValidateOwner(Frame, source, GraphKey, this);
 
         if (source.Kind is not GraphSourceKind.Edge
-            || !Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+            || Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw new InvalidOperationException("Stored endpoints require this frame's actual original source.");
         }
@@ -61,6 +61,8 @@ internal sealed partial class MySqlGraphWriteProtection
                 this,
                 _rows
                     .Skip(start)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray(),
                 from,
                 to,
@@ -239,8 +241,8 @@ internal sealed partial class MySqlGraphWriteProtection
         Validate();
 
         if (!_rows.Contains(principal)
-            || !Descriptor.Sources.Any(source => ReferenceEquals(source.SourceKey, endpoint)
-                || ReferenceEquals(source.TargetKey, endpoint)))
+            || Descriptor.Sources.All(source => !(ReferenceEquals(source.SourceKey, endpoint)
+                || ReferenceEquals(source.TargetKey, endpoint))))
         {
             throw new InvalidOperationException(
                 "Endpoint admission requires this frame's declared key and protected node.");

@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Preserves native EF services while installing the common protected Host-save pipeline.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class PostgresGraphHostProofRegistration : IGraphHostProofRegistration
 {
     private static readonly GraphRelationalHostProofPlatform s_native = new Platform();

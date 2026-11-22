@@ -60,7 +60,7 @@ public sealed class GraphTemporalAdmissionMaskTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NativeCompilerPreservesTheProviderFamilyEndpointAdmissionRoute(
+    public void ToQueryString_NativeCompiler_PreservesTheProviderFamilyEndpointAdmissionRoute(
         bool mariaDb
     )
     {
@@ -123,7 +123,7 @@ public sealed class GraphTemporalAdmissionMaskTests
     /// <param name="empty">Whether no canonical node is temporally admitted.</param>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task EmptyDuplicatesAndSelfEdgesPreserveIndependentNativeFlags(
+    public async Task ToListAsync_EmptyDuplicatesAndSelfEdges_PreserveIndependentNativeFlags(
         string target,
         bool empty
     )
@@ -213,7 +213,7 @@ public sealed class GraphTemporalAdmissionMaskTests
     /// <param name="unrestrictedAllowed">Whether the target's unrestricted Host projection permits traversal.</param>
     [Theory]
     [MemberData(nameof(AliasCases))]
-    public async Task RestrictedAliasCannotLendOrdinaryAdmissionToAnUnrestrictedAlias(
+    public async Task ToListAsync_RestrictedAlias_CannotLendOrdinaryAdmissionToAnUnrestrictedAlias(
         string target,
         bool unrestrictedAllowed
     )
@@ -388,7 +388,7 @@ public sealed class GraphTemporalAdmissionMaskTests
     [InlineData(1, true, false)]
     [InlineData(2, false, true)]
     [InlineData(3, true, true)]
-    public void MaskDecodingKeepsTheTwoIndependentFlags(
+    public void Source_MaskDecoding_KeepsTheTwoIndependentFlags(
         int mask,
         bool source,
         bool target
@@ -410,7 +410,7 @@ public sealed class GraphTemporalAdmissionMaskTests
     [Theory]
     [InlineData(-1)]
     [InlineData(4)]
-    public void InvalidNativeMaskIsRejectedBeforeEitherFlagIsUsed(
+    public void Source_InvalidNativeMask_IsRejectedBeforeEitherFlagIsUsed(
         int mask
     )
     {
@@ -437,7 +437,7 @@ public sealed class GraphTemporalAdmissionMaskTests
     [InlineData(2, true, true, false, false, 2)]
     [InlineData(0, false, false, true, true, 3)]
     [InlineData(3, false, true, true, false, 3)]
-    public void RestrictedAndUnrestrictedAliasesKeepTheirOwnOrdinaryConditions(
+    public void Evaluate_RestrictedAndUnrestrictedAliases_KeepTheirOwnOrdinaryConditions(
         int temporal,
         bool restrictedSource,
         bool restrictedTarget,
@@ -504,9 +504,11 @@ public sealed class GraphTemporalAdmissionMaskTests
     }
 
     /// <summary>Shares one physical node population through restricted and unrestricted participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasGraph : GraphAccess<long, long, long>;
 
     /// <summary>Supplies the independently selected ordinary admission projection.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasData : INativeHostEntity
     {
         /// <summary>Records accidental Host construction during native reads.</summary>
@@ -523,6 +525,7 @@ public sealed class GraphTemporalAdmissionMaskTests
     }
 
     /// <summary>Retains the exact same original row under both participation aliases.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasNode : INativeHostEntity
     {
         /// <summary>Records accidental Host construction during native reads.</summary>
@@ -557,6 +560,7 @@ public sealed class GraphTemporalAdmissionMaskTests
     }
 
     /// <summary>Connects the two actual originals without an independent temporal edge condition.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasEdge : INativeHostEntity
     {
         /// <summary>Records accidental Host construction during native reads.</summary>

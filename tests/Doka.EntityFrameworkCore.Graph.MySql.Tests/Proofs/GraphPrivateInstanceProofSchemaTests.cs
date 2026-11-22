@@ -571,7 +571,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     /// <summary>Checks each own declaration rather than demanding ENUM sources equal their VARCHAR family.</summary>
     [Theory]
     [MemberData(nameof(ActualColumnCases))]
-    public async Task ActualSourceAndPrivateFamilyColumnsMatchTheirOwnCompleteDeclarations(
+    public async Task ReadAsync_ActualSourceAndPrivateFamilyColumns_MatchTheirOwnCompleteDeclarations(
         string target,
         string change
     )
@@ -715,7 +715,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     /// <summary>Records catalog spelling and preserves prepared native values with their row oracle.</summary>
     [Theory]
     [MemberData(nameof(CatalogModeCases))]
-    public async Task FiniteCatalogRenderingObservesDdlAndCurrentModesWithoutGuessingADecoder(
+    public async Task InsertRangeAsync_FiniteCatalogRendering_ObservesDdlAndCurrentModesWithoutGuessingADecoder(
         string target,
         bool ddlNoEscapes
     )
@@ -841,7 +841,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     /// <summary>Admits actual UTF8MB4 finite values through the real installed-workset column gate.</summary>
     [Theory]
     [MemberData(nameof(CatalogModeCases))]
-    public async Task NonBmpFiniteSourcesAndTheirVarcharFamilyPassActualOwnColumnAdmission(
+    public async Task
+        ValidateInstalledSchemaAsync_NonBmpFiniteSourcesAndTheirVarcharFamily_PassActualOwnColumnAdmission(
         string target,
         bool ddlNoEscapes
     )
@@ -943,7 +944,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     /// <summary>Rejects source-member drift hidden by the existing catalog comparison.</summary>
     [Theory]
     [MemberData(nameof(FiniteSourceDriftCases))]
-    public async Task InstalledWorksetsRejectActualFiniteSourceMemberOrOrderDrift(
+    public async Task ValidateInstalledSchemaAsync_InstalledWorksets_RejectActualFiniteSourceMemberOrOrderDrift(
         string target,
         bool ddlNoEscapes,
         string change
@@ -1104,6 +1105,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                 .Contains("NO_BACKSLASH_ESCAPES", StringComparer.OrdinalIgnoreCase));
 
         Assert.Equal(actualMembers, members);
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Assert.NotEqual(declaredMembers, members.ToArray());
         Assert.Equal(
             order
@@ -1360,7 +1363,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(FiniteDomainCases))]
-    public async Task ClosedNativeUnionCandidateExposesCaseAndSetOrderLossAgainstOrdinarySources(
+    public async Task
+        ExecuteSqlInterpolatedAsync_ClosedNative_UnionCandidateExposesCaseAndSetOrderLossAgainstOrdinarySources(
         string target,
         string profile,
         string first,
@@ -1457,7 +1461,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(FiniteDomainCases))]
-    public async Task ActualProductionVarcharPreservesFiniteSourceValuesAndNativeEquality(
+    public async Task InsertRangeAsync_ActualProductionVarchar_PreservesFiniteSourceValuesAndNativeEquality(
         string target,
         string profile,
         string first,
@@ -1546,7 +1550,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(DomainCases))]
-    public async Task GlobalDdlPreservesCompleteInstanceBranchesAndRejectsInvalidTuples(
+    public async Task ExecuteSqlInterpolatedAsync_GlobalDdl_PreservesCompleteInstanceBranchesAndRejectsInvalidTuples(
         string target,
         string variant,
         byte kind,
@@ -1596,7 +1600,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(LocalCases))]
-    public async Task SourceLocalProofPreservesItsOwnLiteralAndPhysicalForeignKey(
+    public async Task ExecuteSqlInterpolatedAsync_SourceLocalProof_PreservesItsOwnLiteralAndPhysicalForeignKey(
         string target,
         byte kind,
         long owner,
@@ -1642,7 +1646,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FixedInstanceProofsRetainTheOriginalScalarMapping(
+    public async Task ExecuteSqlInterpolatedAsync_FixedInstanceProofs_RetainTheOriginalScalarMapping(
         string target
     )
     {
@@ -1701,7 +1705,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     /// <summary>Preserves fixed binary host and proof bytes in direct and retry-buffered EF reads.</summary>
     [Theory]
     [MemberData(nameof(BinaryReadModes))]
-    public async Task DefaultBinary16TransportPreservesHostAndProofByteArrays(
+    public async Task InsertRangeAsync_DefaultBinary16Transport_PreservesHostAndProofByteArrays(
         string target,
         bool buffered,
         bool tracking
@@ -1792,7 +1796,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task Char36ModelOptionPreservesByteKeysUnderTheRequiredBinary16DriverTransport(
+    public async Task InsertRangeAsync_Char36ModelOption_PreservesByteKeysUnderTheRequiredBinary16DriverTransport(
         string target
     )
     {
@@ -1854,7 +1858,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ConvertedFamilyAddressesUseTheSameActualModelProviderConversion(
+    public async Task InsertRangeAsync_ConvertedFamilyAddresses_UseTheSameActualModelProviderConversion(
         string target
     )
     {
@@ -1913,7 +1917,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(GuidCases))]
-    public async Task GuidFamilyStorageAndNativeTextCollationsPreserveTheActualTypedValues(
+    public async Task InsertRangeAsync_GuidFamilyStorageAndNativeTextCollations_PreserveTheActualTypedValues(
         string target,
         string storeType
     )
@@ -1972,7 +1976,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(WorksetCases))]
-    public async Task ActualChar36OperationalTransportExecutesTemporaryAndInstalledWorksets(
+    public async Task OpenAsync_ActualChar36OperationalTransport_ExecutesTemporaryAndInstalledWorksets(
         string target,
         bool installed
     )
@@ -2065,7 +2069,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(RepresentationCases))]
-    public async Task NativeFamilyColumnsRoundTripTheFullRequiredWidthOrPrecision(
+    public async Task InsertRangeAsync_NativeFamilyColumns_RoundTripTheFullRequiredWidthOrPrecision(
         string target,
         string representation
     )
@@ -2279,7 +2283,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(CharacterCases))]
-    public async Task CharacterFamilyPreservesActualNativeEqualityAcrossPaddingModes(
+    public async Task InsertRangeAsync_CharacterFamily_PreservesActualNativeEqualityAcrossPaddingModes(
         string target,
         bool fullPadding,
         bool noPadCollation
@@ -2500,6 +2504,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         return new FiniteProofObservation(
             first,
             second,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             values.ToArray(),
             sourceEquality,
             storedEquality,
@@ -2811,23 +2817,27 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     public sealed class FixedGraph : GraphAccess<long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FixedNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FamilyA
     {
         public byte Flavor { get; set; }
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FamilyB
     {
         public byte Kind { get; set; }
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FamilyMapped
     {
         public byte Kind { get; set; }
@@ -2835,6 +2845,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FamilyNode
     {
         public long Id { get; set; }
@@ -2849,21 +2860,25 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     )
         where T : notnull;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeGraph<T> : GraphAccess<RangeKey<T>, long>
         where T : notnull { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeA<T>
         where T : notnull
     {
         public T Id { get; set; } = default!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeB<T>
         where T : notnull
     {
         public T Id { get; set; } = default!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeNode<T>
         where T : notnull
     {

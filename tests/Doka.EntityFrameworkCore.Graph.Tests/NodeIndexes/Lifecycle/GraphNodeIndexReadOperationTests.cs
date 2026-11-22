@@ -9,7 +9,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
     /// <summary>Retains both exception objects when terminal execution and native cleanup fail.</summary>
     [Fact]
-    public async Task TerminalFailurePreservesPrimaryAndCleanupIdentity()
+    public async Task RunAsync_TerminalFailure_PreservesPrimaryAndCleanupIdentity()
     {
         // Arrange
         using var probe = new Probe(TestContext.Current.CancellationToken);
@@ -34,7 +34,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
     /// <summary>A successful terminal preserves an explicitly null result.</summary>
     [Fact]
-    public async Task TerminalNullResultDoesNotBecomeMissing()
+    public async Task RunAsync_TerminalNullResult_DoesNotBecomeMissing()
     {
         // Arrange
         using var probe = new Probe(TestContext.Current.CancellationToken);
@@ -53,7 +53,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
     /// <summary>A cleanup-only failure remains the original exception instead of becoming a successful value.</summary>
     [Fact]
-    public async Task SuccessfulTerminalStillReportsCleanupFailure()
+    public async Task RunAsync_SuccessfulTerminal_StillReportsCleanupFailure()
     {
         // Arrange
         using var probe = new Probe(TestContext.Current.CancellationToken);
@@ -75,7 +75,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
     /// <summary>Complete enumeration publishes its value and disposes both owners exactly once.</summary>
     [Fact]
-    public async Task ExhaustedStreamReleasesBothOwners()
+    public async Task Read_ExhaustedStream_ReleasesBothOwners()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -102,7 +102,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task StreamFailurePreservesNestedCleanupIdentity(
+    public async Task MoveNextAsync_StreamFailure_PreservesNestedCleanupIdentity(
         bool currentFails
     )
     {
@@ -140,7 +140,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
     /// <summary>Early consumer disposal closes the native cursor before its session, even after cancellation.</summary>
     [Fact]
-    public async Task EarlyDisposeAfterCancellationStillCleansBothOwners()
+    public async Task MoveNextAsync_Early_DisposeAfterCancellationStillCleansBothOwners()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -168,7 +168,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
     /// <summary>Reader construction failure still cleans the already acquired session.</summary>
     [Fact]
-    public async Task EnumeratorConstructionFailureStillCleansSession()
+    public async Task MoveNextAsync_EnumeratorConstructionFailure_StillCleansSession()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -189,7 +189,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
     /// <summary>A never-started stream acquires no session and a canceled first demand cannot open one.</summary>
     [Fact]
-    public async Task DeferredAndAlreadyCancelledStreamsNeverOpenSession()
+    public async Task DisposeAsync_DeferredAndAlreadyCancelledStreams_NeverOpenSession()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();

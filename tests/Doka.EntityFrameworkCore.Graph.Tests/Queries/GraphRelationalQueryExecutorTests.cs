@@ -6,7 +6,7 @@ public sealed class GraphRelationalQueryExecutorTests
     [InlineData(true, true, true)]
     [InlineData(true, false, false)]
     [InlineData(false, false, false)]
-    public async Task MembershipClosesOnlyTheStructuralSource(
+    public async Task ContainsNodeAsync_Membership_ClosesOnlyTheStructuralSource(
         bool exists,
         bool admitted,
         bool expected
@@ -37,7 +37,7 @@ public sealed class GraphRelationalQueryExecutorTests
     }
 
     [Fact]
-    public async Task MembershipPreservesPrimaryAndCleanupExceptionIdentity()
+    public async Task ContainsNodeAsync_Membership_PreservesPrimaryAndCleanupExceptionIdentity()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -68,7 +68,7 @@ public sealed class GraphRelationalQueryExecutorTests
     }
 
     [Fact]
-    public async Task CancellationDuringNativeInspectionRetainsTokenAndReleasesSource()
+    public async Task ContainsNodeAsync_CancellationDuringNativeInspection_RetainsTokenAndReleasesSource()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -90,7 +90,7 @@ public sealed class GraphRelationalQueryExecutorTests
     }
 
     [Fact]
-    public async Task PrecanceledTerminalDoesNotCreateNativeOwners()
+    public async Task ContainsNodeAsync_PrecanceledTerminal_DoesNotCreateNativeOwners()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -116,7 +116,7 @@ public sealed class GraphRelationalQueryExecutorTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ReflexivePathsUseCoreAndReleaseTheNativeOwner(
+    public async Task FindPathAsync_ReflexivePaths_UseCoreAndReleaseTheNativeOwner(
         bool shortest
     )
     {

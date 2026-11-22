@@ -9,7 +9,7 @@ public sealed class GraphAdjacencyMaintenanceTests
     [InlineData(false, 2, (int)GraphAdjacencyGenerationParticipation.Partial)]
     [InlineData(true, 1, (int)GraphAdjacencyGenerationParticipation.Complete)]
     [InlineData(true, 2, (int)GraphAdjacencyGenerationParticipation.Partial)]
-    public async Task PublicationOrdersPrincipalsOwnerAndOrientations(
+    public async Task PublishOriginalAsync_Publication_OrdersPrincipalsOwnerAndOrientations(
         bool named,
         int orientations,
         int participationValue
@@ -47,7 +47,7 @@ public sealed class GraphAdjacencyMaintenanceTests
 
     /// <summary>Verifies retiring generation cannot be repopulated.</summary>
     [Fact]
-    public async Task RetiringGenerationCannotBeRepopulated()
+    public async Task PublishOriginalAsync_RetiringGeneration_CannotBeRepopulated()
     {
         // Arrange
         var probe = new Probe();
@@ -71,7 +71,7 @@ public sealed class GraphAdjacencyMaintenanceTests
     [InlineData("arc0", 3)]
     [InlineData("arc1", 4)]
     [InlineData("verify", 5)]
-    public async Task PublicationStopsAtTheOriginalFailure(
+    public async Task PublishOriginalAsync_Publication_StopsAtTheOriginalFailure(
         string stage,
         int entered
     )
@@ -99,7 +99,7 @@ public sealed class GraphAdjacencyMaintenanceTests
 
     /// <summary>Verifies publication passes cancellation before any dependent write.</summary>
     [Fact]
-    public async Task PublicationPassesCancellationBeforeAnyDependentWrite()
+    public async Task PublishOriginalAsync_Publication_PassesCancellationBeforeAnyDependentWrite()
     {
         // Arrange
         var probe = new Probe();
@@ -130,7 +130,7 @@ public sealed class GraphAdjacencyMaintenanceTests
         (int)GraphAdjacencyGenerationParticipation.Partial,
         (int)GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost)]
     [InlineData((int)GraphAdjacencyGenerationParticipation.Retiring, (int)GraphAdjacencyWithdrawalIntent.Retiring)]
-    public async Task WithdrawalRetiresOrientationsBeforeOwnerAndMap(
+    public async Task WithdrawOriginalAsync_Withdrawal_RetiresOrientationsBeforeOwnerAndMap(
         int participationValue,
         int intentValue
     )
@@ -153,7 +153,7 @@ public sealed class GraphAdjacencyMaintenanceTests
 
     /// <summary>Verifies complete before host coverage cannot silently lose its original.</summary>
     [Fact]
-    public async Task CompleteBeforeHostCoverageCannotSilentlyLoseItsOriginal()
+    public async Task WithdrawOriginalAsync_CompleteBeforeHostCoverage_CannotSilentlyLoseItsOriginal()
     {
         // Arrange
         var probe = new Probe { Present = false };
@@ -184,7 +184,7 @@ public sealed class GraphAdjacencyMaintenanceTests
         (int)GraphAdjacencyGenerationParticipation.Partial,
         (int)GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost)]
     [InlineData((int)GraphAdjacencyGenerationParticipation.Retiring, (int)GraphAdjacencyWithdrawalIntent.Retiring)]
-    public async Task QualifiedAbsenceDoesNotManufactureAWithdrawal(
+    public async Task WithdrawOriginalAsync_QualifiedAbsence_DoesNotManufactureAWithdrawal(
         int participationValue,
         int intentValue
     )
@@ -211,7 +211,7 @@ public sealed class GraphAdjacencyMaintenanceTests
     [InlineData("remove-arcs", 2)]
     [InlineData("remove-owner", 3)]
     [InlineData("remove-map", 4)]
-    public async Task WithdrawalDoesNotContinueAfterANativeFailure(
+    public async Task WithdrawOriginalAsync_Withdrawal_DoesNotContinueAfterANativeFailure(
         string stage,
         int entered
     )
@@ -243,7 +243,7 @@ public sealed class GraphAdjacencyMaintenanceTests
         (int)GraphAdjacencyGenerationParticipation.Retiring,
         (int)GraphAdjacencyWithdrawalIntent.PreparedAfterHost)]
     [InlineData((int)GraphAdjacencyGenerationParticipation.Complete, (int)GraphAdjacencyWithdrawalIntent.Retiring)]
-    public async Task WithdrawalIntentCannotChangeGenerationAuthority(
+    public async Task WithdrawOriginalAsync_WithdrawalIntent_CannotChangeGenerationAuthority(
         int participationValue,
         int intentValue
     )
@@ -269,7 +269,7 @@ public sealed class GraphAdjacencyMaintenanceTests
     [InlineData((int)GraphAdjacencyRetirementScope.Generation, false, 6)]
     [InlineData((int)GraphAdjacencyRetirementScope.Instance, false, 7)]
     [InlineData((int)GraphAdjacencyRetirementScope.Instance, true, 2)]
-    public async Task LifetimeRetiresDependantsBeforeGenerationsAndScope(
+    public async Task RetireAsync_Lifetime_RetiresDependantsBeforeGenerationsAndScope(
         int scopeValue,
         bool setBased,
         int roleCount
@@ -321,7 +321,7 @@ public sealed class GraphAdjacencyMaintenanceTests
     [InlineData(1UL, null, 2UL, (int)GraphAdjacencyGenerationParticipation.Retiring)]
     [InlineData(2UL, null, 2UL, (int)GraphAdjacencyGenerationParticipation.Complete)]
     [InlineData(1UL, 1UL, 2UL, (int)GraphAdjacencyGenerationParticipation.Retiring)]
-    public void GenerationClassificationPreservesPartialAndRetiringBoundaries(
+    public void ClassifyGeneration_GenerationClassification_PreservesPartialAndRetiringBoundaries(
         ulong generation,
         ulong? partial,
         ulong? cleaning,
@@ -352,7 +352,7 @@ public sealed class GraphAdjacencyMaintenanceTests
     [InlineData((int)GraphOnlineRebuildStage.Activated, (int)GraphRebuildPhaseKind.Abort, false)]
     [InlineData((int)GraphOnlineRebuildStage.Cleaned, (int)GraphRebuildPhaseKind.Cleanup, false)]
     [InlineData((int)GraphOnlineRebuildStage.Aborted, (int)GraphRebuildPhaseKind.Build, false)]
-    public void OnlinePhaseConsumesOnlyItsCommittedPredecessor(
+    public void AllowsOnlinePhase_OnlinePhase_ConsumesOnlyItsCommittedPredecessor(
         int stageValue,
         int phaseValue,
         bool expected
@@ -390,7 +390,7 @@ public sealed class GraphAdjacencyMaintenanceTests
     [Theory]
     [InlineData(false, true)]
     [InlineData(true, false)]
-    public void OnlineAdmissionRejectsForeignOrIncoherentOwnership(
+    public void AllowsOnlinePhase_OnlineAdmission_RejectsForeignOrIncoherentOwnership(
         bool matches,
         bool coherent
     )
@@ -420,7 +420,7 @@ public sealed class GraphAdjacencyMaintenanceTests
     [InlineData(null, 3)]
     [InlineData("FromNode", 1)]
     [InlineData("ToNode", 2)]
-    public async Task RetiringNodeLosesBothIncidentDirectionsBeforeItsMap(
+    public async Task WithdrawNodeAsync_RetiringNodeLosesBothIncidentDirectionsBeforeIts_Map(
         string? failureAt,
         int entered
     )

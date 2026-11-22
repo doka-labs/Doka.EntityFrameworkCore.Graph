@@ -58,6 +58,7 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
 }
 
 /// <summary>Transfers native reference-match masks and their explicitly requested current projection.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class GraphNodeIndexProjectionRow<TProjection>
 {
     internal GraphNodeIndexProjectionRow(

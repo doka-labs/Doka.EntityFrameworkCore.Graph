@@ -89,6 +89,7 @@ public sealed class PublicSimpleReplacementContext
 }
 
 /// <summary>Uses endpoint-based simple-edge identity rather than independent named relationships.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class PublicSimpleReplacementGraph : GraphAccess<long, long> { }
 
 /// <summary>Declares the replacement's explicitly supplied creation data.</summary>
@@ -96,6 +97,7 @@ public sealed class PublicSimpleReplacementGraph : GraphAccess<long, long> { }
 public sealed record SimpleReplacementData(string Label);
 
 /// <summary>Stores one complete participating node identity.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class SimpleReplacementNode
 {
     /// <summary>Gets or sets the original node key.</summary>
@@ -103,6 +105,7 @@ public sealed class SimpleReplacementNode
 }
 
 /// <summary>Stores a simple relationship and its ordinary Host payload.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class SimpleReplacementEdge
 {
     /// <summary>Gets or sets the complete source node key.</summary>

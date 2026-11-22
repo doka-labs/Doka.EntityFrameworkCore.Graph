@@ -28,6 +28,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
             ArgumentNullException.ThrowIfNull(domainKey);
             ArgumentNullException.ThrowIfNull(addresses);
             Storage = MySqlGraphHostProofStore.Bind(binding, proof, domainKey);
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Addresses = Array.AsReadOnly(addresses.ToArray());
             Validate();
         }
@@ -42,7 +44,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
         {
             Binding.ValidateReferenceAddress();
 
-            if (!Binding.Descriptor.HostReadProofs.Any(proof => ReferenceEquals(proof, Proof))
+            if (Binding.Descriptor.HostReadProofs.All(proof => !ReferenceEquals(proof, Proof))
                 || !Proof.DomainKeyType.IsInstanceOfType(DomainKey)
                 || Proof.DomainKeyType != Binding.Descriptor.GraphKeyType)
             {
@@ -56,7 +58,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 var address = Addresses[index];
                 ArgumentNullException.ThrowIfNull(address);
 
-                if (!Binding.Descriptor.Sources.Any(source => ReferenceEquals(source, address.Source))
+                if (Binding.Descriptor.Sources.All(source => !ReferenceEquals(source, address.Source))
                     || !Proof.SourcePaths.Contains(address.Source.Path, StringComparer.Ordinal))
                 {
                     throw new ArgumentException("A consumed address is outside this proof's declared source coverage.");
@@ -344,7 +346,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 var domain = domains[index];
 
                 if (!ReferenceEquals(Request.Binding, domain.Request.Binding)
-                    || (required.Count != 0 && !required.Any(source => Covers(domain.Request.Proof, source)))
+                    || (required.Count != 0 && required.All(source => !Covers(domain.Request.Proof, source)))
                     || (required.Count == 0 && !ReferenceEquals(this, domain)))
                 {
                     continue;
@@ -364,7 +366,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
             // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var source in required)
             {
-                if (!selected.Any(anchor => Covers(anchor.Domain.Request.Proof, source)))
+                if (selected.All(anchor => !Covers(anchor.Domain.Request.Proof, source)))
                 {
                     throw Invariant("An ordinary owner source lacks its explicitly closed graph-domain header.");
                 }
@@ -638,6 +640,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 : MySqlGraphSourceQuery.Addresses(
                     root,
                     address.Locator,
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     [new MySqlGraphCandidate(address.Values.ToArray())]);
 
             return MySqlGraphSourceQuery.Root(root, address.Source, GraphOperand);
@@ -716,7 +720,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
             IReadOnlyList<SnapshotAnchor>? anchors
         )
         {
-            if (!Request.Binding.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source))
+            if (Request.Binding.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source))
                 || !(anchors is null
                     ? Covers(Request.Proof, source)
                     : anchors.Any(anchor => Covers(anchor.Domain.Request.Proof, source))))

@@ -16,7 +16,7 @@ public sealed class GraphFixtureCleanupDiagnosticsTests
     /// <summary>Preserves real server logs and the actual DROP failure without retrying or hiding it.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DatabaseCleanupFailureRetainsContainerLogsBeforeServerTeardown(
+    public async Task DisposeAsync_DatabaseCleanupFailure_RetainsContainerLogsBeforeServerTeardown(
         string target
     )
     {
@@ -104,7 +104,7 @@ public sealed class GraphFixtureCleanupDiagnosticsTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DiagnosticCleanupPreservesTheProfileAndAnySiblingEvidence(
+    public void DeleteOwnedDiagnosticDirectory_DiagnosticCleanup_PreservesTheProfileAndAnySiblingEvidence(
         bool retainSibling
     )
     {

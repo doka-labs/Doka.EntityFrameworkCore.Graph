@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Chooses one explicitly configured node-index storage form.</summary>
+[PublicAPI]
 public enum GraphNodeIndexStorage
 {
     /// <summary>Keeps the selected index in its explicitly owned process scope.</summary>
@@ -11,6 +12,7 @@ public enum GraphNodeIndexStorage
 }
 
 /// <summary>Defines when a node index incorporates executed source changes.</summary>
+[PublicAPI]
 public enum GraphNodeIndexVisibility
 {
     /// <summary>Retains an explicitly captured snapshot until its explicit renewal.</summary>
@@ -21,6 +23,7 @@ public enum GraphNodeIndexVisibility
 }
 
 /// <summary>Defines explicit placement of null components in an ordered index.</summary>
+[PublicAPI]
 public enum GraphNodeIndexNullOrder
 {
     /// <summary>Does not admit nullable sort components.</summary>

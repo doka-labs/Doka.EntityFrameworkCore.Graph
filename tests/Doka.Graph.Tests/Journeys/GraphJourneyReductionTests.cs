@@ -8,7 +8,7 @@ public sealed class GraphJourneyReductionTests
     [InlineData(2, false)]
     [InlineData(3, false)]
     [InlineData(4, false)]
-    public void R1RequiresEveryRelevantParetoDimension(
+    public void Dominates_R1_RequiresEveryRelevantParetoDimension(
         int control,
         bool expected
     )
@@ -60,7 +60,7 @@ public sealed class GraphJourneyReductionTests
     [InlineData(5, false)]
     [InlineData(6, false)]
     [InlineData(7, false)]
-    public void R2RequiresTheFullWaitWindowFirstDepartureAndHopImitationProof(
+    public void Dominates_R2_RequiresTheFullWaitWindowFirstDepartureAndHopImitationProof(
         int control,
         bool expected
     )
@@ -112,7 +112,7 @@ public sealed class GraphJourneyReductionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task R2AloneAndTheConservativeEngineAgreeWithTheIndependentOracle(
+    public async Task ExecuteAsync_R2AloneAndTheConservativeEngine_AgreeWithTheIndependentOracle(
         bool reduced
     )
     {
@@ -162,7 +162,7 @@ public sealed class GraphJourneyReductionTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task R3BothExactAndRoundedPlateausMatchTheIndependentOracle(
+    public async Task ExecuteAsync_R3BothExactAndRoundedPlateaus_MatchTheIndependentOracle(
         bool rounded,
         bool reduced
     )
@@ -223,7 +223,7 @@ public sealed class GraphJourneyReductionTests
     }
 
     [Fact]
-    public async Task R3DoesNotCollapseFlexibleFirstDeparturesWithDifferentFastestClocks()
+    public async Task ExecuteAsync_R3_DoesNotCollapseFlexibleFirstDeparturesWithDifferentFastestClocks()
     {
         // Arrange
         var graph = new JourneyOracleGraph(
@@ -271,7 +271,7 @@ public sealed class GraphJourneyReductionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task R4ConsumesTheWholeCertificateForTheUnboundedConstantTwoEdgeCase(
+    public async Task ExecuteAsync_R4_ConsumesTheWholeCertificateForTheUnboundedConstantTwoEdgeCase(
         bool waiting
     )
     {
@@ -344,7 +344,7 @@ public sealed class GraphJourneyReductionTests
     }
 
     [Fact]
-    public async Task R4WithoutAnyDeadlineAvoidsEnumeratingTheFlexibleFirstStartAxis()
+    public async Task ExecuteAsync_R4WithoutAnyDeadline_AvoidsEnumeratingTheFlexibleFirstStartAxis()
     {
         // Arrange
         var source = new GraphJourneyReadSourceFixture<string>(
@@ -390,7 +390,7 @@ public sealed class GraphJourneyReductionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void R4RequiresItsCertificateAndRetainsElapsedHopAndWaitTradeoffs(
+    public void Dominates_R4_RequiresItsCertificateAndRetainsElapsedHopAndWaitTradeoffs(
         bool certified
     )
     {

@@ -436,6 +436,8 @@ internal static class GraphRelationalAdjacencyChecks
             Array.AsReadOnly(
                 entity
                     .GetProperties()
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()),
             purpose,
             $"({predicate})"));

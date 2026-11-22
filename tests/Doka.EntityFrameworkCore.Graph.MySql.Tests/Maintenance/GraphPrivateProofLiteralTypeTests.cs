@@ -18,7 +18,7 @@ public sealed class GraphPrivateProofLiteralTypeTests
     /// <summary>Checks native column, binary-parameter and installed-constraint behavior together.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeTextDomainDistinguishesNumericAndStringCheckLiterals(
+    public async Task InsertAsync_NativeTextDomain_DistinguishesNumericAndStringCheckLiterals(
         string target
     )
     {

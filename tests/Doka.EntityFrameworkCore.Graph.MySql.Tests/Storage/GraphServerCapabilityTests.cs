@@ -26,7 +26,7 @@ public sealed class GraphServerCapabilityTests
     [InlineData("unparsed-MariaDB", false, false, false)]
     [InlineData("unknown-9.7.4", false, false, false)]
     [InlineData("", false, false, false)]
-    public void NativeFeaturesDoNotDependOnTheTestImageCatalog(
+    public void FromVersion_NativeFeatures_DoNotDependOnTheTestImageCatalog(
         string version,
         bool baseline,
         bool recursiveDiagnostics,

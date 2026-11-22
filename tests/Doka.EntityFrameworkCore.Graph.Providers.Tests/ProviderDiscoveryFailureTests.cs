@@ -42,7 +42,7 @@ public sealed class ProviderDiscoveryFailureTests
     /// <summary>Preserves cancellation and undecided budget outcomes while releasing native state.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task FailedProofsReleaseTheActualCanonicalNativeRelation(
+    public Task ExerciseAsync_FailedProofs_ReleaseTheActualCanonicalNativeRelation(
         string target,
         bool installed,
         bool cancel

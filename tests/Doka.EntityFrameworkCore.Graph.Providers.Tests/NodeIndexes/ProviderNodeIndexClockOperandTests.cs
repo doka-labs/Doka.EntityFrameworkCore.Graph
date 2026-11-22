@@ -41,7 +41,7 @@ public sealed class ProviderNodeIndexClockOperandTests
     // WHY: An explicitly selected non-PostgreSQL family supplies no rows to this PostgreSQL-only theory.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Cases))]
-    public async Task FineUtcBoundariesMatchNativeParameterTransport(
+    public async Task LowerBoundAsync_FineUtcBoundaries_MatchNativeParameterTransport(
         string target,
         bool beforeEpoch
     )
@@ -158,7 +158,7 @@ public sealed class ProviderNodeIndexClockOperandTests
     // WHY: A non-PostgreSQL target selection intentionally supplies no cases to this native-only qualification.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Cases))]
-    public async Task FineUtcOffsetBoundariesMatchNativeTransport(
+    public async Task LowerBoundAsync_FineUtcOffsetBoundaries_MatchNativeTransport(
         string target,
         bool beforeEpoch
     )
@@ -226,7 +226,7 @@ public sealed class ProviderNodeIndexClockOperandTests
     // WHY: A non-PostgreSQL target selection intentionally supplies no cases to this native-only qualification.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Cases))]
-    public async Task NonzeroOffsetsAreRejectedConsistently(
+    public async Task LowerBoundAsync_NonzeroOffsets_AreRejectedConsistently(
         string target,
         bool beforeEpoch
     )
@@ -288,6 +288,7 @@ public sealed class ProviderNodeIndexClockOperandTests
     }
 
     /// <summary>Binds complete native graph and node keys.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ClockGraph : GraphAccess<int, long> { }
 
     /// <summary>Uses PostgreSQL UTC timestamps with explicit microsecond precision.</summary>
@@ -400,6 +401,7 @@ public sealed class ProviderNodeIndexClockOperandTests
     }
 
     /// <summary>Provides one actual graph instance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance
     {
         /// <summary>Gets or sets its complete graph key.</summary>
@@ -407,6 +409,7 @@ public sealed class ProviderNodeIndexClockOperandTests
     }
 
     /// <summary>Provides finite stored instants independent of caller boundary precision.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the graph key.</summary>

@@ -1,7 +1,7 @@
 ---
 id: D-067
 status: accepted
-date: 2026-11-04
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -194,6 +194,9 @@ review; this record is not advance approval for another exception.
 - 2026-11-08: Completed the MADR option comparison and normalized the recording/acceptance
   history from the existing explicit November 4 approval. Reverified the analyzer and
   optional-parameter primary sources; no new decision or approval is introduced.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

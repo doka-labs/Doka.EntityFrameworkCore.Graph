@@ -5,7 +5,7 @@ public sealed class GraphExecutionObservationsTests
     [Theory]
     [InlineData(null)]
     [InlineData(3L)]
-    public void ObservedOwnershipIsIndependentOfOptionalBudgetMeasurement(
+    public void Retain_ObservedOwnership_IsIndependentOfOptionalBudgetMeasurement(
         long? limit
     )
     {
@@ -61,7 +61,7 @@ public sealed class GraphExecutionObservationsTests
     }
 
     [Fact]
-    public void ZeroAndDeniedReservationsPublishNoPhantomRoleLifecycle()
+    public void Retain_ZeroAndDeniedReservations_PublishNoPhantomRoleLifecycle()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -84,7 +84,7 @@ public sealed class GraphExecutionObservationsTests
     }
 
     [Fact]
-    public void TheGlobalPeakCopiesItsActualDecompositionInsteadOfAddingIndependentRolePeaks()
+    public void Retain_TheGlobalPeak_CopiesItsActualDecompositionInsteadOfAddingIndependentRolePeaks()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -124,7 +124,7 @@ public sealed class GraphExecutionObservationsTests
     }
 
     [Fact]
-    public void GroupedReleasePublishesOneActualTotalWithBothRolesAndNoAcquisitionChurn()
+    public void ReleaseMany_Grouped_ReleasePublishesOneActualTotalWithBothRolesAndNoAcquisitionChurn()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -161,7 +161,7 @@ public sealed class GraphExecutionObservationsTests
     }
 
     [Fact]
-    public void CanceledExecutionStillClearsARealBatchAndItsGroupedObservedOwnership()
+    public void Cancel_CanceledExecution_StillClearsARealBatchAndItsGroupedObservedOwnership()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -205,7 +205,7 @@ public sealed class GraphExecutionObservationsTests
     }
 
     [Fact]
-    public void AFailedRealGroupedReleaseKeepsThePrimaryAndPublishesNoPartialRoleRelease()
+    public void ReleaseMany_AFailedRealGrouped_ReleaseKeepsThePrimaryAndPublishesNoPartialRoleRelease()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -238,7 +238,7 @@ public sealed class GraphExecutionObservationsTests
     }
 
     [Fact]
-    public void CapturedReportsRemainIndependentAfterMoreEventsAndCollectorReuseInvalidatesOnlyMeasurement()
+    public void Capture_Captured_ReportsRemainIndependentAfterMoreEventsAndCollectorReuseInvalidatesOnlyMeasurement()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -275,7 +275,7 @@ public sealed class GraphExecutionObservationsTests
     }
 
     [Fact]
-    public void FixedStorageReportsCapacitySlotsWorkCountsAndSignedEncodingBytesAsSeparateUnits()
+    public void ChangeCapacity_FixedStorage_ReportsCapacitySlotsWorkCountsAndSignedEncodingBytesAsSeparateUnits()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -330,7 +330,7 @@ public sealed class GraphExecutionObservationsTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void BadDiagnosticInputAndUnderflowDoNotInventAQueryError(
+    public void Retain_BadDiagnosticInputAndUnderflow_DoNotInventAQueryError(
         int fault
     )
     {
@@ -380,7 +380,7 @@ public sealed class GraphExecutionObservationsTests
     }
 
     [Fact]
-    public void WorkAndUnmeasuredLifecycleOverflowInvalidateObservationWithoutCreatingAnEnforcedBudget()
+    public void RecordWork_WorkAndUnmeasuredLifecycleOverflow_InvalidateObservationWithoutCreatingAnEnforcedBudget()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -411,7 +411,7 @@ public sealed class GraphExecutionObservationsTests
     }
 
     [Fact]
-    public async Task ConcurrentHeldOwnersKeepCounterAndLedgerLinearizationAndExactPeakDecomposition()
+    public async Task WaitAsync_ConcurrentHeldOwners_KeepCounterAndLedgerLinearizationAndExactPeakDecomposition()
     {
         // Arrange
         const int owners = 16;

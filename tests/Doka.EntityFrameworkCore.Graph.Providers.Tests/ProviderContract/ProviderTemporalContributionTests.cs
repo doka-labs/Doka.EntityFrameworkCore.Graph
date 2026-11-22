@@ -25,7 +25,7 @@ public sealed class ProviderTemporalContributionTests
     /// <summary>Rewrites graph-owned domains while retaining an equal independent middle contribution.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ReplacementWritesOnlyOutsideIndependentlyOwnedProfileDomains(
+    public async Task ReplaceProfileAsync_Replacement_WritesOnlyOutsideIndependentlyOwnedProfileDomains(
         string target
     )
     {
@@ -80,7 +80,7 @@ public sealed class ProviderTemporalContributionTests
     /// <summary>An attempted independent function change leaves every persisted section unchanged.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ConflictingIndependentProfileReplacementIsRejectedAtomically(
+    public async Task ReplaceProfileAsync_ConflictingIndependentProfileReplacement_IsRejectedAtomically(
         string target
     )
     {
@@ -132,7 +132,7 @@ public sealed class ProviderTemporalContributionTests
     /// <summary>Explicit replacement clears recurrence contributions despite equal effective coverage.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task EqualEffectiveCoverageDoesNotSuppressAnExplicitRecurrenceClear(
+    public async Task ReplaceAsync_EqualEffectiveCoverage_DoesNotSuppressAnExplicitRecurrenceClear(
         string target
     )
     {
@@ -326,17 +326,20 @@ public sealed class ProviderTemporalContributionTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ContributionGraph : GraphAccess<long, long, long>;
 
     private sealed class Owned;
 
     private sealed class Independent;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ContributionNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ContributionEdge
     {
         public long Id { get; set; }
@@ -344,6 +347,7 @@ public sealed class ProviderTemporalContributionTests
         public long Target { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ContributionSection<TTag>
     {
         public long Id { get; set; }

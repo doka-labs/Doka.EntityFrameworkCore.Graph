@@ -15,7 +15,7 @@ public sealed partial class GraphNodeIndexPublicationTests
     [InlineData(true, "unit-dispose")]
     [InlineData(true, "scope-dispose")]
     [InlineData(true, "gate")]
-    public async Task LateFailureRestoresBeforeImageAndInvalidatesPublishedReader(
+    public async Task RunAsync_LateFailure_RestoresBeforeImageAndInvalidatesPublishedReader(
         bool ordered,
         string failurePoint
     )
@@ -60,7 +60,7 @@ public sealed partial class GraphNodeIndexPublicationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SeveralPublicationsRestoreTheOriginalGeneration(
+    public async Task RunAsync_SeveralPublications_RestoreTheOriginalGeneration(
         bool ordered
     )
     {
@@ -87,7 +87,7 @@ public sealed partial class GraphNodeIndexPublicationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SuccessfulBoundaryKeepsPublishedGeneration(
+    public async Task RunAsync_SuccessfulBoundary_KeepsPublishedGeneration(
         bool ordered
     )
     {
@@ -109,7 +109,7 @@ public sealed partial class GraphNodeIndexPublicationTests
 
     /// <summary>Ordinary boundaries keep the optional journal unallocated until an actual index publication.</summary>
     [Fact]
-    public void UnusedJournalRemainsNull()
+    public void CompleteProcessPublications_UnusedJournal_RemainsNull()
     {
         // Arrange
         var boundary = new Boundary();

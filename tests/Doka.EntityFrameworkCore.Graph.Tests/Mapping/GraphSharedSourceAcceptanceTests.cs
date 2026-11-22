@@ -10,7 +10,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NamedMainSourcesBindTheSelectedEfRootsWithoutOpeningAConnection(
+    public void Descriptor_NamedMainSources_BindTheSelectedEfRootsWithoutOpeningAConnection(
         bool hostNodes
     )
     {
@@ -77,7 +77,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     }
 
     [Fact]
-    public void SameCLRRootsStayDistinctAndRepeatedNamedSelectionMergesOnlyTheSelectedRoot()
+    public void Descriptor_SameCLRRoots_StayDistinctAndRepeatedNamedSelectionMergesOnlyTheSelectedRoot()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -134,7 +134,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     [InlineData("missing-name", "MissingNodes")]
     [InlineData("wrong-clr-type", "exact selected CLR type")]
     [InlineData("omitted-name", "explicit EF entity name")]
-    public void MissingWronglyTypedAndAmbiguousUnnamedRootsFailBeforeAnyConnectionAttempt(
+    public void Descriptor_MissingWronglyTypedAndAmbiguousUnnamedRoots_FailBeforeAnyConnectionAttempt(
         string variant,
         string expectedMessage
     )
@@ -184,7 +184,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     }
 
     [Fact]
-    public void NamedNavigationProjectionUsesItsActualTargetWithoutCreatingNodeParticipation()
+    public void Descriptor_NamedNavigationProjection_UsesItsActualTargetWithoutCreatingNodeParticipation()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -242,7 +242,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     }
 
     [Fact]
-    public void UnmappedProjectionConstructionIsRejectedFromAnExplicitlyNamedSource()
+    public void Descriptor_UnmappedProjectionConstruction_IsRejectedFromAnExplicitlyNamedSource()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -267,7 +267,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     }
 
     [Fact]
-    public void NamedNestedSourcesKeepDistinctWindowRootsAndTheirActualOwnerPaths()
+    public void Descriptor_NamedNestedSources_KeepDistinctWindowRootsAndTheirActualOwnerPaths()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -338,7 +338,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     [InlineData("recurrence")]
     [InlineData("exception")]
     [InlineData("segment")]
-    public void EveryNamedNestedFactoryResolvesItsExplicitRootInsteadOfAnotherClrMatch(
+    public void Descriptor_EveryNamedNestedFactory_ResolvesItsExplicitRootInsteadOfAnotherClrMatch(
         string missingFeature
     )
     {
@@ -359,7 +359,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     }
 
     [Fact]
-    public async Task ActualGeneratedCompiledModelPreservesNamedSameClrRootsAndRuntimeDesignParity()
+    public async Task Descriptor_ActualGeneratedCompiledModel_PreservesNamedSameClrRootsAndRuntimeDesignParity()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

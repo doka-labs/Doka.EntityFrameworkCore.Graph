@@ -6,7 +6,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 {
     /// <summary>Disabled no-result diagnostics preserves the original Task and cancellation token.</summary>
     [Fact]
-    public void DisabledNoResultDispatchPreservesOriginalTask()
+    public void RunAsync_DisabledNoResultDispatch_PreservesOriginalTask()
     {
         // Arrange
         var task = Task.CompletedTask;
@@ -35,7 +35,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>Disabled index streaming installs no optional numeric observation ledger.</summary>
     [Fact]
-    public async Task DisabledStreamHasNoObservationLedger()
+    public async Task DrainAsync_DisabledStream_HasNoObservationLedger()
     {
         // Arrange
         var source = new Source();
@@ -56,7 +56,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>Trace-only listeners do not activate numeric collection.</summary>
     [Fact]
-    public async Task TraceOnlyStreamKeepsNumericCollectionDisabled()
+    public async Task DrainAsync_TraceOnlyStream_KeepsNumericCollectionDisabled()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe(metrics: false);
@@ -79,7 +79,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>Metrics-only listeners observe the index terminal without requiring an Activity.</summary>
     [Fact]
-    public async Task MetricsOnlyStreamHasOneNumericOwner()
+    public async Task DrainAsync_MetricsOnlyStream_HasOneNumericOwner()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe(sampled: false);
@@ -103,7 +103,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
     [InlineData("read")]
     [InlineData("count")]
     [InlineData("page")]
-    public async Task TerminalHasOneObservationAndNoPrivateTags(
+    public async Task DrainAsync_Terminal_HasOneObservationAndNoPrivateTags(
         string terminal
     )
     {
@@ -144,7 +144,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>A paused consumer's early disposal closes its single logical lifetime after cursor cleanup.</summary>
     [Fact]
-    public async Task EarlyDisposalIsObservedOnlyAfterFirstDemand()
+    public async Task GetAsyncEnumerator_EarlyDisposal_IsObservedOnlyAfterFirstDemand()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -172,7 +172,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>Cancellation between demands drains cleanup without replacing the operation token.</summary>
     [Fact]
-    public async Task CancellationAfterYieldIsObservedAfterCleanup()
+    public async Task MoveNextAsync_CancellationAfter_YieldIsObservedAfterCleanup()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -209,7 +209,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>The no-result adapter retains an exact failure object and exports no exception payload.</summary>
     [Fact]
-    public async Task NoResultFailureIsObservedWithoutPayloadOrWrapping()
+    public async Task RunAsync_NoResultFailure_IsObservedWithoutPayloadOrWrapping()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();

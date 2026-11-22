@@ -16,7 +16,7 @@ public sealed class GraphOwnedServerPolicyTests
     /// <summary>Preserves long-running correctness operations and the bounded native buffer profile.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task OwnedServerPublishesItsExplicitDeadlineAndBufferProfile(
+    public async Task ExecuteReaderAsync_OwnedServer_PublishesItsExplicitDeadlineAndBufferProfile(
         string target
     )
     {

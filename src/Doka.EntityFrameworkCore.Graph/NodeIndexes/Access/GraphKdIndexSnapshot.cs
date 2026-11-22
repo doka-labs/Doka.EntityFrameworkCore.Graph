@@ -4,6 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TGraphKey">The complete graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <remarks>Coordinates and references are captured index data, not historical Host entities.</remarks>
+[PublicAPI]
 public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull

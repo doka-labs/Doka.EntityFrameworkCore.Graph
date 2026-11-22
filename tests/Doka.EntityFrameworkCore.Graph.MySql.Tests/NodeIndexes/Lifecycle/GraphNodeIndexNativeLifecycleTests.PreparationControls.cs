@@ -31,7 +31,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     /// <summary>The actual index lease prepares both EF reader paths and rejects disabled native preparation.</summary>
     [Theory]
     [MemberData(nameof(PreparationCases))]
-    public async Task IndexGuidReadHonorsSyncExecutionAndRejectsIgnoredPreparation(
+    public async Task RunAsync_IndexGuidRead_HonorsSyncExecutionAndRejectsIgnoredPreparation(
         string target,
         bool asynchronous,
         bool ignorePrepare,
@@ -113,7 +113,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     /// <summary>An ordinary Host GUID query keeps its original transport outside every index-read scope.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task OrdinaryHostGuidCommandsRemainUnprepared(
+    public async Task SingleAsync_OrdinaryHostGuidCommands_RemainUnprepared(
         string target
     )
     {

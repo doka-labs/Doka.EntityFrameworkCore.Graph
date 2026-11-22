@@ -16,7 +16,7 @@ public sealed class GraphActualDockerClientTests
     /// <summary>The real container lifecycle uses an unbounded request client, not only an isolated adapter.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task StartedFixtureUsesTheConfiguredCachedDockerClient(
+    public async Task ReadSingleClientTimeout_StartedFixture_UsesTheConfiguredCachedDockerClient(
         string target
     )
     {

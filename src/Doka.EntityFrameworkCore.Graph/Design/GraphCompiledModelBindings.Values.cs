@@ -125,6 +125,8 @@ internal static partial class GraphCompiledModelBindings
                             index[7]
                                 .EnumerateArray()
                                 .Select(Text)
+                                // WHY: Keep this eager materialization explicit instead of using a spread.
+                                // ReSharper disable once UseCollectionExpression
                                 .ToArray()),
                         Descending = IsNull(index[8])
                             ? null
@@ -132,6 +134,8 @@ internal static partial class GraphCompiledModelBindings
                                 index[8]
                                     .EnumerateArray()
                                     .Select(item => item.GetBoolean())
+                                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                                    // ReSharper disable once UseCollectionExpression
                                     .ToArray()),
                         PrefixLengths = IsNull(index[9])
                             ? null
@@ -139,6 +143,8 @@ internal static partial class GraphCompiledModelBindings
                                 index[9]
                                     .EnumerateArray()
                                     .Select(item => item.GetInt32())
+                                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                                    // ReSharper disable once UseCollectionExpression
                                     .ToArray()),
                         Filter = NullableText(index[10]),
                         IsUnique = index[11]

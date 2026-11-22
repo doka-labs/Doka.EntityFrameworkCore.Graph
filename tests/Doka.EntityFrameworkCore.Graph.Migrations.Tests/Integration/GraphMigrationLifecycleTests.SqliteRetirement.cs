@@ -8,7 +8,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
-    public async Task OrdinarySqliteCyclicDownRejectsBeforeChangingHostOrPrivateState(
+    public async Task MigrateAsync_OrdinarySqliteCyclicDown_RejectsBeforeChangingHostOrPrivateState(
         string target
     )
     {
@@ -47,7 +47,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
-    public async Task OrdinarySqliteCyclicRetirementRejectsBeforeChangingHostOrPrivateState(
+    public async Task MigrateAsync_OrdinarySqliteCyclicRetirement_RejectsBeforeChangingHostOrPrivateState(
         string target
     )
     {

@@ -40,7 +40,7 @@ internal sealed class GraphHostProofSavePlan
 
             if (!_entries.ContainsKey(slot.Entry)
                 || selection is null
-                || !selection.GeneratedOutputs.Any(item => ReferenceEquals(item, slot.Selection))
+                || selection.GeneratedOutputs.All(item => !ReferenceEquals(item, slot.Selection))
                 || (slot.Principal is { } principal && !_entries.ContainsKey(principal)))
             {
                 throw Invalid("A generated output must select one admitted entry and its actual required property.");
@@ -87,6 +87,8 @@ internal sealed class GraphHostProofSavePlan
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Admissions = Array.AsReadOnly(admissions.ToArray());
         Outputs = Array.AsReadOnly(slots);
     }
@@ -218,6 +220,8 @@ internal sealed class GraphHostProofEntryAdmission
         Entry = entry;
         _entityType = entry.EntityType;
         _shared = entry.SharedIdentityEntry;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         _states = allowedStates.ToArray();
         _writes = new HashSet<IProperty>(writableProperties, ReferenceEqualityComparer.Instance);
 

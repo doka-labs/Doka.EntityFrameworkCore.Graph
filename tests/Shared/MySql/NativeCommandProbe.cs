@@ -20,6 +20,8 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
         {
             lock (_gate)
             {
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 return Array.AsReadOnly(_commands.ToArray());
             }
         }

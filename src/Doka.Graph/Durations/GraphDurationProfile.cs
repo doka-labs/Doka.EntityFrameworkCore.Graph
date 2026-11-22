@@ -6,6 +6,7 @@ namespace Doka.Graph;
 /// FIFO describes this immutable value; it is not a permanent assertion about later host mutations.
 /// Ordinary shared and per-edge constants can be evaluated directly without creating this profile.
 /// </remarks>
+[PublicAPI]
 public sealed class GraphDurationProfile
 {
     private readonly GraphTimePolicy _policy;

@@ -17,7 +17,7 @@ public sealed class ProviderHostMaintenanceTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ValidationPreviewAndRebuildRemainSeparateExplicitOperations(
+    public async Task ValidateAsync_ValidationPreviewAnd_RebuildRemainSeparateExplicitOperations(
         string target
     )
     {
@@ -95,7 +95,7 @@ public sealed class ProviderHostMaintenanceTests
     /// <summary>Publishes changed endpoints to adjacency and invalidates versions after an actual Host save.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ControlledHostSaveCoordinatesOriginalsAdjacencyAndVersions(
+    public async Task SaveGraphHostChangesAsync_ControlledHost_SaveCoordinatesOriginalsAdjacencyAndVersions(
         string target
     )
     {
@@ -156,7 +156,7 @@ public sealed class ProviderHostMaintenanceTests
     /// <summary>Rejects an invalid duration in the genuine Host pipeline and restores persisted graph state.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task FailedHostSaveCompensatesOriginalAndDerivedChanges(
+    public async Task SaveGraphHostChangesAsync_FailedHost_SaveCompensatesOriginalAndDerivedChanges(
         string target
     )
     {
@@ -207,7 +207,7 @@ public sealed class ProviderHostMaintenanceTests
     /// <summary>Detects delete/recreate incarnation changes even when the logical key and data are identical.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PrivateIncarnationsPreventAbaConditionalWrites(
+    public async Task RemoveAsync_PrivateIncarnations_PreventAbaConditionalWrites(
         string target
     )
     {
@@ -257,7 +257,7 @@ public sealed class ProviderHostMaintenanceTests
     /// <summary>Counts direct Host-save children once and publishes their actual original-edge effects.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task GroupReceiptCountsDirectHostSavesAndExposesNativeAddDataRemoveEffects(
+    public async Task ExecuteAsync_GroupReceiptCountsDirectHost_SavesAndExposesNativeAddDataRemoveEffects(
         string target
     )
     {
@@ -393,7 +393,7 @@ public sealed class ProviderHostMaintenanceTests
     /// <summary>Counts the lifecycle operation once when its explicit Host callback performs the actual save.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task GroupReceiptDoesNotCountLifecycleContainedHostSavesAsExtraChildren(
+    public async Task ExecuteAsync_GroupReceipt_DoesNotCountLifecycleContainedHostSavesAsExtraChildren(
         string target
     )
     {
@@ -504,7 +504,7 @@ public sealed class ProviderHostMaintenanceTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task FailedHostGroupRestoresPriorChildVersionsAndKeepsOuterHostWork(
+    public async Task ExecuteAsync_FailedHostGroup_RestoresPriorChildVersionsAndKeepsOuterHostWork(
         string target
     )
     {
@@ -606,7 +606,7 @@ public sealed class ProviderHostMaintenanceTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task HostAuxiliaryAddDeleteUpdatesOwnerVersionWithoutReplacingTheOriginal(
+    public async Task Remove_HostAuxiliary_AddDeleteUpdatesOwnerVersionWithoutReplacingTheOriginal(
         string target
     )
     {

@@ -53,7 +53,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(IdentityCases))]
-    public async Task CompositeNativeOriginsKeepScopeTypeCollationAndInstalledOwnership(
+    public async Task ToListAsync_CompositeNativeOrigins_KeepScopeTypeCollationAndInstalledOwnership(
         string target,
         bool candidate,
         bool installed
@@ -195,7 +195,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task NativeCommonReverseExistenceMatchesPairReferenceWithOutputAndHostFilters(
+    public async Task ToListAsync_NativeCommon_ReverseExistenceMatchesPairReferenceWithOutputAndHostFilters(
         string target,
         bool candidate
     )
@@ -254,7 +254,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task NativeComposedScalarBasisRetainsCountSeekAndDuplicateProjectionValues(
+    public async Task ToPageAsync_NativeComposedScalarBasis_RetainsCountSeekAndDuplicateProjectionValues(
         string target,
         bool candidate
     )
@@ -337,7 +337,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task NativeTextualBasisPreservesUnicodeCollationAndExactTrailingSpaces(
+    public async Task ToPageAsync_NativeTextualBasis_PreservesUnicodeCollationAndExactTrailingSpaces(
         string target,
         bool candidate
     )
@@ -402,7 +402,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task ComposedBasisRetainsAnAlreadyEstablishedHostSnapshotAfterAnotherCommit(
+    public async Task ToPageAsync_ComposedBasis_RetainsAnAlreadyEstablishedHostSnapshotAfterAnotherCommit(
         string target,
         bool candidate
     )
@@ -469,7 +469,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeBasisBudgetFailureReleasesBothOwnerAndActualStoredCopy(
+    public async Task TryOpenAsync_NativeBasisBudgetFailure_ReleasesBothOwnerAndActualStoredCopy(
         string target
     )
     {
@@ -518,7 +518,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeBasisRejectsChangedHostTransactionAndReportsSessionDiscard(
+    public async Task ReadAsync_NativeBasis_RejectsChangedHostTransactionAndReportsSessionDiscard(
         string target
     )
     {

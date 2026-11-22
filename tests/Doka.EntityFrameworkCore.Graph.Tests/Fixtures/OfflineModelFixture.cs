@@ -54,6 +54,7 @@ public sealed class MappingContext : DbContext
     }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class MappingModelCacheKeyFactory : IModelCacheKeyFactory
 {
     public object Create(

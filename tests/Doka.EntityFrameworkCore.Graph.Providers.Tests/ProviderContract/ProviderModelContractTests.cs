@@ -15,7 +15,7 @@ public sealed class ProviderModelContractTests
     /// <summary>Native schema creation preserves composite keys, typed codecs and graph-owned access paths.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CompositeEnumAndConvertedKeysCreateTheActualNativeSchema(
+    public async Task EnsureCreatedAsync_CompositeEnumAndConvertedKeys_CreateTheActualNativeSchema(
         string target
     )
     {
@@ -79,7 +79,7 @@ public sealed class ProviderModelContractTests
     [InlineData("postgres")]
     [InlineData("sqlite")]
     [InlineData("sqlserver")]
-    public void OfflineModelCompilationPreservesNativeScalarAndSchemaContracts(
+    public void GenerateCreateScript_OfflineModelCompilation_PreservesNativeScalarAndSchemaContracts(
         string provider
     )
     {
@@ -104,7 +104,7 @@ public sealed class ProviderModelContractTests
     [InlineData("postgres")]
     [InlineData("sqlite")]
     [InlineData("sqlserver")]
-    public void IncompatibleNativeEndpointCodecsFailBeforeDatabaseAccess(
+    public void ProviderModelContract_IncompatibleNativeEndpointCodecs_FailBeforeDatabaseAccess(
         string provider
     )
     {
@@ -299,6 +299,7 @@ public sealed class ProviderModelContractTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ModelContractGraph : GraphAccess<long, ModelContractKey, long>;
 
     private readonly record struct ModelContractId(Guid Value);
@@ -314,12 +315,14 @@ public sealed class ProviderModelContractTests
         Group,
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ModelContractNode
     {
         public ModelContractKind Kind { get; set; }
         public ModelContractId Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ModelContractEdge
     {
         public long Id { get; set; }

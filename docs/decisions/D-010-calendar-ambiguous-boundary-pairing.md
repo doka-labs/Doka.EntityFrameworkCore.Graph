@@ -1,7 +1,7 @@
 ---
 id: D-010
 status: accepted
-date: 2026-10-28
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -228,6 +228,9 @@ compatibility is promised.
 - 2026-10-28: The user agrees with recommendation C: outer window or corresponding pairing explicitly selectable for the applicable calendar rule, without an implicit default.
 
 - 2026-10-29: Added the record to the standalone repository corpus; preserved sources and contract/case identifiers. Inclusion grants no new acceptance or implementation confirmation.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

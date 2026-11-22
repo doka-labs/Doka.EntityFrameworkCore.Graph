@@ -709,7 +709,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Theory]
     [InlineData(GraphJourneyObjective.EarliestArrival, 4, 4, 2)]
     [InlineData(GraphJourneyObjective.Fastest, 6, 1, 1)]
-    public void LiteralObjectivesSelectTheirOwnTimeAndHopPair(
+    public void Solve_LiteralObjectives_SelectTheirOwnTimeAndHopPair(
         GraphJourneyObjective objective,
         long arrival,
         long duration,
@@ -736,7 +736,7 @@ public sealed class GraphJourneyOracleSelfTests
 
     /// <summary>Closes a zero cycle while retaining a useful positive no-wait return to the source.</summary>
     [Fact]
-    public void APositiveReturnCanReachALaterOpeningWithoutResettingFirstDeparture()
+    public void Solve_APositive_ReturnCanReachALaterOpeningWithoutResettingFirstDeparture()
     {
         // Arrange
         var graph = new JourneyOracleGraph(
@@ -764,7 +764,7 @@ public sealed class GraphJourneyOracleSelfTests
 
     /// <summary>Retains different wait histories at the same node, arrival, departure and hop count.</summary>
     [Fact]
-    public void SameArrivalPrefixesWithDifferentTotalWaitHaveDifferentFutures()
+    public void Solve_SameArrivalPrefixesWithDifferentTotal_WaitHaveDifferentFutures()
     {
         // Arrange
         var graph = new JourneyOracleGraph(
@@ -797,7 +797,7 @@ public sealed class GraphJourneyOracleSelfTests
 
     /// <summary>Retains distinct first departures when a non-FIFO plateau reaches one intermediate tick.</summary>
     [Fact]
-    public void SameArrivalPrefixesKeepTheFirstDepartureNeededByFastest()
+    public void Solve_SameArrivalPrefixes_KeepTheFirstDepartureNeededByFastest()
     {
         // Arrange
         var domain = new JourneyOracleWindow(0, 2);
@@ -825,7 +825,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AdjacentNodeWindowsAllowAStayButAMissingInteriorTickDoesNot(
+    public void Solve_AdjacentNodeWindows_AllowAStayButAMissingInteriorTickDoesNot(
         bool gap
     )
     {
@@ -862,7 +862,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ADirectedOriginalCanBeTraversedBackwardsOnlyByTheReverseQuery(
+    public void Solve_ADirectedOriginal_CanBeTraversedBackwardsOnlyByTheReverseQuery(
         bool reverse
     )
     {
@@ -895,7 +895,7 @@ public sealed class GraphJourneyOracleSelfTests
 
     /// <summary>Chooses an independent parallel undirected original without rewriting its stored endpoints.</summary>
     [Fact]
-    public void MixedParallelOriginalsKeepTheirOwnIdentityAndOrientation()
+    public void Solve_MixedParallelOriginals_KeepTheirOwnIdentityAndOrientation()
     {
         // Arrange
         var faster = Edge(12, "T", "S", 0, 1, 1) with { Kind = EdgeKind.Undirected };
@@ -918,7 +918,7 @@ public sealed class GraphJourneyOracleSelfTests
 
     /// <summary>Rounds each half-tick traversal independently instead of rounding their summed raw cost.</summary>
     [Fact]
-    public void RawRationalsAreCeiledOncePerActualEdge()
+    public void Solve_RawRationals_AreCeiledOncePerActualEdge()
     {
         // Arrange
         var first = new JourneyOracleWindow(0, 1);
@@ -946,7 +946,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void InvalidRawDataCannotBeHiddenByRounding(
+    public void Solve_InvalidRawData_CannotBeHiddenByRounding(
         bool negative
     )
     {
@@ -976,7 +976,7 @@ public sealed class GraphJourneyOracleSelfTests
 
     /// <summary>Checks the source-equals-target exemption from a latest first-departure bound.</summary>
     [Fact]
-    public void AZeroEdgeAnswerHasNoActualDeparture()
+    public void Solve_AZeroEdgeAnswer_HasNoActualDeparture()
     {
         // Arrange
         var graph = new JourneyOracleGraph([new JourneyOracleNode("S", [new JourneyOracleWindow(0, 3)])], []);
@@ -1006,7 +1006,7 @@ public sealed class GraphJourneyOracleSelfTests
     [InlineData(true, 2, 0, false)]
     [InlineData(true, 0, 0, true)]
     [InlineData(true, 0, 1, false)]
-    public void EdgeOccupancyKeepsDepartureMembershipAndAllowsArrivalAtItsExcludedEnd(
+    public void Solve_EdgeOccupancy_KeepsDepartureMembershipAndAllowsArrivalAtItsExcludedEnd(
         bool throughout,
         long duration,
         long start,
@@ -1038,7 +1038,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TargetMembershipRemainsRequiredAtTheActualArrival(
+    public void Solve_TargetMembership_RemainsRequiredAtTheActualArrival(
         bool targetCloses
     )
     {
@@ -1072,7 +1072,7 @@ public sealed class GraphJourneyOracleSelfTests
     [InlineData(2, 3, true)]
     [InlineData(1, 3, false)]
     [InlineData(2, 2, false)]
-    public void InclusiveRequestLimitsAreConjoined(
+    public void Solve_InclusiveRequestLimits_AreConjoined(
         long departureLimit,
         long arrivalLimit,
         bool exists
@@ -1100,7 +1100,7 @@ public sealed class GraphJourneyOracleSelfTests
 
     /// <summary>Applies hop ties only after the requested primary time has been minimized.</summary>
     [Fact]
-    public void ABetterPrimaryValueBeatsFewerHopsAndThenHopsBreakATimeTie()
+    public void Solve_ABetterPrimaryValue_BeatsFewerHopsAndThenHopsBreakATimeTie()
     {
         // Arrange
         var domain = new JourneyOracleWindow(0, 2);

@@ -4,7 +4,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphExecutionRestrictionTests
 {
     [Fact]
-    public void RestrictedWorkIsCumulativeAcrossActivationsAndExcludesInterveningParentWork()
+    public void Activate_Restricted_WorkIsCumulativeAcrossActivationsAndExcludesInterveningParentWork()
     {
         // Arrange
         var parent = new GraphExecutionScope(
@@ -41,7 +41,7 @@ public sealed class GraphExecutionRestrictionTests
     }
 
     [Fact]
-    public void ABoundedQueryOfAnUnmeasuredParentRetainsItsOwnAccount()
+    public void Activate_ABoundedQueryOfAnUnmeasuredParent_RetainsItsOwnAccount()
     {
         // Arrange
         var parent = new GraphExecutionScope(
@@ -75,7 +75,7 @@ public sealed class GraphExecutionRestrictionTests
     }
 
     [Fact]
-    public void LateQueryReleaseDoesNotReleaseInterveningParentOwnedRecords()
+    public void Release_LateQuery_ReleaseDoesNotReleaseInterveningParentOwnedRecords()
     {
         // Arrange
         var parent = new GraphExecutionScope(
@@ -103,7 +103,7 @@ public sealed class GraphExecutionRestrictionTests
     }
 
     [Fact]
-    public void CanceledAccountsReleaseGroupedOwnershipAfterLeavingActivation()
+    public void Dispose_Canceled_AccountsReleaseGroupedOwnershipAfterLeavingActivation()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -134,7 +134,7 @@ public sealed class GraphExecutionRestrictionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ParentCeilingsRemainAuthoritativeWithoutConsumingFailedChildCredits(
+    public void Retain_ParentCeilings_RemainAuthoritativeWithoutConsumingFailedChildCredits(
         bool retained
     )
     {
@@ -186,7 +186,7 @@ public sealed class GraphExecutionRestrictionTests
     }
 
     [Fact]
-    public void QueryElapsedTimeBeginsAtCaptureAndIncludesInterveningParentWork()
+    public void Advance_QueryElapsedTimeBeginsAt_CaptureAndIncludesInterveningParentWork()
     {
         // Arrange
         var clock = new ManualClock();
@@ -220,7 +220,7 @@ public sealed class GraphExecutionRestrictionTests
     }
 
     [Fact]
-    public void ChildAccountingRecordsObservationsOnlyOnceAndDoesNotRebindTheCollector()
+    public void Retain_ChildAccountingRecordsObservationsOnlyOnceAnd_DoesNotRebindTheCollector()
     {
         // Arrange
         var observations = new GraphExecutionObservations();
@@ -246,7 +246,7 @@ public sealed class GraphExecutionRestrictionTests
     }
 
     [Fact]
-    public void RootAncestryRejectsAnIndependentlyConstructedExecution()
+    public void SharesExecution_RootAncestry_RejectsAnIndependentlyConstructedExecution()
     {
         // Arrange
         var parent = new GraphExecutionScope(
@@ -273,7 +273,7 @@ public sealed class GraphExecutionRestrictionTests
     }
 
     [Fact]
-    public void ActivationRequiresNestedOwnershipAndDisposalIsIdempotent()
+    public void Dispose_Activation_RequiresNestedOwnershipAndDisposalIsIdempotent()
     {
         // Arrange
         var parent = new GraphExecutionScope(

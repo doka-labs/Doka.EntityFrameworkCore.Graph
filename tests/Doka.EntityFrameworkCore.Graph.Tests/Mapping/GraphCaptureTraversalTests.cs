@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphCaptureTraversalTests
 {
     [Fact]
-    public void GraphKeyMetadataAndExceptionFieldsInASnapshotClosureTerminateWithoutCallbacks()
+    public void ValidateCapture_GraphKeyMetadataAndExceptionFieldsInASnapshotClosure_TerminateWithoutCallbacks()
     {
         // Arrange
         var shape = GraphKey.Components(
@@ -35,7 +35,7 @@ public sealed class GraphCaptureTraversalTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DeepOrdinaryReferenceGraphsTerminateWithOrWithoutACycle(
+    public void ValidateCapture_DeepOrdinaryReferenceGraphs_TerminateWithOrWithoutACycle(
         bool cycle
     )
     {
@@ -57,7 +57,7 @@ public sealed class GraphCaptureTraversalTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AContextAtTheEndOfADeepGraphIsRejectedWithoutADepthCutoff(
+    public void ValidateCapture_AContextAtThe_EndOfADeepGraphIsRejectedWithoutADepthCutoff(
         bool cycle
     )
     {
@@ -85,7 +85,7 @@ public sealed class GraphCaptureTraversalTests
     [InlineData("multicast")]
     [InlineData("array")]
     [InlineData("struct-array")]
-    public void ManagedContextsRemainVisibleThroughReferenceAndValueCarriers(
+    public void ValidateCapture_ManagedContexts_RemainVisibleThroughReferenceAndValueCarriers(
         string carrier
     )
     {
@@ -125,7 +125,7 @@ public sealed class GraphCaptureTraversalTests
     }
 
     [Fact]
-    public void AnExceptionWithAHiddenManagedContextDoesNotBypassCaptureValidation()
+    public void ValidateCapture_AnExceptionWithAHiddenManagedContext_DoesNotBypassCaptureValidation()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -146,7 +146,7 @@ public sealed class GraphCaptureTraversalTests
     }
 
     [Fact]
-    public void WideMultidimensionalArrayCyclesPreserveLowerBoundsWithoutHostEqualityOrGetters()
+    public void ValidateCapture_WideMultidimensionalArrayCycles_PreserveLowerBoundsWithoutHostEqualityOrGetters()
     {
         // Arrange
         var probe = new CaptureProbe("ordinary");
@@ -179,7 +179,7 @@ public sealed class GraphCaptureTraversalTests
     [InlineData("metadata")]
     [InlineData("services")]
     [InlineData("access")]
-    public void ExistingForbiddenManagedCategoriesStillRejectInsideNestedCaptures(
+    public void ValidateCapture_ExistingForbiddenManagedCategories_StillRejectInsideNestedCaptures(
         string category
     )
     {

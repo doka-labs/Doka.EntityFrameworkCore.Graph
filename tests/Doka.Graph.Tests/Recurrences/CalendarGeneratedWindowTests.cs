@@ -13,7 +13,7 @@ public sealed class CalendarGeneratedWindowTests
     [InlineData("CP010", GraphClockGap.FirstValidAfter, 130, 160, GraphGeneratedWindowPolicy.Error, 12)]
     [InlineData("CP011", GraphClockGap.ShiftForward, 150, 195, GraphGeneratedWindowPolicy.SkipOccurrence, -1)]
     [InlineData("CP011", GraphClockGap.ShiftForward, 150, 195, GraphGeneratedWindowPolicy.Error, 13)]
-    public void EmptyAndReversedSelectedWindowsHaveDistinctExplicitResponses(
+    public void Compose_EmptyAndReversedSelectedWindows_HaveDistinctExplicitResponses(
         string caseId,
         GraphClockGap gap,
         int start,
@@ -68,7 +68,7 @@ public sealed class CalendarGeneratedWindowTests
     [InlineData("GW005", false, GraphGeneratedWindowPolicy.Error, 60, 75)]
     [InlineData("GW006", true, GraphGeneratedWindowPolicy.SkipOccurrence, 90, 135)]
     [InlineData("GW006", true, GraphGeneratedWindowPolicy.Error, 90, 135)]
-    public void PositiveSelectedWindowsAreNeverOmittedByGeneratedWindowPolicy(
+    public void Compose_PositiveSelectedWindows_AreNeverOmittedByGeneratedWindowPolicy(
         string caseId,
         bool duration,
         GraphGeneratedWindowPolicy policy,
@@ -103,7 +103,7 @@ public sealed class CalendarGeneratedWindowTests
     }
 
     [Fact]
-    public async Task GW007OnlyTheUnusablePositionIsOmittedAndTheNextDateDoesNotDrift()
+    public async Task DrainAsync_GW007OnlyTheUnusablePosition_IsOmittedAndTheNextDateDoesNotDrift()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -140,7 +140,7 @@ public sealed class CalendarGeneratedWindowTests
     [Theory]
     [InlineData("GW008", false)]
     [InlineData("CF008", true)]
-    public void GeneratedOmissionDoesNotConcealGapOrFoldResolutionFailure(
+    public void Compose_GeneratedOmission_DoesNotConcealGapOrFoldResolutionFailure(
         string caseId,
         bool fold
     )
@@ -173,7 +173,7 @@ public sealed class CalendarGeneratedWindowTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Gw009CoreExplicitUtcInputStillRejectsNonpositiveWindows(
+    public void NormalizeWindow_Gw009CoreExplicitUtcInput_StillRejectsNonpositiveWindows(
         long end
     )
     {
@@ -195,7 +195,7 @@ public sealed class CalendarGeneratedWindowTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void Gw010IncompleteOrInvalidDefinitionCannotBecomeAnOmittedOccurrence(
+    public void Prepare_Gw010IncompleteOrInvalidDefinition_CannotBecomeAnOmittedOccurrence(
         int form
     )
     {
@@ -240,7 +240,7 @@ public sealed class CalendarGeneratedWindowTests
     }
 
     [Fact]
-    public void Gw011NeededOutOfAxisLocalBoundaryIsNeverSkipped()
+    public void Compose_Gw011NeededOutOfAxisLocalBoundary_IsNeverSkipped()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -260,7 +260,7 @@ public sealed class CalendarGeneratedWindowTests
     }
 
     [Fact]
-    public void Gw011ExplicitStrictStoredPrecisionFailureRemainsVisible()
+    public void Prepare_Gw011ExplicitStrictStoredPrecisionFailure_RemainsVisible()
     {
         // Arrange
         var raw = new GraphRecurrence.Calendar(
@@ -294,7 +294,7 @@ public sealed class CalendarGeneratedWindowTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void MissingCalendarRequirementsHaveTheirExactArgumentFailure(
+    public void Prepare_MissingCalendarRequirements_HaveTheirExactArgumentFailure(
         int form
     )
     {
@@ -334,7 +334,7 @@ public sealed class CalendarGeneratedWindowTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
-    public void MalformedWindowClocksOffsetsAndFormsHaveTheExactDefinitionFailure(
+    public void Prepare_MalformedWindowClocksOffsetsAnd_FormsHaveTheExactDefinitionFailure(
         int form
     )
     {
@@ -374,7 +374,7 @@ public sealed class CalendarGeneratedWindowTests
     [InlineData(5)]
     [InlineData(6)]
     [InlineData(7)]
-    public void MissingAndUnknownPoliciesHaveTheExactClockPolicyFailure(
+    public void Prepare_MissingAndUnknownPolicies_HaveTheExactClockPolicyFailure(
         int form
     )
     {

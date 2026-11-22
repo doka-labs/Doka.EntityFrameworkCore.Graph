@@ -445,8 +445,8 @@ internal static class GraphHostProofServiceRegistration
                 Check(transactions.Descriptors);
             }
 
-            if (!services.Any(item => ReferenceEquals(item, _state))
-                || !services.Any(item => ReferenceEquals(item, _reset)))
+            if (services.All(item => !ReferenceEquals(item, _state))
+                || services.All(item => !ReferenceEquals(item, _reset)))
             {
                 throw TopologyFailure();
             }
@@ -460,14 +460,14 @@ internal static class GraphHostProofServiceRegistration
                         && item.ServiceType == pair.Keyed.ServiceType
                         && ReferenceEquals(item.ServiceKey, pair.Keyed.ServiceKey))
                     != 1
-                    || !services.Any(item => ReferenceEquals(item, pair.Keyed))
-                    || !services.Any(item => ReferenceEquals(item, pair.Wrapper)))
+                    || services.All(item => !ReferenceEquals(item, pair.Keyed))
+                    || services.All(item => !ReferenceEquals(item, pair.Wrapper)))
                 {
                     throw TopologyFailure();
                 }
 
                 if (pair.OpenGenericSource is { } source
-                    && (!services.Any(item => ReferenceEquals(item, source))
+                    && (services.All(item => !ReferenceEquals(item, source))
                         || services.Count(item => !item.IsKeyedService
                             && item.ServiceType == source.ServiceType)
                         != 1))

@@ -50,7 +50,7 @@ public sealed class GraphMappingCompilationTests
     [InlineData("GC-D13.WrongHostBudgetValue.cs.txt", "CS0029", null)]
     [InlineData("GC-D14.WrongPrivateProofBuilder.cs.txt", "CS1061", null)]
     [InlineData("GC-D15.WrongFixedProofConfiguration.cs.txt", "CS1503", null)]
-    public async Task ActualPublicPositiveControlPrecedesEachExactNegativeDiagnostic(
+    public async Task CompileAsync_ActualPublicPositive_ControlPrecedesEachExactNegativeDiagnostic(
         string file,
         string firstCode,
         string? secondCode
@@ -113,7 +113,7 @@ public sealed class GraphMappingCompilationTests
     [InlineData("canonical", "GX-MODEL-CANON")]
     [InlineData("private-conflict", "GX-PRIVATE-CONFLICT")]
     [InlineData("private-incomplete", "GX-PRIVATE-INCOMPLETE")]
-    public async Task ModelOnlyFailuresCompileSuccessfullyThenRejectTheActualModel(
+    public async Task CompileAsync_ModelOnlyFailures_CompileSuccessfullyThenRejectTheActualModel(
         string variant,
         string expectedCode
     )

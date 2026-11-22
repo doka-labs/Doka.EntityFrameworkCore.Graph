@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Creates explicit decomposition and composition for canonical mapped key types.</summary>
+[PublicAPI]
 public static class GraphKey
 {
     /// <summary>Retains a component projection and a matching reconstruction expression.</summary>
@@ -37,6 +38,7 @@ public static class GraphKey
 /// </summary>
 /// <typeparam name="TKey">The canonical key type reconstructed by this shape.</typeparam>
 /// <typeparam name="TParts">The exact projected component shape.</typeparam>
+[PublicAPI]
 public sealed class GraphKeyShape<TKey, TParts>
     where TKey : notnull
 {

@@ -66,6 +66,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
     }
 
     /// <summary>Binds the fixture's complete node and graph identity types.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OperandGraph : GraphAccess<int, long> { }
 
     /// <summary>Maps explicit scalar profiles through the actual SQLite provider.</summary>
@@ -190,6 +191,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
     }
 
     /// <summary>Supplies one mapped graph instance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance
     {
         /// <summary>Gets or sets its complete graph key.</summary>
@@ -197,6 +199,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
     }
 
     /// <summary>Supplies native scalar representations and one deliberate converter.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the graph key.</summary>

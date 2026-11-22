@@ -36,7 +36,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
 
     [Theory]
     [MemberData(nameof(ReportedEffects))]
-    public async Task CompletedNativeInsertUsesActualContributionDespiteAnomalousReport(
+    public async Task SaveGraphHostChangesAsync_CompletedNativeInsert_UsesActualContributionDespiteAnomalousReport(
         string target,
         int reported
     )
@@ -84,7 +84,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ZeroReportedInsertPreservesLaterActualProofReaderFailure(
+    public async Task SaveGraphHostChangesAsync_ZeroReportedInsert_PreservesLaterActualProofReaderFailure(
         string target
     )
     {
@@ -131,7 +131,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompletedCandidateInsertWithZeroReportRequiresActualCurrentPageProof(
+    public async Task RebuildAsync_CompletedCandidateInsertWithZero_ReportRequiresActualCurrentPageProof(
         string target
     )
     {
@@ -169,7 +169,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SuppressedCandidateInsertCannotClaimCoverageFromZeroReportedEffect(
+    public async Task RebuildAsync_SuppressedCandidateInsert_CannotClaimCoverageFromZeroReportedEffect(
         string target
     )
     {

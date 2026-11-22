@@ -66,7 +66,7 @@ internal static partial class GraphModelValidator
             Canonical("A simple graph access must use SimpleEdgeKey<TNodeKey> as its edge key.");
         }
 
-        if (!definition.Sources.Any(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode))
+        if (definition.Sources.All(source => source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)))
         {
             throw new GraphMappingException("A graph definition must declare an existing node population.");
         }
@@ -86,7 +86,7 @@ internal static partial class GraphModelValidator
                 throw new GraphMappingException("A fixed graph instance cannot also select a mapped instance role.");
             }
         }
-        else if (!definition.Sources.Any(source => source.Kind is GraphSourceKind.Instance))
+        else if (definition.Sources.All(source => source.Kind is not GraphSourceKind.Instance))
         {
             throw new GraphMappingException(
                 "A graph must select a mapped instance population or an explicit fixed instance.");
@@ -118,7 +118,7 @@ internal static partial class GraphModelValidator
             }
 
             if (definition.FixedInstanceKey is null
-                && !definition.Sources.Any(source => source.Kind is GraphSourceKind.Instance))
+                && definition.Sources.All(source => source.Kind is not GraphSourceKind.Instance))
             {
                 throw new GraphMappingException(
                     GraphMappingFailureReason.PrivateProofIncomplete,
@@ -184,8 +184,8 @@ internal static partial class GraphModelValidator
         const string kind = nameof(SimpleEdgeKey<>.Kind);
 
         if (key.CanonicalPaths.Count(path => path is [kind]) != 1
-            || !key.CanonicalPaths.Any(path => path.Count > 0 && path[0] == first)
-            || !key.CanonicalPaths.Any(path => path.Count > 0 && path[0] == second)
+            || key.CanonicalPaths.All(path => !(path.Count > 0 && path[0] == first))
+            || key.CanonicalPaths.All(path => !(path.Count > 0 && path[0] == second))
             || key.CanonicalPaths.Any(path => path.Count == 0
                 || (path[0] != first && path[0] != second && path is not [kind])))
         {

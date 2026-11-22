@@ -7,6 +7,7 @@ namespace Doka.Graph;
 /// be pure and safe for every concurrent consumer that shares the policy. Raw values read from a
 /// declared UTC store are reconstructed as UTC by the adapter, not interpreted again as local input.
 /// </remarks>
+[PublicAPI]
 public sealed class GraphTimePolicy
 {
     private readonly Func<DateTime, DateTime>? _inputConverter;

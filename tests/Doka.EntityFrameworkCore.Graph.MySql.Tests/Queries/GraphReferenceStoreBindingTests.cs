@@ -15,7 +15,7 @@ public sealed class GraphReferenceStoreBindingTests
     [InlineData("Server=localhost;Database=GraphReferences;")]
     [InlineData("Server=127.0.0.1;Database=Other;")]
     [InlineData("Server=127.0.0.1;Port=3307;Database=GraphReferences;")]
-    public void ForeignStoreReferencesAreRejectedBeforeExposingTheNodeKey(
+    public void NodeKey_Foreign_StoreReferencesAreRejectedBeforeExposingTheNodeKey(
         string connectionString
     )
     {
@@ -51,7 +51,7 @@ public sealed class GraphReferenceStoreBindingTests
     }
 
     [Fact]
-    public void CredentialAndTimeoutChangesPreserveCompleteReferenceCompatibilityWithoutIo()
+    public void NodeKey_CredentialAndTimeout_ChangesPreserveCompleteReferenceCompatibilityWithoutIo()
     {
         // Arrange
         using var first = GraphReferenceTestContexts.Create();
@@ -89,7 +89,7 @@ public sealed class GraphReferenceStoreBindingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ReconfiguredHostInvalidatesReferenceAccessAndCheckedKeyExtraction(
+    public void NodeKey_ReconfiguredHost_InvalidatesReferenceAccessAndCheckedKeyExtraction(
         bool extractKey
     )
     {
@@ -118,7 +118,7 @@ public sealed class GraphReferenceStoreBindingTests
     }
 
     [Fact]
-    public void FreshBindingAfterReconfigurationCapturesTheNewNamespace()
+    public void InGraph_FreshBindingAfterReconfiguration_CapturesTheNewNamespace()
     {
         // Arrange
         using var context = GraphReferenceTestContexts.Create();
@@ -146,7 +146,7 @@ public sealed class GraphReferenceStoreBindingTests
     }
 
     [Fact]
-    public async Task ReplacedConnectionIsRejectedBeforeAnyTerminalOpenOrDependentCommand()
+    public async Task ContainsNodeAsync_ReplacedConnection_IsRejectedBeforeAnyTerminalOpenOrDependentCommand()
     {
         // Arrange
         await using var context = GraphReferenceTestContexts.Create();
@@ -177,7 +177,7 @@ public sealed class GraphReferenceStoreBindingTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SameDatabaseNewNativeConnectionsAndPoolOptionsPreserveReferenceCompatibility(
+    public async Task NodeKey_SameDatabaseNewNativeConnectionsAndPoolOptions_PreserveReferenceCompatibility(
         string target
     )
     {
@@ -217,7 +217,7 @@ public sealed class GraphReferenceStoreBindingTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SeparateOwnedDatabasesWithTheSameDefinitionAndKeysAreIncompatible(
+    public async Task NodeKey_SeparateOwnedDatabasesWithTheSameDefinitionAndKeys_AreIncompatible(
         string target
     )
     {
@@ -261,7 +261,7 @@ public sealed class GraphReferenceStoreBindingTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ChangeDatabaseAfterCaptureRejectsBeforeDependentGraphWork(
+    public async Task ContainsNodeAsync_ChangeDatabaseAfter_CaptureRejectsBeforeDependentGraphWork(
         string target
     )
     {
@@ -315,7 +315,7 @@ public sealed class GraphReferenceStoreBindingTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RawUseAfterCaptureIsRejectedBeforeDependentGraphWork(
+    public async Task ContainsNodeAsync_Raw_UseAfterCaptureIsRejectedBeforeDependentGraphWork(
         string target
     )
     {
@@ -374,7 +374,7 @@ public sealed class GraphReferenceStoreBindingTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativePathOutputsPreserveTheCompleteDomainAfterContextDisposal(
+    public async Task ShortestAsync_NativePathOutputs_PreserveTheCompleteDomainAfterContextDisposal(
         string target
     )
     {

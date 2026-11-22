@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphJourneyInverseTests
 {
     [Fact]
-    public void SignedAffineInverseMatchesEveryLiteralIntegerInSmallFamilies()
+    public void Solve_SignedAffineInverse_MatchesEveryLiteralIntegerInSmallFamilies()
     {
         // Arrange
         var cases = new List<InverseCase>();
@@ -53,6 +53,8 @@ public sealed class GraphJourneyInverseTests
                 }
             }
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             expected[index] = ticks.ToArray();
         }
 
@@ -99,7 +101,7 @@ public sealed class GraphJourneyInverseTests
     [InlineData(-6, 3, -2, -2)]
     [InlineData(7, 3, 2, 3)]
     [InlineData(0, 3, 0, 0)]
-    public void SignedDivisionUsesMathematicalFloorAndCeiling(
+    public void Floor_SignedDivision_UsesMathematicalFloorAndCeiling(
         long numerator,
         long denominator,
         long floor,
@@ -119,7 +121,7 @@ public sealed class GraphJourneyInverseTests
     }
 
     [Fact]
-    public void AcceptedInteriorDepartureSurvivesTheSingleTickTargetIsland()
+    public void Solve_AcceptedInteriorDeparture_SurvivesTheSingleTickTargetIsland()
     {
         // Arrange
         var contribution = new GraphDurationContribution(default, new GraphDurationFunction(20, 1, 2), 0);
@@ -135,7 +137,7 @@ public sealed class GraphJourneyInverseTests
     }
 
     [Fact]
-    public void WideArrivalSlopeDoesNotOverflowLongWhenTheAdmittedDepartureIsSmall()
+    public void Solve_WideArrivalSlope_DoesNotOverflowLongWhenTheAdmittedDepartureIsSmall()
     {
         // Arrange
         var contribution = new GraphDurationContribution(
@@ -154,7 +156,7 @@ public sealed class GraphJourneyInverseTests
     }
 
     [Fact]
-    public void TrueFiniteKExcludesItsEndWhileInfinityDoesNotSupplyAnImplicitDeadline()
+    public void Solve_TrueFiniteK_ExcludesItsEndWhileInfinityDoesNotSupplyAnImplicitDeadline()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -177,7 +179,7 @@ public sealed class GraphJourneyInverseTests
     [Theory]
     [InlineData(false, 0)]
     [InlineData(true, 10)]
-    public void FlexibleFirstFastestUsesDurationSlopeInsteadOfArrivalSlope(
+    public void BestEndpoint_FlexibleFirstFastest_UsesDurationSlopeInsteadOfArrivalSlope(
         bool initialFastest,
         long endpoint
     )
@@ -196,7 +198,7 @@ public sealed class GraphJourneyInverseTests
     }
 
     [Fact]
-    public void DeadlineThroughoutAndTrueDomainAreIndependentConjunctiveBounds()
+    public void Solve_DeadlineThroughoutAndTrueDomain_AreIndependentConjunctiveBounds()
     {
         // Arrange
         var contribution = new GraphDurationContribution(

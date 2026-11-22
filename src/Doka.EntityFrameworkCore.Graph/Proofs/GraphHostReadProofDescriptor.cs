@@ -18,7 +18,11 @@ internal sealed class GraphHostReadProofDescriptor
         DomainKeyType = domainKeyType;
         OwnerPath = ownerPath;
         PrivateOwner = privateOwner;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         SourcePaths = Array.AsReadOnly(sourcePaths.ToArray());
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Dependencies = Array.AsReadOnly(dependencies.ToArray());
         OwnerSource = ownerSource;
         DefinitionPrivateProofs = definitionPrivateProofs;
@@ -137,7 +141,11 @@ internal sealed class GraphHostReadDependencyDescriptor
     {
         Metadata = metadata;
         DomainKey = domainKey;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         PhysicalLocator = Array.AsReadOnly(physicalLocator.ToArray());
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         WriteProperties = Array.AsReadOnly(writeProperties.ToArray());
     }
 
@@ -187,11 +195,15 @@ internal sealed class GraphHostReadDomainBinding
         InputKey = inputKey ?? dependency.DomainKey;
         SourceScope = sourceScope is null
             ? Array.Empty<GraphSourceDescriptor>()
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             : Array.AsReadOnly(sourceScope.ToArray());
 
         Properties = new ReadOnlyDictionary<IProperty, IProperty>(
             properties.ToDictionary(pair => pair.Key, pair => pair.Value));
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         SelectedWriteProperties = Array.AsReadOnly(selectedWriteProperties.ToArray());
     }
 

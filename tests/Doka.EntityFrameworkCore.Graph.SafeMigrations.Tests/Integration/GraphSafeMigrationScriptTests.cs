@@ -32,7 +32,7 @@ public sealed class GraphSafeMigrationScriptTests
     /// <summary>Generates server scripts while honoring SQLite's explicit script rejection contract.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task SelectedProviderScriptContractPreservesState(
+    public async Task GenerateScript_SelectedProviderScriptContract_PreservesState(
         string target,
         bool idempotent
     )
@@ -97,7 +97,7 @@ public sealed class GraphSafeMigrationScriptTests
     [InlineData(
         MigrationsSqlGenerationOptions.Script | MigrationsSqlGenerationOptions.Idempotent,
         "Generating idempotent scripts for migrations is not")]
-    public async Task SqliteScriptRejectionPreservesDatabase(
+    public async Task GenerateScript_SqliteScriptRejection_PreservesDatabase(
         MigrationsSqlGenerationOptions options,
         string expectedMessage
     )

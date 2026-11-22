@@ -60,7 +60,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Preserves the original Task and token when no selected write exists.</summary>
     [Theory]
     [MemberData(nameof(Compositions))]
-    public async Task AnEmptySelectedPlanReturnsTheExactHostTask(
+    public async Task SaveGraphHostChangesAsync_An_EmptySelectedPlanReturnsTheExactHostTask(
         string target,
         bool canceled
     )
@@ -101,7 +101,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Leaves ordinary unrelated EF persistence and its automatic transaction with the Host.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AnUnrelatedHostSaveKeepsNativeEfAutomaticTransactionBehavior(
+    public async Task SaveGraphHostChangesAsync_AnUnrelatedHost_SaveKeepsNativeEfAutomaticTransactionBehavior(
         string target
     )
     {
@@ -131,7 +131,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Persists eligibility withdrawal with opaque proof values before Graph is called.</summary>
     [Theory]
     [MemberData(nameof(Compositions))]
-    public async Task FirstRuleSaveChangesActualEligibilityAndTheHostOwnedProof(
+    public async Task SaveGraphHostChangesAsync_FirstRule_SaveChangesActualEligibilityAndTheHostOwnedProof(
         string target,
         bool combined
     )
@@ -195,7 +195,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Rejects a relevant save before invoking the Host when no native Host transaction exists.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task RelevantSaveWithoutAHostTransactionDoesNotCallTheDelegate(
+    public async Task SaveGraphHostChangesAsync_Relevant_SaveWithoutAHostTransactionDoesNotCallTheDelegate(
         string target
     )
     {
@@ -239,7 +239,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Does not treat a successful delegate return as persisted selected effects.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ASuppressedHostSaveCannotPublishVerifiedProgress(
+    public async Task SaveGraphHostChangesAsync_ASuppressedHost_SaveCannotPublishVerifiedProgress(
         string target
     )
     {
@@ -287,7 +287,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Rolls back real source effects when their mapped Host proof was not advanced.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task MissingRequiredHostAdvancementRollsBackTheActualSourceChange(
+    public async Task SaveGraphHostChangesAsync_MissingRequiredHostAdvancement_RollsBackTheActualSourceChange(
         string target
     )
     {
@@ -341,7 +341,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Keeps the exact callback failure after native rollback and leaves earlier Host work intact.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task CallbackFailurePreservesPrimaryIdentityAndThePrecedingHostPrefix(
+    public async Task SaveGraphHostChangesAsync_CallbackFailure_PreservesPrimaryIdentityAndThePrecedingHostPrefix(
         string target
     )
     {
@@ -409,7 +409,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Verifies known selected effects from frozen inputs after AcceptAllChanges.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ALaterTrackerChangeCannotReplaceTheActualPersistedKnownValue(
+    public async Task SaveGraphHostChangesAsync_ALaterTracker_ChangeCannotReplaceTheActualPersistedKnownValue(
         string target
     )
     {
@@ -460,7 +460,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Rejects a successful native save whose Host interceptor changed its admitted parameter.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AChangedNativeParameterCannotPublishTheAttemptedHostStamp(
+    public async Task SaveGraphHostChangesAsync_AChangedNativeParameter_CannotPublishTheAttemptedHostStamp(
         string target
     )
     {
@@ -532,7 +532,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Proves a whole native abort through the actual admitted EF child and its command stage.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ANativeStaleAuxiliaryUpdateInsideTheRealCChildProvesHostAbort(
+    public async Task SaveGraphHostChangesAsync_ANativeStaleAuxiliary_UpdateInsideTheRealCChildProvesHostAbort(
         string target
     )
     {
@@ -642,7 +642,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Does not taint an untouched ordinary baseline merely because same-value SQL succeeded.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ANativeNoOpDoesNotBlockNewCompatibleCoverageOfTheUnchangedOwner(
+    public async Task SaveGraphHostChangesAsync_ANativeNoOp_DoesNotBlockNewCompatibleCoverageOfTheUnchangedOwner(
         string target
     )
     {
@@ -720,7 +720,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Allows two controlled saves while the original ordinary RR baseline stays unchanged.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task TwoControlledSavesPreserveActualOwnProgressInTheSameHostTransaction(
+    public async Task Remove_TwoControlled_SavesPreserveActualOwnProgressInTheSameHostTransaction(
         string target
     )
     {
@@ -1074,9 +1074,11 @@ internal static class GraphHostSaveTestModel
     }
 
     /// <summary>Declares an ordinary graph whose actual source consumes the Host Rule.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Graph : GraphAccess<long, long> { }
 
     /// <summary>Owns the Host's opaque application-managed revision and native lifetime value.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Owner
     {
         /// <summary>Gets or sets the complete graph domain.</summary>
@@ -1090,6 +1092,7 @@ internal static class GraphHostSaveTestModel
     }
 
     /// <summary>Records unrelated Host work preceding the graph save boundary.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Sentinel
     {
         /// <summary>Gets or sets the Host sentinel identity.</summary>
@@ -1197,6 +1200,7 @@ internal static class GraphHostNoOpTestModel
     public sealed class GraphB : GraphAccess<long, long> { }
 
     /// <summary>Provides the first explicit complete-writer dependency.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RuleA
     {
         /// <summary>Gets or sets its actual physical identity.</summary>
@@ -1210,6 +1214,7 @@ internal static class GraphHostNoOpTestModel
     }
 
     /// <summary>Provides the second explicit complete-writer dependency.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RuleB
     {
         /// <summary>Gets or sets its actual physical identity.</summary>

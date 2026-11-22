@@ -8,6 +8,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <param name="ReplacementOutcome">Whether the replacement original was inserted.</param>
 /// <param name="Previous">The actual addressed predecessor.</param>
 /// <param name="Current">The actual replacement.</param>
+[PublicAPI]
 public sealed record GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>(
     GraphChangeOutcome Outcome,
     GraphAddOutcome ReplacementOutcome,

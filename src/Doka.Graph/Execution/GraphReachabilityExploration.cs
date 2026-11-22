@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Reports proved reachability, proved non-reachability, or an explicitly incomplete search.</summary>
+[PublicAPI]
 public sealed class GraphReachabilityExploration
 {
     /// <summary>Creates an exploration answer after its search owners have finished cleanup.</summary>

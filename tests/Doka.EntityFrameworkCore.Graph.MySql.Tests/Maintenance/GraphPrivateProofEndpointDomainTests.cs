@@ -37,7 +37,7 @@ public sealed class GraphPrivateProofEndpointDomainTests
     /// <summary>Preserves full source values when a reverse point cannot fit the opposite stored field.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task DirectUEndpointNativeEqualityPreservesObservedSourceFacets(
+    public Task InspectAsync_DirectUEndpointNativeEquality_PreservesObservedSourceFacets(
         string target,
         string domain
     ) => domain is "varchar"
@@ -490,6 +490,7 @@ public sealed class GraphPrivateProofEndpointDomainTests
     public sealed class DecimalGraph : GraphAccess<long, decimal> { }
 
     /// <summary>Supplies native text graph identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class StringNode : INativeHostEntity
     {
         /// <summary>Records forbidden Host construction.</summary>
@@ -503,6 +504,7 @@ public sealed class GraphPrivateProofEndpointDomainTests
     }
 
     /// <summary>Supplies native decimal graph identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DecimalNode : INativeHostEntity
     {
         /// <summary>Records forbidden Host construction.</summary>
@@ -516,6 +518,7 @@ public sealed class GraphPrivateProofEndpointDomainTests
     }
 
     /// <summary>Supplies the actual direct text endpoint fields.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class StringEdge : INativeHostEntity
     {
         /// <summary>Records forbidden Host construction.</summary>
@@ -535,6 +538,7 @@ public sealed class GraphPrivateProofEndpointDomainTests
     }
 
     /// <summary>Supplies the actual direct decimal endpoint fields.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DecimalEdge : INativeHostEntity
     {
         /// <summary>Records forbidden Host construction.</summary>

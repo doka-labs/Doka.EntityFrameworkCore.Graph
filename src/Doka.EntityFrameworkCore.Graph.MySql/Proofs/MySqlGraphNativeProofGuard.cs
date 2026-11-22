@@ -216,7 +216,11 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         var reserved = checked((long)domainResolutions.Count + ownerAbsences.Count);
         _scope.Execution.Retain(reserved);
         _reservedClosures = reserved;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         _domainResolutions = domainResolutions.ToArray();
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         _ownerAbsences = ownerAbsences.ToArray();
         RequireDomainResolutions();
 
@@ -1397,8 +1401,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
             owner.ValidateSourceGuard(guard._scope, guard);
             var definition = owner.Binding.Descriptor;
 
-            if (!definition.Sources.Any(source => ReferenceEquals(source, dependent))
-                || !definition.Sources.Any(source => ReferenceEquals(source, principal))
+            if (definition.Sources.All(source => !ReferenceEquals(source, dependent))
+                || definition.Sources.All(source => !ReferenceEquals(source, principal))
                 || principal.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)
                 || !(ReferenceEquals(dependent.SourceKey, endpoint)
                     || ReferenceEquals(dependent.TargetKey, endpoint)

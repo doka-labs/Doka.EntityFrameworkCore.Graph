@@ -381,7 +381,7 @@ internal static class MySqlGraphObservedQueryPlan
             Expression expression
         ) => new Aggregates(this).Visit(expression)!;
 
-        private Root Add(
+        private void Add(
             MySqlGraphObservedRelation.QueryRoot actual,
             Expression expression
         )
@@ -396,7 +396,7 @@ internal static class MySqlGraphObservedQueryPlan
             _roots.TryAdd(expression, root);
 
             if (actual.Inputs is not null
-                && !root.Flags.Any(flag => SameFlag(flag, actual)))
+                && root.Flags.All(flag => !SameFlag(flag, actual)))
             {
                 if (root.Flags.Count == 2)
                 {
@@ -405,8 +405,6 @@ internal static class MySqlGraphObservedQueryPlan
 
                 root.Flags.Add(actual);
             }
-
-            return root;
         }
 
         private static bool SameFlag(
@@ -925,6 +923,7 @@ internal static class MySqlGraphObservedQueryPlan
     }
 
     /// <summary>Supplies transparent native join members; no row pair is materialized by a final projection.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Pair<TLeft, TRight>
     {
         public Pair(

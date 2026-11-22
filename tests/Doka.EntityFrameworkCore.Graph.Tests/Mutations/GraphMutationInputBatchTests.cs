@@ -7,7 +7,7 @@ public sealed class GraphMutationInputBatchTests
     [Theory]
     [InlineData(null)]
     [InlineData("memo")]
-    public void ProjectedSpecifiedFactoriesPreserveNamedKeysAndNullableClaims(
+    public void ToQueryString_ProjectedSpecifiedFactories_PreserveNamedKeysAndNullableClaims(
         string? note
     )
     {
@@ -70,7 +70,7 @@ public sealed class GraphMutationInputBatchTests
 
     /// <summary>Reduces explicit omission without evaluating its unavailable Value property.</summary>
     [Fact]
-    public void ProjectedOmittedFactoryProducesNoDataClaim()
+    public void ToQueryString_ProjectedOmittedFactory_ProducesNoDataClaim()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -112,7 +112,7 @@ public sealed class GraphMutationInputBatchTests
 
     /// <summary>A matching method name on another owner cannot bypass ordinary expression evaluation.</summary>
     [Fact]
-    public void ProjectedForeignSpecifiedMethodRetainsItsOriginalBehavior()
+    public void Projection_ProjectedForeignSpecifiedMethod_RetainsItsOriginalBehavior()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -167,7 +167,7 @@ public sealed class GraphMutationInputBatchTests
 
     /// <summary>Cancellation after native acquisition cannot publish captured rows or leak their reservation.</summary>
     [Fact]
-    public async Task CancellationAfterFinalReadDoesNotPublishAndReleasesTheOwnedRow()
+    public async Task CaptureAsync_CancellationAfterFinalRead_DoesNotPublishAndReleasesTheOwnedRow()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -212,7 +212,7 @@ public sealed class GraphMutationInputBatchTests
 
     /// <summary>Rejects insufficient ownership before the native source can allocate any buffered rows.</summary>
     [Fact]
-    public void NativeCaptureReservesItsCompleteBufferBeforeReading()
+    public void Constructor_Native_CaptureReservesItsCompleteBufferBeforeReading()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -235,7 +235,7 @@ public sealed class GraphMutationInputBatchTests
 
     /// <summary>Retains only row administration for direct-stage aliases and preserves their original values.</summary>
     [Fact]
-    public async Task BorrowedDirectCellsAreNotReservedOrClearedASecondTime()
+    public async Task CaptureAsync_BorrowedDirectCells_AreNotReservedOrClearedASecondTime()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -299,7 +299,7 @@ public sealed class GraphMutationInputBatchTests
 
     /// <summary>Clears partial native buffers and releases the complete reservation after source failure.</summary>
     [Fact]
-    public async Task FailureMidCaptureReleasesBuffersWithoutPublishingAPrefix()
+    public async Task CaptureAsync_FailureMid_CaptureReleasesBuffersWithoutPublishingAPrefix()
     {
         // Arrange
         var execution = new GraphExecutionScope(

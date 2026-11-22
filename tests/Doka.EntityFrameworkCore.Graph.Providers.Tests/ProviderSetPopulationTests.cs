@@ -39,7 +39,7 @@ public sealed class ProviderSetPopulationTests
     /// <summary>Neither a missing arc nor a valid-FK wrong endpoint can receive clean coverage.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task SetPopulationDetectsAndRepairsMissingOrWrongEndpointRows(
+    public async Task RepairAsync_SetPopulation_DetectsAndRepairsMissingOrWrongEndpointRows(
         string target,
         bool missing
     )
@@ -72,7 +72,7 @@ public sealed class ProviderSetPopulationTests
     /// <summary>A complete set rebuild is still owned by the Host transaction and rolls back with it.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task HostRollbackRestoresThePreviousSetGenerationAndAllPublicResults(
+    public async Task BeginTransactionAsync_HostRollback_RestoresThePreviousSetGenerationAndAllPublicResults(
         string target
     )
     {
@@ -132,7 +132,7 @@ public sealed class ProviderSetPopulationTests
     /// <summary>An incomplete EF root discriminator remains a real source participation predicate.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task IncompleteRootDiscriminatorCannotAdmitAnUnmappedPhysicalEndpoint(
+    public async Task ValidateAsync_IncompleteRootDiscriminator_CannotAdmitAnUnmappedPhysicalEndpoint(
         string target
     )
     {

@@ -25,7 +25,7 @@ public sealed partial class GraphOnlineRebuildTests
     /// <summary>Checks atomic ownership retirement before another online or ordinary target allocation.</summary>
     [Theory]
     [MemberData(nameof(LifecycleCases))]
-    public async Task RepeatedOnlineAndOrdinaryRebuildsRetireTerminalOwnershipAndPreserveLiveChanges(
+    public async Task LifecycleAsync_RepeatedOnlineAndOrdinary_RebuildsRetireTerminalOwnershipAndPreserveLiveChanges(
         string target,
         bool named
     )
@@ -244,7 +244,11 @@ public sealed partial class GraphOnlineRebuildTests
             .SingleAsync(cancellationToken);
 
         return new LifecycleResult(
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             headers.ToArray(),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             valid.ToArray(),
             removed,
             saved,

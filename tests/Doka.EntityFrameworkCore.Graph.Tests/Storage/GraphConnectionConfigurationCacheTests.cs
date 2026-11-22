@@ -5,7 +5,7 @@ public sealed class GraphConnectionConfigurationCacheTests
 {
     /// <summary>Parses the same immutable object once without caching its credential-bearing input.</summary>
     [Fact]
-    public void RepeatedConfigurationIdentityReusesOneProjection()
+    public void Get_RepeatedConfigurationIdentity_ReusesOneProjection()
     {
         // Arrange
         using var connection = new SqliteConnection();
@@ -25,7 +25,7 @@ public sealed class GraphConnectionConfigurationCacheTests
 
     /// <summary>Preserves configuration-object identity even when replacement text is equal.</summary>
     [Fact]
-    public void EqualContentReplacementConfigurationIsParsedAgain()
+    public void Get_EqualContentReplacementConfiguration_IsParsedAgain()
     {
         // Arrange
         using var connection = new SqliteConnection();
@@ -47,7 +47,7 @@ public sealed class GraphConnectionConfigurationCacheTests
 
     /// <summary>Does not share a projection across independent native connection identities.</summary>
     [Fact]
-    public void IndependentConnectionsDoNotShareAProjection()
+    public void Get_IndependentConnections_DoNotShareAProjection()
     {
         // Arrange
         using var firstConnection = new SqliteConnection();
@@ -67,7 +67,7 @@ public sealed class GraphConnectionConfigurationCacheTests
 
     /// <summary>A failed replacement never returns the earlier route or publishes a successful cache hit.</summary>
     [Fact]
-    public void RejectedConfigurationIsNotReplacedWithCachedSuccess()
+    public void Get_RejectedConfiguration_IsNotReplacedWithCachedSuccess()
     {
         // Arrange
         using var connection = new SqliteConnection();
@@ -102,7 +102,7 @@ public sealed class GraphConnectionConfigurationCacheTests
 
     /// <summary>Concurrent first captures publish one projection for the same immutable source.</summary>
     [Fact]
-    public async Task ConcurrentConfigurationCaptureParsesOnce()
+    public async Task Run_ConcurrentConfiguration_CaptureParsesOnce()
     {
         // Arrange
         await using var connection = new SqliteConnection();
@@ -130,7 +130,7 @@ public sealed class GraphConnectionConfigurationCacheTests
 
     /// <summary>The cache does not extend the lifetime of its native connection key.</summary>
     [Fact]
-    public void ConnectionKeysAreWeaklyHeld()
+    public void CollectUnreachable_ConnectionKeys_AreWeaklyHeld()
     {
         // Arrange
         var cache = new GraphConnectionConfigurationCache<int>(static text => text.Length);
@@ -146,7 +146,7 @@ public sealed class GraphConnectionConfigurationCacheTests
 
     /// <summary>The cached safe projection does not extend the lifetime of the configured string.</summary>
     [Fact]
-    public void ConfigurationKeysAreWeaklyHeld()
+    public void CollectUnreachable_ConfigurationKeys_AreWeaklyHeld()
     {
         // Arrange
         using var connection = new SqliteConnection();

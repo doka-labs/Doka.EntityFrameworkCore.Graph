@@ -46,7 +46,7 @@ public sealed class ScimMembershipConsumerTests
     /// <summary>Separates direct and transitive views while terminating cycles and preserving opaque IDs.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task DirectDefaultAndExplicitTransitiveViewsAreNativeComposable(
+    public async Task ToListAsync_Direct_DefaultAndExplicitTransitiveViewsAreNativeComposable(
         string target
     )
     {
@@ -109,7 +109,7 @@ public sealed class ScimMembershipConsumerTests
     /// <summary>Removing one path preserves another path and avoids false representation revocations.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AlternativePathSurvivesAndOnlyChangedGroupIsJournaled(
+    public async Task ChangeAsync_AlternativePath_SurvivesAndOnlyChangedGroupIsJournaled(
         string target
     )
     {
@@ -165,7 +165,7 @@ public sealed class ScimMembershipConsumerTests
     /// <summary>Removing the last contribution updates every affected resource kind from the exact net delta.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task LastPathRemovalFansOutUserRevisionAndJournal(
+    public async Task ChangeAsync_LastPathRemoval_FansOutUserRevisionAndJournal(
         string target
     )
     {
@@ -211,7 +211,7 @@ public sealed class ScimMembershipConsumerTests
     /// <summary>Updates the groups representation on directness changes with an empty reachability delta.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task DirectMembershipPrecedenceChangesWithoutLosingIndirectMembership(
+    public async Task ChangeAsync_DirectMembershipPrecedence_ChangesWithoutLosingIndirectMembership(
         string target
     )
     {
@@ -259,7 +259,7 @@ public sealed class ScimMembershipConsumerTests
     /// <summary>Idempotent membership additions leave revisions and the publication journal unchanged.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ExistingMembershipIsANoopForHostRepresentations(
+    public async Task ChangeAsync_ExistingMembership_IsANoopForHostRepresentations(
         string target
     )
     {
@@ -299,7 +299,7 @@ public sealed class ScimMembershipConsumerTests
     /// <summary>Restores membership, adjacency, revisions and journal after a saved Host change fails.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task FailedPublicationRollsBackSavedHostChangesAndMembership(
+    public async Task ChangeAsync_FailedPublication_RollsBackSavedHostChangesAndMembership(
         string target
     )
     {
@@ -359,7 +359,7 @@ public sealed class ScimMembershipConsumerTests
     /// <summary>Isolates repeated wire IDs by directory and preserves case and trailing spaces.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task DirectoryScopeAndOpaqueCaseExactIdsArePreserved(
+    public async Task ToListAsync_DirectoryScopeAndOpaqueCaseExactIds_ArePreserved(
         string target
     )
     {
@@ -467,7 +467,7 @@ public sealed class ScimMembershipConsumerTests
     /// <summary>Explicit Host node removal uses a public token and atomically detaches incident memberships.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostResourceDetachPreservesUnrelatedHostRows(
+    public async Task DetachUsingHostAsync_HostResource_DetachPreservesUnrelatedHostRows(
         string target
     )
     {
@@ -530,7 +530,7 @@ public sealed class ScimMembershipConsumerTests
     /// <summary>Ending an instance deactivates its Host lifetime without deleting retained Host resources.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostInstanceEndRetainsBusinessHistory(
+    public async Task EndUsingHostAsync_HostInstance_EndRetainsBusinessHistory(
         string target
     )
     {

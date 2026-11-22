@@ -254,10 +254,10 @@ internal abstract partial class GraphMutationExecutor
         }
 
         if (dataName is not null
-            && !descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Edge
+            && descriptor.Sources.All(source => !(source.Kind is GraphSourceKind.Edge
                 && source.Roles.Any(role => role.Kind is GraphRoleKind.DataAssignment
                     && string.Equals(role.Name, dataName, StringComparison.Ordinal)
-                    && role.ValueType == dataType)))
+                    && role.ValueType == dataType))))
         {
             requirements.Add(new GraphSupportRequirement("MappedEdgeDataRequired"));
         }

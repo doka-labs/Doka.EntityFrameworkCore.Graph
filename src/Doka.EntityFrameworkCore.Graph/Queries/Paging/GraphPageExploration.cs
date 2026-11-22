@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Separates valid candidates from a proved ordered page and an independently proved total.</summary>
 /// <typeparam name="T">Visible output value type.</typeparam>
+[PublicAPI]
 public sealed class GraphPageExploration<T>
 {
     internal GraphPageExploration(
@@ -20,6 +21,8 @@ public sealed class GraphPageExploration<T>
 
         Candidates = provenPage is not null && ReferenceEquals(candidates, provenPage.Items)
             ? provenPage.Items
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             : Array.AsReadOnly(candidates.ToArray());
 
         ProvenPage = provenPage;

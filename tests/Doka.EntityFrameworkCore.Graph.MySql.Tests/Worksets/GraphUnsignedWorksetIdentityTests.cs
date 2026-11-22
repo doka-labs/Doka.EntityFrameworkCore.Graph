@@ -34,7 +34,7 @@ public sealed class GraphUnsignedWorksetIdentityTests
 
     [Theory]
     [MemberData(nameof(Routes))]
-    public async Task UnsignedByteIdentityReachesTheUpperDomainThroughQualifiedNativeWorksets(
+    public async Task CanReachAsync_UnsignedByteIdentity_ReachesTheUpperDomainThroughQualifiedNativeWorksets(
         string target,
         bool installed
     )
@@ -106,7 +106,7 @@ public sealed class GraphUnsignedWorksetIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InstalledSignednessDriftRejectsBeforeClaimingAnUnsignedWorksetOwner(
+    public async Task CanReachAsync_InstalledSignednessDrift_RejectsBeforeClaimingAnUnsignedWorksetOwner(
         string target
     )
     {
@@ -170,7 +170,7 @@ public sealed class GraphUnsignedWorksetIdentityTests
     [InlineData(nameof(WidthRow.SignedShort), "smallint", 2L)]
     [InlineData(nameof(WidthRow.SignedInt), "int", 4L)]
     [InlineData(nameof(WidthRow.SignedLong), "bigint", 8L)]
-    public void CompleteNativeIntegerWidthUsesTheActualPinnedSignedOrUnsignedPropertyMapping(
+    public void FullWidth_CompleteNativeIntegerWidth_UsesTheActualPinnedSignedOrUnsignedPropertyMapping(
         string propertyName,
         string nativeType,
         long expectedWidth
@@ -412,19 +412,23 @@ public sealed class GraphUnsignedWorksetIdentityTests
         ) => throw new InvalidOperationException("The native width metadata control attempted database IO.");
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UnsignedGraph : GraphAccess<long, byte> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UnsignedScope : INativeHostEntity
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UnsignedNode : INativeHostEntity
     {
         public long GraphId { get; set; }
         public byte Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UnsignedEdge : INativeHostEntity
     {
         public long GraphId { get; set; }
@@ -432,6 +436,7 @@ public sealed class GraphUnsignedWorksetIdentityTests
         public byte To { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WidthRow
     {
         public long Id { get; set; }

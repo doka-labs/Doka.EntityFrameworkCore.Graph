@@ -40,7 +40,7 @@ public sealed class GraphSetPopulationTests
     /// <summary>Proves the actual scale model selects the shared set owner without native data or IO.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public void ActualScaleMappingSelectsTheSetPopulationOwner(
+    public void TryCreate_ActualScaleMapping_SelectsTheSetPopulationOwner(
         string target
     )
     {
@@ -210,7 +210,7 @@ public sealed class GraphSetPopulationTests
     /// <summary>Falls back to the precise inspector on corruption and rebuilds complete native witnesses.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task SetPopulationDetectsAndRepairsMissingOrWrongEndpointRows(
+    public async Task RepairAsync_SetPopulation_DetectsAndRepairsMissingOrWrongEndpointRows(
         string target,
         bool missing
     )
@@ -266,7 +266,7 @@ public sealed class GraphSetPopulationTests
     /// <summary>Retains the native EF root predicate when an unmapped discriminator row physically exists.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task IncompleteRootDiscriminatorCannotAdmitAnUnmappedPhysicalEndpoint(
+    public async Task ValidateAsync_IncompleteRootDiscriminator_CannotAdmitAnUnmappedPhysicalEndpoint(
         string target
     )
     {

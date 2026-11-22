@@ -59,7 +59,7 @@ public sealed class CalendarWindowCompositionTests
         GraphClockGap.Error,
         45,
         75)]
-    public void PositiveGapWindowsKeepTheDeclaredForm(
+    public void Compose_PositiveGapWindows_KeepTheDeclaredForm(
         string caseId,
         int startMinutes,
         int endMinutes,
@@ -94,7 +94,7 @@ public sealed class CalendarWindowCompositionTests
     }
 
     [Fact]
-    public void Cw009ExplicitEndDayOffsetCrossesTheDateBoundary()
+    public void Compose_Cw009Explicit_EndDayOffsetCrossesTheDateBoundary()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -117,7 +117,7 @@ public sealed class CalendarWindowCompositionTests
     [InlineData(false, 150, 195)]
     [InlineData(false, 105, 150)]
     [InlineData(true, 150, 45)]
-    public void Cw011GapOmissionOmitsTheWholeSelectedOccurrence(
+    public void Compose_Cw011GapOmission_OmitsTheWholeSelectedOccurrence(
         bool duration,
         int start,
         int endOrDuration
@@ -150,7 +150,7 @@ public sealed class CalendarWindowCompositionTests
     [InlineData(false, 150, 195)]
     [InlineData(false, 105, 150)]
     [InlineData(true, 150, 45)]
-    public void Cw012GapFailureRemainsAResolutionFailure(
+    public void Compose_Cw012GapFailure_RemainsAResolutionFailure(
         bool duration,
         int start,
         int endOrDuration
@@ -186,7 +186,7 @@ public sealed class CalendarWindowCompositionTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Cw013ZeroTraversalDurationDoesNotImplyZeroAvailabilityDuration(
+    public void Prepare_Cw013ZeroTraversalDuration_DoesNotImplyZeroAvailabilityDuration(
         long ticks
     )
     {
@@ -212,7 +212,7 @@ public sealed class CalendarWindowCompositionTests
     [InlineData("CP004", GraphBoundaryPairing.Corresponding, 150, 195, 30, 135)]
     [InlineData("CP005", GraphBoundaryPairing.Corresponding, 90, 210, -30, 150)]
     [InlineData("CP005", GraphBoundaryPairing.Outer, 90, 210, -30, 150)]
-    public async Task FoldPairingProducesTheDeclaredContinuousUnion(
+    public async Task DrainAsync_FoldPairing_ProducesTheDeclaredContinuousUnion(
         string caseId,
         GraphBoundaryPairing pairing,
         int localStart,
@@ -254,7 +254,7 @@ public sealed class CalendarWindowCompositionTests
     [Theory]
     [InlineData("CP002")]
     [InlineData("CP008")]
-    public async Task CorrespondingFoldDoesNotConstructAnInvalidCrossPair(
+    public async Task DrainAsync_CorrespondingFold_DoesNotConstructAnInvalidCrossPair(
         string caseId
     )
     {
@@ -289,7 +289,7 @@ public sealed class CalendarWindowCompositionTests
     [Theory]
     [InlineData(GraphBoundaryPairing.Corresponding)]
     [InlineData(GraphBoundaryPairing.Outer)]
-    public void Cp006NonHourFoldUsesItsActualThirtyMinuteDifference(
+    public void AddBoundaries_Cp006NonHourFold_UsesItsActualThirtyMinuteDifference(
         GraphBoundaryPairing pairing
     )
     {
@@ -364,7 +364,7 @@ public sealed class CalendarWindowCompositionTests
     [InlineData("CF007", GraphClockFold.Both, 150, 2, 30, 90)]
     [InlineData("EarlierDuration", GraphClockFold.Earlier, 135, 1, 15, 15)]
     [InlineData("LaterDuration", GraphClockFold.Later, 135, 1, 75, 75)]
-    public void DurationFormUsesEachChosenFoldStartWithoutAPairing(
+    public void Compose_Duration_FormUsesEachChosenFoldStartWithoutAPairing(
         string caseId,
         GraphClockFold fold,
         int localStart,
@@ -401,7 +401,7 @@ public sealed class CalendarWindowCompositionTests
     }
 
     [Fact]
-    public void BothBoundariesRequireTheirExplicitPairing()
+    public void Prepare_BothBoundaries_RequireTheirExplicitPairing()
     {
         // Arrange
         var window = CalendarTestFixtures.Boundaries(2, 15, 2, 45);
@@ -421,7 +421,7 @@ public sealed class CalendarWindowCompositionTests
     }
 
     [Fact]
-    public void Cp009MissingRequiredWindowCannotReachOuterPairing()
+    public void Prepare_Cp009MissingRequiredWindow_CannotReachOuterPairing()
     {
         // Arrange
         // WHY: Both TimeSpan boundaries are mandatory constructor arguments. A missing required
@@ -442,7 +442,7 @@ public sealed class CalendarWindowCompositionTests
     }
 
     [Fact]
-    public void Cp012CorrespondingPairingUsesUtcOrderRatherThanInputOrder()
+    public void AddBoundaries_Cp012CorrespondingPairing_UsesUtcOrderRatherThanInputOrder()
     {
         // Arrange
         var scope = new GraphExecutionScope(

@@ -12,7 +12,7 @@ public sealed class GraphExecutionScopeTests
 
     [Theory]
     [MemberData(nameof(ResolutionCases))]
-    public void CallDefaultsAndHardCapsResolveIndependently(
+    public void Resolve_Call_DefaultsAndHardCapsResolveIndependently(
         GraphBudgetKind dimension,
         long? call,
         long? defaults,
@@ -33,7 +33,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void DifferentDimensionsDoNotReplaceEachOther()
+    public void Resolve_DifferentDimensions_DoNotReplaceEachOther()
     {
         // Arrange
         var call = new GraphQueryOptions { MaxExaminedTransitions = 20 };
@@ -60,7 +60,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void NoConfigurationInventsNoNumericLimit()
+    public void Resolve_NoConfiguration_InventsNoNumericLimit()
     {
         // Arrange
         GraphQueryOptions? call = null;
@@ -78,7 +78,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(GraphBudgetKind.ElapsedTime)]
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
-    public void ResolvingOneDimensionLeavesEveryOtherDimensionAbsent(
+    public void Resolve_ResolvingOneDimension_LeavesEveryOtherDimensionAbsent(
         GraphBudgetKind dimension
     )
     {
@@ -111,7 +111,7 @@ public sealed class GraphExecutionScopeTests
     [Theory]
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
-    public void AResolvedCardinalOnlyBudgetDoesNotInventTimeAccounting(
+    public void AcquireTransition_AResolvedCardinalOnlyBudget_DoesNotInventTimeAccounting(
         GraphBudgetKind dimension
     )
     {
@@ -153,7 +153,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(2, GraphBudgetKind.ElapsedTime)]
     [InlineData(2, GraphBudgetKind.ExaminedTransitions)]
     [InlineData(2, GraphBudgetKind.RetainedSearchStates)]
-    public void InvalidValuesAreRejectedInEveryConfigurationRole(
+    public void Resolve_InvalidValues_AreRejectedInEveryConfigurationRole(
         int role,
         GraphBudgetKind dimension
     )
@@ -181,7 +181,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void ACallOverrideDoesNotHideInvalidHostConfiguration()
+    public void Resolve_ACall_OverrideDoesNotHideInvalidHostConfiguration()
     {
         // Arrange
         var call = new GraphQueryOptions { MaxExaminedTransitions = 2 };
@@ -198,7 +198,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(GraphBudgetKind.ElapsedTime)]
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
-    public void DirectScopeConstructionCannotBypassOptionValidation(
+    public void Constructor_DirectScopeConstruction_CannotBypassOptionValidation(
         GraphBudgetKind dimension
     )
     {
@@ -217,7 +217,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void NullEffectiveOptionsAreRejected()
+    public void Constructor_NullEffectiveOptions_AreRejected()
     {
         // Arrange
         // WHY: Unannotated callers can violate the declared non-null boundary.
@@ -235,7 +235,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void AbsentBudgetsDoNotReadTheClockOrPretendToMeasureUsage()
+    public void Checkpoint_AbsentBudgets_DoNotReadTheClockOrPretendToMeasureUsage()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -259,7 +259,7 @@ public sealed class GraphExecutionScopeTests
     [Theory]
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
-    public void ACardinalBudgetDoesNotActivateAnElapsedClock(
+    public void AcquireTransition_ACardinalBudget_DoesNotActivateAnElapsedClock(
         GraphBudgetKind dimension
     )
     {
@@ -289,7 +289,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void TheExactTransitionLimitStillAllowsTheFinalProofCheckpoint()
+    public void AcquireTransition_TheExactTransitionLimit_StillAllowsTheFinalProofCheckpoint()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -314,7 +314,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void AZeroTransitionLimitFailsBeforeTheFirstExamination()
+    public void GraphExecutionScope_AZeroTransitionLimit_FailsBeforeTheFirstExamination()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -335,7 +335,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void RetainedAcquisitionFailsBeforeGrowingBeyondTheExactLimit()
+    public void Retain_RetainedAcquisition_FailsBeforeGrowingBeyondTheExactLimit()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -359,7 +359,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void AZeroRecordLimitAllowsNoNewRecord()
+    public void Retain_AZeroRecordLimit_AllowsNoNewRecord()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -381,7 +381,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void ReleasedRecordCapacityCanBeReusedWithoutResettingTheScope()
+    public void Release_ReleasedRecordCapacity_CanBeReusedWithoutResettingTheScope()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -403,7 +403,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void ReleasingRecordsDoesNotRefundExaminedTransitions()
+    public void AcquireTransition_ReleasingRecords_DoesNotRefundExaminedTransitions()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -430,7 +430,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void SeparateSubphasesConsumeTheSameTransitionBudget()
+    public void Examine_SeparateSubphases_ConsumeTheSameTransitionBudget()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -450,7 +450,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void SeparateExecutionScopesDoNotResumePreviousConsumption()
+    public void AcquireTransition_SeparateExecutionScopes_DoNotResumePreviousConsumption()
     {
         // Arrange
         var options = new GraphQueryOptions { MaxExaminedTransitions = 1 };
@@ -477,7 +477,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void AFailedCounterReservationPreservesThePreviousValueAtLongMaxValue()
+    public void TryAcquire_AFailedCounterReservation_PreservesThePreviousValueAtLongMaxValue()
     {
         // Arrange
         var counter = new GraphBudgetCounter(long.MaxValue);
@@ -503,7 +503,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(0L, 1L, false, 0L)]
     [InlineData(1L, 1L, true, 0L)]
     [InlineData(long.MaxValue, long.MaxValue - 1L, true, 1L)]
-    public void RemainingCapacityPreservesAbsentZeroAndExtremeBounds(
+    public void TryAcquire_RemainingCapacity_PreservesAbsentZeroAndExtremeBounds(
         long? limit,
         long requested,
         bool expectedAcquired,
@@ -523,7 +523,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void RemainingScopeCapacityDoesNotReserveOrRefundRecords()
+    public void GraphExecutionScope_RemainingScopeCapacity_DoesNotReserveOrRefundRecords()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -551,7 +551,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void ReleasedRecordsRestoreOnlyTheRetainedCapacityObservation()
+    public void Release_ReleasedRecords_RestoreOnlyTheRetainedCapacityObservation()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -578,7 +578,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void TheRecordScopeDoesNotWrapAtLongMaxValue()
+    public void Retain_TheRecordScope_DoesNotWrapAtLongMaxValue()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -597,7 +597,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void ReleasingMoreRecordsThanOwnedIsRejectedWithoutUnderflow()
+    public void Release_ReleasingMoreRecordsThanOwned_IsRejectedWithoutUnderflow()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -621,7 +621,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void NegativeRecordCountsAreRejectedEvenWhenUnbounded(
+    public void Release_NegativeRecordCounts_AreRejectedEvenWhenUnbounded(
         bool bounded,
         bool releasing
     )
@@ -664,7 +664,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void CancellationKeepsItsIdentityBeforeFurtherWorkOrAcquisition(
+    public void Checkpoint_Cancellation_KeepsItsIdentityBeforeFurtherWorkOrAcquisition(
         int action
     )
     {
@@ -707,7 +707,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void CleanupCanReleaseRecordsAfterCancellation()
+    public void Cancel_Cleanup_CanReleaseRecordsAfterCancellation()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -728,7 +728,7 @@ public sealed class GraphExecutionScopeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CancellationStillStopsAcquisitionWhenEveryBudgetIsAbsent(
+    public void Retain_Cancellation_StillStopsAcquisitionWhenEveryBudgetIsAbsent(
         bool retaining
     )
     {
@@ -765,7 +765,7 @@ public sealed class GraphExecutionScopeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ATimeOnlyBudgetStillStopsUnboundedCardinalAcquisition(
+    public void Retain_ATimeOnlyBudget_StillStopsUnboundedCardinalAcquisition(
         bool retaining
     )
     {
@@ -806,7 +806,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void CleanupCanReleaseRecordsAfterTheTimeLimit()
+    public void Advance_Cleanup_CanReleaseRecordsAfterTheTimeLimit()
     {
         // Arrange
         var clock = new ManualTimeProvider();
@@ -837,7 +837,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void TimingStartsWithScopeExecutionRatherThanOptionConstruction()
+    public void Checkpoint_TimeBeforeScopeConstruction_DoesNotConsumeExecutionBudget()
     {
         // Arrange
         var clock = new ManualTimeProvider();
@@ -861,7 +861,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void ConsumerPauseTimeDoesNotResetAtTheNextCheckpoint()
+    public void Advance_ConsumerPauseTime_DoesNotResetAtTheNextCheckpoint()
     {
         // Arrange
         var clock = new ManualTimeProvider();
@@ -895,7 +895,7 @@ public sealed class GraphExecutionScopeTests
 
     [Theory]
     [MemberData(nameof(ElapsedCases))]
-    public void ElapsedLimitsUseExactTimestampRatiosWithoutOverflowOrRounding(
+    public void GraphExecutionScope_ElapsedLimits_UseExactTimestampRatiosWithoutOverflowOrRounding(
         long frequency,
         long elapsedUnits,
         long limitTicks,
@@ -932,7 +932,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void OrdinarySignedTimestampWrapRetainsElapsedTime()
+    public void Advance_OrdinarySignedTimestampWrap_RetainsElapsedTime()
     {
         // Arrange
         var clock = new ManualTimeProvider(timestamp: long.MaxValue - 3);
@@ -957,7 +957,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void AnElapsedDeltaBeyondTheSignedRangeDoesNotBecomeNegative()
+    public void SetTimestamp_AnElapsedDeltaBeyondTheSignedRange_DoesNotBecomeNegative()
     {
         // Arrange
         var clock = new ManualTimeProvider(1, long.MinValue);
@@ -981,7 +981,7 @@ public sealed class GraphExecutionScopeTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void AConfiguredElapsedClockMustHavePositiveFrequency(
+    public void Constructor_AConfiguredElapsedClock_MustHavePositiveFrequency(
         long frequency
     )
     {
@@ -1010,7 +1010,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(1, GraphBudgetKind.RetainedSearchStates)]
     [InlineData(17, GraphBudgetKind.RetainedSearchStates)]
     [InlineData(128, GraphBudgetKind.RetainedSearchStates)]
-    public async Task ConcurrentSubphasesCannotOverbookTheSharedLimit(
+    public async Task Run_ConcurrentSubphases_CannotOverbookTheSharedLimit(
         int limit,
         GraphBudgetKind dimension
     )
@@ -1053,7 +1053,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public async Task ConcurrentOwnersReleaseTheirOwnCapacityWithoutLostUpdates()
+    public async Task Run_ConcurrentOwners_ReleaseTheirOwnCapacityWithoutLostUpdates()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -1078,7 +1078,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public async Task ConcurrentDifferentSizeReservationsCannotShareInsufficientCapacity()
+    public async Task WhenAll_ConcurrentDifferentSizeReservations_CannotShareInsufficientCapacity()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -1105,7 +1105,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public async Task ConcurrentInvalidReleaseCannotDriveTheCounterBelowZero()
+    public async Task Run_ConcurrentInvalid_ReleaseCannotDriveTheCounterBelowZero()
     {
         // Arrange
         var scope = new GraphExecutionScope(
@@ -1150,7 +1150,7 @@ public sealed class GraphExecutionScopeTests
     [Theory]
     [InlineData(-1)]
     [InlineData(99)]
-    public void UnknownBudgetFailureKindsAreRejected(
+    public void Constructor_UnknownBudgetFailureKinds_AreRejected(
         int kind
     )
     {
@@ -1169,7 +1169,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(GraphBudgetKind.ElapsedTime)]
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
-    public void ActualBudgetFailureBelongsOnlyToItsOriginatingExecution(
+    public void IsOwnedBudgetFailure_ActualBudgetFailure_BelongsOnlyToItsOriginatingExecution(
         GraphBudgetKind dimension
     )
     {
@@ -1214,7 +1214,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(GraphBudgetKind.ElapsedTime)]
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
-    public void IndependentlyCreatedBudgetMarkersBelongToNoExecution(
+    public void IsOwnedBudgetFailure_IndependentlyCreatedBudgetMarkers_BelongToNoExecution(
         GraphBudgetKind dimension
     )
     {
@@ -1239,7 +1239,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void OwnedCapacityErrorDoesNotRecheckCancellationOrRequireAnEmptyBudget()
+    public void CreateBudgetExceededException_OwnedCapacityError_DoesNotRecheckCancellationOrRequireAnEmptyBudget()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -1267,7 +1267,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(GraphBudgetKind.ElapsedTime)]
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
-    public void ActualFailureRetainsTheSameResolvedCallDefaultAndHardLimits(
+    public void Advance_ActualFailure_RetainsTheSameResolvedCallDefaultAndHardLimits(
         GraphBudgetKind dimension
     )
     {
@@ -1340,7 +1340,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void BoundaryMetadataCannotEraseOwnedBudgetCleanupOrigin()
+    public void AttachCompletedBoundary_BoundaryMetadata_CannotEraseOwnedBudgetCleanupOrigin()
     {
         // Arrange
         var captured = CaptureActualBudgetFailure(GraphBudgetKind.RetainedSearchStates);
@@ -1373,7 +1373,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(3L, 2L, true, 2L, 2L)]
     [InlineData(3L, 4L, false, null, 0L)]
     [InlineData(long.MaxValue, long.MaxValue, true, long.MaxValue, long.MaxValue)]
-    public void CapturedCounterResultAndLegacyWrapperAgreeAtUnmeasuredZeroAndExactBounds(
+    public void TryAcquire_CapturedCounterResultAndLegacyWrapper_AgreeAtUnmeasuredZeroAndExactBounds(
         long? limit,
         long count,
         bool expectedSuccess,
@@ -1398,7 +1398,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void CapturedAcquisitionResultSurvivesAnIndependentOwnersLaterRelease()
+    public void TryAcquire_CapturedAcquisitionResult_SurvivesAnIndependentOwnersLaterRelease()
     {
         // Arrange
         var counter = new GraphBudgetCounter(8);
@@ -1422,7 +1422,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void FailedCapturedAcquisitionCannotWrapOrReportACommittedCount()
+    public void TryAcquire_FailedCapturedAcquisition_CannotWrapOrReportACommittedCount()
     {
         // Arrange
         var counter = new GraphBudgetCounter(long.MaxValue);
@@ -1447,7 +1447,7 @@ public sealed class GraphExecutionScopeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NegativeCapturedCountsAreRejectedWithoutChangingMeasurement(
+    public void TryAcquire_NegativeCapturedCounts_AreRejectedWithoutChangingMeasurement(
         bool measured
     )
     {
@@ -1473,7 +1473,7 @@ public sealed class GraphExecutionScopeTests
     [InlineData(null)]
     [InlineData(0L)]
     [InlineData(10L)]
-    public void RetainedPeakPreservesUnmeasuredAndMeasuredZeroWithoutTrackingTransitions(
+    public void Retain_RetainedPeak_PreservesUnmeasuredAndMeasuredZeroWithoutTrackingTransitions(
         long? cap
     )
     {
@@ -1514,7 +1514,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void UnmeasuredRetainedPeakRemainsNullAcrossRepeatedExtremeAcquisitions()
+    public void Retain_UnmeasuredRetainedPeak_RemainsNullAcrossRepeatedExtremeAcquisitions()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -1535,7 +1535,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void RetainedPeakIsMonotonicAcrossReleaseReuseAndDeniedAcquisition()
+    public void Release_RetainedPeak_IsMonotonicAcrossReleaseReuseAndDeniedAcquisition()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -1570,7 +1570,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void RetainedPeakSupportsLongMaxValueWithoutAdditionOrResetOnRelease()
+    public void Retain_RetainedPeak_SupportsLongMaxValueWithoutAdditionOrResetOnRelease()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -1595,7 +1595,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void WholeScopePeakIncludesARealBatchThatWasCreatedAndDisposedBetweenObservations()
+    public void Append_WholeScopePeak_IncludesARealBatchThatWasCreatedAndDisposedBetweenObservations()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -1620,7 +1620,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void WholeScopePeakIncludesTheActualPendingProjectionBeforeFailedConstructionCompensatesIt()
+    public void Append_WholeScopePeak_IncludesTheActualPendingProjectionBeforeFailedConstructionCompensatesIt()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -1648,7 +1648,7 @@ public sealed class GraphExecutionScopeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CancellationOrTimeFailureBeforeAcquisitionCannotRaisePeakOrPreventRelease(
+    public void Retain_CancellationOrTimeFailureBeforeAcquisition_CannotRaisePeakOrPreventRelease(
         bool elapsed
     )
     {
@@ -1704,7 +1704,7 @@ public sealed class GraphExecutionScopeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ConcurrentHeldOwnersPublishTheirExactCombinedPeakBeforeTheyRelease(
+    public async Task WaitAsync_ConcurrentHeldOwners_PublishTheirExactCombinedPeakBeforeTheyRelease(
         bool mixed
     )
     {
@@ -1795,7 +1795,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void AnAbsentCollectorKeepsTheExistingCounterAndFailureAuthorityWithoutObservationStorage()
+    public void Retain_AnAbsentCollector_KeepsTheExistingCounterAndFailureAuthorityWithoutObservationStorage()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -1817,7 +1817,7 @@ public sealed class GraphExecutionScopeTests
     }
 
     [Fact]
-    public void UnobservedGroupedCleanupUsesTheOriginalSingleTotalAndRetainsTheExistingPrimary()
+    public void ReleaseMany_UnobservedGroupedCleanup_UsesTheOriginalSingleTotalAndRetainsTheExistingPrimary()
     {
         // Arrange
         var execution = new GraphExecutionScope(

@@ -5,6 +5,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// The callbacks record private storage declarations for final model qualification. They do not
 /// initialize, read or write proof data; migrations and protected initialization remain separate.
 /// </remarks>
+[PublicAPI]
 public static class GraphPrivateProofExtensions
 {
     /// <summary>Configures private proof components for a graph source or its declared auxiliary rows.</summary>

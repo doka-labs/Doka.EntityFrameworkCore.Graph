@@ -11,7 +11,7 @@ public sealed class GraphManifestGrammarTests
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(6)]
-    public void PreviousManifestVersionsCannotPublishAccessInventory(
+    public void ReadAccessTypes_PreviousManifestVersions_CannotPublishAccessInventory(
         int version
     )
     {
@@ -37,7 +37,7 @@ public sealed class GraphManifestGrammarTests
 
     /// <summary>Accepts the current empty inventory without inventing a graph or optional storage.</summary>
     [Fact]
-    public void CurrentEmptyManifestHasNoGraphAccesses()
+    public void ReadAccessTypes_Current_EmptyManifestHasNoGraphAccesses()
     {
         // Arrange
         var builder = new ModelBuilder();
@@ -63,7 +63,7 @@ public sealed class GraphManifestGrammarTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void PreviousStorageFormatsCannotAuthorizeCurrentNativeLayout(
+    public void ValidateStorageShape_PreviousStorageFormats_CannotAuthorizeCurrentNativeLayout(
         int format
     )
     {

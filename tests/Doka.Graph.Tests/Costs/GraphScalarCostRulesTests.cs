@@ -46,7 +46,7 @@ public sealed class GraphScalarCostRulesTests
     /// <summary>Preserves native integer values without structural identities in the scalar entry.</summary>
     [Theory]
     [MemberData(nameof(AcceptedIntegers))]
-    public void ScalarAndArcIntegerValuesPreserveExactNativeValues(
+    public void Cost_ScalarAndArcIntegerValues_PreserveExactNativeValues(
         long value,
         bool requireNonnegative
     )
@@ -81,7 +81,7 @@ public sealed class GraphScalarCostRulesTests
     /// <summary>Retains decimal precision and sign independently of a neighboring node or edge.</summary>
     [Theory]
     [MemberData(nameof(AcceptedDecimals))]
-    public void ScalarAndArcDecimalValuesPreserveExactNativeValues(
+    public void Cost_ScalarAndArcDecimalValues_PreserveExactNativeValues(
         decimal value,
         bool requireNonnegative
     )
@@ -116,7 +116,7 @@ public sealed class GraphScalarCostRulesTests
     /// <summary>Rejects missing integers before considering the unused payload's sign.</summary>
     [Theory]
     [MemberData(nameof(InvalidIntegers))]
-    public void ScalarAndArcIntegerFailuresKeepTheOriginalReason(
+    public void Cost_ScalarAndArcIntegerFailures_KeepTheOriginalReason(
         bool hasValue,
         long value,
         bool requireNonnegative,
@@ -159,7 +159,7 @@ public sealed class GraphScalarCostRulesTests
     /// <summary>Preserves the same exact missing/negative error contract for decimal projections.</summary>
     [Theory]
     [MemberData(nameof(InvalidDecimals))]
-    public void ScalarAndArcDecimalFailuresKeepTheOriginalReason(
+    public void Cost_ScalarAndArcDecimalFailures_KeepTheOriginalReason(
         bool hasValue,
         decimal value,
         bool requireNonnegative,

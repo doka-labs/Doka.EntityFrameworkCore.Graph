@@ -232,7 +232,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Constant-only native charset conversion preserves both intended installed CHECK values.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ConstantCharsetConversionPreservesMappingLiteralCheckRoundtrips(
+    public async Task CheckClauseAsync_ConstantCharsetConversion_PreservesMappingLiteralCheckRoundtrips(
         string target
     )
     {
@@ -381,7 +381,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>The actual Graph CHECK producer preserves values after real native installation.</summary>
     [Theory]
     [MemberData(nameof(GraphLiteralDomains))]
-    public async Task GraphLiteralChecksPreserveActualNativeTextDomainsAndModes(
+    public async Task ToString_GraphLiteral_ChecksPreserveActualNativeTextDomainsAndModes(
         string target,
         string charset,
         string collation,
@@ -507,7 +507,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Retains the actual column's case comparison instead of imposing binary constant equality.</summary>
     [Theory]
     [MemberData(nameof(GraphLiteralDomains))]
-    public async Task GraphLiteralChecksRetainActualNativeCollationForDistinctText(
+    public async Task CreateCommand_GraphLiteral_ChecksRetainActualNativeCollationForDistinctText(
         string target,
         string charset,
         string collation,
@@ -631,7 +631,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Only the complete actual private schema can qualify an already acquired native range.</summary>
     [Theory]
     [MemberData(nameof(InstalledShapes))]
-    public async Task PrivateQualifierComparesActualColumnsProducersConstraintsAndNativeFacets(
+    public async Task RequireAsync_PrivateQualifier_ComparesActualColumnsProducersConstraintsAndNativeFacets(
         string target,
         string shape
     )
@@ -838,7 +838,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Reads all declared native facets without inventing future private writer requirements.</summary>
     [Theory]
     [MemberData(nameof(HostProducers))]
-    public Task ReadQualificationPreservesUnrelatedDeclaredHostFields(
+    public Task InspectHostAsync_ReadQualification_PreservesUnrelatedDeclaredHostFields(
         string target,
         string producer
     ) => InspectHostAsync(
@@ -856,7 +856,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Includes an admitted Host CHECK outside the Graph literal predicate grammar.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public Task DeclaredPrivateHostCheckRetainsItsActualConstraintRepresentation(
+    public Task InspectHostAsync_DeclaredPrivateHost_CheckRetainsItsActualConstraintRepresentation(
         string target
     ) => InspectHostAsync(
         target,
@@ -873,7 +873,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Preserves actual token, literal, field and executable-comment distinctions.</summary>
     [Theory]
     [MemberData(nameof(HostCheckRepresentations))]
-    public Task HostCheckRepresentationPreservesLexicalSemantics(
+    public Task InspectHostAsync_Host_CheckRepresentationPreservesLexicalSemantics(
         string target,
         string expected,
         string installed,
@@ -893,7 +893,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Confirms installed enforcement and preserves ordinary string bytes during qualification.</summary>
     [Theory]
     [MemberData(nameof(HostCheckModes))]
-    public Task HostCheckModesPreserveStringContentsAndIdentifierKind(
+    public Task Contains_Host_CheckModesPreserveStringContentsAndIdentifierKind(
         string target,
         string mode,
         string rejectedValue
@@ -1398,7 +1398,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Transfers qualified domains and releases them when a subsequent schema check fails.</summary>
     [Theory]
     [MemberData(nameof(ColumnOwnershipCases))]
-    public async Task QualifiedColumnDomainsPreserveTransferAndFailureOwnership(
+    public async Task RequireAsync_QualifiedColumnDomains_PreserveTransferAndFailureOwnership(
         string target,
         bool extraCheck
     )
@@ -1513,7 +1513,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Rejects disabled native checks even when their declared expressions remain installed.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public Task InstalledPrivateChecksRequireActualNativeEnforcement(
+    public Task InspectHostAsync_InstalledPrivate_ChecksRequireActualNativeEnforcement(
         string target
     ) => InspectHostAsync(
         target,
@@ -1720,6 +1720,8 @@ public sealed class GraphPrivateProofStorageTests
 
         Assert.False(await native.NextResultAsync(cancellationToken));
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return rows.ToArray();
     }
 
@@ -1763,6 +1765,7 @@ public sealed class GraphPrivateProofStorageTests
     }
 
     /// <summary>Supplies the actual pinned native string mapping used by the literal-generator probe.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PrinterValue
     {
         /// <summary>Gets or sets the physical fixture key.</summary>
@@ -1776,6 +1779,7 @@ public sealed class GraphPrivateProofStorageTests
     public sealed class StorageGraph : GraphAccess<long, string> { }
 
     /// <summary>Supplies complete native owner identity for private schema qualification.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class StorageOwner : INativeHostEntity
     {
         /// <summary>Records forbidden Host construction during schema observation.</summary>

@@ -4,6 +4,7 @@ namespace Doka.Graph;
 /// <remarks>
 /// The metadata owns no context, connection or transaction; cleanup exceptions retain their identities.
 /// </remarks>
+[PublicAPI]
 public sealed class GraphFailureInfo
 {
     /// <summary>Copies facts after the owning boundary establishes its final disposition and cleanup list.</summary>

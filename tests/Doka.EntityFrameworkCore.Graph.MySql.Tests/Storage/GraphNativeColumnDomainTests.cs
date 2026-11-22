@@ -109,7 +109,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>Certifies only copied fields and permits a derived inverse without another catalog query.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PrivateCopiedFieldRelationUsesFreshNativeDomainsAndExistingHeldRanges(
+    public async Task ReadSourceAsync_PrivateCopiedFieldRelation_UsesFreshNativeDomainsAndExistingHeldRanges(
         string target
     )
     {
@@ -208,7 +208,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>Distinguishes a declared FK comparison from private copied-column identity.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PrincipalPrivateRelationAllowsVerifiedFkLengthDifferenceWithoutNativeIoPerUse(
+    public async Task ReadSourceAsync_PrincipalPrivateRelation_AllowsVerifiedFkLengthDifferenceWithoutNativeIoPerUse(
         string target
     )
     {
@@ -345,7 +345,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>Rejects a fresh native declaration mismatch even after the actual table locator was held.</summary>
     [Theory]
     [MemberData(nameof(Facets))]
-    public async Task ProtectedColumnReadRejectsActualNativeFacetDrift(
+    public async Task ReadSourceAsync_ProtectedColumnRead_RejectsActualNativeFacetDrift(
         string target,
         string facet
     )
@@ -468,7 +468,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>Never lets an undisposed token survive its actual range, witness or rollback lifetime.</summary>
     [Theory]
     [MemberData(nameof(Lifetimes))]
-    public async Task PrivateDomainWitnessRevokesOnItsActualOwnerLifetime(
+    public async Task Dispose_PrivateDomainWitness_RevokesOnItsActualOwnerLifetime(
         string target,
         string mode
     )
@@ -565,7 +565,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>An authentic source scalar loan cannot qualify a private range, or vice versa.</summary>
     [Theory]
     [MemberData(nameof(LoanKinds))]
-    public async Task ProtectedReadRejectsTheWrongGenuineObservationKindBeforeCatalogIo(
+    public async Task BeginNativeScalarObservation_ProtectedRead_RejectsTheWrongGenuineObservationKindBeforeCatalogIo(
         string target,
         bool privateRead
     )
@@ -658,7 +658,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>A matching CLR type cannot replace the canonical schema use's actual observed property.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ProtectedDomainDoesNotAuthorizeAnotherSameClrProperty(
+    public async Task ReadSourceAsync_ProtectedDomain_DoesNotAuthorizeAnotherSameClrProperty(
         string target
     )
     {
@@ -766,7 +766,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>A genuine native witness remains tied to the exact frame that observed its columns.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ProtectedColumnWitnessRejectsAnotherGenuineNativeFrame(
+    public async Task RequireCurrent_ProtectedColumnWitness_RejectsAnotherGenuineNativeFrame(
         string target
     )
     {
@@ -857,7 +857,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>Preserves budget and cancellation origin without publishing facts or reading the catalog.</summary>
     [Theory]
     [MemberData(nameof(Limits))]
-    public async Task ProtectedColumnFailurePreservesBudgetOrCallerCancellationOrigin(
+    public async Task BeginNativeScalarObservation_ProtectedColumnFailure_PreservesBudgetOrCallerCancellationOrigin(
         string target,
         bool cancel
     )
@@ -955,7 +955,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>Detaches the original exact property selection before genuine catalog callbacks execute.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ProtectedColumnSelectionDoesNotFollowCallerArrayMutationDuringNativeRead(
+    public async Task ReadSourceAsync_ProtectedColumnSelection_DoesNotFollowCallerArrayMutationDuringNativeRead(
         string target
     )
     {
@@ -1320,6 +1320,7 @@ public sealed class GraphNativeColumnDomainTests
     public sealed class ForeignDomainGraph : GraphAccess<long, string> { }
 
     /// <summary>Supplies source columns with independently installed native facets.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DomainOwner
     {
         /// <summary>Gets or sets the mapped Id value.</summary>
@@ -1339,6 +1340,7 @@ public sealed class GraphNativeColumnDomainTests
     }
 
     /// <summary>Supplies a wider actual principal domain.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DomainNode
     {
         /// <summary>Gets or sets the mapped Id value.</summary>
@@ -1349,6 +1351,7 @@ public sealed class GraphNativeColumnDomainTests
     }
 
     /// <summary>Supplies the declared narrow/wide FK correspondence.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DomainEdge
     {
         /// <summary>Gets or sets the mapped Id value.</summary>

@@ -22,7 +22,7 @@ public sealed class GraphDefaultOrderQueryTests
     /// <param name="target">The selected native server profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task PublicListAppliesMappingDefaultOrderAndKeepsExplicitOrderReplacement(
+    public async Task ToListAsync_PublicList_AppliesMappingDefaultOrderAndKeepsExplicitOrderReplacement(
         string target
     )
     {
@@ -68,7 +68,7 @@ public sealed class GraphDefaultOrderQueryTests
     /// <param name="target">The selected native server profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task PublicStreamAppliesMappingDefaultOrderBeforeScalarProjection(
+    public async Task AsAsyncEnumerable_PublicStream_AppliesMappingDefaultOrderBeforeScalarProjection(
         string target
     )
     {
@@ -121,7 +121,7 @@ public sealed class GraphDefaultOrderQueryTests
     /// <param name="target">The selected native server profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task PublicFilteredHostProjectionPreservesMappingDefaultOrder(
+    public async Task ToListAsync_PublicFilteredHostProjection_PreservesMappingDefaultOrder(
         string target
     )
     {

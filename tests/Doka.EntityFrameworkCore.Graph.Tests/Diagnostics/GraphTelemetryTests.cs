@@ -8,7 +8,7 @@ public sealed class GraphTelemetryTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DispatchForwardsTheOriginalTokenWithAndWithoutObservation(
+    public async Task RunAsync_Dispatch_ForwardsTheOriginalTokenWithAndWithoutObservation(
         bool observed
     )
     {
@@ -36,7 +36,7 @@ public sealed class GraphTelemetryTests
 
     /// <summary>Disabled diagnostics returns the original Task and installs no ambient graph activity.</summary>
     [Fact]
-    public void NoListenerRetainsTheOriginalTaskAndExecution()
+    public void RunAsync_NoListener_RetainsTheOriginalTaskAndExecution()
     {
         // Arrange
         var original = Task.FromResult(17);
@@ -59,7 +59,7 @@ public sealed class GraphTelemetryTests
 
     /// <summary>A Host sampling decision of None does not create an observation owner.</summary>
     [Fact]
-    public void UnsampledTraceWithoutMetricsCreatesNoObservation()
+    public void Begin_UnsampledTraceWithoutMetrics_CreatesNoObservation()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe(sampled: false, metrics: false);
@@ -77,7 +77,7 @@ public sealed class GraphTelemetryTests
 
     /// <summary>Observed execution has fixed dimensions and never copies input or exception text.</summary>
     [Fact]
-    public async Task FailurePreservesIdentityWithoutDisclosingRequestOrExceptionPayload()
+    public async Task RunAsync_Failure_PreservesIdentityWithoutDisclosingRequestOrExceptionPayload()
     {
         // Arrange
         const string secret = "private-node-password-tenant-connection";
@@ -117,7 +117,7 @@ public sealed class GraphTelemetryTests
 
     /// <summary>Cleanup and rollback dimensions come only from a completed original boundary.</summary>
     [Fact]
-    public async Task CompletedFailureMetadataIsObservedWithoutWrappingTheFailure()
+    public async Task RunAsync_CompletedFailureMetadata_IsObservedWithoutWrappingTheFailure()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -153,7 +153,7 @@ public sealed class GraphTelemetryTests
 
     /// <summary>A reused exception's earlier annotation cannot describe the current read failure.</summary>
     [Fact]
-    public async Task OldRollbackAnnotationIsNotReportedAsACurrentBoundary()
+    public async Task RunAsync_OldRollbackAnnotation_IsNotReportedAsACurrentBoundary()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -183,7 +183,7 @@ public sealed class GraphTelemetryTests
     [InlineData(GraphStopReason.ElapsedTimeLimit, "elapsed_time")]
     [InlineData(GraphStopReason.TransitionLimit, "transitions")]
     [InlineData(GraphStopReason.RetainedStateLimit, "retained_states")]
-    public async Task ExplicitExplorationStopIsPartialInTraceAndMetrics(
+    public async Task RunAsync_ExplicitExploration_StopIsPartialInTraceAndMetrics(
         GraphStopReason stop,
         string expectedBudget
     )
@@ -227,7 +227,7 @@ public sealed class GraphTelemetryTests
 
     /// <summary>Exact exhaustion remains a failed request rather than an exploratory success.</summary>
     [Fact]
-    public async Task ExactBudgetFailureRetainsItsOriginalStop()
+    public async Task RunAsync_ExactBudgetFailure_RetainsItsOriginalStop()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -262,7 +262,7 @@ public sealed class GraphTelemetryTests
 
     /// <summary>Cancellation retains the original token and is distinct from a budget stop.</summary>
     [Fact]
-    public async Task CancellationIsNotAnEmptyOrCompletedResult()
+    public async Task RunAsync_Cancellation_IsNotAnEmptyOrCompletedResult()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -291,7 +291,7 @@ public sealed class GraphTelemetryTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task NestedGroupActionsShareOneObservedLifetime(
+    public async Task RunAsync_NestedGroupActions_ShareOneObservedLifetime(
         bool sampled
     )
     {
@@ -339,7 +339,7 @@ public sealed class GraphTelemetryTests
 
     /// <summary>A pending graph operation never replaces the caller's current Activity.</summary>
     [Fact]
-    public async Task AsynchronousLifetimePreservesTheCallersAmbientActivity()
+    public async Task RunAsync_AsynchronousLifetime_PreservesTheCallersAmbientActivity()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -381,7 +381,7 @@ public sealed class GraphTelemetryTests
 
     /// <summary>A context captured before completion cannot suppress a later independent operation.</summary>
     [Fact]
-    public async Task DisposedOwnerInACapturedContextDoesNotHideALaterOperation()
+    public async Task Complete_DisposedOwnerInACapturedContext_DoesNotHideALaterOperation()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -431,7 +431,7 @@ public sealed class GraphTelemetryTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public void ThrowingActivityCallbacksPreserveDirectScopeOwnership(
+    public void Begin_ThrowingActivityCallbacks_PreserveDirectScopeOwnership(
         bool failStarted,
         bool failStopped
     )

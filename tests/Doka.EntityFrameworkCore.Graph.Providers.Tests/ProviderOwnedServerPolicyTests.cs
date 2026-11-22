@@ -16,7 +16,7 @@ public sealed class ProviderOwnedServerPolicyTests
     /// <summary>Checks effective native values rather than assuming startup arguments were applied.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(ProviderScalabilityTests.ExplainTargets), MemberType = typeof(ProviderScalabilityTests))]
-    public async Task PostgreSqlPublishesTheBoundedBufferAndExplicitDeadlineProfile(
+    public async Task ExecuteReaderAsync_PostgreSql_PublishesTheBoundedBufferAndExplicitDeadlineProfile(
         string target
     )
     {

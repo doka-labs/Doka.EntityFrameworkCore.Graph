@@ -163,7 +163,7 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
 
         try
         {
-            await Enqueue(_generation.Root)
+            await Enqueue(_generation.Root, cancellationToken)
                 .ConfigureAwait(false);
 
             while (frontier.TryDequeue(out var pending, out _))
@@ -201,13 +201,13 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
 
                 if (lower[node.SplitAxis] <= node.SplitValue)
                 {
-                    await Enqueue(node.Left)
+                    await Enqueue(node.Left, cancellationToken)
                         .ConfigureAwait(false);
                 }
 
                 if (upper[node.SplitAxis] >= node.SplitValue)
                 {
-                    await Enqueue(node.Right)
+                    await Enqueue(node.Right, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -219,7 +219,8 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
         }
 
         async ValueTask Enqueue(
-            long? ordinal
+            long? ordinal,
+            CancellationToken operationCancellationToken
         )
         {
             if (ordinal is not { } present)
@@ -227,7 +228,7 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                 return;
             }
 
-            _execution.Checkpoint(cancellationToken);
+            _execution.Checkpoint(operationCancellationToken);
 
             if (++visited > _generation.Count)
             {
@@ -237,7 +238,7 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
             _execution.AcquireTransition();
             Retain();
             var node = await _store
-                    .ReadNodeAsync(_generation.Generation, present, cancellationToken)
+                    .ReadNodeAsync(_generation.Generation, present, operationCancellationToken)
                     .ConfigureAwait(false)
                 ?? throw Invalid("A persisted spatial child is missing.");
 

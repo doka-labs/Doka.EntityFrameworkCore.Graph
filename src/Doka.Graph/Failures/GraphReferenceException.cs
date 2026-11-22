@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Identifies the graph role of a missing required operand.</summary>
+[PublicAPI]
 public enum GraphReferenceRole
 {
     /// <summary>The required graph instance is missing.</summary>
@@ -14,6 +15,7 @@ public enum GraphReferenceRole
 }
 
 /// <summary>Distinguishes a missing required reference from an existing but unreachable target.</summary>
+[PublicAPI]
 public sealed class GraphReferenceException : GraphException
 {
     /// <summary>Creates a missing-reference failure for the required graph role.</summary>

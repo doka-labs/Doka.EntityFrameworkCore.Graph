@@ -17,7 +17,7 @@ public sealed class ProviderLocalProtectionTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task LocalChangesPreserveIndependentGraphScopes(
+    public async Task ChangeAsync_Local_ChangesPreserveIndependentGraphScopes(
         string target
     )
     {
@@ -82,7 +82,7 @@ public sealed class ProviderLocalProtectionTests
     /// <summary>PostgreSQL maintenance waits on a live local lifecycle holder in the same graph scope.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task RebuildRespectsTheLocalLifecycleBoundary(
+    public async Task RebuildAsync_Rebuild_RespectsTheLocalLifecycleBoundary(
         string target
     )
     {
@@ -142,7 +142,7 @@ public sealed class ProviderLocalProtectionTests
 
     /// <summary>A failed rollback cancels and joins only the owned waiter, retaining every failure.</summary>
     [Fact]
-    public async Task FailedRollbackCancelsAndJoinsTheOwnedWaiterWithoutLosingFailures()
+    public async Task ReleaseAndJoinWaiterAsync_FailedRollback_CancelsAndJoinsTheOwnedWaiterWithoutLosingFailures()
     {
         // Arrange
         using var waiterCancellation = CancellationTokenSource.CreateLinkedTokenSource(
@@ -182,7 +182,7 @@ public sealed class ProviderLocalProtectionTests
 
     /// <summary>Ordinary blocker release joins its operation without canceling its owned waiter.</summary>
     [Fact]
-    public async Task SuccessfulRollbackDoesNotCancelTheOwnedWaiter()
+    public async Task ReleaseAndJoinWaiterAsync_SuccessfulRollback_DoesNotCancelTheOwnedWaiter()
     {
         // Arrange
         using var waiterCancellation = CancellationTokenSource.CreateLinkedTokenSource(
@@ -483,6 +483,7 @@ public sealed class ProviderLocalProtectionTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class LocalGraph : GraphAccess<long, long, long>
     {
         internal static GraphData<LocalData> Data { get; } = new("providers.local-data");
@@ -490,17 +491,20 @@ public sealed class ProviderLocalProtectionTests
 
     private sealed record LocalData(string Label);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class LocalInstance
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class LocalNode
     {
         public long GraphId { get; set; }
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class LocalEdge
     {
         public long GraphId { get; set; }

@@ -61,7 +61,7 @@ internal sealed class GraphInstalledObservedLayout
         observed.RequireWorkset(workset);
 
         if (!workset.IsInstalled
-            || !sources.Any(source => ReferenceEquals(source, observed.Source)))
+            || sources.All(source => !ReferenceEquals(source, observed.Source)))
         {
             throw Invalid("Installed observed storage requires its actual installed definition and purpose.");
         }

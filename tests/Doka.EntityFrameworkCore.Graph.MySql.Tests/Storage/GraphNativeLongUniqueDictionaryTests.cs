@@ -24,7 +24,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
     /// <summary>Checks native identity, returned admissions and indexed child matches within 36 attempts.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeLongUniqueDictionaryPreservesIdentityAndIndexedChildResults(
+    public async Task Take_NativeLongUniqueDictionary_PreservesIdentityAndIndexedChildResults(
         string target
     )
     {

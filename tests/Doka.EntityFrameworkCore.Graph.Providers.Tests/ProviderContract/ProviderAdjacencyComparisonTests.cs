@@ -49,7 +49,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(Cases))]
-    public async Task BroadPhysicalKeyLayoutsReportTheSameCompletePublicWorkload(
+    public async Task MeasureAsync_BroadPhysicalKeyLayouts_ReportTheSameCompletePublicWorkload(
         string target,
         string layout,
         int nodes
@@ -560,6 +560,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             result.Add(reader.GetString(0));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return result.ToArray();
     }
 
@@ -764,6 +766,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonModelKey : IModelCacheKeyFactory
     {
         public object Create(
@@ -774,15 +777,19 @@ public sealed partial class ProviderAdjacencyComparisonTests
             : (context.GetType(), designTime);
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonGraph : GraphAccess<long, string, string> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonSimpleGraph : GraphAccess<long, string> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonNode
     {
         public string Id { get; set; } = "";
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonOriginal
     {
         public string Id { get; set; } = "";

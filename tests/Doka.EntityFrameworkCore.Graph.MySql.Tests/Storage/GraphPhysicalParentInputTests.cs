@@ -39,7 +39,7 @@ public sealed class GraphPhysicalParentInputTests
     /// <summary>Keeps the original complete native PK and rejects substituted parent, binding, frame and row.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PhysicalParentInputsKeepNativeKeysAndExactOwners(
+    public async Task ObservePhysicalParentRow_PhysicalParentInputs_KeepNativeKeysAndExactOwners(
         string target
     )
     {
@@ -240,7 +240,7 @@ public sealed class GraphPhysicalParentInputTests
     /// <summary>Revokes copied dependencies and original operands when any genuine borrowed owner ends.</summary>
     [Theory]
     [MemberData(nameof(LifetimeCases))]
-    public async Task PhysicalParentInputsEndWithTheirOriginalOwner(
+    public async Task Dispose_PhysicalParentInputs_EndWithTheirOriginalOwner(
         string target,
         string owner
     )

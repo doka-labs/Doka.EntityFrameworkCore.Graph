@@ -16,7 +16,7 @@ public sealed class PackageContractTests
     [InlineData("Doka.EntityFrameworkCore.Graph.Postgres", "Doka.EntityFrameworkCore.Graph")]
     [InlineData("Doka.EntityFrameworkCore.Graph.Sqlite", "Doka.EntityFrameworkCore.Graph")]
     [InlineData("Doka.EntityFrameworkCore.Graph.SqlServer", "Doka.EntityFrameworkCore.Graph")]
-    public void ShippingPackagePreservesMetadataDocumentationAndExactPrivateAbi(
+    public void Attribute_ShippingPackage_PreservesMetadataDocumentationAndExactPrivateAbi(
         string packageId,
         string? dependencyId
     )

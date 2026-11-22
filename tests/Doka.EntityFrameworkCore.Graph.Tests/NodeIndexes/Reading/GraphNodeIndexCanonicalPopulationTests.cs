@@ -11,7 +11,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
     [InlineData(false, "a")]
     [InlineData(true, "b")]
     [InlineData(true, "a")]
-    public async Task CanonicalSourceOwnershipLedgerRemainsValid(
+    public async Task ReadAsync_CanonicalSourceOwnershipLedger_RemainsValid(
         bool database,
         string otherKey
     )
@@ -90,7 +90,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task NativeIdentityQualificationDoesNotAddPerNodeCommands(
+    public async Task RefreshAsync_NativeIdentityQualification_DoesNotAddPerNodeCommands(
         bool database,
         bool ordered
     )
@@ -166,7 +166,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
     [InlineData(true, false, true)]
     [InlineData(true, true, false)]
     [InlineData(true, true, true)]
-    public async Task NativeEqualDifferentPrincipalsCannotPublish(
+    public async Task RefreshAsync_Native_EqualDifferentPrincipalsCannotPublish(
         bool database,
         bool ordered,
         bool indexed
@@ -205,7 +205,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
     [InlineData(false, true, "a", false, 1)]
     [InlineData(true, false, "a", false, 1)]
     [InlineData(true, true, "a", false, 1)]
-    public async Task NativeDistinctOrExcludedClaimsRemainUsable(
+    public async Task RefreshAsync_NativeDistinctOrExcludedClaims_RemainUsable(
         bool database,
         bool ordered,
         string otherKey,

@@ -8,6 +8,7 @@ namespace Doka.Graph;
 /// Count is selected before start filtering, end clipping and rule-owned exceptions. Removed or clipped
 /// occurrences are not replaced. These bounds do not constrain another source contributing to the same edge.
 /// </remarks>
+[PublicAPI]
 public readonly record struct GraphRecurrenceBounds(
     long? OccurrenceCount,
     DateTime? LastWindowStartUtc,

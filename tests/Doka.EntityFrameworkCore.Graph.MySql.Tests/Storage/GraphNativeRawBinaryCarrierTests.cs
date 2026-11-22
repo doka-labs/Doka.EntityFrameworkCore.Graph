@@ -87,7 +87,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
     /// <summary>Qualifies raw schema and GetBytes before any graph-owned adaptation or model read.</summary>
     [Theory]
     [MemberData(nameof(BinaryCases))]
-    public async Task PrimitiveOriginalReaderSchemaAndGetBytesPreserveNativeBinary(
+    public async Task ExecuteReaderAsync_PrimitiveOriginalReaderSchemaAndGetBytes_PreserveNativeBinary(
         string target,
         MySqlGuidFormat format,
         string kind,
@@ -170,7 +170,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
     /// <summary>Uses standalone raw getters with live domain facts without granting Graph row authority.</summary>
     [Theory]
     [MemberData(nameof(BinaryCases))]
-    public async Task ProtectedRawCarrierPreservesOriginalBinaryAndRequiresFreshNullableFacts(
+    public async Task AcquireAsync_ProtectedRawCarrier_PreservesOriginalBinaryAndRequiresFreshNullableFacts(
         string target,
         MySqlGuidFormat format,
         string kind,
@@ -283,10 +283,10 @@ public sealed class GraphNativeRawBinaryCarrierTests
         Assert.Same(host, context.Database.CurrentTransaction);
     }
 
-    /// <summary>Cannot borrow a genuine catalog witness from another source, frame or disposed owner.</summary>
+    /// <summary>Rejects a catalog witness with another source, frame, released owner or native field kind.</summary>
     [Theory]
     [MemberData(nameof(WitnessCases))]
-    public async Task RawBinaryCarrierRejectsForeignOrDisposedSourceWitness(
+    public async Task AcquireAsync_RawBinaryCarrier_RejectsForeignOrDisposedSourceWitness(
         string target,
         MySqlGuidFormat format,
         string mode
@@ -453,7 +453,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
     /// <summary>A genuine textual Guid header cannot replace protected sixteen-byte binary storage.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeChar36GuidIsNotABinaryCarrier(
+    public async Task AcquireAsync_NativeChar36Guid_IsNotABinaryCarrier(
         string target
     )
     {
@@ -778,11 +778,13 @@ public sealed class GraphNativeRawBinaryCarrierTests
     /// <summary>Declares the genuine textual UUID negative control.</summary>
     public sealed class TextGraph : GraphAccess<long, string> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private abstract class BinaryBase : INativeHostEntity
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class BinaryRow : BinaryBase
     {
         public byte[] Bytes { get; set; } = [];
@@ -790,12 +792,14 @@ public sealed class GraphNativeRawBinaryCarrierTests
 
     private sealed class OtherRow : BinaryBase { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ForeignRow : INativeHostEntity
     {
         public long Id { get; set; }
         public byte[] Bytes { get; set; } = [];
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class TextRow : INativeHostEntity
     {
         public long Id { get; set; }

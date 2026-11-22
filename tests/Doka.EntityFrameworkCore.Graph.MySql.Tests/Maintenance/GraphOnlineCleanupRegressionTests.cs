@@ -47,7 +47,7 @@ public sealed class GraphOnlineCleanupRegressionTests
     /// <summary>Preserves strict active coverage while retired FK dependants are withdrawn or recovered.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task DestructiveWritersAndInterruptedCleanupPreserveActiveAndRetiredFkBoundaries(
+    public async Task RebuildOnlineAsync_DestructiveWritersAndInterruptedCleanup_PreserveActiveAndRetiredFkBoundaries(
         string target,
         string layout,
         string scenario

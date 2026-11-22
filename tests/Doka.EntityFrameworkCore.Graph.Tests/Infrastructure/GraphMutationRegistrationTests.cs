@@ -9,7 +9,7 @@ public sealed class GraphMutationRegistrationTests
     [InlineData(typeof(GraphMutationExecutor))]
     [InlineData(typeof(RegistrationExecutor))]
     [InlineData(typeof(GenericExecutor<>))]
-    public void MutationSelectionRequiresAClosedConcreteExecutorType(
+    public void Select_MutationSelection_RequiresAClosedConcreteExecutorType(
         Type type
     )
     {
@@ -29,7 +29,7 @@ public sealed class GraphMutationRegistrationTests
     [Theory]
     [InlineData(typeof(MutationForwardingExecutor))]
     [InlineData(typeof(GenericExecutor<int>))]
-    public void RepeatedApplicationKeepsOneExactScopedImplementation(
+    public void ApplyServices_RepeatedApplication_KeepsOneExactScopedImplementation(
         Type type
     )
     {
@@ -65,7 +65,7 @@ public sealed class GraphMutationRegistrationTests
     [InlineData("duplicate")]
     [InlineData("foreign-first")]
     [InlineData("foreign-last")]
-    public void ConflictingDescriptorsAreRejectedBeforeTheExecutorTryAdd(
+    public void ApplyServices_ConflictingDescriptors_AreRejectedBeforeTheExecutorTryAdd(
         string kind
     )
     {
@@ -118,7 +118,7 @@ public sealed class GraphMutationRegistrationTests
     }
 
     [Fact]
-    public void AnExistingExactDescriptorIsPreservedInsteadOfReplaced()
+    public void ApplyServices_AnExistingExactDescriptor_IsPreservedInsteadOfReplaced()
     {
         // Arrange
         var extension = Extension(typeof(MutationForwardingExecutor));
@@ -134,7 +134,7 @@ public sealed class GraphMutationRegistrationTests
     }
 
     [Fact]
-    public void OmittedSelectionRegistersNoMutationRoute()
+    public void ApplyServices_OmittedSelection_RegistersNoMutationRoute()
     {
         // Arrange
         var extension = Extension(null);
@@ -152,7 +152,7 @@ public sealed class GraphMutationRegistrationTests
     }
 
     [Fact]
-    public void BudgetOverlaysPreserveSelectionSharedIdentityAndDebugShape()
+    public void Build_BudgetOverlays_PreserveSelectionSharedIdentityAndDebugShape()
     {
         // Arrange
         var extension = Extension(typeof(MutationForwardingExecutor));
@@ -192,7 +192,7 @@ public sealed class GraphMutationRegistrationTests
     }
 
     [Fact]
-    public async Task MatchingExternalEfScopeResolvesTheSameActualScopedForwardingInstance()
+    public async Task FindExecutor_MatchingExternalEfScope_ResolvesTheSameActualScopedForwardingInstance()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture();
@@ -223,7 +223,7 @@ public sealed class GraphMutationRegistrationTests
     [InlineData("additional")]
     [InlineData("foreign")]
     [InlineData("provider")]
-    public async Task ExternalEfScopeChangesAreCheckedAtTheActualTerminal(
+    public async Task RemoveAsync_ExternalEfScope_ChangesAreCheckedAtTheActualTerminal(
         string kind
     )
     {
@@ -289,7 +289,7 @@ public sealed class GraphMutationRegistrationTests
     }
 
     [Fact]
-    public async Task AServiceWithoutAnExplicitSelectionRemainsMissingForInquiryAndExecution()
+    public async Task InspectSupport_AServiceWithoutAnExplicitSelection_RemainsMissingForInquiryAndExecution()
     {
         // Arrange
         var builder = new DbContextOptionsBuilder<MappingContext>();
@@ -369,6 +369,7 @@ public sealed class GraphMutationRegistrationTests
     /// <summary>
     /// Provides an unrelated closed type with matching provider text and no productive implementation.
     /// </summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class GenericExecutor<T> : RegistrationExecutor
     {
         /// <summary>Allows activation as an ordinary closed implementation-type descriptor.</summary>

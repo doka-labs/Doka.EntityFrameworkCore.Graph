@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 
 /// <summary>Qualifies SQL Server model facts without changing primary-provider graph contracts.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SqlServerGraphModelPolicy
     : GraphRelationalModelPolicy
 {

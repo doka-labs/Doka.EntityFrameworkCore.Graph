@@ -130,7 +130,7 @@ internal static class GraphIndexReconciler
             tables = tables.Prepend(primary);
         }
 
-        if (!tables.Any(table => properties.All(property => property.GetColumnName(table) is not null)))
+        if (tables.All(table => !properties.All(property => property.GetColumnName(table) is not null)))
         {
             throw new GraphMappingException(
                 GraphMappingFailureReason.NativeFacetUnsupported,

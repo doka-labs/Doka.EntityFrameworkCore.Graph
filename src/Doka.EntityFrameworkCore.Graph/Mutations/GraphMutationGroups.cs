@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Reports completed child operations without implying Host commit.</summary>
 /// <param name="CompletedOperationCount">The number of successfully completed child operations.</param>
 /// <param name="HasDirectChanges">Whether verified direct graph state changed.</param>
+[PublicAPI]
 public sealed record GraphGroupReceipt(
     long CompletedOperationCount,
     bool HasDirectChanges
@@ -56,6 +57,7 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
 /// <typeparam name="TGraphKey">The complete graph key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete edge key.</typeparam>
+[PublicAPI]
 public sealed class GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

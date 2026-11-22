@@ -67,6 +67,7 @@ internal static class GraphRelationalPagingServices
         .GetRequiredService<OriginalCompilationDescriptor>()
         .Decorate(services, inner);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OffsetEvaluationFilter : IEvaluatableExpressionFilterPlugin
     {
         public bool IsEvaluatableExpression(

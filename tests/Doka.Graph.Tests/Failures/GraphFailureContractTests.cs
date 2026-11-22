@@ -15,7 +15,7 @@ public sealed class GraphFailureContractTests
     [InlineData(GraphErrorCode.InvalidData)]
     [InlineData(GraphErrorCode.ResultNotRepresentable)]
     [InlineData(GraphErrorCode.MutationRejected)]
-    public void AcceptedCodePreservesMessageAndOriginalCause(
+    public void Constructor_AcceptedCode_PreservesMessageAndOriginalCause(
         GraphErrorCode code
     )
     {
@@ -36,7 +36,7 @@ public sealed class GraphFailureContractTests
     [InlineData(-1)]
     [InlineData(11)]
     [InlineData(int.MaxValue)]
-    public void UnknownCodeIsRejected(
+    public void Constructor_UnknownCode_IsRejected(
         int value
     )
     {
@@ -52,7 +52,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void NullGraphMessageIsRejected()
+    public void Constructor_NullGraphMessage_IsRejected()
     {
         // Arrange
         const GraphErrorCode code = GraphErrorCode.InvalidData;
@@ -69,7 +69,7 @@ public sealed class GraphFailureContractTests
     [InlineData(GraphReferenceRole.Graph)]
     [InlineData(GraphReferenceRole.Node)]
     [InlineData(GraphReferenceRole.Edge)]
-    public void RequiredReferenceRetainsItsPreciseRole(
+    public void Constructor_RequiredReference_RetainsItsPreciseRole(
         GraphReferenceRole role
     )
     {
@@ -88,7 +88,7 @@ public sealed class GraphFailureContractTests
     [Theory]
     [InlineData(GraphCostFailureReason.MissingValue)]
     [InlineData(GraphCostFailureReason.NegativeValue)]
-    public void CostContractRetainsItsPreciseReason(
+    public void Constructor_CostContract_RetainsItsPreciseReason(
         GraphCostFailureReason reason
     )
     {
@@ -112,7 +112,7 @@ public sealed class GraphFailureContractTests
     [InlineData(GraphDurationFailureReason.NonFifo, GraphErrorCode.InvalidData)]
     [InlineData(GraphDurationFailureReason.NotRepresentable, GraphErrorCode.ResultNotRepresentable)]
     [InlineData(GraphDurationFailureReason.ConflictingSources, GraphErrorCode.InvalidData)]
-    public void DurationRetainsContractVersusRepresentationCategories(
+    public void Constructor_Duration_RetainsContractVersusRepresentationCategories(
         GraphDurationFailureReason reason,
         GraphErrorCode expectedCode
     )
@@ -131,7 +131,7 @@ public sealed class GraphFailureContractTests
     [Theory]
     [InlineData(GraphJourneyFailureReason.ArrivalNotRepresentable)]
     [InlineData(GraphJourneyFailureReason.WitnessNotRepresentable)]
-    public void JourneyRetainsItsPreciseRepresentationReason(
+    public void Constructor_Journey_RetainsItsPreciseRepresentationReason(
         GraphJourneyFailureReason reason
     )
     {
@@ -147,7 +147,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void NumericRangeRetainsItsSpecificExceptionType()
+    public void Constructor_NumericRange_RetainsItsSpecificExceptionType()
     {
         // Arrange
         const GraphErrorCode expectedCode = GraphErrorCode.ResultNotRepresentable;
@@ -164,7 +164,7 @@ public sealed class GraphFailureContractTests
     [InlineData(GraphBudgetKind.ElapsedTime)]
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
-    public void PublicBudgetFailureRetainsExactLimitsWithoutClaimingExecutionOwnership(
+    public void Constructor_PublicBudgetFailure_RetainsExactLimitsWithoutClaimingExecutionOwnership(
         GraphBudgetKind budget
     )
     {
@@ -191,7 +191,7 @@ public sealed class GraphFailureContractTests
     [Theory]
     [InlineData(0, "effectiveLimits")]
     [InlineData(1, "message")]
-    public void PublicBudgetFailureRejectsNullRequiredArguments(
+    public void Constructor_PublicBudgetFailure_RejectsNullRequiredArguments(
         int argument,
         string expectedParameter
     )
@@ -218,7 +218,7 @@ public sealed class GraphFailureContractTests
     [InlineData(0, "MaxElapsedTime")]
     [InlineData(1, "MaxExaminedTransitions")]
     [InlineData(2, "MaxRetainedSearchStates")]
-    public void PublicBudgetFailureRejectsInvalidEffectiveLimits(
+    public void Constructor_PublicBudgetFailure_RejectsInvalidEffectiveLimits(
         int dimension,
         string expectedParameter
     )
@@ -246,7 +246,7 @@ public sealed class GraphFailureContractTests
     [InlineData(GraphRollbackDisposition.HostRollbackRequired)]
     [InlineData(GraphRollbackDisposition.HostAlreadyRolledBack)]
     [InlineData(GraphRollbackDisposition.Unknown)]
-    public void CompletedBoundaryRetainsEachExplicitDisposition(
+    public void AttachCompletedBoundary_CompletedBoundary_RetainsEachExplicitDisposition(
         GraphRollbackDisposition disposition
     )
     {
@@ -265,7 +265,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void CleanupSnapshotPreservesOrderDuplicatesAndOpaqueAggregateIdentity()
+    public void AttachCompletedBoundary_CleanupSnapshot_PreservesOrderDuplicatesAndOpaqueAggregateIdentity()
     {
         // Arrange
         var primary = new InvalidOperationException("Primary.");
@@ -296,7 +296,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void CleanupSnapshotCannotBeMutatedThroughAListInterface()
+    public void Constructor_CleanupSnapshot_CannotBeMutatedThroughAListInterface()
     {
         // Arrange
         var primary = new InvalidOperationException("Primary.");
@@ -314,7 +314,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void ANewCompletedBoundaryDoesNotMutateAnEarlierCapturedSnapshot()
+    public void AttachCompletedBoundary_ANewCompletedBoundary_DoesNotMutateAnEarlierCapturedSnapshot()
     {
         // Arrange
         var primary = new InvalidOperationException("Reused primary.");
@@ -340,7 +340,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void MissingMetadataProvidesNoDisposition()
+    public void Inspect_MissingMetadata_ProvidesNoDisposition()
     {
         // Arrange
         var primary = new GraphException(GraphErrorCode.InvalidData, "Unannotated graph failure.");
@@ -354,7 +354,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void InspectionDoesNotSearchOrFlattenAnUnrelatedOuterFailure()
+    public void Inspect_Inspection_DoesNotSearchOrFlattenAnUnrelatedOuterFailure()
     {
         // Arrange
         var inner = new InvalidOperationException("Inner.");
@@ -374,7 +374,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void InspectRejectsNullException()
+    public void Inspect_Inspect_RejectsNullException()
     {
         // Arrange
         Exception? primary = null;
@@ -391,7 +391,7 @@ public sealed class GraphFailureContractTests
     [InlineData(-1)]
     [InlineData(5)]
     [InlineData(int.MaxValue)]
-    public void InvalidDispositionDoesNotReplacePreviouslyCompletedFacts(
+    public void AttachCompletedBoundary_InvalidDisposition_DoesNotReplacePreviouslyCompletedFacts(
         int value
     )
     {
@@ -415,7 +415,7 @@ public sealed class GraphFailureContractTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void InvalidCleanupSnapshotDoesNotReplacePreviouslyCompletedFacts(
+    public void AttachCompletedBoundary_InvalidCleanupSnapshot_DoesNotReplacePreviouslyCompletedFacts(
         bool nullEntry
     )
     {
@@ -441,7 +441,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void AttachmentRejectsNullPrimary()
+    public void AttachCompletedBoundary_Attachment_RejectsNullPrimary()
     {
         // Arrange
         const GraphRollbackDisposition disposition = GraphRollbackDisposition.Unknown;
@@ -456,7 +456,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void CancellationRemainsTheSameOriginalWithItsTokenStackAndAttachedCleanup()
+    public void AttachCompletedBoundary_Cancellation_RemainsTheSameOriginalWithItsTokenStackAndAttachedCleanup()
     {
         // Arrange
         using var cancellation =
@@ -490,7 +490,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void RethrowingAnOldExceptionDoesNotRefreshItsAttachedFacts()
+    public void Throw_RethrowingAnOldException_DoesNotRefreshItsAttachedFacts()
     {
         // Arrange
         var primary = new InvalidOperationException("Earlier operation.");
@@ -511,7 +511,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void NativeShapedPrimaryRetainsItsTypeIdentityAndCleanupWithoutAnAggregateWrapper()
+    public void AttachCompletedBoundary_NativeShapedPrimary_RetainsItsTypeIdentityAndCleanupWithoutAnAggregateWrapper()
     {
         // Arrange
         var primary = new ProbeProviderException();
@@ -534,7 +534,7 @@ public sealed class GraphFailureContractTests
     }
 
     [Fact]
-    public void ExistingReadCleanupStillAggregatesTheOriginalErrors()
+    public void Combine_ExistingReadCleanup_StillAggregatesTheOriginalErrors()
     {
         // Arrange
         var primary = new InvalidOperationException("Read failure.");

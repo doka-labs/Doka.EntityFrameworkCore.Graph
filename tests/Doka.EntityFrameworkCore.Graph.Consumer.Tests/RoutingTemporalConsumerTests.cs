@@ -17,7 +17,7 @@ public sealed class RoutingTemporalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task AsOfHalfOpenBoundariesAndUtcInputAreDistinctFromStructural(
+    public async Task LongCountAsync_AsOfHalf_OpenBoundariesAndUtcInputAreDistinctFromStructural(
         string target
     )
     {
@@ -109,7 +109,7 @@ public sealed class RoutingTemporalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task AvailabilityUnionSplitEmptyAndNoopPreserveOwnerAndVersions(
+    public async Task ExtendAsync_Availability_UnionSplitEmptyAndNoopPreserveOwnerAndVersions(
         string target
     )
     {
@@ -194,7 +194,7 @@ public sealed class RoutingTemporalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task NodeAvailabilityControlsPopulationRelationsAndWeightedViews(
+    public async Task ToListAsync_NodeAvailability_ControlsPopulationRelationsAndWeightedViews(
         string target
     )
     {
@@ -277,7 +277,7 @@ public sealed class RoutingTemporalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task RecurrenceExceptionsAreLocalAndClearActionsPreserveHostCalendarRows(
+    public async Task LongCountAsync_RecurrenceExceptions_AreLocalAndClearActionsPreserveHostCalendarRows(
         string target
     )
     {
@@ -436,7 +436,7 @@ public sealed class RoutingTemporalConsumerTests
     /// <summary>Calendar missing-day policies retain the requested phase through February and March.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task CalendarMonthEndPolicyIsExplicitAndDoesNotDrift(
+    public async Task ToListAsync_CalendarMonth_EndPolicyIsExplicitAndDoesNotDrift(
         string target
     )
     {
@@ -550,7 +550,7 @@ public sealed class RoutingTemporalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task TemporalGroupNetDeltaAndOuterRollbackUseOneExplicitView(
+    public async Task ExecuteAsync_TemporalGroupNetDeltaAndOuterRollback_UseOneExplicitView(
         string target
     )
     {
@@ -603,6 +603,8 @@ public sealed class RoutingTemporalConsumerTests
                     var changes = await effects.Reachability.Removed.ToListAsync(callbackCancellationToken);
                     removed = changes
                         .Select(change => (change.Source.Key, change.Target.Key))
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToList();
                 },
                 cancellationToken);
@@ -645,7 +647,7 @@ public sealed class RoutingTemporalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task ControlledHostSaveValidatesFinalDurationAndPreservesFailedAtomicState(
+    public async Task SaveGraphHostChangesAsync_ControlledHost_SaveValidatesFinalDurationAndPreservesFailedAtomicState(
         string target
     )
     {
@@ -700,7 +702,7 @@ public sealed class RoutingTemporalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task CalendarGapAndFoldPoliciesSelectLiteralUtcDepartures(
+    public async Task ExistsAsync_CalendarGapAndFoldPolicies_SelectLiteralUtcDepartures(
         string target
     )
     {

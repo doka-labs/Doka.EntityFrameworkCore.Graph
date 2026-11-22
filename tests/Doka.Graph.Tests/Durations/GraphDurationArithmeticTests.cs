@@ -19,7 +19,7 @@ public sealed class GraphDurationArithmeticTests
     [Theory]
     [MemberData(nameof(RationalCases))]
     [MemberData(nameof(BoundaryCases))]
-    public void AffineEvaluationMatchesTheIndependentRawRational(
+    public void EvaluateTicks_AffineEvaluation_MatchesTheIndependentRawRational(
         long basis,
         long origin,
         long change,
@@ -62,7 +62,7 @@ public sealed class GraphDurationArithmeticTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(long.MaxValue)]
-    public void DirectConstantsNeedNoProfileAndPreserveAllTicks(
+    public void ConstantTicks_DirectConstants_NeedNoProfileAndPreserveAllTicks(
         long ticks
     )
     {
@@ -79,7 +79,7 @@ public sealed class GraphDurationArithmeticTests
     [Theory]
     [InlineData(-1)]
     [InlineData(long.MinValue)]
-    public void NegativeActualConstantsFailWithTheDurationContractReason(
+    public void ConstantTicks_NegativeActualConstants_FailWithTheDurationContractReason(
         long ticks
     )
     {
@@ -96,7 +96,7 @@ public sealed class GraphDurationArithmeticTests
     }
 
     [Fact]
-    public void ACompleteThreeHalvesDurationIsRoundedUpOnce()
+    public void EvaluateTicks_A_CompleteThreeHalvesDurationIsRoundedUpOnce()
     {
         // Arrange
         var function = GraphDurationArithmetic.Affine(TimeSpan.FromTicks(1), GraphDurationTestFixtures.Utc(0), 1, 2);
@@ -109,7 +109,7 @@ public sealed class GraphDurationArithmeticTests
     }
 
     [Fact]
-    public void ACallerDoesNotLoseAnExactArrivalOutsideTheDateTimeRange()
+    public void ArrivalTicks_ACaller_DoesNotLoseAnExactArrivalOutsideTheDateTimeRange()
     {
         // Arrange
         var function = GraphDurationArithmetic.Constant(TimeSpan.MaxValue);
@@ -124,7 +124,7 @@ public sealed class GraphDurationArithmeticTests
     }
 
     [Fact]
-    public void MinimumLongRateCanBeReducedWithoutTakingItsLongMagnitude()
+    public void Affine_MinimumLongRate_CanBeReducedWithoutTakingItsLongMagnitude()
     {
         // Arrange
         var origin = GraphDurationTestFixtures.Utc(0);
@@ -138,7 +138,7 @@ public sealed class GraphDurationArithmeticTests
     }
 
     [Fact]
-    public void OneTickRawEqualityDoesNotCrossMultiplyFullWideNumerators()
+    public void EqualAt_OneTickRawEquality_DoesNotCrossMultiplyFullWideNumerators()
     {
         // Arrange
         var origin = GraphDurationTestFixtures.Utc(DateTime.MaxValue.Ticks);
@@ -155,7 +155,7 @@ public sealed class GraphDurationArithmeticTests
     [Theory]
     [InlineData(0)]
     [InlineData(long.MaxValue)]
-    public void NativeProjectionPreservesEveryRepresentableBoundary(
+    public void TryProject_NativeProjection_PreservesEveryRepresentableBoundary(
         long ticks
     )
     {
@@ -171,7 +171,7 @@ public sealed class GraphDurationArithmeticTests
     }
 
     [Fact]
-    public void AValidLargeIntermediateHasANonthrowingProjectionFailure()
+    public void TryProject_AValidLargeIntermediate_HasANonthrowingProjectionFailure()
     {
         // Arrange
         var input = (Int128)long.MaxValue + 1;
@@ -185,7 +185,7 @@ public sealed class GraphDurationArithmeticTests
     }
 
     [Fact]
-    public void ExplicitProjectionRetainsADistinctRepresentabilityFailure()
+    public void Project_ExplicitProjection_RetainsADistinctRepresentabilityFailure()
     {
         // Arrange
         var input = (Int128)long.MaxValue + 1;

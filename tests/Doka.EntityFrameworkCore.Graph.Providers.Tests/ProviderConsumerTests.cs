@@ -30,7 +30,7 @@ public sealed class ProviderConsumerTests
     /// <summary>Direct additions update the SCIM view and journal even when reachability is unchanged.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ScimServiceChangesDirectnessAndJournalsActualHostRepresentations(
+    public async Task ChangeAsync_ScimService_ChangesDirectnessAndJournalsActualHostRepresentations(
         string target
     )
     {
@@ -100,7 +100,7 @@ public sealed class ProviderConsumerTests
     /// <summary>A failing SCIM publication restores saved Host revisions, journal, membership and adjacency.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ScimServiceFailureAfterHostSaveRestoresTheCompleteConsumerOperation(
+    public async Task ChangeAsync_ScimServiceFailureAfterHost_SaveRestoresTheCompleteConsumerOperation(
         string target
     )
     {
@@ -173,7 +173,7 @@ public sealed class ProviderConsumerTests
     /// <summary>The routing service executes exact fares and timed profiles through the native adapter.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task RoutingServiceProvesCheapestAndEarliestPublicResults(
+    public async Task CheapestAsync_RoutingService_ProvesCheapestAndEarliestPublicResults(
         string target
     )
     {
@@ -213,7 +213,7 @@ public sealed class ProviderConsumerTests
     /// <summary>Public fare and closure mutations affect routing while retaining the original closed link.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task RoutingServiceMutatesFaresAndWithdrawsAvailabilityWithoutDeletingLinks(
+    public async Task SetFareAsync_RoutingServiceMutatesFaresAnd_WithdrawsAvailabilityWithoutDeletingLinks(
         string target
     )
     {

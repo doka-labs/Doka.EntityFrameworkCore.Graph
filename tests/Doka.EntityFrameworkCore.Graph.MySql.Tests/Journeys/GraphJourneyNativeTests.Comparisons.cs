@@ -46,7 +46,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <summary>Runs native temporal sources through both existing Core state strategies and owners.</summary>
     [Theory]
     [MemberData(nameof(ReductionComparisonCases))]
-    public async Task NativeConservativeAndReducedJourneysPreserveEachTimeOptimum(
+    public async Task Observe_NativeConservativeAndReducedJourneys_PreserveEachTimeOptimum(
         string target,
         string scenario,
         bool fastest

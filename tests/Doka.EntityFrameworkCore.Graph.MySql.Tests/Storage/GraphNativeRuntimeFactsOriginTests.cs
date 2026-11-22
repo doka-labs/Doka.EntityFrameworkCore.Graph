@@ -82,7 +82,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
     /// <summary>Decodes only the original native projection and preserves the returned reader's cleanup.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
-    public async Task RuntimeFactsRequireNativeOriginAndPreserveActualWrappedCleanup(
+    public async Task OpenAsync_RuntimeFacts_RequireNativeOriginAndPreserveActualWrappedCleanup(
         string target,
         string reader,
         string mode
@@ -201,7 +201,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
     /// <summary>Uses the actual converted native catalog parameter without reevaluating its converter.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CatalogStringParameterConversionOccursOnceBeforeNativeExecution(
+    public async Task ReadNativeMetadataAsync_CatalogStringParameterConversion_OccursOnceBeforeNativeExecution(
         string target
     )
     {
@@ -272,7 +272,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
     /// <summary>Rejects observable final native parameter changes before catalog result transfer.</summary>
     [Theory]
     [MemberData(nameof(ParameterProfiles))]
-    public async Task FinalCatalogParameterFacetChangesCannotReachNativeExecution(
+    public async Task ReadNativeMetadataAsync_FinalCatalogParameterFacet_ChangesCannotReachNativeExecution(
         string target,
         string stage,
         string facet

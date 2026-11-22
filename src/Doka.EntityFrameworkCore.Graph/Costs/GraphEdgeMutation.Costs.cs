@@ -1,5 +1,6 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+[PublicAPI]
 public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
 {
     /// <summary>Selects the mapped exact nonnegative cost destination for this edge.</summary>
@@ -38,6 +39,7 @@ public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete original edge key.</typeparam>
 /// <typeparam name="TCost">The selected exact long or decimal type.</typeparam>
+[PublicAPI]
 public sealed class GraphEdgeCostMutation<TGraphKey, TNodeKey, TEdgeKey, TCost>
     where TGraphKey : notnull
     where TNodeKey : notnull

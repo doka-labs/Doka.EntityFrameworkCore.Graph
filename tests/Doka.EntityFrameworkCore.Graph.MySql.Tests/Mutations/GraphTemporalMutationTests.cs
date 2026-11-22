@@ -25,7 +25,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task WithdrawSplitsOwnedWindowsAndKeepsIdentityPayloadAndProfile(
+    public async Task WithdrawAsync_Withdraw_SplitsOwnedWindowsAndKeepsIdentityPayloadAndProfile(
         string target
     )
     {
@@ -83,7 +83,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task EmptyReplacementRetainsEdgeAndIndependentData(
+    public async Task ReplaceAsync_EmptyReplacement_RetainsEdgeAndIndependentData(
         string target
     )
     {
@@ -129,7 +129,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task SingleIntervalSplitIsDistinctAndPreservesActualOwner(
+    public async Task WithdrawAsync_SingleInterval_SplitIsDistinctAndPreservesActualOwner(
         string target
     )
     {
@@ -171,7 +171,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task EmptySingleIntervalUsesPresenceWithoutDeletingNode(
+    public async Task ReplaceAsync_EmptySingleInterval_UsesPresenceWithoutDeletingNode(
         string target
     )
     {
@@ -212,7 +212,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task CoverageFailureRestoresFeatureRowsAndOuterTransaction(
+    public async Task ReplaceProfileAsync_CoverageFailure_RestoresFeatureRowsAndOuterTransaction(
         string target
     )
     {
@@ -266,7 +266,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task RequiredFifoRejectsOvertakingReplacementBeforePartialEffects(
+    public async Task ReplaceProfileAsync_RequiredFifo_RejectsOvertakingReplacementBeforePartialEffects(
         string target
     )
     {
@@ -313,7 +313,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task HostWindowExtensionChecksUnchangedProfileAndRollsBackActualSavedValues(
+    public async Task SaveGraphHostChangesAsync_HostWindowExtension_ChecksUnchangedProfileAndRollsBackActualSavedValues(
         string target
     )
     {
@@ -357,7 +357,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task HostNegativeSectionIsValidatedWithoutAdjacencyOrPrivateProofs(
+    public async Task SaveGraphHostChangesAsync_HostNegativeSection_IsValidatedWithoutAdjacencyOrPrivateProofs(
         string target
     )
     {
@@ -401,7 +401,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task RecurrenceWithdrawalAddsRuleLocalCutsAndRepeatIsUnchanged(
+    public async Task WithdrawAsync_RecurrenceWithdrawal_AddsRuleLocalCutsAndRepeatIsUnchanged(
         string target
     )
     {
@@ -456,7 +456,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ExplicitRecurrenceClearAssignsDisabledStateAndKeepsHostRow(
+    public async Task ReplaceAsync_ExplicitRecurrence_ClearAssignsDisabledStateAndKeepsHostRow(
         string target
     )
     {
@@ -503,7 +503,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ReplacingIndependentHostWindowIsRejectedWithoutRewritingIt(
+    public async Task ReplaceAsync_ReplacingIndependentHostWindow_IsRejectedWithoutRewritingIt(
         string target
     )
     {
@@ -553,7 +553,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task ProfileReplacementValidatesUnchangedIndependentSectionsBeforeSuccess(
+    public async Task ReplaceProfileAsync_ProfileReplacement_ValidatesUnchangedIndependentSectionsBeforeSuccess(
         string target
     )
     {
@@ -613,7 +613,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task AffineProfileReplacementPersistsExactFunctionAndIdempotentRepeat(
+    public async Task ReplaceProfileAsync_AffineProfileReplacement_PersistsExactFunctionAndIdempotentRepeat(
         string target
     )
     {
@@ -672,7 +672,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task PrivateVersionsPreserveEffectiveNoopsAndRejectStaleAvailabilityUpdates(
+    public async Task ExtendAsync_PrivateVersions_PreserveEffectiveNoopsAndRejectStaleAvailabilityUpdates(
         string target
     )
     {
@@ -736,7 +736,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task FailedProfileReplacementRestoresPrivateOwnerVersion(
+    public async Task ReplaceProfileAsync_FailedProfileReplacement_RestoresPrivateOwnerVersion(
         string target
     )
     {
@@ -787,7 +787,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task UnboundedDailyRuleProvesCoveredExtensionsFromOnlyTheFiniteInputDemand(
+    public async Task ExtendAsync_UnboundedDailyRule_ProvesCoveredExtensionsFromOnlyTheFiniteInputDemand(
         string target
     )
     {
@@ -862,7 +862,7 @@ public sealed class GraphTemporalMutationTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task FeatureChangesReplaceExistingDerivedRowsAndRepeatedStateKeepsOneTopology(
+    public async Task WithdrawAsync_Feature_ChangesReplaceExistingDerivedRowsAndRepeatedStateKeepsOneTopology(
         string target
     )
     {
@@ -1161,13 +1161,16 @@ public sealed class GraphTemporalMutationTests
         });
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TemporalGraph : GraphAccess<long, long, long>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Population
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         public long GraphId { get; set; }
@@ -1177,6 +1180,7 @@ public sealed class GraphTemporalMutationTests
         public DateTime? End { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Edge
     {
         public long GraphId { get; set; }
@@ -1186,6 +1190,7 @@ public sealed class GraphTemporalMutationTests
         public string Payload { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Window
     {
         public long Id { get; set; }
@@ -1195,6 +1200,7 @@ public sealed class GraphTemporalMutationTests
         public DateTime? End { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class Section
     {
         public long Id { get; set; }
@@ -1209,8 +1215,10 @@ public sealed class GraphTemporalMutationTests
         public long Elapsed { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class IndependentSection : Section;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class IndependentWindow
     {
         public long Id { get; set; }
@@ -1220,6 +1228,7 @@ public sealed class GraphTemporalMutationTests
         public DateTime? End { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Rule
     {
         public long GraphId { get; set; }
@@ -1231,6 +1240,7 @@ public sealed class GraphTemporalMutationTests
         public DateTime? End { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Cut
     {
         public long Id { get; set; }

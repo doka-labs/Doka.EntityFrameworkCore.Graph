@@ -110,7 +110,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
         var sources = GraphRelationalMutationPhysicalSources
             .All(Binding.Descriptor)
             .Where(source => Binding.Descriptor.Sources.Any(actual => ReferenceEquals(actual, source))
-                || !Binding.Descriptor.Sources.Any(actual => ReferenceEquals(actual.Metadata, source.Metadata)))
+                || Binding.Descriptor.Sources.All(actual => !ReferenceEquals(actual.Metadata, source.Metadata)))
             .OrderBy(source => source.Metadata.GetSchema(), StringComparer.Ordinal)
             .ThenBy(source => source.Metadata.GetTableName(), StringComparer.Ordinal)
             .ThenBy(source => source.Path, StringComparer.Ordinal)

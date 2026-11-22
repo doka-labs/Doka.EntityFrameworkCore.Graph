@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Retains only a bounded original locator before any traversal admission is examined.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphCandidate(
     object?[] Locator
 );
@@ -333,6 +334,7 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
 }
 
 /// <summary>Projects an existing node's stored canonical representative and admission fact.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphNodeRow<TNodeKey>(
     TNodeKey Key,
     bool Admitted,
@@ -341,6 +343,7 @@ internal sealed record MySqlGraphNodeRow<TNodeKey>(
     where TNodeKey : notnull;
 
 /// <summary>Projects endpoint facts without inventing a simple edge identity for missing native endpoints.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal record MySqlGraphEdgeRow<TNodeKey>(
     TNodeKey Source,
     TNodeKey Target,
@@ -356,6 +359,7 @@ internal record MySqlGraphEdgeRow<TNodeKey>(
     where TNodeKey : notnull;
 
 /// <summary>Adds the actual mapped original identity only when the definition is a multigraph.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphEdgeRow<TNodeKey, TEdgeKey>(
     TNodeKey Source,
     TNodeKey Target,

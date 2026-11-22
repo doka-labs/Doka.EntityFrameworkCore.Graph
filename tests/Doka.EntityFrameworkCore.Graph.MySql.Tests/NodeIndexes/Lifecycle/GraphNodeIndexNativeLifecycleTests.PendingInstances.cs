@@ -49,7 +49,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     /// <summary>A genuine single Host save can establish the instance and its nodes before index activation.</summary>
     [Theory]
     [MemberData(nameof(PendingInstanceCases))]
-    public async Task NewInstanceAndNodesShareOneGenuineControlledSave(
+    public async Task SaveGraphHostChangesAsync_NewInstanceAndNodes_ShareOneGenuineControlledSave(
         string target,
         GraphNodeIndexStorage storage
     )
@@ -106,7 +106,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     /// <summary>Future-owner admission cannot authorize another domain or a nonpersistent Host callback.</summary>
     [Theory]
     [MemberData(nameof(PendingInstanceRejections))]
-    public async Task PendingOwnerCannotBypassDomainOrGenuineSaveProof(
+    public async Task SaveGraphHostChangesAsync_PendingOwner_CannotBypassDomainOrGenuineSaveProof(
         string target,
         GraphNodeIndexStorage storage,
         string failureMode

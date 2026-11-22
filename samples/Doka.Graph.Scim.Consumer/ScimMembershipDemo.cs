@@ -1,21 +1,41 @@
 namespace Doka.Graph.Scim.Consumer;
 
 /// <summary>Demonstrates direct and inherited groups, an alternative path, journaling and Host rollback.</summary>
-internal static class ScimMembershipDemo
+public static class ScimMembershipDemo
 {
-    internal static async Task RunAsync(
+    internal static Task RunAsync(
         SampleDatabase database,
+        TextWriter output,
+        CancellationToken cancellationToken
+    ) => RunAsync(database.ConnectionString, database.Version, output, cancellationToken);
+
+    /// <summary>
+    /// Runs the same membership demonstration used by the console entry in an isolated caller-owned schema.
+    /// </summary>
+    /// <param name="connectionString">The connection to an empty schema owned by the caller.</param>
+    /// <param name="version">The qualified native server version.</param>
+    /// <param name="output">The borrowed destination for demonstrated membership and journal results.</param>
+    /// <param name="cancellationToken">The signal for ordinary demonstration work.</param>
+    /// <returns>Completion after the rollback and fresh-context verification have executed.</returns>
+    public static async Task RunAsync(
+        string connectionString,
+        MySqlServerVersion version,
+        TextWriter output,
         CancellationToken cancellationToken
     )
     {
+        ArgumentNullException.ThrowIfNull(output);
+        cancellationToken.ThrowIfCancellationRequested();
         var options = new DbContextOptionsBuilder<ScimGraphContext>()
-            .UseMySql(database.ConnectionString, database.Version, provider => provider.UseGraphs())
+            .UseMySql(connectionString, version, provider => provider.UseGraphs())
             .Options;
 
         var directory = Guid.NewGuid();
         var user = new ScimResourceKey(ScimResourceKinds.User, "user:alice");
         await SeedAsync(options, directory, user, cancellationToken);
 
+        // WHY: Keep the journal mutation, Host rollback, and fresh-context observation in their visible order;
+        // separate run-state owners would obscure the transaction boundaries demonstrated by this sample.
         await using (var host = new ScimGraphContext(options))
         {
             await using var transaction = await host.Database.BeginTransactionAsync(
@@ -23,7 +43,7 @@ internal static class ScimMembershipDemo
                 cancellationToken);
 
             var service = new ScimMembershipService(host);
-            await PrintGroupsAsync(service, directory, user, cancellationToken);
+            await PrintGroupsAsync(service, directory, user, output, cancellationToken);
             await service.ChangeAsync(directory,
                 user,
                 "team:a",
@@ -32,10 +52,13 @@ internal static class ScimMembershipDemo
                 null,
                 cancellationToken);
 
-            Console.WriteLine("Removed Alice -> Team A; Engineering remains reachable through Team B.");
-            await PrintGroupsAsync(service, directory, user, cancellationToken);
+            await output.WriteLineAsync(
+                "Removed Alice -> Team A; Engineering remains reachable through Team B.".AsMemory(),
+                cancellationToken);
+            await PrintGroupsAsync(service, directory, user, output, cancellationToken);
             var events = await host.Journal.CountAsync(cancellationToken);
-            Console.WriteLine($"Journal entries in the same transaction: {events}.");
+            await output.WriteLineAsync($"Journal entries in the same transaction: {events}.".AsMemory(),
+                cancellationToken);
             await transaction.RollbackAsync(CancellationToken.None);
         }
 
@@ -44,9 +67,11 @@ internal static class ScimMembershipDemo
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        Console.WriteLine("After Host rollback:");
-        await PrintGroupsAsync(new ScimMembershipService(fresh), directory, user, cancellationToken);
-        Console.WriteLine($"Persisted journal entries: {await fresh.Journal.CountAsync(cancellationToken)}.");
+        await output.WriteLineAsync("After Host rollback:".AsMemory(), cancellationToken);
+        await PrintGroupsAsync(new ScimMembershipService(fresh), directory, user, output, cancellationToken);
+        await output.WriteLineAsync(
+            $"Persisted journal entries: {await fresh.Journal.CountAsync(cancellationToken)}.".AsMemory(),
+            cancellationToken);
         await read.CommitAsync(cancellationToken);
     }
 
@@ -57,6 +82,8 @@ internal static class ScimMembershipDemo
         CancellationToken cancellationToken
     )
     {
+        // WHY: One seed context owns the instance, adjacency initialization, and coordinated population transaction.
+        // Keep that ownership explicit instead of adding per-phase state objects for the fixed demonstration data.
         await using var host = new ScimGraphContext(options);
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
@@ -105,6 +132,7 @@ internal static class ScimMembershipDemo
         ScimMembershipService service,
         Guid directory,
         ScimResourceKey user,
+        TextWriter output,
         CancellationToken cancellationToken
     )
     {
@@ -118,14 +146,18 @@ internal static class ScimMembershipDemo
             .OrderBy(group => group.Value)
             .ToListAsync(cancellationToken);
 
-        Console.WriteLine("Direct groups: " + string.Join(", ", direct.Select(group => group.Display)));
-        Console.WriteLine("All groups: "
+        await output.WriteLineAsync(
+            ("Direct groups: " + string.Join(", ", direct.Select(group => group.Display))).AsMemory(),
+            cancellationToken);
+
+        await output.WriteLineAsync(("All groups: "
             + string.Join(", ",
                 inherited.Select(group =>
                     group.Display
                     + (group.IsDirect
                         ? " (direct)"
-                        : " (inherited)"))));
+                        : " (inherited)")))).AsMemory(),
+            cancellationToken);
     }
 
     private static ScimResource Resource(

@@ -215,7 +215,7 @@ internal static partial class MySqlGraphCompactReferences
         CancellationToken cancellationToken
     )
     {
-        if (!protection.Originals.Any(candidate => ReferenceEquals(candidate, original)))
+        if (protection.Originals.All(candidate => !ReferenceEquals(candidate, original)))
         {
             throw Invalid("A strict original map read requires this operation's protected-before witness.");
         }
@@ -314,6 +314,8 @@ internal static partial class MySqlGraphCompactReferences
             unique.TryAdd(pair.Key, pair.Value);
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return new MapAddress(table, identity, witness, unique.Keys.ToArray(), "Original");
     }
 
@@ -354,6 +356,8 @@ internal static partial class MySqlGraphCompactReferences
             identity,
             qualification
                 .Distinct()
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             scope,
             generation,
@@ -446,6 +450,8 @@ internal static partial class MySqlGraphCompactReferences
         Canonical(identity, table, "N", source.Key, root.Components(source.Key, row));
         var witness = Witness(descriptor.PrincipalTuple, descriptor.WitnessTuple, descriptor.PrincipalTable, root, row);
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return new MapAddress(table, identity, witness, identity.Keys.ToArray(), "Node");
     }
 
@@ -485,7 +491,7 @@ internal static partial class MySqlGraphCompactReferences
     {
         protection.GenerationState.RequireGeneration(generation);
 
-        if (!protection.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+        if (protection.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw Invalid("The compact decoder source does not belong to this actual graph definition.");
         }

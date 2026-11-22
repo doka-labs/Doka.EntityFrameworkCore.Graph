@@ -103,7 +103,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <param name="profile">The actual recursive, temporary or installed route.</param>
     [Theory]
     [MemberData(nameof(LargeProfiles))]
-    public async Task WideAndDeepLiteralGraphsMatchSelectedAndReferenceRoutesWithBoundedHelpers(
+    public async Task WithQueryOptions_WideAndDeepLiteralGraphs_MatchSelectedAndReferenceRoutesWithBoundedHelpers(
         string target,
         string profile
     )
@@ -271,7 +271,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <param name="profile">The one mapping or request condition under inspection.</param>
     [Theory]
     [MemberData(nameof(ExclusionProfiles))]
-    public async Task NativeRecursionExclusionsKeepARealWorksetRouteAndHonestNoIoInspection(
+    public async Task Structural_NativeRecursionExclusions_KeepARealWorksetRouteAndHonestNoIoInspection(
         string target,
         string profile
     )
@@ -388,7 +388,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <param name="target">The selected MariaDB target.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task OpaqueAdmissionTranslationIsConditionalAndInspectionInvokesNoUserCodeOrIo(
+    public async Task InspectSupport_OpaqueAdmissionTranslation_IsConditionalAndInspectionInvokesNoUserCodeOrIo(
         string target
     )
     {
@@ -433,7 +433,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <param name="profile">The actual mapping and request prerequisites that determine route selection.</param>
     [Theory]
     [MemberData(nameof(RouteProfiles))]
-    public async Task ActualSelectedRoutesAndDirectReferenceObeyTheSameLiteralRequestMatrix(
+    public async Task RunMatrixAsync_ActualSelectedRoutesAndDirectReference_ObeyTheSameLiteralRequestMatrix(
         string target,
         string profile
     )
@@ -567,7 +567,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <param name="target">The selected native MySQL or MariaDB target.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RecursiveTruncationWithZeroStoredWarningCapacityNeverProducesAGraphAnswer(
+    public async Task ExecuteAsync_RecursiveTruncationWithZeroStoredWarningCapacity_NeverProducesAGraphAnswer(
         string target
     )
     {
@@ -704,7 +704,8 @@ public sealed partial class GraphReachabilityBackendTests
     /// <param name="wrongScope">Whether the dangling address exists only in another graph scope.</param>
     [Theory]
     [MemberData(nameof(IntegrityCases))]
-    public async Task RealDanglingAndWrongScopeOriginalsFailIntegrityDespiteIntactFkMetadata(
+    public async Task
+        ReferenceReachabilityAsync_RealDanglingAndWrongScopeOriginals_FailIntegrityDespiteIntactFkMetadata(
         string target,
         bool wrongScope
     )
@@ -1000,6 +1001,8 @@ public sealed partial class GraphReachabilityBackendTests
             codes.Add(reader.GetInt32(1));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return codes.ToArray();
     }
 
@@ -1140,6 +1143,8 @@ public sealed partial class GraphReachabilityBackendTests
         edges.Add((LastDeepNode, MergeNode));
         edges.Add((MergeNode, MergeNode));
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return edges.ToArray();
     }
 
@@ -1646,6 +1651,7 @@ public sealed partial class GraphReachabilityBackendTests
     );
 
     /// <summary>A real TPH node root whose discriminator and derived rows remain in ordinary EF roots.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class HierarchyNode : INativeHostEntity
     {
         /// <summary>Records any host construction during observed terminals.</summary>
@@ -1668,6 +1674,7 @@ public sealed partial class GraphReachabilityBackendTests
     public sealed class DerivedHierarchyNode : HierarchyNode { }
 
     /// <summary>A node whose physical table is shared with an ordinary one-to-one host detail.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitNode : INativeHostEntity
     {
         /// <summary>Records any host construction during observed terminals.</summary>
@@ -1690,6 +1697,7 @@ public sealed partial class GraphReachabilityBackendTests
     }
 
     /// <summary>An independently mapped host detail sharing its owner's native primary-key row.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitDetail : INativeHostEntity
     {
         /// <summary>Records any host construction during observed terminals.</summary>
@@ -1706,12 +1714,15 @@ public sealed partial class GraphReachabilityBackendTests
     }
 
     /// <summary>The actual inherited node mapping used by the exclusion control.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class InheritanceRouteGraph : GraphAccess<long, long> { }
 
     /// <summary>The actual table-split node mapping used by the exclusion control.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SharedTableRouteGraph : GraphAccess<long, long> { }
 
     /// <summary>A mapping that intentionally retains the default prohibition of stored self edges.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SelfRuleRouteGraph : GraphAccess<long, long> { }
 
     private readonly record struct Pair<TNodeKey>(

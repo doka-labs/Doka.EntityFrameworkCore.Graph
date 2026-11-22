@@ -75,7 +75,7 @@ public sealed class CalendarBoundsTests
         36000,
         32400,
         36000)]
-    public async Task CalendarBoundsKeepOriginalStartAndHardEndIndependent(
+    public async Task DrainAsync_CalendarBounds_KeepOriginalStartAndHardEndIndependent(
         string caseId,
         int start,
         int end,
@@ -129,7 +129,7 @@ public sealed class CalendarBoundsTests
     [Theory]
     [InlineData("RB009", false)]
     [InlineData("RB010", true)]
-    public async Task AContributionBoundNeverRefillsCount(
+    public async Task DrainAsync_AContributionBound_NeverRefillsCount(
         string caseId,
         bool hardEnd
     )
@@ -178,7 +178,7 @@ public sealed class CalendarBoundsTests
     [InlineData("RB011", false, GraphBoundaryPairing.Corresponding, 45)]
     [InlineData("RB012", true, GraphBoundaryPairing.Corresponding, 30)]
     [InlineData("RB013", false, GraphBoundaryPairing.Outer, 105)]
-    public async Task FoldContributionBoundsAreAppliedAfterPairing(
+    public async Task DrainAsync_FoldContributionBounds_AreAppliedAfterPairing(
         string caseId,
         bool hardEnd,
         GraphBoundaryPairing pairing,
@@ -218,7 +218,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task Rb014LaterExceptionFragmentKeepsItsOriginalOccurrenceStartDecision()
+    public async Task DrainAsync_Rb014LaterExceptionFragment_KeepsItsOriginalOccurrenceStartDecision()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 30);
@@ -243,7 +243,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task RB015OneRulesHardEndDoesNotLimitAnotherRule()
+    public async Task DrainAsync_RB015OneRulesHard_EndDoesNotLimitAnotherRule()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 30);
@@ -285,7 +285,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task Rb016AdditionalBoundCannotConcealANeededGeneratedWindowFailure()
+    public async Task CollectAsync_Rb016AdditionalBound_CannotConcealANeededGeneratedWindowFailure()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 3, 29);
@@ -324,7 +324,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task Rb017QueryAfterLastStartStillFindsAnEarlierLongWindow()
+    public async Task DrainAsync_Rb017QueryAfterLastStart_StillFindsAnEarlierLongWindow()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 30);
@@ -354,7 +354,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task NoCountSeekRetainsLongWindowsBeginningManyDaysBeforeTheQuery()
+    public async Task DrainAsync_NoCount_SeekRetainsLongWindowsBeginningManyDaysBeforeTheQuery()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(9000, 1, 1);
@@ -387,7 +387,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task NoCountSeekDoesNotResolveAProvedPastWindowOutsideTheUtcAxis()
+    public async Task DrainAsync_NoCount_SeekDoesNotResolveAProvedPastWindowOutsideTheUtcAxis()
     {
         // Arrange
         var zone = TimeZoneInfo.CreateCustomTimeZone(
@@ -431,7 +431,7 @@ public sealed class CalendarBoundsTests
     [Theory]
     [InlineData(null)]
     [InlineData(2L)]
-    public async Task OnlyCountHistoryNeedsAnEarlierMissingDayOutsideRequestedCoverage(
+    public async Task CollectAsync_OnlyCountHistory_NeedsAnEarlierMissingDayOutsideRequestedCoverage(
         long? count
     )
     {
@@ -488,7 +488,7 @@ public sealed class CalendarBoundsTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task NoCountPastPositionProofPreservesLongCarryIn(
+    public async Task DrainAsync_NoCountPastPositionProof_PreservesLongCarryIn(
         bool elapsedDuration
     )
     {
@@ -522,7 +522,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task NoCountPastPositionProofPreservesShiftedLaterFoldPartner()
+    public async Task DrainAsync_NoCountPastPositionProof_PreservesShiftedLaterFoldPartner()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 7, 1);
@@ -562,7 +562,7 @@ public sealed class CalendarBoundsTests
     [Theory]
     [InlineData(9, GraphRecurrenceFailureReason.ReversedGeneratedWindow)]
     [InlineData(10, GraphRecurrenceFailureReason.EmptyGeneratedWindow)]
-    public async Task NoCountPastPositionProofDoesNotHideANeededNonpositiveSelectedWindow(
+    public async Task CollectAsync_NoCountPastPositionProof_DoesNotHideANeededNonpositiveSelectedWindow(
         int endHour,
         GraphRecurrenceFailureReason reason
     )

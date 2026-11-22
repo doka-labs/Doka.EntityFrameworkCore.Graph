@@ -166,7 +166,7 @@ internal sealed class MySqlGraphOwnerImageInput : IDisposable
         GraphRoleDescriptor role
     )
     {
-        if (!binding.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source))
+        if (binding.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source))
             || !GraphSourceScope.IsAuxiliary(source.Kind)
             || !ReferenceEquals(GraphSourceScope.OwnerRole(source), role)
             || !GraphSourceScope.RequiresOwnerImage(binding.Descriptor, source)
@@ -174,10 +174,10 @@ internal sealed class MySqlGraphOwnerImageInput : IDisposable
             || !key.CanonicalType.IsGenericType
             || key.CanonicalType.GetGenericTypeDefinition() != typeof(SimpleEdgeKey<>)
             || key.Components[0] is not { Path.Count: 0, Property: { } property }
-            || !source
+            || source
                 .Metadata
                 .GetProperties()
-                .Any(candidate => ReferenceEquals(candidate, property.Metadata)))
+                .All(candidate => !ReferenceEquals(candidate, property.Metadata)))
         {
             throw Invalid("The opaque input requires its exact declared scalar simple-edge owner binding.");
         }

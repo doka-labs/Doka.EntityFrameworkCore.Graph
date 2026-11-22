@@ -38,7 +38,7 @@ public sealed class GraphOwnerImageInputTests
     /// <summary>Replays native inputs without encoder reentry and rejects foreign or dead owners.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task InputCapsuleBindsTheActualOwnerMappingOnce(
+    public async Task Bind_InputCapsule_BindsTheActualOwnerMappingOnce(
         string target,
         bool binary
     )
@@ -305,11 +305,13 @@ public sealed class GraphOwnerImageInputTests
     /// <summary>Uses the actual simple-edge auxiliary owner contract.</summary>
     public sealed class InputGraph : GraphAccess<long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InputNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InputEdge
     {
         public long Id { get; set; }
@@ -317,6 +319,7 @@ public sealed class GraphOwnerImageInputTests
         public long To { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InputWindow
     {
         public long Id { get; set; }

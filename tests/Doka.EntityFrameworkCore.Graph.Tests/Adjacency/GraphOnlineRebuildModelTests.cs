@@ -6,7 +6,7 @@ public sealed class GraphOnlineRebuildModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OnlineSchemaIsExplicitAndRuntimeParityPreservesItsExactNativeTuple(
+    public void GetService_OnlineSchema_IsExplicitAndRuntimeParityPreservesItsExactNativeTuple(
         bool online
     )
     {
@@ -65,7 +65,7 @@ public sealed class GraphOnlineRebuildModelTests
     }
 
     [Fact]
-    public async Task ActualGeneratedModelPreservesOnlineOptInAndNativeColumns()
+    public async Task CompileAsync_ActualGeneratedModel_PreservesOnlineOptInAndNativeColumns()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

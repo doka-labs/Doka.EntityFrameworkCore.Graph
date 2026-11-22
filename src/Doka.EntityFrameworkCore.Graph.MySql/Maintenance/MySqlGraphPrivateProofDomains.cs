@@ -31,24 +31,32 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
             .Origins
             .Select(coordinate =>
                 new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         _reverse = binding
             .Origins
             .Select(coordinate =>
                 new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         _inverseForward = binding
             .Origins
             .Select(coordinate =>
                 new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         _inverseReverse = binding
             .Origins
             .Select(coordinate =>
                 new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -291,10 +299,10 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
                 candidate.Path == principal.PrincipalSourcePath);
 
         if (projection.Property is { } property
-            && !source
+            && source
                 .Metadata
                 .GetProperties()
-                .Any(candidate => ReferenceEquals(candidate, property)))
+                .All(candidate => !ReferenceEquals(candidate, property)))
         {
             throw Invalid("The declared private use lost its exact original source property occurrence.");
         }

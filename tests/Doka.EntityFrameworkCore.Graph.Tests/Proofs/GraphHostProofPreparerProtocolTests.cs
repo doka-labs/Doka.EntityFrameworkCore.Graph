@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphHostProofPreparerProtocolTests
 {
     [Fact]
-    public void EmptyIndexReturnsTheExactEnumerableAndAlternateArgumentsWithoutEnumerating()
+    public void BatchCommands_EmptyIndex_ReturnsTheExactEnumerableAndAlternateArgumentsWithoutEnumerating()
     {
         // Arrange
         using var fixture = new HostProofTestFixture(selected: false);
@@ -27,7 +27,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void FirstFalseMoveNextStillRejectsExpansionOfTheSameActualList()
+    public void MoveNext_FirstFalse_MoveNextStillRejectsExpansionOfTheSameActualList()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -74,7 +74,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PerSaveNativeResetPreservesThePreparedRentalUntilPoolReset(
+    public async Task ResetStateAsync_Per_SaveNativeResetPreservesThePreparedRentalUntilPoolReset(
         bool asynchronous
     )
     {
@@ -121,7 +121,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void ActualAdmittedBatchIsReturnedWithoutBuildingLazyColumnModifications()
+    public void GetEnumerator_ActualAdmittedBatch_IsReturnedWithoutBuildingLazyColumnModifications()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -167,7 +167,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     [InlineData("move")]
     [InlineData("current")]
     [InlineData("dispose")]
-    public void EnumerationFailuresPreserveFirstPrimaryAndIndependentDisposalCleanup(
+    public void GetEnumerator_EnumerationFailures_PreserveFirstPrimaryAndIndependentDisposalCleanup(
         string boundary
     )
     {
@@ -229,7 +229,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void APreparedSequenceHasOneConsumerAndCannotRewind()
+    public void GraphHostProofPreparerProtocol_APreparedSequence_HasOneConsumerAndCannotRewind()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -267,7 +267,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void APredeclaredSharingCandidateMayExpandTheSameListEvenWithoutABatch()
+    public void GetEnumerator_APredeclaredSharingCandidate_MayExpandTheSameListEvenWithoutABatch()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -310,7 +310,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AnAttemptRejectsADifferentActualListOrAdapter(
+    public void BindWriteSet_AnAttempt_RejectsADifferentActualListOrAdapter(
         bool differentAdapter
     )
     {
@@ -351,7 +351,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void ASelectedPreflightValueCannotChangeOutsideADeclaredUnknownOutput()
+    public void BindWriteSet_ASelectedPreflightValue_CannotChangeOutsideADeclaredUnknownOutput()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -386,7 +386,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void UnrelatedEntriesInASelectedModelKeepActualBatchesAndLazyColumnsWithoutAnAttempt()
+    public void GetEnumerator_UnrelatedEntriesInASelectedModel_KeepActualBatchesAndLazyColumnsWithoutAnAttempt()
     {
         // Arrange
         using var fixture = new HostProofTestFixture(configure: ConfigureOrdinary);
@@ -420,7 +420,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OrdinaryFirstFalseExpansionUsesTheActualSelectedWriteClassifier(
+    public void MoveNext_OrdinaryFirstFalseExpansion_UsesTheActualSelectedWriteClassifier(
         bool selected
     )
     {
@@ -476,7 +476,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void OrdinaryLaterBatchCannotIntroduceSelectedEntriesAbsentFromTheInitialList()
+    public void MoveNext_OrdinaryLaterBatch_CannotIntroduceSelectedEntriesAbsentFromTheInitialList()
     {
         // Arrange
         using var fixture = new HostProofTestFixture(configure: ConfigureOrdinary);
@@ -529,7 +529,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OrdinaryExecutionPreservesTheExactOriginalResultTaskConnectionAndFailure(
+    public async Task ExecuteAsync_OrdinaryExecution_PreservesTheExactOriginalResultTaskConnectionAndFailure(
         bool failed
     )
     {
@@ -583,7 +583,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     [Theory]
     [InlineData("raw")]
     [InlineData("foreign")]
-    public void OrdinaryExecutionRequiresTheSameActualScopeCarrier(
+    public void Execute_OrdinaryExecution_RequiresTheSameActualScopeCarrier(
         string kind
     )
     {
@@ -617,7 +617,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OrdinaryIteratorFailureKeepsNativePrimaryAndIndependentDisposalError(
+    public void GetEnumerator_OrdinaryIteratorFailure_KeepsNativePrimaryAndIndependentDisposalError(
         bool cleanupFails
     )
     {
@@ -668,7 +668,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void AlternateOrdinaryPreparationKeepsOriginalArgumentsAndChecksActualBatchEntries()
+    public void GetEnumerator_AlternateOrdinaryPreparation_KeepsOriginalArgumentsAndChecksActualBatchEntries()
     {
         // Arrange
         using var fixture = new HostProofTestFixture(configure: ConfigureOrdinary);
@@ -698,7 +698,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void AnOrdinaryCarrierCannotBeForwardedTwiceEvenIfTheOriginalDidNotEnumerate()
+    public void Execute_AnOrdinaryCarrier_CannotBeForwardedTwiceEvenIfTheOriginalDidNotEnumerate()
     {
         // Arrange
         using var fixture = new HostProofTestFixture(configure: ConfigureOrdinary);
@@ -735,7 +735,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void AnOrdinaryCarrierRejectsADisposedOriginalRental()
+    public void GraphHostProofPreparerProtocol_AnOrdinaryCarrier_RejectsADisposedOriginalRental()
     {
         // Arrange
         using var fixture = new HostProofTestFixture(configure: ConfigureOrdinary);
@@ -756,7 +756,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void AnOrdinaryListCannotHideAnUnindexedForeignContextEntry()
+    public void BatchCommands_AnOrdinaryList_CannotHideAnUnindexedForeignContextEntry()
     {
         // Arrange
         using var fixture = new HostProofTestFixture(configure: ConfigureOrdinary);
@@ -779,7 +779,7 @@ public sealed class GraphHostProofPreparerProtocolTests
     }
 
     [Fact]
-    public void APreparedMixedSaveAcceptsUnadmittedPayloadOnlyUpdatesOfAnIndexedEntity()
+    public void GetEnumerator_APreparedMixed_SaveAcceptsUnadmittedPayloadOnlyUpdatesOfAnIndexedEntity()
     {
         // Arrange
         using var fixture = new HostProofTestFixture();
@@ -880,6 +880,7 @@ public sealed class GraphHostProofPreparerProtocolTests
         yield break;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OrdinaryRow
     {
         public long Id { get; set; }

@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphRecurringDurationTemplateTests
 {
     [Fact]
-    public void TemplateRetainsAPrototypeThatOrdinaryPreparationOmits()
+    public void Create_Template_RetainsAPrototypeThatOrdinaryPreparationOmits()
     {
         // Arrange
         GraphDurationSection[] sections =
@@ -23,7 +23,7 @@ public sealed class GraphRecurringDurationTemplateTests
     }
 
     [Fact]
-    public void SignedRawConstantIsRetainedButOrdinaryEmptyConstantStillFails()
+    public void Create_SignedRawConstant_IsRetainedButOrdinaryEmptyConstantStillFails()
     {
         // Arrange
         GraphDurationSection[] sections =
@@ -42,7 +42,7 @@ public sealed class GraphRecurringDurationTemplateTests
     }
 
     [Fact]
-    public void TemplateInterpretsEachStoredFieldOnce()
+    public void Create_Template_InterpretsEachStoredFieldOnce()
     {
         // Arrange
         var conversions = 0;

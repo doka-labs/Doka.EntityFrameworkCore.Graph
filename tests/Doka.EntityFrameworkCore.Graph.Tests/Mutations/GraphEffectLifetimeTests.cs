@@ -5,7 +5,7 @@ public sealed class GraphEffectLifetimeTests
 {
     /// <summary>A canceled caller cannot abandon native work or publish its later successful count.</summary>
     [Fact]
-    public async Task CanceledCountRemainsOwnedUntilItsSuccessfulOperationSettles()
+    public async Task TrackAsync_CanceledCount_RemainsOwnedUntilItsSuccessfulOperationSettles()
     {
         // Arrange
         var lifetime = new GraphEffectLifetime();
@@ -42,7 +42,7 @@ public sealed class GraphEffectLifetimeTests
 
     /// <summary>The original operation failure retains priority over a later caller cancellation.</summary>
     [Fact]
-    public async Task OriginalCountFailureWinsOverCancellationAndStillDrains()
+    public async Task TrackAsync_OriginalCountFailure_WinsOverCancellationAndStillDrains()
     {
         // Arrange
         var lifetime = new GraphEffectLifetime();
@@ -74,7 +74,7 @@ public sealed class GraphEffectLifetimeTests
 
     /// <summary>A settled successful count preserves the original value when its caller is not canceled.</summary>
     [Fact]
-    public async Task SuccessfulCountPublishesItsValueAndReleasesLifetimeRegistration()
+    public async Task TrackAsync_SuccessfulCount_PublishesItsValueAndReleasesLifetimeRegistration()
     {
         // Arrange
         var lifetime = new GraphEffectLifetime();

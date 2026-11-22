@@ -4,7 +4,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal sealed class GraphRelationalEntityResult<TEntity>
     where TEntity : class
 {
+    [UsedImplicitly]
     public Dictionary<string, object> Result { get; init; } = null!;
+    [UsedImplicitly]
     public TEntity Entity { get; init; } = null!;
 }
 
@@ -170,6 +172,8 @@ internal static class GraphRelationalEntityProjection
                     term.Descending,
                     term.AscendingNullsFirst,
                     term.PositionConverter))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         var order = Rebase(nodes.IdentityOrder);

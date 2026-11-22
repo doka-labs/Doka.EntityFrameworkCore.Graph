@@ -29,7 +29,7 @@ public sealed partial class GraphDerivedReadEligibilityTests
     /// <summary>One frozen save admits both mapped feature definitions without widening an active frame.</summary>
     [Theory]
     [MemberData(nameof(HostSaveEnvelopes))]
-    public async Task ControlledHostSaveClosesAllSelectedFeatureDefinitionsBeforeNativeEffects(
+    public async Task ExecuteAsync_ControlledHost_SaveClosesAllSelectedFeatureDefinitionsBeforeNativeEffects(
         string target,
         bool grouped,
         bool rollback

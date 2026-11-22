@@ -790,6 +790,8 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
                     frame,
                     binding,
                     dependency,
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     relations.ToArray(),
                     privateInputs: privateInputs,
                     ownerPoints: ownerPoints);
@@ -870,7 +872,7 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
         {
             RequireCurrent();
 
-            if (!_relations.Any(candidate => ReferenceEquals(candidate, relation)))
+            if (_relations.All(candidate => !ReferenceEquals(candidate, relation)))
             {
                 throw Invalid("The native query did not borrow this actual observed population.");
             }

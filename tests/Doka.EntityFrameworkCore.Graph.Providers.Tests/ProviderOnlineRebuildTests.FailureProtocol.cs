@@ -5,7 +5,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Starting another rebuild cannot overwrite durable cleanup ownership after activation.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PendingCleanupMustBeRecoveredBeforeANewRebuildCanStart(
+    public async Task RebuildOnlineAsync_PendingCleanup_MustBeRecoveredBeforeANewRebuildCanStart(
         string target
     )
     {
@@ -70,7 +70,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>A retained phase cannot execute after its runner and failed invocation completed.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task RetainedPhaseCannotStartAfterTheRunnerHasCompleted(
+    public async Task RebuildOnlineAsync_RetainedPhase_CannotStartAfterTheRunnerHasCompleted(
         string target
     )
     {
@@ -113,7 +113,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Lost Abort acknowledgement is reconciled from the actual final durable state.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CommittedAbortWithALostAcknowledgementDoesNotReportStaleRecoveryRequired(
+    public async Task RebuildOnlineAsync_CommittedAbortWithALostAcknowledgement_DoesNotReportStaleRecoveryRequired(
         string target
     )
     {
@@ -160,7 +160,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>An unavailable post-Abort observation invalidates the earlier pre-Abort recovery facts.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task LostAbortResponseAndUnavailableFinalObservationReportUnknown(
+    public async Task RebuildOnlineAsync_LostAbortResponseAndUnavailableFinalObservation_ReportUnknown(
         string target
     )
     {

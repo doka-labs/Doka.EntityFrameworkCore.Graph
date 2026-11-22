@@ -381,8 +381,8 @@ internal static partial class GraphRelationalVersions
     )
     {
         if (store.Binding.Descriptor.PrivateInstanceProofs is null
-            && !store.Binding.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Instance
-                && source.PrivateProofs is not null))
+            && store.Binding.Descriptor.Sources.All(source => !(source.Kind is GraphSourceKind.Instance
+                && source.PrivateProofs is not null)))
         {
             return;
         }
@@ -398,8 +398,8 @@ internal static partial class GraphRelationalVersions
                     .ConfigureAwait(false);
 
                 if (current is not null
-                    || !store.Binding.Descriptor.Sources.Any(source =>
-                        source.Kind is GraphSourceKind.Instance))
+                    || store.Binding.Descriptor.Sources.All(source =>
+                        source.Kind is not GraphSourceKind.Instance))
                 {
                     throw Invalid("An ordinary mutation cannot initialize a missing private instance proof.");
                 }

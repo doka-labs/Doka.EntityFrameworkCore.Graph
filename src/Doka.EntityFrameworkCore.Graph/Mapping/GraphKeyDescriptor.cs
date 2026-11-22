@@ -333,6 +333,8 @@ internal sealed record GraphBoundKey(
                     property.ClrType,
                     property,
                     null))
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
 }
 
@@ -373,6 +375,8 @@ internal sealed class GraphKeyComponentDescriptor
         }
 
         Index = index;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Path = Array.AsReadOnly(path.ToArray());
         ClrType = clrType;
         Property = property;
@@ -435,6 +439,8 @@ internal sealed class GraphKeyDescriptor
     )
     {
         CanonicalType = canonicalType;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Properties = Array.AsReadOnly(properties.ToArray());
         Read = read;
         Split = split;
@@ -448,7 +454,11 @@ internal sealed class GraphKeyDescriptor
         PrincipalSourcePath = principalSourcePath;
         CanonicalPaths = Array.AsReadOnly(
             (canonicalPaths ?? [])
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .Select(path => (IReadOnlyList<string>)Array.AsReadOnly(path.ToArray()))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
 
         var canonicalProperties = bindingKind is GraphEndpointBindingKind.PrincipalJoin
@@ -460,6 +470,8 @@ internal sealed class GraphKeyDescriptor
                 ?? canonicalProperties
                     .Select((property, index) =>
                         new GraphKeyComponentDescriptor(index, CanonicalPaths[index], property.ClrType, property, null))
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()).ToArray());
 
         if (Components.Count != CanonicalPaths.Count

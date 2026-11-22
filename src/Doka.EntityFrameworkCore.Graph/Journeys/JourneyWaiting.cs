@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Describes explicit intermediate waiting with independently optional inclusive limits.</summary>
+[PublicAPI]
 public sealed class JourneyWaiting
 {
     private JourneyWaiting(

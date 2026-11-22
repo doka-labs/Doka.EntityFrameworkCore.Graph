@@ -6,7 +6,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
     /// <summary>A mapping failure survives native cursor and outer native-session disposal failures.</summary>
     [Fact]
-    public async Task BorrowedMappingFailurePreservesBothCleanupFailures()
+    public async Task MoveNextAsync_BorrowedMappingFailure_PreservesBothCleanupFailures()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -49,7 +49,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
     /// <summary>Borrowed stream disposal releases its records while preserving its caller's session.</summary>
     [Fact]
-    public async Task BorrowedEarlyDisposalReleasesLedgerAndPreservesSession()
+    public async Task MoveNextAsync_BorrowedEarlyDisposal_ReleasesLedgerAndPreservesSession()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();

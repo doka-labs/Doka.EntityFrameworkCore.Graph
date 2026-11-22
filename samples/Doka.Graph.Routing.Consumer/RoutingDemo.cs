@@ -1,15 +1,31 @@
 namespace Doka.Graph.Routing.Consumer;
 
 /// <summary>Runs exact fares, availability changes and earliest journeys against the mapped routing graph.</summary>
-internal static class RoutingDemo
+public static class RoutingDemo
 {
-    internal static async Task RunAsync(
+    internal static Task RunAsync(
         SampleDatabase database,
+        TextWriter output,
+        CancellationToken cancellationToken
+    ) => RunAsync(database.ConnectionString, database.Version, output, cancellationToken);
+
+    /// <summary>Runs the same routing demonstration used by Main in a caller-owned empty schema.</summary>
+    /// <param name="connectionString">The connection to an empty schema owned by the caller.</param>
+    /// <param name="version">The qualified native server version.</param>
+    /// <param name="output">The borrowed destination for exact fare and journey results.</param>
+    /// <param name="cancellationToken">The signal for ordinary demonstration work.</param>
+    /// <returns>Completion after the availability and fare changes have committed.</returns>
+    public static async Task RunAsync(
+        string connectionString,
+        MySqlServerVersion version,
+        TextWriter output,
         CancellationToken cancellationToken
     )
     {
+        ArgumentNullException.ThrowIfNull(output);
+        cancellationToken.ThrowIfCancellationRequested();
         var options = new DbContextOptionsBuilder<RoutingGraphContext>()
-            .UseMySql(database.ConnectionString, database.Version, provider => provider.UseGraphs())
+            .UseMySql(connectionString, version, provider => provider.UseGraphs())
             .Options;
 
         var ready = new DateTime(
@@ -27,9 +43,11 @@ internal static class RoutingDemo
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
+        // WHY: Show snapshot costs, explicit journey options, and mutations within one borrowed Host transaction;
+        // moving phases into separate owners would hide the consistency boundary taught by this demonstration.
         var service = new RoutingService(host);
         var cheap = await service.CheapestAsync(1, 4, ready, cancellationToken);
-        PrintFare("Cheapest route at 08:00 UTC", cheap);
+        await PrintFareAsync(output, "Cheapest route at 08:00 UTC", cheap, cancellationToken);
         var early = await service.EarliestAsync(
             1,
             4,
@@ -40,7 +58,7 @@ internal static class RoutingDemo
             null,
             cancellationToken);
 
-        PrintJourney("Earliest journey", early);
+        await PrintJourneyAsync(output, "Earliest journey", early, cancellationToken);
 
         await service.CloseAsync(
             12,
@@ -50,9 +68,15 @@ internal static class RoutingDemo
             ]),
             cancellationToken);
 
-        Console.WriteLine("Closed link 12 for [08:00, 09:00) UTC; its identity and fare remain stored.");
-        PrintFare("Cheapest remaining route", await service.CheapestAsync(1, 4, ready, cancellationToken));
-        PrintJourney(
+        await output.WriteLineAsync(
+            "Closed link 12 for [08:00, 09:00) UTC; its identity and fare remain stored.".AsMemory(),
+            cancellationToken);
+
+        await PrintFareAsync(output, "Cheapest remaining route",
+            await service.CheapestAsync(1, 4, ready, cancellationToken), cancellationToken);
+
+        await PrintJourneyAsync(
+            output,
             "Earliest remaining journey",
             await service.EarliestAsync(
                 1,
@@ -62,10 +86,12 @@ internal static class RoutingDemo
                 null,
                 null,
                 null,
-                cancellationToken));
+                cancellationToken),
+            cancellationToken);
 
         await service.SetFareAsync(13, 0.25m, cancellationToken);
-        PrintFare("After setting link 13's fare", await service.CheapestAsync(1, 4, ready, cancellationToken));
+        await PrintFareAsync(output, "After setting link 13's fare",
+            await service.CheapestAsync(1, 4, ready, cancellationToken), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -75,6 +101,8 @@ internal static class RoutingDemo
         CancellationToken cancellationToken
     )
     {
+        // WHY: The seed and its profile rows share one context and coordinated-save transaction; the fixed row data
+        // remains beside that ownership instead of introducing helper state solely to split the initializer list.
         await using var host = new RoutingGraphContext(options);
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
@@ -158,33 +186,33 @@ internal static class RoutingDemo
         AvailabilityRule = GraphEdgeAvailabilityRule.AtDeparture,
     };
 
-    private static void PrintFare(
+    private static Task PrintFareAsync(
+        TextWriter output,
         string label,
-        GraphCostPathResult<long, long, long, decimal> result
+        GraphCostPathResult<long, long, long, decimal> result,
+        CancellationToken cancellationToken
     )
     {
-        if (result.Path is not { } path)
-        {
-            Console.WriteLine($"{label}: {result.Outcome}.");
+        var text = result.Path is { } path
+            ? string.Create(CultureInfo.InvariantCulture,
+                $"{label}: fare {path.Cost:0.00##########################}, {path.Count} links.")
+            : $"{label}: {result.Outcome}.";
 
-            return;
-        }
-
-        Console.WriteLine($"{label}: fare {path.Cost:0.00##########################}, {path.Count} links.");
+        return output.WriteLineAsync(text.AsMemory(), cancellationToken);
     }
 
-    private static void PrintJourney(
+    private static Task PrintJourneyAsync(
+        TextWriter output,
         string label,
-        GraphJourneyResult<long, long, long> result
+        GraphJourneyResult<long, long, long> result,
+        CancellationToken cancellationToken
     )
     {
-        if (result.Journey is not { } journey)
-        {
-            Console.WriteLine($"{label}: {result.Outcome}.");
+        var text = result.Journey is { } journey
+            ? string.Create(CultureInfo.InvariantCulture,
+                $"{label}: arrival {journey.ArrivalUtc:HH:mm} UTC, {journey.Count} links.")
+            : $"{label}: {result.Outcome}.";
 
-            return;
-        }
-
-        Console.WriteLine($"{label}: arrival {journey.ArrivalUtc:HH:mm} UTC, {journey.Count} links.");
+        return output.WriteLineAsync(text.AsMemory(), cancellationToken);
     }
 }

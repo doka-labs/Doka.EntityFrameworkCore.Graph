@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphBindingAcceptanceTests
 {
     [Fact]
-    public void DirectlyConstructedAccessIsRejected()
+    public void InGraph_DirectlyConstructedAccess_IsRejected()
     {
         // Arrange
         var access = new BasicGraph();
@@ -18,7 +18,7 @@ public sealed class GraphBindingAcceptanceTests
     }
 
     [Fact]
-    public void AccessAndScopeBorrowTheSameHostAndCopiedReferenceIsPure()
+    public void Graph_AccessAndScope_BorrowTheSameHostAndCopiedReferenceIsPure()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -46,7 +46,7 @@ public sealed class GraphBindingAcceptanceTests
     }
 
     [Fact]
-    public void PoolReturnAndRerentalCannotReviveStaleAccessOrScope()
+    public void Dispose_Pool_ReturnAndRerentalCannotReviveStaleAccessOrScope()
     {
         // Arrange
         var guard = new OfflineConnectionGuard();
@@ -84,7 +84,7 @@ public sealed class GraphBindingAcceptanceTests
     }
 
     [Fact]
-    public void ActualModelsWithTheSameContextAndAccessTypeHaveDistinctBindings()
+    public void InGraph_ActualModelsWithTheSameContextAndAccessType_HaveDistinctBindings()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

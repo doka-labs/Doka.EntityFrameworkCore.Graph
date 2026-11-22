@@ -111,6 +111,8 @@ internal sealed class MySqlGraphPagingPostprocessorFactory : IQueryTranslationPo
                         continue;
                     }
 
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     mapped ??= select.Projection.ToArray();
                     mapped[index] = new ProjectionExpression(expression, projection.Alias);
                 }

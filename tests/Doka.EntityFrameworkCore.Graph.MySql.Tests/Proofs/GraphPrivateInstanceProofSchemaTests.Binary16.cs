@@ -12,7 +12,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     /// saves.</summary>
     [Theory]
     [MemberData(nameof(BinaryGraphModes))]
-    public Task FixedBinaryGraphIdentitySurvivesHostSaveAndGeneratedModels(
+    public Task VerifyFixedBinaryGraphAsync_FixedBinaryGraphIdentity_SurvivesHostSaveAndGeneratedModels(
         string target,
         bool compiled,
         bool converted

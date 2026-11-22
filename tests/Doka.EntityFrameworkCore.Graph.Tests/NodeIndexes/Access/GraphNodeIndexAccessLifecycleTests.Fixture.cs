@@ -95,6 +95,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
 
             await context.SaveChangesAsync(cancellationToken);
             context.ChangeTracker.Clear();
+
             return new Fixture(connection, context, transaction, cancellation);
         }
 
@@ -142,6 +143,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     }
 
     /// <summary>Uses one complete graph address for the genuine public-access lifecycle probes.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AccessGraph : GraphAccess<int, long> { }
 
     /// <summary>Shares fixture roles while keeping each storage/visibility model independently cached.</summary>
@@ -254,6 +256,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     }
 
     /// <summary>Owns one real mapped graph instance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance
     {
         /// <summary>Gets or sets the graph key.</summary>
@@ -261,6 +264,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     }
 
     /// <summary>Supplies mutable source values independently of captured index generations.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the graph key.</summary>

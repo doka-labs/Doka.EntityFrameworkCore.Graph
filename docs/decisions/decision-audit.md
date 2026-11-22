@@ -1,11 +1,17 @@
 # Decision audit and approval provenance
 
-Status: 2026-11-09. Seventeen records retain their original explicit user-contract approvals.
+Approval audit reviewed November 19, 2026. Seventeen records retain their original explicit user-contract approvals.
 Forty-eight technical records were incorrectly accepted without decision-maker approval during review
 remediation; all 48 have been restored to `proposed`. D-066 remains proposed.
 D-067 separately records the user's explicit amendment to require cancellation, redesign factories/overloads and retain exactly two CA1720 cost-selector exceptions.
-The current corpus contains 18 accepted and 52 proposed records. D-068 records
+At this review, the corpus contains 18 accepted and 52 proposed records. D-068 records
 the qualified journey interval proof as a proposal; existing approval states remain unchanged.
+
+The November 19 standards migration updates `date` to the latest actual
+history event. It retains original recording dates, acceptance evidence,
+invalid acceptance entries, and their explicit retractions. The migration
+accepts no proposed technical decision. Current status remains authoritative
+in each record's frontmatter, not in this historical summary.
 
 ## Approval provenance
 
@@ -16,15 +22,17 @@ retraction. No individual approval or completed personal source review is
 inferred. Proposed status does not revoke accepted behavior embedded in a record
 or reduce the authorized implementation scope.
 
-The table records source-design references, not approval or runtime evidence.
+The table is a dated approval/source-design snapshot; a record's frontmatter
+is authoritative for current status. Source references are not approval or
+runtime evidence.
 Source references can describe implemented technical choices while those choices
 remain proposed for formal user review. Runtime qualification is recorded in
-[coverage](../coverage.md). The user's final review and commit selection remain
-pending.
+[coverage](../coverage.md). Formal design acceptance, personal source review, and authorization of Git
+delivery remain separate decisions.
 
 ## Per-record source-design audit
 
-| Record | Origin | Current approval status | Source-design basis and current references |
+| Record | Origin | Approval status at this review | Source-design basis and current references |
 | --- | --- | --- | --- |
 | <a id="d-001"></a>[D-001](D-001-mapping-metadata-ownership-and-lifetimes.md) | Technical proposal; acceptance retracted | proposed | Immutable model descriptors and separate rental, binding and execution owners. [GraphModelDescriptor.cs](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelDescriptor.cs); [GraphModelCompiler.cs](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelCompiler.cs) |
 | <a id="d-002"></a>[D-002](D-002-shared-search-resource-accounting.md) | Technical proposal; acceptance retracted | proposed | One execution scope and independently optional counters; transport sizing stays separate. [GraphExecutionScope.cs](../../src/Doka.Graph/Execution/GraphExecutionScope.cs); [GraphBudgetCounter.cs](../../src/Doka.Graph/Execution/GraphBudgetCounter.cs) |

@@ -40,7 +40,7 @@ public sealed class GraphVirtualSourceLiteralTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Models))]
-    public async Task VirtualScopeAliasUsesNativeEqualityInSourceRootsAndPublicQueries(
+    public async Task CompareNativeAsync_VirtualScopeAlias_UsesNativeEqualityInSourceRootsAndPublicQueries(
         string target,
         bool generated
     )
@@ -114,7 +114,7 @@ public sealed class GraphVirtualSourceLiteralTests
     /// <summary>The ordinary owner-anchored proof snapshot must keep the same virtual scope semantics.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ProtectedOrdinarySnapshotAcceptsTheNativeVirtualScopeAlias(
+    public async Task CompareNativeAsync_ProtectedOrdinarySnapshot_AcceptsTheNativeVirtualScopeAlias(
         string target
     )
     {
@@ -202,7 +202,7 @@ public sealed class GraphVirtualSourceLiteralTests
     [Theory]
     [InlineData("missing-anchor")]
     [InlineData("wrong-store-type")]
-    public async Task GeneratedVirtualLiteralRequiresItsQualifiedNativeAnchor(
+    public async Task Get_GeneratedVirtualLiteral_RequiresItsQualifiedNativeAnchor(
         string variant
     )
     {
@@ -496,9 +496,11 @@ public sealed class GraphVirtualSourceLiteralTests
     );
 
     /// <summary>Selects the actual composite graph scope while keeping node identity narrow.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class VirtualGraph : GraphAccess<ScopeKey, long> { }
 
     /// <summary>Stores the actual mapped graph instance and its independent opaque proof components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance
     {
         /// <summary>Gets or sets the physical graph identity.</summary>
@@ -512,6 +514,7 @@ public sealed class GraphVirtualSourceLiteralTests
     }
 
     /// <summary>Stores one complete physical participant with no materialization requirement.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets its mapped graph coordinate.</summary>
@@ -522,6 +525,7 @@ public sealed class GraphVirtualSourceLiteralTests
     }
 
     /// <summary>Declares the same graph scope for ordinary simple directed relationships.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Edge
     {
         /// <summary>Gets or sets its mapped graph coordinate.</summary>

@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphReferenceInstanceEqualityTests
 {
     [Fact]
-    public void CompleteCompositeGraphKeysAreAcceptedAcrossIndependentNativeBindings()
+    public void NodeKey_CompleteCompositeGraphKeys_AreAcceptedAcrossIndependentNativeBindings()
     {
         // Arrange
         using var first = GraphReferenceTestContexts.Create(configure: NativeGraphDefinitions.ConfigureComposite);
@@ -31,7 +31,7 @@ public sealed class GraphReferenceInstanceEqualityTests
     [Theory]
     [InlineData(8, 9)]
     [InlineData(7, 10)]
-    public void EveryComponentOfACompositeInstanceKeyParticipatesInCompatibility(
+    public void NodeKey_EveryComponentOfACompositeInstanceKey_ParticipatesInCompatibility(
         long tenant,
         long graph
     )
@@ -51,7 +51,7 @@ public sealed class GraphReferenceInstanceEqualityTests
     }
 
     [Fact]
-    public void NativeInstanceEqualityUsesConvertersStructuralBytesAndVirtualCoordinatesTogether()
+    public void NodeKey_NativeInstanceEquality_UsesConvertersStructuralBytesAndVirtualCoordinatesTogether()
     {
         // Arrange
         using var first = GraphReferenceTestContexts.Create(configure: ConfigureComponents);
@@ -91,7 +91,7 @@ public sealed class GraphReferenceInstanceEqualityTests
     [InlineData("literal")]
     [InlineData("converted")]
     [InlineData("binary")]
-    public void LiteralConvertedAndBinaryInstanceCoordinatesEachRejectADistinctKey(
+    public void NodeKey_LiteralConvertedAndBinaryInstance_CoordinatesEachRejectADistinctKey(
         string coordinate
     )
     {
@@ -124,7 +124,7 @@ public sealed class GraphReferenceInstanceEqualityTests
     }
 
     [Fact]
-    public void GenuineFixedInstanceWithoutMappedGraphColumnsUsesItsExplicitLogicalKey()
+    public void NodeKey_GenuineFixedInstanceWithoutMappedGraphColumns_UsesItsExplicitLogicalKey()
     {
         // Arrange
         using var first = GraphReferenceTestContexts.Create(configure: ConfigureFixed);
@@ -149,7 +149,7 @@ public sealed class GraphReferenceInstanceEqualityTests
     }
 
     [Fact]
-    public void ADifferentFixedInstanceKeyIsRejectedByTheExistingAccessContract()
+    public void InGraph_ADifferentFixedInstanceKey_IsRejectedByTheExistingAccessContract()
     {
         // Arrange
         using var context = GraphReferenceTestContexts.Create(configure: ConfigureFixed);
@@ -163,7 +163,7 @@ public sealed class GraphReferenceInstanceEqualityTests
     }
 
     [Fact]
-    public void MissingQualifiedKeyTypeDoesNotFallBackToClrEquality()
+    public void GetGraphReferenceComparison_MissingQualifiedKeyType_DoesNotFallBackToClrEquality()
     {
         // Arrange
         using var context = GraphReferenceTestContexts.Create();
@@ -185,7 +185,7 @@ public sealed class GraphReferenceInstanceEqualityTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExecutionBindingRejectsRelativeAndForeignCompleteDomains(
+    public void Constructor_ExecutionBinding_RejectsRelativeAndForeignCompleteDomains(
         bool foreign
     )
     {
@@ -369,17 +369,21 @@ public sealed class GraphReferenceInstanceEqualityTests
     }
 
     /// <summary>Declares the complete mixed-component instance identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ComponentReferenceGraph : GraphAccess<ComponentScopeKey, long> { }
 
     /// <summary>Declares a genuine fixed logical graph instance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FixedReferenceGraph : GraphAccess<FixedReferenceKey, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComponentInstance
     {
         public ReferenceCode Code { get; set; }
         public byte[] Token { get; set; } = [];
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComponentNode
     {
         public long Id { get; set; }
@@ -387,6 +391,7 @@ public sealed class GraphReferenceInstanceEqualityTests
         public byte[] GraphToken { get; set; } = [];
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComponentEdge
     {
         public long Id { get; set; }
@@ -396,11 +401,13 @@ public sealed class GraphReferenceInstanceEqualityTests
         public long ToId { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FixedReferenceNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FixedReferenceEdge
     {
         public long FromId { get; set; }

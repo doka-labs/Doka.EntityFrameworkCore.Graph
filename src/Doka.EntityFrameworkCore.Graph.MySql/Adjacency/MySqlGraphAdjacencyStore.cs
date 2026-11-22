@@ -481,7 +481,7 @@ internal static partial class MySqlGraphAdjacencyStore
 
         if (protection.Descriptor.Adjacency is null
             || source.Kind is not GraphSourceKind.Edge
-            || !protection.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+            || protection.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw Invalid("Derived maintenance requires an actual configured original source from this graph.");
         }

@@ -4,6 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal abstract class GraphRelationalMutationBoundary
 {
     private List<Exception>? _cleanup;
+    [UsedImplicitly]
     private List<Action>? _processRollbacks;
 
     /// <summary>Gets the unchanged originating failure.</summary>

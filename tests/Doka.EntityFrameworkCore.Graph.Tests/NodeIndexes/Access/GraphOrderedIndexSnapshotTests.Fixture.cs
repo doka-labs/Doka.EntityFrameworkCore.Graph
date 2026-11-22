@@ -416,6 +416,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     }
 
     /// <summary>Owns one explicit graph instance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Scope
     {
         /// <summary>Gets or sets the complete graph-instance key.</summary>
@@ -423,6 +424,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     }
 
     /// <summary>Supplies a nullable ordered index input.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the graph-instance key.</summary>

@@ -17,7 +17,7 @@ public sealed class ProviderResultBasisConverterTests
 
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NumericClrKeyWithTextProviderOrderKeepsExactForwardAndBackwardPositions(
+    public async Task ToArrayAsync_NumericClrKeyWithTextProviderOrder_KeepsExactForwardAndBackwardPositions(
         string target
     )
     {
@@ -132,7 +132,7 @@ public sealed class ProviderResultBasisConverterTests
 
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NonkeyNativeTextDefaultOrderPreservesSourceCollationAndSeekPositions(
+    public async Task ToArrayAsync_NonkeyNativeText_DefaultOrderPreservesSourceCollationAndSeekPositions(
         string target
     )
     {
@@ -343,12 +343,15 @@ public sealed class ProviderResultBasisConverterTests
     }
 
     /// <summary>Uses a native text default order independently of its numeric graph key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NonkeyBasisGraph : GraphAccess<long, long> { }
 
     /// <summary>Declares numeric public keys over native textual source coordinates.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ConvertedBasisGraph : GraphAccess<long, int> { }
 
     /// <summary>Keeps a narrow physical locator separately from the converted logical key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ConvertedBasisNode
     {
         /// <summary>Gets or sets the physical original locator.</summary>
@@ -359,6 +362,7 @@ public sealed class ProviderResultBasisConverterTests
     }
 
     /// <summary>Declares compatible endpoint conversion even when this fixture has no edges.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ConvertedBasisEdge
     {
         /// <summary>Gets or sets the physical edge locator.</summary>

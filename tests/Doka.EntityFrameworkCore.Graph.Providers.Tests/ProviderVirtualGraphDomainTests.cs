@@ -39,7 +39,7 @@ public sealed class ProviderVirtualGraphDomainTests
     /// <summary>A virtual scope uses the physical family's collation before graph and node participation.</summary>
     [Theory]
     [MemberData(nameof(Scopes))]
-    public async Task VirtualGraphCoordinateUsesTheObservedPhysicalFamily(
+    public async Task CompareAsync_VirtualGraph_CoordinateUsesTheObservedPhysicalFamily(
         string target,
         string scope
     )
@@ -93,7 +93,7 @@ public sealed class ProviderVirtualGraphDomainTests
     /// <summary>Independent scopes compose without sharing or overwriting typed scalar parameter values.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task TwoNativeGraphScopesKeepIndependentParameterBindings(
+    public async Task ToListAsync_TwoNativeGraphScopes_KeepIndependentParameterBindings(
         string target
     )
     {
@@ -136,7 +136,7 @@ public sealed class ProviderVirtualGraphDomainTests
     /// <summary>A false native comparison cannot turn a virtual source into a participating graph.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task UnrelatedGraphScopeIsRejectedBeforeNodeParticipation(
+    public async Task ContainsNodeAsync_UnrelatedGraphScope_IsRejectedBeforeNodeParticipation(
         string target
     )
     {
@@ -168,7 +168,7 @@ public sealed class ProviderVirtualGraphDomainTests
     /// <summary>Closed Graph scalar receipts do not authorize an arbitrary Host scalar SQL relation.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task UnknownHostScalarSqlRootRemainsUnqualified(
+    public async Task LongCountAsync_UnknownHostScalarSqlRoot_RemainsUnqualified(
         string target
     )
     {
@@ -329,6 +329,7 @@ public sealed class ProviderVirtualGraphDomainTests
     );
 
     /// <summary>Selects the public graph access contract used by this independent model.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DomainGraph : GraphAccess<DomainScope, long>;
 
     private sealed class DomainContext : DbContext
@@ -466,24 +467,28 @@ public sealed class ProviderVirtualGraphDomainTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DomainInstance
     {
         public string Family { get; set; } = string.Empty;
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DomainNode
     {
         public long GraphId { get; set; }
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DomainOtherNode
     {
         public long GraphId { get; set; }
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DomainEdge
     {
         public long GraphId { get; set; }

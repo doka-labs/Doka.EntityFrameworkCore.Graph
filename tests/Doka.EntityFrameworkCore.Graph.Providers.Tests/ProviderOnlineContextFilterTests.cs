@@ -18,7 +18,7 @@ public sealed class ProviderOnlineContextFilterTests
     /// <summary>Compatible phase contexts must not publish a subset that loses the origin's visible edge.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task OnlinePhaseContextVisibilityCannotEraseOriginContextReachability(
+    public async Task RebuildOnlineAsync_OnlinePhaseContextVisibility_CannotEraseOriginContextReachability(
         string target
     )
     {
@@ -103,7 +103,7 @@ public sealed class ProviderOnlineContextFilterTests
     /// <summary>Independent ordinary calls keep current Host visibility even before any online rebuild.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task OrdinaryDifferentContextVisibilityPreservesDirectReferenceReachability(
+    public async Task CountAsync_OrdinaryDifferentContextVisibility_PreservesDirectReferenceReachability(
         string target
     )
     {
@@ -278,15 +278,19 @@ public sealed class ProviderOnlineContextFilterTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FilteredGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ReferenceGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FilterNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FilterEdge
     {
         public long Id { get; set; }

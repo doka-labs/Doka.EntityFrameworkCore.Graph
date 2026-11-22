@@ -20,7 +20,7 @@ public sealed class GraphJourneyComparisonTests
     [InlineData(1, (int)GraphJourneyReduction.All)]
     [InlineData(2, (int)GraphJourneyReduction.All)]
     [InlineData(3, (int)GraphJourneyReduction.All)]
-    public async Task ActualReferenceAndReducedOwnersMatchTheOracleWithoutAUniversalWinnerThreshold(
+    public async Task ExecuteAsync_ActualReferenceAndReducedOwners_MatchTheOracleWithoutAUniversalWinnerThreshold(
         int control,
         int reductionValue
     )
@@ -170,7 +170,7 @@ public sealed class GraphJourneyComparisonTests
     }
 
     [Fact]
-    public async Task CertifiedCycleClosureIsAProofWhileABudgetStoppedReferenceRemainsUnknown()
+    public async Task ExploreAsync_CertifiedCycleClosure_IsAProofWhileABudgetStoppedReferenceRemainsUnknown()
     {
         // Arrange
         var first = CyclicSource();

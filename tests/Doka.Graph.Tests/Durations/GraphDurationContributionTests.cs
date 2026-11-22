@@ -37,7 +37,7 @@ public sealed class GraphDurationContributionTests
 
     [Theory]
     [MemberData(nameof(FiniteCases))]
-    public async Task FiniteGenerationMatchesIndependentRawOccurrenceAndRationalTickEnumeration(
+    public async Task DrainAsync_FiniteGeneration_MatchesIndependentRawOccurrenceAndRationalTickEnumeration(
         int start,
         int width,
         int period,
@@ -130,7 +130,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task OperationallyEmptyPrototypeContributesAfterTheSecondShift()
+    public async Task DrainAsync_Operationally_EmptyPrototypeContributesAfterTheSecondShift()
     {
         // Arrange
         var template =
@@ -151,7 +151,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task ShiftedPrototypeConflictCannotBeHiddenByOrdinaryPreparation()
+    public async Task DrainAsync_ShiftedPrototype_ConflictCannotBeHiddenByOrdinaryPreparation()
     {
         // Arrange
         var template = Template(
@@ -177,7 +177,7 @@ public sealed class GraphDurationContributionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OnlySurvivingSignedRawDataIsValidated(
+    public async Task DrainAsync_OnlySurvivingSignedRawData_IsValidated(
         bool masked
     )
     {
@@ -215,7 +215,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task TouchingAvailabilityDoesNotResetOrMergeDifferentAffinePhases()
+    public async Task DrainAsync_TouchingAvailability_DoesNotResetOrMergeDifferentAffinePhases()
     {
         // Arrange
         var template = Template(
@@ -250,7 +250,7 @@ public sealed class GraphDurationContributionTests
     [InlineData(1, false)]
     [InlineData(-1, true)]
     [InlineData(1, true)]
-    public async Task InfiniteSelectedPrefixRequiresAnAnalyticSurvivingProof(
+    public async Task DrainAsync_InfiniteSelectedPrefix_RequiresAnAnalyticSurvivingProof(
         int slope,
         bool masked
     )
@@ -295,7 +295,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task InfiniteIdenticalConstantsCloseWithoutInventingGlobalExhaustion()
+    public async Task DrainAsync_InfiniteIdenticalConstants_CloseWithoutInventingGlobalExhaustion()
     {
         // Arrange
         var source = new GraphRecurringDurationSource(
@@ -317,7 +317,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task GeneratedFiniteKDoesNotBecomePositiveInfinity()
+    public async Task DrainAsync_GeneratedFiniteK_DoesNotBecomePositiveInfinity()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -344,7 +344,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task QueryAndExceptionFragmentsKeepThePrototypeOrigin()
+    public async Task DrainAsync_QueryAndExceptionFragments_KeepThePrototypeOrigin()
     {
         // Arrange
         var source = new GraphRecurringDurationSource(
@@ -375,7 +375,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task ArbitraryRawCutOrderIsUnitedBeforeEitherProducerUsesIt()
+    public async Task DrainAsync_ArbitraryRawCutOrder_IsUnitedBeforeEitherProducerUsesIt()
     {
         // Arrange
         var cuts = new JourneyLiteralAvailability(
@@ -410,7 +410,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task CountStartAndHardEndDoNotRefillRemovedOccurrences()
+    public async Task DrainAsync_CountStartAndHard_EndDoNotRefillRemovedOccurrences()
     {
         // Arrange
         var source = new GraphRecurringDurationSource(
@@ -432,7 +432,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task LaterDemandCannotAdvanceAnEarlierIndependentDemand()
+    public async Task DrainAsync_LaterDemand_CannotAdvanceAnEarlierIndependentDemand()
     {
         // Arrange
         var source = new GraphRecurringDurationSource(
@@ -468,7 +468,7 @@ public sealed class GraphDurationContributionTests
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, true)]
-    public async Task SingleTickRawEqualityIsDifferentFromAFunctionEquality(
+    public async Task DrainAsync_SingleTickRawEquality_IsDifferentFromAFunctionEquality(
         int width,
         bool conflict
     )
@@ -507,7 +507,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public async Task NarrowProofDoesNotValidateOrCacheTheTrueRowOutsideItsCoverage()
+    public async Task DrainAsync_NarrowProof_DoesNotValidateOrCacheTheTrueRowOutsideItsCoverage()
     {
         // Arrange
         var source = new GraphRecurringDurationSource(
@@ -552,7 +552,7 @@ public sealed class GraphDurationContributionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OrdinaryProfileAdapterPreservesOwnedTrueBoundsAndWideValues(
+    public async Task DrainAsync_OrdinaryProfileAdapter_PreservesOwnedTrueBoundsAndWideValues(
         bool unbounded
     )
     {
@@ -587,7 +587,7 @@ public sealed class GraphDurationContributionTests
     }
 
     [Fact]
-    public void WideArithmeticDoesNotBorrowScalarOverflowBounds()
+    public void EvaluateTicks_WideArithmetic_DoesNotBorrowScalarOverflowBounds()
     {
         // Arrange
         var shift = (BigInteger)Int128.MaxValue * 100;
@@ -674,6 +674,8 @@ internal static class DurationContributionFixture
         failure = GraphReadCleanup.Release(execution, 1, failure);
         GraphReadCleanup.Throw(failure);
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return (rows.ToArray(), cursor!.Coverage, execution.RetainedRecords);
     }
 
@@ -738,6 +740,8 @@ internal static class DurationContributionFixture
 
         Assert.Equal(0, execution.RetainedRecords);
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return rows.ToArray();
     }
 }

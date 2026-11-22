@@ -80,7 +80,7 @@ public sealed class GraphNativeCollationFactsTests
     /// <summary>Requires default binary Guid witnesses and Unicode columns to coexist with real FKs.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task DefaultBinaryGuidWitnessesPreserveNativeFkAndCharacterFacets(
+    public async Task CaptureColumnsAsync_DefaultBinaryGuidWitnesses_PreserveNativeFkAndCharacterFacets(
         string target,
         string layout,
         bool named
@@ -130,7 +130,7 @@ public sealed class GraphNativeCollationFactsTests
     /// <summary>Preserves actual character Guid storage and independently declared finite collations.</summary>
     [Theory]
     [MemberData(nameof(CharacterControls))]
-    public async Task CharacterGuidAndDeclaredFiniteDomainsPreserveTheirNativeComparison(
+    public async Task CaptureColumnsAsync_CharacterGuidAndDeclaredFiniteDomains_PreserveTheirNativeComparison(
         string target,
         string mode
     )
@@ -194,7 +194,7 @@ public sealed class GraphNativeCollationFactsTests
     /// <summary>Checks column overrides and explicit table charsets against actual native metadata.</summary>
     [Theory]
     [MemberData(nameof(FacetOverrides))]
-    public async Task MoreSpecificNativeCollationPreservesQualifiedCharsetProvenance(
+    public async Task CreateDatabaseAsync_MoreSpecificNativeCollation_PreservesQualifiedCharsetProvenance(
         string target,
         string mode
     )
@@ -531,6 +531,7 @@ public sealed class GraphNativeCollationFactsTests
     public sealed class NamedFacetGraph : GraphAccess<long, string, Guid> { }
 
     /// <summary>Owns the graph identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FacetScope
     {
         /// <summary>Gets or sets the graph identity.</summary>
@@ -538,6 +539,7 @@ public sealed class GraphNativeCollationFactsTests
     }
 
     /// <summary>Separates canonical text identity from the default physical Guid locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FacetNode
     {
         /// <summary>Gets or sets the actual default-format Guid locator.</summary>
@@ -551,6 +553,7 @@ public sealed class GraphNativeCollationFactsTests
     }
 
     /// <summary>Supplies native original and endpoint witnesses.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FacetOriginal
     {
         /// <summary>Gets or sets the physical original identity.</summary>

@@ -183,6 +183,8 @@ internal static partial class GraphModelCompiler
             {
                 Navigation = navigation,
                 Properties = navigation is not null
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     ? Array.AsReadOnly(navigation.ForeignKey.Properties.ToArray())
                     : role.Properties,
             };

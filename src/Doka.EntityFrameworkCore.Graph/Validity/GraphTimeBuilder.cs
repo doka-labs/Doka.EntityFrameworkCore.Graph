@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Describes optional input conversion and explicit precision policy for one temporal graph mapping.</summary>
 /// <remarks>Records typed model declarations. Finalization qualifies them against the completed host model.</remarks>
+[PublicAPI]
 public sealed class GraphTimeBuilder
 {
     private readonly GraphTimeDeclaration _declaration;

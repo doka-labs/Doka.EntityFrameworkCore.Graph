@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Selects when an edge must remain available during a temporal traversal.</summary>
+[PublicAPI]
 public enum GraphEdgeAvailabilityRule
 {
     /// <summary>Require edge availability at the departure instant.</summary>

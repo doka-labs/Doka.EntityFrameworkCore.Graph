@@ -16,7 +16,7 @@ public sealed class GraphHostNodeBirthTests
     /// cleanup.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task UnregisteredLifecycleEvidenceCannotCaptureOrRetainASourceBaseline(
+    public async Task ObserveSourceBaselineAsync_UnregisteredLifecycleEvidence_CannotCaptureOrRetainASourceBaseline(
         string target
     )
     {
@@ -72,7 +72,7 @@ public sealed class GraphHostNodeBirthTests
     /// <summary>Allocates certified known-key births before maintaining their same-save incident originals.</summary>
     [Theory]
     [MemberData(nameof(GraphMutationRollbackTests.OriginalEffects), MemberType = typeof(GraphMutationRollbackTests))]
-    public async Task KnownNodeAndIncidentEdgeShareOneHostSaveAndRollback(
+    public async Task ExecuteAsync_KnownNodeAndIncidentEdge_ShareOneHostSaveAndRollback(
         string target,
         bool fail
     )
@@ -216,7 +216,7 @@ public sealed class GraphHostNodeBirthTests
     /// <summary>Uses generated canonical output and dependent FK propagation before compact allocation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task GeneratedCanonicalNodeAndDependentEdgeUseRealSavedOutputs(
+    public async Task ExecuteAsync_GeneratedCanonicalNodeAndDependentEdge_UseRealSavedOutputs(
         string target
     )
     {
@@ -428,11 +428,14 @@ public sealed class GraphHostNodeBirthTests
     }
 
     /// <summary>Declares known logical Host keys with generated physical locators.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class KnownBirthGraph : GraphAccess<long, long> { }
 
     /// <summary>Declares generated logical Host keys and genuine dependent output propagation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GeneratedBirthGraph : GraphAccess<long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class GeneratedHostNode : INativeHostEntity
     {
         public GeneratedHostNode()
@@ -447,6 +450,7 @@ public sealed class GraphHostNodeBirthTests
         public string Name { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class GeneratedHostEdge : INativeHostEntity
     {
         public GeneratedHostEdge()

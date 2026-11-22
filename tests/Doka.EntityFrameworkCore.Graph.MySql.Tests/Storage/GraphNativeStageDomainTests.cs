@@ -47,7 +47,7 @@ public sealed class GraphNativeStageDomainTests
     /// <summary>Observes every actual field and full index before returning a current copied-domain witness.</summary>
     [Theory]
     [MemberData(nameof(SourceProfiles))]
-    public async Task ActualCreatedStageHasItsOwnDomainsAndCompleteNativeIndexes(
+    public async Task CreateTemporaryAsync_ActualCreatedStage_HasItsOwnDomainsAndCompleteNativeIndexes(
         string target,
         string profile
     )
@@ -198,7 +198,7 @@ public sealed class GraphNativeStageDomainTests
     /// <summary>Uses original native values through wrappers and publishes no witness after actual failure.</summary>
     [Theory]
     [MemberData(nameof(Faults))]
-    public async Task StageMetadataPreservesOriginalValuesPrimaryAndCleanup(
+    public async Task CreateTemporaryAsync_StageMetadata_PreservesOriginalValuesPrimaryAndCleanup(
         string target,
         string mode
     )
@@ -309,7 +309,7 @@ public sealed class GraphNativeStageDomainTests
     /// <summary>Checks exact actual owners after successful qualification rather than caller shape flags.</summary>
     [Theory]
     [MemberData(nameof(Lifetimes))]
-    public async Task StageDomainsRejectForeignPropertiesOrRevokedActualOwners(
+    public async Task Dispose_StageDomains_RejectForeignPropertiesOrRevokedActualOwners(
         string target,
         string mode
     )
@@ -477,7 +477,7 @@ public sealed class GraphNativeStageDomainTests
     /// <summary>A genuine CREATE receipt cannot certify a different field and index image.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task OwnedWrongCreateImageNeverSuppliesStagedFieldPermission(
+    public async Task ReadStageAsync_OwnedWrong_CreateImageNeverSuppliesStagedFieldPermission(
         string target
     )
     {
@@ -566,7 +566,7 @@ public sealed class GraphNativeStageDomainTests
     /// <summary>Requires the stage profile budget before CREATE without dispatching scratch effects.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task StageProfileBudgetIsRequiredBeforeAnyTemporaryCreate(
+    public async Task CreateTemporaryAsync_StageProfileBudget_IsRequiredBeforeAnyTemporaryCreate(
         string target
     )
     {
@@ -792,6 +792,7 @@ public sealed class GraphNativeStageDomainTests
     public sealed class StageGraph<TKey> : GraphAccess<long, TKey>
         where TKey : notnull { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class StageNode<TKey> : INativeHostEntity
         where TKey : notnull
     {
@@ -799,6 +800,7 @@ public sealed class GraphNativeStageDomainTests
         public required TKey Value { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class StageEdge<TKey> : INativeHostEntity
         where TKey : notnull
     {

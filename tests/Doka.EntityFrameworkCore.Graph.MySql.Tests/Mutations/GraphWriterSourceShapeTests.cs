@@ -125,7 +125,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV10 resolves canonical Guid and physical long together under complete scope and EF filters.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
-    public async Task Rv10ScopedPrincipalReturnsCurrentCanonicalAndPhysicalIdentityTogether(
+    public async Task SingleOrDefaultAsync_Rv10ScopedPrincipal_ReturnsCurrentCanonicalAndPhysicalIdentityTogether(
         string target,
         bool named
     )
@@ -418,6 +418,8 @@ public sealed class GraphWriterSourceShapeTests
         }
 
         return set
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .FromSqlRaw(sql, parameters.ToArray())
             .AsNoTracking()
             .IgnoreAutoIncludes();
@@ -1173,7 +1175,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV10 never turns excluded or missing principals into a usable physical FK.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
-    public async Task Rv10HiddenMissingAndNonparticipatingPrincipalsYieldNoPhysicalKey(
+    public async Task Add_Rv10HiddenMissingAndNonparticipatingPrincipals_YieldNoPhysicalKey(
         string target,
         bool named
     )
@@ -1269,7 +1271,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV10 preserves every composite scope component and the host's converted Guid facets.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task Rv10ConvertedGuidAndCompositeScopeKeepNativeIdentityAndFacets(
+    public async Task SingleOrDefaultAsync_Rv10ConvertedGuidAndCompositeScope_KeepNativeIdentityAndFacets(
         string target
     )
     {
@@ -1439,7 +1441,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV11 executes actual TPH base/derived roots with discriminator and normal filters.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
-    public async Task Rv11TphRootsKeepCurrentDerivedPayloadDiscriminatorAndFilters(
+    public async Task SingleOrDefaultAsync_Rv11TphRoots_KeepCurrentDerivedPayloadDiscriminatorAndFilters(
         string target,
         bool derivedRoot
     )
@@ -1550,7 +1552,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV11 pins unqualified current-read candidates whose normal dependency aliases remain stale.</summary>
     [Theory]
     [MemberData(nameof(DependencyCases))]
-    public async Task Rv11SplitAndOwnedCurrentReadCandidatesAreUnqualifiedWithStaleDependencyAliases(
+    public async Task Locked_Rv11_SplitAndOwnedCurrentReadCandidatesAreUnqualifiedWithStaleDependencyAliases(
         string target,
         bool owned,
         bool enabledAfter
@@ -1682,7 +1684,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV11 pins the known non-TPH FromSql restriction before native execution.</summary>
     [Theory]
     [MemberData(nameof(NonTphCases))]
-    public async Task Rv11TptAndTpcRootsRejectFromSqlBeforeAnyNativeCommand(
+    public async Task FromSqlRaw_Rv11TptAndTpcRoots_RejectFromSqlBeforeAnyNativeCommand(
         string target,
         string strategy
     )
@@ -1746,7 +1748,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV12 pins unqualified TEMPTABLE reads and strict physical/MERGE/UNDEFINED controls.</summary>
     [Theory]
     [MemberData(nameof(ViewCases))]
-    public async Task Rv12ViewAlgorithmsPinUnqualifiedTemptableAndStrictCurrentProtectionControls(
+    public async Task SingleOrDefaultAsync_Rv12ViewAlgorithmsPinUnqualifiedTemptableAndStrictCurrentProtection_Controls(
         string target,
         string algorithm,
         bool disableDerivedMerge
@@ -1921,6 +1923,7 @@ public sealed class GraphWriterSourceShapeTests
     private enum ShapeProfile { Converted, Tph, Split, Owned, Tpt, Tpc, Views }
 
     /// <summary>Keeps only the specialist's immutable mapping topology in its EF model cache key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ShapeModelCacheKeyFactory : IModelCacheKeyFactory
     {
         /// <inheritdoc />
@@ -2271,6 +2274,7 @@ public sealed class GraphWriterSourceShapeTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConvertedNode : INativeHostEntity
     {
         public long StorageId { get; set; }
@@ -2283,6 +2287,7 @@ public sealed class GraphWriterSourceShapeTests
         public string Payload { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConvertedEdge
     {
         public long StorageId { get; set; }
@@ -2292,6 +2297,7 @@ public sealed class GraphWriterSourceShapeTests
         public long ToStorageId { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private class HierarchyNode : INativeHostEntity
     {
         public long StorageId { get; set; }
@@ -2304,16 +2310,19 @@ public sealed class GraphWriterSourceShapeTests
         public string Payload { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class MemberNode : HierarchyNode
     {
         public string MemberNote { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OtherNode : HierarchyNode
     {
         public string OtherNote { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class SharedOwner : INativeHostEntity
     {
         public long StorageId { get; set; }
@@ -2326,6 +2335,7 @@ public sealed class GraphWriterSourceShapeTests
         public SharedDetail Detail { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class SharedDetail : INativeHostEntity
     {
         public long StorageId { get; set; }

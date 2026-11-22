@@ -188,9 +188,11 @@ public sealed class GraphMigrationContext : DbContext
 }
 
 /// <summary>Preserves the graph's typed identity through generated snapshots.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class GraphMigrationAccess : GraphAccess<long, long, long>;
 
 /// <summary>Separates historical Graph models without replacing EF model construction.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class GraphMigrationModelCacheKeyFactory : IModelCacheKeyFactory
 {
     /// <inheritdoc />
@@ -201,6 +203,7 @@ public sealed class GraphMigrationModelCacheKeyFactory : IModelCacheKeyFactory
 }
 
 /// <summary>Represents an application-owned graph instance preserved across migrations.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class GraphMigrationInstance
 {
     /// <summary>Gets or sets the stable graph identity.</summary>
@@ -208,6 +211,7 @@ public sealed class GraphMigrationInstance
 }
 
 /// <summary>Represents an application-owned node preserved across migrations.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class GraphMigrationNode
 {
     /// <summary>Gets or sets the application-assigned node identity.</summary>
@@ -221,6 +225,7 @@ public sealed class GraphMigrationNode
 }
 
 /// <summary>Represents an application-owned edge preserved across migrations.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class GraphMigrationEdge
 {
     /// <summary>Gets or sets the application-assigned edge identity.</summary>

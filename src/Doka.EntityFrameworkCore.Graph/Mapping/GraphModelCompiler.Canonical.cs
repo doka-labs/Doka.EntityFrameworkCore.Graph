@@ -208,6 +208,8 @@ internal static partial class GraphModelCompiler
                 components
                     .Where(component => component.Property is not null)
                     .Select(component => component.Property!)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray());
 
         LambdaExpression? split = null;

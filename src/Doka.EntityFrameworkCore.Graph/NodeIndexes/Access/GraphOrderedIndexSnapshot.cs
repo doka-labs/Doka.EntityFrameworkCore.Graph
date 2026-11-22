@@ -5,6 +5,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TSortKey">The declared scalar or composite sort key.</typeparam>
 /// <remarks>Results contain captured index values and references, not historical Host entities.</remarks>
+[PublicAPI]
 public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey> : IDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull

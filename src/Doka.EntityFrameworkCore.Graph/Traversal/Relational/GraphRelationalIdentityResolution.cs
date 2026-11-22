@@ -27,6 +27,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             .Descriptor
             .Sources
             .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         _instances = request
@@ -34,6 +36,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             .Descriptor
             .Sources
             .Where(source => source.Kind is GraphSourceKind.Instance)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -803,11 +807,15 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
         var firstRoot = GraphRelationalSourceQuery.Addresses(
             Root(first),
             GraphRelationalSourceQuery.Locator(first),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             [new GraphRelationalCandidate(firstKey.ToArray())]);
 
         var secondRoot = GraphRelationalSourceQuery.Addresses(
             Root(second),
             GraphRelationalSourceQuery.Locator(second),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             [new GraphRelationalCandidate(secondKey.ToArray())]);
 
         var left = Expression.Parameter(firstRoot.ElementType, "firstPrincipal");
@@ -885,6 +893,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
                 {
                     candidates = candidates
                         .Where(entity => entity.Name == name)
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray();
                 }
 

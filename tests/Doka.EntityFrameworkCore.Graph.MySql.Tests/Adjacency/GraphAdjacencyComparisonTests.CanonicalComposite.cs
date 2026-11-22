@@ -5,7 +5,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     /// <summary>Exercises complete family/value tuples, including same-name different-family endpoints.</summary>
     [Theory]
     [MemberData(nameof(CanonicalWriterSchedules))]
-    public async Task CanonicalCompositeEndpointSignaturesKeepFamilyAndNativeNameComponents(
+    public async Task AddEdgeAsync_CanonicalCompositeEndpointSignatures_KeepFamilyAndNativeNameComponents(
         string target,
         string layout,
         bool reverse
@@ -305,9 +305,11 @@ public sealed partial class GraphAdjacencyComparisonTests
     );
 
     /// <summary>Supplies the same composite graph semantics to both physical protection representations.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeSignatureGraph : GraphAccess<long, SignatureFamilyKey> { }
 
     /// <summary>Supplies two actual node families whose local names can compare equal.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SignatureFamilyNode : INativeHostEntity
     {
         /// <summary>Gets or sets the Host graph coordinate.</summary>
@@ -321,6 +323,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     }
 
     /// <summary>Supplies an original with full composite endpoint associations.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SignatureFamilyOriginal : INativeHostEntity
     {
         /// <summary>Gets or sets the generated physical original locator.</summary>

@@ -13,6 +13,7 @@ internal enum JoinedIdentityKind : byte
     Group,
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class JoinedIdentityGraph : GraphAccess<long, JoinedIdentityKey, long>;
 
 internal sealed class JoinedIdentityContext : DbContext
@@ -97,6 +98,7 @@ internal sealed class JoinedIdentityContext : DbContext
     }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class JoinedIdentityNode
 {
     public long StorageId { get; set; }
@@ -114,6 +116,7 @@ internal sealed class JoinedIdentityNode
     };
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class JoinedIdentityEdge
 {
     public long Id { get; set; }
@@ -123,6 +126,7 @@ internal sealed class JoinedIdentityEdge
     public JoinedIdentityNode To { get; set; } = null!;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class FieldIdentityGraph : GraphAccess<long, long, long>;
 
 internal sealed class FieldIdentityContext : DbContext
@@ -192,11 +196,13 @@ internal sealed class FieldIdentityContext : DbContext
     }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ShadowIdentityNode
 {
     public long StorageId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class FieldIdentityNode
 {
     private long _identity;
@@ -217,6 +223,7 @@ internal sealed class FieldIdentityNode
     internal long ReadIdentity() => _identity;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class FieldIdentityEdge
 {
     public long Id { get; set; }
@@ -224,6 +231,7 @@ internal sealed class FieldIdentityEdge
     public long To { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SeekIdentityGraph : GraphAccess<long, long, long>;
 
 internal sealed class SeekIdentityContext<TLocator> : DbContext
@@ -302,11 +310,13 @@ internal sealed class SeekIdentityContext<TLocator> : DbContext
     }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SeekIdentityNode
 {
     public long Id { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SeekIdentityEdge<TLocator>
     where TLocator : notnull
 {
@@ -316,6 +326,7 @@ internal sealed class SeekIdentityEdge<TLocator>
     public long To { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class CollatedIdentityGraph : GraphAccess<long, string, long>;
 
 internal sealed class CollatedIdentityContext : DbContext
@@ -379,11 +390,13 @@ internal sealed class CollatedIdentityContext : DbContext
     }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class CollatedIdentityNode
 {
     public string Id { get; set; } = string.Empty;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class CollatedIdentityEdge
 {
     public long Id { get; set; }

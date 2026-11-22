@@ -56,7 +56,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
     [Theory]
     [MemberData(nameof(OrdinaryOperations))]
-    public async Task UnindexedHostAddUpdateAndDeleteKeepNativeSyncAndAsyncSaves(
+    public async Task SaveChangesAsync_UnindexedHost_AddUpdateAndDeleteKeepNativeSyncAndAsyncSaves(
         string target,
         string operation,
         bool asynchronous
@@ -149,7 +149,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SelectedEntityPayloadOnlyUpdatePreservesManualSelectedFacts(
+    public async Task SaveChangesAsync_SelectedEntityPayloadOnly_UpdatePreservesManualSelectedFacts(
         string target
     )
     {
@@ -192,7 +192,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InitialSelectedInsertWithoutPreparedOwnerIsRejectedBeforeNativeSql(
+    public async Task SaveChangesAsync_InitialSelectedInsertWithoutPreparedOwner_IsRejectedBeforeNativeSql(
         string target
     )
     {
@@ -247,7 +247,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PayloadUpdateWithStoreGeneratedSelectedVersionCannotTakeTheOrdinaryRoute(
+    public async Task SaveChangesAsync_Payload_UpdateWithStoreGeneratedSelectedVersionCannotTakeTheOrdinaryRoute(
         string target
     )
     {
@@ -303,7 +303,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DeferredActualClientCascadeCannotAddSelectedDeletionToAnUnrelatedSave(
+    public async Task SaveChangesAsync_DeferredActualClientCascade_CannotAddSelectedDeletionToAnUnrelatedSave(
         string target
     )
     {
@@ -392,7 +392,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
     [Theory]
     [MemberData(nameof(SaveModes))]
-    public async Task OrdinaryNativeFailureKeepsHostExceptionWithoutInventingAGraphDisposition(
+    public async Task SaveChangesAsync_OrdinaryNativeFailure_KeepsHostExceptionWithoutInventingAGraphDisposition(
         string target,
         bool asynchronous
     )
@@ -527,6 +527,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
             .OnDelete(DeleteBehavior.ClientCascade);
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OrdinaryRow
     {
         public long Id { get; set; }

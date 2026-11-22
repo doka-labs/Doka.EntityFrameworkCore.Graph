@@ -7,7 +7,7 @@ public sealed class CalendarClockFoldTests
     [Theory]
     [InlineData(GraphClockFold.Unspecified)]
     [InlineData((GraphClockFold)99)]
-    public void InvalidFoldPolicyIsRejectedBeforeResolvingAnAmbiguousBoundary(
+    public void Resolve_InvalidFoldPolicy_IsRejectedBeforeResolvingAnAmbiguousBoundary(
         GraphClockFold fold
     )
     {
@@ -36,7 +36,7 @@ public sealed class CalendarClockFoldTests
     [Theory]
     [InlineData(GraphClockFold.Earlier, 0, "CF001")]
     [InlineData(GraphClockFold.Later, 1, "CF002")]
-    public void ExplicitFoldSelectionUsesUtcOrder(
+    public void Resolve_ExplicitFoldSelection_UsesUtcOrder(
         GraphClockFold fold,
         int utcHour,
         string caseId
@@ -76,7 +76,7 @@ public sealed class CalendarClockFoldTests
     }
 
     [Fact]
-    public void Cf003BothRetainsExactlyTwoUtcOrderedCandidates()
+    public void Resolve_Cf003Both_RetainsExactlyTwoUtcOrderedCandidates()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal());
@@ -121,7 +121,7 @@ public sealed class CalendarClockFoldTests
     }
 
     [Fact]
-    public void CF004ErrorRejectsOnlyTheRequiredAmbiguousClockValue()
+    public void Resolve_CF004Error_RejectsOnlyTheRequiredAmbiguousClockValue()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal());
@@ -149,7 +149,7 @@ public sealed class CalendarClockFoldTests
     [InlineData(GraphClockFold.Later)]
     [InlineData(GraphClockFold.Both)]
     [InlineData(GraphClockFold.Error)]
-    public void Cf005UniqueTimeIsPreservedForEveryFoldPolicy(
+    public void Resolve_Cf005UniqueTime_IsPreservedForEveryFoldPolicy(
         GraphClockFold fold
     )
     {
@@ -186,7 +186,7 @@ public sealed class CalendarClockFoldTests
     }
 
     [Fact]
-    public void Cf006ThirtyMinuteFoldHasNoHourAssumption()
+    public void Resolve_Cf006ThirtyMinuteFold_HasNoHourAssumption()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal(90, 30));
@@ -233,7 +233,7 @@ public sealed class CalendarClockFoldTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void Cf009InlineCandidateSelectionIsIndependentOfOfferedOrder(
+    public void Create_Cf009InlineCandidateSelection_IsIndependentOfOfferedOrder(
         bool reversed,
         bool later
     )
@@ -293,7 +293,7 @@ public sealed class CalendarClockFoldTests
     [InlineData("2026-10-25T02:59:59.9999999", "2026-10-25T00:59:59.9999999Z", "2026-10-25T01:59:59.9999999Z")]
     [InlineData("2026-10-25T03:00:00.0000000", "2026-10-25T02:00:00.0000000Z", null)]
     [InlineData("2026-10-25T03:00:00.0000001", "2026-10-25T02:00:00.0000001Z", null)]
-    public void NamedBerlinFoldMatchesLiteralUtcEndpointsAndAdjacentTicks(
+    public void Resolve_NamedBerlinFold_MatchesLiteralUtcEndpointsAndAdjacentTicks(
         string localClock,
         string firstUtc,
         string? secondUtc

@@ -44,7 +44,7 @@ public sealed class ProviderNamedEntityProjectionTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task NamedNavigationProjectionsKeepFiltersHiddenOrderAndDetachedEntities(
+    public async Task ToListAsync_NamedNavigationProjections_KeepFiltersHiddenOrderAndDetachedEntities(
         string target,
         bool constantOrder
     )
@@ -90,7 +90,7 @@ public sealed class ProviderNamedEntityProjectionTests
     /// <summary>Requires every converted composite coordinate when all candidate join anchors are equal.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CompositeNavigationProjectionRequiresTheConvertedRemainingKeyCoordinate(
+    public async Task ToListAsync_CompositeNavigationProjection_RequiresTheConvertedRemainingKeyCoordinate(
         string target
     )
     {
@@ -333,8 +333,10 @@ public sealed class ProviderNamedEntityProjectionTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ProjectionGraph : GraphAccess<long, long>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class CompositeProjectionGraph : GraphAccess<long, ProjectionKey>;
 
     private readonly record struct ProjectionId(long Value);
@@ -349,6 +351,7 @@ public sealed class ProviderNamedEntityProjectionTests
         Member,
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ProjectionInstance
     {
         public long Id { get; set; }
@@ -366,6 +369,7 @@ public sealed class ProviderNamedEntityProjectionTests
         public ProjectedHost Host { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ProjectedHost
     {
         public long Id { get; set; }

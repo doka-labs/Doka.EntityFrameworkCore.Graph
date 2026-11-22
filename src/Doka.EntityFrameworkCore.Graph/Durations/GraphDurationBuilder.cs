@@ -5,6 +5,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// </summary>
 /// <typeparam name="TEntity">The existing EF-mapped host row or explicitly selected host entity type.</typeparam>
 /// <remarks>Records typed model declarations. Finalization qualifies them against the completed host model.</remarks>
+[PublicAPI]
 public sealed class GraphDurationBuilder<TEntity>
     where TEntity : class
 {

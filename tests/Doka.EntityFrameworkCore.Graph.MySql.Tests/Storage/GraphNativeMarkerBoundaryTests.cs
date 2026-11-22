@@ -70,7 +70,7 @@ public sealed class GraphNativeMarkerBoundaryTests
     /// <summary>Rejects a forgotten first protection producer before any original command dispatch.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task OpeningAloneDoesNotCreateAMarkerOrAdmitOriginalEffects(
+    public async Task ExecuteAsync_OpeningAlone_DoesNotCreateAMarkerOrAdmitOriginalEffects(
         string target
     )
     {
@@ -140,7 +140,7 @@ public sealed class GraphNativeMarkerBoundaryTests
     /// <summary>Retains real empty-range locks after compensation without fixture-only engine priming.</summary>
     [Theory]
     [MemberData(nameof(Participants))]
-    public async Task CompletedNativeProtectionPrecedesTheMarkerAndRetainsActualLocks(
+    public async Task ProtectAsync_CompletedNativeProtection_PrecedesTheMarkerAndRetainsActualLocks(
         string target,
         bool preEnlisted
     )
@@ -233,7 +233,7 @@ public sealed class GraphNativeMarkerBoundaryTests
     /// <summary>Preserves final Host callbacks and rejects suppressed, failed or unfinished native evidence.</summary>
     [Theory]
     [MemberData(nameof(Failures))]
-    public async Task FailedReadOrFinalHostMarkerCallbacksCannotAdmitEffects(
+    public async Task ProtectAsync_FailedReadOrFinalHostMarkerCallbacks_CannotAdmitEffects(
         string target,
         string mode
     )
@@ -327,7 +327,7 @@ public sealed class GraphNativeMarkerBoundaryTests
     /// <summary>Accepts a genuine decorated native reader by observing closure of its original driver reader.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RealNativeReaderWrappingAndLaterTransactionInterceptorsPreserveTheBoundary(
+    public async Task ProtectAsync_RealNativeReaderWrappingAndLaterTransactionInterceptors_PreserveTheBoundary(
         string target
     )
     {
@@ -395,7 +395,7 @@ public sealed class GraphNativeMarkerBoundaryTests
     /// <summary>Rejects cleanup and effects while an actual Host marker callback remains suspended.</summary>
     [Theory]
     [MemberData(nameof(Suspensions))]
-    public async Task SuspendedMarkerCallbacksKeepTheScopeSerializedUntilTheRealAwaitCompletes(
+    public async Task ProtectAsync_SuspendedMarkerCallbacks_KeepTheScopeSerializedUntilTheRealAwaitCompletes(
         string target,
         bool afterCreated
     )
@@ -494,7 +494,7 @@ public sealed class GraphNativeMarkerBoundaryTests
     /// <summary>Rejects a direct Scope call that skips post-read actual physical-table qualification.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AClosedReaderCannotBypassItsOwnPostReadTableQualification(
+    public async Task ReadClosedAsync_AClosedReader_CannotBypassItsOwnPostReadTableQualification(
         string target
     )
     {
@@ -556,7 +556,7 @@ public sealed class GraphNativeMarkerBoundaryTests
     /// <summary>A qualified receipt is consumed once; retry cannot issue metadata or marker work again.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ACompletedReadReceiptCannotBeReplayedOrRepeatNativeQualification(
+    public async Task ReadClosedAsync_ACompletedReadReceipt_CannotBeReplayedOrRepeatNativeQualification(
         string target
     )
     {
@@ -612,7 +612,7 @@ public sealed class GraphNativeMarkerBoundaryTests
     /// <summary>Retains the actual scope while fresh qualification of another protected table is suspended.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SuspendedTableQualificationCannotReleaseGatesOrAdmitAnEarlierReadyMarkerEffect(
+    public async Task ProtectAsync_SuspendedTableQualification_CannotReleaseGatesOrAdmitAnEarlierReadyMarkerEffect(
         string target
     )
     {

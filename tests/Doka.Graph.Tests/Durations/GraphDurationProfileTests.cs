@@ -4,7 +4,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphDurationProfileTests
 {
     [Fact]
-    public void EquivalentOverlappingAndTouchingConstantsBecomeOneOwnedSection()
+    public void Create_EquivalentOverlappingAndTouchingConstants_BecomeOneOwnedSection()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -24,7 +24,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void DifferentOriginsAndReducedRatesCanDescribeOneRawFunction()
+    public void Create_DifferentOriginsAndReducedRates_CanDescribeOneRawFunction()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -43,7 +43,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void DifferentTouchingFunctionsRetainTheRightBoundaryOwner()
+    public void Create_DifferentTouchingFunctions_RetainTheRightBoundaryOwner()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -64,7 +64,7 @@ public sealed class GraphDurationProfileTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExactAgreementOnOneSharedTickPreservesEachFunctionElsewhere(
+    public void Create_ExactAgreementOnOneSharedTick_PreservesEachFunctionElsewhere(
         bool unboundedStart
     )
     {
@@ -100,7 +100,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void EquivalentMergePreservesNegativeInfinityInsteadOfInventingAFiniteMinimum()
+    public void Create_Equivalent_MergePreservesNegativeInfinityInsteadOfInventingAFiniteMinimum()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -127,7 +127,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void OneTickNestedAgreementAddsNoConflictingOperationalValue()
+    public void Create_OneTickNestedAgreement_AddsNoConflictingOperationalValue()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -145,7 +145,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void DifferentDenominatorsCanPrescribeTheSameExactFractionOnTheirOnlySharedTick()
+    public void Create_DifferentDenominators_CanPrescribeTheSameExactFractionOnTheirOnlySharedTick()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -167,7 +167,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void EqualCeilingDoesNotRepairDifferentRawValuesOnOneTick()
+    public void Create_EqualCeiling_DoesNotRepairDifferentRawValuesOnOneTick()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -185,7 +185,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void ASharedCrossingPointDoesNotRepairAMultiTickConflict()
+    public void Create_ASharedCrossingPoint_DoesNotRepairAMultiTickConflict()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -203,7 +203,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void PreparationDoesNotRetainTheCallersMutableSectionArray()
+    public void Constant_Preparation_DoesNotRetainTheCallersMutableSectionArray()
     {
         // Arrange
         GraphDurationSection[] input = [GraphDurationTestFixtures.Constant(0, 2, 1)];
@@ -218,7 +218,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void NegativeReferenceOutsideTheDomainDoesNotRejectANonnegativeFunction()
+    public void Create_NegativeReferenceOutsideTheDomain_DoesNotRejectANonnegativeFunction()
     {
         // Arrange
         GraphDurationSection[] input = [GraphDurationTestFixtures.Affine(2, 4, -1, 0, 1, 1)];
@@ -232,7 +232,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void NegativeRawFractionOnTheLastIncludedTickIsInvalidBeforeCeiling()
+    public void Create_NegativeRawFractionOnTheLastIncludedTick_IsInvalidBeforeCeiling()
     {
         // Arrange
         GraphDurationSection[] input = [GraphDurationTestFixtures.Affine(0, 2, 0, 0, -1, 2)];
@@ -246,7 +246,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void NegativeExtrapolationAtTheExcludedEndIsNotADefinedValue()
+    public void Create_NegativeExtrapolationAtTheExcluded_EndIsNotADefinedValue()
     {
         // Arrange
         GraphDurationSection[] input = [GraphDurationTestFixtures.Affine(0, 1, 0, 0, -1, 2)];
@@ -263,7 +263,7 @@ public sealed class GraphDurationProfileTests
     [InlineData(0)]
     [InlineData(-1)]
     [InlineData(long.MinValue)]
-    public void NonpositiveAffineRatesAreClassifiedAtPreparation(
+    public void Create_NonpositiveAffineRates_AreClassifiedAtPreparation(
         long elapsed
     )
     {
@@ -281,7 +281,7 @@ public sealed class GraphDurationProfileTests
     [Theory]
     [InlineData(4, 4, GraphTimeFailureReason.EmptyWindow)]
     [InlineData(5, 4, GraphTimeFailureReason.ReversedWindow)]
-    public void IndividualBadDomainsAreNotHealedByAnOverlappingValidSection(
+    public void Create_IndividualBadDomains_AreNotHealedByAnOverlappingValidSection(
         long start,
         long end,
         GraphTimeFailureReason expected
@@ -303,7 +303,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void APrecisionCollapsedSectionIsNotHealedByItsNeighbor()
+    public void Create_APrecisionCollapsedSection_IsNotHealedByItsNeighbor()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -321,7 +321,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void StoredDomainAndOriginFloorButRequestedDepartureRetainsItsFineTick()
+    public void Create_StoredDomainAndOrigin_FloorButRequestedDepartureRetainsItsFineTick()
     {
         // Arrange
         GraphDurationSection[] input = [GraphDurationTestFixtures.Affine(9, 39, 0, 9, 1, 1)];
@@ -336,7 +336,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void StrictStoredOriginLossUsesTheSharedTimePolicyFailure()
+    public void Create_StrictStoredOriginLoss_UsesTheSharedTimePolicyFailure()
     {
         // Arrange
         GraphDurationSection[] input = [GraphDurationTestFixtures.Affine(0, 30, 10, 9, 1, 1)];
@@ -351,7 +351,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void StrictStoredDomainPrecisionIsNotReplacedByTheDefaultFloorPolicy()
+    public void Create_StrictStoredDomainPrecision_IsNotReplacedByTheDefaultFloorPolicy()
     {
         // Arrange
         GraphDurationSection[] input = [GraphDurationTestFixtures.Constant(9, 39, 1)];
@@ -367,7 +367,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void ConverterRunsOncePerNonUtcSourceFieldAndActualNonUtcQuery()
+    public void Create_Converter_RunsOncePerNonUtcSourceFieldAndActualNonUtcQuery()
     {
         // Arrange
         var calls = 0;
@@ -399,7 +399,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void FormalPreMinimumDomainIsValidatedThenHasNoExecutableSection()
+    public void Create_FormalPreMinimumDomain_IsValidatedThenHasNoExecutableSection()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -419,7 +419,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void AnEmptyOperationalDomainDoesNotConcealAnInvalidRate()
+    public void Create_An_EmptyOperationalDomainDoesNotConcealAnInvalidRate()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -441,7 +441,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void PreparedRawInfinityRemainsDifferentFromTheFiniteMaximumEndpoint()
+    public void Create_PreparedRawInfinity_RemainsDifferentFromTheFiniteMaximumEndpoint()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -467,7 +467,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void AValidWideDurationIsKeptUntilItsExplicitNativeProjection()
+    public void GetDuration_AValidWideDuration_IsKeptUntilItsExplicitNativeProjection()
     {
         // Arrange
         GraphDurationSection[] input = [GraphDurationTestFixtures.Affine(0, 2, long.MaxValue, 0, 1, 1)];
@@ -484,7 +484,7 @@ public sealed class GraphDurationProfileTests
     }
 
     [Fact]
-    public void ADefinedGapDoesNotAcquireAnImplicitZeroDuration()
+    public void GetDuration_ADefinedGap_DoesNotAcquireAnImplicitZeroDuration()
     {
         // Arrange
         var profile = GraphDurationProfile.Create([GraphDurationTestFixtures.Constant(0, 1, 0)]);
@@ -500,7 +500,7 @@ public sealed class GraphDurationProfileTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void UnsupportedOrNullRawSectionsAreClassifiedWithoutACallbackFallback(
+    public void Create_UnsupportedOrNullRawSections_AreClassifiedWithoutACallbackFallback(
         bool isNull
     )
     {

@@ -42,7 +42,7 @@ public sealed class GraphSessionCleanupTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DuplicateCountFallbackRevalidatesTheHostTransactionBeforeClassifyingTheAnswer(
+    public async Task ContainsNodeAsync_DuplicateCountFallback_RevalidatesTheHostTransactionBeforeClassifyingTheAnswer(
         string target
     )
     {
@@ -133,7 +133,7 @@ public sealed class GraphSessionCleanupTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task StaleReadScopeCleanupCannotCloseOrDecrementANewPoolRentalConnection(
+    public async Task ObserveRentalAsync_StaleReadScopeCleanup_CannotCloseOrDecrementANewPoolRentalConnection(
         string target
     )
     {
@@ -219,6 +219,8 @@ public sealed class GraphSessionCleanupTests
                 : await Record.ExceptionAsync(async () => await stale.DisposeAsync());
 
             return (first, second, firstRental, secondRental, cleanupError, stateAfterCleanup, commandError, answer,
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 fresh.Key, closeStates.ToArray(), deferredCleanupError);
         }
 
@@ -252,7 +254,8 @@ public sealed class GraphSessionCleanupTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task MissingParticipatingPrincipalIsIntegrityFailureBeforeAnyInvalidCanonicalConstructor(
+    public async Task
+        ContainsNodeAsync_MissingParticipatingPrincipal_IsIntegrityFailureBeforeAnyInvalidCanonicalConstructor(
         string target
     )
     {
@@ -415,9 +418,11 @@ public sealed class GraphSessionCleanupTests
     }
 
     /// <summary>Declares the strict canonical key profile.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class StrictGraph : GraphAccess<long, StrictKey> { }
 
     /// <summary>An existing host node with conditional participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class StrictNode : INativeHostEntity
     {
         /// <summary>Gets or sets the physical locator.</summary>
@@ -434,6 +439,7 @@ public sealed class GraphSessionCleanupTests
     }
 
     /// <summary>A physically valid edge whose endpoint can be outside the declared participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class StrictEdge : INativeHostEntity
     {
         /// <summary>Gets or sets the physical locator.</summary>

@@ -440,6 +440,8 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
         try
         {
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             var admission = new LifecycleRetirementIntent(this, rows.ToArray());
             _lifecycleRetirements = admission;
 

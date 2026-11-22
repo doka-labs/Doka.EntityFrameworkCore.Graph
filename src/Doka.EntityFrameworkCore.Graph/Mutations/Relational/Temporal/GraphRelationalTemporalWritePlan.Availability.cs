@@ -24,8 +24,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                     .RelatesAsync(input, false, cancellationToken)
                     .ConfigureAwait(false))
             || (operation is GraphAvailabilityMutationOperation.Replace
-                && !Children(_owner.Source)
-                    .Any(source => source.Kind is GraphSourceKind.Recurrence)
+                && Children(_owner.Source)
+                    .All(source => source.Kind is not GraphSourceKind.Recurrence)
                 && await effective
                     .RelatesAsync(input, true, cancellationToken)
                     .ConfigureAwait(false)

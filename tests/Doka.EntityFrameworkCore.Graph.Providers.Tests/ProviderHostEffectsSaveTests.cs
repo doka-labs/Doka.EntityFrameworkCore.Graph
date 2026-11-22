@@ -15,7 +15,7 @@ public sealed class ProviderHostEffectsSaveTests
     /// <summary>Unselected Host fields persist through the same group without creating another graph child.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task EffectsConsumerSavesUnselectedHostRevisionAndJournal(
+    public async Task ExecuteAsync_EffectsConsumer_SavesUnselectedHostRevisionAndJournal(
         string target
     )
     {
@@ -106,7 +106,7 @@ public sealed class ProviderHostEffectsSaveTests
     /// <summary>Effects consumption cannot modify a selected original even through the Host save API.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task EffectsConsumerSelectedHostWriteIsRejectedBeforeTheDelegate(
+    public async Task ExecuteAsync_EffectsConsumerSelectedHostWrite_IsRejectedBeforeTheDelegate(
         string target
     )
     {
@@ -184,7 +184,7 @@ public sealed class ProviderHostEffectsSaveTests
     /// <summary>A post-save Host failure retains its identity and restores Graph, counter and journal.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task EffectsConsumerHostFailureRestoresChangesAndPreservesTheOuterPrefix(
+    public async Task ExecuteAsync_EffectsConsumerHostFailure_RestoresChangesAndPreservesTheOuterPrefix(
         string target
     )
     {
@@ -376,14 +376,17 @@ public sealed class ProviderHostEffectsSaveTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConsumerGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConsumerNode
     {
         public long Id { get; set; }
         public long Revision { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConsumerEdge
     {
         public long Id { get; set; }
@@ -391,6 +394,7 @@ public sealed class ProviderHostEffectsSaveTests
         public long Target { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConsumerJournal
     {
         public long Id { get; set; }

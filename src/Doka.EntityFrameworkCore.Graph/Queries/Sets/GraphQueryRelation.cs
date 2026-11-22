@@ -7,6 +7,7 @@ internal sealed record GraphQueryOrder(
     ValueConverter? PositionConverter = null
 );
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record GraphQueryPageRow<T>(
     T Item,
     object?[] Keys
@@ -203,6 +204,7 @@ internal static class GraphQueryRelation
         }
     }
 
+    [UsedImplicitly]
     private static GraphQueryRelation<TResult> HostSelect<TSource, TResult>(
         IQueryable source,
         LambdaExpression selector,
@@ -246,6 +248,8 @@ internal static class GraphQueryRelation
                 ascendingNullsFirst,
                 property.GetRelationalTypeMapping()
                     .Converter))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -523,6 +527,7 @@ internal static class GraphQueryRelation
             return (GraphQueryRelation<T>)Invoke(method, this, [inner, outerKey, innerKey, selector]);
         }
 
+        [UsedImplicitly]
         private GraphQueryRelation<T> JoinTyped<TInnerRaw, TInner, TKey, T>(
             GraphQueryRelation<TInner> inner,
             Expression<Func<TResult, TKey>> outerKey,
@@ -678,6 +683,8 @@ internal static class GraphQueryRelation
                 term.Descending,
                 term.AscendingNullsFirst,
                 term.PositionConverter))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         internal override GraphQueryRelation<TResult> WhereExists<T>(
@@ -745,7 +752,9 @@ internal static class GraphQueryRelation
 
 internal sealed class GraphQueryJoinRow<TOuter, TInner>
 {
+    [UsedImplicitly]
     public TOuter Outer { get; init; } = default!;
+    [UsedImplicitly]
     public TInner Inner { get; init; } = default!;
 }
 
@@ -810,6 +819,8 @@ internal sealed class GraphQueryExpression : ExpressionVisitor
                     .Type
                     .GetGenericArguments()
                     .Take(2)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray());
 
             return Visit(

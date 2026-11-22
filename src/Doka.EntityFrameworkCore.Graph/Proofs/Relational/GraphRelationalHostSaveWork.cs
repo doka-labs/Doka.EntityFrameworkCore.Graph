@@ -267,8 +267,8 @@ internal sealed partial class GraphRelationalHostSaveWork : IAsyncDisposable, IG
                 .ConfigureAwait(false))
             {
                 view.ExistingInstance = instance is not null
-                    || !store.Binding.Descriptor.Sources
-                        .Any(source => source.Kind is GraphSourceKind.Instance);
+                    || store.Binding.Descriptor.Sources
+                        .All(source => source.Kind is not GraphSourceKind.Instance);
             }
 
             // WHY: Keep ordered index access to prepare retained owners and sources in capture order.
@@ -595,7 +595,7 @@ internal sealed partial class GraphRelationalHostSaveWork : IAsyncDisposable, IG
                 {
                     var entry = _plan.Entries[selected];
 
-                    if (!captured.Any(source => ReferenceEquals(source.Metadata, entry.EntityType))
+                    if (captured.All(source => !ReferenceEquals(source.Metadata, entry.EntityType))
                         || seen.Contains(entry.EntityType))
                     {
                         continue;

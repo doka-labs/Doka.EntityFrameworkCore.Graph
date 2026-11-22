@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Selects an explicit instance lifecycle operation for metadata inspection.</summary>
+[PublicAPI]
 public enum GraphInstanceMutationOperation
 {
     /// <summary>Reads declared version and incarnation proof without ending or clearing the instance.</summary>
@@ -20,6 +21,7 @@ public enum GraphInstanceMutationOperation
 /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The complete node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The logical edge-key type.</typeparam>
+[PublicAPI]
 public sealed partial class GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

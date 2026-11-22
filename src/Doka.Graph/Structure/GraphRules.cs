@@ -5,6 +5,7 @@ namespace Doka.Graph;
 /// Instances can be shared concurrently. Multigraph mode changes edge identity, not endpoint
 /// validation. Reflexive reachability does not depend on allowing stored self-loops.
 /// </remarks>
+[PublicAPI]
 public sealed class GraphRules
 {
     /// <summary>Creates explicitly directed, undirected, or mixed graph rules.</summary>

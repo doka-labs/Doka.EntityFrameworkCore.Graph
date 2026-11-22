@@ -19,7 +19,7 @@ public sealed class DynamicReachabilityProcessStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task LostProcessAcknowledgementRevalidatesActualCommittedState(
+    public async Task BeginTransactionAsync_LostProcessAcknowledgement_RevalidatesActualCommittedState(
         string target,
         int strategy
     )
@@ -80,7 +80,7 @@ public sealed class DynamicReachabilityProcessStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task ProcessLossBeforeCommitIsNotAPublishedIndexUpdate(
+    public async Task ReadLineAsync_ProcessLossBeforeCommit_IsNotAPublishedIndexUpdate(
         string target,
         int strategy
     )

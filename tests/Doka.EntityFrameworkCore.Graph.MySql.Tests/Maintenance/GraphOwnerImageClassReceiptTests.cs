@@ -27,7 +27,7 @@ public sealed class GraphOwnerImageClassReceiptTests
     /// <summary>Returns inserted and existing class identities while retaining every parent association.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task UpsertReturningClassKeepsNativeInputAgreementAndCompleteAssociations(
+    public async Task ExecuteAsync_UpsertReturningClass_KeepsNativeInputAgreementAndCompleteAssociations(
         string target
     )
     {

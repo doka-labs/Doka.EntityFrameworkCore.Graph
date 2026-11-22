@@ -36,7 +36,7 @@ public sealed class GraphHostReadProofIndexTests
     /// <summary>Creates a real domain path through Graph conventions and qualifies an empty locked range.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task InstalledDependencyPrefixIsUsableByTheActualNativeGuard(
+    public async Task DrainAsync_InstalledDependencyPrefix_IsUsableByTheActualNativeGuard(
         string target,
         bool second
     )

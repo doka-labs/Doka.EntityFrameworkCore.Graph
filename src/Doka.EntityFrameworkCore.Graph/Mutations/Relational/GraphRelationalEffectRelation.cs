@@ -62,6 +62,8 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
                     + index.ToString(CultureInfo.InvariantCulture)));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         _directColumns = columns.ToArray();
     }
 

@@ -208,6 +208,8 @@ internal static partial class MySqlGraphPhysicalSource
             _groupCount = groupCount;
             _maximumRead = maximumRead;
             _providerProperties = ProviderColumns(range.Table, properties)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
         }
 
@@ -280,6 +282,8 @@ internal static partial class MySqlGraphPhysicalSource
         ) => ReadCoreAsync(
             range,
             frame,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             range.Table.Metadata.FindPrimaryKey()!.Properties.ToArray(),
             after,
             1,

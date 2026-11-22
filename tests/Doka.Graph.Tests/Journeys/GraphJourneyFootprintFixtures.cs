@@ -67,6 +67,8 @@ internal static class GraphJourneyFootprintFixtures
         return new Scene(
             Family.LayeredDag,
             nodes,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             edges.ToArray(),
             new GraphJourneyRequest(
                 Utc(0),
@@ -134,7 +136,11 @@ internal static class GraphJourneyFootprintFixtures
 
         return new Scene(
             Family.DiamondHistory,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             nodes.ToArray(),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             edges.ToArray(),
             new GraphJourneyRequest(
                 Utc(0),
@@ -1650,6 +1656,8 @@ internal static class GraphJourneyFootprintFixtures
             return new RecorderReport(
                 _valid,
                 _dropped,
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 _calls.ToArray(),
                 sources,
                 _calls.Capacity,

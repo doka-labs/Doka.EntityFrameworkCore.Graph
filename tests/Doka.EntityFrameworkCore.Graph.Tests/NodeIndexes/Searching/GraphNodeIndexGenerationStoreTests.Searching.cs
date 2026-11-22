@@ -4,7 +4,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 {
     /// <summary>Checks exact distance ties, inclusive boundaries and mapped node order on a real stored tree.</summary>
     [Fact]
-    public async Task PersistentSearchMatchesIndependentReferenceOrder()
+    public async Task NearestAsync_PersistentSearch_MatchesIndependentReferenceOrder()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -72,7 +72,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Rejects cancelled demands and retired generations instead of reporting empty success.</summary>
     [Fact]
-    public async Task PersistentSearchRejectsCancellationAndRetirement()
+    public async Task NearestAsync_PersistentSearch_RejectsCancellationAndRetirement()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -98,7 +98,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Compares deterministic balanced-tree searches with a separate exhaustive numeric oracle.</summary>
     [Fact]
-    public async Task PersistentNearestMatchesExhaustiveQueries()
+    public async Task NearestAsync_PersistentNearest_MatchesExhaustiveQueries()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -134,6 +134,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             // WHY: Preserve iterator-specific ToArray materialization; spread allocation equivalence is unproved.
             actual.Add(matches
                 .Select(match => match.Node.Key)
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
 
             // WHY: The independent oracle keeps its existing materialization rather than an unproved spread rewrite.
@@ -142,6 +143,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
                 .ThenBy(row => row.Key)
                 .Take(5)
                 .Select(row => row.Key)
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
         }
 
@@ -211,7 +213,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Returns frontier and cursor reservations after a consumer stops an ordered radius stream.</summary>
     [Fact]
-    public async Task EarlyDisposalReleasesPersistentFrontier()
+    public async Task RadiusAsync_EarlyDisposal_ReleasesPersistentFrontier()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

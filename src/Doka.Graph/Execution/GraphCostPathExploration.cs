@@ -5,6 +5,7 @@ namespace Doka.Graph;
 /// </summary>
 /// <typeparam name="TPath">The owned typed cost-path form returned by the selected native cost profile.</typeparam>
 /// <typeparam name="TResult">The nonnegative or signed proved-result form consumed by the terminal.</typeparam>
+[PublicAPI]
 public sealed class GraphCostPathExploration<TPath, TResult>
     where TPath : class
     where TResult : class

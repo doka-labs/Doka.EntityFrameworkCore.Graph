@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Composes Host results with a graph relation under the graph terminal's native read ownership.</summary>
+[PublicAPI]
 public static class GraphHostQueryExtensions
 {
     /// <summary>Filters a Host query by existence in a compatible native graph result relation.</summary>

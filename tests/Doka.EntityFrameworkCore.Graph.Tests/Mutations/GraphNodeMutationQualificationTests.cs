@@ -13,7 +13,7 @@ public sealed class GraphNodeMutationQualificationTests
     [InlineData(GraphNodeMutationOperation.Remove, true)]
     [InlineData(GraphNodeMutationOperation.ReadVersion, false)]
     [InlineData(GraphNodeMutationOperation.ReadVersion, true)]
-    public void UnknownNodeReferenceComparisonRemainsVisibleInOperationInspection(
+    public void InspectSupport_UnknownNodeReferenceComparison_RemainsVisibleInOperationInspection(
         GraphNodeMutationOperation operation,
         bool typed
     )
@@ -62,7 +62,7 @@ public sealed class GraphNodeMutationQualificationTests
     [Theory]
     [InlineData(GraphDataMutationOperation.Replace)]
     [InlineData(GraphDataMutationOperation.Update)]
-    public void UnknownNodeReferenceComparisonRemainsVisibleInDataInspection(
+    public void InspectSupport_UnknownNodeReferenceComparison_RemainsVisibleInDataInspection(
         GraphDataMutationOperation operation
     )
     {
@@ -143,9 +143,11 @@ public sealed class GraphNodeMutationQualificationTests
     }
 
     /// <summary>Declares a node-only graph whose text instance comparison remains native and unknown.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PreflightGraph : GraphAccess<string, long> { }
 
     /// <summary>Supplies the actual mapped instance key for metadata inspection.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PreflightInstance
     {
         /// <summary>Gets or sets the complete mapped instance key.</summary>
@@ -153,6 +155,7 @@ public sealed class GraphNodeMutationQualificationTests
     }
 
     /// <summary>Separates the node data assignment from protected identity and scope coordinates.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PreflightNode
     {
         /// <summary>Gets or sets the physical and canonical node identity.</summary>

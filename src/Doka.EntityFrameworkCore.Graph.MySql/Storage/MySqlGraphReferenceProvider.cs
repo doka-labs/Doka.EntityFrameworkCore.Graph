@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Qualifies one explicit TCP configured-address namespace without discovering backend identity.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class MySqlGraphReferenceProvider : GraphReferenceProvider
 {
     private const string NativeProviderName = "Doka.EntityFrameworkCore.MySql";

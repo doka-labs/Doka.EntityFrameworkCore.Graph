@@ -9,7 +9,7 @@ public sealed class GraphCanonicalKeyValidationTests
     [InlineData("empty-native")]
     [InlineData("empty-components")]
     [InlineData("nullable-native")]
-    public void BoundRolesRejectIncompleteCanonicalTuples(
+    public void Validate_BoundRoles_RejectIncompleteCanonicalTuples(
         string variant
     )
     {
@@ -76,7 +76,7 @@ public sealed class GraphCanonicalKeyValidationTests
     [InlineData("empty-native")]
     [InlineData("empty-components")]
     [InlineData("nullable-native")]
-    public void ReconstructedRolesRejectIncompleteCanonicalTuples(
+    public void Read_ReconstructedRoles_RejectIncompleteCanonicalTuples(
         string variant
     )
     {
@@ -173,7 +173,7 @@ public sealed class GraphCanonicalKeyValidationTests
 
     /// <summary>A genuine principal join retains distinct dependent and canonical component tuples.</summary>
     [Fact]
-    public void ValidPrincipalJoinSurvivesBothModelFrontends()
+    public void Read_ValidPrincipal_JoinSurvivesBothModelFrontends()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

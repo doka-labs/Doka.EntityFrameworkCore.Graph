@@ -711,6 +711,8 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
     ) => selected
         .Concat(
             s_completeColumns.Where(column => !selected.Contains(column)))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private IEnumerable<string> GraphColumns() => _graphParts.Select((_, index) =>

@@ -404,6 +404,7 @@ public sealed class GraphBenchmarkContext : DbContext
 }
 
 /// <summary>Keeps intentional representation profiles distinct within an ordinary EF service root.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class GraphBenchmarkModelCacheKey : IModelCacheKeyFactory
 {
     /// <inheritdoc />

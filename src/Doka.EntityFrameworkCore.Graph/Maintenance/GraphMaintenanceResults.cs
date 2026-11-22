@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Identifies the configured graph areas requested or inspected by validation.</summary>
+[PublicAPI]
 [Flags]
 public enum GraphValidationAreas
 {
@@ -21,6 +22,7 @@ public enum GraphValidationAreas
 }
 
 /// <summary>Controls validation coverage and the retained issue sample.</summary>
+[PublicAPI]
 public sealed record GraphValidationOptions
 {
     /// <summary>Gets the configured areas to inspect.</summary>
@@ -43,6 +45,7 @@ public sealed record GraphValidationOptions
 }
 
 /// <summary>Identifies whether a maintenance count is known and how accurately it was obtained.</summary>
+[PublicAPI]
 public enum GraphCountAccuracy
 {
     /// <summary>No qualified count was determined.</summary>
@@ -56,6 +59,7 @@ public enum GraphCountAccuracy
 }
 
 /// <summary>Preserves an explicit unknown, estimated or exact nonnegative maintenance count.</summary>
+[PublicAPI]
 public sealed class GraphCount
 {
     private GraphCount(
@@ -86,6 +90,7 @@ public sealed class GraphCount
 }
 
 /// <summary>Identifies the qualified consistency basis used by maintenance.</summary>
+[PublicAPI]
 public enum GraphMaintenanceReadBasis
 {
     /// <summary>One suitable native statement supplied the described observation.</summary>
@@ -99,6 +104,7 @@ public enum GraphMaintenanceReadBasis
 }
 
 /// <summary>Describes the observation used by a maintenance result without exporting a snapshot handle.</summary>
+[PublicAPI]
 public sealed class GraphMaintenanceObservation
 {
     internal GraphMaintenanceObservation(
@@ -119,6 +125,7 @@ public sealed class GraphMaintenanceObservation
 }
 
 /// <summary>Identifies one stable validation issue category.</summary>
+[PublicAPI]
 public enum GraphValidationCode
 {
     /// <summary>A required reference or endpoint violates the configured contract.</summary>
@@ -145,6 +152,7 @@ public enum GraphValidationCode
 /// <typeparam name="TNodeKey">The canonical node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The logical edge-key type.</typeparam>
 /// <remarks>A malformed row without a valid finer address is reported at instance scope.</remarks>
+[PublicAPI]
 public abstract record GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -154,16 +162,19 @@ public abstract record GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>
 
     /// <summary>Targets the complete graph instance.</summary>
     /// <param name="Reference">The bound instance reference.</param>
+    [PublicAPI]
     public sealed record Instance(GraphReference<TGraphKey> Reference)
         : GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>;
 
     /// <summary>Targets one valid node address in the graph.</summary>
     /// <param name="Reference">The bound node reference.</param>
+    [PublicAPI]
     public sealed record Node(NodeReference<TGraphKey, TNodeKey> Reference)
         : GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>;
 
     /// <summary>Targets one valid logical original-edge address.</summary>
     /// <param name="Reference">The bound original-edge reference.</param>
+    [PublicAPI]
     public sealed record Edge(EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Reference)
         : GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>;
 }
@@ -172,6 +183,7 @@ public abstract record GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>
 /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The canonical node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The logical edge-key type.</typeparam>
+[PublicAPI]
 public sealed class GraphValidationIssue<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -201,6 +213,7 @@ public sealed class GraphValidationIssue<TGraphKey, TNodeKey, TEdgeKey>
 }
 
 /// <summary>Reports the number of findings within one category.</summary>
+[PublicAPI]
 public sealed class GraphValidationIssueCount
 {
     internal GraphValidationIssueCount(
@@ -224,6 +237,7 @@ public sealed class GraphValidationIssueCount
 /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The canonical node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The logical edge-key type.</typeparam>
+[PublicAPI]
 public sealed class GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -255,7 +269,11 @@ public sealed class GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>
         RequestedAreas = requested;
         ValidatedAreas = validated;
         Observation = observation;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Findings = Array.AsReadOnly(findings.ToArray());
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         FindingCounts = Array.AsReadOnly(counts.ToArray());
         TotalFindingCount = GraphCount.Exact(total);
         IsValid = total == 0;
@@ -292,6 +310,7 @@ public sealed class GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>
 }
 
 /// <summary>Identifies the explicitly requested rebuild procedure.</summary>
+[PublicAPI]
 public enum GraphRebuildMode
 {
     /// <summary>Uses a qualified scope-specific write pause.</summary>
@@ -302,6 +321,7 @@ public enum GraphRebuildMode
 }
 
 /// <summary>Identifies the rebuild prerequisites established by a preview.</summary>
+[PublicAPI]
 public enum GraphRebuildReadiness
 {
     /// <summary>The inspected prerequisites were satisfied at the preview's observation.</summary>
@@ -319,12 +339,14 @@ public enum GraphRebuildReadiness
 
 /// <summary>Identifies a configured derived structure independently of executable SQL.</summary>
 /// <param name="Name">The logical identity of the derived structure.</param>
+[PublicAPI]
 public sealed record GraphDerivedStructure(string Name);
 
 /// <summary>Reports a non-executable rebuild preview for one observed graph state.</summary>
 /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The canonical node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The logical edge-key type.</typeparam>
+[PublicAPI]
 public sealed class GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -357,8 +379,12 @@ public sealed class GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>
         Graph = graph;
         Mode = mode;
         Observation = observation;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Targets = Array.AsReadOnly(targets.ToArray());
         Readiness = readiness;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Blockers = Array.AsReadOnly(blockers.ToArray());
         TotalBlockerCount = GraphCount.Exact(blockerCount);
         BlockersTruncated = blockers.Count < blockerCount;
@@ -403,6 +429,7 @@ public sealed class GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>
 
 /// <summary>Reports completed rebuild work without claiming the Host's outer commit.</summary>
 /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
+[PublicAPI]
 public sealed class GraphRebuildReceipt<TGraphKey>
     where TGraphKey : notnull
 {
@@ -416,6 +443,8 @@ public sealed class GraphRebuildReceipt<TGraphKey>
         graph.EnsureValid();
         Graph = graph;
         Mode = mode;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Targets = Array.AsReadOnly(targets.ToArray());
     }
 
@@ -430,6 +459,7 @@ public sealed class GraphRebuildReceipt<TGraphKey>
 }
 
 /// <summary>Selects a maintenance operation for metadata-only capability inspection.</summary>
+[PublicAPI]
 public enum GraphMaintenanceOperation
 {
     /// <summary>Inspects graph validity for the requested configured areas.</summary>

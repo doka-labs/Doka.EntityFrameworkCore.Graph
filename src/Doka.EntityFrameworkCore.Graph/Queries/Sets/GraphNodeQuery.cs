@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Queries node references with explicit opt-in Host entity projection.</summary>
 /// <typeparam name="TGraphKey">The graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
+[PublicAPI]
 public class GraphNodeQuery<TGraphKey, TNodeKey> : GraphQuery<NodeReference<TGraphKey, TNodeKey>>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -48,6 +49,7 @@ internal abstract class GraphNodeEntityProjection<TGraphKey, TNodeKey>
 /// <summary>Describes the distinct reached-node set with an explicit anchor-inclusion choice.</summary>
 /// <typeparam name="TGraphKey">The graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
+[PublicAPI]
 public sealed class GraphReachableQuery<TGraphKey, TNodeKey> : GraphNodeQuery<TGraphKey, TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -100,6 +102,7 @@ public sealed class GraphReachableQuery<TGraphKey, TNodeKey> : GraphNodeQuery<TG
 /// <summary>Queries reachable origin/destination pairs independently of individual search paths.</summary>
 /// <typeparam name="TGraphKey">The graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
+[PublicAPI]
 public sealed class GraphConnectionQuery<TGraphKey, TNodeKey> : GraphQuery<GraphConnectionPair<TGraphKey, TNodeKey>>
     where TGraphKey : notnull
     where TNodeKey : notnull

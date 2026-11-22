@@ -18,7 +18,7 @@ public sealed class ProviderAdjacencyContractTests
     [InlineData("sqlite", true)]
     [InlineData("sqlite-memory", false)]
     [InlineData("sqlite-memory", true)]
-    public async Task InvalidStoredOrientationIsReportedBeforeTupleComparison(
+    public async Task ValidateAsync_InvalidStoredOrientation_IsReportedBeforeTupleComparison(
         string target,
         bool validation
     )
@@ -135,7 +135,7 @@ public sealed class ProviderAdjacencyContractTests
     /// <summary>Both pair paths and transitive result sets consume maintained native arcs.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MaintainedAdjacencyIsConsumedByPairAndSetReads(
+    public async Task ShortestAsync_MaintainedAdjacency_IsConsumedByPairAndSetReads(
         string target
     )
     {
@@ -190,7 +190,7 @@ public sealed class ProviderAdjacencyContractTests
     /// <summary>Inspection remains observational and destructive mutations retain missing-coverage evidence.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MissingDerivedArcIsReportedAndRejectedBeforeOriginalDeletion(
+    public async Task ValidateAsync_MissingDerivedArc_IsReportedAndRejectedBeforeOriginalDeletion(
         string target
     )
     {
@@ -252,7 +252,7 @@ public sealed class ProviderAdjacencyContractTests
     /// <summary>Explicit rebuild repairs the derived relation while preserving authoritative Host rows.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ExplicitRebuildRepairsMissingArcsWithoutReplacingOriginals(
+    public async Task RebuildAsync_Explicit_RebuildRepairsMissingArcsWithoutReplacingOriginals(
         string target
     )
     {
@@ -328,7 +328,7 @@ public sealed class ProviderAdjacencyContractTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MaintainedAndDirectReferencePathsReturnTheSameReachability(
+    public async Task BeginTransactionAsync_MaintainedAndDirectReferencePaths_ReturnTheSameReachability(
         string target
     )
     {
@@ -401,7 +401,7 @@ public sealed class ProviderAdjacencyContractTests
     /// <summary>Exercises real compact maps, reciprocal arcs and restrict-dependent removal with wide keys.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task WideKeysPreserveCompactAllocatorsAndUndirectedOrientationLifetimes(
+    public async Task AddNodeAsync_WideKeys_PreserveCompactAllocatorsAndUndirectedOrientationLifetimes(
         string target
     )
     {
@@ -504,7 +504,7 @@ public sealed class ProviderAdjacencyContractTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task SuspendedMappedInstanceDeletionRetiresItsNativeScopeAndGenerations(
+    public async Task SaveGraphHostChangesAsync_SuspendedMappedInstanceDeletion_RetiresItsNativeScopeAndGenerations(
         string target
     )
     {
@@ -679,13 +679,16 @@ public sealed class ProviderAdjacencyContractTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DirectGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DirectNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DirectEdge
     {
         public long Id { get; set; }
@@ -767,13 +770,16 @@ public sealed class ProviderAdjacencyContractTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class WideGraph : GraphAccess<long, Guid, Guid> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class WideNode
     {
         public Guid Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class WideEdge
     {
         public Guid Id { get; set; }
@@ -835,13 +841,16 @@ public sealed class ProviderAdjacencyContractTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class MappedGraph : GraphAccess<long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class MappedInstance
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class MappedNode
     {
         public long GraphId { get; set; }

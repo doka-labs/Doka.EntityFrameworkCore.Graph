@@ -91,7 +91,7 @@ public sealed class GraphMutationComparisonTests
     /// <summary>Checks plain/typed generated readback with nonconsecutive native input ordinals.</summary>
     [Theory]
     [MemberData(nameof(Inputs))]
-    public async Task BundledGeneratedReadbackPreservesCompoundIdentityAndRealOrdinalGaps(
+    public async Task MeasureAsync_BundledGeneratedReadback_PreservesCompoundIdentityAndRealOrdinalGaps(
         string target,
         bool bundled,
         bool typedData
@@ -263,7 +263,7 @@ public sealed class GraphMutationComparisonTests
     /// <summary>Preserves the native correlation domain when generated output requires an input table.</summary>
     [Theory]
     [MemberData(nameof(Inputs))]
-    public async Task RequestedCorrelationsUseTheExactNativeInputDomain(
+    public async Task MeasureAsync_RequestedCorrelations_UseTheExactNativeInputDomain(
         string target,
         bool databaseStaging,
         bool asynchronous
@@ -378,7 +378,7 @@ public sealed class GraphMutationComparisonTests
     /// <summary>Measures the real direct input candidate separately from requested-correlation fallback.</summary>
     [Theory]
     [MemberData(nameof(OrdinaryInputs))]
-    public async Task OrdinaryExecuteUsesDirectCaptureOnlyForSmallFiniteSources(
+    public async Task MeasureAsync_Ordinary_ExecuteUsesDirectCaptureOnlyForSmallFiniteSources(
         string target,
         int source,
         bool databaseStaging,
@@ -530,7 +530,7 @@ public sealed class GraphMutationComparisonTests
     /// <summary>Retains the actual pre-group paths when callbacks remove old nodes and change alternatives.</summary>
     [Theory]
     [MemberData(nameof(DeltaCases))]
-    public async Task OldNativeFactsReconstructExactSelectedNetDelta(
+    public async Task MeasureAsync_OldNativeFacts_ReconstructExactSelectedNetDelta(
         string target,
         bool reconstruct
     )
@@ -676,7 +676,7 @@ public sealed class GraphMutationComparisonTests
     /// <summary>Does not turn a filtered delta into global validation of a disconnected malformed original.</summary>
     [Theory]
     [MemberData(nameof(DeltaCases))]
-    public async Task FilteredOldViewUsesTheExactReferenceForDisconnectedInvalidEdges(
+    public async Task ExecuteAsync_FilteredOldView_UsesTheExactReferenceForDisconnectedInvalidEdges(
         string target,
         bool reconstruct
     )
@@ -763,7 +763,7 @@ public sealed class GraphMutationComparisonTests
     /// <summary>Retains old origin membership after a Host callback changes its output-query attribute.</summary>
     [Theory]
     [MemberData(nameof(DeltaCases))]
-    public async Task OldSelectedOriginsSurviveChangedHostPredicateData(
+    public async Task ExecuteAsync_OldSelectedOrigins_SurviveChangedHostPredicateData(
         string target,
         bool reconstruct
     )
@@ -944,9 +944,11 @@ public sealed class GraphMutationComparisonTests
     }
 
     /// <summary>Declares a separate generated-edge comparison graph without changing Host entity inheritance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ComparisonGraph : GraphAccess<long, long, long>;
 
     /// <summary>Declares a generated compound logical identity on the same unchanged Host entity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompoundComparisonGraph : GraphAccess<long, long, BatchKey>
     {
         internal static GraphData<BatchData> Data { get; } = new("native.compound-batch-data");
@@ -969,6 +971,7 @@ public sealed class GraphMutationComparisonTests
     );
 
     /// <summary>Represents one independently generated authoritative edge.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ComparisonEdge
     {
         /// <summary>Gets or sets the native generated original identity.</summary>

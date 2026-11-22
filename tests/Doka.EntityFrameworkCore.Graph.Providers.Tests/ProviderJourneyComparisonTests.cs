@@ -46,7 +46,7 @@ public sealed class ProviderJourneyComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(Cases))]
-    public async Task NativeProfilesPreserveBothObjectivesAndReleaseBothStateStrategies(
+    public async Task Capture_NativeProfiles_PreserveBothObjectivesAndReleaseBothStateStrategies(
         string target,
         string scenario,
         bool fastest

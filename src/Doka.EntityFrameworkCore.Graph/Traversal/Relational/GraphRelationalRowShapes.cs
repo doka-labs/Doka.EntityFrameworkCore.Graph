@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Projects an existing node's stored canonical representative and admission fact.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record GraphRelationalNodeRow<TNodeKey>(
     TNodeKey Key,
     bool Admitted,
@@ -9,6 +10,7 @@ internal sealed record GraphRelationalNodeRow<TNodeKey>(
     where TNodeKey : notnull;
 
 /// <summary>Projects endpoint facts without inventing a simple edge identity for missing native endpoints.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal record GraphRelationalEdgeRow<TNodeKey>(
     TNodeKey Source,
     TNodeKey Target,
@@ -24,6 +26,7 @@ internal record GraphRelationalEdgeRow<TNodeKey>(
     where TNodeKey : notnull;
 
 /// <summary>Adds the actual mapped original identity only when the definition is a multigraph.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record GraphRelationalEdgeRow<TNodeKey, TEdgeKey>(
     TNodeKey Source,
     TNodeKey Target,
@@ -60,6 +63,7 @@ internal static class GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>
     private static readonly Lazy<Func<TNodeKey, TNodeKey, EdgeKind, TEdgeKey>> s_factory =
         new(BuildFactory, LazyThreadSafetyMode.ExecutionAndPublication);
 
+    [UsedImplicitly]
     internal static Func<TNodeKey, TNodeKey, EdgeKind, TEdgeKey> Constructor => s_factory.Value;
 
     private static Func<TNodeKey, TNodeKey, EdgeKind, TEdgeKey> BuildFactory()

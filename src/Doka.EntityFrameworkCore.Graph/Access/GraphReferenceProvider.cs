@@ -88,6 +88,7 @@ internal abstract class GraphReferenceProvider
             return create(provider, descriptor);
         }
 
+        [UsedImplicitly]
         private static ExactComparison CreateTyped<TKey>(
             GraphReferenceProvider provider,
             GraphModelDescriptor descriptor

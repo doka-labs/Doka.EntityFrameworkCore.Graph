@@ -19,7 +19,7 @@ public sealed class ProviderScimHostSaveFootprintTests
     /// <summary>Unrelated members do not increase native work for the same local add, no-op or rollback.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task LocalScimHostChangeUsesPopulationIndependentNativeWork(
+    public async Task ChangeAsync_LocalScimHost_ChangeUsesPopulationIndependentNativeWork(
         string target
     )
     {
@@ -129,6 +129,8 @@ public sealed class ProviderScimHostSaveFootprintTests
 
         return groups
             .Select(row => row.Value)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

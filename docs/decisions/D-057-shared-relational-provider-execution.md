@@ -1,7 +1,7 @@
 ---
 id: D-057
 status: proposed
-date: 2026-11-02
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -386,6 +386,9 @@ it supplies no allocation threshold or complete-suite claim.
   generation allocation and bounded cleanup policy explicit shared responsibilities.
   Provider operations retain actual SQL, equality, locking and readback evidence.
   This implementation amendment does not change the proposed approval status.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

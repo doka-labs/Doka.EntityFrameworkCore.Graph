@@ -10,6 +10,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// is idempotent; conflicting roles throw. Source predicates combine with AND. Named properties are
 /// resolved only after the host finishes mapping; this API never creates a property or entity.
 /// </remarks>
+[PublicAPI]
 public abstract class GraphSourceBuilder<TSelf, TEntity>
     where TSelf : GraphSourceBuilder<TSelf, TEntity>
     where TEntity : class

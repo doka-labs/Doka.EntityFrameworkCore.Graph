@@ -58,7 +58,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnUntypedRentalOpensAndReleasesExactlyItsOwnNativeConnectionReference(
+    public async Task OpenAsync_AnUntypedRental_OpensAndReleasesExactlyItsOwnNativeConnectionReference(
         string target
     )
     {
@@ -119,7 +119,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(OverlapCases))]
-    public async Task NativeAndReadConsumersShareBothExistingOperationGates(
+    public async Task OpenAsync_NativeAndReadConsumers_ShareBothExistingOperationGates(
         string target,
         bool sharedConnection
     )
@@ -221,7 +221,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ClosingTheOpenReferenceKeepsTheGatesUntilTheOwnerIsDisposed(
+    public async Task CloseOpenReferenceAsync_ClosingThe_OpenReferenceKeepsTheGatesUntilTheOwnerIsDisposed(
         string target
     )
     {
@@ -308,7 +308,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SequentialCompatibleWrappersInDifferentContextsCanUseTheSameNativeTransaction(
+    public async Task OpenAsync_SequentialCompatibleWrappersInDifferentContexts_CanUseTheSameNativeTransaction(
         string target
     )
     {
@@ -382,7 +382,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeValidationAcceptsACompatibleWrapperButStrictReadValidationRejectsIt(
+    public async Task DisposeAsync_NativeValidation_AcceptsACompatibleWrapperButStrictReadValidationRejectsIt(
         string target
     )
     {
@@ -449,7 +449,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AChangedExpectedTransactionIsRejectedBeforeOpeningOrAcquiringAnOwner(
+    public async Task OpenAsync_AChangedExpectedTransaction_IsRejectedBeforeOpeningOrAcquiringAnOwner(
         string target
     )
     {
@@ -511,7 +511,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AFailedNativeOpenReleasesBothGatesAndPreservesTheOriginalFailure(
+    public async Task OpenAsync_AFailedNative_OpenReleasesBothGatesAndPreservesTheOriginalFailure(
         string target
     )
     {
@@ -559,7 +559,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task APostOpenBudgetFailureCompensatesItsReferenceAndReleasesBothGates(
+    public async Task OpenAsync_APost_OpenBudgetFailureCompensatesItsReferenceAndReleasesBothGates(
         string target
     )
     {
@@ -610,7 +610,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FailedOpenCompensationRetainsBothOriginalAndIndependentCleanupObjects(
+    public async Task OpenAsync_Failed_OpenCompensationRetainsBothOriginalAndIndependentCleanupObjects(
         string target
     )
     {
@@ -667,7 +667,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ADisposalFailureIsNotRetriedAndDoesNotKeepEitherGateHeld(
+    public async Task DisposeAsync_ADisposalFailure_IsNotRetriedAndDoesNotKeepEitherGateHeld(
         string target
     )
     {
@@ -718,7 +718,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AStaleUntypedRentalCannotOpenOrIncrementTheNextPoolRentalConnection(
+    public async Task OpenAsync_AStaleUntypedRental_CannotOpenOrIncrementTheNextPoolRentalConnection(
         string target
     )
     {
@@ -782,7 +782,7 @@ public sealed class GraphSessionLeaseTests
     }
 
     [Fact]
-    public async Task AnUninitializedReadAdapterRejectsWorkAndOwnsNothingToDispose()
+    public async Task DisposeAsync_AnUninitializedReadAdapter_RejectsWorkAndOwnsNothingToDispose()
     {
         // Arrange
         var read = default(MySqlGraphReadScope);
@@ -819,7 +819,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(OverlapCases))]
-    public async Task AnIncompleteExplicitCloseRejectsAnotherCloseOrDisposalWithoutUnlocking(
+    public async Task CloseOpenReferenceAsync_AnIncompleteExplicit_CloseRejectsAnotherCloseOrDisposalWithoutUnlocking(
         string target,
         bool sharedConnection
     )
@@ -963,7 +963,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ASynchronousCloseCallbackCannotPublishAFalseCompletionOrUnlockTheLease(
+    public async Task CloseOpenReferenceAsync_ASynchronous_CloseCallbackCannotPublishAFalseCompletionOrUnlockTheLease(
         string target
     )
     {
@@ -1019,7 +1019,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CapturingAForeignExpectedModelRejectsWithoutOpeningTheActualContext(
+    public async Task Capture_CapturingAForeignExpectedModel_RejectsWithoutOpeningTheActualContext(
         string target
     )
     {
@@ -1062,7 +1062,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(AsyncReentryCases))]
-    public async Task AnAsyncCloseCallbackCannotAwaitItsOwnCloseThroughASecondLifecycleCall(
+    public async Task CloseOpenReferenceAsync_AnAsync_CloseCallbackCannotAwaitItsOwnCloseThroughASecondLifecycleCall(
         string target,
         bool dispose,
         bool caught
@@ -1176,7 +1176,7 @@ public sealed class GraphSessionLeaseTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DisposalFirstPreservesIdempotentReentryAfterAnAsynchronousCloseCallback(
+    public async Task DisposeAsync_DisposalFirst_PreservesIdempotentReentryAfterAnAsynchronousCloseCallback(
         string target
     )
     {

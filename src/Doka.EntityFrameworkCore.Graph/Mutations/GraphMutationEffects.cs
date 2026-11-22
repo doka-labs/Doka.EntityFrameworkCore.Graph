@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Classifies a verified direct edge change.</summary>
+[PublicAPI]
 public enum GraphDirectEdgeChangeKind
 {
     /// <summary>A logical edge was added.</summary>
@@ -29,6 +30,8 @@ public enum GraphDirectEdgeChangeKind
 /// <param name="OperationIndex">The zero-based child operation index.</param>
 /// <param name="Kind">The verified change category.</param>
 /// <param name="Edge">The complete canonical logical edge.</param>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(
     long OperationIndex,
     GraphDirectEdgeChangeKind Kind,
@@ -43,6 +46,8 @@ public sealed record GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <param name="Source">The canonical source.</param>
 /// <param name="Target">The canonical target.</param>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record GraphReachabilityChange<TGraphKey, TNodeKey>(
     NodeReference<TGraphKey, TNodeKey> Source,
     NodeReference<TGraphKey, TNodeKey> Target
@@ -53,6 +58,7 @@ public sealed record GraphReachabilityChange<TGraphKey, TNodeKey>(
 /// <summary>Separates exact initial-to-final gained and lost pairs.</summary>
 /// <typeparam name="TGraphKey">The complete graph key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
+[PublicAPI]
 public sealed class GraphReachabilityDelta<TGraphKey, TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -77,6 +83,7 @@ public sealed class GraphReachabilityDelta<TGraphKey, TNodeKey>
 /// <typeparam name="TGraphKey">The complete graph key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete edge key.</typeparam>
+[PublicAPI]
 public sealed class GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -105,6 +112,7 @@ public sealed class GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>
 
 /// <summary>Composes effects within their handing callback; materialized copies own their results.</summary>
 /// <typeparam name="T">The effect or projected result type.</typeparam>
+[PublicAPI]
 public sealed class GraphEffectSet<T>
 {
     private readonly GraphEffectLifetime? _lifetime;

@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Creates the supported exact cost handles with explicit sign semantics.</summary>
+[PublicAPI]
 public static class GraphCosts
 {
     /// <summary>Names a nonnegative exact long cost role.</summary>
@@ -42,6 +43,7 @@ public static class GraphCosts
 
 /// <summary>Identifies one named nonnegative long or decimal cost role.</summary>
 /// <typeparam name="TCost">The exact numeric type supplied by the supported factory.</typeparam>
+[PublicAPI]
 public sealed class GraphCosts<TCost>
     where TCost : struct
 {
@@ -58,6 +60,7 @@ public sealed class GraphCosts<TCost>
 
 /// <summary>Identifies one named signed long or decimal cost role.</summary>
 /// <typeparam name="TCost">The exact numeric type supplied by the supported signed factory.</typeparam>
+[PublicAPI]
 public sealed class GraphSignedCosts<TCost>
     where TCost : struct
 {

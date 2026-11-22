@@ -307,7 +307,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(Identities))]
-    public async Task CurrentWitnessesPreserveLiteralsNativeAliasesAndConvertedPhysicalTuples(
+    public async Task Protect_CurrentWitnesses_PreserveLiteralsNativeAliasesAndConvertedPhysicalTuples(
         string target,
         string layout,
         bool self
@@ -390,7 +390,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(Absences))]
-    public async Task AnAbsentCrossSourceIdentityBlocksNativeInsertionUntilTheHostEnds(
+    public async Task Protect_AnAbsentCrossSourceIdentity_BlocksNativeInsertionUntilTheHostEnds(
         string target,
         string layout,
         bool named,
@@ -487,7 +487,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(BooleanModes))]
-    public async Task ANativeReferenceBarrierProtectsSourceAndGlobalFilterExcludedPhysicalRows(
+    public async Task Protect_ANativeReferenceBarrier_ProtectsSourceAndGlobalFilterExcludedPhysicalRows(
         string target,
         bool sourceExcluded
     )
@@ -592,7 +592,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(InvalidRetained))]
-    public async Task EveryRetainedGenerationRequiresItsActualFullDocumentAndCompleteCoverage(
+    public async Task Protect_EveryRetainedGeneration_RequiresItsActualFullDocumentAndCompleteCoverage(
         string target,
         string corruption
     )
@@ -667,7 +667,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnUninitializedLayoutCannotBePromotedToCoverageByALocalGuard(
+    public async Task Protect_AnUninitializedLayout_CannotBePromotedToCoverageByALocalGuard(
         string target
     )
     {
@@ -719,7 +719,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task BootstrapCreatesOnlyAnUnvalidatedOwnedTargetAndRollbackInvalidatesItsHandle(
+    public async Task BootstrapAsync_Bootstrap_CreatesOnlyAnUnvalidatedOwnedTargetAndRollbackInvalidatesItsHandle(
         string target
     )
     {
@@ -803,7 +803,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(Dispatches))]
-    public async Task FailedBootstrapKeepsPossibleDispatchOnTheOriginalBoundaryBeforeAnyHandleReturns(
+    public async Task BootstrapAsync_FailedBootstrap_KeepsPossibleDispatchOnTheOriginalBoundaryBeforeAnyHandleReturns(
         string target,
         bool afterDispatch
     )
@@ -862,7 +862,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task PhysicalScopeIsolationAllowsADistinctScopeToInsertWhileTheHostIsOpen(
+    public async Task Protect_PhysicalScopeIsolation_AllowsADistinctScopeToInsertWhileTheHostIsOpen(
         string target,
         string layout
     )
@@ -986,7 +986,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ANamedOwnerIsResolvedAcrossAllCurrentPhysicalSourcesWithNativeAliasEquality(
+    public async Task Protect_ANamedOwner_IsResolvedAcrossAllCurrentPhysicalSourcesWithNativeAliasEquality(
         string target
     )
     {
@@ -1056,7 +1056,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TwoPhysicalSourcesCannotPartitionOneNativeLogicalOwnerByTheirSourceSlots(
+    public async Task Protect_TwoPhysicalSources_CannotPartitionOneNativeLogicalOwnerByTheirSourceSlots(
         string target
     )
     {
@@ -1132,7 +1132,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AFixedInstanceWithoutPhysicalScopeProtectsAnEntireEmptyOriginalTable(
+    public async Task LocalAsync_AFixedInstanceWithoutPhysicalScope_ProtectsAnEntireEmptyOriginalTable(
         string target
     )
     {
@@ -1243,7 +1243,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AForeignDefinitionInTheSameContextCannotBorrowAnotherFramesProtection(
+    public async Task LocalAsync_AForeignDefinitionInTheSameContext_CannotBorrowAnotherFramesProtection(
         string target
     )
     {
@@ -1306,7 +1306,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReadCommittedRecordLocksAreNotReportedAsAbsenceProtection(
+    public async Task Protect_ReadCommittedRecordLocks_AreNotReportedAsAbsenceProtection(
         string target
     )
     {
@@ -1359,7 +1359,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnIndependentlyChangingRuleRequiresItsRealHostProofBeforeSourceOrEffectIo(
+    public async Task Protect_AnIndependentlyChangingRule_RequiresItsRealHostProofBeforeSourceOrEffectIo(
         string target
     )
     {
@@ -1419,7 +1419,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task BootstrapAllocatesAfterEveryRetainedGenerationWithoutActivatingOrClaimingCoverage(
+    public async Task BootstrapAsync_Bootstrap_AllocatesAfterEveryRetainedGenerationWithoutActivatingOrClaimingCoverage(
         string target
     )
     {
@@ -1478,7 +1478,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task JoinedEndpointsUseTheCompleteProtectedConvertedPrincipalTuple(
+    public async Task Protect_JoinedEndpoints_UseTheCompleteProtectedConvertedPrincipalTuple(
         string target,
         string layout
     )
@@ -1551,7 +1551,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ARolledBackUnpublishedTargetNumberRequiresFreshAuthorityEvenWhenReissued(
+    public async Task BootstrapAsync_ARolledBackUnpublishedTargetNumber_RequiresFreshAuthorityEvenWhenReissued(
         string target
     )
     {
@@ -1660,7 +1660,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task LocalRollbackKeepsNativeAbsenceLocksAndTheHostSentinelUntilExplicitAbort(
+    public async Task Protect_LocalRollback_KeepsNativeAbsenceLocksAndTheHostSentinelUntilExplicitAbort(
         string target
     )
     {
@@ -1791,7 +1791,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnEstablishedOldReadViewDoesNotReplaceTheProtectedCurrentOwner(
+    public async Task Protect_AnEstablishedOldReadView_DoesNotReplaceTheProtectedCurrentOwner(
         string target
     )
     {
@@ -1874,7 +1874,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnAbsentNamedRemoveKeepsItsCurrentGraphPreconditionWithoutInventingNodeOperands(
+    public async Task LocalAsync_AnAbsentNamed_RemoveKeepsItsCurrentGraphPreconditionWithoutInventingNodeOperands(
         string target
     )
     {
@@ -1930,7 +1930,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnAbsentNamedRemoveDoesNotHideAMissingRequiredGraphInstance(
+    public async Task LocalAsync_AnAbsentNamed_RemoveDoesNotHideAMissingRequiredGraphInstance(
         string target
     )
     {
@@ -1990,7 +1990,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(EndpointFamilies))]
-    public async Task CoincidentNativeIdentifiersDoNotAdmitAnOriginalFromAnotherEndpointFamily(
+    public async Task Protect_CoincidentNativeIdentifiers_DoNotAdmitAnOriginalFromAnotherEndpointFamily(
         string target,
         bool joined
     )
@@ -2062,7 +2062,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(EndpointFamilies))]
-    public async Task ReverseSpellingStillResolvesAnUndirectedOriginalWithAsymmetricEndpointFamilies(
+    public async Task LocalAsync_ReverseSpelling_StillResolvesAnUndirectedOriginalWithAsymmetricEndpointFamilies(
         string target,
         bool joined
     )
@@ -2146,7 +2146,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(PresentRemovals))]
-    public async Task PresentRemovalResolvesTheActualOriginalLocatorAndStoredOrientation(
+    public async Task Protect_PresentRemoval_ResolvesTheActualOriginalLocatorAndStoredOrientation(
         string target,
         string layout,
         bool named
@@ -2216,7 +2216,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(DerivedGuards))]
-    public async Task EveryRetainedPairOrOwnerRowIsLockedIndependentlyOfTheOriginalTable(
+    public async Task Protect_EveryRetainedPairOrOwnerRow_IsLockedIndependentlyOfTheOriginalTable(
         string target,
         string layout,
         bool named,
@@ -2353,7 +2353,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(BooleanModes))]
-    public async Task AZeroIsolatedCompactNodeIsRejectedBeforeLocalDerivedWork(
+    public async Task Protect_AZeroIsolatedCompactNode_IsRejectedBeforeLocalDerivedWork(
         string target,
         bool compactOriginals
     )
@@ -2453,7 +2453,8 @@ public sealed class GraphPairGuardConcurrencyTests
     }
 
     [Fact]
-    public void ANavigationEndpointCannotSelectOneOfTwoSameMetadataNodePopulationsImplicitly()
+    public void
+        GraphPairGuardConcurrency_ANavigationEndpoint_CannotSelectOneOfTwoSameMetadataNodePopulationsImplicitly()
     {
         // Arrange
         var guard = new GuardOfflineConnection();
@@ -2500,7 +2501,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(BooleanModes))]
-    public async Task AnExistingZeroCompactParentCannotBypassTheOrdinaryArcReferenceCheck(
+    public async Task InsertPhysicalRowAsync_AnExistingZeroCompactParent_CannotBypassTheOrdinaryArcReferenceCheck(
         string target,
         bool named
     )
@@ -2655,7 +2656,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(BooleanModes))]
-    public async Task AnExistingZeroOriginalParentCannotBypassItsOrdinaryReferenceCheck(
+    public async Task InsertPhysicalRowAsync_AnExistingZeroOriginalParent_CannotBypassItsOrdinaryReferenceCheck(
         string target,
         bool named
     )
@@ -2827,7 +2828,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(AbsentPairGenerations))]
-    public async Task AnAbsentPairHasItsOwnNativePrimaryGapEvenWithRealFkParents(
+    public async Task Protect_AnAbsentPair_HasItsOwnNativePrimaryGapEvenWithRealFkParents(
         string target,
         string layout,
         ulong generation
@@ -2955,7 +2956,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(AbsentOwnerGenerations))]
-    public async Task AnAbsentOwnerGapIsIndependentOfItsRealCompactParentAndOriginalLocks(
+    public async Task Protect_AnAbsentOwnerGap_IsIndependentOfItsRealCompactParentAndOriginalLocks(
         string target,
         string layout,
         ulong generation
@@ -3110,7 +3111,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(AdjacencyLayouts))]
-    public async Task DistinctMultigraphOwnersShareTheSameProtectedEndpointsWithoutScopeSerialization(
+    public async Task Protect_DistinctMultigraphOwners_ShareTheSameProtectedEndpointsWithoutScopeSerialization(
         string target,
         string layout
     )
@@ -3180,7 +3181,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ABootstrapGenerationAboveSignedLongKeepsItsFullUnsignedNativeValue(
+    public async Task BootstrapAsync_ABootstrapGenerationAboveSignedLong_KeepsItsFullUnsignedNativeValue(
         string target
     )
     {
@@ -3259,7 +3260,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnExhaustedGenerationCounterCannotWrapOrDispatchATarget(
+    public async Task BootstrapAsync_AnExhaustedGenerationCounter_CannotWrapOrDispatchATarget(
         string target
     )
     {
@@ -5143,18 +5144,23 @@ public sealed class GraphPairGuardConcurrencyTests
     );
 
     /// <summary>Provides a simple undirected test graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardSimpleGraph : GraphAccess<GuardScopeKey, GuardNodeKey> { }
 
     /// <summary>Provides an independently named undirected test multigraph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardNamedGraph : GraphAccess<GuardScopeKey, GuardNodeKey, GuardEdgeKey> { }
 
     /// <summary>Uses the same context with an independent definition to detect cross-frame binding mistakes.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardOtherGraph : GraphAccess<GuardScopeKey, GuardNodeKey> { }
 
     /// <summary>Uses no physical graph-instance source or mapped physical scope.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardFixedGraph : GraphAccess<long, GuardNodeKey> { }
 
     /// <summary>Stores the Host's own scope and an independently observable transaction sentinel.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardScope
     {
         /// <summary>Gets or sets the local graph.</summary>
@@ -5168,6 +5174,7 @@ public sealed class GraphPairGuardConcurrencyTests
     }
 
     /// <summary>Stores a wide converted physical locator and native-collated canonical identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardNode : INativeHostEntity
     {
         /// <summary>Records actual Host construction independently of scalar projections.</summary>
@@ -5202,6 +5209,7 @@ public sealed class GraphPairGuardConcurrencyTests
     }
 
     /// <summary>Stores another resource family whose native identifiers deliberately coincide.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardOtherNode : INativeHostEntity
     {
         /// <summary>Records actual Host construction.</summary>
@@ -5227,6 +5235,7 @@ public sealed class GraphPairGuardConcurrencyTests
     }
 
     /// <summary>Stores one independent participation dependency for an explicitly unsupported direct profile.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardRule
     {
         /// <summary>Gets or sets the rule identity.</summary>
@@ -5237,6 +5246,7 @@ public sealed class GraphPairGuardConcurrencyTests
     }
 
     /// <summary>Stores the first actual physical original source.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardOriginalA : INativeHostEntity
     {
         /// <summary>Records actual Host construction.</summary>
@@ -5292,6 +5302,7 @@ public sealed class GraphPairGuardConcurrencyTests
     }
 
     /// <summary>Stores a genuinely separate physical source sharing the same logical graph namespace.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GuardOriginalB : INativeHostEntity
     {
         /// <summary>Records actual Host construction.</summary>

@@ -5,7 +5,7 @@ public sealed class GraphRelationalInputProjectionTests
 {
     /// <summary>Preserves explicitly constructed scalar cells and native parameters across three Rest tails.</summary>
     [Fact]
-    public void ExplicitWideTuplePreservesLogicalAndParameterOrder()
+    public void Prepare_ExplicitWideTuple_PreservesLogicalAndParameterOrder()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -60,7 +60,7 @@ public sealed class GraphRelationalInputProjectionTests
 
     /// <summary>Retains the logical order of a folded constant tail after repeated mapped head cells.</summary>
     [Fact]
-    public void ConstantWideTailPreservesPhysicalOrdinalsAndLiteralValues()
+    public void Prepare_ConstantWideTail_PreservesPhysicalOrdinalsAndLiteralValues()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -124,7 +124,7 @@ public sealed class GraphRelationalInputProjectionTests
 
     /// <summary>Publishes cached layout with fresh deepest-tail parameter values on each command preparation.</summary>
     [Fact]
-    public void CapturedWideTupleReusesLayoutAndRefreshesDeepestRuntimeValue()
+    public void Prepare_CapturedWideTuple_ReusesLayoutAndRefreshesDeepestRuntimeValue()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

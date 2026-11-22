@@ -42,7 +42,7 @@ public sealed class GraphNodeLifecycleTests
 
     /// <summary>Preserves a filtered compact source's physical shape between planning and final capture.</summary>
     [Fact]
-    public void FilteredCompactNodeShapeSurvivesIndexPlanningAndFinalModelCapture()
+    public void GetService_FilteredCompactNodeShape_SurvivesIndexPlanningAndFinalModelCapture()
     {
         // Arrange
         var options = new DbContextOptionsBuilder<NativeContext>()
@@ -77,7 +77,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Creates isolated nodes from typed mapped values and checks idempotent data claims.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task TypedIsolatedNodeCreationPreservesClaimsAndRetainedGenerations(
+    public async Task AddNodeAsync_TypedIsolatedNodeCreation_PreservesClaimsAndRetainedGenerations(
         string target,
         bool adjacency
     )
@@ -158,7 +158,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Genuine node births do not authorize repairing missing coverage for an existing node.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExistingNodeCallbackCannotRepairAMissingValidatedCompactMap(
+    public async Task AddUsingHostAsync_ExistingNodeCallback_CannotRepairAMissingValidatedCompactMap(
         string target
     )
     {
@@ -214,7 +214,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Does not require a hypothetical original-edge mapping to mutate isolated node participation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NodeOnlyDefinitionSupportsIsolatedNodesAndEmptyEdgeClear(
+    public async Task AddNodeAsync_NodeOnlyDefinition_SupportsIsolatedNodesAndEmptyEdgeClear(
         string target
     )
     {
@@ -278,7 +278,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Keeps typed omission distinct from explicit null and checks actual unchanged updates.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task NodeDataChangesPreserveOptionalPresenceAndActualNoopReceipts(
+    public async Task ReplaceAsync_NodeData_ChangesPreserveOptionalPresenceAndActualNoopReceipts(
         string target,
         bool adjacency
     )
@@ -389,7 +389,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Prevents a node data update from silently detaching surviving incident originals.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task NodeDataWithdrawalWithIncidentOriginalsRollsBackActualUpdate(
+    public async Task ReplaceAsync_NodeDataWithdrawalWithIncidentOriginals_RollsBackActualUpdate(
         string target,
         bool adjacency
     )
@@ -451,7 +451,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Rejects Restrict before effects, then removes actual incident originals and participation.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task RestrictAndDetachHaveDistinctAtomicNativeEffects(
+    public async Task RemoveAsync_RestrictAnd_DetachHaveDistinctAtomicNativeEffects(
         string target,
         bool adjacency
     )
@@ -540,7 +540,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Restores the complete participation and original prefix after a real incident delete failed.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DetachFailureAfterActualFirstDeleteRestoresAllRows(
+    public async Task DetachAsync_DetachFailureAfterActualFirstDelete_RestoresAllRows(
         string target
     )
     {
@@ -596,7 +596,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Bounds native command growth by actual originals rather than pairwise duplicate comparisons.</summary>
     [Theory]
     [MemberData(nameof(Degrees))]
-    public async Task IncidentDeduplicationUsesLinearNativeCommands(
+    public async Task DetachAsync_IncidentDeduplication_UsesLinearNativeCommands(
         string target,
         int degree
     )
@@ -662,7 +662,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Preserves nodes and the usable owner on clear, then explicitly ends the graph-owned owner.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task ClearPreservesNodesAndInstanceWhileEndRetiresTheActualOwner(
+    public async Task ClearEdgesAsync_Clear_PreservesNodesAndInstanceWhileEndRetiresTheActualOwner(
         string target,
         bool adjacency
     )
@@ -738,7 +738,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Runs actual Host persistence and rejects a successful callback that leaves the wrong state.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task HostPopulationRequiresCallbackAndVerifiesActualSavedState(
+    public async Task RemoveAsync_HostPopulation_RequiresCallbackAndVerifiesActualSavedState(
         string target,
         bool adjacency
     )
@@ -850,7 +850,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>A node callback cannot return success after silently ending its addressed graph context.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NodeCallbackMustPreserveTheActualInstanceLifetime(
+    public async Task RemoveUsingHostAsync_NodeCallback_MustPreserveTheActualInstanceLifetime(
         string target
     )
     {
@@ -928,7 +928,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Shares actual Host save, node birth and a dependent edge with the enclosing atomic group.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task NestedNodeHostCallbackAndEdgeShareOneOuterRollback(
+    public async Task ExecuteAsync_NestedNodeHostCallbackAndEdge_ShareOneOuterRollback(
         string target,
         bool adjacency
     )
@@ -1029,7 +1029,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Ends the Host instance while retaining Host node resources and the outer transaction.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task EndUsingHostCoordinatesActualOwnerWithdrawalAndPreservesHostNodes(
+    public async Task EndUsingHostAsync_EndUsingHost_CoordinatesActualOwnerWithdrawalAndPreservesHostNodes(
         string target,
         bool adjacency
     )
@@ -1115,7 +1115,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Restores preceding native graph effects when an awaited Host callback throws.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task HostCallbackFailureRollsBackActualIncidentDeletes(
+    public async Task DetachUsingHostAsync_HostCallbackFailure_RollsBackActualIncidentDeletes(
         string target,
         bool adjacency
     )
@@ -1189,7 +1189,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>Rejects a claimed instance end whose callback leaves the authoritative owner valid.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task EndUsingHostRequiresActualInstanceSourceWithdrawal(
+    public async Task EndUsingHostAsync_EndUsingHost_RequiresActualInstanceSourceWithdrawal(
         string target,
         bool adjacency
     )
@@ -1252,7 +1252,7 @@ public sealed class GraphNodeLifecycleTests
     /// <summary>A constant fixed-instance key grants no permission to manufacture an ended lifetime.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FixedInstanceWithoutLifetimeOwnerRejectsEndBeforeEffects(
+    public async Task EndAsync_FixedInstanceWithoutLifetimeOwner_RejectsEndBeforeEffects(
         string target
     )
     {
@@ -1433,12 +1433,15 @@ public sealed class GraphNodeLifecycleTests
     private sealed record NodePatch(GraphValue<string?> Payload);
 
     /// <summary>Declares explicit participation and graph-owned instance lifecycle for native controls.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LifecycleGraph : GraphAccess<long, long> { }
 
     /// <summary>Declares a constant source context with no separately owned lifecycle authority.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FixedGraph : GraphAccess<long, long> { }
 
     /// <summary>Declares node participation without selecting any original-edge source.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NodeOnlyGraph : GraphAccess<long, long> { }
 
     private sealed class FailIncidentDelete : DbCommandInterceptor

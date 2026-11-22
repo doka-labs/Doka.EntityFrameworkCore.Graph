@@ -37,7 +37,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompletionPreservesHostOwnershipAndKeepsBothGatesUntilOuterDisposal(
+    public async Task OpenAsync_Completion_PreservesHostOwnershipAndKeepsBothGatesUntilOuterDisposal(
         string target
     )
     {
@@ -160,7 +160,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ANativeSecondCommandFaultRollsBackTheUnitAndPreservesTheHostSentinel(
+    public async Task ExecuteAsync_ANativeSecondCommandFault_RollsBackTheUnitAndPreservesTheHostSentinel(
         string target
     )
     {
@@ -225,7 +225,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(Interruptions))]
-    public async Task CompensationIgnoresTheExpiredForwardClockOrCanceledOperationToken(
+    public async Task ExecuteAsync_Compensation_IgnoresTheExpiredForwardClockOrCanceledOperationToken(
         string target,
         bool cancel
     )
@@ -304,7 +304,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AMissingMarkerPreservesActual1305CleanupAndDoesNotClaimLocalRollback(
+    public async Task CompensateAsync_AMissingMarker_PreservesActual1305CleanupAndDoesNotClaimLocalRollback(
         string target
     )
     {
@@ -369,7 +369,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FailedReleaseKeepsTheExactPrimaryAndCanStillRestoreTheKnownMarker(
+    public async Task CompleteAsync_Failed_ReleaseKeepsTheExactPrimaryAndCanStillRestoreTheKnownMarker(
         string target
     )
     {
@@ -421,7 +421,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AFailedMarkerOpenPreservesItsPrimaryAndReleasesTheAcquiredNativeOwner(
+    public async Task ProtectAsync_AFailedMarker_OpenPreservesItsPrimaryAndReleasesTheAcquiredNativeOwner(
         string target
     )
     {
@@ -480,7 +480,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task MissingHostTransactionIsRejectedBeforeNativeAcquisitionOrMarkerCreation(
+    public async Task OpenAsync_MissingHostTransaction_IsRejectedBeforeNativeAcquisitionOrMarkerCreation(
         string target
     )
     {
@@ -528,7 +528,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnInactiveEntryTransactionIsOnlyAnEntryFactNotProofOfAPriorHostAbort(
+    public async Task OpenAsync_AnInactiveEntryTransaction_IsOnlyAnEntryFactNotProofOfAPriorHostAbort(
         string target
     )
     {
@@ -576,7 +576,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ATransactionWithoutSavepointSupportRetainsTheTruthfulHostAbortRequirement(
+    public async Task CompensateAsync_ATransactionWithoutSavepoint_SupportRetainsTheTruthfulHostAbortRequirement(
         string target
     )
     {
@@ -639,7 +639,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompensationUsesTheCurrentCompatibleWrapperOfTheOriginalNativeTransaction(
+    public async Task CompensateAsync_Compensation_UsesTheCurrentCompatibleWrapperOfTheOriginalNativeTransaction(
         string target
     )
     {
@@ -699,7 +699,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReplacingTheNativeTransactionNeverCompensatesOrClosesTheNewHostUnit(
+    public async Task CompensateAsync_ReplacingTheNativeTransaction_NeverCompensatesOrClosesTheNewHostUnit(
         string target
     )
     {
@@ -771,7 +771,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnActualOpenCallbackDatabaseSwitchIsRejectedBeforeMarkerOrDependentDml(
+    public async Task OpenAsync_AnActual_OpenCallbackDatabaseSwitchIsRejectedBeforeMarkerOrDependentDml(
         string target
     )
     {
@@ -817,7 +817,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompletionRejectsATrackedDatabaseSwitchBeforeReleasingItsMarker(
+    public async Task CompleteAsync_Completion_RejectsATrackedDatabaseSwitchBeforeReleasingItsMarker(
         string target
     )
     {
@@ -956,7 +956,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompensationKeepsItsPrimaryWhenATrackedDatabaseSwitchBlocksAllThreeGuards(
+    public async Task CompensateAsync_Compensation_KeepsItsPrimaryWhenATrackedDatabaseSwitchBlocksAllThreeGuards(
         string target
     )
     {
@@ -1090,7 +1090,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompletionRejectsAnUntrackedDatabaseSwitchAfterItsMarkerWasReleased(
+    public async Task CompleteAsync_Completion_RejectsAnUntrackedDatabaseSwitchAfterItsMarkerWasReleased(
         string target
     )
     {
@@ -1203,7 +1203,8 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompensationKeepsItsPrimaryWhenUntrackedFinalDatabaseIdentityFailsAfterLocalRollback(
+    public async Task
+        CompensateAsync_Compensation_KeepsItsPrimaryWhenUntrackedFinalDatabaseIdentityFailsAfterLocalRollback(
         string target
     )
     {
@@ -1315,7 +1316,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(Interruptions))]
-    public async Task InterruptionAfterSuccessfulMarkerReleaseLeavesEffectsForAnExplicitHostAbort(
+    public async Task CompleteAsync_InterruptionAfterSuccessfulMarker_ReleaseLeavesEffectsForAnExplicitHostAbort(
         string target,
         bool cancel
     )
@@ -1407,7 +1408,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task IndependentCleanupFailuresKeepTheirOriginalObjectsAndOrderAfterThePrimary(
+    public async Task CompensateAsync_IndependentCleanupFailures_KeepTheirOriginalObjectsAndOrderAfterThePrimary(
         string target
     )
     {
@@ -1475,7 +1476,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ACanceledCleanupTokenCannotBeMistakenForSuccessfulLocalRestoration(
+    public async Task CompensateAsync_ACanceledCleanupToken_CannotBeMistakenForSuccessfulLocalRestoration(
         string target
     )
     {
@@ -1527,7 +1528,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DisposingAnUnfinishedUnitRestoresItsMarkerWithoutCommittingTheHost(
+    public async Task DisposeAsync_DisposingAnUnfinishedUnit_RestoresItsMarkerWithoutCommittingTheHost(
         string target
     )
     {
@@ -1571,7 +1572,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ANativeSnapshot1020AbortIsDistinctFromTheSubsequentMissingMarkerCleanup(
+    public async Task ReadAsync_ANativeSnapshot1020Abort_IsDistinctFromTheSubsequentMissingMarkerCleanup(
         string target
     )
     {
@@ -1698,7 +1699,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnAmbiguousPostReleaseFaultDoesNotCertifyAMissingRollbackMarker(
+    public async Task CompleteAsync_AnAmbiguousPost_ReleaseFaultDoesNotCertifyAMissingRollbackMarker(
         string target
     )
     {
@@ -1760,7 +1761,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task APendingRealMarkerReleaseCannotBeDisposedOrUnlockAnotherOwner(
+    public async Task CompleteAsync_APendingRealMarker_ReleaseCannotBeDisposedOrUnlockAnotherOwner(
         string target
     )
     {
@@ -1898,7 +1899,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(Interruptions))]
-    public async Task AFailedCompletionCheckpointRetainsItsPrimaryForFallbackCompensation(
+    public async Task CompleteAsync_AFailedCompletionCheckpoint_RetainsItsPrimaryForFallbackCompensation(
         string target,
         bool cancel
     )
@@ -1972,7 +1973,7 @@ public sealed class GraphMutationScopeTests
 
     [Theory]
     [MemberData(nameof(Interruptions))]
-    public async Task MutationLeaseAcquisitionPreservesRealCancellationEvenWhenIndependentCloseFails(
+    public async Task OpenAsync_MutationLeaseAcquisition_PreservesRealCancellationEvenWhenIndependentCloseFails(
         string target,
         bool cleanupFailure
     )
@@ -2486,6 +2487,7 @@ public sealed class GraphMutationScopeTests
     }
 
     /// <summary>Exercises EF's actual unsupported-savepoint contract over a real native transaction.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NoSavepointFactory : RelationalTransactionFactory
     {
         public NoSavepointFactory(

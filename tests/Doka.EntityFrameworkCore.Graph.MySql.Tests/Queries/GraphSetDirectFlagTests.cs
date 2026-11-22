@@ -25,7 +25,7 @@ public sealed class GraphSetDirectFlagTests
     /// <param name="installed">Whether the query uses explicitly installed result roles.</param>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task StoredDirectFlagsPreserveSelfEdgesAlternativePathsAndMultiOriginUnions(
+    public async Task ToListAsync_StoredDirectFlags_PreserveSelfEdgesAlternativePathsAndMultiOriginUnions(
         string target,
         bool installed
     )
@@ -170,7 +170,7 @@ public sealed class GraphSetDirectFlagTests
     /// <param name="target">The native database target.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task InstalledDirectFlagSchemaDriftRejectsBeforeResultRowsAreWritten(
+    public async Task ToListAsync_InstalledDirectFlagSchemaDrift_RejectsBeforeResultRowsAreWritten(
         string target
     )
     {

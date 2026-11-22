@@ -39,11 +39,15 @@ internal static partial class GraphIndexPlanner
             _nodes = _definition
                 .Sources
                 .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
 
             _instances = _definition
                 .Sources
                 .Where(source => source.Kind == GraphSourceKind.Instance)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
         }
 
@@ -101,6 +105,8 @@ internal static partial class GraphIndexPlanner
                 Array.AsReadOnly(
                     _obligations
                         .OrderBy(value => value)
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray()),
                 _policy,
                 adjacencyChecks);
@@ -338,6 +344,8 @@ internal static partial class GraphIndexPlanner
                     ? Array.AsReadOnly(
                         _instances
                             .Select(instance => instance.GraphKey!)
+                            // WHY: Keep this eager materialization explicit instead of using a spread.
+                            // ReSharper disable once UseCollectionExpression
                             .ToArray())
                     : null;
 
@@ -432,6 +440,8 @@ internal static partial class GraphIndexPlanner
                 _ when endpoint.PrincipalSource is { } selected => [selected],
                 _ when endpoint.PrincipalEntityType is { } principal => _nodes
                     .Where(node => node.EntityType == principal)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray(),
                 _ => _nodes,
             };
@@ -467,6 +477,8 @@ internal static partial class GraphIndexPlanner
                 dependent = scope
                     .Dependent
                     .Concat(address.Dependent)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray();
 
                 principalProperties = scope
@@ -480,6 +492,8 @@ internal static partial class GraphIndexPlanner
                 dependent = scope
                     .Dependent
                     .Concat(endpoint.DependentForeignKey ?? endpoint.Properties)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray();
 
                 principalProperties = scope
@@ -632,8 +646,8 @@ internal static partial class GraphIndexPlanner
                 _obligations.Add(GraphSchemaIntegrityObligation.ParticipationEndpointIntegrity);
             }
 
-            if (!_keys.Any(key => key.EntityType == principal.EntityType
-                && key.Properties.SequenceEqual(principalProperties)))
+            if (_keys.All(key => !(key.EntityType == principal.EntityType
+                && key.Properties.SequenceEqual(principalProperties))))
             {
                 _keys.Add(
                     new GraphPrincipalKeyRequirement(
@@ -642,10 +656,10 @@ internal static partial class GraphIndexPlanner
                         createPrincipal));
             }
 
-            if (!_foreignKeys.Any(key => key.EntityType == dependent.EntityType
+            if (_foreignKeys.All(key => !(key.EntityType == dependent.EntityType
                 && key.PrincipalEntityType == principal.EntityType
                 && key.Properties.SequenceEqual(dependentProperties)
-                && key.PrincipalProperties.SequenceEqual(principalProperties)))
+                && key.PrincipalProperties.SequenceEqual(principalProperties))))
             {
                 _foreignKeys.Add(
                     new GraphForeignKeyRequirement(

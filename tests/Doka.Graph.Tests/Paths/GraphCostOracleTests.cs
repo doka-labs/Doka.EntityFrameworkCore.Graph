@@ -88,7 +88,7 @@ public sealed class GraphCostOracleTests
 
     [Theory]
     [MemberData(nameof(BidirectionalCandidateCases))]
-    public async Task BidirectionalCandidatesMatchIndependentCostHopAndOrientationOracle(
+    public async Task MinimumCostAsync_BidirectionalCandidates_MatchIndependentCostHopAndOrientationOracle(
         int code,
         int candidate,
         bool reverse
@@ -156,7 +156,7 @@ public sealed class GraphCostOracleTests
 
     [Theory]
     [MemberData(nameof(SignedCandidateCases))]
-    public async Task SignedCandidatesMatchIndependentCycleAndPathEnumeration(
+    public async Task MinimumSignedCostAsync_SignedCandidates_MatchIndependentCycleAndPathEnumeration(
         int code,
         int candidate,
         bool self
@@ -211,7 +211,7 @@ public sealed class GraphCostOracleTests
 
     [Theory]
     [MemberData(nameof(IndexedCandidateCases))]
-    public async Task IndexedCandidatesMatchIndependentNonnegativeEnumeration(
+    public async Task MinimumCostAsync_IndexedCandidates_MatchIndependentNonnegativeEnumeration(
         int code,
         bool compact
     )
@@ -268,7 +268,7 @@ public sealed class GraphCostOracleTests
 
     [Theory]
     [MemberData(nameof(SignedCases))]
-    public async Task SignedLongResultsMatchIndependentCycleAndPathEnumeration(
+    public async Task MinimumSignedCostAsync_SignedLongResults_MatchIndependentCycleAndPathEnumeration(
         int code,
         bool self
     )
@@ -310,7 +310,7 @@ public sealed class GraphCostOracleTests
 
     [Theory]
     [MemberData(nameof(SignedCases))]
-    public async Task SignedDecimalResultsMatchIndependentCoefficientEnumeration(
+    public async Task MinimumSignedCostAsync_SignedDecimalResults_MatchIndependentCoefficientEnumeration(
         int code,
         bool self
     )
@@ -353,7 +353,7 @@ public sealed class GraphCostOracleTests
 
     [Theory]
     [MemberData(nameof(NonnegativeCases))]
-    public async Task NonnegativeLongResultsMatchIndependentSimplePathEnumeration(
+    public async Task MinimumCostAsync_NonnegativeLongResults_MatchIndependentSimplePathEnumeration(
         int code
     )
     {
@@ -396,7 +396,7 @@ public sealed class GraphCostOracleTests
 
     [Theory]
     [MemberData(nameof(NonnegativeCases))]
-    public async Task NonnegativeDecimalResultsMatchIndependentSimplePathEnumeration(
+    public async Task MinimumCostAsync_NonnegativeDecimalResults_MatchIndependentSimplePathEnumeration(
         int code
     )
     {
@@ -439,7 +439,7 @@ public sealed class GraphCostOracleTests
 
     [Theory]
     [MemberData(nameof(OrientationCases))]
-    public async Task SignedLongMixedAndReverseWitnessesMatchOriginalRelations(
+    public async Task MinimumSignedCostAsync_SignedLongMixedAnd_ReverseWitnessesMatchOriginalRelations(
         int scenario,
         bool reverse
     )
@@ -491,7 +491,7 @@ public sealed class GraphCostOracleTests
 
     [Theory]
     [MemberData(nameof(OrientationCases))]
-    public async Task SignedDecimalMixedAndReverseWitnessesMatchOriginalRelations(
+    public async Task MinimumSignedCostAsync_SignedDecimalMixedAnd_ReverseWitnessesMatchOriginalRelations(
         int scenario,
         bool reverse
     )
@@ -580,6 +580,8 @@ public sealed class GraphCostOracleTests
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return edges.ToArray();
     }
 

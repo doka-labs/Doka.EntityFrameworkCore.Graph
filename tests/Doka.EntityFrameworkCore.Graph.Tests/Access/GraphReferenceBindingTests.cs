@@ -5,7 +5,7 @@ public sealed class GraphReferenceBindingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ComparisonProofEquatesOnlyTheImplicitAndExplicitReferenceReceiverUpcast(
+    public void SameExpression_ComparisonProof_EquatesOnlyTheImplicitAndExplicitReferenceReceiverUpcast(
         bool equality
     )
     {
@@ -48,7 +48,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void ComparisonProofPreservesDifferentVirtualMethodDeclarations()
+    public void SameExpression_ComparisonProof_PreservesDifferentVirtualMethodDeclarations()
     {
         // Arrange
         var value = Expression.Parameter(typeof(string), "value");
@@ -66,7 +66,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void ComparisonProofPreservesBoxing()
+    public void SameExpression_ComparisonProof_PreservesBoxing()
     {
         // Arrange
         var value = Expression.Parameter(typeof(int), "value");
@@ -82,7 +82,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void ComparisonProofPreservesDowncasts()
+    public void SameExpression_ComparisonProof_PreservesDowncasts()
     {
         // Arrange
         var value = Expression.Parameter(typeof(object), "value");
@@ -98,7 +98,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void ComparisonProofPreservesAUserDefinedConversion()
+    public void SameExpression_ComparisonProof_PreservesAUserDefinedConversion()
     {
         // Arrange
         var value = Expression.Parameter(typeof(ReferenceConversionSource), "value");
@@ -116,7 +116,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void ComparisonProofPreservesMethodArgumentsWithoutReferenceConversionRewriting()
+    public void SameExpression_ComparisonProof_PreservesMethodArgumentsWithoutReferenceConversionRewriting()
     {
         // Arrange
         var left = Expression.Parameter(typeof(string), "left");
@@ -136,7 +136,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void AConfiguredConverterProvesProviderTypeBeforeConventionTypeMappingIsInitialized()
+    public void EffectiveProviderType_AConfiguredConverter_ProvesProviderTypeBeforeConventionTypeMappingIsInitialized()
     {
         // Arrange
         var model = new ModelBuilder();
@@ -171,7 +171,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void TheNearestModelDeclarationWinsOverADifferentAncestorModelComparison()
+    public void CaptureReferenceKey_TheNearestModelDeclaration_WinsOverADifferentAncestorModelComparison()
     {
         // Arrange
         var model = new ModelBuilder();
@@ -216,7 +216,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void AvailableConventionEvidenceRejectsAFalseValidComparisonChannel()
+    public void Validate_AvailableConventionEvidence_RejectsAFalseValidComparisonChannel()
     {
         // Arrange
         var model = new ModelBuilder();
@@ -252,7 +252,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void AReachableAncestorWithIdenticalExpressionsCannotReplaceTheNearestDeclaration()
+    public void Validate_AReachableAncestorWithIdenticalExpressions_CannotReplaceTheNearestDeclaration()
     {
         // Arrange
         var model = new ModelBuilder();
@@ -301,7 +301,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void StrippedRuntimeMetadataCannotReconstructAHistoricalChannelFromEqualEffectiveExpressions()
+    public void Validate_StrippedRuntimeMetadata_CannotReconstructAHistoricalChannelFromEqualEffectiveExpressions()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -340,7 +340,7 @@ public sealed class GraphReferenceBindingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ComparisonProvenanceUsesTheFirstPrincipalInsteadOfAnUnselectedBranch(
+    public void CaptureReferenceKey_ComparisonProvenance_UsesTheFirstPrincipalInsteadOfAnUnselectedBranch(
         bool declareFirst
     )
     {
@@ -404,7 +404,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void AnInheritedProviderDeclarationPrecedesALocalModelComparer()
+    public void CaptureReferenceKey_AnInheritedProviderDeclaration_PrecedesALocalModelComparer()
     {
         // Arrange
         var model = new ModelBuilder();
@@ -447,7 +447,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void ASelfPrincipalWithoutADeclarationDoesNotInventComparisonProvenance()
+    public void CaptureReferenceKey_ASelfPrincipalWithoutADeclaration_DoesNotInventComparisonProvenance()
     {
         // Arrange
         var model = new ModelBuilder();
@@ -475,7 +475,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void APrincipalCycleWithoutDeclarationsTerminatesWithoutAFalseContract()
+    public void CaptureReferenceKey_APrincipalCycleWithoutDeclarations_TerminatesWithoutAFalseContract()
     {
         // Arrange
         var model = new ModelBuilder();
@@ -514,7 +514,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void OrdinaryUnicodeTextScopeAcceptsIdenticalProviderValuesWithoutDeclaringAliasEquality()
+    public void NodeKey_OrdinaryUnicodeTextScope_AcceptsIdenticalProviderValuesWithoutDeclaringAliasEquality()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -540,7 +540,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void ANonexactUndeclaredTextComparisonIsUnknownRatherThanAFalseForeignIdentity()
+    public void NodeKey_ANonexactUndeclaredTextComparison_IsUnknownRatherThanAFalseForeignIdentity()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -570,7 +570,7 @@ public sealed class GraphReferenceBindingTests
     [Theory]
     [InlineData("ALPHA", true)]
     [InlineData("beta", false)]
-    public void ASameClrHostKeyComparerIsConsumedOnTheActualProviderValues(
+    public void NodeKey_ASameClrHostKeyComparer_IsConsumedOnTheActualProviderValues(
         string actual,
         bool same
     )
@@ -608,7 +608,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void IndependentContextsAcceptTheSameCompleteGraphWithoutOpeningConnections()
+    public void NodeKey_IndependentContexts_AcceptTheSameCompleteGraphWithoutOpeningConnections()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -639,7 +639,7 @@ public sealed class GraphReferenceBindingTests
     [InlineData("relative")]
     [InlineData("instance")]
     [InlineData("definition")]
-    public void CheckedExtractionRejectsAnIncompatibleGraphReference(
+    public void NodeKey_CheckedExtraction_RejectsAnIncompatibleGraphReference(
         string kind
     )
     {
@@ -697,7 +697,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void ExplicitKeyReuseIsLocalAndDoesNotRecoverStrippedReferenceHistory()
+    public void NodeKey_ExplicitKey_ReuseIsLocalAndDoesNotRecoverStrippedReferenceHistory()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -719,7 +719,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void ClonedRequestScopesRetainTheSameCompleteGraph()
+    public void Structural_ClonedRequestScopes_RetainTheSameCompleteGraph()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -741,7 +741,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void DefaultValueTypeNodeReferenceRemainsRelativeAndCannotBypassTheDomainCheck()
+    public void NodeKey_DefaultValueTypeNodeReference_RemainsRelativeAndCannotBypassTheDomainCheck()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -759,7 +759,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void CheckedExtractionAfterDisposalRejectsTheOriginalFacade()
+    public void NodeKey_CheckedExtractionAfterDisposal_RejectsTheOriginalFacade()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -780,7 +780,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     [Fact]
-    public void CopiedCompleteNodeReferenceRemainsValidAfterTheProducingContextIsDisposed()
+    public void GraphReferenceBinding_Copied_CompleteNodeReferenceRemainsValidAfterTheProducingContextIsDisposed()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1024,6 +1024,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     /// <summary>Declares a separate definition over the same host source types.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ForeignReferenceGraph : GraphAccess<Guid, long> { }
 
     private sealed class ReferenceConversionSource
@@ -1036,16 +1037,19 @@ public sealed class GraphReferenceBindingTests
 
     private sealed class ReferenceConversionTarget { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonFirstPrincipal
     {
         public string Id { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonOtherPrincipal
     {
         public string Id { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonDependent
     {
         public long Id { get; set; }
@@ -1053,6 +1057,7 @@ public sealed class GraphReferenceBindingTests
     }
 
     /// <summary>Uses an ordinary Host string instance key with no Graph-specific comparer option.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextReferenceGraph : GraphAccess<string, long>
     {
         /// <summary>Compares the complete provider bytes through an exact, generated-code-safe Host method.</summary>
@@ -1069,17 +1074,20 @@ public sealed class GraphReferenceBindingTests
         ) => StructuralComparisons.StructuralEqualityComparer.GetHashCode(value);
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextReferenceInstance
     {
         public string Id { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextReferenceNode
     {
         public long Id { get; set; }
         public string GraphId { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextReferenceEdge
     {
         public long Id { get; set; }

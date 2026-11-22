@@ -63,6 +63,7 @@ internal abstract class GraphRelationalSetAdjacency
 }
 
 /// <summary>Retains an origin frontier row alongside its correlated original edge during EF translation.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record GraphRelationalSetJoin<TEntity>(
     Dictionary<string, object> Current,
     TEntity Original

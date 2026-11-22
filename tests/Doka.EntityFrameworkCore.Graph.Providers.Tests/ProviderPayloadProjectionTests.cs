@@ -15,7 +15,7 @@ public sealed class ProviderPayloadProjectionTests
     /// <summary>Observes actual native result layouts and independently verifies retained Host payload bytes.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task OrdinaryStructuralMutationsLeaveLargeUnselectedHostPayloadsUnread(
+    public async Task EnsureAsync_OrdinaryStructuralMutations_LeaveLargeUnselectedHostPayloadsUnread(
         string target
     )
     {
@@ -270,14 +270,17 @@ public sealed class ProviderPayloadProjectionTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PayloadGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PayloadNode
     {
         public long Id { get; set; }
         public byte[] Payload { get; set; } = [];
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PayloadEdge
     {
         public long Id { get; set; }

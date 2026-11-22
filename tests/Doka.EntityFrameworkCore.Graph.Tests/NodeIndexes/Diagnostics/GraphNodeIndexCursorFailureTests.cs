@@ -22,7 +22,7 @@ public sealed class GraphNodeIndexCursorFailureTests
     [InlineData(FailureAt.Move)]
     [InlineData(FailureAt.Current)]
     [InlineData(FailureAt.Validation)]
-    public async Task PrimaryFailureRemainsFirstWhenCursorCleanupAlsoFails(
+    public async Task ReadAsync_PrimaryFailure_RemainsFirstWhenCursorCleanupAlsoFails(
         FailureAt failureAt
     )
     {
@@ -45,6 +45,7 @@ public sealed class GraphNodeIndexCursorFailureTests
         {
             await foreach (var _ in query
                 .ReadAsync(TestContext.Current.CancellationToken)
+                .WithCancellation(TestContext.Current.CancellationToken)
                 .ConfigureAwait(false)) { }
         });
 

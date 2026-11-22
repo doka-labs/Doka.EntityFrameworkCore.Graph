@@ -268,12 +268,12 @@ internal sealed class GraphAdjacencyDescriptor
             if (target is null
                 || dependent is null
                 || StoreObjectIdentifier.Create(target, StoreObjectType.Table) != principalTable
-                || !dependent
+                || dependent
                     .GetForeignKeys()
-                    .Any(key => key.PrincipalEntityType == target
+                    .All(key => !(key.PrincipalEntityType == target
                         && key.Properties.SequenceEqual(dependentProperties)
                         && key.PrincipalKey.Properties.SequenceEqual(targetProperties)
-                        && key.DeleteBehavior == DeleteBehavior.Cascade))
+                        && key.DeleteBehavior == DeleteBehavior.Cascade)))
             {
                 throw new GraphMappingException(
                     GraphMappingFailureReason.InvalidManifest,
@@ -282,6 +282,8 @@ internal sealed class GraphAdjacencyDescriptor
         }
     }
 
+    // WHY: Keep this eager materialization explicit instead of using a spread.
+    // ReSharper disable once UseCollectionExpression
     internal static IReadOnlyList<T> Freeze<T>(
         IReadOnlyList<T> values
     ) => Array.AsReadOnly(values.ToArray());
@@ -308,6 +310,8 @@ internal sealed class GraphStorageCheckFacts
     )
     {
         EntityName = entityName;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Sql = Array.AsReadOnly(sql.ToArray());
     }
 
@@ -560,5 +564,7 @@ internal sealed class GraphBoundAdjacency
                 ?? throw new GraphMappingException(
                     GraphMappingFailureReason.SchemaConflict,
                     $"An adjacency tuple lost its declared component '{name}'."))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
 }

@@ -15,7 +15,7 @@ public sealed class GraphAdjacencyLookupIndexTests
     [Theory]
     [InlineData(64, true)]
     [InlineData(400, false)]
-    public void NamedEndpointIndexAdmitsTheCompleteTupleOrRetainsItsExistingWideReference(
+    public void GetService_NamedEndpointIndexAdmitsThe_CompleteTupleOrRetainsItsExistingWideReference(
         int originalLength,
         bool combined
     )
@@ -178,17 +178,20 @@ public sealed class GraphAdjacencyLookupIndexTests
 
     private sealed class LookupGraph : GraphAccess<long, string, string> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class LookupScope
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class LookupNode
     {
         public long GraphId { get; set; }
         public string Id { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class LookupEdge
     {
         public long GraphId { get; set; }

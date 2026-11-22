@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Classifies graph-owned query prerequisites and source invariants.</summary>
+[PublicAPI]
 public enum GraphQueryFailureReason
 {
     /// <summary>The selected combination has no qualified execution route.</summary>
@@ -42,6 +43,8 @@ public enum GraphQueryFailureReason
 
 /// <summary>Reports a graph-owned query prerequisite or source-invariant failure.</summary>
 /// <remarks>Required references, budget stops and proved NoRoute retain their existing core contracts.</remarks>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class GraphQueryException : GraphException
 {
     /// <summary>Creates a classified graph-owned prerequisite or invariant failure.</summary>

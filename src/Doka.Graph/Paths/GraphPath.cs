@@ -4,6 +4,7 @@ namespace Doka.Graph;
 /// <typeparam name="TGraphKey">The complete graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete original edge key.</typeparam>
+[PublicAPI]
 public sealed class GraphPath<TGraphKey, TNodeKey, TEdgeKey>
     : IReadOnlyList<GraphStep<TGraphKey, TNodeKey, TEdgeKey>>
     where TGraphKey : notnull

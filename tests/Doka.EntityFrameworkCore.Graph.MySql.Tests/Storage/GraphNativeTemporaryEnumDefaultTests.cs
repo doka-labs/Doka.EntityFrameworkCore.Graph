@@ -42,7 +42,7 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
     /// <summary>Records actual catalog, DEFAULT and isolated omission behavior beside an exact full copy.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
-    public async Task RequiredEnumDefaultFactsComeFromActualRecipeAndSessionMode(
+    public async Task CreateCommand_RequiredEnum_DefaultFactsComeFromActualRecipeAndSessionMode(
         string target,
         string grammar,
         bool strict

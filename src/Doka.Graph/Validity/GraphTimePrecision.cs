@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Declares the precision of stored graph time fields independently of request time precision.</summary>
+[PublicAPI]
 public enum GraphTimePrecision
 {
     /// <summary>Preserves every .NET tick, representing 100 nanoseconds.</summary>
@@ -11,6 +12,7 @@ public enum GraphTimePrecision
 }
 
 /// <summary>Determines how a declared stored precision handles a finer input value.</summary>
+[PublicAPI]
 public enum GraphTimePrecisionLoss
 {
     /// <summary>Uses the preceding representable UTC value without moving a bound later.</summary>

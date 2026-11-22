@@ -48,7 +48,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     [MemberData(nameof(Cases))]
     [Trait("CalendarAcceptance", "GAP-008")]
     [Trait("CalendarAcceptance", "CW-014")]
-    public Task StructuralTerminalsIgnoreTemporalRowsWithoutACalendarSource(
+    public Task RunCaseAsync_StructuralTerminals_IgnoreTemporalRowsWithoutACalendarSource(
         string target,
         string terminal
     ) => RunCaseAsync(target,
@@ -67,7 +67,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     [Trait("CalendarAcceptance", "MD-011")]
     [Trait("CalendarAcceptance", "RC-018")]
     [Trait("CalendarAcceptance", "RB-020")]
-    public Task StructuralTerminalsLeaveUnusableCalendarProfilesAndExceptionsUnread(
+    public Task RunCaseAsync_StructuralTerminals_LeaveUnusableCalendarProfilesAndExceptionsUnread(
         string target,
         string terminal
     ) => RunCaseAsync(target,
@@ -679,6 +679,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>Declares structural identities alongside temporal roles with no temporal query consumer.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TemporalGraph : GraphAccess<long, long, long>
     {
         /// <summary>Identifies the unused per-edge traversal duration.</summary>
@@ -696,6 +697,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>An existing required graph population.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Population : INativeHostEntity
     {
         /// <summary>Records host construction during the observed terminal.</summary>
@@ -709,6 +711,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>A node with time-invalid payload independent of its structural membership.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node : INativeHostEntity
     {
         /// <summary>Records host construction during the observed terminal.</summary>
@@ -740,6 +743,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>An authoritative edge whose temporal payload cannot make a structural edge disappear.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Edge : INativeHostEntity
     {
         /// <summary>Records host construction during the observed terminal.</summary>
@@ -768,6 +772,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>An edge-owned finite window, deliberately reversed in this fixture.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Window : INativeHostEntity
     {
         /// <summary>Records host construction during the observed terminal.</summary>
@@ -793,6 +798,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>An affine profile row with a zero denominator that structural execution must never evaluate.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DurationRow : INativeHostEntity
     {
         /// <summary>Records host construction during the observed terminal.</summary>
@@ -833,6 +839,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>A structured periodic rule with count and both independent end bounds.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PeriodicRow : INativeHostEntity
     {
         /// <summary>Records host construction during the observed terminal.</summary>
@@ -870,6 +877,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>An exception owned by a structured periodic rule.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PeriodicExclusion : INativeHostEntity
     {
         /// <summary>Records host construction during the observed terminal.</summary>
@@ -895,6 +903,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>A mapped monthly calendar rule with raw window, count and contribution bounds.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CalendarRow : INativeHostEntity
     {
         /// <summary>Records host construction during the observed terminal.</summary>
@@ -941,6 +950,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     /// <summary>An exception belonging only to its actual calendar rule.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CalendarExclusion : INativeHostEntity
     {
         /// <summary>Records host construction during the observed terminal.</summary>

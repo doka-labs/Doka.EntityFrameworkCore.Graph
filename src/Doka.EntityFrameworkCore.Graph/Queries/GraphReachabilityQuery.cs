@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Describes exact or explicitly exploratory reachability for one required typed node pair.</summary>
+[PublicAPI]
 public sealed class GraphReachabilityQuery
 {
     private readonly Operation _operation;

@@ -1,5 +1,3 @@
-using Doka.Graph.Indexes.Consumer;
-
 namespace Doka.Graph.Consumer.Tests;
 
 /// <summary>Qualifies the executable index sample as an independent public API consumer on native servers.</summary>
@@ -46,7 +44,7 @@ public sealed partial class NodeIndexConsumerTests
     /// <param name="target">The selected joint native profile.</param>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task SampleIndexesKeepFixedReadersAndRestoreLiveViewsAfterRollback(
+    public async Task KdKeysAsync_SampleIndexes_KeepFixedReadersAndRestoreLiveViewsAfterRollback(
         string target
     )
     {
@@ -154,6 +152,8 @@ public sealed partial class NodeIndexConsumerTests
             keys.Add(match.Node.Key);
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return keys.ToArray();
     }
 
@@ -175,6 +175,8 @@ public sealed partial class NodeIndexConsumerTests
             keys.Add(entry.Reference.Key);
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return keys.ToArray();
     }
 }

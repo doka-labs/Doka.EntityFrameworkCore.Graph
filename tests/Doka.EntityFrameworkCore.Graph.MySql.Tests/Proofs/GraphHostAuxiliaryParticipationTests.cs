@@ -173,7 +173,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     /// <summary>Never treats an interval's physical existence as unscoped graph participation.</summary>
     [Theory]
     [MemberData(nameof(IntervalCases))]
-    public async Task IntervalMembershipRequiresItsChildAndActualScopedParent(
+    public async Task AcquireAsync_IntervalMembership_RequiresItsChildAndActualScopedParent(
         string target,
         bool ownGraphScope,
         string scenario
@@ -272,7 +272,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(RuleWindowCases))]
-    public async Task RuleExceptionMembershipRetainsTheCompleteOrdinaryOwnerChain(
+    public async Task AcquireAsync_RuleExceptionMembership_RetainsTheCompleteOrdinaryOwnerChain(
         string target,
         long rowId,
         bool expected
@@ -383,7 +383,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     /// <summary>Includes an unscoped duration row only through its ordinary graph-scoped named edge.</summary>
     [Theory]
     [MemberData(nameof(DurationCases))]
-    public async Task DurationMembershipRequiresItsExactOrdinaryEdgeOwner(
+    public async Task AcquireAsync_DurationMembership_RequiresItsExactOrdinaryEdgeOwner(
         string target,
         long rowId,
         bool expected
@@ -496,7 +496,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     /// <summary>Uses typed converted owners and native parent identity, including undirected reversal.</summary>
     [Theory]
     [MemberData(nameof(AtomicOwnerCases))]
-    public async Task AtomicSimpleOwnerMembershipUsesTheDeclaredConverterAndNativeParentKind(
+    public async Task AcquireAsync_AtomicSimpleOwnerMembership_UsesTheDeclaredConverterAndNativeParentKind(
         string target,
         long rowId,
         bool expected
@@ -628,7 +628,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     /// <summary>Uses one authentic source read whose child and parent each retain their own explicit proof.</summary>
     [Theory]
     [MemberData(nameof(HeaderUnionCases))]
-    public async Task SeparateExplicitChildAndParentHeadersFormOneAuthenticOrdinaryUnion(
+    public async Task ProtectAsync_SeparateExplicitChildAndParentHeaders_FormOneAuthenticOrdinaryUnion(
         string target,
         bool closeParent
     )
@@ -699,6 +699,8 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 .Observations
                 .Select(observation => observation.Request.Proof.Name)
                 .Order()
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
 
             // WHY: Release page before the following parent proof/frame finalization (guard.SealSourceBefore(););
@@ -757,7 +759,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     /// <summary>Does not replace an older ordinary parent with the current protected parent population.</summary>
     [Theory]
     [MemberData(nameof(HistoricalParentCases))]
-    public async Task HistoricalParentMembershipUsesTheOriginalRrViewAndHeader(
+    public async Task AcquireAsync_HistoricalParentMembership_UsesTheOriginalRrViewAndHeader(
         string target,
         bool deleted
     )
@@ -891,7 +893,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task OrdinaryParentKeysetCanReachALaterGraphWithABoundedStateBudget(
+    public async Task AcquireAsync_OrdinaryParentKeyset_CanReachALaterGraphWithABoundedStateBudget(
         string target
     )
     {
@@ -1410,6 +1412,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Stores the actual selected mapped proof components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Owner
     {
         /// <summary>Gets or sets the complete graph identity.</summary>
@@ -1423,6 +1426,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Stores a scoped parent independently of its public node key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Parent
     {
         /// <summary>Gets or sets the complete physical primary key.</summary>
@@ -1439,6 +1443,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Stores interval rows with no independent graph-scope column.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Window
     {
         /// <summary>Gets or sets the complete physical primary key.</summary>
@@ -1461,6 +1466,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Stores recurrence owners whose complete graph scope is inherited from their nodes.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Rule
     {
         /// <summary>Gets or sets the complete physical row identity.</summary>
@@ -1486,6 +1492,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Stores an exception interval with no direct graph or node address.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RuleWindow
     {
         /// <summary>Gets or sets the complete physical row identity.</summary>
@@ -1505,6 +1512,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Stores a named original with explicit graph scope and ordinary source participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Edge
     {
         /// <summary>Gets or sets the actual original identity.</summary>
@@ -1524,6 +1532,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Stores finite duration rows whose graph scope is inherited from their named original.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Duration
     {
         /// <summary>Gets or sets the complete physical row identity.</summary>
@@ -1558,6 +1567,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Stores actual mixed simple originals with custom textual structural-kind constants.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SimpleEdge
     {
         /// <summary>Gets or sets the complete physical row identity.</summary>
@@ -1580,6 +1590,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Stores an auxiliary row whose complete owner is one converted atomic property.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AtomicWindow
     {
         /// <summary>Gets or sets the complete physical row identity.</summary>

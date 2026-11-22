@@ -8,7 +8,7 @@ public sealed class GraphDurationFifoTests
 
     [Theory]
     [MemberData(nameof(ProfileCases))]
-    public void GeneralProfileClassificationMatchesEveryDefinedTickArrival(
+    public void Create_GeneralProfileClassification_MatchesEveryDefinedTickArrival(
         long basis,
         long change,
         long elapsed,
@@ -28,7 +28,7 @@ public sealed class GraphDurationFifoTests
 
     [Theory]
     [MemberData(nameof(ProfileCases))]
-    public void ExplicitFifoCreationRejectsExactlyTheEnumeratedNonFifoProfiles(
+    public void Create_ExplicitFifoCreation_RejectsExactlyTheEnumeratedNonFifoProfiles(
         long basis,
         long change,
         long elapsed,
@@ -61,7 +61,7 @@ public sealed class GraphDurationFifoTests
     [Theory]
     [InlineData(2, true)]
     [InlineData(3, false)]
-    public void ADecreasingRawArrivalCanRemainConstantOnlyAfterTickCeiling(
+    public void Create_ADecreasingRawArrival_CanRemainConstantOnlyAfterTickCeiling(
         int length,
         bool expected
     )
@@ -78,7 +78,7 @@ public sealed class GraphDurationFifoTests
     }
 
     [Fact]
-    public void ADefinedGapDoesNotHideAnArrivalInversionBetweenItsSides()
+    public void GraphDurationFifo_ADefinedGap_DoesNotHideAnArrivalInversionBetweenItsSides()
     {
         // Arrange
         var profile = GraphDurationProfile.Create(
@@ -97,7 +97,7 @@ public sealed class GraphDurationFifoTests
     }
 
     [Fact]
-    public void FifoArrivalSlopeIsWidenedBeforeAddingLargeCoprimeCoefficients()
+    public void Create_FifoArrivalSlope_IsWidenedBeforeAddingLargeCoprimeCoefficients()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -112,7 +112,7 @@ public sealed class GraphDurationFifoTests
     }
 
     [Fact]
-    public void HalfOpenSectionBoundariesCompareTheirLastAndFirstDefinedTicks()
+    public void Create_Half_OpenSectionBoundariesCompareTheirLastAndFirstDefinedTicks()
     {
         // Arrange
         GraphDurationSection[] input =
@@ -129,7 +129,7 @@ public sealed class GraphDurationFifoTests
     }
 
     [Fact]
-    public void FifoQualificationChecksTheLastBoundaryAfterAnEarlierBoundaryPasses()
+    public void GraphDurationFifo_FifoQualification_ChecksTheLastBoundaryAfterAnEarlierBoundaryPasses()
     {
         // Arrange
         var profile = GraphDurationProfile.Create(
@@ -149,7 +149,7 @@ public sealed class GraphDurationFifoTests
     }
 
     [Fact]
-    public void EqualWideArrivalsAtMaxValueAreNotClampedBeforeFifoComparison()
+    public void Create_EqualWideArrivalsAtMaxValue_AreNotClampedBeforeFifoComparison()
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
@@ -170,7 +170,7 @@ public sealed class GraphDurationFifoTests
     }
 
     [Fact]
-    public void ConstantUnboundedProfileProvesFifoWithoutEnumeratingItsAxis()
+    public void Create_ConstantUnboundedProfile_ProvesFifoWithoutEnumeratingItsAxis()
     {
         // Arrange
         GraphDurationSection[] input =

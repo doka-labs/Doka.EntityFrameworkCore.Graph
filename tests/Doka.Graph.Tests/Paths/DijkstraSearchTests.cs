@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class DijkstraSearchTests
 {
     [Fact]
-    public async Task ExactDecimalCostTiePrefersTheSingleOriginalEdge()
+    public async Task MinimumCostAsync_ExactDecimalCostTie_PrefersTheSingleOriginalEdge()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, decimal>(
@@ -34,7 +34,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task StaleQueuedVersionsDoNotExpandOrReplaceTheStableWinningWitness()
+    public async Task MinimumCostAsync_StaleQueuedVersions_DoNotExpandOrReplaceTheStableWinningWitness()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -76,7 +76,7 @@ public sealed class DijkstraSearchTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CompleteQualificationRejectsAHiddenInvalidAlternativeBeforeEarlyTarget(
+    public async Task MinimumCostAsync_CompleteQualification_RejectsAHiddenInvalidAlternativeBeforeEarlyTarget(
         bool missing
     )
     {
@@ -114,7 +114,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task MissingRequiredTargetIsDistinctEvenWhenTheStartIsExcluded()
+    public async Task MinimumCostAsync_MissingRequiredTarget_IsDistinctEvenWhenTheStartIsExcluded()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>([0], []);
@@ -138,7 +138,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task IsolatedAdmittedSelfHasAQualifiedEmptyZeroRoute()
+    public async Task MinimumCostAsync_IsolatedAdmittedSelf_HasAQualifiedEmptyZeroRoute()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>([0], []);
@@ -164,7 +164,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task CompletedDisconnectedSearchProvesNoRoute()
+    public async Task MinimumCostAsync_CompletedDisconnectedSearch_ProvesNoRoute()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>([0, 1], []);
@@ -185,7 +185,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task QualifiedAliasesProduceCanonicalEndpointsWithoutPerEdgeInspection()
+    public async Task MinimumCostAsync_QualifiedAliases_ProduceCanonicalEndpointsWithoutPerEdgeInspection()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<string, long>(
@@ -212,7 +212,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task ReverseMixedPathKeepsEachOriginalEdgeAndItsStoredOrientation()
+    public async Task MinimumCostAsync_ReverseMixedPath_KeepsEachOriginalEdgeAndItsStoredOrientation()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -244,7 +244,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task ParallelOriginalsKeepIndependentCostsAndIdentity()
+    public async Task MinimumCostAsync_ParallelOriginals_KeepIndependentCostsAndIdentity()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -270,7 +270,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task ZeroCyclesCannotImproveTheMinimumHopTie()
+    public async Task MinimumCostAsync_ZeroCycles_CannotImproveTheMinimumHopTie()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -299,7 +299,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task WinningLongTotalOutsideTheNativeRangeFailsDistinctly()
+    public async Task MinimumCostAsync_WinningLongTotalOutsideTheNativeRange_FailsDistinctly()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -325,7 +325,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task HostHardTransitionCapAppliesBeforeQualificationExaminesAnEdge()
+    public async Task MinimumCostAsync_HostHardTransitionCap_AppliesBeforeQualificationExaminesAnEdge()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -352,7 +352,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task ExcludedIntermediateDoesNotCreateACheapRoute()
+    public async Task MinimumCostAsync_ExcludedIntermediate_DoesNotCreateACheapRoute()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -381,7 +381,8 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task ExploratoryStopTransfersAnAlreadyOwnedCandidateWithoutClaimingOptimality()
+    public async Task
+        ExploreMinimumCostAsync_Exploratory_StopTransfersAnAlreadyOwnedCandidateWithoutClaimingOptimality()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -420,7 +421,7 @@ public sealed class DijkstraSearchTests
     }
 
     [Fact]
-    public async Task ExactStopThrowsRatherThanReturningTheNonoptimalCandidate()
+    public async Task MinimumCostAsync_Exact_StopThrowsRatherThanReturningTheNonoptimalCandidate()
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(

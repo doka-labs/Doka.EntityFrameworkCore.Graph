@@ -55,7 +55,7 @@ public sealed class ProviderHostIncrementalTests
     /// <summary>The same local transition executes the same native command work at different graph sizes.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Cases))]
-    public async Task LocalHostSaveNativeCommandCountDoesNotGrowWithUnrelatedPopulation(
+    public async Task SaveGraphHostChangesAsync_LocalHost_SaveNativeCommandCountDoesNotGrowWithUnrelatedPopulation(
         string target,
         string operation
     )
@@ -105,7 +105,7 @@ public sealed class ProviderHostIncrementalTests
     /// <summary>Unrelated corruption remains diagnosable without hidden repair or a full audit.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task LocalIsolatedNodeDeletionDoesNotRepairUnrelatedMissingArc(
+    public async Task SaveGraphHostChangesAsync_LocalIsolatedNodeDeletion_DoesNotRepairUnrelatedMissingArc(
         string target
     )
     {
@@ -139,7 +139,7 @@ public sealed class ProviderHostIncrementalTests
     /// <summary>A corrupt affected original is rejected before the Host receives persistence control.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task LocalOriginalChangeRejectsItsMissingBeforeArcBeforeHostCallback(
+    public async Task SaveGraphHostChangesAsync_LocalOriginal_ChangeRejectsItsMissingBeforeArcBeforeHostCallback(
         string target
     )
     {
@@ -191,7 +191,7 @@ public sealed class ProviderHostIncrementalTests
     /// <summary>Different existing owners keep their original images across successive saves in one group.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MultipleHostSavesRestoreDistinctExistingRowsAfterLaterGroupFailure(
+    public async Task ExecuteAsync_MultipleHost_SavesRestoreDistinctExistingRowsAfterLaterGroupFailure(
         string target
     )
     {
@@ -448,6 +448,7 @@ public sealed class ProviderHostIncrementalTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class IncrementalGraph : GraphAccess<long, long, long>
     {
         internal static GraphData<Label> NodeData { get; } = new("incremental.node");
@@ -456,6 +457,7 @@ public sealed class ProviderHostIncrementalTests
 
     private sealed record Label(string Value);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node
     {
         public long Id { get; set; }
@@ -463,6 +465,7 @@ public sealed class ProviderHostIncrementalTests
         public bool Enabled { get; set; } = true;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Edge
     {
         public long Id { get; set; }

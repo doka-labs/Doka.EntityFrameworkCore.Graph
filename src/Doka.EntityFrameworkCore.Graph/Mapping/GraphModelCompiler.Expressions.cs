@@ -116,6 +116,8 @@ internal static partial class GraphModelCompiler
         {
             var position = property is null
                 ? -1
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 : Array.IndexOf(_canonicalProperties.ToArray(), property);
 
             if (position < 0)

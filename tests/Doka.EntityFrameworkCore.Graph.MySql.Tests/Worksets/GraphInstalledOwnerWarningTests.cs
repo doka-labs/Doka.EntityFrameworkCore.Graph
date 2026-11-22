@@ -18,7 +18,7 @@ public sealed class GraphInstalledOwnerWarningTests
     /// <summary>A post-effect driver callback cannot turn an old duplicate error into no-ownership evidence.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ActualOwnerWarningWithOldDuplicateErrorKeepsOwnershipUncertain(
+    public async Task CreateAsync_ActualOwnerWarningWithOldDuplicateError_KeepsOwnershipUncertain(
         string target
     )
     {
@@ -304,9 +304,11 @@ public sealed class GraphInstalledOwnerWarningTests
     }
 
     /// <summary>Defines the existing explicitly installed operation-owner contract.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WarningGraph : GraphAccess<string, long, long> { }
 
     /// <summary>Declares a finite graph identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WarningInstance
     {
         /// <summary>Gets or sets the graph identity.</summary>
@@ -314,6 +316,7 @@ public sealed class GraphInstalledOwnerWarningTests
     }
 
     /// <summary>Declares an ordinary scoped node.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WarningNode
     {
         /// <summary>Gets or sets its graph identity.</summary>
@@ -324,6 +327,7 @@ public sealed class GraphInstalledOwnerWarningTests
     }
 
     /// <summary>Declares an ordinary scoped multigraph edge.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WarningEdge
     {
         /// <summary>Gets or sets its graph identity.</summary>

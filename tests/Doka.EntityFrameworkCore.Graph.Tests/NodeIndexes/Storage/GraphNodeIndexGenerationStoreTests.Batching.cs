@@ -4,7 +4,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 {
     /// <summary>Native parameter authority bounds larger batches without retaining previous input pages.</summary>
     [Fact]
-    public async Task GenerationBatchesRespectNativeParametersAndRetainOnlyCurrentRows()
+    public async Task WriteGenerationAsync_GenerationBatches_RespectNativeParametersAndRetainOnlyCurrentRows()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -50,7 +50,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Mid-buffer cancellation releases retained rows and caller rollback removes the staged prefix.</summary>
     [Fact]
-    public async Task GenerationBatchCancellationReleasesRowsAndHonorsHostRollback()
+    public async Task WriteGenerationAsync_GenerationBatchCancellation_ReleasesRowsAndHonorsHostRollback()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

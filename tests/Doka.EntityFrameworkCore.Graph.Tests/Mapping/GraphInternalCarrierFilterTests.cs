@@ -9,7 +9,7 @@ public sealed class GraphInternalCarrierFilterTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public void InternalAddressFiltersAreRejectedBeforeBinding(
+    public void GraphInternalCarrierFilter_InternalAddress_FiltersAreRejectedBeforeBinding(
         bool named,
         bool beforeCapture
     )
@@ -34,7 +34,7 @@ public sealed class GraphInternalCarrierFilterTests
 
     /// <summary>Ordinary Host participation predicates remain present on their actual source query.</summary>
     [Fact]
-    public void OrdinaryHostFilterRemainsEffectiveWithUnfilteredInternalCarrier()
+    public void AddressFields_OrdinaryHost_FilterRemainsEffectiveWithUnfilteredInternalCarrier()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

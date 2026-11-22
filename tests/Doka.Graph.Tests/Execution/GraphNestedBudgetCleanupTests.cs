@@ -6,7 +6,7 @@ public sealed class GraphNestedBudgetCleanupTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task StructuralReadPropagatesTheSameOwnedNestedCleanupFailure(
+    public async Task ExploreReachabilityAsync_StructuralRead_PropagatesTheSameOwnedNestedCleanupFailure(
         bool asynchronous
     )
     {
@@ -77,7 +77,7 @@ public sealed class GraphNestedBudgetCleanupTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task WeightedReadPropagatesTheSameOwnedNestedCleanupFailure(
+    public async Task ExploreMinimumSignedCostAsync_WeightedRead_PropagatesTheSameOwnedNestedCleanupFailure(
         bool allowNegative,
         bool asynchronous
     )
@@ -156,7 +156,7 @@ public sealed class GraphNestedBudgetCleanupTests
     [InlineData(GraphBudgetKind.ElapsedTime)]
     [InlineData(GraphBudgetKind.ExaminedTransitions)]
     [InlineData(GraphBudgetKind.RetainedSearchStates)]
-    public void ActualForwardBudgetFailureRemainsAnEligibleStop(
+    public void IsEligibleBudgetStop_Actual_ForwardBudgetFailureRemainsAnEligibleStop(
         GraphBudgetKind dimension
     )
     {
@@ -178,7 +178,7 @@ public sealed class GraphNestedBudgetCleanupTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task NullOrSuccessfulCleanupDoesNotMarkThePrimaryForwardFailure(
+    public async Task CaptureAsync_NullOrSuccessfulCleanup_DoesNotMarkThePrimaryForwardFailure(
         bool asynchronous,
         bool hasOwner
     )
@@ -211,7 +211,7 @@ public sealed class GraphNestedBudgetCleanupTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GenericCombinationDoesNotAssignCleanupOrigin(
+    public void Combine_GenericCombination_DoesNotAssignCleanupOrigin(
         bool hasPrimary
     )
     {
@@ -247,7 +247,7 @@ public sealed class GraphNestedBudgetCleanupTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CleanupOriginStaysOnTheSameObjectAcrossLaterRelayingAndSuccessfulCleanup(
+    public async Task CaptureAsync_CleanupOrigin_StaysOnTheSameObjectAcrossLaterRelayingAndSuccessfulCleanup(
         bool asynchronous
     )
     {

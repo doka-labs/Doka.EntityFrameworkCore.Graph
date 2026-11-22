@@ -10,7 +10,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [InlineData(0UL)]
     [InlineData(9223372036854775808UL)]
     [InlineData(18446744073709551615UL)]
-    public async Task CompactReadPreservesUnsignedIdentityAndRejectsZero(
+    public async Task ResolveCompactAsync_CompactRead_PreservesUnsignedIdentityAndRejectsZero(
         ulong number
     )
     {
@@ -42,7 +42,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     }
 
     [Fact]
-    public async Task CompactMissingCoverageCannotAllocate()
+    public async Task ResolveCompactAsync_CompactMissingCoverage_CannotAllocate()
     {
         // Arrange
         var probe = new CompactProbe { Reads = new Queue<ulong?>([null]) };
@@ -61,7 +61,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [InlineData(null)]
     [InlineData(0UL)]
     [InlineData(8UL)]
-    public async Task CompactAllocationRequiresPositiveMatchingPostRead(
+    public async Task ResolveCompactAsync_CompactAllocation_RequiresPositiveMatchingPostRead(
         ulong? stored
     )
     {
@@ -83,7 +83,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     }
 
     [Fact]
-    public async Task CompactConflictRemainsAttachedToTheCorrelatedRead()
+    public async Task ResolveCompactAsync_Compact_ConflictRemainsAttachedToTheCorrelatedRead()
     {
         // Arrange
         var conflict = new InvalidOperationException("native duplicate");
@@ -108,7 +108,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [InlineData((int)GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost, 1, false)]
     [InlineData((int)GraphAdjacencyWithdrawalIntent.PreparedAfterHost, 0, true)]
     [InlineData((int)GraphAdjacencyWithdrawalIntent.Retiring, 0, true)]
-    public async Task OnlyBeforeHostWithdrawalRequiresExactOrientationCount(
+    public async Task WithdrawOriginalAsync_OnlyBeforeHostWithdrawal_RequiresExactOrientationCount(
         int intentValue,
         int removed,
         bool accepted
@@ -135,7 +135,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     }
 
     [Fact]
-    public async Task RetainedOwnerReferencePreventsCompactMapDeletion()
+    public async Task WithdrawOriginalAsync_RetainedOwnerReference_PreventsCompactMapDeletion()
     {
         // Arrange
         var probe = new WithdrawalProbe { Referenced = true };
@@ -154,7 +154,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Theory]
     [InlineData((int)GraphAdjacencyEffectProof.Unproven)]
     [InlineData(99)]
-    public async Task UnprovedAbsenceStopsDependentRetirement(
+    public async Task WithdrawOriginalAsync_UnprovedAbsence_StopsDependentRetirement(
         int proofValue
     )
     {
@@ -178,7 +178,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CleanupPublishesRetirementBeforeEffectsAndAdvancesOneReceipt(
+    public async Task ExecuteOnlinePhaseAsync_Cleanup_PublishesRetirementBeforeEffectsAndAdvancesOneReceipt(
         bool complete
     )
     {
@@ -201,7 +201,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     }
 
     [Fact]
-    public async Task AbortWithdrawsTargetBeforeDeletingAndPublishesOneReceipt()
+    public async Task ExecuteOnlinePhaseAsync_Abort_WithdrawsTargetBeforeDeletingAndPublishesOneReceipt()
     {
         // Arrange
         var probe = new OnlineProbe();
@@ -218,7 +218,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     }
 
     [Fact]
-    public async Task FailedActivationCannotAdvanceReceipt()
+    public async Task ExecuteOnlinePhaseAsync_FailedActivation_CannotAdvanceReceipt()
     {
         // Arrange
         var failure = new InvalidOperationException("activation barrier");
@@ -238,7 +238,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     }
 
     [Fact]
-    public async Task ForeignOwnershipCannotPerformAnyPhaseEffect()
+    public async Task ExecuteOnlinePhaseAsync_ForeignOwnership_CannotPerformAnyPhaseEffect()
     {
         // Arrange
         var probe = new OnlineProbe();
@@ -260,7 +260,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Theory]
     [InlineData(-1)]
     [InlineData(65)]
-    public async Task CleanupRejectsUnboundedNativeEffects(
+    public async Task CleanupOnlineAsync_Cleanup_RejectsUnboundedNativeEffects(
         int removed
     )
     {
@@ -280,7 +280,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     }
 
     [Fact]
-    public async Task ExhaustedCleanupBatchCannotDeleteOwnersInTheSamePhase()
+    public async Task CleanupOnlineAsync_ExhaustedCleanupBatch_CannotDeleteOwnersInTheSamePhase()
     {
         // Arrange
         var calls = new List<GraphAdjacencyTableRole>();
@@ -299,7 +299,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [InlineData(0UL, false)]
     [InlineData(18446744073709551615UL, false)]
     [InlineData(9223372036854775808UL, true)]
-    public void ReceiptRevisionPreservesUnsignedRangeAndRejectsExhaustion(
+    public void TryNextOnlineRevision_ReceiptRevision_PreservesUnsignedRangeAndRejectsExhaustion(
         ulong previous,
         bool accepted
     )
@@ -323,7 +323,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [InlineData(false, 2, 3U)]
     [InlineData(true, 1, 1U)]
     [InlineData(true, 2, 1U)]
-    public void ContributionRequiresOwnerAndEveryDistinctOrientation(
+    public void RequireContribution_Contribution_RequiresOwnerAndEveryDistinctOrientation(
         bool owner,
         int count,
         uint orientations
@@ -346,7 +346,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [InlineData(1, (int)GraphAdjacencyEffectProof.ExactProtectedStatement, true)]
     [InlineData(0, (int)GraphAdjacencyEffectProof.Readback, true)]
     [InlineData(1, (int)GraphAdjacencyEffectProof.Unproven, false)]
-    public void ActualPublicationEvidenceCannotBeReplacedByAffectedCounts(
+    public void ObservePublication_ActualPublicationEvidence_CannotBeReplacedByAffectedCounts(
         int inserted,
         int proofValue,
         bool accepted
@@ -370,7 +370,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [InlineData(0UL, 10UL)]
     [InlineData(10UL, 10UL)]
     [InlineData(18446744073709551615UL, 18446744073709551615UL)]
-    public void GenerationCounterRejectsZeroAndActualProviderExhaustion(
+    public void GraphAdjacencyPhysicalPolicy_GenerationCounter_RejectsZeroAndActualProviderExhaustion(
         ulong next,
         ulong maximum
     )
@@ -388,7 +388,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Theory]
     [InlineData(3UL)]
     [InlineData(4UL)]
-    public void GenerationAllocationCannotReuseOrPrecedeRetainedIdentity(
+    public void RequireAllocationAfterRetained_GenerationAllocation_CannotReuseOrPrecedeRetainedIdentity(
         ulong retained
     )
     {

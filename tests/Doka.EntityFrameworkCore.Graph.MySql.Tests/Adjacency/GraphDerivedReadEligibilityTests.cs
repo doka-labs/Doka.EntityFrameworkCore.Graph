@@ -40,7 +40,7 @@ public sealed partial class GraphDerivedReadEligibilityTests
     /// <summary>All read families preserve current visibility without executing the eligibility probe.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
-    public async Task ActualNativeReadsKeepStaticAdjacencyAndFallBackForContextualInputs(
+    public async Task Observe_ActualNativeReads_KeepStaticAdjacencyAndFallBackForContextualInputs(
         string target,
         string profile
     )
@@ -353,15 +353,19 @@ public sealed partial class GraphDerivedReadEligibilityTests
         internal bool AllVisible { get; init; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Derived : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Reference : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Edge
     {
         public long Id { get; set; }

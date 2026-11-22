@@ -1,5 +1,3 @@
-using Doka.Graph.Indexes.Consumer;
-
 namespace Doka.Graph.Consumer.Tests;
 
 public sealed partial class NodeIndexConsumerTests
@@ -8,7 +6,7 @@ public sealed partial class NodeIndexConsumerTests
     /// <param name="target">The selected joint native profile.</param>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task DatabaseGenerationsReopenAcrossContextsWithoutSharingProcessPayloads(
+    public async Task OpenAsync_DatabaseGenerations_ReopenAcrossContextsWithoutSharingProcessPayloads(
         string target
     )
     {

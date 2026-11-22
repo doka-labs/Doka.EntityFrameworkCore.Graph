@@ -21,7 +21,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
     /// <summary>Distinct operation IDs need schema MDL, rather than mutually blocking absent-owner row gaps.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task DistinctActualInstalledPreparationsCanClaimAfterTheSameDispatchBarrier(
+    public async Task WhenAll_DistinctActualInstalledPreparations_CanClaimAfterTheSameDispatchBarrier(
         string target
     )
     {
@@ -287,12 +287,14 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
     /// <summary>Declares the actual migrated principal purpose used by both independent operations.</summary>
     public sealed class ConcurrentStageGraph : GraphAccess<long, string> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConcurrentNode : INativeHostEntity
     {
         public long Id { get; set; }
         public required string Value { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConcurrentEdge : INativeHostEntity
     {
         public long Id { get; set; }

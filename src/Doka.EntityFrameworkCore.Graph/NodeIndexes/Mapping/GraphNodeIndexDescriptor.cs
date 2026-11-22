@@ -18,6 +18,8 @@ internal sealed record GraphNodeIndexSourceDescriptor(
         SortKey?.Rebind(model),
         Array.AsReadOnly(Properties
             .Select(property => property.Rebind(model))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray()));
 }
 
@@ -89,6 +91,8 @@ internal sealed record GraphNodeIndexDescriptor(
     {
         Sources = Array.AsReadOnly(Sources
             .Select(source => source.Rebind(model))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray()),
     };
 }

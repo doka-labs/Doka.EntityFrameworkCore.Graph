@@ -16,7 +16,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PublicLifecycleHasBoundedNamesAndOneCounterPerOperation(
+    public async Task OrderedIndex_PublicLifecycle_HasBoundedNamesAndOneCounterPerOperation(
         bool ordered
     )
     {
@@ -82,7 +82,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task UninitializedPublicOpenReportsItsActualFailure(
+    public async Task OpenAsync_UninitializedPublic_OpenReportsItsActualFailure(
         bool ordered
     )
     {
@@ -119,7 +119,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
     /// <summary>An explicit process index uses the same observable public refresh/open contract.</summary>
     [Fact]
-    public async Task ProcessLifecycleUsesItsOwnLogicalObservation()
+    public async Task RefreshAsync_ProcessLifecycle_UsesItsOwnLogicalObservation()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -263,9 +263,11 @@ public sealed partial class GraphNodeIndexTelemetryTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class IndexGraph : GraphAccess<long, long> { }
 
     // WHY: These seed-only rows stay immutable during observation; init accessors preserve EF materialization.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class IndexNode
     {
         public long Id { get; init; }

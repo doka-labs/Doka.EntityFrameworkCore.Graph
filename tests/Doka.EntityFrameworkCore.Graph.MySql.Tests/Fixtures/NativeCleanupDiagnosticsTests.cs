@@ -5,7 +5,7 @@ public sealed class NativeCleanupDiagnosticsTests
 {
     /// <summary>Captures both log streams without changing the original failure identities or order.</summary>
     [Fact]
-    public async Task SuccessfulCapturePreservesFailuresAndRedactsBothStreams()
+    public async Task CaptureAsync_Successful_CapturePreservesFailuresAndRedactsBothStreams()
     {
         // Arrange
         using var directory = new DiagnosticDirectory();
@@ -42,7 +42,7 @@ public sealed class NativeCleanupDiagnosticsTests
 
     /// <summary>Failed Docker log reads remain secondary to the failure that requested the evidence.</summary>
     [Fact]
-    public async Task LogReadFailureRemainsAfterOriginalFailure()
+    public async Task CaptureAsync_LogReadFailure_RemainsAfterOriginalFailure()
     {
         // Arrange
         using var directory = new DiagnosticDirectory();
@@ -65,7 +65,7 @@ public sealed class NativeCleanupDiagnosticsTests
 
     /// <summary>Output failures remain visible and do not trigger another log-read attempt.</summary>
     [Fact]
-    public async Task FileWriteFailurePreservesPrimaryAndPartialEvidence()
+    public async Task CaptureAsync_FileWriteFailure_PreservesPrimaryAndPartialEvidence()
     {
         // Arrange
         using var directory = new DiagnosticDirectory();

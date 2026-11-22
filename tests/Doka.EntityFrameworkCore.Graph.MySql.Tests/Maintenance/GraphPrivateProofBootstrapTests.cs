@@ -36,7 +36,8 @@ public sealed class GraphPrivateProofBootstrapTests
     /// <summary>Distinguishes current participating owners from an incompatible old native read view.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task MissingPrivateDomainBootstrapUsesCurrentPopulationOrActualNativeHostAbort(
+    public async Task
+        InitializePrivateProofsAsync_MissingPrivateDomainBootstrap_UsesCurrentPopulationOrActualNativeHostAbort(
         string target,
         bool oldSnapshot
     )
@@ -130,7 +131,8 @@ public sealed class GraphPrivateProofBootstrapTests
     /// <summary>Never promotes an own newly created proof stamp into an ordinary Host snapshot baseline.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CreatedSelectedOwnerRequiresANewHostTransactionBeforeDependencyReads(
+    public async Task
+        InitializePrivateProofsAsync_CreatedSelectedOwner_RequiresANewHostTransactionBeforeDependencyReads(
         string target
     )
     {
@@ -186,7 +188,8 @@ public sealed class GraphPrivateProofBootstrapTests
     /// <summary>Restores the real created-owner journal after failure following native proof insertion.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FailureAfterCreatedOwnerPublicationRestoresTheHostEpochAndPrivatePrefix(
+    public async Task
+        InitializePrivateProofsAsync_FailureAfterCreatedOwnerPublication_RestoresTheHostEpochAndPrivatePrefix(
         string target
     )
     {
@@ -317,9 +320,11 @@ public sealed class GraphPrivateProofBootstrapTests
     }
 
     /// <summary>Uses a declared private proof owner for an independent policy dependency.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BootstrapGraph : GraphAccess<long, long> { }
 
     /// <summary>Supplies a separately mapped dependency that can change before protection acquisition.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BootstrapPolicy : INativeHostEntity
     {
         /// <summary>Gets or sets the actual dependency identity.</summary>
@@ -330,6 +335,7 @@ public sealed class GraphPrivateProofBootstrapTests
     }
 
     /// <summary>Declares participation through the separately mapped policy row.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BootstrapNode : INativeHostEntity
     {
         /// <summary>Gets or sets the canonical node identity.</summary>

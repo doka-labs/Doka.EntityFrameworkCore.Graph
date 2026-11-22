@@ -5,6 +5,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// Graph installs no listener or exporter. Recorded dimensions contain fixed operation, provider,
 /// outcome and budget categories; graph identities, mapped names, SQL and payloads are never added.
 /// </remarks>
+[PublicAPI]
 public static class GraphTelemetry
 {
     /// <summary>Gets the ActivitySource name used for actual logical graph executions.</summary>

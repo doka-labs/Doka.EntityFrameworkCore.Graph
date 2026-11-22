@@ -15,7 +15,7 @@ public sealed class GraphJourneySearchTests
     [InlineData(3, true)]
     [InlineData(4, true)]
     [InlineData(5, true)]
-    public async Task ReproducibleFiniteCorpusMatchesTheIndependentFullStateOracle(
+    public async Task ExecuteAsync_ReproducibleFiniteCorpus_MatchesTheIndependentFullStateOracle(
         int seed,
         bool fastest
     )
@@ -64,7 +64,7 @@ public sealed class GraphJourneySearchTests
     }
 
     [Fact]
-    public async Task AZeroTimeReturnIsAnOrdinaryVisitAndDoesNotMergeWithTheVirtualInitialCondition()
+    public async Task ExecuteAsync_AZeroTime_ReturnIsAnOrdinaryVisitAndDoesNotMergeWithTheVirtualInitialCondition()
     {
         // Arrange
         var graph = Graph(
@@ -96,7 +96,7 @@ public sealed class GraphJourneySearchTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PositiveRepeatsRemainUsefulWhileAnUnreachableResidueClassIsClosed(
+    public async Task ExecuteAsync_PositiveRepeats_RemainUsefulWhileAnUnreachableResidueClassIsClosed(
         bool reachable
     )
     {
@@ -146,7 +146,7 @@ public sealed class GraphJourneySearchTests
     }
 
     [Fact]
-    public async Task TotalWaitAndFirstDepartureTradeoffsRemainIndependentFutureContext()
+    public async Task ExecuteAsync_Total_WaitAndFirstDepartureTradeoffsRemainIndependentFutureContext()
     {
         // Arrange
         var graph = new JourneyOracleGraph(
@@ -189,7 +189,7 @@ public sealed class GraphJourneySearchTests
     }
 
     [Fact]
-    public async Task LaterAbsoluteFastestDemandDoesNotHideTheEarlierUsefulWindow()
+    public async Task ExecuteAsync_LaterAbsoluteFastestDemand_DoesNotHideTheEarlierUsefulWindow()
     {
         // Arrange
         var graph = Graph(
@@ -230,7 +230,7 @@ public sealed class GraphJourneySearchTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task InteriorAffineDepartureIsRequiredByANoWaitConnection(
+    public async Task ExecuteAsync_InteriorAffineDeparture_IsRequiredByANoWaitConnection(
         bool fastest
     )
     {
@@ -275,7 +275,7 @@ public sealed class GraphJourneySearchTests
     }
 
     [Fact]
-    public async Task AnUnreadOriginalCanImproveTheFirstDiscoveredTarget()
+    public async Task ExecuteAsync_AnUnreadOriginal_CanImproveTheFirstDiscoveredTarget()
     {
         // Arrange
         var source = new GraphJourneyReadSourceFixture<string>(
@@ -306,7 +306,7 @@ public sealed class GraphJourneySearchTests
     }
 
     [Fact]
-    public async Task EarlierIntermediateArrivalDoesNotOverrideTheGlobalHopTie()
+    public async Task ExecuteAsync_EarlierIntermediateArrival_DoesNotOverrideTheGlobalHopTie()
     {
         // Arrange
         var graph = new JourneyOracleGraph(
@@ -347,7 +347,7 @@ public sealed class GraphJourneySearchTests
     [InlineData(GraphJourneyObjective.Any, (int)GraphJourneyReduction.None)]
     [InlineData(GraphJourneyObjective.Existence, (int)GraphJourneyReduction.All)]
     [InlineData(GraphJourneyObjective.Any, (int)GraphJourneyReduction.All)]
-    public async Task AnUnoptimizedProofDoesNotEnumerateDayTicksOfAlternativeFirstDepartures(
+    public async Task ExecuteAsync_AnUnoptimizedProof_DoesNotEnumerateDayTicksOfAlternativeFirstDepartures(
         GraphJourneyObjective objective,
         int reductionValue
     )
@@ -414,7 +414,7 @@ public sealed class GraphJourneySearchTests
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, true)]
-    public async Task ACheaperFuturePieceRemainsAProofObligationAcrossTheAllowedOrdinaryPrerequisite(
+    public async Task ExploreAsync_ACheaperFuturePiece_RemainsAProofObligationAcrossTheAllowedOrdinaryPrerequisite(
         long work,
         bool complete
     )
@@ -493,7 +493,7 @@ public sealed class GraphJourneySearchTests
     [Theory]
     [InlineData(GraphJourneyObjective.Any)]
     [InlineData(GraphJourneyObjective.Existence)]
-    public async Task CachedRejectedTargetFramesYieldToAnOrdinarySiblingWithoutDrainingTheirList(
+    public async Task ExecuteAsync_CachedRejectedTargetFrames_YieldToAnOrdinarySiblingWithoutDrainingTheirList(
         GraphJourneyObjective objective
     )
     {
@@ -552,7 +552,7 @@ public sealed class GraphJourneySearchTests
     [InlineData(false, 1, true)]
     [InlineData(true, 1, false)]
     [InlineData(true, 2, true)]
-    public async Task APreparedTargetIntervalCompetesWithTheActualUnorderedResidualSourceBound(
+    public async Task ExploreAsync_APreparedTargetInterval_CompetesWithTheActualUnorderedResidualSourceBound(
         bool reversed,
         long work,
         bool complete

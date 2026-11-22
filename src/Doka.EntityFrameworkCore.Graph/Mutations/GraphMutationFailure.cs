@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Classifies a qualified single-edge conflict, separately from required missing references.</summary>
+[PublicAPI]
 public enum GraphMutationRejectionReason
 {
     /// <summary>The addressed logical identity conflicts with required original-edge structure.</summary>
@@ -26,6 +27,7 @@ public enum GraphMutationRejectionReason
 }
 
 /// <summary>Reports a qualified mutation rejection without replacing native or cancellation failures.</summary>
+[PublicAPI]
 public sealed class GraphMutationRejectedException : GraphException
 {
     /// <summary>Creates a qualified mutation rejection in the common graph error hierarchy.</summary>

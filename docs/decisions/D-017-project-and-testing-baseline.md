@@ -1,7 +1,7 @@
 ---
 id: D-017
 status: accepted
-date: 2026-10-29
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -199,6 +199,9 @@ preserve actual protocol identifiers, machine values, and domain test payloads.
 - 2026-11-04: The later explicit D-067 amendment replaces that exception policy with required controlled cancellation, redesigned API owners and only two CA1720 cost-selector exceptions. Other decision statuses remain unchanged.
 - 2026-11-05: The user explicitly approved Doka 10.6.4 across Graph with MySqlConnector unchanged. Qualification remains on Connector 2.6.2; the native adapter's provider floor is 10.6.4. The approval does not accept D-029 or alter other decision states.
 - 2026-11-06: The user clarified that repository and project content must use US English; German is reserved for conversation and Markdown outside project repositories. The project-neutral standards and repository standards were synchronized, and existing German documentation was translated without changing decision approval states or domain contracts.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

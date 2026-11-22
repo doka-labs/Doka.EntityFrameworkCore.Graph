@@ -51,6 +51,8 @@ internal static partial class GraphManifestCodeGenerator
                     ? null
                     : new object?[] { owner.EntityName, owner.GraphColumns.ToArray() },
             })
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 }

@@ -33,7 +33,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>Pair terminals prove forward reachability and distinguish the reverse directed answer.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PublicPairReachabilityTerminalsPreserveDirectionAndExplicitProof(
+    public async Task CanReachAsync_PublicPairReachabilityTerminals_PreserveDirectionAndExplicitProof(
         string target
     )
     {
@@ -82,7 +82,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>All public structural path terminals return stable original-edge witnesses for the diamond.</summary>
     [Theory]
     [MemberData(nameof(PathOperations))]
-    public async Task PublicExactAndExplorativePathsPreserveOriginalWitnesses(
+    public async Task FindAsync_PublicExactAndExplorativePaths_PreserveOriginalWitnesses(
         string target,
         PathQueryOperation operation
     )
@@ -158,7 +158,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>A proved reverse absence differs from an existing isolate's zero-edge reflexive path.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PublicPathsDistinguishNoRouteAndAZeroEdgeReflexiveResult(
+    public async Task FindAsync_PublicPaths_DistinguishNoRouteAndAZeroEdgeReflexiveResult(
         string target
     )
     {
@@ -203,7 +203,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>Exact and exploratory path requests both retain the missing required target error.</summary>
     [Theory]
     [MemberData(nameof(PathOperations))]
-    public async Task PublicPathTerminalsPreserveRequiredMissingTargetFailure(
+    public async Task FindAsync_PublicPathTerminals_PreserveRequiredMissingTargetFailure(
         string target,
         PathQueryOperation operation
     )
@@ -248,7 +248,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>An explicit exploratory budget stop retains undecided state rather than claiming NoRoute.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PublicPathExplorationRetainsAnUndecidedTransitionStop(
+    public async Task ExploreShortestAsync_PublicPathExploration_RetainsAnUndecidedTransitionStop(
         string target
     )
     {
@@ -275,7 +275,7 @@ public sealed partial class FamilyTreeConsumerTests
     /// <summary>Adding the same complete parent relation twice preserves simple-edge idempotence.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PublicParentageAdditionIsIdempotentAndUsesTheStructuralKey(
+    public async Task AddParentageAsync_PublicParentageAddition_IsIdempotentAndUsesTheStructuralKey(
         string target
     )
     {

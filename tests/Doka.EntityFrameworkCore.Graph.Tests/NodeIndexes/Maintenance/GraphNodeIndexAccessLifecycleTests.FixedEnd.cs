@@ -6,7 +6,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DirectInstanceEndRetiresFixedOnlyIndexes(
+    public async Task EndAsync_DirectInstance_EndRetiresFixedOnlyIndexes(
         bool database
     )
     {

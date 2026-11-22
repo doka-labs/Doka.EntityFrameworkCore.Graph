@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphRelationalSetScanPositionTests
 {
     [Fact]
-    public void FixedIntegerScopeIsOmittedFromTheVaryingNativeSeekWithoutChangingItsFilter()
+    public void TryCreate_FixedIntegerScope_IsOmittedFromTheVaryingNativeSeekWithoutChangingItsFilter()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -93,7 +93,7 @@ public sealed class GraphRelationalSetScanPositionTests
     }
 
     [Fact]
-    public void IntegerPhysicalPositionPreservesTheSourceFilterAndReleasesItsSingleReservation()
+    public void TryCreate_IntegerPhysicalPosition_PreservesTheSourceFilterAndReleasesItsSingleReservation()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -136,7 +136,7 @@ public sealed class GraphRelationalSetScanPositionTests
     }
 
     [Fact]
-    public void JoinedPositionContinuesByFrontierSequenceBeforeTheOriginalPhysicalKey()
+    public void TryCreate_JoinedPosition_ContinuesByFrontierSequenceBeforeTheOriginalPhysicalKey()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -233,7 +233,7 @@ public sealed class GraphRelationalSetScanPositionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CodecOrViewMappingRetainsTheExistingReferenceScan(
+    public void TryCreate_CodecOrViewMapping_RetainsTheExistingReferenceScan(
         bool view
     )
     {
@@ -279,7 +279,7 @@ public sealed class GraphRelationalSetScanPositionTests
     }
 
     [Fact]
-    public void IncompletePositionIsRejectedBeforeAnyRetainedStateIsAcquired()
+    public void GraphRelationalSetScanPosition_IncompletePosition_IsRejectedBeforeAnyRetainedStateIsAcquired()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -310,17 +310,20 @@ public sealed class GraphRelationalSetScanPositionTests
 
     private sealed class IntegerGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class IntegerScope
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class IntegerNode
     {
         public long GraphId { get; set; }
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class IntegerEdge
     {
         public long GraphId { get; set; }

@@ -153,7 +153,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(PermutationCases))]
-    public async Task SameScalarTypePermutationsKeepCanonicalKindIdentityInNativeTerminals(
+    public async Task ShortestAsync_SameScalarTypePermutations_KeepCanonicalKindIdentityInNativeTerminals(
         string target,
         bool installed,
         string terminal
@@ -372,7 +372,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ConvertedNativeWitnessAndJoinedPathKeepPublicGuidAndActualLongLocator(
+    public async Task ShortestAsync_ConvertedNativeWitnessAndJoinedPath_KeepPublicGuidAndActualLongLocator(
         string target
     )
     {
@@ -474,7 +474,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task LiteralKindEdgeAdmissionPreservesJoinedEndpointMembers(
+    public async Task ShortestAsync_LiteralKindEdgeAdmission_PreservesJoinedEndpointMembers(
         string target
     )
     {
@@ -525,7 +525,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NodeAdmissionDoesNotChangeLiteralKindPopulationExistence(
+    public async Task ContainsNodeAsync_NodeAdmission_DoesNotChangeLiteralKindPopulationExistence(
         string target
     )
     {
@@ -564,7 +564,8 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(WitnessCases))]
-    public async Task ActualNativeTypedWitnessConstraintsRejectInconsistentKindScopeAndPhysicalIdentity(
+    public async Task
+        InsertWitnessArc_ActualNativeTypedWitnessConstraints_RejectInconsistentKindScopeAndPhysicalIdentity(
         string target,
         bool converted,
         string variant,
@@ -728,7 +729,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(LookupCases))]
-    public async Task SeparateNativeRootsKeepKindAndScopeInPopulationLookup(
+    public async Task ContainsNodeAsync_SeparateNativeRoots_KeepKindAndScopeInPopulationLookup(
         string target,
         byte kind,
         int id,
@@ -769,7 +770,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(PathCases))]
-    public async Task SeparateNativeRootsKeepKindInShortestPaths(
+    public async Task ShortestAsync_SeparateNativeRoots_KeepKindInShortestPaths(
         string target,
         bool installed,
         byte fromKind,
@@ -832,7 +833,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(PathCases))]
-    public async Task SeparateNativeRootsKeepKindInTemporaryOrInstalledReachabilityFrontiers(
+    public async Task CanReachAsync_SeparateNativeRoots_KeepKindInTemporaryOrInstalledReachabilityFrontiers(
         string target,
         bool installed,
         byte fromKind,
@@ -899,7 +900,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SingleFixedKindRecursionRetainsEveryCanonicalCoordinate(
+    public async Task CanReachAsync_SingleFixedKindRecursion_RetainsEveryCanonicalCoordinate(
         string target
     )
     {
@@ -951,7 +952,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SingleFixedKindPopulationLookupRejectsAnotherKindWithTheSameId(
+    public async Task ContainsNodeAsync_SingleFixedKindPopulationLookup_RejectsAnotherKindWithTheSameId(
         string target
     )
     {
@@ -987,7 +988,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SingleFixedKindRecursionRejectsAnotherKindAsARequiredStart(
+    public async Task CanReachAsync_SingleFixedKindRecursion_RejectsAnotherKindAsARequiredStart(
         string target
     )
     {
@@ -1429,20 +1430,24 @@ public sealed class GraphLiteralNodeIdentityTests
         byte Id
     );
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ByteGraph : GraphAccess<long, ByteKey> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ByteUser : INativeHostEntity
     {
         public long GraphId { get; set; }
         public byte Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ByteGroup : INativeHostEntity
     {
         public long GraphId { get; set; }
         public byte Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ByteEdge : INativeHostEntity
     {
         public long GraphId { get; set; }
@@ -1460,16 +1465,20 @@ public sealed class GraphLiteralNodeIdentityTests
         Guid Id
     );
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralNativeGraph : GraphAccess<LiteralScopeKey, LiteralNodeKey> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralRecursiveGraph : GraphAccess<LiteralScopeKey, LiteralNodeKey> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralScope
     {
         public long Tenant { get; set; }
         public long Source { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralUser : INativeHostEntity
     {
         public long Tenant { get; set; }
@@ -1479,6 +1488,7 @@ public sealed class GraphLiteralNodeIdentityTests
         public bool Enabled { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralGroup : INativeHostEntity
     {
         public long Tenant { get; set; }
@@ -1488,6 +1498,7 @@ public sealed class GraphLiteralNodeIdentityTests
         public bool Enabled { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralUserGroup : INativeHostEntity
     {
         public long Tenant { get; set; }
@@ -1499,6 +1510,7 @@ public sealed class GraphLiteralNodeIdentityTests
         public LiteralGroup To { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralGroupGroup : INativeHostEntity
     {
         public long Tenant { get; set; }
@@ -1510,6 +1522,7 @@ public sealed class GraphLiteralNodeIdentityTests
         public LiteralGroup To { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralUserUser : INativeHostEntity
     {
         public long Tenant { get; set; }

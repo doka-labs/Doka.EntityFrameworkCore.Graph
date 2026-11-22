@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Owns an ordered page and the exact boundaries of its actual output rows.</summary>
 /// <typeparam name="T">Visible output value type.</typeparam>
+[PublicAPI]
 public sealed class GraphPage<T>
 {
     private readonly GraphPagePosition[] _positions;

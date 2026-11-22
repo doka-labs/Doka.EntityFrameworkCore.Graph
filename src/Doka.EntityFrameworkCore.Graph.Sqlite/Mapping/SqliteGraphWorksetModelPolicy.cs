@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 /// <summary>Seals Sqlite workset mappings through the common final native-facet convention.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SqliteGraphWorksetModelPolicy : GraphRelationalWorksetModelPolicy
 {
     /// <summary>Selects the actual scoped native policy without replacing the provider convention pipeline.</summary>

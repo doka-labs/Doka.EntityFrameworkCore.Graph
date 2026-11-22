@@ -7,7 +7,7 @@ internal static partial class GraphModelCompiler
         GraphBoundDefinition definition
     )
     {
-        if (!definition.Sources.Any(source => source.Declaration.Node?.Indexes is { Count: > 0 }))
+        if (definition.Sources.All(source => source.Declaration.Node?.Indexes is not { Count: > 0 }))
         {
             return Array.Empty<GraphBoundNodeIndex>();
         }
@@ -112,6 +112,8 @@ internal static partial class GraphModelCompiler
                     source,
                     declaration,
                     key,
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     Array.AsReadOnly(inputs.ToArray())));
             }
         }
@@ -119,6 +121,8 @@ internal static partial class GraphModelCompiler
         return Array.AsReadOnly(grouped
             .Values
             .Select(sources => new GraphBoundNodeIndex(sources[0].Declaration, sources.AsReadOnly()))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
     }
 
@@ -157,6 +161,8 @@ internal static partial class GraphModelCompiler
         return Array.AsReadOnly(reader
             .Properties
             .Select(property => (IConventionProperty)property)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
     }
 
@@ -182,14 +188,22 @@ internal static partial class GraphModelCompiler
                     .Select(source => new GraphNodeIndexSourceDescriptor(
                         source.Source.Path,
                         source.Declaration.Membership,
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         Array.AsReadOnly(source.Declaration.Coordinates.ToArray()),
                         CaptureKey(source.SortKey, facts),
                         Array.AsReadOnly(source
                             .Properties
                             .Select(property => CaptureProperty(property, facts))
+                            // WHY: Keep this eager materialization explicit instead of using a spread.
+                            // ReSharper disable once UseCollectionExpression
                             .ToArray())))
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()),
                 index.Tables,
                 index.RevisionOwner))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
 }

@@ -68,7 +68,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
     /// <summary>Reuses the same sampled native value in both logical payload fields of each input row.</summary>
     [Theory]
     [MemberData(nameof(ProjectionCases))]
-    public async Task SharedNativeVolatileProjectionRetainsOneSamplePerOriginalInputRow(
+    public async Task ToQueryString_SharedNativeVolatileProjection_RetainsOneSamplePerOriginalInputRow(
         string target,
         bool cached
     )
@@ -162,7 +162,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
     /// <summary>Captures every source row when the original native projection contains only client constants.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ConstantOnlyInputPreservesMultiplicityWithoutAnOriginalScalarProjection(
+    public async Task ToListAsync_ConstantOnlyInput_PreservesMultiplicityWithoutAnOriginalScalarProjection(
         string target
     )
     {
@@ -223,7 +223,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
     /// <summary>Refreshes constant tuple parameters when the same native input query reuses its plan.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CachedConstantInputUsesCurrentKeyAndPayloadWithoutRetainingPreviousRequest(
+    public async Task ExecuteAsync_CachedConstantInput_UsesCurrentKeyAndPayloadWithoutRetainingPreviousRequest(
         string target
     )
     {
@@ -290,7 +290,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
     /// <summary>Retains typed source construction when metadata tags follow the public input projection.</summary>
     [Theory]
     [MemberData(nameof(TagCases))]
-    public async Task TagsAfterInputProjectionPreserveNativeValuesAndPrivateCleanup(
+    public async Task ToListAsync_TagsAfterInputProjection_PreserveNativeValuesAndPrivateCleanup(
         string target,
         bool callSite
     )
@@ -343,7 +343,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
     /// <summary>Isolates native compiler publications for concurrent independent Host contexts.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task IndependentContextsKeepTheirVolatileInputCaptureIsolated(
+    public async Task WhenAll_IndependentContexts_KeepTheirVolatileInputCaptureIsolated(
         string target
     )
     {
@@ -528,6 +528,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VolatileGraph : GraphAccess<long, long, long>
     {
         internal static GraphData<VolatilePayload> Payload { get; } = new("providers.shared-volatile-payload");
@@ -538,11 +539,13 @@ public sealed partial class ProviderVolatileProjectedInputTests
         double SameSample
     );
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VolatileNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VolatileEdge
     {
         public long Id { get; set; }
@@ -552,6 +555,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
         public double SameSample { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VolatileSeed
     {
         public long Id { get; set; }

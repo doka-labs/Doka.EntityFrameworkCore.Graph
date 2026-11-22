@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Provides simple-edge bulk and atomic replacement conveniences over the shared mutation owner.</summary>
+[PublicAPI]
 public static class GraphBulkMutationExtensions
 {
     /// <summary>Describes atomic simple-edge addition from a finite typed source.</summary>

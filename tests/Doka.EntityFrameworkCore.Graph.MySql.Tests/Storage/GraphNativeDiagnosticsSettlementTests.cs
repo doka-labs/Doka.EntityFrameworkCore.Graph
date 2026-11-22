@@ -70,7 +70,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
     /// <summary>Issued callbacks drain before readiness, preserving callback failure identity on both routes.</summary>
     [Theory]
     [MemberData(nameof(CallbackCases))]
-    public async Task CallbackSettlementPreservesTheActualProducer(
+    public async Task CommandReaderExecuting_CallbackSettlement_PreservesTheActualProducer(
         string target,
         bool hostRoute,
         string mode,
@@ -256,7 +256,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
     /// <summary>Rejected suppressed readers drain cleanup after cancellation without losing either error.</summary>
     [Theory]
     [MemberData(nameof(CleanupCases))]
-    public async Task RejectedSuppressedReaderKeepsItsPrimaryAndCleanupOwners(
+    public async Task CommandReaderExecutingAsync_RejectedSuppressedReader_KeepsItsPrimaryAndCleanupOwners(
         string target,
         bool mutationCleanup
     )
@@ -391,7 +391,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
     /// <summary>Only the rejected replacement command is closed before EF owns the initialized reader path.</summary>
     [Theory]
     [MemberData(nameof(CleanupCases))]
-    public async Task RejectedInitializedReplacementKeepsItsExactCleanupAndBalanceReference(
+    public async Task CommandInitialized_RejectedInitializedReplacement_KeepsItsExactCleanupAndBalanceReference(
         string target,
         bool mutationCleanup
     )
@@ -508,7 +508,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
     /// <summary>A completed same-table prefix cannot authorize another graph operand on the same frame.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ForeignCatalogReceiptCannotReplaceTheCurrentGraphScope(
+    public async Task TryRequireSourceScope_ForeignCatalogReceipt_CannotReplaceTheCurrentGraphScope(
         string target
     )
     {

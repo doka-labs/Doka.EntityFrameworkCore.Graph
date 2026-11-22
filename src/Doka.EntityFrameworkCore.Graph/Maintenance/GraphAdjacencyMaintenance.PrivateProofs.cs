@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Reports explicit protected initialization of existing state without exporting a mutation token.</summary>
 /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
+[PublicAPI]
 public sealed class GraphPrivateProofInitializationReceipt<TGraphKey>
     where TGraphKey : notnull
 {

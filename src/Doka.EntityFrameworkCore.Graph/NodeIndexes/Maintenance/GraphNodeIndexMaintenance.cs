@@ -45,6 +45,7 @@ internal static class GraphNodeIndexMaintenance
             .Publish(binding, index, graphKey, session, ending: true, cancellationToken);
     }
 
+    [UsedImplicitly]
     private static async ValueTask PublishTypedAsync<TGraphKey, TNodeKey, TSortKey>(
         GraphBinding host,
         GraphNodeIndexDescriptor index,

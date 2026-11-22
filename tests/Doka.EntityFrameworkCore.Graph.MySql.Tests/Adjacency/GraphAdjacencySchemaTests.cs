@@ -259,7 +259,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Orientations))]
-    public async Task OwnedTargetStoresActualOrientationsWithoutClaimingCoverage(
+    public async Task PutTargetOriginalAsync_OwnedTarget_StoresActualOrientationsWithoutClaimingCoverage(
         string target,
         string layout,
         bool named,
@@ -395,7 +395,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task LocalStoreRejectsABootstrapHandleBeforeDependentDml(
+    public async Task PutOriginalAsync_Local_StoreRejectsABootstrapHandleBeforeDependentDml(
         string target,
         string layout,
         bool named
@@ -460,7 +460,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task MissingSecondEndpointReleasesTheFirstTemporaryPrincipalWithoutDerivedRows(
+    public async Task PutTargetOriginalAsync_MissingSecondEndpoint_ReleasesTheFirstTemporaryPrincipalWithoutDerivedRows(
         string target,
         string layout,
         bool named
@@ -534,7 +534,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task LocalStoredReadbackMaintainsBothRetainedGenerationsInOriginalOrientation(
+    public async Task PutOriginalAsync_LocalStoredReadback_MaintainsBothRetainedGenerationsInOriginalOrientation(
         string target,
         string layout,
         bool named
@@ -631,7 +631,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task RemovalWithdrawsDerivedParticipationWhileTheOriginalAndIsolatedNodesSurvive(
+    public async Task RemoveOriginalAsync_Removal_WithdrawsDerivedParticipationWhileTheOriginalAndIsolatedNodesSurvive(
         string target,
         string layout,
         bool named
@@ -739,7 +739,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task TargetStoreRejectsALocalHandleWithoutDerivedDispatch(
+    public async Task PutTargetOriginalAsync_Target_StoreRejectsALocalHandleWithoutDerivedDispatch(
         string target,
         string layout,
         bool named
@@ -793,7 +793,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task ANewTargetDoesNotReinsertAlreadyCoveredRetainedGenerations(
+    public async Task PutTargetOriginalAsync_ANewTarget_DoesNotReinsertAlreadyCoveredRetainedGenerations(
         string target,
         string layout,
         bool named
@@ -871,7 +871,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task SameFrameReadbackOutsideTheHeldLogicalIdentityCannotCreateDerivedRows(
+    public async Task PutOriginalAsync_SameFrameReadbackOutsideTheHeldLogicalIdentity_CannotCreateDerivedRows(
         string target,
         string layout,
         bool named
@@ -962,7 +962,8 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task RepeatedTemporaryEndpointOwnersPreserveIndependentlyHeldOriginalWitnesses(
+    public async Task
+        ReadOriginalEndpointsAsync_RepeatedTemporaryEndpointOwners_PreserveIndependentlyHeldOriginalWitnesses(
         string target,
         string layout,
         bool named
@@ -1032,7 +1033,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task RemovalRejectsASeparateCurrentRootThatDoesNotOwnTheProtectedBeforeSnapshot(
+    public async Task RemoveOriginalAsync_Removal_RejectsASeparateCurrentRootThatDoesNotOwnTheProtectedBeforeSnapshot(
         string target,
         string layout,
         bool named
@@ -1109,7 +1110,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(EndpointBindings))]
-    public async Task ActualEndpointBindingsPreserveTheSelectedFamilyAndNativePrincipalValues(
+    public async Task PutTargetOriginalAsync_ActualEndpointBindings_PreserveTheSelectedFamilyAndNativePrincipalValues(
         string target,
         string layout,
         bool named,
@@ -1200,7 +1201,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task AMissingRetainedNonselfOrientationIsRejectedBeforeDerivedRemoval(
+    public async Task RemoveOriginalAsync_AMissingRetainedNonselfOrientation_IsRejectedBeforeDerivedRemoval(
         string target,
         string layout,
         bool named
@@ -1268,7 +1269,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(MappedKinds))]
-    public async Task CustomMappedKindConstantsAreComparedNativelyBeforeDerivingOrientations(
+    public async Task PutTargetOriginalAsync_CustomMappedKindConstants_AreComparedNativelyBeforeDerivingOrientations(
         string target,
         string layout,
         bool named,
@@ -1345,7 +1346,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task ANativeSecondGenerationConflictRollsBackOriginalMapsOwnersAndAllPriorArcs(
+    public async Task PutOriginalAsync_ANativeSecondGeneration_ConflictRollsBackOriginalMapsOwnersAndAllPriorArcs(
         string target,
         string layout,
         bool named
@@ -1482,7 +1483,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ElidedCompactionStoresActualNarrowHostAnchorsInsteadOfLogicalKeyValues(
+    public async Task PutTargetOriginalAsync_ElidedCompaction_StoresActualNarrowHostAnchorsInsteadOfLogicalKeyValues(
         string target
     )
     {
@@ -1595,7 +1596,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AFixedScopeStoresItsActualScopeSlotWithoutAnInstancePopulation(
+    public async Task PutTargetOriginalAsync_AFixedScope_StoresItsActualScopeSlotWithoutAnInstancePopulation(
         string target
     )
     {
@@ -1658,7 +1659,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task ExplicitDerivedRemovalPrecedesExactOriginalDeleteAndPreservesAnotherScope(
+    public async Task RemoveOriginalAsync_ExplicitDerivedRemoval_PrecedesExactOriginalDeleteAndPreservesAnotherScope(
         string target,
         string layout,
         bool named
@@ -1776,7 +1777,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(MappedKinds))]
-    public async Task RemovalConsumesCapturedBeforeKindAndEndpointsAfterTheHostPayloadChanges(
+    public async Task RemoveOriginalAsync_Removal_ConsumesCapturedBeforeKindAndEndpointsAfterTheHostPayloadChanges(
         string target,
         string layout,
         bool named,
@@ -1876,7 +1877,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task RemovingOneRelationshipPreservesAnotherOriginalInADifferentPhysicalSource(
+    public async Task RemoveOriginalAsync_RemovingOneRelationship_PreservesAnotherOriginalInADifferentPhysicalSource(
         string target,
         string layout,
         bool named
@@ -1990,7 +1991,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task TwoNonreciprocalRetainedOrientationsAreRejectedWithoutDerivedDeletion(
+    public async Task RemoveOriginalAsync_TwoNonreciprocalRetainedOrientations_AreRejectedWithoutDerivedDeletion(
         string target,
         string layout,
         bool named
@@ -2172,7 +2173,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ReaderFailures))]
-    public async Task ARemovalReaderFailurePreservesPrimaryCleanupOrderAndRetainedAccounting(
+    public async Task RemoveOriginalAsync_ARemovalReaderFailure_PreservesPrimaryCleanupOrderAndRetainedAccounting(
         string target,
         string layout,
         bool named,
@@ -2254,7 +2255,7 @@ public sealed class GraphAdjacencySchemaTests
     /// <summary>Rejects saved generation authority after its operation releases the owned native evidence.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task SavedGenerationAuthorityCannotOutliveItsOperation(
+    public async Task Dispose_SavedGenerationAuthority_CannotOutliveItsOperation(
         string target,
         string layout,
         bool named
@@ -2312,7 +2313,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task ARolledBackTargetHandleCannotAuthorizeStoreWritesToAReissuedGeneration(
+    public async Task PutTargetOriginalAsync_ARolledBackTargetHandle_CannotAuthorizeStoreWritesToAReissuedGeneration(
         string target,
         string layout,
         bool named
@@ -2424,7 +2425,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task AStoredShapeReaderFailureReleasesAllTemporaryInsertionPrincipals(
+    public async Task PutTargetOriginalAsync_AStoredShapeReaderFailure_ReleasesAllTemporaryInsertionPrincipals(
         string target,
         string layout,
         bool named
@@ -2513,7 +2514,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GeneratedLayouts))]
-    public async Task DerivedRowsPreserveFullUnsignedCompactNodeAndOriginalReferences(
+    public async Task PutTargetOriginalAsync_DerivedRows_PreserveFullUnsignedCompactNodeAndOriginalReferences(
         string target,
         string layout,
         bool named
@@ -2625,7 +2626,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(OriginalLayouts))]
-    public async Task RemovalNeverRepairsAMissingCoveredBeforeMap(
+    public async Task RemoveOriginalAsync_Removal_NeverRepairsAMissingCoveredBeforeMap(
         string target,
         string layout,
         bool named
@@ -2724,7 +2725,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(OriginalLayouts))]
-    public async Task CatalogReadAndDisposalFailuresKeepTheOriginalPrimaryAndOrderedCleanup(
+    public async Task RemoveOriginalAsync_CatalogReadAndDisposalFailures_KeepTheOriginalPrimaryAndOrderedCleanup(
         string target,
         string layout,
         bool named
@@ -2802,7 +2803,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(MappedKinds))]
-    public async Task ACoherentWrongEndpointPairCannotBeRemovedAsTheCapturedOriginal(
+    public async Task RemoveOriginalAsync_ACoherentWrongEndpointPair_CannotBeRemovedAsTheCapturedOriginal(
         string target,
         string layout,
         bool named,
@@ -2906,7 +2907,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ADirectedNarrowWrongAnchorDoesNotRepresentTheCapturedOriginal(
+    public async Task RemoveOriginalAsync_ADirectedNarrowWrongAnchor_DoesNotRepresentTheCapturedOriginal(
         string target
     )
     {
@@ -3084,7 +3085,8 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(EndpointBindings))]
-    public async Task BootstrapScopeProtectionAvoidsRedundantEndpointGuardsButKeepsCurrentAdmissionReads(
+    public async Task
+        ReadOriginalEndpointsAsync_BootstrapScopeProtection_AvoidsRedundantEndpointGuardsButKeepsCurrentAdmissionReads(
         string target,
         string layout,
         bool named,
@@ -3185,7 +3187,7 @@ public sealed class GraphAdjacencySchemaTests
     /// <param name="variant">The protected, wrong-scope, contradictory or ordinary binding form.</param>
     [Theory]
     [MemberData(nameof(OwnedAddressCases))]
-    public async Task AnOwnedAddressKeepsItsScopeAndAllOverlappingCoordinates(
+    public async Task BindAddress_AnOwnedAddress_KeepsItsScopeAndAllOverlappingCoordinates(
         string target,
         int variant
     )
@@ -3215,6 +3217,8 @@ public sealed class GraphAdjacencySchemaTests
         var selectedAddress = variant is 2
             ? address
                 .Concat([address[2]])
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray()
             : address;
 
@@ -3348,7 +3352,8 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(EndpointBindings))]
-    public async Task CapturedBeforeEndpointBindingsRemoveAfterHostPayloadAndParticipationWithdrawal(
+    public async Task
+        RemoveOriginalAsync_CapturedBeforeEndpointBindings_RemoveAfterHostPayloadAndParticipationWithdrawal(
         string target,
         string layout,
         bool named,
@@ -3884,7 +3889,7 @@ public sealed class GraphAdjacencySchemaTests
         CancellationToken cancellationToken
     )
     {
-        if (!protection.Descriptor.Adjacency!.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactNode))
+        if (protection.Descriptor.Adjacency!.Tables.All(table => !(table.Role is GraphAdjacencyTableRole.CompactNode)))
         {
             return;
         }
@@ -3918,7 +3923,7 @@ public sealed class GraphAdjacencySchemaTests
         CancellationToken cancellationToken
     )
     {
-        if (!protection.Descriptor.Adjacency!.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactNode))
+        if (protection.Descriptor.Adjacency!.Tables.All(table => !(table.Role is GraphAdjacencyTableRole.CompactNode)))
         {
             return;
         }
@@ -4918,15 +4923,19 @@ public sealed class GraphAdjacencySchemaTests
     );
 
     /// <summary>Declares the simple derived-store fixture.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SimpleStoreGraph : GraphAccess<ScopeKey, NodeKey> { }
 
     /// <summary>Declares the named derived-store fixture.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NamedStoreGraph : GraphAccess<ScopeKey, NodeKey, OriginalKey> { }
 
     /// <summary>Declares a fixed graph with an unmapped physical scope slot.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FixedStoreGraph : GraphAccess<long, NodeKey> { }
 
     /// <summary>Owns a real graph instance in the fixture.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class InstanceRow
     {
         /// <summary>Gets or sets its mapped graph scope.</summary>
@@ -4937,6 +4946,7 @@ public sealed class GraphAdjacencySchemaTests
     }
 
     /// <summary>Owns a physical principal with independent identity and participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NodeRow : INativeHostEntity
     {
         /// <summary>Gets or sets its mapped graph scope.</summary>

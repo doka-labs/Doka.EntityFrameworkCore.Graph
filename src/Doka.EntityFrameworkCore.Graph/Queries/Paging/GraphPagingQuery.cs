@@ -250,11 +250,13 @@ internal static class GraphPagingQuery
             : Expression.OrElse(nullKey, comparison);
     }
 
+    [UsedImplicitly]
     internal static int NativeOffset(
         long value
     ) => throw new InvalidOperationException("Native long page offset cannot be evaluated in the client process.");
 
     /// <summary>Marks a native page or frontier comparison that must never execute in the client process.</summary>
+    [UsedImplicitly]
     internal static bool NativeGreaterThan<T>(
         T left,
         T right
@@ -264,6 +266,7 @@ internal static class GraphPagingQuery
     /// <remarks>The marker is selected by name and closed scalar type; client execution is prohibited.</remarks>
 
     // WHY: The SQL translator consumes both reflected operands; this marker must reject client execution.
+    [UsedImplicitly]
     private static bool NativeLessThan<T>(
 
         // ReSharper disable once UnusedParameter.Local

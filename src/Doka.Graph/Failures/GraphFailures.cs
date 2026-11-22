@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Inspects graph-owned metadata on the original exception without wrapping or handling the failure.</summary>
+[PublicAPI]
 public static class GraphFailures
 {
     // WHY: Exception.Data is a Host-owned virtual callback and may throw or expose a read-only

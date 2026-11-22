@@ -79,7 +79,7 @@ public sealed class ProviderResultLookupTests
     /// <summary>Finds fixed-key access paths and preserves wide identities with long common prefixes.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task OwnedLookupInventoryAndNativeExplainPreserveCompleteKeys(
+    public Task ExerciseAsync_OwnedLookupInventoryAndNativeExplain_PreserveCompleteKeys(
         string target,
         string shape,
         bool installed
@@ -131,7 +131,7 @@ public sealed class ProviderResultLookupTests
     /// <summary>Rejects native index drift before publishing a result root and releases operation rows.</summary>
     [Theory]
     [MemberData(nameof(DriftCases))]
-    public Task InstalledNativeIndexDriftIsRejectedBeforePublication(
+    public Task ExerciseAsync_InstalledNativeIndexDrift_IsRejectedBeforePublication(
         string target,
         string drift
     ) => drift == "order"
@@ -156,7 +156,7 @@ public sealed class ProviderResultLookupTests
 
     /// <summary>Qualifies secondary SQL Server schema generation without claiming a native engine execution.</summary>
     [Fact]
-    public void SqlServerOfflineDdlDeclaresCompleteNonuniqueLookupKeys()
+    public void GetService_SqlServerOfflineDdlDeclares_CompleteNonuniqueLookupKeys()
     {
         // Arrange
         var options = new DbContextOptionsBuilder<InstalledResultLookupContext<Guid>>()
@@ -492,6 +492,7 @@ internal readonly record struct LookupCompositeKey(
 
 internal readonly record struct LookupTextKey(string Value);
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ResultLookupGraph<TKey> : GraphAccess<long, TKey, long>
     where TKey : notnull;
 
@@ -628,6 +629,7 @@ internal sealed class InstalledResultLookupContext<TKey> : ResultLookupContext<T
     protected override bool Installed => true;
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ResultLookupNode<TKey>
     where TKey : notnull
 {
@@ -637,6 +639,7 @@ internal sealed class ResultLookupNode<TKey>
     public Guid GuidPart { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ResultLookupEdge<TKey>
     where TKey : notnull
 {

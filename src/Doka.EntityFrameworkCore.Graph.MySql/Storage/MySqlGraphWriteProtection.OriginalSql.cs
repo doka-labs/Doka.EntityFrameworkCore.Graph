@@ -256,7 +256,7 @@ internal sealed partial class MySqlGraphWriteProtection
         root.ValidateOwner(Frame, source, GraphKey, this);
 
         if (source.Kind is not GraphSourceKind.Edge
-            || !Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+            || Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw new InvalidOperationException("Stored SQL requires this frame's actual original source.");
         }

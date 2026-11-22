@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Preserves native workspace facets before provider budgeting and checks their actual runtime use.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed partial class MySqlGraphWorksetModelPolicy
     : IConventionSetPlugin
 {
@@ -550,6 +551,8 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                         .Properties
                         .Select(property =>
                             property.GetColumnName(table)!)
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray(), index.IsUnique));
             }
         }

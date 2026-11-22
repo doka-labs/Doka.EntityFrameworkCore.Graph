@@ -5,7 +5,7 @@ public sealed class GraphVersionTransportTests
 {
     /// <summary>Version transport owns all proof/address byte buffers independently of caller storage.</summary>
     [Fact]
-    public void ExportImportPreservesOwnedProofAndLocatorArrays()
+    public void Import_ExportImport_PreservesOwnedProofAndLocatorArrays()
     {
         // Arrange
         var domain = Domain();
@@ -50,7 +50,7 @@ public sealed class GraphVersionTransportTests
 
     /// <summary>A transport from another role or qualified store never becomes an applicable proof.</summary>
     [Fact]
-    public void ImportRejectsCrossRoleAndCrossStoreReplay()
+    public void Import_Import_RejectsCrossRoleAndCrossStoreReplay()
     {
         // Arrange
         var domain = Domain();
@@ -83,7 +83,7 @@ public sealed class GraphVersionTransportTests
     [InlineData("[]")]
     [InlineData("[1,\"Edge\",\"definition\",[1,\"native\",\"tcp\",\"host\",3306,\"db\"],[],\"Edges\",[],[],[]]")]
     [InlineData("{\"$type\":\"System.IO.FileInfo\",\"path\":\"/tmp/version\"}")]
-    public void ImportRejectsNonClosedEnvelopes(
+    public void Import_Import_RejectsNonClosedEnvelopes(
         string json
     )
     {

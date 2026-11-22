@@ -5,6 +5,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TEdgeKey">The complete edge key.</typeparam>
 /// <param name="Key">The explicit edge identity.</param>
 /// <param name="Structure">The claimed edge structure.</param>
+[PublicAPI]
 public sealed record NamedEdgeInput<TNodeKey, TEdgeKey>(
     TEdgeKey Key,
     EdgeInput<TNodeKey> Structure
@@ -17,6 +18,7 @@ public sealed record NamedEdgeInput<TNodeKey, TEdgeKey>(
 /// <typeparam name="TData">The mapped data type.</typeparam>
 /// <param name="Input">The structural input.</param>
 /// <param name="Data">Explicit data presence, including nullable null and default values.</param>
+[PublicAPI]
 public sealed record GraphDataInput<TInput, TData>(
     TInput Input,
     GraphValue<TData> Data = default
@@ -27,6 +29,7 @@ public sealed record GraphDataInput<TInput, TData>(
 /// <typeparam name="TCorrelation">The caller correlation type.</typeparam>
 /// <param name="Correlation">The exact caller correlation.</param>
 /// <param name="Input">The associated creation input.</param>
+[PublicAPI]
 public sealed record CorrelatedEdgeInput<TInput, TCorrelation>(
     TCorrelation Correlation,
     TInput Input
@@ -36,6 +39,7 @@ public sealed record CorrelatedEdgeInput<TInput, TCorrelation>(
 /// <summary>Counts exact named input outcomes under one atomic boundary.</summary>
 /// <param name="Added">The number of newly added identities.</param>
 /// <param name="AlreadyPresent">The number of matching existing identities.</param>
+[PublicAPI]
 public sealed record GraphAddBatchReceipt(
     long Added,
     long AlreadyPresent
@@ -43,10 +47,12 @@ public sealed record GraphAddBatchReceipt(
 
 /// <summary>Counts newly created independent originals.</summary>
 /// <param name="Created">The number of exact native creations.</param>
+[PublicAPI]
 public sealed record GraphCreateBatchReceipt(long Created);
 
 /// <summary>Describes an atomic finite source without executing or enumerating it.</summary>
 /// <typeparam name="TReceipt">The operation's exact receipt.</typeparam>
+[PublicAPI]
 public class GraphBulkMutation<TReceipt>
 {
     private readonly Func<CancellationToken, Task<TReceipt>> _execute;
@@ -80,6 +86,7 @@ public class GraphBulkMutation<TReceipt>
 /// <typeparam name="TCorrelation">The caller correlation.</typeparam>
 /// <param name="Correlation">The caller correlation retained with this input.</param>
 /// <param name="Edge">The actual newly created original.</param>
+[PublicAPI]
 public sealed record GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
     TCorrelation Correlation,
     EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge
@@ -94,6 +101,7 @@ public sealed record GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelatio
 /// <typeparam name="TNodeKey">The node key.</typeparam>
 /// <typeparam name="TEdgeKey">The edge key.</typeparam>
 /// <typeparam name="TCorrelation">The caller correlation.</typeparam>
+[PublicAPI]
 public sealed class GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>
     : GraphBulkMutation<GraphCreateBatchReceipt>
     where TGraphKey : notnull

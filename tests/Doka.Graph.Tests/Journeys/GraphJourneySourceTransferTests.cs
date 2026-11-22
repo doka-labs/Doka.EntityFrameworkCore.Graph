@@ -10,7 +10,7 @@ public sealed class GraphJourneySourceTransferTests
     [InlineData(1, "T", false, (int)GraphJourneyReduction.All)]
     [InlineData(0, "T", true, (int)GraphJourneyReduction.None)]
     [InlineData(0, "T", true, (int)GraphJourneyReduction.All)]
-    public async Task SourceTransferIsIgnoredOnlyBeforeTheFirstRealEdge(
+    public async Task ExecuteAsync_Source_TransferIsIgnoredOnlyBeforeTheFirstRealEdge(
         long sourceMinimum,
         string target,
         bool expected,

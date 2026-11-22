@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Qualifies PostgreSQL scalar, generation, collation and index access-method facts.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class PostgresGraphModelPolicy
     : GraphRelationalModelPolicy
 {

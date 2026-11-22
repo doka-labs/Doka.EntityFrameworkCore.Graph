@@ -32,7 +32,7 @@ public sealed class GraphSafeMigrationLifecycleTests
     /// <summary>Preserves populated Host rows while adding, retiring and reapplying the private Graph schema.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PopulatedUpgradeDownAndReapplyPreserveData(
+    public async Task MigrateAsync_PopulatedUpgradeDownAndReapply_PreserveData(
         string target,
         bool configureBeforeGraph
     )

@@ -297,7 +297,7 @@ public sealed class GraphJourneyWitnessOracleSelfTests
     [InlineData("orientation")]
     [InlineData("forbidden-wait")]
     [InlineData("deadline")]
-    public void IndependentlyDetectsIsolatedWitnessCorruption(
+    public void AssertValid_Independently_DetectsIsolatedWitnessCorruption(
         string corruption
     )
     {
@@ -360,7 +360,7 @@ public sealed class GraphJourneyWitnessOracleSelfTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void FastestOptimalityDoesNotImposeAnAbsoluteArrivalOrCanonicalTie(
+    public void AssertOptimal_FastestOptimality_DoesNotImposeAnAbsoluteArrivalOrCanonicalTie(
         bool optimal
     )
     {

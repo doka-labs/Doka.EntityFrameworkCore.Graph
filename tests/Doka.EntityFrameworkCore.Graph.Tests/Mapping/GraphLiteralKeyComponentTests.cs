@@ -16,7 +16,7 @@ public sealed class GraphLiteralKeyComponentTests
     private static readonly string[] s_namesKind = ["Kind"];
 
     [Fact]
-    public void ReorderedLiteralComponentsDoNotExecuteKeyOrPartsConstructorBodiesDuringModelBinding()
+    public void Descriptor_ReorderedLiteralComponents_DoNotExecuteKeyOrPartsConstructorBodiesDuringModelBinding()
     {
         // Arrange
         ConstructorKey.Calls = 0;
@@ -73,7 +73,7 @@ public sealed class GraphLiteralKeyComponentTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void EnumLiteralsUseNativeScalarFactsAndFullPrivateProofAddresses(
+    public void Descriptor_EnumLiterals_UseNativeScalarFactsAndFullPrivateProofAddresses(
         bool adjacency
     )
     {
@@ -164,7 +164,7 @@ public sealed class GraphLiteralKeyComponentTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LiteralAndExistingMemberOrShadowComponentsPreserveCanonicalPositions(
+    public void Descriptor_LiteralAndExistingMemberOrShadowComponents_PreserveCanonicalPositions(
         bool shadow
     )
     {
@@ -226,7 +226,7 @@ public sealed class GraphLiteralKeyComponentTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExistingQueryLiteralCoordinateReusesItsActualMappingBeforeEfPublishesTheCache(
+    public void Reconcile_ExistingQueryLiteral_CoordinateReusesItsActualMappingBeforeEfPublishesTheCache(
         bool shadow
     )
     {
@@ -286,7 +286,7 @@ public sealed class GraphLiteralKeyComponentTests
     [InlineData("method")]
     [InlineData("null")]
     [InlineData("conversion")]
-    public void SourceLiteralGrammarRejectsExecutableOrNullableIdentityParts(
+    public void Create_SourceLiteralGrammar_RejectsExecutableOrNullableIdentityParts(
         string variant
     )
     {
@@ -350,7 +350,7 @@ public sealed class GraphLiteralKeyComponentTests
     }
 
     [Fact]
-    public void CanonicalSplitRemainsStrictWhenASourceComponentCanBeLiteral()
+    public void Projection_Canonical_SplitRemainsStrictWhenASourceComponentCanBeLiteral()
     {
         // Arrange
         var parameter = Expression.Parameter(typeof(LiteralUser), "row");
@@ -363,7 +363,7 @@ public sealed class GraphLiteralKeyComponentTests
     }
 
     [Fact]
-    public void DifferentSourceLiteralsAreConflictingDeclarations()
+    public void EquivalentTo_DifferentSourceLiterals_AreConflictingDeclarations()
     {
         // Arrange
         var first = new GraphLiteralSelection(typeof(LiteralUser), new GraphConstantValue(typeof(byte), (byte)0));
@@ -701,12 +701,14 @@ public sealed class GraphLiteralKeyComponentTests
 
     public sealed class LiteralGraph : GraphAccess<LiteralScopeKey, LiteralKey> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralScope
     {
         public long Tenant { get; set; }
         public long Source { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralUser
     {
         public long Tenant { get; set; }
@@ -716,6 +718,7 @@ public sealed class GraphLiteralKeyComponentTests
         public bool Enabled { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralGroup
     {
         public long Tenant { get; set; }
@@ -725,6 +728,7 @@ public sealed class GraphLiteralKeyComponentTests
         public bool Enabled { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralUserGroup
     {
         public long Tenant { get; set; }
@@ -736,6 +740,7 @@ public sealed class GraphLiteralKeyComponentTests
         public LiteralGroup To { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralGroupGroup
     {
         public long Tenant { get; set; }

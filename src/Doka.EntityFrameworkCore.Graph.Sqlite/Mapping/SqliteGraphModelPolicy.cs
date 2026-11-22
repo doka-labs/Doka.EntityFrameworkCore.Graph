@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 /// <summary>Qualifies SQLite affinity and ROWID generation without inventing CLR collation equivalence.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SqliteGraphModelPolicy
     : GraphRelationalModelPolicy
 {

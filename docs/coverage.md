@@ -30,6 +30,12 @@ executed on every provider. Release/publication/CI work remains separately scope
 
 ## Current verification entry point
 
+The [NestedSet completion](#nestedset-1040-coexistence-completion-november-22-2026)
+records the now-complete solution build and published 10.4.0 coexistence checks.
+The preceding [dependency update qualification](#dependency-update-qualification-november-21-2026)
+records the .NET 10 servicing baseline, Connector 3 integration and the
+then-pending NestedSet publication separately from earlier execution results.
+
 The [optional node-index qualification](#optional-node-index-qualification-november-11-2026)
 records the new extension and its independently scoped evidence.
 
@@ -766,10 +772,12 @@ closure on this date; this is a dated metadata result, not a global security
 assessment.
 
 The native targets remain 10.11.19, 11.4.13, 11.8.9 and 12.3.3 from the same
-[pinned catalog](../tests/TestImages.Dockerfile). The source-linked server/
+[pinned catalog](../docker/database-images.Dockerfile). The source-linked server/
 database fixture owns containers, per-case databases, tracked contexts and
 its unique pools; the isolated project adds no second fixture framework.
-Local/Rider defaults remain 12.3.3 through the same runsettings/catalog.
+At that checkpoint, local/Rider defaults selected 12.3.3 through the
+runsettings/catalog. The current default is owned by the shared target
+resolver, without a project runsettings dependency.
 No active Graph-labeled test containers were observed after the final cleanup.
 This is a bounded teardown observation, not a general leak guarantee.
 
@@ -873,7 +881,7 @@ The original full 127-group contract and all 434 base-case identities remain
 unchanged. Core checks do not silently complete unrelated mutation, native,
 provider or comparison obligations.
 
-SourceTransferIsIgnoredOnlyBeforeTheFirstRealEdge closes the isolated source
+ExecuteAsync_Source_TransferIsIgnoredOnlyBeforeTheFirstRealEdge closes the isolated source
 minimum/return evidence gap. With Exact0 and NoWait, a source minimum of one
 allows its initial edge but rejects a continuation after a real return at tick
 one; minimum zero admits that same continuation. All three literal controls
@@ -2754,3 +2762,162 @@ scoped Custom cleanup ran on .NET 10; the file-level inspection reports no
 pattern/enumeration/cancellation categories in the changed files, with sixty-seven
 other IDE hints retained rather than a blanket IDE-clean claim. HEAD and index
 remain unchanged.
+
+## Central standards adoption qualification (2026-11-19)
+
+The central standards migration preserves the .NET 10 product contract and the
+existing provider/package baseline. The Release solution build completed with
+zero warnings and zero errors. These results qualify the current working tree;
+they do not imply a new release or approval of proposed architectural decisions.
+
+| Selection | Executed | Result |
+| --- | ---: | --- |
+| Core, ordinary | 99,796 | All passed. |
+| EF foundation, ordinary | 1,840 | All passed, including nine shared target-selection cases. |
+| Native MariaDB 10.11, ordinary | 3,775 | All passed; 117 explicit cases were not selected. |
+| Native MariaDB 12.3, ordinary | 3,776 | 3,775 passed; one database-cleanup failure, described below. |
+| Native MySQL 8.4, ordinary | 3,778 | All passed; 117 explicit cases were not selected. |
+| MariaDB 11.4/11.8 and MySQL 9.7, focused | 128 each | All passed. Image, direct/feature-read and adjacency/rebuild classes. |
+| Portable PostgreSQL 15-18 and both SQLite targets, ordinary | 1,800 | All passed; 350 explicit cases were not selected. |
+| Consumer, MariaDB 12.3 | 121 | All passed, including four actual demo outcomes and four pre-cancellation cases. |
+| NestedSet coexistence, MariaDB 12.3 | 4 | All passed. |
+| EF migrations, default targets | 40 | All passed. |
+| SafeMigrations, default targets | 58 | All passed; this does not qualify the known MySQL-specific adapter gap. |
+| Benchmark infrastructure, ordinary | 105 | All passed; 28 explicit cases were not selected. |
+| Actual fresh-process startup lanes | 8 | Six provider/sample and two benchmark cases passed. |
+| Local shipping package contracts | 6 | All passed. |
+| Actual generated BenchmarkDotNet Dry selections | 2 | CoreWeightedBenchmarks and StructuralBenchmarks passed. |
+
+The MariaDB 12.3 failure occurred during `DROP DATABASE` after the rollback test
+body completed. The server reported that its database directory was not empty;
+a remaining `NativeEdges.TRG-` trigger metadata file was observed and the server
+logs were retained. Repeating the entire affected `GraphMutationRollbackTests`
+class in a fresh fixture passed all eight cases. The original failure remains
+part of the qualification result: the underlying cause was not established,
+and the successful repetition is not proof that it has been fixed. No retry,
+skip, assertion relaxation or cleanup-error suppression was introduced.
+
+Four explicitly requested Coverlet runs completed successfully: the complete
+Core and EF suites, ordinary benchmark infrastructure, and 65 provider-model
+cases. All six shipping assemblies have real measured line and branch records;
+HTML, Cobertura and JSON reports were generated with the repository-local
+ReportGenerator tool. SQL Server measurement covers model code, not a native
+SQL Server. These selections overlap other rows and must not be added as
+independent functional cases. No coverage threshold or timing gate was added.
+
+All six actual shipping DLLs, dependency manifests and NuGet packages were
+inspected. Conditional IDE annotations emit no JetBrains attributes or assembly
+reference; annotations, collectors, reporting tools and other development assets
+do not leak into shipping dependencies. Exact internal package-version pins and
+all eight original static `UseGraphs` binary signatures remain intact.
+
+A bounded Release IL comparison of shared target selection and extracted
+adjacency row helpers found no added per-row heap owner or display class. The
+single asynchronous source-page ownership frame and its relevant cleanup order
+remain intact. This is not a whole-library allocation or throughput measurement.
+SQL/numeric literal preservation and binding-aware test renaming were checked
+separately. No fresh whole-repository Rider inspection, complete explicit matrix,
+native SQL Server run or performance comparison campaign is claimed here.
+
+## Dependency update qualification (November 21, 2026)
+
+The selected baseline is SDK 10.0.404 / runtime 10.0.15, EF Core 10.0.15,
+Doka 10.7.0, MySqlConnector 3.0.0, Npgsql and its EF adapter 10.0.4, and the four
+optional SafeMigrations adapters 10.7.3. Test tooling uses Test SDK 18.12.0,
+xUnit v3 mtp-off 4.0.3 and Testcontainers 4.17.0. The local ReportGenerator
+manifest selects 5.6.1 and its actual .NET 10 asset. Graph package version
+10.0.0-rc.1 and exact internal package dependencies remain unchanged.
+
+At the initial checkpoint, a 21-project Release build, the final native
+test-control rebuild and a strict locked restore/audit succeeded. This was the
+independently restorable selection: the actual 22-project solution still needed
+a compatible published NestedSet MySql adapter. The then-published 10.x adapters
+excluded Doka 10.7.0, so its new lock, actual solution restore/build and
+coexistence execution remained pending. NU1608 was not suppressed. The
+[later completion](#nestedset-1040-coexistence-completion-november-22-2026) below
+records the compatible publication and actual closure of that prerequisite.
+
+| Executed selection | Passed | Boundary |
+| --- | ---: | --- |
+| Core | 99,796 | Complete ordinary suite. |
+| Common EF | 1,840 | Complete ordinary suite. |
+| Native MariaDB 12.3 | 3,779 | Complete ordinary suite; 117 explicit cases not selected. |
+| Native MySQL 8.4 | 3,781 | Complete ordinary suite; 117 explicit cases not selected. |
+| Four other native transport profiles | 256 | 64 cases each on MariaDB 10.11, 11.4, 11.8 and MySQL 9.7; not full ordinary suites. |
+| Portable providers | 1,800 | PostgreSQL 15-18 and both SQLite forms; 350 explicit cases not selected. |
+| Public consumers | 121 | Actual consuming assemblies. |
+| Normal EF migrations | 40 | MariaDB 12.3, PostgreSQL 18 and both SQLite forms. |
+| SafeMigrations primary selection | 66 | MariaDB 12.3, MySQL 9.7, PostgreSQL 18 and both SQLite forms. |
+| SafeMigrations MySQL 8.4 | 14 | Five existing SQLite-only theories have no rows in this target selection. |
+| SafeMigrations SQLite selection | 42 | Both SQLite forms; overlaps the primary selection. |
+| Benchmark infrastructure | 105 | 28 explicit cases not selected. |
+| Fresh-process container startup | 8 | Six provider/sample and two benchmark entry checks. |
+| Actual BenchmarkDotNet Dry selections | 2 | StructuralBenchmarks and CoreWeightedBenchmarks; four workload methods in total. |
+| Shipping package contracts | 6 | Actual packed NuGet artifacts and exact internal dependency boundaries. |
+
+These selections overlap and are not an aggregate count of independent cases.
+The two complete native processes each used two workers while the portable
+process ran concurrently; the repository's ordinary eight-worker configuration
+was not changed. All started repaired-state selections passed without retries.
+No coverage percentage, performance comparison or full explicit matrix is claimed.
+Native SQL Server execution remains unavailable on this ARM host. Earlier dated
+qualification and failure rows above retain their original inputs and results.
+
+Connector 3.0.0 changed variable-binary metadata: VARBINARY(16) reports byte[],
+while fixed BINARY(16) retains Guid under binary Guid formatting. The initial
+native preflight exposed 33 old-header/expectation failures. The Graph header
+qualification and corresponding controls now select the exact type from the
+protected physical column kind. All 64 corrected preflight cases passed,
+including three new wrong-kind witness controls. Prepared and unprepared GUID
+inserts both require exact successful bytes; the old error-1406 result is not
+accepted. No binary witness, parameterization or transaction guard was relaxed.
+
+The actual six packages target net10.0. Private development dependencies remain
+outside their shipped dependencies. Native NuGet version comparisons verify the
+shipping floors and reject next-major prereleases. The canonical local tool
+manifest is now [.config/dotnet-tools.json](../.config/dotnet-tools.json), where
+Dependabot's native NuGet discovery finds it. The tool ran against an existing
+coverage fixture; this validates report generation, not new coverage collection.
+
+[Dependabot](../.github/dependabot.yml) covers NuGet, the pinned SDK and the
+actual Docker image catalog. Its framework-family exclusions reject .NET 11,
+including prereleases, without capping independently versioned tools at 10.
+Source-backed discovery and finite native NuGet comparison controls were checked;
+a live Dependabot update job was not executed. All 21 actual restored project
+graphs select net10.0 and no framework-aligned version-11 packages.
+
+All thirteen database image pins were verified against their registry manifests.
+Published numeric MariaDB/MySQL tags were retained with current digests;
+unavailable successor MariaDB image tags were not invented. PostgreSQL pins are
+15.20, 16.16, 17.12 and 18.7. SQL Server image pins were checked as registry
+artifacts, not executed natively. The separately reproduced MariaDB 12.3 parallel
+DDL/trigger-backup cleanup defect remains an engine finding; these dependency
+updates do not claim to fix it or authorize MariaDB source changes.
+
+## NestedSet 10.4.0 coexistence completion (November 22, 2026)
+
+The published MySql adapter 10.4.0 targets net10.0, pins the common NestedSet EF
+package exactly to 10.4.0 and permits Doka `[10.7.0,10.8.0)`. The actual
+coexistence lock resolves all three NestedSet packages to 10.4.0, Doka to
+10.7.0, MySqlConnector to 3.0.0 and EF Core to 10.0.15. The package remains a
+private test dependency; shipping Graph packages gain no NestedSet dependency.
+
+The actual 22-project solution restored successfully, then passed a locked
+restore with the strict NuGet audit and a Release build with zero warnings and
+zero errors. All 22 restored project graphs select net10.0 and no
+framework-aligned version-11 packages. No project was removed, substituted or
+isolated to bypass a dependency conflict, and NU1608 was not suppressed.
+
+The full coexistence assembly passed all 24 cases, with zero failures, skips or
+not-run cases: four each on MariaDB 10.11, 11.4, 11.8 and 12.3 and MySQL 8.4 and
+9.7. Both registration orders use the real published NestedSet implementation;
+the tests retain actual save/read and long-offset paging assertions. The
+configured-version diagnostic now matches 10.4.0.
+
+Only the central NestedSet pin, its test diagnostic and the coexistence lock
+changed the compiled/test dependency inputs in this continuation. Other project
+locks and production source are unchanged. The previously recorded native,
+portable, migration, consumer and benchmark selections were not repeated; this
+completion does not claim a new whole-solution test run, complete explicit
+matrix or native SQL Server execution. The independent MariaDB engine cleanup
+finding remains open. No commits, staging or publication were performed.

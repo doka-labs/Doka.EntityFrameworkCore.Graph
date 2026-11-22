@@ -19,7 +19,7 @@ public sealed class GraphHostReadProofQualificationTests
     /// <summary>Compares the captured dependency tuple against the real default Unicode table representation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DependencyDomainRetainsActualNativeKeyCharsetCollationAndConverter(
+    public async Task OpenConnectionAsync_DependencyDomain_RetainsActualNativeKeyCharsetCollationAndConverter(
         string target
     )
     {
@@ -118,7 +118,7 @@ public sealed class GraphHostReadProofQualificationTests
     /// <summary>Rejects a dependency that would compare its domain with different native text semantics.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task IncompatibleDependencyDomainCollationIsNotQualified(
+    public async Task CreateDatabaseAsync_IncompatibleDependencyDomainCollation_IsNotQualified(
         string target
     )
     {
@@ -253,7 +253,7 @@ public sealed class GraphHostReadProofQualificationTests
     /// <summary>Checks retained server producers against actual generated DDL and installed native columns.</summary>
     [Theory]
     [MemberData(nameof(CreationTargets))]
-    public async Task RetainedCreationFactsMatchActualNativeIdentityDefaultAndComputedColumns(
+    public async Task GenerateCreateScript_RetainedCreationFacts_MatchActualNativeIdentityDefaultAndComputedColumns(
         string target,
         bool sqlDefault
     )
@@ -429,6 +429,7 @@ public sealed class GraphHostReadProofQualificationTests
     public sealed class NativeCoverageGraph : GraphAccess<NativeDomain, long> { }
 
     /// <summary>Owns the existing host proof components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NativeScope
     {
         /// <summary>Gets or sets the complete domain identity.</summary>
@@ -442,6 +443,7 @@ public sealed class GraphHostReadProofQualificationTests
     }
 
     /// <summary>Exposes the existing relational participation predicate.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NativeParticipant
     {
         /// <summary>Gets or sets the native node identity.</summary>
@@ -455,6 +457,7 @@ public sealed class GraphHostReadProofQualificationTests
     }
 
     /// <summary>Represents an exact finite native writer root.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NativeRule
     {
         /// <summary>Gets or sets the physical generated writer address.</summary>
@@ -474,6 +477,7 @@ public sealed class GraphHostReadProofQualificationTests
     public sealed class NativeCreationGraph : GraphAccess<long, long> { }
 
     /// <summary>Owns the normal native graph identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NativeCreationScope
     {
         /// <summary>Gets or sets the graph identity.</summary>
@@ -481,6 +485,7 @@ public sealed class GraphHostReadProofQualificationTests
     }
 
     /// <summary>Exposes real distinct database and client creation strategies.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NativeCreationNode
     {
         /// <summary>Gets or sets the server-generated physical identity.</summary>

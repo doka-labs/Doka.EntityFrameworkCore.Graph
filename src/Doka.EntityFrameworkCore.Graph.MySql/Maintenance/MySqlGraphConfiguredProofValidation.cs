@@ -21,8 +21,8 @@ internal static class MySqlGraphConfiguredProofValidation
         var descriptor = scope.Protection.Descriptor;
 
         if (descriptor.PrivateInstanceProofs is null
-            && !descriptor.Sources.Any(source => source.PrivateProofs is not null
-                || GraphPrivateProofSchema.HasMappedComponents(source)))
+            && descriptor.Sources.All(source => !(source.PrivateProofs is not null
+                || GraphPrivateProofSchema.HasMappedComponents(source))))
         {
             return;
         }

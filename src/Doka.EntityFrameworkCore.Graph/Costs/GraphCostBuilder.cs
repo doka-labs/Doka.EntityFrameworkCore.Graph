@@ -6,6 +6,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// The selected exact long or decimal cost type, preserving its role's sign contract.
 /// </typeparam>
 /// <remarks>Records typed model declarations. Finalization qualifies them against the completed host model.</remarks>
+[PublicAPI]
 public sealed class GraphCostBuilder<TEntity, TCost>
     where TEntity : class
     where TCost : struct

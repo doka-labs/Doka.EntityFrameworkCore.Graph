@@ -81,7 +81,7 @@ public sealed class GraphNativeQualificationGapTests
 
     [Theory]
     [MemberData(nameof(PrincipalCases))]
-    public async Task PhysicalLongPrincipalFailuresAreClassifiedBeforeAGuidPathOrAnswerEscapes(
+    public async Task ShortestAsync_PhysicalLongPrincipalFailures_AreClassifiedBeforeAGuidPathOrAnswerEscapes(
         string target,
         PrincipalFailure failure
     )
@@ -169,7 +169,7 @@ public sealed class GraphNativeQualificationGapTests
 
     [Theory]
     [MemberData(nameof(ProjectionCases))]
-    public async Task HasEntityUsesItsOwnEfFilterAndScopeWithoutAnotherGraphsParticipationPredicate(
+    public async Task ContainsNodeAsync_HasEntity_UsesItsOwnEfFilterAndScopeWithoutAnotherGraphsParticipationPredicate(
         string target,
         long middle,
         bool expected
@@ -256,7 +256,7 @@ public sealed class GraphNativeQualificationGapTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PooledFilteredRentalsReuseTheModelAndQueryShapeWithCurrentTenantAndFlagValues(
+    public async Task CreateAsyncScope_PooledFilteredRentals_ReuseTheModelAndQueryShapeWithCurrentTenantAndFlagValues(
         string target
     )
     {
@@ -326,6 +326,8 @@ public sealed class GraphNativeQualificationGapTests
                     hidden,
                     answer,
                     existenceSql,
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     database.Probe.Commands.ToArray(),
                     database.Probe.OpenReaders,
                     ReferenceEquals(transaction, context.Database.CurrentTransaction)));
@@ -871,18 +873,23 @@ public sealed class GraphNativeQualificationGapTests
     }
 
     /// <summary>Uses public Guid identities over existing long physical relationships.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class JoinedGraph : GraphAccess<long, Guid> { }
 
     /// <summary>Uses participation identities independently of their projected host scopes.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ParticipationGraph : GraphAccess<long, long> { }
 
     /// <summary>Selects a deliberately different graph population over projected hosts.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ProjectedHostGraph : GraphAccess<long, long> { }
 
     /// <summary>Uses host-filtered rows inside a genuinely pooled context.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TenantGraph : GraphAccess<long, long> { }
 
     /// <summary>An existing host graph instance shared by the independent test definitions.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class GapInstance : INativeHostEntity
     {
         /// <summary>Gets or sets the complete graph identity.</summary>
@@ -890,6 +897,7 @@ public sealed class GraphNativeQualificationGapTests
     }
 
     /// <summary>A real long principal with a distinct public Guid and source-participation flag.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class JoinedPrincipal : INativeHostEntity
     {
         /// <summary>Gets or sets the physical principal identity.</summary>
@@ -906,6 +914,7 @@ public sealed class GraphNativeQualificationGapTests
     }
 
     /// <summary>A physical host relationship whose endpoints retain their existing long FKs.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class JoinedOriginal : INativeHostEntity
     {
         /// <summary>Gets or sets the physical edge identity.</summary>
@@ -928,6 +937,7 @@ public sealed class GraphNativeQualificationGapTests
     }
 
     /// <summary>A host entity with its own scope/filter and separate membership in another graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ProjectedHost : INativeHostEntity
     {
         /// <summary>Gets or sets the physical host identity.</summary>
@@ -953,6 +963,7 @@ public sealed class GraphNativeQualificationGapTests
     }
 
     /// <summary>A participation node whose required host navigation has independent scope positions.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Participation : INativeHostEntity
     {
         /// <summary>Gets or sets the physical participation identity.</summary>
@@ -975,6 +986,7 @@ public sealed class GraphNativeQualificationGapTests
     }
 
     /// <summary>A directed relationship between participation keys.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ParticipationEdge : INativeHostEntity
     {
         /// <summary>Gets or sets the physical edge identity.</summary>
@@ -991,6 +1003,7 @@ public sealed class GraphNativeQualificationGapTests
     }
 
     /// <summary>A host node whose ordinary EF filters read the current pool rental's parameters.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TenantNode : INativeHostEntity
     {
         /// <summary>Gets or sets the physical host identity.</summary>
@@ -1010,6 +1023,7 @@ public sealed class GraphNativeQualificationGapTests
     }
 
     /// <summary>A directed host relationship filtered by the same current tenant and rental flag.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TenantEdge : INativeHostEntity
     {
         /// <summary>Gets or sets the physical host identity.</summary>

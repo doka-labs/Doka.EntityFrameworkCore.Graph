@@ -55,7 +55,7 @@ public sealed class GraphNativeObservationLifetimeTests
     /// <summary>Rejects same-frame advancement before it can mutate the ready boundary or release its gates.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task PendingNativeScalarKeepsAnExistingMarkerAndScopeOwned(
+    public async Task MatchMappedAsync_PendingNativeScalar_KeepsAnExistingMarkerAndScopeOwned(
         string target,
         string path,
         string action
@@ -276,7 +276,7 @@ public sealed class GraphNativeObservationLifetimeTests
     /// <summary>Finishes an already-started reader cleanup after its forward demand is canceled.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CanceledDemandCannotAbandonPendingNativeReaderCleanup(
+    public async Task ObserveCatalogAsync_CanceledDemand_CannotAbandonPendingNativeReaderCleanup(
         string target
     )
     {
@@ -394,7 +394,7 @@ public sealed class GraphNativeObservationLifetimeTests
     /// <summary>A copied former loan cannot end a newer observation on the same actual owner.</summary>
     [Theory]
     [MemberData(nameof(OwnerCases))]
-    public async Task DisposingACopiedOldObservationKeepsTheNewOwnerPending(
+    public async Task BeginObservation_DisposingACopiedOldObservation_KeepsTheNewOwnerPending(
         string target,
         string kind
     )
@@ -479,7 +479,7 @@ public sealed class GraphNativeObservationLifetimeTests
     /// <summary>Failed nested observation entry preserves the original slot and its return token.</summary>
     [Theory]
     [MemberData(nameof(OwnerCases))]
-    public async Task ARejectedNestedObservationDoesNotReplaceOrStrandItsOriginalOwner(
+    public async Task BeginObservation_ARejectedNestedObservation_DoesNotReplaceOrStrandItsOriginalOwner(
         string target,
         string kind
     )
@@ -580,7 +580,7 @@ public sealed class GraphNativeObservationLifetimeTests
     /// <summary>A native metadata loan requires the exact live frame and mapped table of its held range.</summary>
     [Theory]
     [MemberData(nameof(ForeignCases))]
-    public async Task ForeignFrameOrMetadataCannotBorrowAGenuineHeldRange(
+    public async Task BeginNativeMetadataObservation_ForeignFrameOrMetadata_CannotBorrowAGenuineHeldRange(
         string target,
         string foreign
     )
@@ -711,7 +711,7 @@ public sealed class GraphNativeObservationLifetimeTests
     /// <summary>Holds the same native range loan through real catalog callbacks and EF reader cleanup.</summary>
     [Theory]
     [MemberData(nameof(CatalogCases))]
-    public async Task HeldRangeCatalogObservationBlocksSameFrameEffectsThroughReaderCleanup(
+    public async Task ObserveCatalogAsync_HeldRangeCatalogObservation_BlocksSameFrameEffectsThroughReaderCleanup(
         string target,
         string phase
     )

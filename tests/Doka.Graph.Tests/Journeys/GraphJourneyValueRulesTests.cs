@@ -9,7 +9,7 @@ public sealed class GraphJourneyValueRulesTests
     /// <summary>Preserves absence and explicit zero instead of choosing an implicit duration.</summary>
     [Theory]
     [MemberData(nameof(AcceptedDurations))]
-    public void OptionalDurationConsumersPreserveAbsenceZeroAndNativeLimits(
+    public void ValidateOptionalNonnegative_OptionalDurationConsumers_PreserveAbsenceZeroAndNativeLimits(
         string parameterName,
         long? ticks
     )
@@ -36,7 +36,7 @@ public sealed class GraphJourneyValueRulesTests
     [InlineData("maximumStay")]
     [InlineData("maximumWaitPerVisit")]
     [InlineData("maximumTotalWait")]
-    public void OptionalDurationFailuresKeepTheConsumerParameterName(
+    public void ValidateOptionalNonnegative_OptionalDurationFailures_KeepTheConsumerParameterName(
         string parameterName
     )
     {
@@ -63,7 +63,7 @@ public sealed class GraphJourneyValueRulesTests
 
     /// <summary>Preserves the node constructor's first-error ordering when both values are invalid.</summary>
     [Fact]
-    public void NodeDurationValidationKeepsMinimumTransferBeforeMaximumStay()
+    public void Constructor_NodeDurationValidation_KeepsMinimumTransferBeforeMaximumStay()
     {
         // Arrange
         var negative = TimeSpan.FromTicks(-1);
@@ -85,7 +85,7 @@ public sealed class GraphJourneyValueRulesTests
     [Theory]
     [InlineData(GraphEdgeAvailabilityRule.AtDeparture)]
     [InlineData(GraphEdgeAvailabilityRule.Throughout)]
-    public void SelectedAvailabilityRulesAreSharedWithoutChangingTheSelectedValue(
+    public void ValidateAvailabilityRule_SelectedAvailabilityRules_AreSharedWithoutChangingTheSelectedValue(
         GraphEdgeAvailabilityRule rule
     )
     {
@@ -114,7 +114,7 @@ public sealed class GraphJourneyValueRulesTests
 
     /// <summary>Leaves an absent edge override absent while retaining the public request's declared default.</summary>
     [Fact]
-    public void AbsentEdgeOverrideDoesNotBecomeASelectedRule()
+    public void Request_AbsentEdge_OverrideDoesNotBecomeASelectedRule()
     {
         // Arrange
         var arc = new GraphArc<int, int>(
@@ -143,7 +143,7 @@ public sealed class GraphJourneyValueRulesTests
     [InlineData(true, -1)]
     [InlineData(true, 2)]
     [InlineData(true, int.MaxValue)]
-    public void InvalidAvailabilityRulesKeepExactConsumerParameterNames(
+    public void ValidateAvailabilityRule_InvalidAvailabilityRules_KeepExactConsumerParameterNames(
         bool request,
         int raw
     )

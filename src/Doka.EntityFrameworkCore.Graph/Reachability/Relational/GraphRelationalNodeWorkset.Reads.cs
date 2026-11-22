@@ -108,6 +108,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
         return $$"""SELECT {{Join(Columns())}} FROM {{_current.Address}} WHERE {{Scope()}}{{round}}""";
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record FrontierRow(
         long Sequence,
         TNodeKey Key

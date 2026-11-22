@@ -37,7 +37,7 @@ public sealed class GraphSetCandidateComparisonTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task NativeSetReferenceAndCandidatesReportCompleteOperationCosts(
+    public async Task MeasureAsync_NativeSetReferenceAndCandidates_ReportCompleteOperationCosts(
         string target,
         string shape,
         bool candidate,

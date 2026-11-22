@@ -116,6 +116,7 @@ public sealed partial class GraphNodeIndexPublicationTests
     }
 
     /// <summary>Defines one complete node identity for publication probes.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PublicationGraph : GraphAccess<int, long> { }
 
     /// <summary>Maps both optional process indexes over the same genuine SQLite source.</summary>
@@ -174,6 +175,7 @@ public sealed partial class GraphNodeIndexPublicationTests
     }
 
     /// <summary>Anchors the complete mapped graph instance independently of its nodes.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance
     {
         /// <summary>Gets or sets the graph key.</summary>
@@ -181,6 +183,7 @@ public sealed partial class GraphNodeIndexPublicationTests
     }
 
     /// <summary>Provides one finite coordinate and its complete mapped node address.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the graph key.</summary>

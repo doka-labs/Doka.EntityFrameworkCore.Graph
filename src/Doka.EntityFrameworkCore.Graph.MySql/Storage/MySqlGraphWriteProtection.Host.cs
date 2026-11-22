@@ -266,8 +266,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
         if (_acquisitionKind is not AcquisitionKind.Host
             || instance.Source.Kind is not GraphSourceKind.Instance
-            || !_rows.Any(row => ReferenceEquals(row.Root, instance.Root)
-                && ReferenceEquals(row.Values, instance.Values)))
+            || _rows.All(row => !(ReferenceEquals(row.Root, instance.Root)
+                && ReferenceEquals(row.Values, instance.Values))))
         {
             throw Invariant("A structural instance impact requires its actual owned before point.");
         }

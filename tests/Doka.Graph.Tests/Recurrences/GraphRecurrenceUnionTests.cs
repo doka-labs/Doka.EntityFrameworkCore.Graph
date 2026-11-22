@@ -5,7 +5,7 @@ public sealed class GraphRecurrenceUnionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OutputAdaptersShareOverlapAndAdjacencyUnionWithoutLosingTheirBoundaryContract(
+    public void MoveNext_OutputAdapters_ShareOverlapAndAdjacencyUnionWithoutLosingTheirBoundaryContract(
         bool finite
     )
     {
@@ -60,7 +60,7 @@ public sealed class GraphRecurrenceUnionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SourceFailureReleasesReservedLookaheadAndKeepsTheOriginalFailure(
+    public void MoveNext_SourceFailure_ReleasesReservedLookaheadAndKeepsTheOriginalFailure(
         bool finite
     )
     {
@@ -93,7 +93,7 @@ public sealed class GraphRecurrenceUnionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SourceOrderViolationCannotPublishAFalseCanonicalUnion(
+    public void MoveNext_SourceOrderViolation_CannotPublishAFalseCanonicalUnion(
         bool finite
     )
     {
@@ -123,7 +123,7 @@ public sealed class GraphRecurrenceUnionTests
     }
 
     [Fact]
-    public void FiniteUnionStopsWithoutReadingBeyondItsProvenCoverage()
+    public void MoveNext_Finite_UnionStopsWithoutReadingBeyondItsProvenCoverage()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -157,7 +157,7 @@ public sealed class GraphRecurrenceUnionTests
     }
 
     [Fact]
-    public void TrueUnionPreservesInfiniteEndpointsWithoutReplacingThemWithDemandBounds()
+    public void MoveNext_True_UnionPreservesInfiniteEndpointsWithoutReplacingThemWithDemandBounds()
     {
         // Arrange
         var execution = new GraphExecutionScope(

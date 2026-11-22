@@ -78,7 +78,7 @@ internal static class MySqlGraphSourceQuery
     )
     {
         if (source.GraphKey is not { } key
-            || !key.Components.Any(component => component.Literal is not null))
+            || key.Components.All(component => component.Literal is null))
         {
             return root;
         }
@@ -212,7 +212,7 @@ internal static class MySqlGraphSourceQuery
 
         if (!ReferenceEquals(binding.Context, frame.Lease.Context)
             || ordinaryRoot.ElementType != source.Metadata.ClrType
-            || !binding.Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+            || binding.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw new GraphMutationRejectedException(
                 GraphMutationRejectionReason.StateInvariantViolation,
@@ -347,7 +347,7 @@ internal static class MySqlGraphSourceQuery
         inputs.RequireCurrent(frame, binding.Descriptor);
 
         if (!ReferenceEquals(binding.Context, frame.Lease.Context)
-            || !binding.Descriptor.Sources.Any(source => ReferenceEquals(source, relation.Layout.Source)))
+            || binding.Descriptor.Sources.All(source => !ReferenceEquals(source, relation.Layout.Source)))
         {
             throw new GraphMutationRejectedException(
                 GraphMutationRejectionReason.StateInvariantViolation,
@@ -413,7 +413,7 @@ internal static class MySqlGraphSourceQuery
         {
             var use = uses[index];
 
-            if (!table.Properties.Any(property => ReferenceEquals(property, use.Property)))
+            if (table.Properties.All(property => !ReferenceEquals(property, use.Property)))
             {
                 throw new GraphMutationRejectedException(
                     GraphMutationRejectionReason.StateInvariantViolation,
@@ -941,6 +941,7 @@ internal static class MySqlGraphSourceQuery
     }
 
     /// <summary>Owns a typed client projection bound to an actual native page witness.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private readonly struct Scalar<T>
     {
         /// <summary>Checks source correspondence before exposing a literal or mapped model scalar.</summary>

@@ -3,6 +3,7 @@ namespace Doka.Graph;
 /// <summary>Captures one graph node and its finite Cartesian coordinates for index construction.</summary>
 /// <typeparam name="TGraphKey">The complete graph identity type.</typeparam>
 /// <typeparam name="TNodeKey">The complete node identity type.</typeparam>
+[PublicAPI]
 public sealed class GraphKdPoint<TGraphKey, TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -31,6 +32,7 @@ public sealed class GraphKdPoint<TGraphKey, TNodeKey>
 /// <summary>Identifies one exact spatial match and its rounded Euclidean distance.</summary>
 /// <typeparam name="TGraphKey">The complete graph identity type.</typeparam>
 /// <typeparam name="TNodeKey">The complete node identity type.</typeparam>
+[PublicAPI]
 public readonly struct GraphKdMatch<TGraphKey, TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

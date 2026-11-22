@@ -39,7 +39,7 @@ public sealed class GraphNativeFiniteScratchOwnershipTests
     /// <summary>A scratch metadata owner rejects broader effects before native dispatch.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task MetadataScratchCannotBypassOriginalEffectGuards(
+    public async Task RequireMutationOwner_MetadataScratch_CannotBypassOriginalEffectGuards(
         string target,
         int mode
     )

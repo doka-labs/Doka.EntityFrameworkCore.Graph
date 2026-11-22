@@ -1,7 +1,7 @@
 ---
 id: D-046
 status: accepted
-date: 2026-10-31
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -182,6 +182,12 @@ grants, isolation, routing, transaction or temporary-table population automatica
   disposition remain intact; other native epoch transitions and broader integration remain separate.
 - 2026-11-03: Clarified temporary-status-column presence versus session-temporary enumeration while centralizing native feature baselines. The accepted Host physical-mapping obligation and no-additional-SHOW-rights decision are unchanged.
 
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
+
+- 2026-11-19: Updated current image-catalog source references without changing approval or native
+  behavior.
+
 ### Implementation References
 
 - [Native table facts and shared cache](../../src/Doka.EntityFrameworkCore.Graph.MySql/Mapping/MySqlGraphNativeTableFacts.cs).
@@ -189,7 +195,7 @@ grants, isolation, routing, transaction or temporary-table population automatica
 - [Finite observation, privileges and catalog inventory tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphFiniteColumnObservationTests.cs).
 - [Native metadata origin tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphNativeMetadataOriginTests.cs).
 - [Native rollback cache-hit tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphNativeTableEpochTests.cs).
-- [Pinned native image manifest](../../tests/TestImages.Dockerfile).
+- [Pinned native image manifest](../../docker/database-images.Dockerfile).
 - [Public Host contract](../../README.md#host-physical-mappings).
 
 The linked source and tests implement the bounded contract confirmed above. Native epoch coverage

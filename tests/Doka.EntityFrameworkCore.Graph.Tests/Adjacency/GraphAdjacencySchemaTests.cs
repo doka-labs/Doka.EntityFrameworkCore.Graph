@@ -43,7 +43,7 @@ public sealed class GraphAdjacencySchemaTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GeneratedCompactKeysKeepUnsignedAllocationAndEveryOrdinaryConsumerHasAPositiveFence(
+    public void GetService_GeneratedCompactKeys_KeepUnsignedAllocationAndEveryOrdinaryConsumerHasAPositiveFence(
         bool multigraph
     )
     {
@@ -164,7 +164,7 @@ public sealed class GraphAdjacencySchemaTests
     }
 
     [Fact]
-    public void GraphRequiredFkPromotionRemainsOwnedAfterItsCompleteSchemaIsSealed()
+    public void GraphAdjacencySchema_GraphRequiredFkPromotion_RemainsOwnedAfterItsCompleteSchemaIsSealed()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -201,7 +201,7 @@ public sealed class GraphAdjacencySchemaTests
     }
 
     [Fact]
-    public void ExplicitHostRegistrationRevokesOwnershipEvenWithoutASchemaChange()
+    public void SharedTypeEntity_ExplicitHostRegistration_RevokesOwnershipEvenWithoutASchemaChange()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -259,7 +259,7 @@ public sealed class GraphAdjacencySchemaTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ReconciliationRetiresOnlyUnchangedTablesAndKeepsHostAdoptedRelationships(
+    public void Reconcile_Reconciliation_RetiresOnlyUnchangedTablesAndKeepsHostAdoptedRelationships(
         bool adopted
     )
     {
@@ -332,7 +332,7 @@ public sealed class GraphAdjacencySchemaTests
     }
 
     [Fact]
-    public void FixedInstanceStorageUsesACheckedPrivateSlotWithoutInventingHostScopeColumns()
+    public void GetService_FixedInstanceStorage_UsesACheckedPrivateSlotWithoutInventingHostScopeColumns()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -376,7 +376,7 @@ public sealed class GraphAdjacencySchemaTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void MultigraphOwnerUniquenessUsesLogicalIdentityAndArcOrientationNotPairUniqueness(
+    public void GetService_MultigraphOwnerUniqueness_UsesLogicalIdentityAndArcOrientationNotPairUniqueness(
         bool compact
     )
     {
@@ -443,7 +443,7 @@ public sealed class GraphAdjacencySchemaTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NativeWitnessesRetainCompleteScopeCanonicalIdAndPhysicalLocator(
+    public void GetService_NativeWitnesses_RetainCompleteScopeCanonicalIdAndPhysicalLocator(
         bool compact
     )
     {
@@ -544,7 +544,7 @@ public sealed class GraphAdjacencySchemaTests
     }
 
     [Fact]
-    public void GenerationAndActiveHeaderKeysEnforceValidatedShapeWithoutInventingEpochOrMode()
+    public void GetService_GenerationAndActiveHeaderKeys_EnforceValidatedShapeWithoutInventingEpochOrMode()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -615,7 +615,7 @@ public sealed class GraphAdjacencySchemaTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CompactOriginalWitnessUniquenessPreservesNullableGroupsAndNonnullableReferenceKeys(
+    public void GetService_CompactOriginalWitnessUniqueness_PreservesNullableGroupsAndNonnullableReferenceKeys(
         bool compactNodes
     )
     {

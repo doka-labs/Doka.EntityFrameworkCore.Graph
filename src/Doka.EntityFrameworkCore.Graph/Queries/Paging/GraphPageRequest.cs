@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Chooses navigation relative to a position in the effective presentation order.</summary>
+[PublicAPI]
 public enum SeekDirection
 {
     /// <summary>Selects entries after the position, or starts at the beginning.</summary>
@@ -11,6 +12,7 @@ public enum SeekDirection
 }
 
 /// <summary>Declares an explicit page size, boundary and optional exact pre-boundary total.</summary>
+[PublicAPI]
 public abstract record GraphPageRequest
 {
     private protected GraphPageRequest() { }
@@ -44,6 +46,7 @@ public abstract record GraphPageRequest
     /// <param name="Skip">Number of entries to skip in the effective order.</param>
     /// <param name="Take">Maximum number of returned entries, including zero.</param>
     /// <param name="IncludeCount">Whether the exact pre-boundary total is requested.</param>
+    [PublicAPI]
     public sealed record Offset(
         long Skip,
         int Take,
@@ -62,6 +65,7 @@ public abstract record GraphPageRequest
     /// <param name="Direction">Direction of navigation in the effective order.</param>
     /// <param name="Take">Maximum number of returned entries, including zero.</param>
     /// <param name="IncludeCount">Whether the exact pre-boundary total is requested.</param>
+    [PublicAPI]
     public sealed record Seek(
         GraphPagePosition? Position,
         SeekDirection Direction,

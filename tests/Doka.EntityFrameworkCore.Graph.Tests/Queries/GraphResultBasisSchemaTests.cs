@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphResultBasisSchemaTests
 {
     [Fact]
-    public void VarcharToCharCopyDoesNotQualifyEvenWhenClrAndDeclaredWidthMatch()
+    public void Same_VarcharToCharCopy_DoesNotQualifyEvenWhenClrAndDeclaredWidthMatch()
     {
         // Arrange
         var source = new Column("VARCHAR", typeof(string), 80);
@@ -18,7 +18,7 @@ public sealed class GraphResultBasisSchemaTests
     }
 
     [Fact]
-    public void NarrowedNativeDecimalScaleDoesNotQualify()
+    public void Same_NarrowedNativeDecimalScale_DoesNotQualify()
     {
         // Arrange
         var source = new Column("DECIMAL", typeof(decimal), precision: 20, scale: 6);
@@ -32,7 +32,7 @@ public sealed class GraphResultBasisSchemaTests
     }
 
     [Fact]
-    public void SqliteNativeIntegerAffinitySpellingKeepsTheSameScalarDomain()
+    public void Same_SqliteNativeIntegerAffinitySpelling_KeepsTheSameScalarDomain()
     {
         // Arrange
         var source = new Column("INTEGER", typeof(long));
@@ -46,7 +46,7 @@ public sealed class GraphResultBasisSchemaTests
     }
 
     [Fact]
-    public void ActualNumericModelKeyWithTextProviderMappingDoesNotQualifyAsNativeNumericOrder()
+    public void Inspect_ActualNumericModelKeyWithTextProviderMapping_DoesNotQualifyAsNativeNumericOrder()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -88,7 +88,7 @@ public sealed class GraphResultBasisSchemaTests
     [InlineData(false, true)]
     [InlineData(true, true)]
     [InlineData(null, true)]
-    public void FullIntegerOrderIndexPreservesRawNativeNullableColumnOrder(
+    public void Qualify_FullIntegerOrderIndex_PreservesRawNativeNullableColumnOrder(
         bool? nullable,
         bool expected
     )

@@ -9,7 +9,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OtherHostRetirementPreservesAnAlreadyRunningNativeRead(
+    public async Task MoveNextAsync_OtherHostRetirement_PreservesAnAlreadyRunningNativeRead(
         bool ordered
     )
     {
@@ -199,7 +199,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RetainedSpatialAliasesProtectReadsPagesAndRetirement(
+    public async Task RetireAsync_RetainedSpatialAliases_ProtectReadsPagesAndRetirement(
         bool synchronous
     )
     {
@@ -260,7 +260,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RetainedOrderedAliasesProtectReadsPagesAndRetirement(
+    public async Task RetireAsync_RetainedOrderedAliases_ProtectReadsPagesAndRetirement(
         bool synchronous
     )
     {
@@ -323,7 +323,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DisposedProcessViewsLeaveCurrentPublicationReadable(
+    public async Task Dispose_DisposedProcessViews_LeaveCurrentPublicationReadable(
         bool synchronous
     )
     {

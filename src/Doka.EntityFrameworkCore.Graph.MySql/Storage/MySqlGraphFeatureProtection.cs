@@ -97,6 +97,8 @@ internal static partial class MySqlGraphFeatureProtection
         {
             _owner = owner;
             _graphOperand = graphOperand;
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Sources = Array.AsReadOnly(owner.Selected.ToArray());
         }
 
@@ -187,7 +189,7 @@ internal static partial class MySqlGraphFeatureProtection
             _owner.RequireCurrent(frame, binding);
 
             if (!ReferenceEquals(graphOperand, _graphOperand)
-                || !Sources.Any(candidate => ReferenceEquals(candidate, source)))
+                || Sources.All(candidate => !ReferenceEquals(candidate, source)))
             {
                 throw Invariant("The physical source does not belong to this actual prepared graph closure.");
             }
@@ -252,6 +254,8 @@ internal static partial class MySqlGraphFeatureProtection
                 owner
                     .Domains
                     .Select(domain => domain.Value)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray());
         }
 
@@ -479,6 +483,8 @@ internal static partial class MySqlGraphFeatureProtection
                     selected
                         .Where(child =>
                             StringComparer.Ordinal.Equals(child.OwnerPath, selected[index].Path))
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray());
             }
         }
@@ -570,6 +576,8 @@ internal static partial class MySqlGraphFeatureProtection
                     selected
                         .Where(child =>
                             StringComparer.Ordinal.Equals(child.OwnerPath, source.Path))
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray());
             }
 

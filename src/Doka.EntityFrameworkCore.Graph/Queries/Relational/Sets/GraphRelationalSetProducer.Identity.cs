@@ -193,6 +193,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         .Components
         .Select((_, index) =>
             prefix + index.ToString(CultureInfo.InvariantCulture))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private string[] EdgeColumns(
@@ -215,6 +217,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             ? columns
                 .Concat(Columns("O"))
                 .Concat(Columns("K"))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             : columns).ToArray();
     }
 
@@ -222,6 +226,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     {
         _ when Request.Kind is GraphSetKind.Connections => Columns("O")
             .Concat(Columns("K"))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray(),
         _ when Request.Kind is GraphSetKind.Edges or GraphSetKind.OrientedEdges => EdgeColumns(
             Request.Kind is GraphSetKind.OrientedEdges),

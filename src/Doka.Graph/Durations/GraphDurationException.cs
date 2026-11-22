@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Classifies duration definition, coverage and exact projection failures.</summary>
+[PublicAPI]
 public enum GraphDurationFailureReason
 {
     /// <summary>A section is null or has an unsupported declared form.</summary>
@@ -29,6 +30,7 @@ public enum GraphDurationFailureReason
 }
 
 /// <summary>Reports a classified duration contract failure without embedding host data in its message.</summary>
+[PublicAPI]
 public sealed class GraphDurationException : GraphException
 {
     /// <summary>Creates a precise definition, coverage or projection failure.</summary>

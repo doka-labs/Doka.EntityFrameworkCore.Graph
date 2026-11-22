@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Declares finite host-write coverage for an existing graph proof owner.</summary>
 /// <typeparam name="TDomainKey">The complete canonical graph key type.</typeparam>
+[PublicAPI]
 public sealed class GraphHostReadProofBuilder<TDomainKey>
     where TDomainKey : notnull
 {

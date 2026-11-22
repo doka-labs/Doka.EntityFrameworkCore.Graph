@@ -51,7 +51,7 @@ public sealed class GraphObservedRelationTests
     /// <summary>Preserves actual Host admission, page splits and 0/1/many while borrowing one native owner.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task PublishedCanonicalPopulationKeepsExactPhysicalMultiplicity(
+    public async Task InspectAsync_PublishedCanonicalPopulation_KeepsExactPhysicalMultiplicity(
         string target,
         string scenario,
         bool installed
@@ -655,7 +655,7 @@ public sealed class GraphObservedRelationTests
     /// <summary>Counts native CI aliases separately and transports the original converted fields unchanged.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeCiCanonicalCountsKeepBinaryPhysicalRowsAndExactCodecInputs(
+    public async Task InspectAsync_NativeCiCanonicalCounts_KeepBinaryPhysicalRowsAndExactCodecInputs(
         string target
     )
     {
@@ -989,6 +989,7 @@ public sealed class GraphObservedRelationTests
     public sealed class ObservedCodecGraph : GraphAccess<long, NativeCode> { }
 
     /// <summary>Retains two binary physical rows in one native CI canonical equivalence class.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ObservedCodecNode : INativeHostEntity
     {
         /// <summary>Records any forbidden Host construction.</summary>
@@ -1011,6 +1012,7 @@ public sealed class GraphObservedRelationTests
     }
 
     /// <summary>Supplies one genuine source owner without constructing a Host payload during reads.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ObservedCodecEdge : INativeHostEntity
     {
         /// <summary>Records any forbidden Host construction.</summary>

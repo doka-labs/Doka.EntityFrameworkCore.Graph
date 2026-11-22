@@ -183,7 +183,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
     {
         var protection = scope.Protection;
 
-        if (!protection.Descriptor.Adjacency!.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactNode))
+        if (protection.Descriptor.Adjacency!.Tables.All(table => !(table.Role is GraphAdjacencyTableRole.CompactNode)))
         {
             return;
         }

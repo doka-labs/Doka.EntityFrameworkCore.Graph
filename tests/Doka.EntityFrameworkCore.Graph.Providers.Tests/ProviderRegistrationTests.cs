@@ -17,7 +17,7 @@ public sealed class ProviderRegistrationTests
     [InlineData("postgres")]
     [InlineData("sqlite")]
     [InlineData("sqlserver")]
-    public void RepeatedRegistrationPreservesTheNativeBuilderAndOptionsReceipt(
+    public void Configure_RepeatedRegistration_PreservesTheNativeBuilderAndOptionsReceipt(
         string provider
     )
     {
@@ -54,7 +54,7 @@ public sealed class ProviderRegistrationTests
     [InlineData("postgres")]
     [InlineData("sqlite")]
     [InlineData("sqlserver")]
-    public void FailedFirstRegistrationDoesNotPublishGraphOptions(
+    public void Configure_FailedFirstRegistration_DoesNotPublishGraphOptions(
         string provider
     )
     {
@@ -86,7 +86,7 @@ public sealed class ProviderRegistrationTests
     [InlineData("postgres")]
     [InlineData("sqlite")]
     [InlineData("sqlserver")]
-    public void OverlayPublicationIsAtomicWhenALaterCallbackThrows(
+    public void Configure_OverlayPublication_IsAtomicWhenALaterCallbackThrows(
         string provider
     )
     {
@@ -144,7 +144,7 @@ public sealed class ProviderRegistrationTests
     [InlineData("sqlserver", 0, true)]
     [InlineData("sqlserver", 1, true)]
     [InlineData("sqlserver", 2, true)]
-    public void NegativeBudgetDoesNotPublishAPartialOverlay(
+    public void Configure_NegativeBudget_DoesNotPublishAPartialOverlay(
         string provider,
         int dimension,
         bool hardLimit
@@ -193,7 +193,7 @@ public sealed class ProviderRegistrationTests
     /// <summary>Shares the actual EF model while retaining each Host's overlaid defaults and hard ceilings.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task SharedModelKeepsContextLocalDefaultsAndLimits(
+    public async Task ShortestAsync_SharedModel_KeepsContextLocalDefaultsAndLimits(
         string target
     )
     {

@@ -769,6 +769,8 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
     ) => columns
         .Concat(
             s_resultColumns.Where(column => !columns.Contains(column)))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private GraphKeyComponentDescriptor? Coordinate(

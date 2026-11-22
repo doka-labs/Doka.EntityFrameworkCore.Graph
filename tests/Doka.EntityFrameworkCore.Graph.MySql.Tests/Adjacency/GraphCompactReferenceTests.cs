@@ -177,7 +177,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task GeneratedNodeMapsPreserveIsolatesAndReuseTheirUnsignedNativeIdentity(
+    public async Task Add_GeneratedNodeMaps_PreserveIsolatesAndReuseTheirUnsignedNativeIdentity(
         string target,
         string layout,
         bool named
@@ -304,7 +304,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(OriginalLayouts))]
-    public async Task OriginalAllocationRetainsTheCompleteSelectedSparseWitness(
+    public async Task ResolveOriginalAsync_OriginalAllocation_RetainsTheCompleteSelectedSparseWitness(
         string target,
         string layout,
         bool named
@@ -405,7 +405,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task CompilerDeduplicatedDirectAliasesShareOneActualNativeNodeMapping(
+    public async Task BindScope_CompilerDeduplicatedDirectAliases_ShareOneActualNativeNodeMapping(
         string target,
         string layout,
         bool named
@@ -484,7 +484,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task ReadOnlyNodeResolutionNeverRepairsAMissingMappingEvenInAnOwnedTarget(
+    public async Task GetNodeAsync_ReadOnlyNodeResolution_NeverRepairsAMissingMappingEvenInAnOwnedTarget(
         string target,
         string layout,
         bool named
@@ -549,7 +549,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task ASeparatelyBoxedScopeCannotLendAnotherRootsInternalProvenance(
+    public async Task ResolveNodeAsync_ASeparatelyBoxedScope_CannotLendAnotherRootsInternalProvenance(
         string target,
         string layout,
         bool named
@@ -615,7 +615,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task AForeignGenerationIsRejectedBeforeAnyCompactMapIo(
+    public async Task ResolveNodeAsync_AForeignGeneration_IsRejectedBeforeAnyCompactMapIo(
         string target,
         string layout,
         bool named
@@ -677,7 +677,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task ExistingNodeIdsAreResolvedWithinEachActualRetainedGeneration(
+    public async Task GetNodeAsync_ExistingNodeIds_AreResolvedWithinEachActualRetainedGeneration(
         string target,
         string layout,
         bool named
@@ -751,7 +751,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task MissingCoveredIsolateMapsAreReportedAsCorruptionWithoutAutomaticRepair(
+    public async Task ResolveNodeAsync_MissingCovered_IsolateMapsAreReportedAsCorruptionWithoutAutomaticRepair(
         string target,
         string layout,
         bool named
@@ -846,7 +846,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(OriginalLayouts))]
-    public async Task ARealNewOriginalIsCorrelatedToTheHeldIdentityInEveryRetainedGeneration(
+    public async Task BeforeEffect_ARealNewOriginal_IsCorrelatedToTheHeldIdentityInEveryRetainedGeneration(
         string target,
         string layout,
         bool named
@@ -928,7 +928,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(OriginalLayouts))]
-    public async Task ARealSameFrameOriginalWithAnUnheldLogicalIdentityCannotObtainAMap(
+    public async Task ResolveOriginalAsync_ARealSameFrameOriginalWithAnUnheldLogicalIdentity_CannotObtainAMap(
         string target,
         string layout,
         bool named
@@ -1024,7 +1024,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task ActualNativeAllocationPreservesValuesAboveTheSignedLongRange(
+    public async Task ResolveAsync_ActualNativeAllocation_PreservesValuesAboveTheSignedLongRange(
         string target,
         bool original,
         bool named
@@ -1098,7 +1098,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task AnExhaustedNativeAllocatorFailsWithoutWrappingOrReseeding(
+    public async Task ResolveAsync_AnExhaustedNativeAllocator_FailsWithoutWrappingOrReseeding(
         string target,
         bool original,
         bool named
@@ -1178,7 +1178,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(AllocationModes))]
-    public async Task NativeNullAndOmittedProductAllocationWorkUnderNoautovalueonzero(
+    public async Task NativeMapValues_NativeNullAndOmittedProductAllocation_WorkUnderNoautovalueonzero(
         string target,
         bool original,
         bool named,
@@ -1263,6 +1263,8 @@ public sealed class GraphCompactReferenceTests
                 cancellationToken);
 
             afterMode = await StringAsync(host, "SELECT @@SESSION.sql_mode", cancellationToken);
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             commands = database.Probe.Commands.ToArray();
             await frame.CompleteAsync(cancellationToken);
 
@@ -1314,7 +1316,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task ARealExplicitZeroMapIsNeverPublishedAsAUsableCompactIdentity(
+    public async Task ResolveAsync_ARealExplicitZeroMap_IsNeverPublishedAsAUsableCompactIdentity(
         string target,
         bool original,
         bool named
@@ -1397,6 +1399,8 @@ public sealed class GraphCompactReferenceTests
                     cancellationToken);
             });
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             commands = database.Probe.Commands.ToArray();
             await frame.CompensateAsync(rejected!, cancellationToken);
 
@@ -1443,7 +1447,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task APrimaryCompactReadCancellationKeepsItsIdentityBeforeLaterDisposalFailure(
+    public async Task ResolveAsync_APrimaryCompactReadCancellation_KeepsItsIdentityBeforeLaterDisposalFailure(
         string target,
         bool original,
         bool named
@@ -1541,7 +1545,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(OriginalLayouts))]
-    public async Task HeldOriginalCorrelationKeepsAReadCancellationBeforeItsDisposalFailure(
+    public async Task ResolveOriginalAsync_HeldOriginalCorrelation_KeepsAReadCancellationBeforeItsDisposalFailure(
         string target,
         string layout,
         bool named
@@ -1635,7 +1639,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(ConflictModes))]
-    public async Task ARealNativeDuplicateRemainsPrimaryWhenFullRereadOrCleanupCannotComplete(
+    public async Task ResolveAsync_ARealNativeDuplicate_RemainsPrimaryWhenFullRereadOrCleanupCannotComplete(
         string target,
         bool original,
         bool named,
@@ -1757,7 +1761,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(ConflictModes))]
-    public async Task AFullyCorrelatedRealDuplicateIsBenignOnlyAfterCleanReaderRelease(
+    public async Task ResolveAsync_AFullyCorrelatedRealDuplicate_IsBenignOnlyAfterCleanReaderRelease(
         string target,
         bool original,
         bool named,
@@ -1902,7 +1906,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task GeneratedMapsKeepTheirCompleteNativePhysicalWitnessForeignKey(
+    public async Task ExecuteAsync_GeneratedMaps_KeepTheirCompleteNativePhysicalWitnessForeignKey(
         string target,
         bool original,
         bool named
@@ -2014,7 +2018,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(OriginalLayouts))]
-    public async Task ASparseSourceSelectorCannotSubstituteForTheOtherFullOriginalWitness(
+    public async Task ExecuteAsync_ASparseSourceSelector_CannotSubstituteForTheOtherFullOriginalWitness(
         string target,
         string layout,
         bool named
@@ -2098,7 +2102,8 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(OriginalLayouts))]
-    public async Task MissingMapsOfAnExistingOriginalAreNotSilentlyRecreatedUnderCoveredGenerations(
+    public async Task
+        ResolveOriginalAsync_MissingMapsOfAnExistingOriginal_AreNotSilentlyRecreatedUnderCoveredGenerations(
         string target,
         string layout,
         bool named
@@ -2167,7 +2172,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task ARolledBackMappingHandleStaysRevokedWhenAFreshTargetReissuesTheGeneration(
+    public async Task ResolveAsync_ARolledBackMappingHandle_StaysRevokedWhenAFreshTargetReissuesTheGeneration(
         string target,
         bool original,
         bool named
@@ -2276,7 +2281,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task ABoundedRetainedStateFailureReleasesOnlyActualOwnedRecordsWithoutMapEffects(
+    public async Task ResolveAsync_ABoundedRetainedStateFailure_ReleasesOnlyActualOwnedRecordsWithoutMapEffects(
         string target,
         bool original,
         bool named
@@ -2360,7 +2365,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(SingleGraphRoles))]
-    public async Task RequestedCompactionElidedForNativeNarrowAnchorsNeverAllocatesAPrivateMap(
+    public async Task ResolveAsync_RequestedCompactionElidedForNativeNarrowAnchors_NeverAllocatesAPrivateMap(
         string target,
         bool original
     )
@@ -2474,7 +2479,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(SingleGraphRoles))]
-    public async Task AFixedUnmappedScopeUsesItsNativeScopeSlotWithoutRequiringAnInstanceRow(
+    public async Task ResolveAsync_AFixedUnmappedScope_UsesItsNativeScopeSlotWithoutRequiringAnInstanceRow(
         string target,
         bool original
     )
@@ -2587,7 +2592,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task NativeCollationAliasesResolveTheSameExistingNodeIdWithoutReallocation(
+    public async Task GetNodeAsync_NativeCollationAliases_ResolveTheSameExistingNodeIdWithoutReallocation(
         string target,
         string layout,
         bool named
@@ -2693,7 +2698,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task LiteralNodeFamiliesWithOnePhysicalRowKeepDistinctFullCanonicalMaps(
+    public async Task BindScope_LiteralNodeFamiliesWithOnePhysicalRow_KeepDistinctFullCanonicalMaps(
         string target,
         string layout,
         bool named
@@ -2765,7 +2770,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task ARootCannotLendItsValuesUnderAnotherDeclaredSourceDescriptor(
+    public async Task ResolveAsync_ARoot_CannotLendItsValuesUnderAnotherDeclaredSourceDescriptor(
         string target,
         bool original,
         bool named
@@ -2830,7 +2835,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task DisposedActualRootsAreRejectedBeforeMapIoEvenWhileTheirOwnedBatchIsAlive(
+    public async Task ResolveAsync_DisposedActualRoots_AreRejectedBeforeMapIoEvenWhileTheirOwnedBatchIsAlive(
         string target,
         bool original,
         bool named
@@ -2895,7 +2900,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task ARealCurrentBatchOfAnotherFrameAndScopeCannotBorrowThisProtection(
+    public async Task ResolveAsync_ARealCurrentBatchOfAnotherFrameAndScope_CannotBorrowThisProtection(
         string target,
         bool original,
         bool named
@@ -2986,7 +2991,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NamedOriginalLayouts))]
-    public async Task ANativeLogicalOriginalAliasReusesTheCompleteScopedMapWithoutRewritingIt(
+    public async Task ResolveOriginalAsync_ANativeLogicalOriginalAlias_ReusesTheCompleteScopedMapWithoutRewritingIt(
         string target,
         string layout
     )
@@ -3084,7 +3089,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task NativeAllocatorInterferenceIsCorrelatedByFullIdentityInsteadOfExpectedSequence(
+    public async Task ResolveAsync_NativeAllocatorInterference_IsCorrelatedByFullIdentityInsteadOfExpectedSequence(
         string target,
         bool original,
         bool named
@@ -3180,7 +3185,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task TheSameCanonicalValuesInAnotherRealScopeNeverSupplyThisScopesCompactId(
+    public async Task ResolveAsync_TheSameCanonicalValuesInAnotherRealScope_NeverSupplyThisScopesCompactId(
         string target,
         bool original,
         bool named
@@ -4653,15 +4658,19 @@ public sealed class GraphCompactReferenceTests
     );
 
     /// <summary>Declares a simple graph with no extra host inheritance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SimpleMapGraph : GraphAccess<ScopeKey, NodeKey> { }
 
     /// <summary>Declares independently named original edges.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NamedMapGraph : GraphAccess<ScopeKey, NodeKey, OriginalKey> { }
 
     /// <summary>Declares an explicit fixed instance without a Host instance mapping.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FixedMapGraph : GraphAccess<long, NodeKey> { }
 
     /// <summary>Supplies the real host graph instance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class InstanceRow
     {
         /// <summary>Gets or sets the physical graph coordinate.</summary>
@@ -4672,6 +4681,7 @@ public sealed class GraphCompactReferenceTests
     }
 
     /// <summary>Supplies real mapped nodes, including an isolate.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NodeRow : INativeHostEntity
     {
         /// <summary>Gets or sets the physical graph coordinate.</summary>

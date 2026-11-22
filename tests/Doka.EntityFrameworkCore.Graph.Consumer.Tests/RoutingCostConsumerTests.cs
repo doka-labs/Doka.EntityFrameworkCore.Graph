@@ -15,7 +15,7 @@ public sealed class RoutingCostConsumerTests
     /// <summary>Distinguishes integer precision, decimal precision, overflow losers and cost-then-hop ties.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task ExactWinnersPreserveLongDecimalAndHopOrder(
+    public async Task MinimumAsync_ExactWinners_PreserveLongDecimalAndHopOrder(
         string target
     )
     {
@@ -92,7 +92,7 @@ public sealed class RoutingCostConsumerTests
     /// <summary>Proves signed target relevance and reports range failure only for a winning result.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task SignedRelevantCyclesAndWinningOverflowHaveDistinctOutcomes(
+    public async Task MinimumAsync_SignedRelevantCyclesAndWinningOverflow_HaveDistinctOutcomes(
         string target
     )
     {
@@ -159,7 +159,7 @@ public sealed class RoutingCostConsumerTests
     /// <summary>Rejects hidden invalid costs before early success and applies only an explicit fallback.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task MissingAndNegativeCostsRemainVisibleOutsideTheVisitedPrefix(
+    public async Task MinimumAsync_MissingAndNegativeCosts_RemainVisibleOutsideTheVisitedPrefix(
         string target
     )
     {
@@ -241,7 +241,7 @@ public sealed class RoutingCostConsumerTests
     /// <summary>Preserves no-op versions, rejects stale conditions and leaves commit ownership with the Host.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task TypedCostSettersPreserveExactValuesVersionsAndOuterRollback(
+    public async Task SetAsync_TypedCostSetters_PreserveExactValuesVersionsAndOuterRollback(
         string target
     )
     {
@@ -321,7 +321,7 @@ public sealed class RoutingCostConsumerTests
     /// <summary>Separates explicit unknown exploration, exact budget failure and original cancellation.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task SupportBudgetAndCancellationShareTheSelectedPublicRequest(
+    public async Task InspectSupport_SupportBudgetAndCancellation_ShareTheSelectedPublicRequest(
         string target
     )
     {
@@ -377,7 +377,7 @@ public sealed class RoutingCostConsumerTests
     /// <summary>Projects only winning exact totals after signed paths cancel out-of-range intermediate sums.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task SignedIntermediateOverflowCancellationPreservesExactFinalLongAndDecimal(
+    public async Task MinimumAsync_SignedIntermediateOverflowCancellation_PreservesExactFinalLongAndDecimal(
         string target
     )
     {

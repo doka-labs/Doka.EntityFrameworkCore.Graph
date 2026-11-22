@@ -150,6 +150,8 @@ internal static partial class MySqlGraphWriterSourceQuery
             {
                 inputs.RequireCurrent(frame, _definition);
                 _inputs = inputs;
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 _inputUses = uses.ToArray();
 
                 // WHY: Validate each frozen input-use ordinal and mapped property before native query composition can
@@ -179,8 +181,12 @@ internal static partial class MySqlGraphWriterSourceQuery
                 .Where(field => _properties.Contains(field.Origin))
                 .Select(field => field.Origin)
                 .Distinct()
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             _address = address.ToArray();
             _values = new object?[values.Count];
             _locking = locking;
@@ -337,6 +343,8 @@ internal static partial class MySqlGraphWriterSourceQuery
             return selected
                 .Concat(locator)
                 .Distinct()
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
         }
 

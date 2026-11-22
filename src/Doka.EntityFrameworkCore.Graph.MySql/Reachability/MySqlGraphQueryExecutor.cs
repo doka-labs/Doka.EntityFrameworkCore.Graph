@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Executes structural terminals through the existing traversal and operation-owned native source.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExecutor
 {
     /// <inheritdoc />

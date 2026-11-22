@@ -39,7 +39,7 @@ public sealed class GraphNestedSetCoexistenceTests
 
     [Theory]
     [MemberData(nameof(RegistrationOrders))]
-    public async Task BothRegistrationOrdersPreserveNativeTreeSavesAndGraphReads(
+    public async Task Create_BothRegistrationOrders_PreserveNativeTreeSavesAndGraphReads(
         string target,
         bool nestedSetFirst
     )

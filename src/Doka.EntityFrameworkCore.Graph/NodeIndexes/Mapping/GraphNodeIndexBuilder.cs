@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Assigns common optional-index ownership, visibility, membership, and storage roles.</summary>
 /// <typeparam name="TSelf">The concrete builder retained by fluent configuration.</typeparam>
 /// <typeparam name="TEntity">The existing mapped node source.</typeparam>
+[PublicAPI]
 public abstract class GraphNodeIndexBuilder<TSelf, TEntity>
     where TSelf : GraphNodeIndexBuilder<TSelf, TEntity>
     where TEntity : class
@@ -84,6 +85,7 @@ public abstract class GraphNodeIndexBuilder<TSelf, TEntity>
 
 /// <summary>Assigns ordered mapped double coordinates to a named k-d index.</summary>
 /// <typeparam name="TEntity">The existing mapped node source.</typeparam>
+[PublicAPI]
 public sealed class GraphKdIndexBuilder<TEntity> : GraphNodeIndexBuilder<GraphKdIndexBuilder<TEntity>, TEntity>
     where TEntity : class
 {
@@ -108,6 +110,7 @@ public sealed class GraphKdIndexBuilder<TEntity> : GraphNodeIndexBuilder<GraphKd
 /// <summary>Assigns a typed mapped scalar or explicit component sort key.</summary>
 /// <typeparam name="TEntity">The existing mapped node source.</typeparam>
 /// <typeparam name="TSortKey">The complete typed sort-key value.</typeparam>
+[PublicAPI]
 public sealed class GraphOrderedIndexBuilder<TEntity, TSortKey>
     : GraphNodeIndexBuilder<GraphOrderedIndexBuilder<TEntity, TSortKey>, TEntity>
     where TEntity : class

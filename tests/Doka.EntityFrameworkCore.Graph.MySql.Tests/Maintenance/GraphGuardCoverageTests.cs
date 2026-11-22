@@ -617,7 +617,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Installed CHECK/FK constraints reject incoherent active tuples before recovery is needed.</summary>
     [Theory]
     [MemberData(nameof(NativeMetadataConstraints))]
-    public async Task NativeMetadataConstraintsPreserveTheCompleteActiveCoverageTuple(
+    public async Task ExecuteAsync_NativeMetadataConstraints_PreserveTheCompleteActiveCoverageTuple(
         string target,
         string layout,
         bool named,
@@ -682,7 +682,7 @@ public sealed class GraphGuardCoverageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Corruptions))]
-    public async Task CompleteInspectionFindsCorruptionAndRebuildRestoresEveryRequiredRelation(
+    public async Task RepairAsync_CompleteInspection_FindsCorruptionAndRebuildRestoresEveryRequiredRelation(
         string target,
         string layout,
         bool named,
@@ -767,7 +767,7 @@ public sealed class GraphGuardCoverageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task LostTargetDuringPublicationRollsBackOnlyTheOwnedRebuild(
+    public async Task RebuildAsync_LostTargetDuringPublication_RollsBackOnlyTheOwnedRebuild(
         string target,
         string layout,
         bool named
@@ -845,7 +845,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Coverage and active publication require actual full tuples after reported native success.</summary>
     [Theory]
     [MemberData(nameof(MetadataPublications))]
-    public async Task SuppressedMetadataPublicationCannotClaimASuccessfulRebuild(
+    public async Task RebuildAsync_SuppressedMetadataPublication_CannotClaimASuccessfulRebuild(
         string target,
         string layout,
         bool named,
@@ -931,7 +931,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Actual native derived state must agree even when an interceptor fabricates an affected count.</summary>
     [Theory]
     [MemberData(nameof(LocalDmlFaults))]
-    public async Task LocalDerivedPostconditionsRejectSuppressedWritesWithFakeAffectedCounts(
+    public async Task PutOriginalAsync_LocalDerivedPostconditions_RejectSuppressedWritesWithFakeAffectedCounts(
         string target,
         string layout,
         bool named,
@@ -1140,7 +1140,7 @@ public sealed class GraphGuardCoverageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ReaderFailures))]
-    public async Task AcquisitionReaderCleanupPreservesTheActualPrimaryAndReleasesOwnedState(
+    public async Task InspectAsync_AcquisitionReaderCleanup_PreservesTheActualPrimaryAndReleasesOwnedState(
         string target,
         string stage,
         bool cleanupOnly
@@ -1246,7 +1246,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Compares real captured nodes and originals while preserving independent reader cleanup.</summary>
     [Theory]
     [MemberData(nameof(EndpointReaderFailures))]
-    public async Task ProtectedEndpointComparisonRetainsPrimaryCleanupAndSnapshotOwnership(
+    public async Task LocalAsync_ProtectedEndpointComparison_RetainsPrimaryCleanupAndSnapshotOwnership(
         string target,
         string stage,
         bool cleanupOnly
@@ -1363,7 +1363,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>A real extra native unique constraint rejects before the independent reader cleanup.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task NativeHeaderConstraintRejectionSurvivesIndependentReaderDisposal(
+    public async Task InspectAsync_NativeHeaderConstraintRejection_SurvivesIndependentReaderDisposal(
         string target
     )
     {
@@ -1442,7 +1442,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Synthetic catalog rows and nonunique modeled locators cannot certify native paging.</summary>
     [Theory]
     [MemberData(nameof(NativeIndexAuthorities))]
-    public async Task NativeIndexAuthorityRequiresActualPrefixAndCompleteUniquePrimary(
+    public async Task QualifyIndexAsync_NativeIndexAuthority_RequiresActualPrefixAndCompleteUniquePrimary(
         string target,
         bool primary
     )
@@ -1511,6 +1511,8 @@ public sealed class GraphGuardCoverageTests
                     index
                         .Properties
                         .Select(property => property.GetColumnName(table.Store)!)
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray());
 
                 var changed = index.Properties.Count == 1
@@ -1634,7 +1636,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Requires a real complete locator certificate even when ordinary participation is empty.</summary>
     [Theory]
     [MemberData(nameof(CurrentPrimaryPopulations))]
-    public async Task CurrentSourceRequiresActualCompletePrimaryBeforeAnyPageOrEmptyResult(
+    public async Task InspectAsync_CurrentSource_RequiresActualCompletePrimaryBeforeAnyPageOrEmptyResult(
         string target,
         bool visible
     )
@@ -1749,7 +1751,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Uses actual column comparisons while preserving a real first point or gap read.</summary>
     [Theory]
     [MemberData(nameof(RepeatedScopePoints))]
-    public async Task FirstSourcePointPreservesRepeatedScopeNativeMeaning(
+    public async Task ReadAsync_FirstSourcePoint_PreservesRepeatedScopeNativeMeaning(
         string target,
         string addressScope,
         long id
@@ -1848,7 +1850,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Preserves independent caller addresses beneath the actual complete source-scope receipt.</summary>
     [Theory]
     [MemberData(nameof(RepeatedScopePoints))]
-    public async Task ProtectedSourcePointPreservesRepeatedScopeNativeMeaning(
+    public async Task ReadAsync_ProtectedSourcePoint_PreservesRepeatedScopeNativeMeaning(
         string target,
         string addressScope,
         long id
@@ -1975,7 +1977,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Required live text facts cannot be uncharged to publish a nonempty source result.</summary>
     [Theory]
     [MemberData(nameof(TextFactBudgetCases))]
-    public async Task TextSourceFactsExhaustTheExplicitIncrementalBudget(
+    public async Task BindAddress_TextSourceFacts_ExhaustTheExplicitIncrementalBudget(
         string target,
         string route,
         int maximum
@@ -2106,7 +2108,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Records the actual retained source facts and every native page/relation stage.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task TextSourceFactLedgerRecordsTheCompleteAcquisitionAndPageFootprint(
+    public async Task Sum_TextSourceFactLedgerRecordsThe_CompleteAcquisitionAndPageFootprint(
         string target
     )
     {
@@ -2257,7 +2259,8 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Native metadata locks remain real for an empty or fully filtered source table.</summary>
     [Theory]
     [MemberData(nameof(CurrentPrimaryPopulations))]
-    public async Task MetadataOnlySourceLocatorHoldsRealTransactionMetadataWithoutDataPermission(
+    public async Task
+        AcquireMetadataLocatorAsync_MetadataOnlySourceLocator_HoldsRealTransactionMetadataWithoutDataPermission(
         string target,
         bool filtered
     )
@@ -2382,7 +2385,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Replays the protected native scope instead of calling a changed graph converter.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task CurrentSourceReplaysTheActualProtectedScopeWithoutGraphKeyReencoding(
+    public async Task ReadAsync_CurrentSource_ReplaysTheActualProtectedScopeWithoutGraphKeyReencoding(
         string target
     )
     {
@@ -2471,7 +2474,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Requires authentic native structural flags despite a replaced EF result reader.</summary>
     [Theory]
     [MemberData(nameof(NativeStructureReaders))]
-    public async Task NativeStructuralFlagsCannotBeForgedByAHostReader(
+    public async Task ValidateAsync_NativeStructuralFlags_CannotBeForgedByAHostReader(
         string target,
         bool forge
     )
@@ -2551,7 +2554,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Uses the actual PRIMARY access path without dropping an extra mapped graph coordinate.</summary>
     [Theory]
     [MemberData(nameof(PhysicalPointScopes))]
-    public async Task CompletePhysicalPointKeepsItsAdditionalGraphScope(
+    public async Task BindAddress_CompletePhysicalPoint_KeepsItsAdditionalGraphScope(
         string target,
         string mode
     )
@@ -2661,7 +2664,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Rejects replay transport through another mapping before native dispatch.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task CapturedSourceScopeReplayRequiresTheExactOriginalMapping(
+    public async Task MatchMappedAsync_CapturedSourceScope_ReplayRequiresTheExactOriginalMapping(
         string target
     )
     {
@@ -2787,7 +2790,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Rejects a revoked actual owner-page relation before dependent publication.</summary>
     [Theory]
     [MemberData(nameof(SourceDependencyLifetimes))]
-    public async Task DependentCurrentSourceRequiresTheActualOriginPageForItsEntireRead(
+    public async Task ReadAsync_DependentCurrentSource_RequiresTheActualOriginPageForItsEntireRead(
         string target,
         bool disposeOrigin
     )
@@ -2921,7 +2924,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Replays an auxiliary source's actual graph scope after its input converter changes.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task AuxiliaryCurrentSourceReplaysItsActualProtectedMappedGraphScope(
+    public async Task ReadAsync_AuxiliaryCurrentSource_ReplaysItsActualProtectedMappedGraphScope(
         string target
     )
     {
@@ -3008,7 +3011,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Protects an auxiliary scope without parents while preserving disjoint graph writes.</summary>
     [Theory]
     [MemberData(nameof(CurrentPrimaryPopulations))]
-    public async Task AuxiliaryMappedScopeOwnsRealMetadataAndPreservesForeignGraphProgress(
+    public async Task TryRequireSourceScope_AuxiliaryMappedScope_OwnsRealMetadataAndPreservesForeignGraphProgress(
         string target,
         bool includeAlphaParent
     )
@@ -3137,7 +3140,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Checks the bounded fresh maximum and strict suffix before changing physical-page generation.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task FreshNativeMaximumAndStrictSuffixPreserveForeignParentProgress(
+    public async Task BeginNativeScalarObservation_FreshNativeMaximumAndStrictSuffix_PreserveForeignParentProgress(
         string target
     )
     {
@@ -3310,7 +3313,7 @@ public sealed class GraphGuardCoverageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task PlainNativeParentCursorQualifiesOwnInsertFootprintAndRelease(
+    public async Task ExecuteNativeAsync_PlainNativeParentCursor_QualifiesOwnInsertFootprintAndRelease(
         string target
     )
     {
@@ -3653,6 +3656,8 @@ public sealed class GraphGuardCoverageTests
                 advances.Add(reader.GetBoolean(4));
             }
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             var result = rows.ToArray();
             maxima.Add(result);
 
@@ -3713,7 +3718,7 @@ public sealed class GraphGuardCoverageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ScopedPhysicalPageCases))]
-    public async Task ScopedPhysicalPagesObserveFreshBoundsAndPreserveForeignProgress(
+    public async Task OpenCursor_ScopedPhysicalPages_ObserveFreshBoundsAndPreserveForeignProgress(
         string target,
         string scenario
     )
@@ -4111,7 +4116,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Records the actual native record that blocks a foreign-scope indexed update.</summary>
     [Theory]
     [MemberData(nameof(AuxiliaryLockPaths))]
-    public async Task AuxiliaryScopeDiagnosticRecordsActualForeignWaitIndex(
+    public async Task InspectAsync_AuxiliaryScopeDiagnosticRecordsActualForeign_WaitIndex(
         string target,
         string path
     )
@@ -4563,7 +4568,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>A returned EF wrapper cannot turn unequal native structural coordinates into permission.</summary>
     [Theory]
     [MemberData(nameof(SyntheticLiteralResults))]
-    public async Task NativeLiteralEqualityIgnoresASyntheticTrueWrapper(
+    public async Task MatchMappedAsync_NativeLiteralEquality_IgnoresASyntheticTrueWrapper(
         string target,
         bool mapped
     )
@@ -4630,7 +4635,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Raw literal reads bypass synthetic wrapper reads while preserving actual owner cleanup.</summary>
     [Theory]
     [MemberData(nameof(LiteralReaderFailures))]
-    public async Task NativeLiteralReaderBypassesWrapperReadsAndPreservesActualOwnerCleanup(
+    public async Task LocalAsync_NativeLiteralReader_BypassesWrapperReadsAndPreservesActualOwnerCleanup(
         string target,
         bool cleanupOnly
     )
@@ -4729,7 +4734,7 @@ public sealed class GraphGuardCoverageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task UnicodeLiteralEndpointAliasesAreComparedByTheNativeResolver(
+    public async Task ScalarAsync_UnicodeLiteralEndpointAliases_AreComparedByTheNativeResolver(
         string target
     )
     {
@@ -4825,7 +4830,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Overlapping participation aliases keep the one actual endpoint principal.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task OverlappingNodeAliasesPreserveOneActualNativeEndpointClaim(
+    public async Task ScalarAsync_OverlappingNodeAliases_PreserveOneActualNativeEndpointClaim(
         string target
     )
     {
@@ -4873,7 +4878,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Generated metadata retains the same real-alias physical identity and protected validation.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task CompiledModelPreservesNativeAliasClaimsAndProtectedNodeIdentity(
+    public async Task ToListAsync_CompiledModel_PreservesNativeAliasClaimsAndProtectedNodeIdentity(
         string target
     )
     {
@@ -4978,7 +4983,7 @@ public sealed class GraphGuardCoverageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(IsolatedClaims))]
-    public async Task IsolatedCanonicalCollisionsUseTheSameNativePhysicalIdentityAsOrdinaryReads(
+    public async Task ContainsNodeAsync_IsolatedCanonicalCollisions_UseTheSameNativePhysicalIdentityAsOrdinaryReads(
         string target,
         bool sameScope
     )
@@ -5069,7 +5074,8 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Authoritative identity conflicts are visible before any derived generation can hide them.</summary>
     [Theory]
     [MemberData(nameof(OriginalClaims))]
-    public async Task UninitializedStructureRejectsDistinctPhysicalOriginalsWithOneLogicalIdentity(
+    public async Task
+        ValidateOriginalClaimsAsync_UninitializedStructure_RejectsDistinctPhysicalOriginalsWithOneLogicalIdentity(
         string target,
         string mode,
         bool valid
@@ -5200,6 +5206,8 @@ public sealed class GraphGuardCoverageTests
         return (report.IsValid, report.ValidatedAreas, report
             .Findings
             .Select(finding => finding.Code)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
     }
 
@@ -5277,7 +5285,7 @@ public sealed class GraphGuardCoverageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(SourceFootprints))]
-    public async Task SourceInquiryRequiresCompleteActualRootCoverageAndAStableOperationBasis(
+    public async Task CollectSource_SourceInquiry_RequiresCompleteActualRootCoverageAndAStableOperationBasis(
         string target,
         string mode,
         bool qualified
@@ -5805,7 +5813,7 @@ public sealed class GraphGuardCoverageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(DrainProjections))]
-    public async Task ExclusiveDrainPreservesNativeBarriersAndChangesOnlyReturnedColumns(
+    public async Task DrainNodeScopeAsync_Exclusive_DrainPreservesNativeBarriersAndChangesOnlyReturnedColumns(
         string target,
         bool wideReference
     )
@@ -5981,7 +5989,7 @@ public sealed class GraphGuardCoverageTests
     /// <summary>Even a SELECT-only interceptor rewrite cannot substitute for a qualified protection producer.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task ExclusiveDrainRejectsARewrittenProjectionBeforeNativeDispatch(
+    public async Task InspectAsync_Exclusive_DrainRejectsARewrittenProjectionBeforeNativeDispatch(
         string target
     )
     {
@@ -6355,6 +6363,7 @@ public sealed class GraphGuardCoverageTests
     }
 
     /// <summary>Provides a scoped auxiliary source with a complete physical locator and declared owner.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SourceControlWindow
     {
         /// <summary>Gets or sets the complete graph scope.</summary>
@@ -6374,6 +6383,7 @@ public sealed class GraphGuardCoverageTests
     }
 
     /// <summary>Provides actual mapped graph instances for the normal string-scope contract.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SourceControlInstance
     {
         /// <summary>Gets or sets the complete graph instance identity.</summary>
@@ -6381,6 +6391,7 @@ public sealed class GraphGuardCoverageTests
     }
 
     /// <summary>Provides a physical UTF8 scope shared by the graph and point roles.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SourceControlNode
     {
         /// <summary>Gets or sets the graph scope.</summary>
@@ -6394,6 +6405,7 @@ public sealed class GraphGuardCoverageTests
     }
 
     /// <summary>Provides a separate real InnoDB root for metadata-only source tests.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SourceControlEdge
     {
         /// <summary>Gets or sets the graph scope.</summary>
@@ -6410,6 +6422,7 @@ public sealed class GraphGuardCoverageTests
     }
 
     /// <summary>Declares only the actual source roles used by these native controls.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SourceControlGraph : GraphAccess<string, long, long> { }
 
     private sealed class SourceScopeCodec
@@ -6430,12 +6443,15 @@ public sealed class GraphGuardCoverageTests
     }
 
     /// <summary>Separates logical named identity from the physical primary key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NamedOriginalClaimGraph : GraphAccess<long, string, string> { }
 
     /// <summary>Uses complete endpoint/kind simple identities over native Unicode strings.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SimpleOriginalClaimGraph : GraphAccess<long, string> { }
 
     /// <summary>Supplies a source with independent one-to-many and skip-navigation read dependencies.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FootprintNode
     {
         /// <summary>Gets or sets the complete physical and canonical node identity.</summary>
@@ -6452,6 +6468,7 @@ public sealed class GraphGuardCoverageTests
     }
 
     /// <summary>Supplies a declared ordinary navigation dependency.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FootprintRule
     {
         /// <summary>Gets or sets the physical identity.</summary>
@@ -6468,6 +6485,7 @@ public sealed class GraphGuardCoverageTests
     }
 
     /// <summary>Supplies the target of an actual EF skip navigation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FootprintTag
     {
         /// <summary>Gets or sets the physical identity.</summary>
@@ -6497,6 +6515,7 @@ public sealed class GraphGuardCoverageTests
     public sealed class FootprintGraph : GraphAccess<long, long> { }
 
     /// <summary>Uses a separate physical composite principal with the same canonical Unicode node domain.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OtherNode : INativeHostEntity
     {
         /// <summary>Records actual Host construction during the scalar-only operations.</summary>
@@ -6522,9 +6541,11 @@ public sealed class GraphGuardCoverageTests
     }
 
     /// <summary>Uses two physically separate node sources to expose isolated canonical collisions.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CollisionGraph : GraphAccess<long, string, Guid> { }
 
     /// <summary>Uses two real participation aliases of one physical node for native principal comparison.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasGraph : GraphAccess<long, string, Guid> { }
 
     /// <summary>Uses a virtual Unicode family coordinate with native case/accent comparison.</summary>
@@ -6536,6 +6557,7 @@ public sealed class GraphGuardCoverageTests
     );
 
     /// <summary>Uses Unicode virtual families without an artificial Host family column.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UnicodeLiteralGraph : GraphAccess<long, UnicodeNodeKey, Guid> { }
 
     /// <summary>Uses a virtual family coordinate without inventing a physical Host column.</summary>
@@ -6547,6 +6569,7 @@ public sealed class GraphGuardCoverageTests
     );
 
     /// <summary>Maps one literal family through the actual named-edge local acquisition.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralGraph : GraphAccess<long, LiteralNodeKey, Guid> { }
 
     /// <summary>Observes authentic fixed projections or attempts one explicitly tested invalid rewrite.</summary>
@@ -6726,10 +6749,10 @@ public sealed class GraphGuardCoverageTests
         {
             if (!Armed
                 || !command.CommandText.Contains("information_schema.STATISTICS", StringComparison.Ordinal)
-                || !command
+                || command
                     .Parameters
                     .Cast<DbParameter>()
-                    .Any(parameter => parameter.Value is "MaintNodes"))
+                    .All(parameter => !(parameter.Value is "MaintNodes")))
             {
                 return ValueTask.FromResult(result);
             }

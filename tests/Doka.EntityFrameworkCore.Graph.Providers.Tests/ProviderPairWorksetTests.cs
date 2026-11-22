@@ -39,7 +39,7 @@ public sealed class ProviderPairWorksetTests
     /// <summary>Proves native frontier use, duplicate/cycle handling, scope isolation and own Host writes.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task NativeFrontiersPreservePairAnswersAndTheExistingHostView(
+    public Task ExerciseAsync_NativeFrontiers_PreservePairAnswersAndTheExistingHostView(
         string target,
         bool installed
     ) => installed
@@ -53,7 +53,7 @@ public sealed class ProviderPairWorksetTests
     /// <summary>Separates exact rejection from an undecided bounded proof and releases actual workspace rows.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task TransitionStopsReleaseTheNativeFrontierWithoutFabricatingANegativeAnswer(
+    public Task ExerciseAsync_Transition_StopsReleaseTheNativeFrontierWithoutFabricatingANegativeAnswer(
         string target,
         bool installed
     ) => installed
@@ -67,7 +67,7 @@ public sealed class ProviderPairWorksetTests
     /// <summary>Preserves cancellation after a real Current read and leaves no native workspace residue.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task CancellationAfterNativeCurrentExecutionReleasesTheOwnedRoles(
+    public Task ExerciseAsync_CancellationAfterNativeCurrentExecution_ReleasesTheOwnedRoles(
         string target,
         bool installed
     ) => installed
@@ -85,7 +85,7 @@ public sealed class ProviderPairWorksetTests
     /// <summary>Required references and the zero-edge proof do not create unnecessary workspace tables.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task SelfAndReferenceBoundariesDoNotAllocateADatabaseFrontier(
+    public Task ExerciseAsync_SelfAndReferenceBoundaries_DoNotAllocateADatabaseFrontier(
         string target,
         bool installed
     ) => installed
@@ -101,7 +101,7 @@ public sealed class ProviderPairWorksetTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ConvertedComponentsAndPrincipalJoinsUseTheNativeFrontier(
+    public async Task CanReachAsync_ConvertedComponentsAndPrincipal_JoinsUseTheNativeFrontier(
         string target
     )
     {

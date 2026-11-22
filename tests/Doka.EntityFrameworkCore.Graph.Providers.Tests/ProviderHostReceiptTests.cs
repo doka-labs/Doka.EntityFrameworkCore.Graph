@@ -45,7 +45,7 @@ public sealed class ProviderHostReceiptTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task ForgedEfReceiptCannotPublishHostSuccessOrDiscardOuterWork(
+    public async Task SaveGraphHostChangesAsync_ForgedEfReceipt_CannotPublishHostSuccessOrDiscardOuterWork(
         string target,
         string fault
     )

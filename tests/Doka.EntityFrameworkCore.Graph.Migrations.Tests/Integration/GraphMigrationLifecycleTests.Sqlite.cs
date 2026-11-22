@@ -1,5 +1,3 @@
-using Microsoft.Data.Sqlite;
-
 namespace Doka.EntityFrameworkCore.Graph.Migrations.Tests;
 
 public sealed partial class GraphMigrationLifecycleTests
@@ -34,7 +32,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
-    public async Task PreparedParentMigrationPreservesDataAndOwnsCompleteKeys(
+    public async Task MigrateAsync_PreparedParentMigration_PreservesDataAndOwnsCompleteKeys(
         string target
     )
     {
@@ -78,7 +76,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
-    public async Task UnstagedScopedForeignKeyUpgradeExposesEfSqliteRebuildFailure(
+    public async Task MigrateAsync_UnstagedScopedForeignKeyUpgrade_ExposesEfSqliteRebuildFailure(
         string target
     )
     {
@@ -114,7 +112,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
-    public async Task PreparedParentGraphRescaffoldHasNoChangesOrDuplicatedKeys(
+    public async Task ScaffoldAsync_PreparedParentGraphRescaffold_HasNoChangesOrDuplicatedKeys(
         string target
     )
     {
@@ -146,7 +144,7 @@ public sealed partial class GraphMigrationLifecycleTests
     // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
-    public async Task PreparedParentGraphForeignKeyRejectsCrossGraphEndpoint(
+    public async Task SaveChangesAsync_PreparedParentGraphForeignKey_RejectsCrossGraphEndpoint(
         string target
     )
     {

@@ -39,7 +39,7 @@ public sealed class GraphNativeAdmittedStageDomainTests
     /// <summary>Qualifies copied child fields and the full locator without inventing a lookup tuple.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task AdmittedAuxiliaryStageHasRealSourceDomainsAndNoPrincipalIndex(
+    public async Task InstalledObserved_AdmittedAuxiliaryStage_HasRealSourceDomainsAndNoPrincipalIndex(
         string target,
         string kind,
         bool installed
@@ -408,11 +408,13 @@ public sealed class GraphNativeAdmittedStageDomainTests
         public static readonly GraphDurations Travel = new("travel");
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class AdmittedNode : INativeHostEntity
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class AdmittedEdge : INativeHostEntity
     {
         public long Id { get; set; }
@@ -421,6 +423,7 @@ public sealed class GraphNativeAdmittedStageDomainTests
         public string Kind { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class AdmittedWindow : INativeHostEntity
     {
         public long Id { get; set; }
@@ -429,6 +432,7 @@ public sealed class GraphNativeAdmittedStageDomainTests
         public DateTime? End { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class AdmittedRule : INativeHostEntity
     {
         public long Id { get; set; }
@@ -439,6 +443,7 @@ public sealed class GraphNativeAdmittedStageDomainTests
         public TimeSpan Period { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class AdmittedException : INativeHostEntity
     {
         public long Id { get; set; }
@@ -447,6 +452,7 @@ public sealed class GraphNativeAdmittedStageDomainTests
         public DateTime? End { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class AdmittedDuration : INativeHostEntity
     {
         public long Id { get; set; }

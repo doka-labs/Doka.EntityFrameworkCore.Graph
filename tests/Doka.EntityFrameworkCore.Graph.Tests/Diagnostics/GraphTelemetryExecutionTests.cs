@@ -6,7 +6,7 @@ public sealed class GraphTelemetryExecutionTests
 {
     /// <summary>A public path consumes the numeric owner ledger after its native readers have closed.</summary>
     [Fact]
-    public async Task PublicPathPublishesNumericWorkAndReleasedOwnership()
+    public async Task ShortestAsync_PublicPath_PublishesNumericWorkAndReleasedOwnership()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -64,7 +64,7 @@ public sealed class GraphTelemetryExecutionTests
 
     /// <summary>Unobserved work retains only the existing optional budget counters.</summary>
     [Fact]
-    public void DisabledExecutionHasNoObservationLedger()
+    public void Constructor_DisabledExecution_HasNoObservationLedger()
     {
         // Arrange
         var options = new GraphQueryOptions();
@@ -82,7 +82,7 @@ public sealed class GraphTelemetryExecutionTests
 
     /// <summary>Trace sampling alone does not request the detailed numeric work collector.</summary>
     [Fact]
-    public async Task TraceOnlyExecutionHasNoObservationLedger()
+    public async Task RunAsync_TraceOnlyExecution_HasNoObservationLedger()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe(metrics: false);
@@ -109,7 +109,7 @@ public sealed class GraphTelemetryExecutionTests
 
     /// <summary>Independent budgets contribute one simultaneous ownership ledger without false reuse errors.</summary>
     [Fact]
-    public async Task NestedScopesPreserveIndependentLimitsAndOneAggregatePeak()
+    public async Task RunAsync_NestedScopes_PreserveIndependentLimitsAndOneAggregatePeak()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -166,7 +166,7 @@ public sealed class GraphTelemetryExecutionTests
 
     /// <summary>Captured execution contexts cannot attach new work or late events to a completed ledger.</summary>
     [Fact]
-    public async Task CompletedLedgerRejectsStaleContextsAndLateWork()
+    public async Task RunAsync_CompletedLedger_RejectsStaleContextsAndLateWork()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();
@@ -218,7 +218,7 @@ public sealed class GraphTelemetryExecutionTests
 
     /// <summary>Numeric subscriber failures cannot replace the graph failure or stop operation completion.</summary>
     [Fact]
-    public async Task ThrowingNumericListenerPreservesTheOriginalGraphFailure()
+    public async Task RunAsync_ThrowingNumericListener_PreservesTheOriginalGraphFailure()
     {
         // Arrange
         using var listener = new GraphTelemetryProbe();

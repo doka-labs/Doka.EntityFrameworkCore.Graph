@@ -5,7 +5,7 @@ public sealed class GraphContainerPolicyTests
 {
     /// <summary>Retains endpoint, API selection and session headers while removing the extra request clock.</summary>
     [Fact]
-    public void EndpointDelegationPreservesAuthenticationAndSessionMetadata()
+    public void Build_EndpointDelegation_PreservesAuthenticationAndSessionMetadata()
     {
         // Arrange
         var original = new DockerEndpointAuthenticationConfiguration(new Uri("http://127.0.0.1:1"));
@@ -27,7 +27,7 @@ public sealed class GraphContainerPolicyTests
 
     /// <summary>A request stalled after dispatch still obeys its caller's cancellation.</summary>
     [Fact]
-    public async Task UnlimitedDockerRequestStillCancelsAfterTheServerReceivesIt()
+    public async Task GetVersionAsync_UnlimitedDockerRequest_StillCancelsAfterTheServerReceivesIt()
     {
         // Arrange
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -59,7 +59,7 @@ public sealed class GraphContainerPolicyTests
 
     /// <summary>An interrupted header observer preserves its original failure and drains the request.</summary>
     [Fact]
-    public async Task FailedHeaderObservationDrainsTheRequestAndPreservesItsPrimaryFailure()
+    public async Task GetVersionAsync_FailedHeaderObservation_DrainsTheRequestAndPreservesItsPrimaryFailure()
     {
         // Arrange
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -98,7 +98,7 @@ public sealed class GraphContainerPolicyTests
 
     /// <summary>A canceled pending header read cannot strand the separately owned Docker request.</summary>
     [Fact]
-    public async Task CanceledHeaderReadStillCancelsAndDrainsTheRequest()
+    public async Task GetVersionAsync_CanceledHeaderRead_StillCancelsAndDrainsTheRequest()
     {
         // Arrange
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -150,7 +150,7 @@ public sealed class GraphContainerPolicyTests
 
     /// <summary>Resource bounds preserve existing networking instead of replacing the Host configuration.</summary>
     [Fact]
-    public void MemoryBoundsPreserveExistingHostConfiguration()
+    public void ConfigureMemory_MemoryBounds_PreserveExistingHostConfiguration()
     {
         // Arrange
         var host = new HostConfig { NetworkMode = "existing-network" };
@@ -177,7 +177,7 @@ public sealed class GraphContainerPolicyTests
     [InlineData(1024)]
     [InlineData(4096)]
     [InlineData(1_048_576)]
-    public void NativeFileLimitPreservesOtherReadOnlyLimits(
+    public void ConfigureNativeLimits_NativeFileLimit_PreservesOtherReadOnlyLimits(
         long inherited
     )
     {
@@ -223,7 +223,7 @@ public sealed class GraphContainerPolicyTests
 
     /// <summary>An absent Host configuration receives the same explicit native descriptor budget.</summary>
     [Fact]
-    public void NativeFileLimitCreatesMissingHostConfiguration()
+    public void ConfigureNativeLimits_NativeFileLimit_CreatesMissingHostConfiguration()
     {
         // Arrange
         var parameters = new CreateContainerParameters();
@@ -241,7 +241,7 @@ public sealed class GraphContainerPolicyTests
 
     /// <summary>Changing the joint native allowance must not multiply unrelated engine ceilings.</summary>
     [Fact]
-    public void EngineMemoryAllowancesRemainIndependent()
+    public void GraphContainerPolicy_EngineMemoryAllowances_RemainIndependent()
     {
         // Arrange
         const long gibibyte = 1024L * 1024 * 1024;
@@ -261,7 +261,7 @@ public sealed class GraphContainerPolicyTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void InvalidMemoryBoundDoesNotMutateHostConfiguration(
+    public void ConfigureMemory_InvalidMemoryBound_DoesNotMutateHostConfiguration(
         long bytes
     )
     {
@@ -289,7 +289,7 @@ public sealed class GraphContainerPolicyTests
     [InlineData(8)]
     [InlineData(9)]
     [InlineData(10)]
-    public void ChangedNativeFactIsRejected(
+    public void ValidateMySqlFacts_ChangedNativeFact_IsRejected(
         int changed
     )
     {
@@ -313,7 +313,7 @@ public sealed class GraphContainerPolicyTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CompleteNativeFactsAreAccepted(
+    public void ValidateMySqlFacts_CompleteNativeFacts_AreAccepted(
         bool mariaDb
     )
     {

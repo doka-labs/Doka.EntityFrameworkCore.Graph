@@ -5,6 +5,7 @@ namespace Doka.Graph;
 /// Absence of graph partial effects alone does not prove host usability. These facts neither repair
 /// tracked entities nor validate a guard that was already invalid before the operation.
 /// </remarks>
+[PublicAPI]
 public enum GraphRollbackDisposition
 {
     /// <summary>No failed-unit effects require rollback and the qualified host boundary remains usable.</summary>

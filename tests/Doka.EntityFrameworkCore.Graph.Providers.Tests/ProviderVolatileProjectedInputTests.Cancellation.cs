@@ -31,7 +31,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
     /// <summary>Cancels before native projection capture without dropping an unowned table.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CancellationBeforeNativeProjectionDispatchCleansOnlyOwnedInputTables(
+    public async Task ExecuteAsync_CancellationBeforeNativeProjectionDispatch_CleansOnlyOwnedInputTables(
         string target
     )
     {
@@ -93,7 +93,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
     // no applicable row; selected SQLite cases still execute every cancellation assertion below.
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteCancellationTargets))]
-    public async Task CancellationDuringNativeProjectionCopyReconcilesGroupAndTransactionalTempCleanup(
+    public async Task ExecuteAsync_CancellationDuringNativeProjectionCopy_ReconcilesGroupAndTransactionalTempCleanup(
         string target
     )
     {

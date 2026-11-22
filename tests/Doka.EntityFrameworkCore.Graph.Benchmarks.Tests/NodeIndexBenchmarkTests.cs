@@ -1,5 +1,3 @@
-using Doka.Graph;
-
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks.Tests;
 
 /// <summary>Checks complete workload outputs against separate exact-coordinate and tuple-order oracles.</summary>
@@ -16,7 +14,7 @@ public sealed class NodeIndexBenchmarkTests
     [InlineData(31, "box")]
     [InlineData(257, "box")]
     [InlineData(4096, "box")]
-    public void SpatialQueriesMatchAnIndependentExactOracle(
+    public void Reference_SpatialQueries_MatchAnIndependentExactOracle(
         int nodes,
         string operation
     )
@@ -51,7 +49,7 @@ public sealed class NodeIndexBenchmarkTests
     [InlineData(31, "update")]
     [InlineData(257, "update")]
     [InlineData(4096, "update")]
-    public void OrderedQueriesMatchAnIndependentTupleOracle(
+    public void Reference_OrderedQueries_MatchAnIndependentTupleOracle(
         int nodes,
         string operation
     )
@@ -80,7 +78,7 @@ public sealed class NodeIndexBenchmarkTests
     [InlineData(1)]
     [InlineData(257)]
     [InlineData(4096)]
-    public void ActualBuildsRetainTheCompleteInput(
+    public void Reference_ActualBuilds_RetainTheCompleteInput(
         int nodes
     )
     {
@@ -129,7 +127,7 @@ public sealed class NodeIndexBenchmarkTests
     [InlineData(0, "build")]
     [InlineData(-1, "build")]
     [InlineData(64, "unknown")]
-    public void InvalidWorkloadInputsFailDuringSetup(
+    public void NodeIndexBenchmark_InvalidWorkloadInputs_FailDuringSetup(
         int nodes,
         string operation
     )
@@ -162,7 +160,7 @@ public sealed class NodeIndexBenchmarkTests
     [InlineData("nearest", "find")]
     [InlineData("radius", "range")]
     [InlineData("box", "update")]
-    public void LargeInputsPreserveBothIndependentOracles(
+    public void Reference_LargeInputs_PreserveBothIndependentOracles(
         string spatialOperation,
         string orderedOperation
     )
@@ -221,15 +219,21 @@ public sealed class NodeIndexBenchmarkTests
             "nearest" => ordered
                 .Take(16)
                 .Select(point => point.Key)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             "radius" => ordered
                 .Where(point =>
                     (point.X - 3) * (point.X - 3) + (point.Y + 7) * (point.Y + 7) <= 5625)
                 .Select(point => point.Key)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             "box" => points
                 .Where(point => point.X is >= -40 and <= 60 && point.Y is >= -30 and <= 80)
                 .Select(point => point.Key)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             _ => throw new ArgumentException("The independent spatial oracle received an unknown operation."),
         };
@@ -260,6 +264,8 @@ public sealed class NodeIndexBenchmarkTests
             .OrderBy(value => value.SortKey)
             .ThenBy(value => value.Node)
             .Select(value => value.Node)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 }

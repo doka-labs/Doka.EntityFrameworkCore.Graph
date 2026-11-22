@@ -65,7 +65,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
     /// <summary>Executes every coalesced use through the genuine sealed owner-page scalar projection.</summary>
     [Theory]
     [MemberData(nameof(AgreementCases))]
-    public async Task NativeAddressAgreementRejectsAFirstPrincipalOnlyReverse(
+    public async Task InspectAsync_NativeAddressAgreement_RejectsAFirstPrincipalOnlyReverse(
         string target,
         string scenario
     )
@@ -198,6 +198,8 @@ public sealed class GraphPrivateProofSharedCoordinateTests
 
             claims = addressClaims
                 .Select(claim => Assert.IsType<long>(actual[claim.Read]))
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
 
             Assert.Equal(s_expectedBoolFalseFalseTrueTrue, addressClaims.Select(claim => claim.Reversed));
@@ -416,7 +418,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeSharedColumnOracleRequiresBothPrincipalCorrespondences(
+    public async Task ScalarAsync_NativeSharedColumnOracle_RequiresBothPrincipalCorrespondences(
         string target
     )
     {
@@ -484,7 +486,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PrivateSharedColumnValidationPreservesAllEndpointUses(
+    public async Task ValidateAsync_PrivateSharedColumnValidation_PreservesAllEndpointUses(
         string target
     )
     {
@@ -817,9 +819,11 @@ public sealed class GraphPrivateProofSharedCoordinateTests
     }
 
     /// <summary>Uses the existing simple undirected graph contract.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SharedProofGraph : GraphAccess<long, int> { }
 
     /// <summary>Offers distinct native alternate coordinates for the same canonical node family.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SharedProofNode : INativeHostEntity
     {
         /// <summary>Records forbidden Host materialization during validation.</summary>
@@ -839,6 +843,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
     }
 
     /// <summary>Maps one physical dependent field through two independently declared principal keys.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SharedProofEdge : INativeHostEntity
     {
         /// <summary>Records forbidden Host materialization during validation.</summary>

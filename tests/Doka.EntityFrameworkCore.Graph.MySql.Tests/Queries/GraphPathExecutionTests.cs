@@ -146,7 +146,7 @@ public sealed class GraphPathExecutionTests
     /// <param name="shortest">Whether to invoke Shortest rather than admissible Find.</param>
     [Theory]
     [MemberData(nameof(SimpleCases))]
-    public async Task SimplePathsPreserveLiteralKindIdentityAndStoredOrientation(
+    public async Task ShortestAsync_SimplePaths_PreserveLiteralKindIdentityAndStoredOrientation(
         string target,
         string profile,
         long source,
@@ -237,7 +237,7 @@ public sealed class GraphPathExecutionTests
     /// <param name="shortest">Whether to invoke Shortest rather than admissible Find.</param>
     [Theory]
     [MemberData(nameof(ParallelCases))]
-    public async Task ParallelPathsRetainIndependentTypedOriginalsWithoutFixingATieWinner(
+    public async Task ShortestAsync_ParallelPaths_RetainIndependentTypedOriginalsWithoutFixingATieWinner(
         string target,
         long source,
         long destination,
@@ -324,7 +324,7 @@ public sealed class GraphPathExecutionTests
     /// <param name="shortest">Whether to invoke Shortest rather than admissible Find.</param>
     [Theory]
     [MemberData(nameof(PagingCases))]
-    public async Task FullOriginalPagesContinueAcrossSourcesAndProveExactBudgetEof(
+    public async Task ShortestAsync_FullOriginalPages_ContinueAcrossSourcesAndProveExactBudgetEof(
         string target,
         bool reachable,
         bool shortest
@@ -947,18 +947,23 @@ public sealed class GraphPathExecutionTests
     }
 
     /// <summary>The undirected simple graph exercised through public path terminals.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UndirectedPathGraph : GraphAccess<long, long> { }
 
     /// <summary>The mixed simple graph with an actual mapped direction discriminator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MixedPathGraph : GraphAccess<long, long> { }
 
     /// <summary>The multigraph retaining typed independent edge IDs.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ParallelPathGraph : GraphAccess<long, long, PathEdgeId> { }
 
     /// <summary>The simple graph whose originals span two physical edge sources.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PagedPathGraph : GraphAccess<long, long> { }
 
     /// <summary>An ordinary stored original whose endpoint order must survive undirected traversal.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OrientationEdge : INativeHostEntity
     {
         /// <summary>Observes host construction during the measured graph terminal.</summary>
@@ -984,6 +989,7 @@ public sealed class GraphPathExecutionTests
     }
 
     /// <summary>An original with independent logical identity and a separate physical locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ParallelEdge : INativeHostEntity
     {
         /// <summary>Observes host construction during the measured graph terminal.</summary>
@@ -1009,6 +1015,7 @@ public sealed class GraphPathExecutionTests
     }
 
     /// <summary>The first independently located physical original relation in the paged graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PageFirstEdge : INativeHostEntity
     {
         /// <summary>Observes host construction during the measured graph terminal.</summary>
@@ -1031,6 +1038,7 @@ public sealed class GraphPathExecutionTests
     }
 
     /// <summary>The second physical original relation, allowed to reuse first-source locator values.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PageSecondEdge : INativeHostEntity
     {
         /// <summary>Observes host construction during the measured graph terminal.</summary>

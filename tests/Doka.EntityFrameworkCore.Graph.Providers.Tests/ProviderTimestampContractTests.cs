@@ -52,7 +52,7 @@ public sealed class ProviderTimestampContractTests
     /// <summary>Round-trips UTC instants without changing Host converters or unrelated timestamp fields.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(TimestampCases))]
-    public Task TimestampWithoutTimeZonePreservesGraphUtcAndExistingHostContracts(
+    public Task VerifyAsync_TimestampWithoutTimeZone_PreservesGraphUtcAndExistingHostContracts(
         string target,
         bool hostConverter,
         bool unspecified
@@ -289,6 +289,7 @@ public sealed class ProviderTimestampContractTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class TimestampGraph : GraphAccess<long, long, long>;
 
     private sealed class NoCodec;
@@ -300,11 +301,13 @@ public sealed class ProviderTimestampContractTests
             value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class TimestampNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class TimestampEdge
     {
         public long Id { get; set; }

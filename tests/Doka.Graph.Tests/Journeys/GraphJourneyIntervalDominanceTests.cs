@@ -12,7 +12,7 @@ public sealed class GraphJourneyIntervalDominanceTests
     [InlineData(1, false, false, false)]
     [InlineData(1, true, false, false)]
     [InlineData(1, false, false, true)]
-    public async Task UnrestrictedWaitingClosesDominatedProfileFamilies(
+    public async Task ExecuteAsync_UnrestrictedWaiting_ClosesDominatedProfileFamilies(
         int scale,
         bool parallel,
         bool deadline,
@@ -140,7 +140,7 @@ public sealed class GraphJourneyIntervalDominanceTests
     [InlineData(11, true)]
     [InlineData(12, false)]
     [InlineData(12, true)]
-    public async Task QualifiedFamiliesAndReferenceMatchTheIndependentOracle(
+    public async Task ExecuteAsync_QualifiedFamiliesAndReference_MatchTheIndependentOracle(
         int control,
         bool reduce
     )

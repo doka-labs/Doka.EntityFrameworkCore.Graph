@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Identifies the exact static path terminal whose complete support is inspected.</summary>
+[PublicAPI]
 public enum PathQueryOperation
 {
     /// <summary>Inspect admissible path finding.</summary>
@@ -20,6 +21,7 @@ public enum PathQueryOperation
 /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The complete node-key type.</typeparam>
 /// <typeparam name="TEdgeKey">The complete original edge-key type.</typeparam>
+[PublicAPI]
 public sealed class GraphPathQuery<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

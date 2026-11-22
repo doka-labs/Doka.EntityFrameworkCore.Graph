@@ -23,7 +23,7 @@ public sealed class BenchmarkSmokeTests
     [Theory(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "BenchmarkSmoke")]
     [MemberData(nameof(Workloads))]
-    public void EveryWorkloadExecutesItsRealDryMethods(
+    public void Run_EveryWorkload_ExecutesItsRealDryMethods(
         Type type
     )
     {

@@ -8,7 +8,7 @@ public sealed class GraphDockerOperatingSystemTests
 {
     /// <summary>Delegates normalization and retains the discovered endpoint's identity and authentication.</summary>
     [Fact]
-    public void PlatformAndAuthenticationRemainOwnedByTheOriginalConfiguration()
+    public void NormalizePath_PlatformAndAuthentication_RemainOwnedByTheOriginalConfiguration()
     {
         // Arrange
         var original = new OriginalPlatform();
@@ -31,7 +31,7 @@ public sealed class GraphDockerOperatingSystemTests
 
     /// <summary>A missing original owner is rejected before accessing any Docker or platform service.</summary>
     [Fact]
-    public void MissingPlatformIsRejected()
+    public void Constructor_MissingPlatform_IsRejected()
     {
         // Arrange
         OperatingSystemConfiguration? original = null;

@@ -7,7 +7,7 @@ public sealed class GraphRelationalPhysicalAliasTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void PhysicalClosureCapturesOnlyModelSelectedSameTableAliases(
+    public void Get_PhysicalClosure_CapturesOnlyModelSelectedSameTableAliases(
         bool selectedAlias
     )
     {
@@ -138,6 +138,7 @@ public sealed class GraphRelationalPhysicalAliasTests
 
     private sealed class AliasGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node
     {
         public long StorageId { get; set; }
@@ -145,6 +146,7 @@ public sealed class GraphRelationalPhysicalAliasTests
         public Writer Writer { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Writer
     {
         public long StorageId { get; set; }
@@ -152,6 +154,7 @@ public sealed class GraphRelationalPhysicalAliasTests
         public Node Graph { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Edge
     {
         public long Id { get; set; }
@@ -159,6 +162,7 @@ public sealed class GraphRelationalPhysicalAliasTests
         public long Target { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Outside
     {
         public long Id { get; set; }

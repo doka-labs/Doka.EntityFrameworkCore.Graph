@@ -4,7 +4,7 @@ namespace Doka.Graph.Tests;
 public sealed class GraphJourneyContractTests
 {
     [Fact]
-    public void RequestInterpretationPreservesRequestTicksAndUsesTheExistingPolicyOnce()
+    public void Constructor_RequestInterpretation_PreservesRequestTicksAndUsesTheExistingPolicyOnce()
     {
         // Arrange
         var conversions = 0;
@@ -42,7 +42,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void IndependentDeadlinesMayPrecedeReadinessWithoutAConfigurationErrorOrHiddenHorizon()
+    public void Utc_IndependentDeadlines_MayPrecedeReadinessWithoutAConfigurationErrorOrHiddenHorizon()
     {
         // Arrange
         var reference = Utc(10);
@@ -76,7 +76,7 @@ public sealed class GraphJourneyContractTests
     [InlineData("wait")]
     [InlineData("objective")]
     [InlineData("edge")]
-    public void UnknownRequestModesAreRejectedBeforeExecution(
+    public void Utc_UnknownRequestModes_AreRejectedBeforeExecution(
         string field
     )
     {
@@ -112,7 +112,7 @@ public sealed class GraphJourneyContractTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OptionalWaitLimitsRejectNegativeValuesButDoNotInventNumericDefaults(
+    public void Utc_Optional_WaitLimitsRejectNegativeValuesButDoNotInventNumericDefaults(
         bool total
     )
     {
@@ -142,7 +142,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void ZeroEdgeWitnessHasReferenceArrivalAndNoActualDeparture()
+    public void Utc_ZeroEdgeWitness_HasReferenceArrivalAndNoActualDeparture()
     {
         // Arrange
         var start = new NodeReference<string, string>(new GraphReference<string>("g"), "S");
@@ -162,7 +162,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void TimedWitnessPreservesOriginalOrientationFirstDepartureAndCumulativeVisitWaiting()
+    public void Utc_TimedWitness_PreservesOriginalOrientationFirstDepartureAndCumulativeVisitWaiting()
     {
         // Arrange
         var graph = new GraphReference<string>("g");
@@ -201,7 +201,7 @@ public sealed class GraphJourneyContractTests
     [InlineData(GraphJourneyObjective.Any, false)]
     [InlineData(GraphJourneyObjective.EarliestArrival, true)]
     [InlineData(GraphJourneyObjective.Fastest, true)]
-    public void ACompletedWitnessIsLabeledOnlyWithItsActuallyRequestedProof(
+    public void Constructor_ACompletedWitness_IsLabeledOnlyWithItsActuallyRequestedProof(
         GraphJourneyObjective objective,
         bool optimal
     )
@@ -221,7 +221,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void ExistenceCanCompleteWithoutMandatoryWitnessReconstruction()
+    public void Constructor_Existence_CanCompleteWithoutMandatoryWitnessReconstruction()
     {
         // Arrange
         const GraphJourneyObjective objective = GraphJourneyObjective.Existence;
@@ -236,7 +236,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void IncompleteExplorationRetainsOnlyACompleteValidIncumbentWithoutClaimingOptimality()
+    public void Constructor_IncompleteExploration_RetainsOnlyACompleteValidIncumbentWithoutClaimingOptimality()
     {
         // Arrange
         var incumbent = Witness();
@@ -257,7 +257,7 @@ public sealed class GraphJourneyContractTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CompleteAndIncompleteProofChannelsCannotBeInterchanged(
+    public void Constructor_CompleteAndIncompleteProofChannels_CannotBeInterchanged(
         bool completed
     )
     {
@@ -280,7 +280,7 @@ public sealed class GraphJourneyContractTests
     [Theory]
     [InlineData(GraphJourneyFailureReason.ArrivalNotRepresentable)]
     [InlineData(GraphJourneyFailureReason.WitnessNotRepresentable)]
-    public void JourneyRangeErrorsPreserveTheirPreciseReasonAndDoNotReplaceDurationErrors(
+    public void Constructor_JourneyRangeErrors_PreserveTheirPreciseReasonAndDoNotReplaceDurationErrors(
         GraphJourneyFailureReason reason
     )
     {
@@ -297,7 +297,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void TrueFiniteKAndLargerFiniteBoundsAreNeverReconstructedAsInfinity()
+    public void Constructor_TrueFiniteKAndLargerFiniteBounds_AreNeverReconstructedAsInfinity()
     {
         // Arrange
         var k = (BigInteger)DateTime.MaxValue.Ticks + 1;
@@ -320,7 +320,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void DemandCompletionAndGlobalSourceExhaustionAreDistinctProofs()
+    public void Constructor_DemandCompletionAndGlobalSourceExhaustion_AreDistinctProofs()
     {
         // Arrange
         var demand = new GraphTickRange(3, 10);
@@ -340,7 +340,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task TemporalProjectionsAreBoundedOwnedAndUnchargedUntilAnActualAttempt()
+    public async Task OpenJourneyEdgesAsync_TemporalProjections_AreBoundedOwnedAndUnchargedUntilAnActualAttempt()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -395,7 +395,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task BothSourceProtocolsShareCanonicalIdentityAndIndependentlyOwnedLiteralInputs()
+    public async Task Node_BothSourceProtocols_ShareCanonicalIdentityAndIndependentlyOwnedLiteralInputs()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -439,7 +439,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task StructuralSearchDoesNotConsumeOptionalEmptyAvailabilityOrInvalidDurationData()
+    public async Task CanReachAsync_StructuralSearch_DoesNotConsumeOptionalEmptyAvailabilityOrInvalidDurationData()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -467,7 +467,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void TranslationCertificateCoversTheCompleteDefinitionAndPermitsRelativeVisitConstraints()
+    public void FromTicks_TranslationCertificate_CoversTheCompleteDefinitionAndPermitsRelativeVisitConstraints()
     {
         // Arrange
         var nodes = new[]
@@ -490,7 +490,7 @@ public sealed class GraphJourneyContractTests
     [InlineData("node")]
     [InlineData("duration")]
     [InlineData("empty")]
-    public async Task ATemporalRoleHiddenBeyondTheFirstBatchDefeatsWholeSourceTranslation(
+    public async Task OpenJourneyEdgesAsync_ATemporalRoleHiddenBeyondTheFirstBatch_DefeatsWholeSourceTranslation(
         string role
     )
     {
@@ -562,7 +562,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task DurationProjectionRetainsTrueDomainAndPhaseInsteadOfUsingTheDemandStart()
+    public async Task OpenAsync_DurationProjection_RetainsTrueDomainAndPhaseInsteadOfUsingTheDemandStart()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -607,7 +607,7 @@ public sealed class GraphJourneyContractTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TemporalDemandsReopenInReverseAbsoluteOrderWithoutLosingEarlierFacts(
+    public async Task Retain_TemporalDemands_ReopenInReverseAbsoluteOrderWithoutLosingEarlierFacts(
         bool duration
     )
     {
@@ -680,7 +680,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void FailedProjectionValidationCompensatesThePendingRecordBeforeDisposal()
+    public void Append_FailedProjectionValidation_CompensatesThePendingRecordBeforeDisposal()
     {
         // Arrange
         var execution = Scope();
@@ -706,7 +706,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task CancellationDuringProjectionDoesNotCancelRequiredCursorRelease()
+    public async Task ReadAsync_CancellationDuringProjection_DoesNotCancelRequiredCursorRelease()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -736,7 +736,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task ProjectionAndCleanupFailuresRetainBothOriginalObjectsAndReleaseTheCursor()
+    public async Task ReadAsync_ProjectionAndCleanupFailures_RetainBothOriginalObjectsAndReleaseTheCursor()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -776,7 +776,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task APartialAvailabilityBatchDoesNotClaimDemandOrSourceEof()
+    public async Task ReadAsync_APartialAvailabilityBatch_DoesNotClaimDemandOrSourceEof()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -834,7 +834,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task AnOperationallyFullFiniteKWindowCannotSupplyTheUnboundedTranslationFact()
+    public async Task OpenAsync_AnOperationallyFullFiniteKWindow_CannotSupplyTheUnboundedTranslationFact()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -869,7 +869,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task ZeroWorkAllowsRawProjectionButBlocksTheActualArcAttemptBeforeAdmission()
+    public async Task ReadAsync_Zero_WorkAllowsRawProjectionButBlocksTheActualArcAttemptBeforeAdmission()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -923,7 +923,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task APartialDurationBatchRetainsEachActualContributionBeforeDemandEof()
+    public async Task ReadAsync_APartialDurationBatch_RetainsEachActualContributionBeforeDemandEof()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -991,7 +991,7 @@ public sealed class GraphJourneyContractTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OneExplicitDurationAuthorityIsValidWithoutOpeningTheAlternativeSource(
+    public void AcquireTransition_OneExplicitDurationAuthority_IsValidWithoutOpeningTheAlternativeSource(
         bool contributions
     )
     {
@@ -1048,7 +1048,7 @@ public sealed class GraphJourneyContractTests
     [Theory]
     [InlineData(7)]
     [InlineData(8)]
-    public void SelectingTwoDurationAuthoritiesConflictsEvenWhenTheirRawValuesAgree(
+    public void AcquireTransition_SelectingTwoDurationAuthorities_ConflictsEvenWhenTheirRawValuesAgree(
         long contributionTicks
     )
     {
@@ -1092,7 +1092,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void MissingDurationStaysRawValidUntilADepartureActuallyRequiresAValue()
+    public void AcquireTransition_MissingDuration_StaysRawValidUntilADepartureActuallyRequiresAValue()
     {
         // Arrange
         var facts = new GraphJourneyEdgeFacts<string, int>(
@@ -1123,7 +1123,7 @@ public sealed class GraphJourneyContractTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public void RawConflictProjectionIsUnchargedAndSelectionValidationFollowsTheActualAttempt(
+    public void Append_Raw_ConflictProjectionIsUnchargedAndSelectionValidationFollowsTheActualAttempt(
         long workLimit
     )
     {
@@ -1205,7 +1205,7 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public void ASingleNegativeConstantRetainsTheExistingValueFailureAfterSourceSelection()
+    public void AcquireTransition_ASingleNegativeConstant_RetainsTheExistingValueFailureAfterSourceSelection()
     {
         // Arrange
         var negative = TimeSpan.FromTicks(-1);
@@ -1246,7 +1246,7 @@ public sealed class GraphJourneyContractTests
     [InlineData("completion")]
     [InlineData("global-tail")]
     [InlineData("premature-null")]
-    public void CoverageProgressRejectsChangedIdentityRegressionAndPrematureNull(
+    public void ValidateProgress_CoverageProgress_RejectsChangedIdentityRegressionAndPrematureNull(
         string failure
     )
     {
@@ -1307,7 +1307,7 @@ public sealed class GraphJourneyContractTests
     [InlineData("demand-only", false)]
     [InlineData("complete-source", true)]
     [InlineData("repeated-complete", true)]
-    public void CoverageProgressPreservesPartialMetadataAndSeparatesTheCompleteGlobalProof(
+    public void ValidateProgress_CoverageProgress_PreservesPartialMetadataAndSeparatesTheCompleteGlobalProof(
         string profile,
         bool expectedGlobalProof
     )
@@ -1379,7 +1379,7 @@ public sealed class GraphJourneyContractTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task LiteralAvailabilityWithholdsGlobalProofForAnOmittedWindowStartingAtK(
+    public async Task ReadAsync_LiteralAvailability_WithholdsGlobalProofForAnOmittedWindowStartingAtK(
         bool emptyDemand
     )
     {
@@ -1463,7 +1463,7 @@ public sealed class GraphJourneyContractTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task LiteralDurationWithholdsGlobalProofForAnOmittedContributionStartingAtK(
+    public async Task ReadAsync_LiteralDuration_WithholdsGlobalProofForAnOmittedContributionStartingAtK(
         bool emptyDemand
     )
     {
@@ -1559,7 +1559,7 @@ public sealed class GraphJourneyContractTests
     [InlineData(true, "empty-demand-past")]
     [InlineData(false, "handed-tail")]
     [InlineData(true, "handed-tail")]
-    public async Task LiteralCompleteFiniteOrEmptySourcesKeepTheirQualifiedGlobalProof(
+    public async Task OpenAsync_Literal_CompleteFiniteOrEmptySourcesKeepTheirQualifiedGlobalProof(
         bool duration,
         string profile
     )

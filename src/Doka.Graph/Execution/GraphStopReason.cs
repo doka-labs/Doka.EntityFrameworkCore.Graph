@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Distinguishes completed exploration from exhaustion of an optional execution budget.</summary>
+[PublicAPI]
 public enum GraphStopReason
 {
     /// <summary>The operation completed its required proof obligations.</summary>

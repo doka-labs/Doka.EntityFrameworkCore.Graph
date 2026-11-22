@@ -6,6 +6,7 @@ internal interface IMySqlGraphHostSaveUnit
 }
 
 /// <summary>Coordinates one explicit Host save through real native domain protection and the shared boundary.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed partial class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 {
     private bool _executing;

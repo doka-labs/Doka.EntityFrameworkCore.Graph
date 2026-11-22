@@ -4,6 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TIndexValue">The captured index result type.</typeparam>
 /// <typeparam name="TCurrent">The requested current projection or Host entity type.</typeparam>
 /// <remarks>Omission means no visible current node; a specified null is a successful projection.</remarks>
+[PublicAPI]
 public readonly struct GraphNodeIndexResolution<TIndexValue, TCurrent>
 {
     internal GraphNodeIndexResolution(

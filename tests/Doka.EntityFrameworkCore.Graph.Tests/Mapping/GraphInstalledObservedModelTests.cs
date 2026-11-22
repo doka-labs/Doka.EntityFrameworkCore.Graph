@@ -13,7 +13,7 @@ public sealed class GraphInstalledObservedModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void InstalledInventoryIsFiniteAndHasNoGlobalSourceOrCanonicalUniqueness(
+    public void GetDifferences_InstalledInventory_IsFiniteAndHasNoGlobalSourceOrCanonicalUniqueness(
         bool installed
     )
     {
@@ -117,7 +117,7 @@ public sealed class GraphInstalledObservedModelTests
 
     /// <summary>A complete maximal source key retains an unprefixed lookup instead of shrinking the source.</summary>
     [Fact]
-    public void Full3072ByteSourceTupleKeepsItsExactNonuniqueUnprefixedIndex()
+    public void ObservedLayout_Full3072ByteSourceTuple_KeepsItsExactNonuniqueUnprefixedIndex()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -154,7 +154,7 @@ public sealed class GraphInstalledObservedModelTests
     [Theory]
     [InlineData("timestamp")]
     [InlineData("nullable-timestamp")]
-    public void TimestampDefaultsAreRetainedProviderFactsWithoutSourceBusinessProducers(
+    public void Installed_Timestamp_DefaultsAreRetainedProviderFactsWithoutSourceBusinessProducers(
         string mode
     )
     {
@@ -195,7 +195,7 @@ public sealed class GraphInstalledObservedModelTests
     [InlineData("plain")]
     [InlineData("timestamp")]
     [InlineData("nullable-timestamp")]
-    public async Task SnapshotAndCompiledModelsPreserveInstalledStorageWithoutPrivateProofs(
+    public async Task CompileAsync_SnapshotAndCompiledModels_PreserveInstalledStorageWithoutPrivateProofs(
         string mode
     )
     {
@@ -281,7 +281,7 @@ public sealed class GraphInstalledObservedModelTests
     [InlineData("rows-missing")]
     [InlineData("storage-missing")]
     [InlineData("default")]
-    public async Task GeneratedInstalledStorageDriftIsRejectedBeforeBinding(
+    public async Task Descriptor_GeneratedInstalledStorageDrift_IsRejectedBeforeBinding(
         string variant
     )
     {
@@ -625,6 +625,7 @@ public sealed class GraphInstalledObservedModelTests
     public sealed class InstalledGraph : GraphAccess<long, int, long> { }
 
     /// <summary>Provides physical and canonical identities plus an optional consumed timestamp role.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the actual physical identity.</summary>
@@ -638,6 +639,7 @@ public sealed class GraphInstalledObservedModelTests
     }
 
     /// <summary>References actual principals through their physical primary keys.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Edge
     {
         /// <summary>Gets or sets physical and named edge identity.</summary>
@@ -657,6 +659,7 @@ public sealed class GraphInstalledObservedModelTests
     }
 
     /// <summary>Owns a real optional table-sharing principal.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SharedOwner
     {
         /// <summary>Gets or sets shared physical identity.</summary>
@@ -667,6 +670,7 @@ public sealed class GraphInstalledObservedModelTests
     }
 
     /// <summary>Provides an unrelated declared population which needs no observed sibling.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UnusedNode
     {
         /// <summary>Gets or sets physical identity.</summary>
@@ -680,6 +684,7 @@ public sealed class GraphInstalledObservedModelTests
     public sealed class WideGraph : GraphAccess<long, int, long> { }
 
     /// <summary>Stores a complete 3072-byte physical key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WideNode
     {
         /// <summary>Gets or sets complete physical identity.</summary>
@@ -690,6 +695,7 @@ public sealed class GraphInstalledObservedModelTests
     }
 
     /// <summary>Uses narrow incoming keys while the observed source retains its complete wide physical key.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WideEdge
     {
         /// <summary>Gets or sets named edge identity.</summary>

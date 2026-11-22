@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Selects one atomic operation on an owner's availability contributions.</summary>
+[PublicAPI]
 public enum GraphAvailabilityMutationOperation
 {
     /// <summary>Replaces graph-controlled availability and explicitly clears recurrence contributions.</summary>
@@ -42,6 +43,7 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
 /// <typeparam name="TGraphKey">The complete graph key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TEdgeKey">The logical edge key.</typeparam>
+[PublicAPI]
 public sealed class GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -158,6 +160,7 @@ public sealed class GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>
 /// <typeparam name="TGraphKey">The complete graph key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TEdgeKey">The logical edge key.</typeparam>
+[PublicAPI]
 public sealed class GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

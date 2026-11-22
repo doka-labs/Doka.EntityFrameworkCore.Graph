@@ -19,7 +19,7 @@ public sealed class DynamicReachabilityParallelStudyTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Study")]
     [MemberData(nameof(Cases))]
-    public async Task NativeParallelOriginalRemovalPreservesRemainingPath(
+    public async Task ReachableAsync_NativeParallelOriginalRemoval_PreservesRemainingPath(
         string target,
         int strategy
     )
@@ -139,5 +139,6 @@ public sealed class DynamicReachabilityParallelStudyTests
     }
 
     /// <summary>Retains the native original locator as the public independent multigraph edge identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class StudyMultigraph : GraphAccess<long, long, long> { }
 }

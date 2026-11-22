@@ -227,8 +227,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
             // WHY: These entries originated in ScopeValues, not in the requested identity.
             // Their actual native scope is already captured; independent identity overlaps stay ANDed.
-            address = values.Where(pair => !graph.Properties.Any(property =>
-                    ReferenceEquals(property.Metadata, pair.Key))
+            address = values.Where(pair => graph.Properties.All(property =>
+                    !ReferenceEquals(property.Metadata, pair.Key))
                 || identity?.Contains(pair.Key) is true);
         }
 

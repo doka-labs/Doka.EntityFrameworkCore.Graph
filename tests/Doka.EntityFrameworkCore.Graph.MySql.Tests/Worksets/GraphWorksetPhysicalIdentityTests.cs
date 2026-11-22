@@ -16,7 +16,7 @@ public sealed class GraphWorksetPhysicalIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PropertyLatin1BinaryCollationOverridesUtf8Mb4ModelDefaultsInTemporaryIdentity(
+    public async Task CreateAsync_PropertyLatin1BinaryCollation_OverridesUtf8Mb4ModelDefaultsInTemporaryIdentity(
         string target
     )
     {
@@ -92,7 +92,7 @@ public sealed class GraphWorksetPhysicalIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InstalledColumnCollationDriftPreservesSourceIdentityOrRejectsBeforeOwnerClaim(
+    public async Task CreateAsync_InstalledColumnCollationDrift_PreservesSourceIdentityOrRejectsBeforeOwnerClaim(
         string target
     )
     {
@@ -340,6 +340,8 @@ public sealed class GraphWorksetPhysicalIdentityTests
                 values.Add(reader.GetString(0));
             }
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             return values.ToArray();
         }
         finally

@@ -87,6 +87,8 @@ internal static class GraphRecurrenceTestFixtures
             await cursor.DisposeAsync();
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return (ranges.ToArray(), cursor.Coverage, execution.RetainedRecords);
     }
 
@@ -169,6 +171,8 @@ internal static class GraphRecurrenceTestFixtures
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return result.ToArray();
     }
 

@@ -97,7 +97,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="scenario">The independently selected temporal fixture.</param>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task PublicJourneysPreserveExactTemporalSemantics(
+    public async Task EarliestArrivalAsync_PublicJourneys_PreserveExactTemporalSemantics(
         string target,
         string scenario
     )
@@ -192,7 +192,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="target">The actual native target.</param>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task JourneyBudgetsCancellationAndLifetimeUseTheActualOwner(
+    public async Task ExploreEarliestArrivalAsync_JourneyBudgetsCancellationAndLifetime_UseTheActualOwner(
         string target
     )
     {
@@ -283,7 +283,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="target">The actual native target.</param>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task NativeProfileCancellationPreservesTokenAndReleasesTheReader(
+    public async Task EarliestArrivalAsync_NativeProfileCancellation_PreservesTokenAndReleasesTheReader(
         string target
     )
     {
@@ -660,13 +660,16 @@ public sealed partial class GraphJourneyNativeTests
     }
 
     /// <summary>Uses public complete keys for the native journey consumer.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class JourneyGraph : GraphAccess<long, int, int> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class JourneyInstance
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class JourneyNode
     {
         public long GraphId { get; set; }
@@ -677,6 +680,7 @@ public sealed partial class GraphJourneyNativeTests
         public long? MaximumTicks { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class JourneyEdge
     {
         public long GraphId { get; set; }
@@ -689,6 +693,7 @@ public sealed partial class GraphJourneyNativeTests
         public GraphEdgeAvailabilityRule Rule { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class JourneyOtherEdge
     {
         public long GraphId { get; set; }
@@ -700,6 +705,7 @@ public sealed partial class GraphJourneyNativeTests
         public bool Enabled { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class JourneySection
     {
         public int Id { get; set; }

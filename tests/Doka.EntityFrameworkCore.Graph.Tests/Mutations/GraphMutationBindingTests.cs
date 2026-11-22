@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphMutationBindingTests
 {
     [Fact]
-    public void DescriptionAndInquiryPreservePayloadGettersAndDoNotOpenConnections()
+    public void Mutations_DescriptionAndInquiry_PreservePayloadGettersAndDoNotOpenConnections()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture(MutationForwardingFixture.ConfigureData);
@@ -33,7 +33,7 @@ public sealed class GraphMutationBindingTests
     }
 
     [Fact]
-    public void DerivedAddressesAndDataClaimsDoNotMutateTheOriginalWriterOrEachOther()
+    public void CreateAddRequest_DerivedAddressesAndDataClaims_DoNotMutateTheOriginalWriterOrEachOther()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture(MutationForwardingFixture.ConfigureData);
@@ -71,7 +71,7 @@ public sealed class GraphMutationBindingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SimpleComfortTerminalsForwardOneRequestTokenAndOrdinaryReceipt(
+    public async Task RemoveEdgeAsync_SimpleComfortTerminals_ForwardOneRequestTokenAndOrdinaryReceipt(
         bool remove
     )
     {
@@ -114,7 +114,7 @@ public sealed class GraphMutationBindingTests
     }
 
     [Fact]
-    public async Task NamedDataAdditionPreservesDefaultIndependentKeyAndExplicitNullableNull()
+    public async Task AddNamedEdgeAsync_NamedDataAddition_PreservesDefaultIndependentKeyAndExplicitNullableNull()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture(MappingDefinitions.ConfigureScim);
@@ -149,7 +149,7 @@ public sealed class GraphMutationBindingTests
     }
 
     [Fact]
-    public async Task OptionalPayloadMembersPreserveOmissionSeparatelyFromExplicitNull()
+    public async Task AddNamedEdgeAsync_OptionalPayloadMembers_PreserveOmissionSeparatelyFromExplicitNull()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture(MappingDefinitions.ConfigureScim);
@@ -182,7 +182,7 @@ public sealed class GraphMutationBindingTests
     }
 
     [Fact]
-    public async Task CompleteReferenceDescriptionIsRetainedSeparatelyFromExplicitStructureClaim()
+    public async Task EnsureAsync_CompleteReferenceDescription_IsRetainedSeparatelyFromExplicitStructureClaim()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture(MappingDefinitions.ConfigureScim);
@@ -222,7 +222,7 @@ public sealed class GraphMutationBindingTests
     }
 
     [Fact]
-    public async Task DeliberatelyExtractedForeignKeyIsALocalAddressWithoutRecoveredProvenance()
+    public async Task RemoveAsync_DeliberatelyExtractedForeignKey_IsALocalAddressWithoutRecoveredProvenance()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture();
@@ -255,7 +255,7 @@ public sealed class GraphMutationBindingTests
     }
 
     [Fact]
-    public async Task SimpleDataExtensionUsesTheSameTypedAddressedTerminal()
+    public async Task AddEdgeAsync_SimpleDataExtension_UsesTheSameTypedAddressedTerminal()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture(MutationForwardingFixture.ConfigureData);
@@ -285,7 +285,7 @@ public sealed class GraphMutationBindingTests
     }
 
     [Fact]
-    public void MutationBindingCapturesResolvedCallDefaultsAndHostLimitsWithoutStartingWork()
+    public void Mutations_MutationBinding_CapturesResolvedCallDefaultsAndHostLimitsWithoutStartingWork()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture(
@@ -338,7 +338,7 @@ public sealed class GraphMutationBindingTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task RequiredMissingOperandsPreserveTheActualCoreTypeCodeRoleAndObject(
+    public async Task EnsureAsync_RequiredMissingOperands_PreserveTheActualCoreTypeCodeRoleAndObject(
         int role
     )
     {
@@ -371,7 +371,7 @@ public sealed class GraphMutationBindingTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task QualifiedConflictsPreserveMutationCategoryReasonAndOriginalFailure(
+    public async Task EnsureAsync_Qualified_ConflictsPreserveMutationCategoryReasonAndOriginalFailure(
         int reason
     )
     {
@@ -402,7 +402,7 @@ public sealed class GraphMutationBindingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CommonForwardingDoesNotWrapProviderOrCancellationFailures(
+    public async Task RemoveAsync_CommonForwarding_DoesNotWrapProviderOrCancellationFailures(
         bool canceled
     )
     {
@@ -432,7 +432,7 @@ public sealed class GraphMutationBindingTests
     }
 
     [Fact]
-    public void ReceiptsAreImmutableValuesThatRemainUsableAfterContextDisposal()
+    public void Dispose_Receipts_AreImmutableValuesThatRemainUsableAfterContextDisposal()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture();
@@ -587,6 +587,7 @@ public sealed class MutationProbeValues
 }
 
 /// <summary>Captures typed forwarding, without existence, creation, conflict or rollback semantics.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class MutationForwardingExecutor : GraphMutationExecutor
 {
     /// <summary>Creates the actual scoped forwarding service used by the offline EF fixture.</summary>

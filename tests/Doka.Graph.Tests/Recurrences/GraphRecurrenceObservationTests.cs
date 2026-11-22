@@ -5,7 +5,7 @@ public sealed class GraphRecurrenceObservationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ConnectedUnionDoesNotPretendToEnumerateOriginalUtcPositions(
+    public async Task DrainAsync_Connected_UnionDoesNotPretendToEnumerateOriginalUtcPositions(
         bool connected
     )
     {
@@ -67,7 +67,7 @@ public sealed class GraphRecurrenceObservationTests
     }
 
     [Fact]
-    public async Task TrueCutNormalizationExposesIndependentCopyAndScratchOwners()
+    public async Task DrainAsync_TrueCutNormalization_ExposesIndependentCopyAndScratchOwners()
     {
         // Arrange
         var cuts = new ContributionCutProbe(
@@ -122,7 +122,7 @@ public sealed class GraphRecurrenceObservationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ActualClockGapPolicyReleasesItsPartitionBeforeReturning(
+    public async Task DrainAsync_ActualClockGapPolicy_ReleasesItsPartitionBeforeReturning(
         bool skip
     )
     {
@@ -216,7 +216,7 @@ public sealed class GraphRecurrenceObservationTests
     }
 
     [Fact]
-    public async Task FoldPartnersShareOneAcceptedLogicalOccurrence()
+    public async Task DrainAsync_FoldPartners_ShareOneAcceptedLogicalOccurrence()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 25);
@@ -273,7 +273,7 @@ public sealed class GraphRecurrenceObservationTests
     }
 
     [Fact]
-    public async Task DeniedCopiedCutDoesNotConsumeItsInputOwners()
+    public async Task Retain_DeniedCopiedCut_DoesNotConsumeItsInputOwners()
     {
         // Arrange
         var cuts = new ContributionCutProbe([new GraphJourneyTemporalRange(2, 3)]);
@@ -319,7 +319,7 @@ public sealed class GraphRecurrenceObservationTests
     }
 
     [Fact]
-    public async Task IncompleteTrueCutEofRemainsAContractError()
+    public async Task Retain_IncompleteTrueCutEof_RemainsAContractError()
     {
         // Arrange
         var cleanup = new IOException("independent cut cleanup");
@@ -360,7 +360,7 @@ public sealed class GraphRecurrenceObservationTests
     }
 
     [Fact]
-    public async Task CancellationAfterARealGapCellUnwindsEveryTransientOwner()
+    public async Task Retain_CancellationAfterARealGapCell_UnwindsEveryTransientOwner()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -422,7 +422,7 @@ public sealed class GraphRecurrenceObservationTests
     }
 
     [Fact]
-    public async Task RepeatedSourceDisposalDoesNotWithdrawCapacityTwice()
+    public async Task Retain_RepeatedSourceDisposal_DoesNotWithdrawCapacityTwice()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 25);
@@ -552,6 +552,8 @@ public sealed class GraphRecurrenceObservationTests
         failure = GraphReadCleanup.Release(execution, 1, failure, GraphRetainedRole.SourceCursor);
         GraphReadCleanup.Throw(failure);
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return (rows.ToArray(), cursor!.Coverage);
     }
 

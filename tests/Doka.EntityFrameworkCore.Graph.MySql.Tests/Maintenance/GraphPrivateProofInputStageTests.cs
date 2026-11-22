@@ -19,7 +19,7 @@ public sealed class GraphPrivateProofInputStageTests
     /// <summary>Keeps duplicate parent inputs while deduplicating only the resulting complete child identity.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task WideComparisonInputsPreserveValuesAndDriveIndexedChildProbes(
+    public async Task ReadPairsAsync_WideComparisonInputs_PreserveValuesAndDriveIndexedChildProbes(
         string target,
         string domain
     )

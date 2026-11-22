@@ -10,7 +10,7 @@ public sealed class BenchmarkValidationTests
     /// The retained comparison and consumer inventory includes all seventeen actual workload classes.
     /// </summary>
     [Fact]
-    public void InventoryIncludesEveryRetainedWorkload()
+    public void BenchmarkValidation_Inventory_IncludesEveryRetainedWorkload()
     {
         // Arrange
         var assembly = typeof(Program).Assembly;
@@ -28,7 +28,7 @@ public sealed class BenchmarkValidationTests
     /// <param name="type">The actual executable workload declaration.</param>
     [Theory]
     [MemberData(nameof(Workloads))]
-    public void WorkloadsHaveValidSameInputReferenceGroups(
+    public void Where_Workloads_HaveValidSameInputReferenceGroups(
         Type type
     )
     {
@@ -81,7 +81,7 @@ public sealed class BenchmarkValidationTests
     /// <summary>The configuration guard rejects the exact sealed-declaration failure before generated
     /// execution.</summary>
     [Fact]
-    public void StructuralValidationRejectsSealedWorkloads()
+    public void SelectMany_StructuralValidation_RejectsSealedWorkloads()
     {
         // Arrange
         using var discovery = BenchmarkConverter.TypeToBenchmarks(typeof(SealedValidationFixture));
@@ -105,7 +105,7 @@ public sealed class BenchmarkValidationTests
     /// <summary>Actual jobs retain build optimization validation; structural checks do not weaken
     /// measurements.</summary>
     [Fact]
-    public void MeasurementConfigurationRetainsOptimizationValidation()
+    public void OfType_MeasurementConfiguration_RetainsOptimizationValidation()
     {
         // Arrange
         using var discovery = BenchmarkConverter.TypeToBenchmarks(typeof(CoreWeightedBenchmarks));

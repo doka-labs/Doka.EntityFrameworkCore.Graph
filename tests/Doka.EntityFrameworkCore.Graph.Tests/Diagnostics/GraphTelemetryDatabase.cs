@@ -117,13 +117,16 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     internal sealed class TelemetryGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     internal sealed class TelemetryNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     internal sealed class TelemetryEdge
     {
         public long Id { get; set; }

@@ -5,7 +5,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>Native text collation governs database ordering and lookup, independently of CLR culture.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PersistentTextOrderAndEqualityMatchNativeHostQueries(
+    public async Task KeysAsync_PersistentTextOrderAndEquality_MatchNativeHostQueries(
         string target
     )
     {
@@ -97,7 +97,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>An unconfigured graph adds no index storage or commands to reads and Host saves.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task UnconfiguredGraphHasNoIndexStorageOrIndexIo(
+    public async Task ContainsNodeAsync_UnconfiguredGraph_HasNoIndexStorageOrIndexIo(
         string target
     )
     {
@@ -155,6 +155,7 @@ public sealed partial class ProviderNodeIndexTests
     }
 
     /// <summary>Supplies a native collated text column.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TextNode
     {
         /// <summary>Gets or sets the graph key.</summary>
@@ -234,6 +235,7 @@ public sealed partial class ProviderNodeIndexTests
     }
 
     /// <summary>Identifies an ordinary graph with no optional node indexes.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PlainGraph : GraphAccess<int, long> { }
 
     /// <summary>Leaves the ordinary graph model and SaveChanges path independent of optional indexes.</summary>

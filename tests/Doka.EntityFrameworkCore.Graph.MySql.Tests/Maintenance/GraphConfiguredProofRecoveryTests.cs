@@ -51,7 +51,7 @@ public sealed class GraphConfiguredProofRecoveryTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task CurrentProofsPreserveNullableAndZeroValuesWithoutInitialization(
+    public async Task ValidateAsync_CurrentProofs_PreserveNullableAndZeroValuesWithoutInitialization(
         string target,
         string scenario
     )
@@ -317,9 +317,11 @@ public sealed class GraphConfiguredProofRecoveryTests
     }
 
     /// <summary>Uses direct scalar endpoints and optional current proof storage.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RecoveryGraph : GraphAccess<long, int> { }
 
     /// <summary>Supplies nullable mapped proof values without a complete Host-read proof declaration.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RecoveryNode : INativeHostEntity
     {
         /// <summary>Records forbidden Host materialization during proof observation.</summary>
@@ -339,6 +341,7 @@ public sealed class GraphConfiguredProofRecoveryTests
     }
 
     /// <summary>Supplies direct endpoints with an independent physical locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RecoveryEdge : INativeHostEntity
     {
         /// <summary>Records forbidden Host materialization during proof observation.</summary>

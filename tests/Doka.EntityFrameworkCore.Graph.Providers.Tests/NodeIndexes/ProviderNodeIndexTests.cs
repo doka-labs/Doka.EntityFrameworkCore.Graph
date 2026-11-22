@@ -41,7 +41,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>Checks inclusive geometry, exact ties, nullable composite keys and complete navigation.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task PublicQueriesPreserveGeometryScopeAndCompositeOrder(
+    public async Task KdKeysAsync_PublicQueries_PreserveGeometryScopeAndCompositeOrder(
         string target,
         bool database,
         bool synchronous
@@ -117,7 +117,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>Host changes preserve fixed generations and synchronously publish all changed input families.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task CoordinatedHostSavePreservesVisibilityAndOldReaders(
+    public async Task ChangeAsync_CoordinatedHost_SavePreservesVisibilityAndOldReaders(
         string target,
         bool database,
         bool synchronous
@@ -164,7 +164,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>Host savepoint rollback cannot leave current process or database views over newer inputs.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task HostSavepointRollbackRestoresSourceAndCurrentIndexViews(
+    public async Task ChangeAsync_HostSavepointRollback_RestoresSourceAndCurrentIndexViews(
         string target,
         bool database,
         bool synchronous
@@ -202,7 +202,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>Direct SQL Graph mutations use the same live-index maintenance contract as Host saves.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task DirectGraphMutationRespectsFixedAndSynchronousVisibility(
+    public async Task ReplaceAsync_DirectGraphMutation_RespectsFixedAndSynchronousVisibility(
         string target,
         bool database,
         bool synchronous
@@ -245,7 +245,7 @@ public sealed partial class ProviderNodeIndexTests
     /// <summary>A deterministic exhausted work budget cannot replace either complete existing generation.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task FailedRefreshPreservesBothPublications(
+    public async Task RefreshAsync_Failed_RefreshPreservesBothPublications(
         string target,
         bool database,
         bool synchronous

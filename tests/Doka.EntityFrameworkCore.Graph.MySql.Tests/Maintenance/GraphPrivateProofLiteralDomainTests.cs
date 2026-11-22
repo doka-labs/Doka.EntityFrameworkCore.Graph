@@ -19,7 +19,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
     /// <summary>Uses native column equality as the oracle for accepted and rejected spelling classes.</summary>
     [Theory]
     [MemberData(nameof(Domains))]
-    public Task SelectedConstantCheckPreservesActualColumnComparisonDomain(
+    public Task InspectAsync_SelectedConstant_CheckPreservesActualColumnComparisonDomain(
         string target,
         string charset,
         string collation,
@@ -34,7 +34,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
     /// <summary>Preserves MariaDB's CHAR behavior and proves MySQL's persisted charset-loss counterexample.</summary>
     [Theory]
     [MemberData(nameof(Domains))]
-    public Task ByteCharacterCandidateExposesActualNativeSerializationBehavior(
+    public Task InspectAsync_ByteCharacterCandidate_ExposesActualNativeSerializationBehavior(
         string target,
         string charset,
         string collation,
@@ -454,6 +454,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
     );
 
     /// <summary>Supplies the actual native mapping and declared column comparison domain.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DomainValue
     {
         /// <summary>Gets or sets the physical fixture key.</summary>

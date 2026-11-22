@@ -1,7 +1,7 @@
 ---
 id: D-041
 status: proposed
-date: 2026-10-30
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -104,6 +104,9 @@ Runtime locks/B/C/P/writer coverage and private/retained-generation producers re
 
 - 2026-11-08: Moved the repository contract reference into Implementation References;
   retained the existing decision, recording date and proposed status.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

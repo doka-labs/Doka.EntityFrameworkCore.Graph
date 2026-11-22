@@ -122,6 +122,7 @@ internal static class GraphRelationalSeek
     }
 
     /// <summary>Uses the genuine mapped DbSet so native SQL remains in EF's translation pipeline.</summary>
+    [UsedImplicitly]
     private static IQueryable Create<TEntity>(
         DbContext context,
         IEntityType entity,

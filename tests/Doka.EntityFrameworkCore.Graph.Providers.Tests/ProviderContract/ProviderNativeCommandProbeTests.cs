@@ -15,7 +15,7 @@ public sealed class ProviderNativeCommandProbeTests
     /// <summary>Counts real DDL, write, read and cleanup operations beyond the EF interceptor surface.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NativeProbeObservesEfAndDirectAdoIncludingCleanup(
+    public async Task ExecuteSqlRawAsync_NativeProbe_ObservesEfAndDirectAdoIncludingCleanup(
         string target
     )
     {
@@ -78,7 +78,7 @@ public sealed class ProviderNativeCommandProbeTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NativeProbeIgnoresOtherConnectionsAndDetachedActivity(
+    public async Task ExecuteAsync_NativeProbe_IgnoresOtherConnectionsAndDetachedActivity(
         string target
     )
     {
@@ -115,7 +115,7 @@ public sealed class ProviderNativeCommandProbeTests
     /// <summary>Distinguishes a stopped failed PostgreSQL command from a successful completion.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NativeProbeRetainsFailureSemanticsAndConnectionRemainsUsable(
+    public async Task ExecuteAsync_NativeProbe_RetainsFailureSemanticsAndConnectionRemainsUsable(
         string target
     )
     {

@@ -10,7 +10,7 @@ public sealed class GraphNodeIndexMappingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RepeatedIndexConfigurationPreservesTheCompleteDeclaration(
+    public void GraphNodeIndexMapping_RepeatedIndexConfiguration_PreservesTheCompleteDeclaration(
         bool changeAxes
     )
     {
@@ -67,7 +67,7 @@ public sealed class GraphNodeIndexMappingTests
     [Theory]
     [InlineData(GraphNodeIndexVisibility.Fixed)]
     [InlineData(GraphNodeIndexVisibility.Synchronous)]
-    public void ProcessIndexesRetainExplicitQualifiedSourceRoles(
+    public void Descriptor_ProcessIndexes_RetainExplicitQualifiedSourceRoles(
         GraphNodeIndexVisibility visibility
     )
     {
@@ -120,7 +120,7 @@ public sealed class GraphNodeIndexMappingTests
 
     /// <summary>Captures typed queryable storage and narrow generation ownership without host-FK cycles.</summary>
     [Fact]
-    public void DatabaseIndexesHaveGenerationOwnedTypedRowsAndRetainedStorageEvidence()
+    public void Descriptor_DatabaseIndexes_HaveGenerationOwnedTypedRowsAndRetainedStorageEvidence()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -179,7 +179,7 @@ public sealed class GraphNodeIndexMappingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SynchronousRevisionOwnerCannotBeDroppedOrSubstituted(
+    public void Read_SynchronousRevisionOwner_CannotBeDroppedOrSubstituted(
         bool substitute
     )
     {
@@ -222,7 +222,7 @@ public sealed class GraphNodeIndexMappingTests
     [InlineData("axes")]
     [InlineData("key")]
     [InlineData("process-tables")]
-    public void IncompleteIndexContractsFailDuringMapping(
+    public void GraphNodeIndexMapping_IncompleteIndexContracts_FailDuringMapping(
         string missing
     )
     {
@@ -285,7 +285,7 @@ public sealed class GraphNodeIndexMappingTests
     [InlineData(GraphNodeIndexStorage.Database, GraphNodeIndexVisibility.Fixed)]
     [InlineData(GraphNodeIndexStorage.Process, GraphNodeIndexVisibility.Synchronous)]
     [InlineData(GraphNodeIndexStorage.Database, GraphNodeIndexVisibility.Synchronous)]
-    public async Task GeneratedModelsRetainIndexContractsAndCompositeSortKeys(
+    public async Task CompileAsync_GeneratedModels_RetainIndexContractsAndCompositeSortKeys(
         GraphNodeIndexStorage storage,
         GraphNodeIndexVisibility visibility
     )
@@ -326,7 +326,7 @@ public sealed class GraphNodeIndexMappingTests
     [InlineData(GraphNodeIndexStorage.Database, GraphNodeIndexVisibility.Fixed)]
     [InlineData(GraphNodeIndexStorage.Process, GraphNodeIndexVisibility.Synchronous)]
     [InlineData(GraphNodeIndexStorage.Database, GraphNodeIndexVisibility.Synchronous)]
-    public async Task MigrationSnapshotsRetainIndexSchemaAndManifest(
+    public async Task CompileAsync_MigrationSnapshots_RetainIndexSchemaAndManifest(
         GraphNodeIndexStorage storage,
         GraphNodeIndexVisibility visibility
     )
@@ -386,7 +386,7 @@ public sealed class GraphNodeIndexMappingTests
 
     /// <summary>Rejects removal of the complete index record even when ordinary graph metadata remains valid.</summary>
     [Fact]
-    public async Task DroppedGeneratedIndexInventoryFailsClosed()
+    public async Task CompileAsync_DroppedGeneratedIndexInventory_FailsClosed()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

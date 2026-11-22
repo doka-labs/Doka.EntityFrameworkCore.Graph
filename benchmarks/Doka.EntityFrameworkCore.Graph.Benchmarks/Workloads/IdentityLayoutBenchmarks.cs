@@ -304,19 +304,23 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
         + index.ToString("D4", CultureInfo.InvariantCulture));
 
     /// <summary>Preserves full native broad node and original identities without surrogate Host locators.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class WideGraph : GraphAccess<long, NativeCode, NativeCode>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class WideInstance
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class WideNode
     {
         public long GraphId { get; set; }
         public NativeCode Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class WideEdge
     {
         public long GraphId { get; set; }
@@ -500,19 +504,23 @@ public class CanonicalSignatureBenchmarks : NativeBenchmarkCase
     );
 
     /// <summary>Names the complete native simple-undirected benchmark mapping.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CanonicalGraph : GraphAccess<long, string>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class CanonicalInstance
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class CanonicalNode
     {
         public long GraphId { get; set; }
         public string Id { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class CanonicalEdge
     {
         public long Id { get; set; }

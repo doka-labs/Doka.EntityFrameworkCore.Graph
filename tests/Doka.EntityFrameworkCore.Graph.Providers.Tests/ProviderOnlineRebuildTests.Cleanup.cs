@@ -33,7 +33,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Retired compact witnesses cannot restrict active original or node retirement between batches.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CompactCleanupWithdrawsOnlyAffectedRetiredDependenciesBeforeActiveNodeDetach(
+    public async Task RebuildOnlineAsync_CompactCleanup_WithdrawsOnlyAffectedRetiredDependenciesBeforeActiveNodeDetach(
         string target
     )
     {
@@ -104,7 +104,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Bounds physical retirement while active Graph and Host writers continue between commits.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CleanupBatchesBoundPhysicalDeletesAndKeepActiveWritersComplete(
+    public async Task RebuildOnlineAsync_CleanupBatchesBoundPhysicalDeletesAnd_KeepActiveWritersComplete(
         string target
     )
     {
@@ -192,7 +192,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Committed partial progress survives cancellation, lost replies and a rolled-back next batch.</summary>
     [Theory]
     [MemberData(nameof(CleanupInterruptions))]
-    public async Task InterruptedCleanupResumesFromCommittedRowsAndRequiresEachBatchCommit(
+    public async Task RebuildOnlineAsync_InterruptedCleanupResumesFromCommittedRowsAnd_RequiresEachBatchCommit(
         string target,
         string scenario
     )
@@ -434,6 +434,8 @@ public sealed partial class ProviderOnlineRebuildTests
         .GetRelationalModel()
         .Tables
         .Where(table => table.Name.StartsWith("OnlineAdjacency", StringComparison.Ordinal))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     /// <summary>Rejects a fixture that did not install both intended private map relationships.</summary>
@@ -443,8 +445,8 @@ public sealed partial class ProviderOnlineRebuildTests
     {
         var tables = CleanupTables(host);
 
-        if (!tables.Any(table => table.Name == "OnlineAdjacencyCompactNode")
-            || !tables.Any(table => table.Name == "OnlineAdjacencyCompactOriginal"))
+        if (tables.All(table => !(table.Name == "OnlineAdjacencyCompactNode"))
+            || tables.All(table => !(table.Name == "OnlineAdjacencyCompactOriginal")))
         {
             throw new InvalidOperationException("The compact cleanup fixture must install both actual EF map tables.");
         }

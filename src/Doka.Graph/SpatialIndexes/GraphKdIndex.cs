@@ -4,6 +4,7 @@ namespace Doka.Graph;
 /// <typeparam name="TGraphKey">The complete graph identity type.</typeparam>
 /// <typeparam name="TNodeKey">The complete node identity type.</typeparam>
 /// <remarks>Refresh and synchronous publication belong to the owning snapshot lifecycle, not this algorithm.</remarks>
+[PublicAPI]
 public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

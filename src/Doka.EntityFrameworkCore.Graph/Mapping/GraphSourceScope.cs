@@ -316,7 +316,7 @@ internal static class GraphSourceScope
     )
         where TSource : class
     {
-        if (!sources.Any(candidate => ReferenceEquals(candidate, source)))
+        if (sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw Invalid("An owner chain must start with an actual source in its complete definition.");
         }

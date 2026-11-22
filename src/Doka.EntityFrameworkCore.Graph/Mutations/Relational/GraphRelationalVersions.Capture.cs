@@ -243,6 +243,8 @@ internal static partial class GraphRelationalVersions
                 .Select(property => new GraphVersionField(
                     property.Name,
                     Provider(property.GetRelationalTypeMapping(), row.Value(property))))
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
     }
 

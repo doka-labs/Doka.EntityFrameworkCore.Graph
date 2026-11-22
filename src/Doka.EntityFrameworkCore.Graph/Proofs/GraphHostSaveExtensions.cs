@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Coordinates an explicitly requested Host save with its selected graph proof owners.</summary>
+[PublicAPI]
 public static class GraphHostSaveExtensions
 {
     /// <summary>Provides explicit save coordination on the borrowed Host context.</summary>

@@ -987,7 +987,7 @@ internal sealed class MySqlGraphHostProofAuthority
             ProofProgress progress
         )
         {
-            if (!_before.Any(before => ReferenceEquals(before.Progress, progress)))
+            if (_before.All(before => !ReferenceEquals(before.Progress, progress)))
             {
                 Reserve(3);
                 _before.Add(new ProofProgress.BeforeImage(progress, added: false));

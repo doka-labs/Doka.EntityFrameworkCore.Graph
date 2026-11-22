@@ -102,7 +102,7 @@ public sealed class GraphTraversalAdmissionTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SharedMaterializationObserverKeepsPositiveCountsIsolatedBetweenDatabases(
+    public async Task ToListAsync_SharedMaterializationObserver_KeepsPositiveCountsIsolatedBetweenDatabases(
         string target
     )
     {
@@ -162,7 +162,7 @@ public sealed class GraphTraversalAdmissionTests
 
     [Theory]
     [MemberData(nameof(PathAdmissionCases))]
-    public async Task AdmissionIsAppliedDuringSearchSoTheLongerLiteralRouteRemainsAvailable(
+    public async Task WhereTraversalNodes_Admission_IsAppliedDuringSearchSoTheLongerLiteralRouteRemainsAvailable(
         string target,
         string predicate
     )
@@ -219,7 +219,7 @@ public sealed class GraphTraversalAdmissionTests
 
     [Theory]
     [MemberData(nameof(MissingOperandCases))]
-    public async Task RequiredReferencesPrecedeARejectedStartAndAnOrdinaryNegativeAnswer(
+    public async Task WhereTraversalNodes_RequiredReferences_PrecedeARejectedStartAndAnOrdinaryNegativeAnswer(
         string target,
         string operand,
         GraphReferenceRole expectedRole
@@ -288,7 +288,7 @@ public sealed class GraphTraversalAdmissionTests
 
     [Theory]
     [MemberData(nameof(RejectedStartCases))]
-    public async Task PopulationExistenceAndRejectedStartHaveExplicitTerminalOutcomes(
+    public async Task ContainsNodeAsync_PopulationExistenceAndRejectedStart_HaveExplicitTerminalOutcomes(
         string target,
         string operation
     )
@@ -353,7 +353,7 @@ public sealed class GraphTraversalAdmissionTests
 
     [Theory]
     [MemberData(nameof(UntranslatedMethodCases))]
-    public async Task RowDependentUntranslatablePredicatesFailWithoutRunningClientCallbacks(
+    public async Task WhereTraversalNodes_RowDependentUntranslatablePredicates_FailWithoutRunningClientCallbacks(
         string target,
         string predicate
     )
@@ -411,7 +411,7 @@ public sealed class GraphTraversalAdmissionTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReusedQueryDescriptionsBindFreshCaptureValuesBetweenCompletedLogicalCalls(
+    public async Task Observe_ReusedQueryDescriptions_BindFreshCaptureValuesBetweenCompletedLogicalCalls(
         string target
     )
     {

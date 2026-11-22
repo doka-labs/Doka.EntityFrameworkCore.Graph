@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Identifies an invalid effective cost independently of its diagnostic message.</summary>
+[PublicAPI]
 public enum GraphCostFailureReason
 {
     /// <summary>An eligible structural edge has no effective mapped cost.</summary>
@@ -11,6 +12,7 @@ public enum GraphCostFailureReason
 }
 
 /// <summary>Reports a cost mapping value that cannot participate in the selected path contract.</summary>
+[PublicAPI]
 public sealed class GraphCostContractException : GraphException
 {
     /// <summary>Creates a classified cost failure without embedding graph keys or numeric payloads.</summary>

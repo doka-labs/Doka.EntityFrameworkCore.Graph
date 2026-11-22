@@ -29,7 +29,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(CanonicalSignatureLayouts))]
-    public async Task CanonicalOriginalSignatureAndDirectedPairGuardPreserveTheSameSimpleIdentity(
+    public async Task MeasureAsync_CanonicalOriginalSignatureAndDirectedPairGuard_PreserveTheSameSimpleIdentity(
         string target,
         string layout,
         bool self
@@ -183,7 +183,8 @@ public sealed partial class GraphAdjacencyComparisonTests
     /// <summary>Proves native rejection of a reversed EF original independently of Graph deduplication.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CanonicalNativeConstraintRejectsReversedEfOriginalsIndependentlyOfGraphDedup(
+    public async Task
+        SaveGraphHostChangesAsync_CanonicalNativeConstraint_RejectsReversedEfOriginalsIndependentlyOfGraphDedup(
         string target
     )
     {
@@ -358,9 +359,11 @@ public sealed partial class GraphAdjacencyComparisonTests
     }
 
     /// <summary>Uses one canonical native signature or the maintained pair guard for the same simple graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CanonicalSignatureGraph : GraphAccess<long, NativeCode> { }
 
     /// <summary>Supplies a real original retaining its stored orientation independently of its signature.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CanonicalSignatureOriginal : INativeHostEntity
     {
         /// <summary>Gets or sets the existing generated physical locator.</summary>

@@ -32,9 +32,12 @@ MySql adapter declares provider compatibility `[10.7.0,10.8.0-0)` and direct
 driver compatibility `[3.0.0,4.0.0-0)` in
 [central packages](../Directory.Packages.props). These package requirements
 exclude the former driver defect; actual native execution remains necessary.
-The optional coexistence project selects published NestedSet MySql 10.4.0,
-whose provider range admits Doka 10.7.0. These are repository dependency
-contracts; execution results retain their separately recorded source scope.
+The optional coexistence project uses published NestedSet MySql 10.4.0, whose
+provider range admits Doka 10.7.0. All 24 coexistence cases passed on the six
+native profiles after the complete solution restore/build; see the
+[dated qualification](coverage.md#nestedset-1040-coexistence-completion-november-22-2026).
+No range override or diagnostic suppression is used. These are repository
+dependency contracts, not a claim that every historical result exercised these versions.
 Dated 10.6.2 results below and in coverage retain their original source and package scope. The [10.6.4 integration](coverage.md#doka-1064-integration-2026-11-05)
 has its own focused execution evidence; it is not a repeated complete matrix.
 

@@ -321,8 +321,8 @@ internal static class MySqlGraphOriginalIdentity
         Func<GraphSourceDescriptor, GraphKeyDescriptor, MySqlGraphObservedRelation> observed
     )
     {
-        if (!descriptor.Sources.Any(source => ReferenceEquals(source, firstSource))
-            || !descriptor.Sources.Any(source => ReferenceEquals(source, secondSource)))
+        if (descriptor.Sources.All(source => !ReferenceEquals(source, firstSource))
+            || descriptor.Sources.All(source => !ReferenceEquals(source, secondSource)))
         {
             throw Unqualified("Observed endpoint equality requires actual sources from this graph definition.");
         }

@@ -151,9 +151,9 @@ internal abstract class GraphRelationalCoordinateReadSession : GraphRelationalRe
     {
         Validate(Execution, cancellationToken);
         if (!ReferenceEquals(property.DeclaringType.Model, Context.Model)
-            || !GraphRelationalMutationPhysicalSources
+            || GraphRelationalMutationPhysicalSources
                 .All(definition)
-                .Any(source => source
+                .All(source => !source
                     .Metadata
                     .GetProperties()
                     .Contains(property)))
@@ -320,7 +320,7 @@ internal abstract class GraphRelationalCoordinateReadSession : GraphRelationalRe
         List<GraphKeyComponentDescriptor> result
     )
     {
-        if (!family.Any(key => key.Components.Any(component => ReferenceEquals(component, selected))))
+        if (family.All(key => key.Components.All(component => !ReferenceEquals(component, selected))))
         {
             return;
         }

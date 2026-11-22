@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Seals Postgres workset mappings through the common final native-facet convention.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class PostgresGraphWorksetModelPolicy : GraphRelationalWorksetModelPolicy, IConventionSetPlugin
 {
     private readonly IRelationalTypeMappingSource _mappings;

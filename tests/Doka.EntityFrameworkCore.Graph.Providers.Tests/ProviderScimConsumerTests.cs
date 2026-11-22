@@ -24,7 +24,7 @@ public sealed class ProviderScimConsumerTests
     /// <summary>Preserves direct precedence, cycles, native composition and exact page counts.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PublicScimViewsPreserveCompositionAndDirectPrecedence(
+    public async Task ToListAsync_PublicScimViews_PreserveCompositionAndDirectPrecedence(
         string target
     )
     {
@@ -67,7 +67,7 @@ public sealed class ProviderScimConsumerTests
     /// <summary>An alternative membership path avoids false resource revocation and revision changes.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PublicScimChangePreservesAlternativePathAndExactHostRevision(
+    public async Task ChangeAsync_PublicScim_ChangePreservesAlternativePathAndExactHostRevision(
         string target
     )
     {
@@ -122,7 +122,7 @@ public sealed class ProviderScimConsumerTests
     /// <summary>Removing the final path publishes exactly the affected User and Group representations.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PublicScimLastPathChangePublishesNetDeltaAndHostSave(
+    public async Task ChangeAsync_PublicScimLastPath_ChangePublishesNetDeltaAndHostSave(
         string target
     )
     {
@@ -168,7 +168,7 @@ public sealed class ProviderScimConsumerTests
     /// <summary>An idempotent addition preserves representation revisions and journal entries.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PublicScimExistingMembershipPreservesNoop(
+    public async Task ChangeAsync_PublicScimExistingMembership_PreservesNoop(
         string target
     )
     {
@@ -207,7 +207,7 @@ public sealed class ProviderScimConsumerTests
     /// <summary>A failure after Host persistence restores membership, derived state and publication data.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PublicScimFailedHostPublicationRollsBackTheEntireGroup(
+    public async Task ChangeAsync_PublicScimFailedHostPublication_RollsBackTheEntireGroup(
         string target
     )
     {
@@ -266,7 +266,7 @@ public sealed class ProviderScimConsumerTests
     /// <summary>Converted directory keys and case/trailing-space distinct opaque IDs remain independent.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PublicScimScopeAndOpaqueIdentifiersPreserveNativeEquality(
+    public async Task ToListAsync_PublicScimScopeAndOpaqueIdentifiers_PreserveNativeEquality(
         string target
     )
     {

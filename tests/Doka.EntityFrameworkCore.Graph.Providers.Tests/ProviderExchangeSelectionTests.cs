@@ -41,7 +41,7 @@ public sealed class ProviderExchangeSelectionTests
     /// <summary>Returns the actual replacement identity and preserves an independent parallel original.</summary>
     [Theory]
     [MemberData(nameof(Exchanges))]
-    public async Task TypedExchangePreservesParallelOriginalsAndReportsActualReplacement(
+    public async Task ReplaceWithNewAsync_TypedExchange_PreservesParallelOriginalsAndReportsActualReplacement(
         string target,
         int variant
     )
@@ -135,7 +135,7 @@ public sealed class ProviderExchangeSelectionTests
     /// <summary>A conflicting replacement claim preserves both existing originals and their prior version.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task FailedTypedExchangeRestoresTheAddressedOriginalBeforeReturningConflict(
+    public async Task ReplaceWithNamedAsync_FailedTypedExchange_RestoresTheAddressedOriginalBeforeReturningConflict(
         string target
     )
     {
@@ -208,7 +208,7 @@ public sealed class ProviderExchangeSelectionTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task SelectedDeletionCombinesNativeReferenceAndHostDataPredicates(
+    public async Task RemoveAsync_SelectedDeletion_CombinesNativeReferenceAndHostDataPredicates(
         string target
     )
     {

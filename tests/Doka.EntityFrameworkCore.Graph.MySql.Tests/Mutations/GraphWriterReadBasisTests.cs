@@ -286,7 +286,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV01 establishes a genuine old mapped read view using independently committed literal values.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
-    public async Task Rv01OrdinaryRrRemainsBeforeAfterAnExternalPayloadCommit(
+    public async Task CommitPayloadChangeAsync_Rv01OrdinaryRr_RemainsBeforeAfterAnExternalPayloadCommit(
         string target,
         string profile
     )
@@ -406,7 +406,8 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV02/03 visits the changed physical row independently of EF filter composition.</summary>
     [Theory]
     [MemberData(nameof(PhysicalLocks))]
-    public async Task Rv02Rv03DirectPhysicalLockReportsCurrentValuesOrTheExactSnapshotConflict(
+    public async Task
+        CommitPayloadChangeAsync_Rv02Rv03DirectPhysicalLock_ReportsCurrentValuesOrTheExactSnapshotConflict(
         string target,
         string profile,
         bool update
@@ -579,7 +580,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV04 compares independent derived shapes against a separately committed oracle.</summary>
     [Theory]
     [MemberData(nameof(DerivedControls))]
-    public async Task Rv04MappedLockingRootAndNativeDerivedControlDoNotAdmitAnOldPayload(
+    public async Task CommitPayloadChangeAsync_Rv04MappedLockingRootAndNativeDerived_ControlDoNotAdmitAnOldPayload(
         string target,
         string profile,
         bool update,
@@ -786,7 +787,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV18 tests stale visibility separately from the protection owner's barrier-lifetime schedule.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
-    public async Task Rv18LockingAnUnchangedBarrierAfterTheOldViewDoesNotRefreshOrdinaryEf(
+    public async Task CommitPayloadChangeAsync_Rv18LockingAnUnchangedBarrierAfterTheOldView_DoesNotRefreshOrdinaryEf(
         string target,
         string profile
     )
@@ -935,7 +936,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV05 visits noncovered predicate values on the exact bounded physical identity.</summary>
     [Theory]
     [MemberData(nameof(PredicateChanges))]
-    public async Task Rv05CurrentRootAppliesBothDirectionsOfSourceSoftDeleteAndTenantChanges(
+    public async Task CreateContext_Rv05CurrentRoot_AppliesBothDirectionsOfSourceSoftDeleteAndTenantChanges(
         string target,
         string profile,
         string property,
@@ -1138,7 +1139,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV05 uses EF's supported per-name filter configuration without replacing its filter pipeline.</summary>
     [Theory]
     [MemberData(nameof(NamedFilterCases))]
-    public async Task RV05DisablingOneNamedFilterPreservesTheOtherFilterOnTheMappedCurrentRoot(
+    public async Task SingleAsync_RV05DisablingOneNamed_FilterPreservesTheOtherFilterOnTheMappedCurrentRoot(
         string target,
         string profile,
         string disabledFilter
@@ -1255,7 +1256,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV06 distinguishes changed incarnations from unchanged and already executed own writes.</summary>
     [Theory]
     [MemberData(nameof(IncarnationReads))]
-    public async Task Rv06DeletedNewUnchangedAndOwnWrittenRowsKeepTheirDistinctNativeVisibility(
+    public async Task ExecuteUpdateAsync_Rv06DeletedNewUnchangedAnd_OwnWrittenRowsKeepTheirDistinctNativeVisibility(
         string target,
         string profile,
         string change,
@@ -1531,7 +1532,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV07 does not credit a successful physical key lock as refreshing the ordinary outer read.</summary>
     [Theory]
     [MemberData(nameof(KeyReadControls))]
-    public async Task Rv07KeyLockThenOrdinaryReadAndMappedKeySemijoinRetainTheOldOuterPayload(
+    public async Task CommitPayloadChangeAsync_Rv07KeyLockThenOrdinaryReadAndMappedKeySemijoin_RetainTheOldOuterPayload(
         string target,
         string profile,
         bool semijoin
@@ -1712,7 +1713,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV08 exposes the independent old rule view while the physically unchanged node is locked.</summary>
     [Theory]
     [MemberData(nameof(RuleDependencies))]
-    public async Task Rv08NodeLockAloneDoesNotRefreshExplicitGlobalOrNavigationRulePredicates(
+    public async Task CommitRuleChangeAsync_Rv08NodeLockAlone_DoesNotRefreshExplicitGlobalOrNavigationRulePredicates(
         string target,
         string profile,
         WriterReadFilterProfile filter,
@@ -1902,7 +1903,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV08's native control locks the dependency's own query block without copying EF filters.</summary>
     [Theory]
     [MemberData(nameof(NativeRuleDirections))]
-    public async Task Rv08ExplicitNativeRuleLockingHasItsOwnCurrentVisibilityAndConflictOutcome(
+    public async Task CommitRuleChangeAsync_Rv08ExplicitNativeRuleLocking_HasItsOwnCurrentVisibilityAndConflictOutcome(
         string target,
         string profile,
         bool enabledAfter
@@ -2073,7 +2074,8 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV09 changes capture and context values after each preceding awaited execution completes.</summary>
     [Theory]
     [MemberData(nameof(RootKinds))]
-    public async Task Rv09ReusedTypedAndNamedCurrentQueriesApplyNewCaptureAndContextValuesBetweenCalls(
+    public async Task
+        SingleOrDefaultAsync_Rv09ReusedTypedAndNamedCurrentQueries_ApplyNewCaptureAndContextValuesBetweenCalls(
         string target,
         string profile,
         bool named
@@ -2210,7 +2212,7 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV09 uses one real EF compiled delegate with shared metadata and different runtime tenants.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
-    public async Task Rv09CompiledQueryDoesNotCaptureTheFirstContextTenantOrParameterValues(
+    public async Task ReadCompiledRowsAsync_Rv09CompiledQuery_DoesNotCaptureTheFirstContextTenantOrParameterValues(
         string target,
         string profile
     )
@@ -2361,6 +2363,8 @@ public sealed class GraphWriterReadBasisTests
             values.Add(row);
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return values.ToArray();
     }
 

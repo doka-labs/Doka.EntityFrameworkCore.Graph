@@ -15,7 +15,7 @@ public sealed class PublicMaintenanceConsumerTests
     /// <summary>Previews without saving Host changes and rebuilds without committing the Host transaction.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task ValidationPreviewAndWritePausedRebuildPreserveHostOwnership(
+    public async Task ValidateAsync_ValidationPreviewAndWritePaused_RebuildPreserveHostOwnership(
         string target
     )
     {
@@ -122,7 +122,7 @@ public sealed class PublicMaintenanceConsumerTests
     /// <summary>Runs online phases only in explicit Host transactions and preserves the exact relation.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task OnlineRebuildUsesCommittedHostPhasesAndKeepsExactReachability(
+    public async Task RebuildOnlineAsync_Online_RebuildUsesCommittedHostPhasesAndKeepsExactReachability(
         string target
     )
     {
@@ -181,7 +181,7 @@ public sealed class PublicMaintenanceConsumerTests
     /// <summary>Inspects committed activation after cleanup failure and recovers from a fresh public binding.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task CleanupFailureExposesRecoveryAndAFreshHostFinishesWithoutReactivation(
+    public async Task RebuildOnlineAsync_CleanupFailure_ExposesRecoveryAndAFreshHostFinishesWithoutReactivation(
         string target
     )
     {
@@ -361,10 +361,13 @@ public sealed class PublicMaintenanceConsumerTests
 
         return nodes
             .Order()
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
     /// <summary>Declares a public consumer graph with named long identities and online adjacency.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MaintenanceGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Maps Host rows through public graph declarations without internal metadata access.</summary>
@@ -444,6 +447,7 @@ public sealed class PublicMaintenanceConsumerTests
     }
 
     /// <summary>Represents one explicitly identified authoritative node.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MaintenanceNode
     {
         /// <summary>Gets or sets the canonical node identity.</summary>
@@ -451,6 +455,7 @@ public sealed class PublicMaintenanceConsumerTests
     }
 
     /// <summary>Represents one independently identified directed original.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MaintenanceEdge
     {
         /// <summary>Gets or sets the canonical edge identity.</summary>
@@ -464,6 +469,7 @@ public sealed class PublicMaintenanceConsumerTests
     }
 
     /// <summary>Represents ordinary Host state outside the graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MaintenanceMarker
     {
         /// <summary>Gets or sets the physical Host identity.</summary>

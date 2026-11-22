@@ -8,8 +8,8 @@ internal static partial class GraphRelationalVersions
         CancellationToken cancellationToken
     )
     {
-        if (!store.Binding.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Instance
-            && source.Roles.Any(role => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)))
+        if (store.Binding.Descriptor.Sources.All(source => !(source.Kind is GraphSourceKind.Instance
+            && source.Roles.Any(role => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation))))
         {
             return;
         }

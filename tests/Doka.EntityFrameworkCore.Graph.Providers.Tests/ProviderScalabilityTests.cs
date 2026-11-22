@@ -72,7 +72,7 @@ public sealed class ProviderScalabilityTests
     [Theory(SkipTestWithoutData = true, Explicit = true)]
     [Trait("Lane", "Load")]
     [MemberData(nameof(ExplainTargets))]
-    public async Task Adjacency100KReportsNativeFirstAndContinuedBatchPlans(
+    public async Task LongCountAsync_Adjacency100K_ReportsNativeFirstAndContinuedBatchPlans(
         string target
     )
     {
@@ -279,7 +279,7 @@ public sealed class ProviderScalabilityTests
     /// <param name="target">The selected real PostgreSQL profile.</param>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(ExplainTargets))]
-    public async Task OwnedServicesReuseEqualModelsAndSeparateDirectFromAdjacency(
+    public async Task GetService_OwnedServices_ReuseEqualModelsAndSeparateDirectFromAdjacency(
         string target
     )
     {
@@ -355,7 +355,7 @@ public sealed class ProviderScalabilityTests
     [Theory(SkipTestWithoutData = true, Explicit = true)]
     [Trait("Lane", "Load")]
     [MemberData(nameof(Cases))]
-    public async Task LargeGraphReportsNativeReadLocalMutationAndHostSave(
+    public async Task SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave(
         string target,
         bool adjacency,
         int edges
@@ -573,6 +573,7 @@ public sealed class ProviderScalabilityTests
         ) => GraphScalabilityWorkload.Configure(model, Adjacency);
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ScaleModelKey : IModelCacheKeyFactory
     {
         public object Create(

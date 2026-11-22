@@ -91,3 +91,13 @@ The [external consumer tests](../../tests/Doka.EntityFrameworkCore.Graph.Consume
 literal cost, temporal and journey oracles against the shared pinned MariaDB fixture. Each case owns
 its database. They cover positive results, invalid state, no-ops, version conditions, cancellation,
 exact net effects and Host rollback; their expected answers contain no consumer-side solver.
+
+## Verify the actual demonstration
+
+The public `RoutingDemo.RunAsync` entry accepts an empty caller-owned schema,
+the native server version, a borrowed `TextWriter`, and an explicit
+`CancellationToken`. The console entry uses that same scenario. Consumer
+tests invoke it directly with isolated databases and check its reported
+results and final database state; they do not substitute an independently
+seeded service scenario for the demo. The separate fresh-process startup
+lane continues to check Docker client initialization.

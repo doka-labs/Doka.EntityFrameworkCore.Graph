@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Distinguishes a completed positive journey proof from completed proof of no admissible journey.</summary>
+[PublicAPI]
 public enum GraphJourneyOutcome
 {
     /// <summary>The requested positive proof completed.</summary>
@@ -14,6 +15,7 @@ public enum GraphJourneyOutcome
 /// <typeparam name="TGraphKey">The complete graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete canonical node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete original edge key.</typeparam>
+[PublicAPI]
 public sealed class GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

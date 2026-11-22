@@ -4,6 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TGraphKey">The graph key.</typeparam>
 /// <typeparam name="TNodeKey">The node key.</typeparam>
 /// <typeparam name="TEdgeKey">The original edge key.</typeparam>
+[PublicAPI]
 public sealed class GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

@@ -11,7 +11,7 @@ public sealed class GraphAddressCarrierModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void EveryActualPKSourceHasAQueryOnlyAddressRow(
+    public void Descriptor_EveryActualPKSource_HasAQueryOnlyAddressRow(
         bool scoped
     )
     {
@@ -57,7 +57,7 @@ public sealed class GraphAddressCarrierModelTests
 
     /// <summary>Preserves the actual source sentinel rather than choosing the carrier CLR default.</summary>
     [Fact]
-    public void AddressLocatorKeepsTheActualCustomSentinel()
+    public void Descriptor_AddressLocator_KeepsTheActualCustomSentinel()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -78,7 +78,7 @@ public sealed class GraphAddressCarrierModelTests
 
     /// <summary>Limits raw metadata to consumed origins and keeps complete locator order.</summary>
     [Fact]
-    public void FiniteAddressFieldsPreserveOriginOrderWithoutHostPayload()
+    public void Descriptor_FiniteAddressFields_PreserveOriginOrderWithoutHostPayload()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -101,7 +101,7 @@ public sealed class GraphAddressCarrierModelTests
 
     /// <summary>Unifies actual same-entity source uses without a model-wide field registry.</summary>
     [Fact]
-    public void SameEntitySourcesShareTheFiniteCompleteOriginUnion()
+    public void Descriptor_SameEntitySources_ShareTheFiniteCompleteOriginUnion()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -131,7 +131,7 @@ public sealed class GraphAddressCarrierModelTests
 
     /// <summary>Keeps principal-row canonical fields out of dependent physical Address metadata.</summary>
     [Fact]
-    public void JoinedEndpointsSelectOnlyActualDependentNativeFields()
+    public void Descriptor_JoinedEndpoints_SelectOnlyActualDependentNativeFields()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -154,7 +154,7 @@ public sealed class GraphAddressCarrierModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OptionalTableSharingLiftsOnlyCarrierTypesAndKeepsDTOCodecAndSentinels(
+    public void Descriptor_OptionalTableSharingLiftsOnlyCarrierTypesAnd_KeepsDTOCodecAndSentinels(
         bool optional
     )
     {
@@ -216,7 +216,7 @@ public sealed class GraphAddressCarrierModelTests
 
     /// <summary>Preserves selected-leaf origins and physical NULL semantics.</summary>
     [Fact]
-    public void TphLeafCarriersKeepTheActualDeclaringPropertyAndLiftRequiredNativeNullableFields()
+    public void Descriptor_TphLeafCarriers_KeepTheActualDeclaringPropertyAndLiftRequiredNativeNullableFields()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -327,7 +327,7 @@ public sealed class GraphAddressCarrierModelTests
     [InlineData("alias")]
     [InlineData("nullable")]
     [InlineData("missing")]
-    public void LateCarrierOperationalDriftIsRejectedBeforePublication(
+    public void GraphAddressCarrierModel_LateCarrierOperationalDrift_IsRejectedBeforePublication(
         string variant
     )
     {
@@ -410,7 +410,7 @@ public sealed class GraphAddressCarrierModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LegacyPKOnlyRowsKeepBindingAndRequireCompleteOriginsOnlyForRawUse(
+    public void Descriptor_LegacyPKOnlyRows_KeepBindingAndRequireCompleteOriginsOnlyForRawUse(
         bool completePk
     )
     {
@@ -641,6 +641,7 @@ public sealed class GraphAddressCarrierModelTests
     public sealed class AddressGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Provides graph identity and unrelated Host payload.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AddressNode
     {
         /// <summary>Gets or sets the actual physical locator.</summary>
@@ -654,6 +655,7 @@ public sealed class GraphAddressCarrierModelTests
     }
 
     /// <summary>Provides named edge identity and direct endpoints.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AddressEdge
     {
         /// <summary>Gets or sets the actual physical locator.</summary>
@@ -673,6 +675,7 @@ public sealed class GraphAddressCarrierModelTests
     public sealed class OptionalGraph : GraphAccess<long, int> { }
 
     /// <summary>Owns the physical table independently of dependent participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OptionalOwner
     {
         /// <summary>Gets or sets the shared physical identity.</summary>
@@ -683,6 +686,7 @@ public sealed class GraphAddressCarrierModelTests
     }
 
     /// <summary>Preserves required model properties whose native shared columns can be nullable.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OptionalDetail
     {
         /// <summary>Gets or sets the shared physical identity.</summary>
@@ -705,6 +709,7 @@ public sealed class GraphAddressCarrierModelTests
     public sealed class TphGraph : GraphAccess<long, int> { }
 
     /// <summary>Defines the shared physical TPH locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class TphBase
     {
         /// <summary>Gets or sets the actual physical identity.</summary>
@@ -712,6 +717,7 @@ public sealed class GraphAddressCarrierModelTests
     }
 
     /// <summary>Defines a required model field stored in a physically nullable shared column.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class TphLeaf : TphBase
     {
         /// <summary>Gets or sets the leaf's logical identity.</summary>
@@ -730,6 +736,7 @@ public sealed class GraphAddressCarrierModelTests
     public sealed class LiteralCodecGraph : GraphAccess<long, LiteralCodecKey> { }
 
     /// <summary>Defines a same-CLR physical locator with a different actual native codec.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralCodecNode
     {
         /// <summary>Gets or sets the converted physical identity.</summary>

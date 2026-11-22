@@ -15,7 +15,7 @@ public sealed class ScimResultCarrierRegressionTests
     /// <summary>Uses converted directory GUIDs, byte/string resource keys and a literal group endpoint.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task SelectedGuidStringMappingSurvivesResultCarriersWithoutASyntheticTargetKind(
+    public async Task ToListAsync_SelectedGuidStringMapping_SurvivesResultCarriersWithoutASyntheticTargetKind(
         string target
     )
     {

@@ -7,7 +7,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     /// <summary>Preserves native UTF8 charset and collation through the shared coordinate and workspace seam.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeTextCoordinatePreservesCharsetAndCollation(
+    public async Task RequireReadViewAsync_NativeText_CoordinatePreservesCharsetAndCollation(
         string target
     )
     {

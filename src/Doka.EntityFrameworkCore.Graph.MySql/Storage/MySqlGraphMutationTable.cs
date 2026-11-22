@@ -21,6 +21,8 @@ internal sealed partial class MySqlGraphMutationTable
         Properties = metadata
             .GetProperties()
             .Where(property => property.GetColumnName(Store) is not null)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         Address = sql.DelimitIdentifier(Store.Name, Store.Schema);
@@ -377,10 +379,10 @@ internal sealed partial class MySqlGraphMutationTable
             || witness.Length != principal.Length
             || witness.Any(property => !Properties.Contains(property))
             || principal.Any(property => property.GetColumnName(sourceTable) is null)
-            || !Metadata
+            || Metadata
                 .GetForeignKeys()
-                .Any(key => key.Properties.SequenceEqual(witness)
-                    && key.PrincipalKey.Properties.SequenceEqual(principal)))
+                .All(key => !(key.Properties.SequenceEqual(witness)
+                    && key.PrincipalKey.Properties.SequenceEqual(principal))))
         {
             throw Invariant("The derived witness lost its exact declared physical original FK.");
         }

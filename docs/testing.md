@@ -19,9 +19,12 @@ Run `dotnet tool restore` from the repository root. Normal test execution still
 does not collect coverage or invoke the report tool automatically. Dependabot
 configuration adds update proposals, not a CI or release workflow.
 
-The NestedSet coexistence project selects published MySql adapter 10.4.0,
-whose provider range `[10.7.0,10.8.0)` admits Doka 10.7.0. The selected
-coexistence graph uses MySqlConnector 3.0.0 and EF Core 10.0.15.
+The NestedSet coexistence project uses the published MySql adapter 10.4.0,
+whose provider range `[10.7.0,10.8.0)` admits the selected Doka 10.7.0 baseline.
+Its actual dependency graph selects MySqlConnector 3.0.0 and EF Core 10.0.15.
+The [completed qualification](coverage.md#nestedset-1040-coexistence-completion-november-22-2026)
+includes the full solution restore/build and both registration orders on all
+six native profiles, without range overrides or suppressed diagnostics.
 
 ## Ordinary functional tests
 
@@ -63,8 +66,10 @@ allocation while all six engines run concurrently. A single-engine run uses
 the shared eight-worker database-runner limit; an operator can request fewer
 workers through the explicit runner option.
 The child runner's exit code reaches `xargs`; a failed test makes this command
-fail, with per-engine logs and TRX results retained. Known external transport
-failures remain visible; their provider/driver attribution is documented below.
+fail, with per-engine logs and TRX results retained. The transport qualification
+below distinguishes repaired driver/provider behavior from historical failures.
+The separately reproduced MariaDB trigger-DDL cleanup defect is not a Connector
+GUID failure; updating the driver does not establish a server-side repair.
 
 The complete native suite includes legitimate public `ReplaceService` and
 automatic EF-cache contracts. Combining all engine profiles in one process can
@@ -223,7 +228,7 @@ this documentation correction. Both controls remain ordinary tests.
 
 | Control | Confirmed ownership and behavior |
 | --- | --- |
-| `GraphPrivateInstanceProofSchemaTests.Char36ModelOptionPreservesByteKeysUnderTheRequiredBinary16DriverTransport` | Doka provider mapping/transport defect: an accepted `byte[]` property explicitly mapped to `BINARY(16)` uses `GetFieldValue<byte[]>()` while Doka requires connection `GuidFormat=Binary16`. The ordinary EF read throws `InvalidCastException`; the expectation of the actual stored bytes is valid. |
+| `GraphPrivateInstanceProofSchemaTests.InsertRangeAsync_Char36ModelOption_PreservesByteKeysUnderTheRequiredBinary16DriverTransport` | Doka provider mapping/transport defect: an accepted `byte[]` property explicitly mapped to `BINARY(16)` uses `GetFieldValue<byte[]>()` while Doka requires connection `GuidFormat=Binary16`. The ordinary EF read throws `InvalidCastException`; the expectation of the actual stored bytes is valid. |
 | `GraphPrivateInstanceProofSchemaTests.AlignedNoBackslashEscapesGuidParametersPreserveBytesOnBothNativeWirePaths`, `prepared: false` | MySqlConnector escaping defect: unprepared binary GUID parameters fail with aligned server/driver `NO_BACKSLASH_ESCAPES` settings. The prepared control passes. See [issue 1692](https://github.com/mysql-net/MySqlConnector/issues/1692). |
 
 The provider's `DefaultGuidFormat(Char36)` selects the model's GUID store
@@ -254,7 +259,7 @@ historical test names may retain their earlier spelling. The passing
 `DefaultBinary16TransportReproducesTheInheritedTypedByteArrayReaderLimit`
 characterizes the old provider behavior, rather than proving Connector fault.
 The later 10.6.4 integration replaces that old EF failure expectation with
-`DefaultBinary16TransportPreservesHostAndProofByteArrays`; the ordinary success
+`InsertRangeAsync_DefaultBinary16Transport_PreservesHostAndProofByteArrays`; the ordinary success
 controls remain required. Its execution is recorded separately from the
 historical investigation and matrices above. No change to `VARBINARY(16)`
 inference is implied by the provider's fixed-binary reader correction.

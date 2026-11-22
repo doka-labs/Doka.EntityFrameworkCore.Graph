@@ -64,7 +64,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Reports named idempotence with typed data across all actual input contracts.</summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task TypedNamedBulkPreservesParallelIdentityAndReportsActualNoops(
+    public async Task ExecuteAsync_TypedNamedBulk_PreservesParallelIdentityAndReportsActualNoops(
         string target,
         int source
     )
@@ -134,7 +134,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Reports plain named bulk counts for every source without requiring creation data.</summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task NamedBulkWithoutDataKeepsDestinationDefaults(
+    public async Task ExecuteAsync_NamedBulkWithoutData_KeepsDestinationDefaults(
         string target,
         int source
     )
@@ -186,7 +186,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Creates distinct generated originals for repeated endpoint pairs under all input variants.</summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task GeneratedBulkWithoutDataCreatesIndependentOriginals(
+    public async Task ExecuteAsync_GeneratedBulkWithoutData_CreatesIndependentOriginals(
         string target,
         int source
     )
@@ -243,7 +243,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Creates typed generated originals without opting into returned correlation relations.</summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task TypedGeneratedBulkPreservesExplicitValues(
+    public async Task ExecuteAsync_TypedGeneratedBulk_PreservesExplicitValues(
         string target,
         int source
     )
@@ -300,7 +300,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Retains exact input correlation with native generated identities and bounded result lifetime.</summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task TypedCorrelatedCreationProjectsActualReturnedReferences(
+    public async Task ExecuteWithReferencesAsync_TypedCorrelatedCreation_ProjectsActualReturnedReferences(
         string target,
         int source
     )
@@ -388,7 +388,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Plain correlated sources publish exact generated identities without a mapped data role.</summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task CorrelatedCreationWithoutDataKeepsExactInputAssociation(
+    public async Task ExecuteWithReferencesAsync_CorrelatedCreationWithoutData_KeepsExactInputAssociation(
         string target,
         int source
     )
@@ -457,7 +457,7 @@ public sealed class PublicMutationContractTests
     /// <summary>A typed selected-field update preserves data not selected by the caller.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task TypedUpdateChangesOnlySelectedDataAndPreservesIdentity(
+    public async Task UpdateAsync_Typed_UpdateChangesOnlySelectedDataAndPreservesIdentity(
         string target
     )
     {
@@ -498,7 +498,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Typed replacement preserves structure and reports a repeated replacement as unchanged.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task TypedReplaceReportsRealChangeThenUnchanged(
+    public async Task ReplaceAsync_Typed_ReplaceReportsRealChangeThenUnchanged(
         string target
     )
     {
@@ -539,7 +539,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Typed structural exchange reports actual replacement identities and supplied creation data.</summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task TypedExchangeReplacesTheAddressedOriginalOnly(
+    public async Task ReplaceWithNewAsync_TypedExchange_ReplacesTheAddressedOriginalOnly(
         string target,
         int variant
     )
@@ -620,7 +620,7 @@ public sealed class PublicMutationContractTests
     /// <summary>A failure after a successful child removes every provisional group write.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AtomicGroupFailureRestoresEdgesAndRemainsInsideHostTransaction(
+    public async Task ExecuteAsync_AtomicGroupFailure_RestoresEdgesAndRemainsInsideHostTransaction(
         string target
     )
     {
@@ -671,7 +671,7 @@ public sealed class PublicMutationContractTests
     /// <summary>A completed group publishes native direct effects but leaves commit ownership with its Host.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AtomicSuccessEffectsAreOwnedCopiesAndHostRollbackRemovesAllWrites(
+    public async Task ExecuteAsync_AtomicSuccessEffects_AreOwnedCopiesAndHostRollbackRemovesAllWrites(
         string target
     )
     {
@@ -732,7 +732,7 @@ public sealed class PublicMutationContractTests
     /// <summary>An invalid final input rolls back every provisional creation from the same finite source.</summary>
     [Theory]
     [MemberData(nameof(Sources))]
-    public async Task BulkInvalidFinalInputRestoresTheCompleteAttempt(
+    public async Task ExecuteAsync_BulkInvalidFinalInput_RestoresTheCompleteAttempt(
         string target,
         int source
     )
@@ -796,7 +796,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Freezes native selections and deletes logical identities rather than physical orientations.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task SelectedDeletionCombinesReferenceAndHostDataPredicates(
+    public async Task RemoveAsync_SelectedDeletion_CombinesReferenceAndHostDataPredicates(
         string target
     )
     {
@@ -847,7 +847,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Rejects stale transported public versions before a data no-op and preserves stored values.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PublicVersionRoundtripRejectsStaleDataNoop(
+    public async Task ReplaceAsync_PublicVersion_RoundtripRejectsStaleDataNoop(
         string target
     )
     {
@@ -897,7 +897,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Graph-owned participation can be ensured, versioned and withdrawn through public methods.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PublicNodeLifecyclePreservesNoopAndAdvancesIncarnation(
+    public async Task EnsureAsync_PublicNodeLifecycle_PreservesNoopAndAdvancesIncarnation(
         string target
     )
     {
@@ -946,7 +946,7 @@ public sealed class PublicMutationContractTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PublicNodeRestrictAndDetachPreserveUnrelatedNodesAndOriginals(
+    public async Task RemoveAsync_PublicNodeRestrictAnd_DetachPreserveUnrelatedNodesAndOriginals(
         string target
     )
     {
@@ -1002,7 +1002,7 @@ public sealed class PublicMutationContractTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PublicInstanceClearPreservesNodesAndInvalidatesOldInstanceVersion(
+    public async Task ClearEdgesAsync_PublicInstance_ClearPreservesNodesAndInvalidatesOldInstanceVersion(
         string target
     )
     {
@@ -1052,7 +1052,7 @@ public sealed class PublicMutationContractTests
     /// <summary>Inspection does not enumerate input and a failing enumerator is consumed once and disposed.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task FiniteSourceFailurePreservesOriginalExceptionAndDisposesOnce(
+    public async Task InspectSupport_FiniteSourceFailure_PreservesOriginalExceptionAndDisposesOnce(
         string target
     )
     {

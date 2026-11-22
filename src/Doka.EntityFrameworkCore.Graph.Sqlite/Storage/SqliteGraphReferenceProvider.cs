@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 /// <summary>Names file and memory routes without confusing independent temporary SQLite stores.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SqliteGraphReferenceProvider : GraphRelationalReferenceProvider
 {
     private static readonly ConditionalWeakTable<

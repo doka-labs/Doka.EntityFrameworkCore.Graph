@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Composes preserving Host-proof services with the actual native Doka registrations.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class MySqlGraphHostProofRegistration : IGraphHostProofRegistration
 {
     private static readonly ServiceDescriptor[] s_observers =
@@ -44,7 +45,7 @@ internal sealed class MySqlGraphHostProofRegistration : IGraphHostProofRegistrat
         // observers. The transaction observer's ordinary final bridge supplies its only callbacks.
         foreach (var descriptor in s_observers)
         {
-            if (!services.Any(item => ReferenceEquals(item, descriptor)))
+            if (services.All(item => !ReferenceEquals(item, descriptor)))
             {
                 services.Add(descriptor);
             }

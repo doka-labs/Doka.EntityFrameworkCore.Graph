@@ -65,7 +65,7 @@ public sealed class GraphScalabilityTests
     /// <summary>A Host-supplied reader cannot certify the native named-original index.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NamedOriginalIndexRequiresTheGenuineCatalogReader(
+    public async Task LongCountAsync_NamedOriginalIndex_RequiresTheGenuineCatalogReader(
         string target
     )
     {
@@ -131,7 +131,7 @@ public sealed class GraphScalabilityTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Load")]
     [MemberData(nameof(ExplainCases))]
-    public async Task NeighborScanReportsNativeFirstAndContinuedBatchPlans(
+    public async Task LongCountAsync_NeighborScan_ReportsNativeFirstAndContinuedBatchPlans(
         string target,
         bool adjacency
     )
@@ -286,7 +286,7 @@ public sealed class GraphScalabilityTests
     /// <summary>Exercises complete frontier continuation across several bounded original batches.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FrontierContinuationKeepsLaterOriginsWithSmallerOriginalIds(
+    public async Task ToListAsync_FrontierContinuation_KeepsLaterOriginsWithSmallerOriginalIds(
         string target
     )
     {
@@ -343,7 +343,7 @@ public sealed class GraphScalabilityTests
     /// <summary>A matching arc key never replaces the selected original's authoritative participation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DirectArcKeyCorrelationRetainsTheCompleteOriginalOwnerWitness(
+    public async Task CorruptAndReadAsync_DirectArcKeyCorrelation_RetainsTheCompleteOriginalOwnerWitness(
         string target
     )
     {
@@ -380,7 +380,7 @@ public sealed class GraphScalabilityTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Load")]
     [MemberData(nameof(Cases))]
-    public async Task LargeGraphReportsNativeReadLocalMutationAndHostSave(
+    public async Task SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave(
         string target,
         bool adjacency,
         int edges

@@ -2,6 +2,7 @@ namespace Doka.Graph;
 
 /// <summary>Reports an execution limit without claiming no route or an unproved optimum.</summary>
 /// <remarks>Cancellation and native provider failures retain their own exception identities.</remarks>
+[PublicAPI]
 public sealed class GraphBudgetExceededException : GraphException
 {
     private volatile bool _hasCleanupOrigin;

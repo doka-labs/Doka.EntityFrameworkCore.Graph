@@ -81,7 +81,7 @@ public sealed class GraphRawSourceLineageTests
     /// <summary>A lossy physical codec cannot repeat or skip independently named ordinary source rows.</summary>
     [Theory]
     [MemberData(nameof(Pages))]
-    public async Task CurrentPagesSeekByObservedNativePhysicalPosition(
+    public async Task Open_CurrentPages_SeekByObservedNativePhysicalPosition(
         string target,
         int maximum
     )
@@ -166,7 +166,7 @@ public sealed class GraphRawSourceLineageTests
     /// <summary>Scalar correspondence uses native page ordinals while model reads retain their actual codec.</summary>
     [Theory]
     [MemberData(nameof(Pages))]
-    public async Task ScalarProjectionPreservesNativePageOrdinalWithoutReencodingTheLocator(
+    public async Task Open_ScalarProjection_PreservesNativePageOrdinalWithoutReencodingTheLocator(
         string target,
         int maximum
     )
@@ -257,7 +257,7 @@ public sealed class GraphRawSourceLineageTests
     /// <summary>Composite SQL parameters preserve braces in actual quoted table and column identifiers.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task NativeSourceAndPointParametersPreserveLiteralIdentifierBraces(
+    public async Task Open_NativeSourceAndPointParameters_PreserveLiteralIdentifierBraces(
         string target
     )
     {
@@ -343,7 +343,7 @@ public sealed class GraphRawSourceLineageTests
     /// <summary>The wire wrapper preserves complete native point access and only bounded derived work.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task WireProjectionKeepsCompletePrimaryPointAccess(
+    public async Task ReadLinearJsonAsync_WireProjection_KeepsCompletePrimaryPointAccess(
         string target
     )
     {
@@ -446,7 +446,7 @@ public sealed class GraphRawSourceLineageTests
     /// <summary>A page cannot lend raw authority after disposal or to a different genuine frame or source.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task RawPageAndRelationRejectForeignAndDisposedOwners(
+    public async Task Value_RawPageAndRelation_RejectForeignAndDisposedOwners(
         string target
     )
     {
@@ -515,76 +515,91 @@ public sealed class GraphRawSourceLineageTests
             MySqlGraphNativeReadDependency.FromPoints(relation));
 
         // Act
-        Assert.Equal(1, page.Count);
-        Assert.Equal(
-            11L,
-            Assert.IsType<long>(
-                page.Root.Value(
-                    page[0],
-                    source.Metadata.FindProperty(nameof(RawLineageEdge.Id))!)));
+        var initialCount = page.Count;
+        var initialValue = page.Root.Value(
+            page[0],
+            source.Metadata.FindProperty(nameof(RawLineageEdge.Id))!);
 
-        Assert.NotSame(frame.Lease.NativeConnection, otherFrame.Lease.NativeConnection);
-        Assert.Same(binding.Descriptor, otherBinding.Descriptor);
-        Assert.Same(binding.Descriptor.Workset.Model, foreignBinding.Descriptor.Workset.Model);
-        Assert.NotSame(binding.Descriptor, foreignBinding.Descriptor);
-        var foreignFrame = Assert.Throws<GraphMutationRejectedException>(() =>
-            native.RequireCurrent(otherFrame, source));
-
-        var foreignSource = Assert.Throws<GraphMutationRejectedException>(() =>
-            native.RequireCurrent(frame, otherSource));
-
-        var foreignDependency = Assert.Throws<GraphMutationRejectedException>(() =>
+        var ownConnection = frame.Lease.NativeConnection;
+        var otherConnection = otherFrame.Lease.NativeConnection;
+        var foreignFrame = Record.Exception(() => native.RequireCurrent(otherFrame, source));
+        var foreignSource = Record.Exception(() => native.RequireCurrent(frame, otherSource));
+        var foreignDependency = Record.Exception(() =>
             relation.RequireCurrent(otherFrame, otherBinding.Descriptor));
 
-        var foreignDefinition = Assert.Throws<GraphMutationRejectedException>(() =>
+        var foreignDefinition = Record.Exception(() =>
             relation.RequireCurrent(frame, foreignBinding.Descriptor));
 
-        Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, foreignFrame.Reason);
-        Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, foreignSource.Reason);
-        Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, foreignDependency.Reason);
-        Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, foreignDefinition.Reason);
-
-        // WHY: Release the dependent root before proving its detached dependency remains valid under the original
-        // frame.
+        // WHY: Release the dependent root before exercising its detached dependency under the original frame.
         // ReSharper disable once DisposeOnUsingVariable
         dependent.Dispose();
         dependent.RequireDependency();
         await otherFrame.CompleteAsync(cancellationToken);
         execution.Retain(1);
+        object? retainedValue;
+        Exception? releasedOperand;
+        Exception? releasedPosition;
+        Exception? releasedRelation;
+        Exception? releasedDependency;
 
         try
         {
             var position = leased.Snapshot(frame);
 
-            // WHY: Release the source page before proving the detached key-position witness still owns its captured
-            // values.
+            // WHY: The detached position must retain its witness when the source page no longer owns native values.
             // ReSharper disable once DisposeOnUsingVariable
             page.Dispose();
             position.RequireCurrent(frame);
             var retained = position.Parameter(property, "detached_position");
             await using var parameterCommand = frame.Lease.NativeConnection.CreateCommand();
             var bound = MySqlGraphCommand.BindNativeParameter(parameterCommand, retained);
-
-            // Assert
-            Assert.Equal(101L, Assert.IsType<long>(bound.Value));
-            Assert.Throws<ObjectDisposedException>(() => native.ProviderOperand(0, property));
-            Assert.Throws<ObjectDisposedException>(() => leased.Parameter(property, "disposed_position"));
-            Assert.Throws<ObjectDisposedException>(() => relation.Query);
-            Assert.Throws<ObjectDisposedException>(dependent.RequireDependency);
+            retainedValue = bound.Value;
+            releasedOperand = Record.Exception(() => native.ProviderOperand(0, property));
+            releasedPosition = Record.Exception(() => leased.Parameter(property, "disposed_position"));
+            releasedRelation = Record.Exception(() => relation.Query);
+            releasedDependency = Record.Exception(dependent.RequireDependency);
         }
         finally
         {
             execution.Release(1);
         }
 
-        // WHY: Release source/feature view ownership before completing or compensating the native frame and checking
-        // the retained-state ledger.
+        // WHY: Complete all source/feature ownership before observing the final native-frame retention ledger.
         // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
 
         // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(1, initialCount);
+        Assert.Equal(11L, Assert.IsType<long>(initialValue));
+        Assert.NotSame(ownConnection, otherConnection);
+        Assert.Same(binding.Descriptor, otherBinding.Descriptor);
+        Assert.Same(binding.Descriptor.Workset.Model, foreignBinding.Descriptor.Workset.Model);
+        Assert.NotSame(binding.Descriptor, foreignBinding.Descriptor);
+        Assert.Equal(
+            GraphMutationRejectionReason.StateInvariantViolation,
+            Assert.IsType<GraphMutationRejectedException>(foreignFrame).Reason);
+
+        Assert.Equal(
+            GraphMutationRejectionReason.StateInvariantViolation,
+            Assert.IsType<GraphMutationRejectedException>(foreignSource).Reason);
+
+        Assert.Equal(
+            GraphMutationRejectionReason.StateInvariantViolation,
+            Assert.IsType<GraphMutationRejectedException>(foreignDependency).Reason);
+
+        Assert.Equal(
+            GraphMutationRejectionReason.StateInvariantViolation,
+            Assert.IsType<GraphMutationRejectedException>(foreignDefinition).Reason);
+
+        Assert.Equal(101L, Assert.IsType<long>(retainedValue));
+        Assert.IsType<ObjectDisposedException>(releasedOperand);
+        Assert.IsType<ObjectDisposedException>(releasedPosition);
+        Assert.IsType<ObjectDisposedException>(releasedRelation);
+        Assert.IsType<ObjectDisposedException>(releasedDependency);
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Equal(0L, otherExecution.RetainedRecords);
         Assert.Empty(context.ChangeTracker.Entries());
@@ -596,7 +611,7 @@ public sealed class GraphRawSourceLineageTests
     /// <summary>A later typed command cannot redirect the raw point while reusing its ordinal.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task TypedProjectionRejectsNativePointParameterRedirection(
+    public async Task ProjectScalarsAsync_TypedProjection_RejectsNativePointParameterRedirection(
         string target
     )
     {
@@ -696,7 +711,7 @@ public sealed class GraphRawSourceLineageTests
     /// <summary>A nullable SQL slot invokes its null-converting codec with the actual default provider value.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task JointModelNullableConverterMatchesOrdinaryEfDefaultProviderSemantics(
+    public async Task BindScope_JointModelNullableConverter_MatchesOrdinaryEfDefaultProviderSemantics(
         string target
     )
     {
@@ -779,7 +794,7 @@ public sealed class GraphRawSourceLineageTests
     /// <summary>A null-converter fault preserves identity and closes its original native page resources.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task JointModelNullableConverterFailurePreservesIdentityAndReleasesOwnership(
+    public async Task BindScope_JointModelNullableConverterFailure_PreservesIdentityAndReleasesOwnership(
         string target
     )
     {
@@ -858,7 +873,7 @@ public sealed class GraphRawSourceLineageTests
     /// <summary>Joint model reads preserve optional presence and actual TPH scope before physical projection.</summary>
     [Theory]
     [MemberData(nameof(ModelShapes))]
-    public async Task JointModelMaskedSourcesMatchOrdinaryEfWithoutAdmittingPhysicalDecoys(
+    public async Task BindScope_JointModelMaskedSources_MatchOrdinaryEfWithoutAdmittingPhysicalDecoys(
         string target,
         string shape
     )
@@ -935,6 +950,8 @@ public sealed class GraphRawSourceLineageTests
                 actual.Add(
                     fields
                         .Select(field => current.Value(row, field))
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray());
             }
         }
@@ -1407,6 +1424,7 @@ public sealed class GraphRawSourceLineageTests
     public sealed class TphRawLineageGraph : GraphAccess<long, int, long> { }
 
     /// <summary>Supplies actual optional table-sharing ownership with an independently stored shared field.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RawLineagePrincipal : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -1426,9 +1444,11 @@ public sealed class GraphRawSourceLineageTests
     }
 
     /// <summary>Supplies a genuine derived discriminator branch without materializing any Host instance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DerivedRawLineageEdge : RawLineageEdge { }
 
     /// <summary>Supplies actual graph population storage.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RawLineageInstance : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -1442,6 +1462,7 @@ public sealed class GraphRawSourceLineageTests
     }
 
     /// <summary>Supplies independent structural endpoint identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RawLineageNode : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>
@@ -1458,6 +1479,7 @@ public sealed class GraphRawSourceLineageTests
     }
 
     /// <summary>Maps several genuine native addresses to one model locator without merging graph identities.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class RawLineageEdge : INativeHostEntity
     {
         /// <summary>Records forbidden entity construction during observation.</summary>

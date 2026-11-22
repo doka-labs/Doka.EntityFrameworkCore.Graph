@@ -130,9 +130,11 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
     }
 
     /// <summary>Names the graph used by the real EF maintenance comparison.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MaintenanceGraph : GraphAccess<long, long> { }
 
     /// <summary>Owns one explicit native graph scope.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MaintenanceInstance
     {
         /// <summary>Gets or sets the graph-instance identity.</summary>
@@ -140,6 +142,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
     }
 
     /// <summary>Supplies the same Host update fields in indexed and unindexed profiles.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MaintenanceNode
     {
         /// <summary>Gets or sets the canonical node identity.</summary>

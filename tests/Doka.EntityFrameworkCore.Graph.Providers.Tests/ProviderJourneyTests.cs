@@ -17,7 +17,7 @@ public sealed class ProviderJourneyTests
     /// <summary>Distinguishes earliest arrival from fastest travel without charging initial delay as waiting.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task EveryJourneyObjectivePreservesActualDepartureAndOwnedWitness(
+    public async Task InspectSupport_EveryJourneyObjective_PreservesActualDepartureAndOwnedWitness(
         string target
     )
     {
@@ -128,7 +128,7 @@ public sealed class ProviderJourneyTests
     /// <summary>Enforces independent optional waiting and inclusive deadlines, including zero-duration edges.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task WaitBudgetsAndInclusiveDeadlinesRemainIndependent(
+    public async Task ToListAsync_WaitBudgetsAndInclusiveDeadlines_RemainIndependent(
         string target
     )
     {
@@ -226,7 +226,7 @@ public sealed class ProviderJourneyTests
     /// <summary>Preserves rational affine profile arithmetic at an interior optimal departure.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task AffineProfilesFindInteriorDeparturesWithoutAStoragePrecisionGrid(
+    public async Task EarliestArrivalAsync_AffineProfiles_FindInteriorDeparturesWithoutAStoragePrecisionGrid(
         string target
     )
     {

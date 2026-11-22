@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Owns a live-query boundary with versioned, semantically bound scalar order values.</summary>
 /// <remarks>Exported data is not signed and does not preserve a historical database snapshot.</remarks>
+[PublicAPI]
 public sealed class GraphPagePosition
 {
     // WHY: The format bounds decoder allocation independently of optional query execution budgets.
@@ -17,6 +18,8 @@ public sealed class GraphPagePosition
         Values = values
             .Take(MaximumComponents + 1)
             .Select(GraphScalarValueCodec.Clone)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         if (Values.Length > MaximumComponents)
@@ -57,6 +60,8 @@ public sealed class GraphPagePosition
             throw new FormatException("The position exceeds the format's one MiB limit.");
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return buffer.WrittenSpan.ToArray();
     }
 

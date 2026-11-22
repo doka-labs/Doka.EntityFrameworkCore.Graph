@@ -292,7 +292,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
     {
         Validate();
 
-        if (!_witnesses.Any(witness => ReferenceEquals(witness, captured)))
+        if (_witnesses.All(witness => !ReferenceEquals(witness, captured)))
         {
             throw new ArgumentException("The ordinary header belongs to another actual Host protection.");
         }

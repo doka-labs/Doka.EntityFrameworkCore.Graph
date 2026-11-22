@@ -11,7 +11,7 @@ public sealed class BenchmarkModelEngineTests
     [InlineData("mariadb123", false)]
     [InlineData("postgres18", true)]
     [InlineData("sqlite-memory", true)]
-    public void ActualWorkloadFinalizesWithProviderScopedEngineQualification(
+    public void GetService_ActualWorkload_FinalizesWithProviderScopedEngineQualification(
         string engine,
         bool adjacency
     )

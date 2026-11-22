@@ -19,7 +19,7 @@ public sealed class ProviderDatabaseBeforeImageTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task LargeFailedGroupRestoresPrefixWithoutRetainingEachChangedRow(
+    public async Task ExecuteAsync_LargeFailedGroup_RestoresPrefixWithoutRetainingEachChangedRow(
         string target
     )
     {
@@ -108,7 +108,7 @@ public sealed class ProviderDatabaseBeforeImageTests
     /// <summary>Rolls back actual dispatched children and cleans native temporary storage after cancellation.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CanceledGroupReconcilesAndCleansImagesWithoutUsingCanceledForwardWork(
+    public async Task ExecuteAsync_CanceledGroup_ReconcilesAndCleansImagesWithoutUsingCanceledForwardWork(
         string target
     )
     {
@@ -181,7 +181,7 @@ public sealed class ProviderDatabaseBeforeImageTests
     /// <summary>Removes private image relations before a successful receipt is returned.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task SuccessfulGroupReleasesAllNativeBeforeImageResources(
+    public async Task ExecuteAsync_SuccessfulGroup_ReleasesAllNativeBeforeImageResources(
         string target
     )
     {
@@ -371,13 +371,16 @@ public sealed class ProviderDatabaseBeforeImageTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ImageGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ImageNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ImageEdge
     {
         public long Id { get; set; }
@@ -385,6 +388,7 @@ public sealed class ProviderDatabaseBeforeImageTests
         public long Target { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ImagePrefix
     {
         public long Id { get; set; }

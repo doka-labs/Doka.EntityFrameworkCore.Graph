@@ -36,7 +36,7 @@ public sealed class GraphNodeIndexClockOperandTests
     /// <summary>Accepts ordinary fine UTC ticks while keeping both storage forms' boundary semantics equal.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task FineUtcBoundariesMatchNativeParameterTransport(
+    public async Task LowerBoundAsync_FineUtcBoundaries_MatchNativeParameterTransport(
         string target,
         bool beforeEpoch
     )

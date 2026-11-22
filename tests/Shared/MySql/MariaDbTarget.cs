@@ -47,6 +47,8 @@ internal sealed partial record MariaDbTarget(
 
             return alias == "all-mysql"
                 ? Array.AsReadOnly(mysql)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 : Array.AsReadOnly(s_catalog.Values.ToArray());
         }
 

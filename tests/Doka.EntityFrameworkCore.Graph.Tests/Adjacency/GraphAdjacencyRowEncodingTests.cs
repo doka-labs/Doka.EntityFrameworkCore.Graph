@@ -9,7 +9,7 @@ public sealed class GraphAdjacencyRowEncodingTests
 
     /// <summary>Preserves logical identity and physical witnesses without overwriting the graph scope.</summary>
     [Fact]
-    public void OriginalEncodingPreservesScopeAndDistinctLogicalAndPhysicalCoordinates()
+    public void AddOriginalHeader_OriginalEncoding_PreservesScopeAndDistinctLogicalAndPhysicalCoordinates()
     {
         // Arrange
         var columns = new Columns();
@@ -34,7 +34,7 @@ public sealed class GraphAdjacencyRowEncodingTests
 
     /// <summary>Keeps rebuild headers free of model-value copies of native original witnesses.</summary>
     [Fact]
-    public void HeaderOnlyEncodingDoesNotReadOriginalPrincipalValues()
+    public void AddOriginalHeader_HeaderOnlyEncoding_DoesNotReadOriginalPrincipalValues()
     {
         // Arrange
         var columns = new Columns();
@@ -63,7 +63,7 @@ public sealed class GraphAdjacencyRowEncodingTests
     [InlineData(false, true)]
     [InlineData(true, true)]
     [InlineData(true, false)]
-    public void CompactHeaderRespectsLogicalOwnerAndOptionalReferenceColumns(
+    public void AddOriginalHeader_CompactHeader_RespectsLogicalOwnerAndOptionalReferenceColumns(
         bool named,
         bool referenceColumn
     )
@@ -101,7 +101,7 @@ public sealed class GraphAdjacencyRowEncodingTests
     [Theory]
     [InlineData(false, 1)]
     [InlineData(true, 0)]
-    public void EndpointFallbackIsLazyAndPreservesPhysicalAnchorValues(
+    public void AddEndpoint_EndpointFallback_IsLazyAndPreservesPhysicalAnchorValues(
         bool completeAnchor,
         int canonicalReads
     )
@@ -137,7 +137,7 @@ public sealed class GraphAdjacencyRowEncodingTests
     [InlineData(false, 1)]
     [InlineData(true, 0)]
     [InlineData(true, 1)]
-    public void ArcEncodingReversesBothEndpointRepresentations(
+    public void AddArc_ArcEncoding_ReversesBothEndpointRepresentations(
         bool compact,
         int orientation
     )
@@ -208,7 +208,7 @@ public sealed class GraphAdjacencyRowEncodingTests
 
     /// <summary>Rejects an absent orientation before adding any derived columns.</summary>
     [Fact]
-    public void InvalidOrientationDoesNotPartiallyEncodeAnArc()
+    public void AddArc_InvalidOrientation_DoesNotPartiallyEncodeAnArc()
     {
         // Arrange
         var columns = new Columns();
@@ -238,7 +238,7 @@ public sealed class GraphAdjacencyRowEncodingTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void StrictCanonicalEncodingUsesTheDeclaredComponentCount(
+    public void AddCanonicalExact_StrictCanonicalEncoding_UsesTheDeclaredComponentCount(
         int componentCount
     )
     {
@@ -260,7 +260,7 @@ public sealed class GraphAdjacencyRowEncodingTests
 
     /// <summary>Retains strict duplicate-coordinate rejection for compact canonical maps.</summary>
     [Fact]
-    public void StrictCanonicalEncodingRejectsAPreexistingCoordinate()
+    public void AddCanonicalExact_StrictCanonicalEncoding_RejectsAPreexistingCoordinate()
     {
         // Arrange
         var columns = new Columns();
@@ -283,7 +283,7 @@ public sealed class GraphAdjacencyRowEncodingTests
 
     /// <summary>Does not silently shorten a declared key when its native component array is incomplete.</summary>
     [Fact]
-    public void StrictCanonicalEncodingRequiresEveryDeclaredComponent()
+    public void AddCanonicalExact_StrictCanonicalEncoding_RequiresEveryDeclaredComponent()
     {
         // Arrange
         var columns = new Columns();
@@ -306,7 +306,7 @@ public sealed class GraphAdjacencyRowEncodingTests
 
     /// <summary>Copies complete strict compact witnesses through the selected native principal reader.</summary>
     [Fact]
-    public void StrictWitnessEncodingPreservesPrincipalOrderAndValues()
+    public void AddWitnessExact_StrictWitnessEncoding_PreservesPrincipalOrderAndValues()
     {
         // Arrange
         var columns = new Columns();
@@ -332,7 +332,7 @@ public sealed class GraphAdjacencyRowEncodingTests
     /// <summary>Retains duplicate witness-coordinate rejection instead of silently collapsing a malformed
     /// tuple.</summary>
     [Fact]
-    public void StrictWitnessEncodingRejectsDuplicateSelectedColumns()
+    public void AddWitnessExact_StrictWitnessEncoding_RejectsDuplicateSelectedColumns()
     {
         // Arrange
         var columns = new Columns();

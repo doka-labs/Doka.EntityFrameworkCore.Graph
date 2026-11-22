@@ -272,6 +272,7 @@ internal static partial class GraphRelationalCanonicalIdentity
     /// <param name="First">The supplied first endpoint.</param>
     /// <param name="Second">The supplied second endpoint.</param>
     /// <param name="Kind">The actual structural direction.</param>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     internal readonly record struct SimpleParts(
         object First,
         object Second,

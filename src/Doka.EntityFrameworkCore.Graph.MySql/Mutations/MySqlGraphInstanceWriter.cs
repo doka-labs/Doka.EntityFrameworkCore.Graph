@@ -30,7 +30,7 @@ internal static class MySqlGraphInstanceWriter
                 requireOriginalSource: false));
 
         if (operation is not GraphInstanceMutationOperation.ClearEdges
-            && !binding.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Instance))
+            && binding.Descriptor.Sources.All(source => source.Kind is not GraphSourceKind.Instance))
         {
             return GraphQueryQualification.Combine(
                 support,
@@ -40,7 +40,8 @@ internal static class MySqlGraphInstanceWriter
         }
 
         if (operation is GraphInstanceMutationOperation.End
-            && !binding.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Instance && source.GraphOwned))
+            && binding.Descriptor.Sources.All(source =>
+                !(source.Kind is GraphSourceKind.Instance && source.GraphOwned)))
         {
             return GraphQueryQualification.Combine(
                 support,

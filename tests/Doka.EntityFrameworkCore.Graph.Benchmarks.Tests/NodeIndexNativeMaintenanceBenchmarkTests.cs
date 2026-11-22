@@ -1,7 +1,3 @@
-using BenchmarkDotNet.Code;
-using BenchmarkDotNet.Filters;
-using BenchmarkDotNet.Jobs;
-
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks.Tests;
 
 /// <summary>Qualifies EF maintenance outside measurement and explicitly runs both native storage Dry jobs.</summary>
@@ -20,7 +16,7 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
 
     /// <summary>Matches the actual generated harness Action contract, which BDN discovery does not validate.</summary>
     [Fact]
-    public void IterationCallbacksUseSynchronousActionSignatures()
+    public void Where_IterationCallbacks_UseSynchronousActionSignatures()
     {
         // Arrange
         var type = typeof(NativeNodeIndexMaintenanceBenchmarks);
@@ -46,7 +42,7 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
     [Theory]
     [InlineData(GraphNodeIndexStorage.Process)]
     [InlineData(GraphNodeIndexStorage.Database)]
-    public async Task FunctionalQualificationUsesActualEfSaves(
+    public async Task SetupReferenceAsync_FunctionalQualification_UsesActualEfSaves(
         GraphNodeIndexStorage storage
     )
     {
@@ -103,7 +99,7 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
     [Trait("Lane", "NodeIndexNativeMaintenanceScale")]
     [InlineData(GraphNodeIndexStorage.Process)]
     [InlineData(GraphNodeIndexStorage.Database)]
-    public async Task LargeNativeQualificationRecordsTheCompleteMaintenanceFootprint(
+    public async Task SetupCandidateAsync_LargeNativeQualificationRecordsThe_CompleteMaintenanceFootprint(
         GraphNodeIndexStorage storage
     )
     {
@@ -149,7 +145,7 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
     [Trait("Lane", "NodeIndexNativeMaintenanceSmoke")]
     [InlineData(GraphNodeIndexStorage.Process)]
     [InlineData(GraphNodeIndexStorage.Database)]
-    public void BothNativeStorageFormsExecuteRealDrySaves(
+    public void Run_BothNativeStorage_FormsExecuteRealDrySaves(
         GraphNodeIndexStorage storage
     )
     {

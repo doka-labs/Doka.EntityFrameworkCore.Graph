@@ -35,7 +35,7 @@ public sealed class GraphNativeProducerRetirementTests
     /// <summary>A copied expired producer cannot clear a newer command's owner after either retirement route.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task ExpiredProducerCannotEndTheNextCommand(
+    public async Task Retire_ExpiredProducer_CannotEndTheNextCommand(
         string target,
         bool retireLease
     )

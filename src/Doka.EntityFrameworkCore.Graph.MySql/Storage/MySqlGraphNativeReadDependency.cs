@@ -316,10 +316,10 @@ internal readonly struct MySqlGraphNativeReadDependency
                 var relation = relations[index];
                 relation.RequireCurrent(frame, relation.Origin, relation.Destination);
 
-                if (!binding.Descriptor.Sources.Any(source => source
+                if (binding.Descriptor.Sources.All(source => source
                     .Metadata
                     .GetProperties()
-                    .Any(property => ReferenceEquals(property, relation.Destination))))
+                    .All(property => !ReferenceEquals(property, relation.Destination))))
                 {
                     throw Invariant("The private native row relation targets another selected graph definition.");
                 }
@@ -346,7 +346,7 @@ internal readonly struct MySqlGraphNativeReadDependency
             page.RequireCurrent(frame, page.Source);
             RequireRow(row, page.Count);
 
-            if (!binding.Descriptor.Sources.Any(source => ReferenceEquals(source, page.Source)))
+            if (binding.Descriptor.Sources.All(source => !ReferenceEquals(source, page.Source)))
             {
                 throw Invariant("The genuine native source row belongs to another selected graph definition.");
             }
@@ -469,7 +469,7 @@ internal readonly struct MySqlGraphNativeReadDependency
         {
             page.RequireOwner(page.Range, frame);
 
-            if (!binding.Descriptor.Sources.Any(source => ReferenceEquals(source, parent))
+            if (binding.Descriptor.Sources.All(source => !ReferenceEquals(source, parent))
                 || !ReferenceEquals(page.Range.Table.Metadata, parent.Metadata))
             {
                 throw Invariant("The physical parent row requires its exact declared source and entity metadata.");

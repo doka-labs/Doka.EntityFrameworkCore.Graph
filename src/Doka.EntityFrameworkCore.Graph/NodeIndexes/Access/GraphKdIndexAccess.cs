@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Controls the explicitly mapped storage and publication lifecycle of one named spatial index.</summary>
 /// <typeparam name="TGraphKey">The complete graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
+[PublicAPI]
 public sealed class GraphKdIndexAccess<TGraphKey, TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

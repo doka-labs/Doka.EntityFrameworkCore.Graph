@@ -21,7 +21,7 @@ public sealed class GraphSafeMigrationDriftTests
     /// <summary>Rejects a conflicting pending Graph index before recording or executing the upgrade.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PendingGraphIndexDriftBlocksUpgradePreflight(
+    public async Task AnalyzePendingMigrationsAsync_PendingGraphIndexDrift_BlocksUpgradePreflight(
         string target
     )
     {

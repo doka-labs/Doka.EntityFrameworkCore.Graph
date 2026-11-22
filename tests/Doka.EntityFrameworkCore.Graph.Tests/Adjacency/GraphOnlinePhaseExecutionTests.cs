@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphOnlinePhaseExecutionTests
 {
     [Fact]
-    public void SealingBeforeStartPreventsDelayedExecution()
+    public void Begin_SealingBeforeStart_PreventsDelayedExecution()
     {
         // Arrange
         var owner = new GraphOnlinePhaseExecution();
@@ -21,7 +21,7 @@ public sealed class GraphOnlinePhaseExecutionTests
     }
 
     [Fact]
-    public async Task SealingBetweenReservationAndNativeTaskPublicationStillDrainsNativeWork()
+    public async Task Seal_SealingBetweenReservationAndNativeTaskPublication_StillDrainsNativeWork()
     {
         // Arrange
         var owner = new GraphOnlinePhaseExecution();
@@ -46,7 +46,7 @@ public sealed class GraphOnlinePhaseExecutionTests
     }
 
     [Fact]
-    public async Task SealedStartedWorkRetainsItsExactNativeFailure()
+    public async Task Publish_SealedStarted_WorkRetainsItsExactNativeFailure()
     {
         // Arrange
         var owner = new GraphOnlinePhaseExecution();
@@ -65,7 +65,7 @@ public sealed class GraphOnlinePhaseExecutionTests
     }
 
     [Fact]
-    public async Task RepeatedStartRemainsPoisonedAfterTheOriginalNativeTaskSucceeds()
+    public async Task Begin_RepeatedStart_RemainsPoisonedAfterTheOriginalNativeTaskSucceeds()
     {
         // Arrange
         var owner = new GraphOnlinePhaseExecution();
@@ -85,7 +85,7 @@ public sealed class GraphOnlinePhaseExecutionTests
     }
 
     [Fact]
-    public async Task PublishedNativeCancellationKeepsTaskCancellationAndOriginalExceptionIdentity()
+    public async Task Publish_PublishedNativeCancellation_KeepsTaskCancellationAndOriginalExceptionIdentity()
     {
         // Arrange
         var owner = new GraphOnlinePhaseExecution();
@@ -104,7 +104,7 @@ public sealed class GraphOnlinePhaseExecutionTests
 
     /// <summary>Canceled admission publishes no pending operation and retains the exact failure for sealing.</summary>
     [Fact]
-    public void CanceledAdmissionRetainsItsFailureWithoutPublishingWork()
+    public void Begin_CanceledAdmission_RetainsItsFailureWithoutPublishingWork()
     {
         // Arrange
         var owner = new GraphOnlinePhaseExecution();

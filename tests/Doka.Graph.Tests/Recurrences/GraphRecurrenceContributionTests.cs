@@ -21,7 +21,7 @@ public sealed class GraphRecurrenceContributionTests
 
     [Theory]
     [MemberData(nameof(ContributionCases))]
-    public async Task BoundedContributionsMatchIndependentOccurrenceAndExceptionTickSets(
+    public async Task DrainAsync_BoundedContributions_MatchIndependentOccurrenceAndExceptionTickSets(
         int width,
         int period,
         int count,
@@ -73,7 +73,7 @@ public sealed class GraphRecurrenceContributionTests
     [InlineData(1, 0, 3)]
     [InlineData(2, 0, 0)]
     [InlineData(3, 0, 10)]
-    public async Task NullableExceptionBoundsAreClippedAgainstActualNonemptyCoverage(
+    public async Task DrainAsync_NullableExceptionBounds_AreClippedAgainstActualNonemptyCoverage(
         int cutKind,
         long expectedStart,
         long expectedEnd
@@ -116,7 +116,7 @@ public sealed class GraphRecurrenceContributionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task FiniteMaximumExceptionEndDiffersFromAGenuinelyUnboundedEnd(
+    public async Task DrainAsync_FiniteMaximumException_EndDiffersFromAGenuinelyUnboundedEnd(
         bool infiniteEnd
     )
     {
@@ -156,7 +156,7 @@ public sealed class GraphRecurrenceContributionTests
     }
 
     [Fact]
-    public async Task ExcludingTheFirstSelectedOccurrenceDoesNotRefillCount()
+    public async Task DrainAsync_ExcludingTheFirstSelectedOccurrence_DoesNotRefillCount()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, 2, 4, 2));
@@ -175,7 +175,7 @@ public sealed class GraphRecurrenceContributionTests
     }
 
     [Fact]
-    public async Task ExceptionSkipCannotCreateAReplacementBeyondTheAbsoluteCountPrefix()
+    public async Task DrainAsync_Exception_SkipCannotCreateAReplacementBeyondTheAbsoluteCountPrefix()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, 1, 4, 2));
@@ -197,7 +197,7 @@ public sealed class GraphRecurrenceContributionTests
     }
 
     [Fact]
-    public async Task OriginalStartBoundDoesNotRejectALaterExceptionFragmentStart()
+    public async Task DrainAsync_OriginalStartBound_DoesNotRejectALaterExceptionFragmentStart()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, 12, 20, 1, 5));
@@ -216,7 +216,7 @@ public sealed class GraphRecurrenceContributionTests
     }
 
     [Fact]
-    public async Task QueryAfterLastOriginalStartStillFindsTheEarlierLongWindow()
+    public async Task DrainAsync_QueryAfterLastOriginalStart_StillFindsTheEarlierLongWindow()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(9, 12, 20, 1, 9));
@@ -234,7 +234,7 @@ public sealed class GraphRecurrenceContributionTests
     }
 
     [Fact]
-    public async Task IndependentBoundsMayHaveDifferentOrderWithoutBeingInvalidConfiguration()
+    public async Task DrainAsync_IndependentBounds_MayHaveDifferentOrderWithoutBeingInvalidConfiguration()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(9, 12, 20, 1, 11, 10));
@@ -253,7 +253,7 @@ public sealed class GraphRecurrenceContributionTests
     }
 
     [Fact]
-    public async Task OverlappingSourceRangesAreCoalescedBeforeTheForwardExceptionReaderAdvances()
+    public async Task CollectAsync_OverlappingSourceRanges_AreCoalescedBeforeTheForwardExceptionReaderAdvances()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -290,7 +290,7 @@ public sealed class GraphRecurrenceContributionTests
     }
 
     [Fact]
-    public async Task HugeFullyExcludedIndexRunIsSkippedByProofRatherThanReplayed()
+    public async Task CollectAsync_HugeFullyExcludedIndex_RunIsSkippedByProofRatherThanReplayed()
     {
         // Arrange
         const long end = 1_000_000_000_000_000;
@@ -327,7 +327,7 @@ public sealed class GraphRecurrenceContributionTests
     }
 
     [Fact]
-    public async Task SourceOrderViolationIsAnErrorAndReleasesBothOwnedRecords()
+    public async Task ReadNextAsync_SourceOrderViolation_IsAnErrorAndReleasesBothOwnedRecords()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -356,7 +356,7 @@ public sealed class GraphRecurrenceContributionTests
     }
 
     [Fact]
-    public async Task RuleOwnedExceptionsDoNotRemoveAnotherSourcesContribution()
+    public async Task DrainAsync_RuleOwnedExceptions_DoNotRemoveAnotherSourcesContribution()
     {
         // Arrange
         var first = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, 5, 10, 1));

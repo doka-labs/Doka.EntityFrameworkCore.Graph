@@ -33,11 +33,11 @@ internal static partial class MySqlGraphNodeWriter
 
         if (dataName is not null
             && (operation is not GraphNodeMutationOperation.Ensure
-                || !binding.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Node
+                || binding.Descriptor.Sources.All(source => !(source.Kind is GraphSourceKind.Node
                         or GraphSourceKind.HostNode
                     && source.Roles.Any(role => role.Kind is GraphRoleKind.DataAssignment
                         && role.Name == dataName
-                        && role.ValueType == dataType))))
+                        && role.ValueType == dataType)))))
         {
             return GraphQueryQualification.Combine(
                 support,
@@ -46,7 +46,8 @@ internal static partial class MySqlGraphNodeWriter
                     [new GraphSupportRequirement("MappedNodeDataRequired")]));
         }
 
-        if (!binding.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode))
+        if (binding.Descriptor.Sources.All(source =>
+            source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)))
         {
             return GraphQueryQualification.Combine(
                 support,

@@ -10,7 +10,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OrderedResolutionUsesCurrentHostDataWithoutDroppingCapturedReferences(
+    public async Task CollectAsync_OrderedResolution_UsesCurrentHostDataWithoutDroppingCapturedReferences(
         bool database
     )
     {
@@ -48,7 +48,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     [InlineData(true, "nearest")]
     [InlineData(true, "radius")]
     [InlineData(true, "box")]
-    public async Task SpatialResolutionPreservesTheSelectedQueryAndReaderOwnership(
+    public async Task CollectAsync_SpatialResolution_PreservesTheSelectedQueryAndReaderOwnership(
         bool database,
         string operation
     )
@@ -92,7 +92,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task HostEntitiesAreExplicitlyResolvedWithoutTrackingOrSaving(
+    public async Task CollectAsync_HostEntities_AreExplicitlyResolvedWithoutTrackingOrSaving(
         bool database
     )
     {
@@ -141,7 +141,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ChainedExplicitProjectionsPreservePresenceAndCapturedIndexValues(
+    public async Task CollectAsync_ChainedExplicitProjections_PreservePresenceAndCapturedIndexValues(
         bool database
     )
     {
@@ -170,7 +170,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CancellationDuringConsumptionAllowsTheSameQueryToRunAgain(
+    public async Task GetAsyncEnumerator_CancellationDuringConsumption_AllowsTheSameQueryToRunAgain(
         bool database
     )
     {
@@ -208,7 +208,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ProjectionPositionsAreSemanticRatherThanBoundToOneDescription(
+    public async Task ImportPosition_ProjectionPositions_AreSemanticRatherThanBoundToOneDescription(
         bool database
     )
     {
@@ -253,7 +253,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ProjectionAndNativeCursorFailureBothSurviveCleanup(
+    public async Task CountAsync_ProjectionAndNativeCursorFailureBoth_SurviveCleanup(
         bool database
     )
     {

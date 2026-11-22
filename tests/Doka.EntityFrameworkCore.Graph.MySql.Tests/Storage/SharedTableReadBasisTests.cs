@@ -209,7 +209,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Genuine protected pages retain complete native PK positions and exact EF admission.</summary>
     [Theory]
     [MemberData(nameof(Shapes))]
-    public async Task SharedSourcesMatchOrdinaryEfAcrossNativePages(
+    public async Task InspectAsync_SharedSources_MatchOrdinaryEfAcrossNativePages(
         string target,
         bool required,
         bool principal,
@@ -298,6 +298,8 @@ public sealed class SharedTableReadBasisTests
                 actual.Add(
                     properties
                         .Select(property => page.Root.Value(page[0], property))
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray());
             }
 
@@ -318,6 +320,8 @@ public sealed class SharedTableReadBasisTests
         Assert.Equal(expectedCalls, counter.Calls);
         actual = actual
             .OrderBy(row => (long)row[0]!)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToList();
 
         for (var index = 0; index < actual.Count; index++)
@@ -338,7 +342,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Public maintenance acquires the declared B/P union before opening shared source reads.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task ConfiguredPublicMaintenanceReadsTheSameSharedDefinition(
+    public async Task InGraph_ConfiguredPublicMaintenance_ReadsTheSameSharedDefinition(
         string target,
         bool required
     )
@@ -393,7 +397,7 @@ public sealed class SharedTableReadBasisTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task DerivedOwnerDistinguishesNative101And102WithTheSameDecodedLocator(
+    public async Task RebuildAsync_DerivedOwner_DistinguishesNative101And102WithTheSameDecodedLocator(
         string target,
         bool required
     )
@@ -485,7 +489,7 @@ public sealed class SharedTableReadBasisTests
     /// <param name="variant">The ordinary, healthy decoded-alias, or corrupted native-witness fixture.</param>
     [Theory]
     [MemberData(nameof(CompactOriginalCases))]
-    public async Task CompactOriginalMapsPreserveNativeIdentityAndCurrentWitness(
+    public async Task ValidateAsync_CompactOriginalMaps_PreserveNativeIdentityAndCurrentWitness(
         string target,
         bool required,
         bool generated,
@@ -667,7 +671,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Qualifies implicit presence facets before any dependent row is returned.</summary>
     [Theory]
     [MemberData(nameof(DriftCases))]
-    public async Task ActualPrimaryAndImplicitPresenceDriftRejectBeforeDependentUse(
+    public async Task BindScope_ActualPrimaryAndImplicitPresenceDrift_RejectBeforeDependentUse(
         string target,
         string drift
     )
@@ -755,7 +759,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Unrelated failures in the same physical source dispatch retain their native contract.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task NativeSourceLockFailuresKeepTheOriginalDriverException(
+    public async Task BindScope_NativeSourceLockFailures_KeepTheOriginalDriverException(
         string target,
         bool required
     )
@@ -815,7 +819,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Protects physical rows excluded by EF population or source predicates.</summary>
     [Theory]
     [MemberData(nameof(Ranges))]
-    public async Task PhysicalRangeBlocksPresenceAndFilterChangesIncludingEmptyGaps(
+    public async Task ExecuteAsync_PhysicalRange_BlocksPresenceAndFilterChangesIncludingEmptyGaps(
         string target,
         string range
     )
@@ -892,7 +896,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Equal native tables cannot substitute another graph source or a disposed native page.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task ActualSourceAndPageOwnershipSurviveTableAliasing(
+    public async Task RequireCurrent_ActualSourceAndPageOwnership_SurviveTableAliasing(
         string target,
         bool required
     )
@@ -1024,7 +1028,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Preserves the originating failure and releases native readers and finite state.</summary>
     [Theory]
     [MemberData(nameof(Failures))]
-    public async Task FailedSharedPagePreservesFailureAndClosesEveryOwnedResource(
+    public async Task OpenSource_FailedSharedPage_PreservesFailureAndClosesEveryOwnedResource(
         string target,
         string stage
     )
@@ -1112,7 +1116,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Independent predicate roots require their own complete actual protected union.</summary>
     [Theory]
     [MemberData(nameof(DependencyCases))]
-    public async Task IndependentSourcePredicatesConsumeTheActualDeclaredUnion(
+    public async Task InspectShape_IndependentSourcePredicates_ConsumeTheActualDeclaredUnion(
         string target,
         string coverage
     )
@@ -1222,7 +1226,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Native original binders retain the actual row, page and scalar-loan boundaries.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task CurrentOriginalNativeInputsRejectForeignRowsAndExpiredOwners(
+    public async Task NativeInputs_CurrentOriginalNativeInputs_RejectForeignRowsAndExpiredOwners(
         string target,
         bool required
     )
@@ -1328,7 +1332,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Cold capture and real generated publication retain the same implicit mapped presence inputs.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task GeneratedModelsPreserveActualOptionalPresenceFacts(
+    public async Task CompileAsync_GeneratedModels_PreserveActualOptionalPresenceFacts(
         string target,
         bool required
     )
@@ -1417,7 +1421,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Actual runtime context values remain part of the exact EF root used by current source reads.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task RuntimeNamedFiltersPreserveTheExecutingContextValue(
+    public async Task BindScope_RuntimeNamed_FiltersPreserveTheExecutingContextValue(
         string target,
         bool otherGraph
     )
@@ -1486,7 +1490,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Keeps every physical PK coordinate and the separately requested graph scope.</summary>
     [Theory]
     [MemberData(nameof(PointCases))]
-    public async Task CompleteNativePointsPreserveCollationAndGraphScope(
+    public async Task BindAddress_CompleteNativePoints_PreserveCollationAndGraphScope(
         string target,
         string point
     )
@@ -1572,7 +1576,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>A raw-only read drain cannot qualify decoded ordinary positions or owner-stamp addresses.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task LossyReadLocatorsDoNotQualifyDecodedKeyConsumers(
+    public async Task DrainAsync_LossyReadLocators_DoNotQualifyDecodedKeyConsumers(
         string target,
         bool required
     )
@@ -1632,7 +1636,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Cancellation of a genuinely returned pending source reader closes its actual native owner.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task PendingSharedReaderCancellationPreservesOwnership(
+    public async Task WaitAsync_PendingSharedReaderCancellation_PreservesOwnership(
         string target,
         bool required
     )
@@ -1721,7 +1725,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>A source used only inside membership still requires fresh presence facts after native MDL.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task MembershipOnlySourceRequiresFreshNativePresenceFacts(
+    public async Task InspectAsync_MembershipOnlySource_RequiresFreshNativePresenceFacts(
         string target,
         bool drift
     )
@@ -1822,7 +1826,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Native baseline address batches cannot outlive or substitute their genuine producing page.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task NativeBaselineAddressesRejectDisposedAndOtherGenuinePages(
+    public async Task ObserveSourceBeforeAsync_NativeBaselineAddresses_RejectDisposedAndOtherGenuinePages(
         string target,
         bool otherPage
     )
@@ -1948,7 +1952,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Nullable unshared columns contribute an OR group alongside the required-column conjunction.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task NullableUnsharedPresenceMatchesTheOrdinaryEfSource(
+    public async Task InspectAsync_NullableUnsharedPresence_MatchesTheOrdinaryEfSource(
         string target,
         bool configured
     )
@@ -2013,6 +2017,8 @@ public sealed class SharedTableReadBasisTests
                 actual.Add(
                     properties
                         .Select(property => page.Root.Value(page[index], property))
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray());
             }
         }
@@ -2024,6 +2030,8 @@ public sealed class SharedTableReadBasisTests
         Assert.Equal(expected.Count, actual.Count);
         actual = actual
             .OrderBy(row => (long)row[0]!)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToList();
 
         for (var index = 0; index < expected.Count; index++)
@@ -2707,12 +2715,14 @@ public sealed class SharedTableReadBasisTests
     }
 
     /// <summary>Selects the actual shared root and native maintenance roles.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SharedGraph : GraphAccess<long, int, long> { }
 
     /// <summary>Declares a different actual source over the same native rows.</summary>
     public sealed class AliasGraph : GraphAccess<long, int, long> { }
 
     /// <summary>Owns the declared Host version and incarnation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Owner : INativeHostEntity
     {
         /// <summary>Records forbidden construction during protected observation.</summary>
@@ -2732,6 +2742,7 @@ public sealed class SharedTableReadBasisTests
     }
 
     /// <summary>Supplies independent structural endpoints.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node : INativeHostEntity
     {
         /// <summary>Records forbidden construction during protected observation.</summary>
@@ -2748,6 +2759,7 @@ public sealed class SharedTableReadBasisTests
     }
 
     /// <summary>Provides a required principal and genuine aliases for the optional dependent.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Principal : INativeHostEntity
     {
         /// <summary>Records forbidden construction during protected observation.</summary>
@@ -2788,6 +2800,7 @@ public sealed class SharedTableReadBasisTests
     }
 
     /// <summary>Consumes implicit required presence columns outside the explicit Graph role set.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Detail : INativeHostEntity
     {
         /// <summary>Records forbidden construction during protected observation.</summary>
@@ -2834,6 +2847,7 @@ public sealed class SharedTableReadBasisTests
     }
 
     /// <summary>Supplies an independent filtered table in the declared complete protected union.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Rule : INativeHostEntity
     {
         /// <summary>Records forbidden construction during protected observation.</summary>

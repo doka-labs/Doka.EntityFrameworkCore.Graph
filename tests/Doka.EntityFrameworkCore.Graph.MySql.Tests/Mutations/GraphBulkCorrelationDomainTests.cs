@@ -39,7 +39,7 @@ public sealed class GraphBulkCorrelationDomainTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task StringCorrelationKeepsTheReferenceBinaryComparison(
+    public async Task ExecuteWithReferencesAsync_StringCorrelation_KeepsTheReferenceBinaryComparison(
         string target,
         bool staged
     )
@@ -104,7 +104,7 @@ public sealed class GraphBulkCorrelationDomainTests
     /// <summary>Retains the declared native decimal scale through composed correlation arithmetic.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task DecimalCorrelationPreservesExactCallerValuesAndNativeComposition(
+    public async Task ExecuteWithReferencesAsync_DecimalCorrelation_PreservesExactCallerValuesAndNativeComposition(
         string target,
         bool staged
     )
@@ -182,7 +182,7 @@ public sealed class GraphBulkCorrelationDomainTests
     /// <summary>Preserves the whole CLR decimal domain instead of the Host default precision.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task DecimalCorrelationRoundtripsExtremesAndMixedScales(
+    public async Task ExecuteWithReferencesAsync_DecimalCorrelation_RoundtripsExtremesAndMixedScales(
         string target,
         bool staged
     )
@@ -285,9 +285,11 @@ public sealed class GraphBulkCorrelationDomainTests
     }
 
     /// <summary>Declares an independent generated-original graph for native correlation-domain qualification.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DomainGraph : GraphAccess<long, long, long>;
 
     /// <summary>Represents one native independently generated original.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DomainEdge
     {
         /// <summary>Gets or sets the actual generated physical and logical key.</summary>

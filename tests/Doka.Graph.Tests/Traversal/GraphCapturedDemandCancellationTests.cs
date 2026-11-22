@@ -11,7 +11,7 @@ public sealed class GraphCapturedDemandCancellationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CapturedDemandCancellationStopsSeedAndBufferedPublication(
+    public async Task MoveNextAsync_CapturedDemandCancellation_StopsSeedAndBufferedPublication(
         bool buffered
     )
     {
@@ -63,7 +63,7 @@ public sealed class GraphCapturedDemandCancellationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task BidirectionalDemandStopsBeforeOrDuringSourceIoAndClosesOwners(
+    public async Task RunAsync_BidirectionalDemand_StopsBeforeOrDuringSourceIoAndClosesOwners(
         bool duringRead
     )
     {
@@ -127,7 +127,7 @@ public sealed class GraphCapturedDemandCancellationTests
 
     /// <summary>Canceled initial agenda adoption still releases the newly created work and its parent alias.</summary>
     [Fact]
-    public async Task JourneyDemandCancellationRejectsSeedPublicationWithoutLeakingWork()
+    public async Task RunAsync_JourneyDemandCancellation_RejectsSeedPublicationWithoutLeakingWork()
     {
         // Arrange
         using var demand = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

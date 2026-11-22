@@ -6,7 +6,7 @@ public sealed class GraphTraversalAttemptTests
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, true)]
-    public async Task ReturningOverTheSameUndirectedOriginalRequiresAnotherAttempt(
+    public async Task ReachableAsync_ReturningOverTheSameUndirectedOriginal_RequiresAnotherAttempt(
         int limit,
         bool completes
     )
@@ -62,7 +62,7 @@ public sealed class GraphTraversalAttemptTests
     }
 
     [Fact]
-    public async Task ProjectingAnUnchargedUndirectedRowConsumesNoTransition()
+    public async Task OpenEdgesAsync_ProjectingAnUnchargedUndirectedRow_ConsumesNoTransition()
     {
         // Arrange
         var source = Source();

@@ -50,7 +50,7 @@ public sealed class GraphHostEdgeEffectTests
     /// <summary>Publishes an edge actually inserted in the same save that establishes its new Host node.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task SameSaveNodeAndEdgeCreationPublishOneActualAddedOriginal(
+    public async Task ExecuteAsync_Same_SaveNodeAndEdgeCreationPublishOneActualAddedOriginal(
         string target,
         bool adjacency
     )
@@ -149,7 +149,7 @@ public sealed class GraphHostEdgeEffectTests
     /// <summary>Publishes mapped native data changes while suppressing no-ops and unrelated business fields.</summary>
     [Theory]
     [MemberData(nameof(DataCases))]
-    public async Task HostDataClassificationPreservesNoopsAndUnselectedBusinessChanges(
+    public async Task ExecuteAsync_HostDataClassification_PreservesNoopsAndUnselectedBusinessChanges(
         string target,
         bool adjacency,
         int mode
@@ -264,7 +264,7 @@ public sealed class GraphHostEdgeEffectTests
     /// <summary>Returns removed and added structures when Host persistence changes an original endpoint.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task HostStructuralReplacementPreservesPreviousAndCurrentReferences(
+    public async Task ExecuteAsync_HostStructuralReplacement_PreservesPreviousAndCurrentReferences(
         string target,
         bool adjacency
     )
@@ -347,7 +347,7 @@ public sealed class GraphHostEdgeEffectTests
     /// <summary>Restores actual Host nodes and originals when the requested direct-result callback fails.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task HostSavedEdgeAndNodeRollBackAfterDirectResultCallbackFailure(
+    public async Task ExecuteAsync_HostSavedEdgeAndNode_RollBackAfterDirectResultCallbackFailure(
         string target,
         bool adjacency
     )
@@ -455,7 +455,7 @@ public sealed class GraphHostEdgeEffectTests
     /// <summary>Compares actual native data when the Host converter collapses before and after model values.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task LossyHostDataConverterDoesNotHideAnActualMappedNativeChange(
+    public async Task ExecuteAsync_LossyHostDataConverter_DoesNotHideAnActualMappedNativeChange(
         string target,
         bool adjacency
     )
@@ -551,7 +551,7 @@ public sealed class GraphHostEdgeEffectTests
     /// <summary>Preserves raw integral Boolean data before a Host save normalizes its physical value.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task RawBooleanDataChangeIsNotHiddenByHostModelNormalization(
+    public async Task ExecuteAsync_RawBooleanData_ChangeIsNotHiddenByHostModelNormalization(
         string target,
         bool adjacency
     )
@@ -650,7 +650,7 @@ public sealed class GraphHostEdgeEffectTests
     /// <summary>Adds raw mapped-data projections only for explicitly requested native direct results.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task OrdinaryHostSaveDoesNotProjectRequestedOnlyRawDataCarriers(
+    public async Task ExecuteAsync_OrdinaryHost_SaveDoesNotProjectRequestedOnlyRawDataCarriers(
         string target,
         bool adjacency
     )
@@ -823,5 +823,6 @@ public sealed class GraphHostEdgeEffectTests
     }
 
     /// <summary>Defines direct effects over actual Host lifecycle callbacks.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class HostEffectGraph : GraphAccess<long, long>;
 }

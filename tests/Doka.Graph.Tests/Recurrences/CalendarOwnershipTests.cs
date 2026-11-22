@@ -10,7 +10,7 @@ public sealed class CalendarOwnershipTests
     [InlineData(4)]
     [InlineData(8)]
     [InlineData(16)]
-    public async Task EveryRetainedCapacityEitherCompletesOrFailsWithoutLeakingOwners(
+    public async Task CollectAsync_EveryRetainedCapacityEither_CompletesOrFailsWithoutLeakingOwners(
         long capacity
     )
     {
@@ -67,7 +67,7 @@ public sealed class CalendarOwnershipTests
     [InlineData("GW012", true)]
     [InlineData("RC015", false)]
     [InlineData("RB018", false)]
-    public async Task NeededPrefixProofCannotBecomeSuccessfulEmptyCoverageAtTimeBudgetEnd(
+    public async Task CollectAsync_NeededPrefixProof_CannotBecomeSuccessfulEmptyCoverageAtTimeBudgetEnd(
         string caseId,
         bool omitAll
     )
@@ -121,7 +121,7 @@ public sealed class CalendarOwnershipTests
     }
 
     [Fact]
-    public async Task CalendarIterationsDoNotConsumeGraphTransitionWorkOrConsultAnAbsentClockBudget()
+    public async Task CollectAsync_CalendarIterations_DoNotConsumeGraphTransitionWorkOrConsultAnAbsentClockBudget()
     {
         // Arrange
         var clock = new GraphRecurrenceTestFixtures.ManualClock();
@@ -160,7 +160,7 @@ public sealed class CalendarOwnershipTests
     }
 
     [Fact]
-    public async Task EmptyCalendarCoverageNeedsNoRetainedRecordOrExceptionReader()
+    public async Task ReadNextAsync_EmptyCalendarCoverage_NeedsNoRetainedRecordOrExceptionReader()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 1, 1);
@@ -190,7 +190,7 @@ public sealed class CalendarOwnershipTests
     }
 
     [Fact]
-    public async Task ConsumerPauseExpiresCalendarExecutionAndReleasesItsPendingQueue()
+    public async Task ReadNextAsync_ConsumerPause_ExpiresCalendarExecutionAndReleasesItsPendingQueue()
     {
         // Arrange
         var clock = new GraphRecurrenceTestFixtures.ManualClock();
@@ -237,7 +237,7 @@ public sealed class CalendarOwnershipTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CancellationInterruptsSuspendedCalendarExceptionOpenOrRead(
+    public async Task ReadNextAsync_Cancellation_InterruptsSuspendedCalendarExceptionOpenOrRead(
         bool suspendRead
     )
     {
@@ -294,7 +294,7 @@ public sealed class CalendarOwnershipTests
     }
 
     [Fact]
-    public async Task CalendarSourceAndExceptionCleanupPreserveAllOriginalFaultObjects()
+    public async Task ReadNextAsync_CalendarSourceAndExceptionCleanup_PreserveAllOriginalFaultObjects()
     {
         // Arrange
         var primary = new ArgumentException("calendar cut read");
@@ -347,7 +347,7 @@ public sealed class CalendarOwnershipTests
     }
 
     [Fact]
-    public async Task OnePreparedSnapshotSupportsConcurrentIndependentOperationOwners()
+    public async Task CollectAsync_OnePreparedSnapshot_SupportsConcurrentIndependentOperationOwners()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 25);
@@ -409,7 +409,7 @@ public sealed class CalendarOwnershipTests
     }
 
     [Fact]
-    public async Task DistinctDemandCancellationInterruptsCalendarHistoryInsideHasNext()
+    public async Task ReadNextAsync_DistinctDemandCancellation_InterruptsCalendarHistoryInsideHasNext()
     {
         // Arrange
         using var demand = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -456,7 +456,7 @@ public sealed class CalendarOwnershipTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task ScopeAndDistinctDemandTokensBothReachSuspendedNativeWork(
+    public async Task ReadNextAsync_ScopeAndDistinctDemandTokensBoth_ReachSuspendedNativeWork(
         bool suspendRead,
         bool cancelScope
     )
@@ -521,7 +521,7 @@ public sealed class CalendarOwnershipTests
     }
 
     [Fact]
-    public async Task ForwardGapReplacementCanRequireUtcOrderingAcrossLaterOriginalDates()
+    public async Task DrainAsync_ForwardGapReplacement_CanRequireUtcOrderingAcrossLaterOriginalDates()
     {
         // Arrange
         var zone = CalendarTestFixtures.Forward28HourJump();

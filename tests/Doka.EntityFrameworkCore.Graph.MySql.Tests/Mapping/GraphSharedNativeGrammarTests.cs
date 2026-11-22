@@ -5,7 +5,7 @@ public sealed class GraphSharedNativeGrammarTests
 {
     /// <summary>Both native string consumers preserve control escapes and non-LIKE wildcard backslashes.</summary>
     [Fact]
-    public void ScalarAndFiniteDeclarationDecodingPreserveTheSameNativeEscapes()
+    public void TryReadCatalogLiteral_ScalarAndFiniteDeclarationDecoding_PreserveTheSameNativeEscapes()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

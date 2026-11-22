@@ -684,7 +684,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         GraphSourceDescriptor source
     )
     {
-        if (!Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+        if (Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw Invariant("The source locator belongs to another graph definition.");
         }

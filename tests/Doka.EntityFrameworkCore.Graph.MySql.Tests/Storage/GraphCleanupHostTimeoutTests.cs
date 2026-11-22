@@ -41,7 +41,7 @@ public sealed class GraphCleanupHostTimeoutTests
     /// <summary>Retains Host timeout and original native ownership without another Graph wallclock deadline.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task CanceledForwardScopeDoesNotCancelOrRetimeOwnedCleanup(
+    public async Task Cancel_Canceled_ForwardScopeDoesNotCancelOrRetimeOwnedCleanup(
         string target,
         bool installed,
         int? configuredTimeout

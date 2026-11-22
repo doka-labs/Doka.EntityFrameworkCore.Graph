@@ -32,6 +32,8 @@ internal sealed class GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> : GraphRead
         asOfUtc)
     {
         Kind = kind;
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         Anchors = Array.AsReadOnly(anchors.ToArray());
         AnchorPredicate = anchorPredicate;
         IncludeAnchor = includeAnchor;
@@ -46,6 +48,7 @@ internal sealed class GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> : GraphRead
 }
 
 /// <summary>Identifies the exact or exploratory set terminal being qualified.</summary>
+[PublicAPI]
 public enum SetQueryOperation
 {
     /// <summary>Complete list materialization.</summary>
@@ -75,6 +78,8 @@ public enum SetQueryOperation
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <param name="Node">The reached node.</param>
 /// <param name="IsDirect">Whether a qualifying direct edge exists in the requested direction.</param>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct GraphConnection<TGraphKey, TNodeKey>(
     NodeReference<TGraphKey, TNodeKey> Node,
     bool IsDirect
@@ -88,6 +93,8 @@ public readonly record struct GraphConnection<TGraphKey, TNodeKey>(
 /// <param name="Source">The source of the reachable pair.</param>
 /// <param name="Target">The target of the reachable pair.</param>
 /// <param name="IsDirect">Whether a qualifying direct edge also connects this pair.</param>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct GraphConnectionPair<TGraphKey, TNodeKey>(
     NodeReference<TGraphKey, TNodeKey> Source,
     NodeReference<TGraphKey, TNodeKey> Target,

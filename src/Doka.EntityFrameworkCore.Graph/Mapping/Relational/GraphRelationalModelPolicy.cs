@@ -389,6 +389,8 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         ? CaptureProperty(entity, property)
             .Select(fact => fact.Collation)
             .Distinct(StringComparer.Ordinal)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray()
         : [];
 }

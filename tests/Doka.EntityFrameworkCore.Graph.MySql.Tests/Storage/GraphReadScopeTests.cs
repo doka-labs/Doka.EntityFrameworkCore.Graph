@@ -58,7 +58,7 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(ViewCases))]
-    public async Task AutocommitAndReadCommittedRejectBeforeDependentNativeWork(
+    public async Task InspectSupport_AutocommitAndReadCommitted_RejectBeforeDependentNativeWork(
         string target,
         bool readCommitted
     )
@@ -102,7 +102,7 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExecutedOwnWritesAreVisibleWithoutFlushingOrOverlayingPendingTrackerChanges(
+    public async Task CanReachAsync_Executed_OwnWritesAreVisibleWithoutFlushingOrOverlayingPendingTrackerChanges(
         string target
     )
     {
@@ -198,7 +198,7 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RepeatableViewDoesNotCombineOldAbAndAtomicallyReplacedBcEdges(
+    public async Task ContainsNodeAsync_RepeatableView_DoesNotCombineOldAbAndAtomicallyReplacedBcEdges(
         string target
     )
     {
@@ -302,7 +302,7 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(ReadOnlyStores))]
-    public async Task OneRunningWorksetSearchKeepsItsViewAfterAdmittingABAndAWriterCommitsBC(
+    public async Task ExecuteAsync_OneRunningWorksetSearch_KeepsItsViewAfterAdmittingABAndAWriterCommitsBC(
         string target,
         bool installed
     )
@@ -428,6 +428,8 @@ public sealed class GraphReadScopeTests
 
                 committedEdges = rows
                     .Select(edge => (edge.FromId, edge.ToId))
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray();
             }
         }
@@ -472,7 +474,7 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(ViewCases))]
-    public async Task FinalEmptyCandidateAndZeroCapacityEofRejectReplacedHostTransaction(
+    public async Task ExecuteAsync_Final_EmptyCandidateAndZeroCapacityEofRejectReplacedHostTransaction(
         string target,
         bool zeroTransitions
     )
@@ -646,7 +648,7 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(ViewCases))]
-    public async Task HeldLogicalSessionRejectsContextOrSharedConnectionOverlapBeforeNativeIo(
+    public async Task OpenAsync_HeldLogicalSession_RejectsContextOrSharedConnectionOverlapBeforeNativeIo(
         string target,
         bool sharedConnection
     )
@@ -752,7 +754,7 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(ReadOnlyStores))]
-    public async Task NativeReadOnlyHostTransactionAllowsCTEReadsAndNeverUpgradesForWorkspaceExecution(
+    public async Task Observe_NativeReadOnlyHostTransaction_AllowsCTEReadsAndNeverUpgradesForWorkspaceExecution(
         string target,
         bool installed
     )
@@ -958,7 +960,7 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ChangingDatabaseOnTheSamePhysicalSessionInvalidatesTheHeldGraphReadView(
+    public async Task ChangeDatabaseAsync_ChangingDatabaseOnTheSamePhysicalSession_InvalidatesTheHeldGraphReadView(
         string target
     )
     {
@@ -1055,7 +1057,7 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ACompatibleNativeTransactionWrapperChangeStillInvalidatesTheStrictReadAdapter(
+    public async Task DisposeAsync_ACompatibleNativeTransactionWrapper_ChangeStillInvalidatesTheStrictReadAdapter(
         string target
     )
     {

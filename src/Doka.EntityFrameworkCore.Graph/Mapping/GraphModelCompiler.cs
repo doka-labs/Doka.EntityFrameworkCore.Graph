@@ -219,8 +219,8 @@ internal static partial class GraphModelCompiler
             {
                 // WHY: Exact repeated projections, including equivalent fixed forms, are
                 // idempotent. A different complete projection on the same root remains a separate domain link.
-                if (!dependencies.Any(existing => existing.EntityType == candidate.EntityType
-                    && GraphDeclarationMerge.Equivalent(existing.DomainKey.Read, candidate.DomainKey.Read)))
+                if (dependencies.All(existing => !(existing.EntityType == candidate.EntityType
+                    && GraphDeclarationMerge.Equivalent(existing.DomainKey.Read, candidate.DomainKey.Read))))
                 {
                     dependencies.Add(candidate);
                 }
@@ -239,6 +239,8 @@ internal static partial class GraphModelCompiler
                             .OrderBy(
                                 source => source.Path,
                                 StringComparer.Ordinal)
+                            // WHY: Keep this eager materialization explicit instead of using a spread.
+                            // ReSharper disable once UseCollectionExpression
                             .ToArray()),
                     dependencies.AsReadOnly()));
         }
@@ -576,6 +578,8 @@ internal static partial class GraphModelCompiler
         {
             var component = nodeKey.Properties[componentIndex];
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             var position = Array.IndexOf(foreignKey.PrincipalKey.Properties.ToArray(), component);
 
             if (position < 0)
@@ -611,6 +615,8 @@ internal static partial class GraphModelCompiler
             properties = foreignKey
                 .Properties
                 .Where(property => scope is null || !scope.Contains(property))
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToList();
         }
 
@@ -627,8 +633,14 @@ internal static partial class GraphModelCompiler
             direct
                 ? GraphEndpointBindingKind.Direct
                 : GraphEndpointBindingKind.PrincipalJoin,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Array.AsReadOnly(foreignKey.Properties.ToArray()),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Array.AsReadOnly(foreignKey.PrincipalKey.Properties.ToArray()),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             Array.AsReadOnly(nodeKey.Properties.ToArray()),
             nodes[0],
             Array.AsReadOnly(
@@ -637,9 +649,13 @@ internal static partial class GraphModelCompiler
                     .Select(component => component with
                     {
                         Property = direct && component.Property is { } property
+                            // WHY: Keep this eager materialization explicit instead of using a spread.
+                            // ReSharper disable once UseCollectionExpression
                             ? properties[Array.IndexOf(nodeKey.Properties.ToArray(), property)]
                             : component.Property,
                     })
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()));
     }
 
@@ -689,6 +705,8 @@ internal static partial class GraphModelCompiler
                 }
 
                 var position = Array.IndexOf(
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     foreignKey.PrincipalKey.Properties.ToArray(),
                     principalProperty);
 

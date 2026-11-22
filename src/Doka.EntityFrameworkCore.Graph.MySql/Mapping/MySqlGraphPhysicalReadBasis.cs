@@ -174,8 +174,8 @@ internal static class MySqlGraphPhysicalReadBasis
 
             if (column is null
                 || column.Name != columnName
-                || !column.PropertyMappings.Any(alias => ReferenceEquals(alias.Property, property)
-                    && ReferenceEquals(alias.TableMapping.Table, table)))
+                || column.PropertyMappings.All(alias => !(ReferenceEquals(alias.Property, property)
+                    && ReferenceEquals(alias.TableMapping.Table, table))))
             {
                 throw Unsupported("A consumed source property lost its actual relational column alias.");
             }

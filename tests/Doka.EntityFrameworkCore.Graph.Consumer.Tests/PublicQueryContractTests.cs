@@ -19,7 +19,7 @@ public sealed class PublicQueryContractTests
     /// <summary>Preserves population, orientation, reverse reachability and origin-bearing pair semantics.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task PublicSetFamiliesKeepFullIdentityAndDirection(
+    public async Task LongCountAsync_PublicSetFamilies_KeepFullIdentityAndDirection(
         string target
     )
     {
@@ -127,7 +127,7 @@ public sealed class PublicQueryContractTests
     /// <summary>Composes graph and Host existence, typed projection and explicit no-tracking output natively.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task GraphAndHostCompositionPreserveNativeResultOwnership(
+    public async Task LongCountAsync_GraphAndHostComposition_PreserveNativeResultOwnership(
         string target
     )
     {
@@ -213,7 +213,7 @@ public sealed class PublicQueryContractTests
     /// <summary>Preserves owned row positions, backward navigation and exact totals across calls.</summary>
     [Theory]
     [MemberData(nameof(ScimMembershipConsumerTests.Targets), MemberType = typeof(ScimMembershipConsumerTests))]
-    public async Task PublicSeekPositionsAreOwnedAndBoundToTheQuery(
+    public async Task ToPageAsync_Public_SeekPositionsAreOwnedAndBoundToTheQuery(
         string target
     )
     {

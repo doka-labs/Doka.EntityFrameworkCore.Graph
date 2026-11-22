@@ -88,7 +88,7 @@ public sealed class GraphSetLookupTests
     /// <param name="installed">Whether result roles are migration-managed installed tables.</param>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task ResultLookupInventoryAndNativePlanPreserveCompleteCoordinateDomains(
+    public async Task CreateLookupAsync_ResultLookupInventoryAndNativePlan_PreserveCompleteCoordinateDomains(
         string target,
         string domain,
         bool installed
@@ -323,7 +323,7 @@ public sealed class GraphSetLookupTests
     /// <param name="target">The native database target.</param>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task OrdinaryReachableProducerIndexesOnlyItsActualRolePurposes(
+    public async Task ToListAsync_OrdinaryReachableProducer_IndexesOnlyItsActualRolePurposes(
         string target
     )
     {
@@ -385,7 +385,7 @@ public sealed class GraphSetLookupTests
     /// <param name="drift">The independent native inventory corruption.</param>
     [Theory]
     [MemberData(nameof(DriftCases))]
-    public async Task InstalledResultLookupInventoryDriftRejectsBeforeResultWrites(
+    public async Task ToListAsync_InstalledResultLookupInventoryDrift_RejectsBeforeResultWrites(
         string target,
         string drift
     )
@@ -549,6 +549,8 @@ public sealed class GraphSetLookupTests
         "long" => Enumerable
             .Range(1, 128)
             .Select(index => new object?[] { (long)index })
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray(),
         "guid" => Enumerable
             .Range(1, 128)
@@ -556,10 +558,14 @@ public sealed class GraphSetLookupTests
             {
                 Guid.Parse("11111111-1111-1111-1111-" + index.ToString("D12", CultureInfo.InvariantCulture)),
             })
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray(),
         "composite" => Enumerable
             .Range(1, 128)
             .Select(index => new object?[] { 1, "node" + index.ToString(CultureInfo.InvariantCulture) })
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray(),
         _ => s_expectedStringAb
             .Select(suffix => new object?[]
@@ -577,6 +583,8 @@ public sealed class GraphSetLookupTests
                         : 1500)
                 + suffix,
             })
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray(),
     };
 

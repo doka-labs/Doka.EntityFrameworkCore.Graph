@@ -3,6 +3,8 @@ namespace Doka.Graph.Scim.Consumer;
 /// <summary>Maps existing Host data and graph roles using only public EF and Graph APIs.</summary>
 public sealed class ScimGraphContext : DbContext
 {
+    /// <summary>Initializes the SCIM Host with caller-configured provider and Graph services.</summary>
+    /// <param name="options">The configured options borrowed by this context.</param>
     public ScimGraphContext(
         DbContextOptions<ScimGraphContext> options
     )

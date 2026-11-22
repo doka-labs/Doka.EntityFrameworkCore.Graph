@@ -7,7 +7,7 @@ public sealed class CalendarZoneCaptureTests
     [InlineData("seasonal")]
     [InlineData("disabled")]
     [InlineData("named")]
-    public void AccountedCapturePreservesTheOrdinaryRawSnapshot(
+    public void Capture_Accounted_CapturePreservesTheOrdinaryRawSnapshot(
         string form
     )
     {
@@ -50,7 +50,7 @@ public sealed class CalendarZoneCaptureTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
-    public void EachCaptureCapacityEitherReservesTheCompleteSnapshotOrReleasesEveryRecord(
+    public void Capture_Each_CaptureCapacityEitherReservesTheCompleteSnapshotOrReleasesEveryRecord(
         long capacity
     )
     {
@@ -91,7 +91,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void RawFrameworkContainerRequiresItsReservationBeforeAnyRuleCopy()
+    public void Capture_RawFrameworkContainer_RequiresItsReservationBeforeAnyRuleCopy()
     {
         // Arrange
         var zone = Zone("seasonal");
@@ -114,7 +114,7 @@ public sealed class CalendarZoneCaptureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DisposalRetiresNativeAndPreparedStorageOnceAndClosesSnapshotAccess(
+    public void Dispose_Disposal_RetiresNativeAndPreparedStorageOnceAndClosesSnapshotAccess(
         bool disabled
     )
     {
@@ -160,7 +160,7 @@ public sealed class CalendarZoneCaptureTests
     [InlineData(11)]
     [InlineData(12)]
     [InlineData(13)]
-    public void CancellationDuringCaptureReleasesPendingAndPublishedContainerReservations(
+    public void Capture_CancellationDuring_CaptureReleasesPendingAndPublishedContainerReservations(
         int cancelAt
     )
     {
@@ -189,7 +189,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void ElapsedBudgetDuringNativeFreezeReleasesTheAlreadyCapturedRawRules()
+    public void Capture_ElapsedBudgetDuringNative_FreezeReleasesTheAlreadyCapturedRawRules()
     {
         // Arrange
         var clock = new CountingClock();
@@ -217,7 +217,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void MalformedActualRawContainerRetainsItsClassifiedConstructionFailureWithoutLeaking()
+    public void Capture_MalformedActualRawContainer_RetainsItsClassifiedConstructionFailureWithoutLeaking()
     {
         // Arrange
         var first = Adjustment(2025);
@@ -249,7 +249,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void ReleasePreservesTheOriginalPrimaryAndRemainsIdempotent()
+    public void Release_Release_PreservesTheOriginalPrimaryAndRemainsIdempotent()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -272,7 +272,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void IndependentAccountingFailureKeepsThePrimaryFirstAndDoesNotRetryRetiredOwnership()
+    public void Release_IndependentAccountingFailure_KeepsThePrimaryFirstAndDoesNotRetryRetiredOwnership()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -300,7 +300,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void MissingNamedZoneRemainsANativePrerequisiteFailureWithoutSnapshotOwnership()
+    public void Capture_MissingNamedZone_RemainsANativePrerequisiteFailureWithoutSnapshotOwnership()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -321,7 +321,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void AlreadyCanceledNamedCaptureDoesNotAttemptAnUnavailableZoneLookup()
+    public void Capture_AlreadyCanceledNamed_CaptureDoesNotAttemptAnUnavailableZoneLookup()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -342,7 +342,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void OneCaptureCanPrepareSeveralRulesWithoutRecapturingZoneStorage()
+    public void Capture_One_CaptureCanPrepareSeveralRulesWithoutRecapturingZoneStorage()
     {
         // Arrange
         var zone = Zone("seasonal");
@@ -368,7 +368,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void AccountedSnapshotOwnsItsActualRawContainerIndependentlyOfTheCaller()
+    public void Capture_AccountedSnapshot_OwnsItsActualRawContainerIndependentlyOfTheCaller()
     {
         // Arrange
         var first = Adjustment(2025);
@@ -401,7 +401,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void NamedCapturePublishesTheActualFrameworkZoneIdentity()
+    public void Capture_Named_CapturePublishesTheActualFrameworkZoneIdentity()
     {
         // Arrange
         const string zoneId = "Europe/Berlin";
@@ -423,7 +423,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void UnboundedCaptureKeepsRetainedAccountingExplicitlyUnmeasured()
+    public void Capture_Unbounded_CaptureKeepsRetainedAccountingExplicitlyUnmeasured()
     {
         // Arrange
         var execution = new GraphExecutionScope(
@@ -443,7 +443,7 @@ public sealed class CalendarZoneCaptureTests
     }
 
     [Fact]
-    public void CaptureNeverChargesGraphTransitionsOrConsultsAnAbsentClockBudget()
+    public void Capture_Capture_NeverChargesGraphTransitionsOrConsultsAnAbsentClockBudget()
     {
         // Arrange
         var clock = new GraphRecurrenceTestFixtures.ManualClock();

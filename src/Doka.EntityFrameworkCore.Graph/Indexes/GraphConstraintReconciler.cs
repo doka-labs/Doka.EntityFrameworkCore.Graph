@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Reconciles physical principal keys, scoped relationships and explicitly owned proof storage.</summary>
 internal static partial class GraphConstraintReconciler
 {
+    [UsedImplicitly]
     private static readonly ConditionalWeakTable<IConventionModel, List<OwnedKindCheck>> s_kindChecks = new();
 
     internal static void Release(

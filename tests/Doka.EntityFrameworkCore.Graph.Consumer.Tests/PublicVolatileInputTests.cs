@@ -42,7 +42,7 @@ public sealed class PublicVolatileInputTests
     /// <summary>Preserves shared native values, multiplicity, native parameters, and private cleanup.</summary>
     [Theory]
     [MemberData(nameof(Inputs))]
-    public async Task PublicNativeInputPreservesActualSharedValuesAndReleasesPrivateTables(
+    public async Task ToListAsync_PublicNativeInput_PreservesActualSharedValuesAndReleasesPrivateTables(
         string target,
         int kind
     )
@@ -343,6 +343,7 @@ public sealed class PublicVolatileInputTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VolatileGraph : GraphAccess<long, long, long>
     {
         internal static GraphData<Payload> Data { get; } = new("consumer.native-volatile-data");
@@ -353,11 +354,13 @@ public sealed class PublicVolatileInputTests
         double Same
     );
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VolatileNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VolatileEdge
     {
         public long Id { get; set; }
@@ -367,6 +370,7 @@ public sealed class PublicVolatileInputTests
         public double Same { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VolatileSeed
     {
         public long Id { get; set; }

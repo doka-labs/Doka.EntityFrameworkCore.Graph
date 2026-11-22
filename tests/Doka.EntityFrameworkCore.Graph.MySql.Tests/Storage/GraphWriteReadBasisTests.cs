@@ -251,7 +251,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(FreshnessProfiles))]
-    public async Task ActualCurrentScalarRootsObserveExternalPayloadOrTheNativeSnapshotAbort(
+    public async Task ReadAsync_ActualCurrentScalarRoots_ObserveExternalPayloadOrTheNativeSnapshotAbort(
         string target,
         string profile,
         bool snapshot
@@ -368,7 +368,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public async Task ScopePagesPreserveGlobalSourceDiscriminatorAndCompleteCoordinateMeaning(
+    public async Task ReadAsync_ScopePages_PreserveGlobalSourceDiscriminatorAndCompleteCoordinateMeaning(
         string target,
         string profile
     )
@@ -462,7 +462,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(Locks))]
-    public async Task FullScalarProjectionRetainsNoncoveredUpdateAndDeleteProtectionUntilHostEnd(
+    public async Task ReadAsync_FullScalarProjection_RetainsNoncoveredUpdateAndDeleteProtectionUntilHostEnd(
         string target,
         bool updateLock,
         bool delete
@@ -631,7 +631,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CachedWriterFactoriesUseEachExecutingHostsNamedTenantAndEnabledFilters(
+    public async Task BeginTransactionAsync_CachedWriterFactories_UseEachExecutingHostsNamedTenantAndEnabledFilters(
         string target
     )
     {
@@ -714,6 +714,8 @@ public sealed class GraphWriteReadBasisTests
                 }
             }
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             results.Add(ids.ToArray());
 
             // WHY: Release root before the following parent proof/frame finalization (await
@@ -743,7 +745,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task IndependentOldViewRuleDependenciesRequireTheirCoordinatedHostReadBasis(
+    public async Task BindScope_IndependentOldViewRuleDependencies_RequireTheirCoordinatedHostReadBasis(
         string target
     )
     {
@@ -842,7 +844,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(VolatilePredicates))]
-    public async Task VolatilePredicatesRequireAnIndependentReadBasisBeforeProtectedSourceWork(
+    public async Task BindScope_VolatilePredicates_RequireAnIndependentReadBasisBeforeProtectedSourceWork(
         string target,
         string profile
     )
@@ -913,7 +915,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task StableCapturedParametersAndRowLocalLikeRemainSupportedByProtectedSources(
+    public async Task BindScope_StableCapturedParametersAndRowLocalLike_RemainSupportedByProtectedSources(
         string target
     )
     {
@@ -983,7 +985,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(Interruptions))]
-    public async Task CancellationOrStateExhaustionClosesScalarReadersAndReleasesOwnedPositions(
+    public async Task ReadAsync_CancellationOrStateExhaustion_ClosesScalarReadersAndReleasesOwnedPositions(
         string target,
         bool cancel
     )
@@ -1056,7 +1058,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnEmptyFilteredScopeCompletesWithOnlyItsRequiredMetadataSummary(
+    public async Task ReadAsync_An_EmptyFilteredScopeCompletesWithOnlyItsRequiredMetadataSummary(
         string target
     )
     {
@@ -1101,7 +1103,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AWriterRootCannotChargeAnIndependentExecutionClockOrBudget(
+    public async Task ReadAsync_AWriterRoot_CannotChargeAnIndependentExecutionClockOrBudget(
         string target
     )
     {
@@ -1142,7 +1144,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task WriterRuntimeFactsReuseTheSameConsumedTableBatchCache(
+    public async Task ReadAsync_WriterRuntimeFacts_ReuseTheSameConsumedTableBatchCache(
         string target
     )
     {
@@ -1232,7 +1234,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AFinishedFrameRejectsMoreReadsWhileOwnedCursorCleanupRemainsAvailable(
+    public async Task ReadAsync_AFinishedFrame_RejectsMoreReadsWhileOwnedCursorCleanupRemainsAvailable(
         string target
     )
     {
@@ -1295,7 +1297,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(InvalidAddresses))]
-    public async Task IncompleteOrNullRequiredAddressesAreRejectedBeforeNativeSourceWork(
+    public async Task BindAddress_IncompleteOrNullRequiredAddresses_AreRejectedBeforeNativeSourceWork(
         string target,
         string variant
     )
@@ -1361,7 +1363,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CachedNativeFactsDoNotBypassTheFrameCancellationGuard(
+    public async Task GetRuntimeFactsAsync_CachedNativeFacts_DoNotBypassTheFrameCancellationGuard(
         string target
     )
     {
@@ -1405,7 +1407,8 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ActualNontransactionalConsumptionIsRejectedWithoutCachingQualificationSuccess(
+    public async Task
+        EnsureTransactionalAsync_ActualNontransactionalConsumption_IsRejectedWithoutCachingQualificationSuccess(
         string target
     )
     {
@@ -1464,7 +1467,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(UnsignedRoots))]
-    public async Task UnsignedNativePointAndScopePagesPreserveTheUpperDomainAndParameterSignedness(
+    public async Task ReadAsync_UnsignedNativePointAndScopePages_PreserveTheUpperDomainAndParameterSignedness(
         string target,
         string profile,
         bool point
@@ -1587,7 +1590,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(ParticipationChanges))]
-    public async Task CurrentRootsExcludeExternalParticipationChangesAndDeletionFromAnActualOldView(
+    public async Task ReadAsync_CurrentRoots_ExcludeExternalParticipationChangesAndDeletionFromAnActualOldView(
         string target,
         string profile,
         string change
@@ -1680,7 +1683,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SuccessiveOneRowPagesReuseOneCursorAtTheExactThreeRecordBoundary(
+    public async Task ReadAsync_SuccessiveOneRowPages_ReuseOneCursorAtTheExactThreeRecordBoundary(
         string target
     )
     {
@@ -1753,7 +1756,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AFailedSuccessorMaterializationTerminatesAndClearsTheSingleOwnedCursor(
+    public async Task ReadAsync_AFailedSuccessorMaterialization_TerminatesAndClearsTheSingleOwnedCursor(
         string target
     )
     {
@@ -1850,7 +1853,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ScalarCommandFailureClearsTheCursorAndUnpublishedRowReservations(
+    public async Task ReadAsync_ScalarCommandFailure_ClearsTheCursorAndUnpublishedRowReservations(
         string target
     )
     {
@@ -1923,7 +1926,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CancellationAfterTheActualScalarReaderOpensPublishesNoBatchAndReleasesOwnership(
+    public async Task ReadAsync_CancellationAfterTheActualScalarReader_OpensPublishesNoBatchAndReleasesOwnership(
         string target
     )
     {
@@ -2017,7 +2020,7 @@ public sealed class GraphWriteReadBasisTests
 
     [Theory]
     [MemberData(nameof(ScopedFootprints))]
-    public async Task OneRowScopePagesRecordNativePlansAndActualLaterRowLockFootprints(
+    public async Task ReadAsync_OneRowScope_PagesRecordNativePlansAndActualLaterRowLockFootprints(
         string target,
         string profile,
         long competingId
@@ -2885,9 +2888,11 @@ public sealed class GraphWriteReadBasisTests
     );
 
     /// <summary>Provides the typed facade for the actual local fixture graph.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CurrentGraph : GraphAccess<CurrentScopeKey, CurrentNodeKey> { }
 
     /// <summary>Defines physical scope rows.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CurrentScope
     {
         /// <summary>Gets or sets the tenant coordinate.</summary>
@@ -2898,6 +2903,7 @@ public sealed class GraphWriteReadBasisTests
     }
 
     /// <summary>Keeps payload outside the native address index for actual clustered-lock oracles.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class CurrentRow : INativeHostEntity
     {
         /// <summary>Records actual Host construction independently of scalar projection.</summary>
@@ -2935,6 +2941,7 @@ public sealed class GraphWriteReadBasisTests
     }
 
     /// <summary>Supplies a real selected TPH leaf with another scalar payload.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CurrentLeaf : CurrentRow
     {
         /// <summary>Gets or sets another unindexed scalar belonging to the actual selected TPH leaf.</summary>
@@ -2945,6 +2952,7 @@ public sealed class GraphWriteReadBasisTests
     public sealed class CurrentSibling : CurrentRow { }
 
     /// <summary>Maps actual endpoint roles without imposing graph interfaces on host rows.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CurrentEdge
     {
         /// <summary>Gets or sets the tenant coordinate.</summary>
@@ -2964,6 +2972,7 @@ public sealed class GraphWriteReadBasisTests
     }
 
     /// <summary>Provides an actual nontransactional table outside the configured graph source population.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class EngineProbe
     {
         /// <summary>Gets or sets the unrelated physical identity.</summary>

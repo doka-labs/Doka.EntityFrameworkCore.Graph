@@ -5,7 +5,7 @@ public sealed class GraphOrderedIndexTests
 {
     /// <summary>Charges terminal navigation to the caller ledger and releases every traversal reservation.</summary>
     [Fact]
-    public void ScopedTerminalsShareBudgetsAndReleaseScratch()
+    public void TryMinimum_ScopedTerminals_ShareBudgetsAndReleaseScratch()
     {
         // Arrange
         var index = Create(Comparer<int>.Default);
@@ -35,7 +35,7 @@ public sealed class GraphOrderedIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void MutationSequencesPreserveIndependentReferenceOrder(
+    public void Next_MutationSequences_PreserveIndependentReferenceOrder(
         bool descending
     )
     {
@@ -73,11 +73,15 @@ public sealed class GraphOrderedIndexTests
                 .OrderBy(pair => pair.Value, keys)
                 .ThenBy(pair => pair.Key)
                 .Select(pair => pair.Key)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
 
             actual.Add(index
                 .Enumerate(false, new GraphQueryOptions(), CancellationToken.None)
                 .Select(entry => entry.Reference.Key)
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
         }
 
@@ -97,7 +101,7 @@ public sealed class GraphOrderedIndexTests
     [InlineData(false, true, true)]
     [InlineData(true, false, true)]
     [InlineData(true, true, false)]
-    public void RangesRespectBothEndpointFlagsAndDirection(
+    public void Select_Ranges_RespectBothEndpointFlagsAndDirection(
         bool lowerInclusive,
         bool upperInclusive,
         bool reverse
@@ -117,6 +121,8 @@ public sealed class GraphOrderedIndexTests
         var expected = reverse
             ? ordered
                 .Reverse()
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray()
             : ordered;
 
@@ -137,7 +143,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void DuplicateKeyLookupPreservesEveryDistinctReference()
+    public void Select_DuplicateKeyLookup_PreservesEveryDistinctReference()
     {
         // Arrange
         var index = Seed();
@@ -154,7 +160,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void BoundsAndNeighborsUseTheCompleteOrder()
+    public void TryLowerBound_BoundsAndNeighbors_UseTheCompleteOrder()
     {
         // Arrange
         var index = Seed();
@@ -178,7 +184,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void ClonedPublicationPreservesOldReaderWhileOriginalChanges()
+    public void MoveNext_ClonedPublication_PreservesOldReaderWhileOriginalChanges()
     {
         // Arrange
         var index = Seed();
@@ -207,7 +213,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void MutatingTheLiveOwnerCannotProduceMixedEnumeration()
+    public void MoveNext_MutatingTheLiveOwner_CannotProduceMixedEnumeration()
     {
         // Arrange
         var index = Seed();
@@ -228,7 +234,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void CancellationAfterConsumerPauseDoesNotPoisonOwner()
+    public void MoveNext_CancellationAfterConsumerPause_DoesNotPoisonOwner()
     {
         // Arrange
         var index = Seed();
@@ -253,7 +259,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void ExaminedWorkBudgetStopsBeforeYieldingAnUnaccountedEntry()
+    public void MoveNext_Examined_WorkBudgetStopsBeforeYieldingAnUnaccountedEntry()
     {
         // Arrange
         var index = Seed();
@@ -273,7 +279,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void RetainedBudgetIncludesTraversalStorageBeyondTheCursor()
+    public void MoveNext_RetainedBudget_IncludesTraversalStorageBeyondTheCursor()
     {
         // Arrange
         var index = Seed();
@@ -295,7 +301,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void SharedExecutionScopeRetainsWorkConsumedBeforeIndexNavigation()
+    public void MoveNext_SharedExecutionScope_RetainsWorkConsumedBeforeIndexNavigation()
     {
         // Arrange
         var index = Seed();
@@ -323,7 +329,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void ExplicitNullOrderAndDuplicateNullKeysRemainValid()
+    public void Set_ExplicitNullOrderAndDuplicateNullKeys_RemainValid()
     {
         // Arrange
         var index = new GraphOrderedIndex<long, long, string?>(new GraphReference<long>(7),
@@ -346,7 +352,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void MissingRequiredNeighborReferenceIsDistinctFromNoNeighbor()
+    public void TryPredecessor_MissingRequiredNeighborReference_IsDistinctFromNoNeighbor()
     {
         // Arrange
         var index = Seed();
@@ -361,7 +367,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void CanceledMutationLeavesTheExistingIndexUntouched()
+    public void Set_CanceledMutation_LeavesTheExistingIndexUntouched()
     {
         // Arrange
         var index = Seed();
@@ -380,7 +386,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void ForeignGraphReferenceIsRejectedBeforeAnyChange()
+    public void Set_ForeignGraphReference_IsRejectedBeforeAnyChange()
     {
         // Arrange
         var index = Seed();
@@ -395,7 +401,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void BoundAndNeighborSeeksDoNotScanTheCompleteIndex()
+    public void TryLowerBound_BoundAndNeighbor_SeeksDoNotScanTheCompleteIndex()
     {
         // Arrange
         var comparisons = 0;
@@ -437,7 +443,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void FailedQueryNavigationRestoresScopeBeforeLaterMutation()
+    public void MoveNext_FailedQueryNavigation_RestoresScopeBeforeLaterMutation()
     {
         // Arrange
         var index = Seed();
@@ -462,7 +468,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void RejectedReplacementPreservesPriorEntryAndReferenceLookup()
+    public void Set_RejectedReplacement_PreservesPriorEntryAndReferenceLookup()
     {
         // Arrange
         var index = new GraphOrderedIndex<long, long, int>(new GraphReference<long>(7),
@@ -491,7 +497,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void EmptyIndexReportsAbsenceWithoutSuccessfulDefaultEntries()
+    public void TryMinimum_EmptyIndex_ReportsAbsenceWithoutSuccessfulDefaultEntries()
     {
         // Arrange
         var index = Create(Comparer<int>.Default);
@@ -515,7 +521,7 @@ public sealed class GraphOrderedIndexTests
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
-    public void ExcludedEqualBoundsReturnEmpty(
+    public void Range_Excluded_EqualBoundsReturnEmpty(
         bool lowerInclusive,
         bool upperInclusive
     )
@@ -539,7 +545,7 @@ public sealed class GraphOrderedIndexTests
     }
 
     [Fact]
-    public void InvertedBoundsAreRejectedBeforeEnumeration()
+    public void Range_InvertedBounds_AreRejectedBeforeEnumeration()
     {
         // Arrange
         var index = Seed();

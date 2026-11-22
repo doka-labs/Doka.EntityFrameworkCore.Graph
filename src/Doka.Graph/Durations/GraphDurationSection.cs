@@ -5,6 +5,7 @@ namespace Doka.Graph;
 /// <remarks>
 /// Profile preparation interprets stored time fields and validates every section before combining it.
 /// </remarks>
+[PublicAPI]
 public abstract record GraphDurationSection(
     GraphTimeWindow Window
 )
@@ -12,6 +13,7 @@ public abstract record GraphDurationSection(
     /// <summary>Defines one nonnegative elapsed duration throughout its departure domain.</summary>
     /// <param name="Window">The raw half-open departure domain.</param>
     /// <param name="Duration">The fixed elapsed duration, including zero.</param>
+    [PublicAPI]
     public sealed record Constant(
         GraphTimeWindow Window,
         TimeSpan Duration
@@ -27,6 +29,7 @@ public abstract record GraphDurationSection(
     /// The defined raw function must be nonnegative. A negative reference value outside its domain
     /// is permitted. Each actual evaluation is rounded upward exactly once to a complete .NET tick.
     /// </remarks>
+    [PublicAPI]
     public sealed record Affine(
         GraphTimeWindow Window,
         TimeSpan BaseDuration,

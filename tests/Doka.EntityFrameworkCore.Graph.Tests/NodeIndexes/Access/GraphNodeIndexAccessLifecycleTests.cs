@@ -15,7 +15,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task SavedChangesRespectVisibilityAndRetainOldSnapshots(
+    public async Task ChangeAsync_Saved_ChangesRespectVisibilityAndRetainOldSnapshots(
         bool database,
         bool synchronous
     )
@@ -65,7 +65,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task BudgetFailurePreservesBothPublications(
+    public async Task RefreshAsync_BudgetFailure_PreservesBothPublications(
         bool database,
         bool synchronous
     )
@@ -107,7 +107,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task SourceCancellationPreservesBothPublications(
+    public async Task RefreshAsync_SourceCancellation_PreservesBothPublications(
         bool database,
         bool synchronous
     )
@@ -148,7 +148,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task HostSavepointRollbackRestoresBothCurrentViews(
+    public async Task ChangeAsync_HostSavepointRollback_RestoresBothCurrentViews(
         bool database,
         bool synchronous
     )
@@ -200,7 +200,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task DropLeavesHostNodesAndEndsBothPublications(
+    public async Task DropAsync_Drop_LeavesHostNodesAndEndsBothPublications(
         bool database,
         bool synchronous
     )
@@ -247,7 +247,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task RetirementRequiresNonactivePersistedGeneration(
+    public async Task RetireAsync_Retirement_RequiresNonactivePersistedGeneration(
         bool database,
         bool synchronous
     )
@@ -298,7 +298,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task EmptyCaptureRequiresExplicitInitialization(
+    public async Task OpenAsync_Empty_CaptureRequiresExplicitInitialization(
         bool database,
         bool synchronous
     )

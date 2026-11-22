@@ -142,9 +142,13 @@ internal static class MySqlGraphIdentityFacts
             Properties = Array.AsReadOnly(
                 properties
                     .Select(property => property.Name)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()),
             Descending = descending is null
                 ? null
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 : Array.AsReadOnly(descending.ToArray()),
             PrefixLengths = configured.FirstOrDefault(annotation => annotation.Name == PrefixLengths)
                     ?.Value

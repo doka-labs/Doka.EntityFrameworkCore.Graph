@@ -127,6 +127,8 @@ internal static class GraphContainerPolicy
     {
         var common = new[]
         {
+            "--character-set-server=utf8mb4",
+            "--collation-server=utf8mb4_unicode_ci",
             "--connect-timeout=31536000",
             "--net-read-timeout=31536000",
             "--net-write-timeout=31536000",

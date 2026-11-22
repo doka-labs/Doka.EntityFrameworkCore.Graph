@@ -7,7 +7,7 @@ public sealed class GraphAdmittedSourceLayoutTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ActualOpaqueOwnerChainHasClosedAdmittedLayoutAndFiniteInstalledInventory(
+    public void Select_ActualOpaqueOwnerChain_HasClosedAdmittedLayoutAndFiniteInstalledInventory(
         bool installed
     )
     {
@@ -89,7 +89,7 @@ public sealed class GraphAdmittedSourceLayoutTests
 
     /// <summary>Complete components do not acquire opaque whole-key image dependencies.</summary>
     [Fact]
-    public void CompleteComponentPathsDoNotSelectUnusedAdmittedTables()
+    public void Select_CompleteComponentPaths_DoNotSelectUnusedAdmittedTables()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -118,7 +118,7 @@ public sealed class GraphAdmittedSourceLayoutTests
 
     /// <summary>Named edges and structural roots bypass image-chain traversal without losing source identity.</summary>
     [Fact]
-    public void MultigraphAndStructuralSourcesHaveNoOpaqueSimpleOwnerImage()
+    public void Select_MultigraphAndStructuralSources_HaveNoOpaqueSimpleOwnerImage()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -138,7 +138,7 @@ public sealed class GraphAdmittedSourceLayoutTests
 
     /// <summary>A real role on another child cannot substitute an admitted child's owner binding.</summary>
     [Fact]
-    public void AdmittedFactoryRejectsForeignRoleAndForeignDefinitionWithoutSourceGuessing()
+    public void AdmittedLayout_AdmittedFactory_RejectsForeignRoleAndForeignDefinitionWithoutSourceGuessing()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -182,7 +182,7 @@ public sealed class GraphAdmittedSourceLayoutTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void BoundAndRuntimeOwnerImageSelectionHaveIdenticalDeepSourcePaths(
+    public void Select_BoundAndRuntimeOwnerImageSelection_HaveIdenticalDeepSourcePaths(
         bool complete
     )
     {
@@ -227,7 +227,7 @@ public sealed class GraphAdmittedSourceLayoutTests
 
     /// <summary>Malformed owner cycles fail in the shared resolver before an admitted purpose exists.</summary>
     [Fact]
-    public void CyclicOwnerMetadataCannotSelectAnImageOrCreateAPurpose()
+    public void RequiresOwnerImage_CyclicOwnerMetadata_CannotSelectAnImageOrCreateAPurpose()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -290,7 +290,7 @@ public sealed class GraphAdmittedSourceLayoutTests
 
     /// <summary>An empty declared scope cannot borrow a same-typed source from another definition.</summary>
     [Fact]
-    public void EmptyBoundScopeRefusesAForeignActualSource()
+    public void RequiresOwnerImage_EmptyBoundScope_RefusesAForeignActualSource()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -560,6 +560,7 @@ public sealed class GraphAdmittedSourceLayoutTests
     }
 
     /// <summary>Provides mapped node identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ImageNode
     {
         /// <summary>Gets or sets node identity.</summary>
@@ -567,6 +568,7 @@ public sealed class GraphAdmittedSourceLayoutTests
     }
 
     /// <summary>Provides an actual simple-edge parent with a separate physical locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ImageEdge
     {
         /// <summary>Gets or sets the physical locator.</summary>
@@ -583,6 +585,7 @@ public sealed class GraphAdmittedSourceLayoutTests
     }
 
     /// <summary>Provides a real edge-owned window.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ImageWindow
     {
         /// <summary>Gets or sets the physical locator.</summary>
@@ -599,6 +602,7 @@ public sealed class GraphAdmittedSourceLayoutTests
     }
 
     /// <summary>Provides an actual edge-owned recurrence.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ImageRule
     {
         /// <summary>Gets or sets physical and recurrence identity.</summary>
@@ -615,6 +619,7 @@ public sealed class GraphAdmittedSourceLayoutTests
     }
 
     /// <summary>Provides a deeper child of the declared recurrence.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ImageExclusion
     {
         /// <summary>Gets or sets physical identity.</summary>
@@ -631,6 +636,7 @@ public sealed class GraphAdmittedSourceLayoutTests
     }
 
     /// <summary>Provides an actual edge-owned duration child.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ImageDuration
     {
         /// <summary>Gets or sets physical identity.</summary>

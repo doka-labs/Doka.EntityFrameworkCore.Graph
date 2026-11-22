@@ -27,7 +27,7 @@ public sealed class GraphCompiledIntegerConstantTests
     [InlineData(sbyte.MinValue)]
     [InlineData((sbyte)0)]
     [InlineData(sbyte.MaxValue)]
-    public void FixedIntegerKeepsItsExactPrimitiveType<TKey>(
+    public void Read_FixedInteger_KeepsItsExactPrimitiveType<TKey>(
         TKey expected
     )
         where TKey : struct
@@ -59,7 +59,7 @@ public sealed class GraphCompiledIntegerConstantTests
     [InlineData(typeof(sbyte), "128")]
     [InlineData(typeof(long), "not-an-integer")]
     [InlineData(typeof(decimal), "1")]
-    public void InvalidIntegerCannotPublishAFixedInstance(
+    public void Read_InvalidInteger_CannotPublishAFixedInstance(
         Type type,
         string value
     )

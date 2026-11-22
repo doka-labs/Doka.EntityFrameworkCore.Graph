@@ -358,7 +358,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Separates successful B/C observations from the native whole-transaction stale-snapshot abort.</summary>
     [Theory]
     [MemberData(nameof(SnapshotCases))]
-    public async Task SnapshotAndCurrentOwnerFollowTheActualExplicitHostIsolationProfile(
+    public async Task AcquireAsync_SnapshotAndCurrentOwner_FollowTheActualExplicitHostIsolationProfile(
         string target,
         string profile
     )
@@ -561,7 +561,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Does not confuse an ordinary read of prior own writes with a historical completeness proof.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task OrdinarySnapshotObservesOwnPriorWritesWithoutMintingAHistoryCertificate(
+    public async Task AcquireAsync_OrdinarySnapshot_ObservesOwnPriorWritesWithoutMintingAHistoryCertificate(
         string target
     )
     {
@@ -599,7 +599,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Proves the empty declared dependency range with real second-connection insertion attempts.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task EmptyDependencyRangeBlocksItsInsertWhileADisjointDomainCanProceed(
+    public async Task ExecuteAsync_EmptyDependencyRange_BlocksItsInsertWhileADisjointDomainCanProceed(
         string target
     )
     {
@@ -667,7 +667,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Retains separate definitions on one real frame while preserving the original Local binding.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FiniteDefinitionEnvelopeReusesSubsetsWithoutChangingThePrimaryBinding(
+    public async Task BindHostDefinitions_FiniteDefinitionEnvelope_ReusesSubsetsWithoutChangingThePrimaryBinding(
         string target
     )
     {
@@ -709,7 +709,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Rejects widening, equivalent replacements, foreign contexts and capture after effects.</summary>
     [Theory]
     [MemberData(nameof(EnvelopeCases))]
-    public async Task DefinitionEnvelopeRejectsUnadmittedBindingsAndLateCapture(
+    public async Task BindHostDefinitions_DefinitionEnvelope_RejectsUnadmittedBindingsAndLateCapture(
         string target,
         string scenario
     )
@@ -836,7 +836,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Expires both the handle and already borrowed witnesses after native marker compensation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompensatedScopeCannotReuseAPreviouslyBorrowedWitness(
+    public async Task CompensateAsync_CompensatedScope_CannotReuseAPreviouslyBorrowedWitness(
         string target
     )
     {
@@ -880,7 +880,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Rejects weaker native isolation before treating an empty result as protected absence.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReadCommittedDoesNotQualifyTheNativeEmptyRangeBarrier(
+    public async Task AcquireAsync_ReadCommitted_DoesNotQualifyTheNativeEmptyRangeBarrier(
         string target
     )
     {
@@ -932,7 +932,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Does not initialize missing mapped proof owners as a side effect of reading.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task MissingProofOwnerIsAnInvariantFailureAndNeverReadRepair(
+    public async Task AcquireAsync_MissingProofOwner_IsAnInvariantFailureAndNeverReadRepair(
         string target
     )
     {
@@ -982,7 +982,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Preserves the correlation of every mapped coordinate when protecting multiple domains.</summary>
     [Theory]
     [MemberData(nameof(CompositeCases))]
-    public async Task CompositeDomainsKeepFullTuplesAndIndependentConsumedLocators(
+    public async Task AcquireAsync_CompositeDomains_KeepFullTuplesAndIndependentConsumedLocators(
         string target,
         bool literal
     )
@@ -1088,7 +1088,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Resolves each actual private address but refuses to invent its missing initialized lifetime.</summary>
     [Theory]
     [MemberData(nameof(PrivateOwnerCases))]
-    public async Task EveryPrivateComponentFormRequiresRealInitializationAndNeverRepairsOnRead(
+    public async Task AcquireAsync_EveryPrivateComponent_FormRequiresRealInitializationAndNeverRepairsOnRead(
         string target,
         string mode
     )
@@ -1189,7 +1189,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Rejects a changed physical declaration before returning any usable domain observation.</summary>
     [Theory]
     [MemberData(nameof(FacetDriftCases))]
-    public async Task ActualConsumedColumnDriftIsRejectedBeforeAWitnessOrPrivateEffect(
+    public async Task AcquireAsync_ActualConsumedColumnDrift_IsRejectedBeforeAWitnessOrPrivateEffect(
         string target,
         string change
     )
@@ -1263,7 +1263,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Uses genuine catalog values while preserving its Host cleanup owner and actual cancellation.</summary>
     [Theory]
     [MemberData(nameof(CatalogFaultCases))]
-    public async Task CatalogNativeProjectionIgnoresManagedReadsAndPreservesRealCleanupFailures(
+    public async Task AcquireAsync_CatalogNativeProjection_IgnoresManagedReadsAndPreservesRealCleanupFailures(
         string target,
         bool cancel
     )
@@ -1356,7 +1356,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Publishes a complete bounded cohort or preserves failure without a partly merged witness.</summary>
     [Theory]
     [MemberData(nameof(ParticipationChunkCases))]
-    public async Task ParticipationChunksKeepEachProofAnchorAndNeverPublishPartialObservations(
+    public async Task AcquireAsync_ParticipationChunks_KeepEachProofAnchorAndNeverPublishPartialObservations(
         string target,
         string mode
     )
@@ -1447,6 +1447,8 @@ public sealed class GraphHostDomainProtectionTests
             participation = protection
                 .Witnesses[0]
                 .SnapshotParticipation
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
 
             snapshot = protection.Witnesses[0].SnapshotVersion;
@@ -1514,7 +1516,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Preserves native read failures when independent disposal fails before any witness.</summary>
     [Theory]
     [MemberData(nameof(ReaderStageCases))]
-    public async Task DomainReadAndDisposeFaultsKeepTheOriginalPrimaryAndRecordOrderedCleanup(
+    public async Task AcquireAsync_DomainReadAnd_DisposeFaultsKeepTheOriginalPrimaryAndRecordOrderedCleanup(
         string target,
         string stage
     )
@@ -1616,7 +1618,8 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Retains every actual probe failure while releasing both real native owners.</summary>
     [Theory]
     [MemberData(nameof(FinalProbeFaultCases))]
-    public async Task FinalHealthPreservesReadAndOrderedReaderCommandCleanupFailures(
+    public async Task
+        TryReadFinalCleanupTransactionStateAsync_FinalHealth_PreservesReadAndOrderedReaderCommandCleanupFailures(
         string target,
         string stage
     )
@@ -1701,7 +1704,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Observes a real wrong route without weakening forward address validation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FinalHealthReadsRawUSEOnTheSameTransactionBeforeRejectingItsAddress(
+    public async Task ExecuteNonQueryAsync_FinalHealth_ReadsRawUSEOnTheSameTransactionBeforeRejectingItsAddress(
         string target
     )
     {
@@ -1765,7 +1768,8 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Rejects an officially ended original transaction even if its EF wrapper still references it.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FinalHealthDoesNotReuseAnOfficiallyRolledBackNativeTransaction(
+    public async Task
+        TryReadFinalCleanupTransactionStateAsync_FinalHealth_DoesNotReuseAnOfficiallyRolledBackNativeTransaction(
         string target
     )
     {
@@ -1811,7 +1815,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Reconciles actual existing locks after marker rollback without reviving forward witnesses.</summary>
     [Theory]
     [MemberData(nameof(RollbackParticipantCases))]
-    public async Task HostProtectionReconcilesSameEpochLocksAfterActualMarkerRollback(
+    public async Task CompensateAsync_HostProtection_ReconcilesSameEpochLocksAfterActualMarkerRollback(
         string target,
         bool preMarkerRead
     )
@@ -1962,7 +1966,8 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Preserves an actual compensation read failure together with independent reader disposal.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompensationHealthRetainsOriginalReadBeforeIndependentReaderDisposal(
+    public async Task
+        TryReadCleanupTransactionStateAsync_CompensationHealth_RetainsOriginalReadBeforeIndependentReaderDisposal(
         string target
     )
     {
@@ -2019,7 +2024,8 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Does not declare protection restored before real marker rollback and release.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task HostProtectionRejectsAnUncompensatedMarkerAndInvalidatesForwardObservations(
+    public async Task
+        ReconcileRollbackAsync_HostProtection_RejectsAnUncompensatedMarkerAndInvalidatesForwardObservations(
         string target
     )
     {
@@ -2078,7 +2084,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Does not traverse cleared client witnesses or mint restoration from a disposed handle.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DisposedHostProtectionReturnsUnverifiedAfterRealMarkerRollback(
+    public async Task ReconcileRollbackAsync_DisposedHostProtection_ReturnsUnverifiedAfterRealMarkerRollback(
         string target
     )
     {
@@ -2134,7 +2140,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Retains the unchanged mutation primary and ordinary observation aggregation separately.</summary>
     [Theory]
     [MemberData(nameof(RuntimeReaderCases))]
-    public async Task RuntimeAndEngineReadersUseTheActualCallerCleanupAuthority(
+    public async Task EnsureTransactionalAsync_RuntimeAndEngineReaders_UseTheActualCallerCleanupAuthority(
         string target,
         string stage,
         bool mutation,
@@ -2316,7 +2322,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Consumes new addresses only under the previously captured mapped ordinary header.</summary>
     [Theory]
     [MemberData(nameof(CapturedParticipationCases))]
-    public async Task CapturedParticipationUsesOrdinaryHeaderAndPreservesOwnedAccounting(
+    public async Task ObserveParticipationAsync_CapturedParticipation_UsesOrdinaryHeaderAndPreservesOwnedAccounting(
         string target,
         string mode
     )
@@ -2485,7 +2491,7 @@ public sealed class GraphHostDomainProtectionTests
     /// <summary>Rejects a different captured header despite equal values or shared Host entity metadata.</summary>
     [Theory]
     [MemberData(nameof(ParticipationOwnershipCases))]
-    public async Task CapturedParticipationRequiresOriginalProtectionSourceAndLivePage(
+    public async Task ObserveParticipationAsync_CapturedParticipation_RequiresOriginalProtectionSourceAndLivePage(
         string target,
         string mode
     )
@@ -3186,6 +3192,7 @@ public sealed class GraphHostDomainProtectionTests
     );
 
     /// <summary>Owns a real composite domain and its existing Host proof components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeOwner
     {
         /// <summary>Gets or sets the first actual domain coordinate.</summary>
@@ -3202,6 +3209,7 @@ public sealed class GraphHostDomainProtectionTests
     }
 
     /// <summary>Keeps physical identity separate from composite graph membership.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeNode
     {
         /// <summary>Gets or sets the complete physical locator.</summary>
@@ -3218,6 +3226,7 @@ public sealed class GraphHostDomainProtectionTests
     }
 
     /// <summary>Exposes a complete composite dependency domain independently of its own locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeBarrier
     {
         /// <summary>Gets or sets the complete physical locator.</summary>
@@ -3237,6 +3246,7 @@ public sealed class GraphHostDomainProtectionTests
     public sealed class OtherHostGraph : GraphAccess<long, long> { }
 
     /// <summary>Stores existing mapped Host version and lifetime components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Owner
     {
         /// <summary>Gets or sets the complete graph domain.</summary>
@@ -3250,6 +3260,7 @@ public sealed class GraphHostDomainProtectionTests
     }
 
     /// <summary>Exposes participation controlled by an actual related Rule root.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the complete physical locator.</summary>
@@ -3263,6 +3274,7 @@ public sealed class GraphHostDomainProtectionTests
     }
 
     /// <summary>Represents declared writers affecting actual node participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Rule
     {
         /// <summary>Gets or sets the complete physical locator.</summary>
@@ -3279,6 +3291,7 @@ public sealed class GraphHostDomainProtectionTests
     }
 
     /// <summary>Isolates native dependency gap locks from FK parent-row locking.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Barrier
     {
         /// <summary>Gets or sets the complete physical locator.</summary>

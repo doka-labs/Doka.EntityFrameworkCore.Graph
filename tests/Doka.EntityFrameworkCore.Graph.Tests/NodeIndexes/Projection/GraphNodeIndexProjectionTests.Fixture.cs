@@ -221,6 +221,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     }
 
     /// <summary>Preserves complete typed references in projection consumers.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ProjectionGraph : GraphAccess<int, long> { }
 
     /// <summary>Maps fixed indexes and an ordinary filtered Host population.</summary>
@@ -304,6 +305,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     }
 
     /// <summary>Owns an explicit graph instance.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Scope
     {
         /// <summary>Gets or sets the complete graph key.</summary>
@@ -311,6 +313,7 @@ public sealed partial class GraphNodeIndexProjectionTests
     }
 
     /// <summary>Supplies index values separately from current Host payload and visibility.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the graph key.</summary>

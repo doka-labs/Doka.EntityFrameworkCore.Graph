@@ -19,7 +19,7 @@ public sealed class DynamicReachabilityStudyTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void DynamicMutationsPreserveAllPairsAndCompleteSets(
+    public void Order_DynamicMutations_PreserveAllPairsAndCompleteSets(
         int strategy
     )
     {
@@ -81,7 +81,7 @@ public sealed class DynamicReachabilityStudyTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SiRepairsTreeEdgeUsingParallelOrAlternativePath(
+    public void Remove_Si_RepairsTreeEdgeUsingParallelOrAlternativePath(
         bool reverse
     )
     {
@@ -130,7 +130,7 @@ public sealed class DynamicReachabilityStudyTests
 
     /// <summary>Support removal invalidates its tree and preserves an isolated replacement lifecycle.</summary>
     [Fact]
-    public void RemovingAndReintroducingNodeDiscardsOldSupportState()
+    public void RemoveNode_RemovingAndReintroducingNodeDiscardsOld_SupportState()
     {
         // Arrange
         var graph = new StudyGraph();
@@ -156,7 +156,7 @@ public sealed class DynamicReachabilityStudyTests
     [InlineData("diamonds")]
     [InlineData("layers")]
     [InlineData("scc")]
-    public void NamedWorkloadsMatchIndependentClosureThroughSplitsAndParallelDeletion(
+    public void AddNode_NamedWorkloads_MatchIndependentClosureThroughSplitsAndParallelDeletion(
         string shape
     )
     {

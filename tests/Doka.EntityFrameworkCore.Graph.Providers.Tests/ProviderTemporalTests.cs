@@ -15,7 +15,7 @@ public sealed class ProviderTemporalTests
     /// <summary>Preserves half-open boundaries and retained owner identity after availability becomes empty.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task AvailabilityWindowsUnionSplitAndEmptyWithoutDeletingTheOriginal(
+    public async Task ExtendAsync_AvailabilityWindows_UnionSplitAndEmptyWithoutDeletingTheOriginal(
         string target
     )
     {
@@ -102,7 +102,7 @@ public sealed class ProviderTemporalTests
     /// <summary>Applies node availability to populations, transitive sets and weighted paths under one view.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NodeAvailabilityFiltersEachTemporalResultFamilyWithoutStructuralDeletion(
+    public async Task ToListAsync_NodeAvailability_FiltersEachTemporalResultFamilyWithoutStructuralDeletion(
         string target
     )
     {
@@ -178,7 +178,7 @@ public sealed class ProviderTemporalTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task RecurrenceExceptionsAndReplacementFollowExplicitOwnerRules(
+    public async Task LongCountAsync_RecurrenceExceptionsAndReplacement_FollowExplicitOwnerRules(
         string target
     )
     {

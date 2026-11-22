@@ -204,6 +204,7 @@ internal static class GraphBenchmarkModel
 }
 
 /// <summary>Names the benchmark's explicitly mapped scalar graph.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class BenchmarkGraph : GraphAccess<long, long, long>
 {
     /// <summary>Names the benchmark's explicitly mapped creation payload.</summary>
@@ -214,17 +215,20 @@ public sealed class BenchmarkGraph : GraphAccess<long, long, long>
 /// <param name="Payload">The Host value mapped onto the new original.</param>
 public sealed record BenchmarkPayload(string Payload);
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class BenchmarkInstance
 {
     public long Id { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class BenchmarkNode
 {
     public long Id { get; set; }
     public long GraphId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class BenchmarkEdge
 {
     public long Id { get; set; }
@@ -241,6 +245,7 @@ internal sealed class BenchmarkEdge
     public string Payload { get; set; } = "seed";
 }
 
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class BenchmarkDurationSection
 {
     public long Id { get; set; }

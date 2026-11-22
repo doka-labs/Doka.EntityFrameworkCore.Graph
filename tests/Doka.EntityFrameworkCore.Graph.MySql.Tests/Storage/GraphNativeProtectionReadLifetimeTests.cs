@@ -62,7 +62,7 @@ public sealed class GraphNativeProtectionReadLifetimeTests
     /// <summary>A ready earlier marker cannot release a later actual protection read or admit its effects.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task PendingNativeProtectionReadKeepsAnExistingMarkerAndScopeOwned(
+    public async Task AcquireAsync_PendingNativeProtectionRead_KeepsAnExistingMarkerAndScopeOwned(
         string target,
         string path,
         string action
@@ -295,7 +295,7 @@ public sealed class GraphNativeProtectionReadLifetimeTests
     /// <summary>Keeps cleanup and its closed-reader handoff under the same actual pending producer.</summary>
     [Theory]
     [MemberData(nameof(CleanupCases))]
-    public async Task CleanupAndClosedNativeReaderKeepTheSameOwnerUntilCompletion(
+    public async Task DisposeAsync_CleanupAndClosedNativeReader_KeepTheSameOwnerUntilCompletion(
         string target,
         string action
     )

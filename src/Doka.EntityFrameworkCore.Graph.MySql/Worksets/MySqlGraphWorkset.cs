@@ -1,24 +1,28 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Contains a bounded scalar workset projection; it never materializes a host or property-bag row.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphWorksetNodeRow(
     object?[] Components,
     long Sequence
 );
 
 /// <summary>Retains a native candidate address together with the actual Current anchor.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphWorksetCandidate(
     long Sequence,
     object?[] Locator
 );
 
 /// <summary>Keeps expression composition typed without materializing either join-side entity.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphWorksetJoin<TOriginal>(
     Dictionary<string, object> Current,
     TOriginal Original
 );
 
 /// <summary>Combines only scalar anchor components and the existing native admission projection.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphWorksetEdgeRow<TNodeKey>(
     object?[] Anchor,
     MySqlGraphEdgeRow<TNodeKey> Edge

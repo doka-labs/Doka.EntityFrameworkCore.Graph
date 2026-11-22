@@ -43,7 +43,7 @@ public sealed class GraphAdjacencyIntegrationTests
     /// <summary>A declared but uninitialized adjacency is not an authoritative empty or direct graph.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task UninitializedCoverageRejectsEdgeReadsWithoutCreatingState(
+    public async Task CanReachAsync_UninitializedCoverage_RejectsEdgeReadsWithoutCreatingState(
         string target
     )
     {
@@ -94,7 +94,7 @@ public sealed class GraphAdjacencyIntegrationTests
     /// <summary>Population and reflexive results require no derived state or write-on-read activation.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NodeOnlyQueriesDoNotRequireOrReadAdjacencyCoverage(
+    public async Task ContainsNodeAsync_NodeOnlyQueries_DoNotRequireOrReadAdjacencyCoverage(
         string target
     )
     {
@@ -140,7 +140,7 @@ public sealed class GraphAdjacencyIntegrationTests
     /// no-route.</summary>
     [Theory]
     [MemberData(nameof(InvalidCoverage))]
-    public async Task ActualActivationAndCompleteDocumentAreRequired(
+    public async Task CanReachAsync_ActualActivationAnd_CompleteDocumentAreRequired(
         string target,
         string corruption
     )
@@ -196,7 +196,7 @@ public sealed class GraphAdjacencyIntegrationTests
     /// <summary>Rebuilt coverage serves actual public paths through arc SQL, preserving original admission.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task PublicPairAndPathReadsConsumeActiveArcsAndPreserveAdmission(
+    public async Task ReadAsync_PublicPairAndPathReads_ConsumeActiveArcsAndPreserveAdmission(
         string target,
         string layout,
         bool named
@@ -292,7 +292,7 @@ public sealed class GraphAdjacencyIntegrationTests
     /// <summary>Consumes the incoming arc index through the existing native reverse request contract.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task NativeReverseRequestsConsumeTheIncomingAdjacencyEndpoint(
+    public async Task ReverseAsync_Native_ReverseRequestsConsumeTheIncomingAdjacencyEndpoint(
         string target,
         string layout,
         bool named
@@ -381,7 +381,7 @@ public sealed class GraphAdjacencyIntegrationTests
     /// <summary>Reused narrow Host addresses do not replace different canonical node values of the same type.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReusedNarrowHostAnchorsPreserveDistinctCanonicalNodeKeys(
+    public async Task ShortestAsync_ReusedNarrowHostAnchors_PreserveDistinctCanonicalNodeKeys(
         string target
     )
     {

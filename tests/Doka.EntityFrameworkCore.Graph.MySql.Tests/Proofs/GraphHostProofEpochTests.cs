@@ -103,7 +103,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task EmptyModelIndexDoesNotCreateANativeEpoch(
+    public async Task BeginTransactionAsync_EmptyModelIndex_DoesNotCreateANativeEpoch(
         string target
     )
     {
@@ -132,7 +132,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(ExecutionModes))]
-    public async Task SelectedFirstBeginIsObservedBeforeAnyTypedGraphAccess(
+    public async Task BeginTransactionAsync_SelectedFirstBegin_IsObservedBeforeAnyTypedGraphAccess(
         string target,
         bool asynchronous
     )
@@ -182,7 +182,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RawNativeAttachmentStaysUnknownAcrossCompatibleEfWrappers(
+    public async Task UseTransactionAsync_RawNativeAttachment_StaysUnknownAcrossCompatibleEfWrappers(
         string target
     )
     {
@@ -226,7 +226,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(ExecutionModes))]
-    public async Task FinalBridgePreservesPriorHostCallbacksAndObservesActualSuppression(
+    public async Task BeginTransactionAsync_FinalBridge_PreservesPriorHostCallbacksAndObservesActualSuppression(
         string target,
         bool suppress
     )
@@ -267,7 +267,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ALaterHostTransactionCallbackLeavesBirthUnknown(
+    public async Task BeginTransactionAsync_ALaterHostTransactionCallback_LeavesBirthUnknown(
         string target
     )
     {
@@ -299,7 +299,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(CompletionModes))]
-    public async Task WholeHostCompletionIsRejectedBeforeIoWhileTheFrameRemainsLive(
+    public async Task CommitAsync_WholeHostCompletion_IsRejectedBeforeIoWhileTheFrameRemainsLive(
         string target,
         bool commit,
         bool asynchronous
@@ -389,7 +389,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ATaggedGraphDuplicateKeepsItsNativeEpochForActualCurrentReread(
+    public async Task ExecuteAsync_ATaggedGraphDuplicate_KeepsItsNativeEpochForActualCurrentReread(
         string target
     )
     {
@@ -468,7 +468,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnExplicitChildLoanRetainsTheParentGateAndReleasesOnlyItsActualRental(
+    public async Task OpenAsync_AnExplicitChildLoan_RetainsTheParentGateAndReleasesOnlyItsActualRental(
         string target
     )
     {
@@ -591,7 +591,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnEmptyIndexContextStillRetiresAnExistingSharedNativeEpoch(
+    public async Task RollbackAsync_An_EmptyIndexContextStillRetiresAnExistingSharedNativeEpoch(
         string target
     )
     {
@@ -643,7 +643,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ANewTransactionOnTheSameOpenSessionHasADistinctNativeEpoch(
+    public async Task RollbackAsync_ANewTransactionOnTheSame_OpenSessionHasADistinctNativeEpoch(
         string target
     )
     {
@@ -692,7 +692,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task UnknownHostSavepointRollbackTaintsTheEpochWithoutClaimingCompletion(
+    public async Task RollbackToSavepointAsync_UnknownHostSavepointRollback_TaintsTheEpochWithoutClaimingCompletion(
         string target
     )
     {
@@ -727,7 +727,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AStaleMarkerObservationCannotUnmarkANewActualMarkerInvocation(
+    public async Task ObserveMarker_AStaleMarkerObservation_CannotUnmarkANewActualMarkerInvocation(
         string target
     )
     {
@@ -793,7 +793,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(ExecutionModes))]
-    public async Task TheActualNativeEfExecutorKeepsSwallowedSavepointFailuresInOrder(
+    public async Task ExecuteAsync_TheActualNativeEfExecutor_KeepsSwallowedSavepointFailuresInOrder(
         string target,
         bool asynchronous
     )
@@ -906,7 +906,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ActualEfConnectionCloseRetiresTheExistingEpochAndRejectsItsMembership(
+    public async Task CloseConnectionAsync_ActualEfConnection_CloseRetiresTheExistingEpochAndRejectsItsMembership(
         string target
     )
     {
@@ -959,7 +959,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RentalJoinRejectsADifferentNativeConnectionBeforeAnyChildCommand(
+    public async Task Join_Rental_JoinRejectsADifferentNativeConnectionBeforeAnyChildCommand(
         string target
     )
     {
@@ -1007,7 +1007,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PoolReturnDetachesTheOldParticipationBeforeTheSameContextIsRentedAgain(
+    public async Task DisposeAsync_Pool_ReturnDetachesTheOldParticipationBeforeTheSameContextIsRentedAgain(
         string target
     )
     {
@@ -1100,7 +1100,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CompletionRejectionBetweenChildValidationAndPublicationPreventsTheLoan(
+    public async Task Run_CompletionRejectionBetweenChildValidationAndPublication_PreventsTheLoan(
         string target
     )
     {
@@ -1214,7 +1214,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ANestedHostFaultCannotBorrowTheOuterGraphDispatchIdentity(
+    public async Task ExecuteAsync_ANestedHostFault_CannotBorrowTheOuterGraphDispatchIdentity(
         string target
     )
     {
@@ -1306,7 +1306,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(LoggerGates))]
-    public async Task NativeLoggerCreationAndExecutionGatesRemainAuthoritativeForOwnedDispatch(
+    public async Task ExecuteAsync_NativeLoggerCreationAndExecutionGates_RemainAuthoritativeForOwnedDispatch(
         string target,
         bool creation,
         bool executionLogging
@@ -1400,7 +1400,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReentryFromCreationCallbacksIsRejectedWhenExecutionLoggingIsDisabled(
+    public async Task ExecuteAsync_ReentryFromCreationCallbacks_IsRejectedWhenExecutionLoggingIsDisabled(
         string target
     )
     {
@@ -1574,7 +1574,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RejectedReaderCreationReleasesOnlyItsExtraEFOpenReference(
+    public async Task ReadAsync_RejectedReaderCreation_ReleasesOnlyItsExtraEFOpenReference(
         string target
     )
     {
@@ -1659,7 +1659,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(ReaderModes))]
-    public async Task ARejectedTransferredReaderIsDisposedOnceBeforeTheOriginalFailureEscapes(
+    public async Task ObserveGraphDispatch_ARejectedTransferredReader_IsDisposedOnceBeforeTheOriginalFailureEscapes(
         string target,
         string mode
     )
@@ -1775,7 +1775,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NormalBorrowingContextDisposalDetachesOnlyItsNativeParticipation(
+    public async Task DisposeAsync_NormalBorrowingContextDisposal_DetachesOnlyItsNativeParticipation(
         string target
     )
     {
@@ -1842,7 +1842,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnActualNativeAbortRetiresTheEpochFromFreshActivityNotItsErrorNumber(
+    public async Task ReadAsync_AnActualNativeAbort_RetiresTheEpochFromFreshActivityNotItsErrorNumber(
         string target
     )
     {
@@ -1988,7 +1988,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RawNativeTransactionDisposalIsRejectedAndRetiresOnTheNextActualUse(
+    public async Task DisposeAsync_RawNativeTransactionDisposal_IsRejectedAndRetiresOnTheNextActualUse(
         string target
     )
     {

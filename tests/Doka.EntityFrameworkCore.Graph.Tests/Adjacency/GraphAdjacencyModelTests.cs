@@ -11,7 +11,7 @@ public sealed class GraphAdjacencyModelTests
     [InlineData("column")]
     [InlineData("check")]
     [InlineData("relationship")]
-    public void UnconsumedHostPayloadChangesPreserveTheCompleteStorageDocument(
+    public void Descriptor_UnconsumedHostPayload_ChangesPreserveTheCompleteStorageDocument(
         string variant
     )
     {
@@ -117,7 +117,7 @@ public sealed class GraphAdjacencyModelTests
     [InlineData("empty")]
     [InlineData("blank")]
     [InlineData("missing")]
-    public void MissingNativeCheckRenderingRejectsAfterARealPolicyPlanBaseline(
+    public void Plan_MissingNative_CheckRenderingRejectsAfterARealPolicyPlanBaseline(
         string variant
     )
     {
@@ -160,7 +160,7 @@ public sealed class GraphAdjacencyModelTests
     }
 
     [Fact]
-    public void OrdinaryOpaqueTimeConversionHasSymbolicShape()
+    public void Descriptor_OrdinaryOpaqueTimeConversion_HasSymbolicShape()
     {
         // Arrange
         var offset = TimeSpan.FromHours(3);
@@ -196,7 +196,7 @@ public sealed class GraphAdjacencyModelTests
     }
 
     [Fact]
-    public void OpaqueTimeConversionKeepsCompiledQualificationExplicit()
+    public void Read_OpaqueTimeConversion_KeepsCompiledQualificationExplicit()
     {
         // Arrange
         var offset = TimeSpan.FromHours(3);
@@ -231,7 +231,7 @@ public sealed class GraphAdjacencyModelTests
     ) => value => DateTime.SpecifyKind(value - offset, DateTimeKind.Utc);
 
     [Fact]
-    public void HostFilterShapePreservesExpressionStructureWithoutCurrentContextOrTenantValues()
+    public void Descriptor_Host_FilterShapePreservesExpressionStructureWithoutCurrentContextOrTenantValues()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -279,7 +279,7 @@ public sealed class GraphAdjacencyModelTests
     }
 
     [Fact]
-    public void HostPayloadProjectionNeverCreatesAnAdditionalEndpointParticipationPrincipal()
+    public void Descriptor_HostPayloadProjection_NeverCreatesAnAdditionalEndpointParticipationPrincipal()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -314,7 +314,7 @@ public sealed class GraphAdjacencyModelTests
     [InlineData("column", false)]
     [InlineData("converter", false)]
     [InlineData("collation", false)]
-    public void StorageDocumentIsDeterministicAndChangesWithConsumedNativeRepresentation(
+    public void Descriptor_StorageDocument_IsDeterministicAndChangesWithConsumedNativeRepresentation(
         string variant,
         bool equal
     )
@@ -379,7 +379,7 @@ public sealed class GraphAdjacencyModelTests
     }
 
     [Fact]
-    public void ExistingNarrowNodeAndOriginalPrincipalsAreReusedWithoutMappingTables()
+    public void Descriptor_ExistingNarrowNodeAndOriginalPrincipals_AreReusedWithoutMappingTables()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -415,7 +415,7 @@ public sealed class GraphAdjacencyModelTests
     [InlineData(false, true, 4)]
     [InlineData(true, false, 4)]
     [InlineData(true, true, 5)]
-    public void ExplicitLayoutsPublishOnlySelectedTablesAndFullNativeDecoder(
+    public void Descriptor_ExplicitLayouts_PublishOnlySelectedTablesAndFullNativeDecoder(
         bool compactNodes,
         bool compactOriginals,
         int tableCount
@@ -501,7 +501,7 @@ public sealed class GraphAdjacencyModelTests
     }
 
     [Fact]
-    public void OmittedAdjacencyRetainsCurrentManifestAndNoPersistentDerivedTables()
+    public void Descriptor_OmittedAdjacency_RetainsCurrentManifestAndNoPersistentDerivedTables()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -554,7 +554,7 @@ public sealed class GraphAdjacencyModelTests
     [InlineData("throw")]
     [InlineData("retain")]
     [InlineData("repeat")]
-    public void CallbackPublicationIsAtomicAndRetainedBuilderCannotChangeTheSelection(
+    public void Descriptor_CallbackPublication_IsAtomicAndRetainedBuilderCannotChangeTheSelection(
         string variant
     )
     {
@@ -607,7 +607,7 @@ public sealed class GraphAdjacencyModelTests
     [InlineData("missing")]
     [InlineData("conflict")]
     [InlineData("collision")]
-    public void IncompleteOrForeignOwnedAdjacencyAddressesRejectBeforePublication(
+    public void GraphAdjacencyModel_IncompleteOrForeignOwnedAdjacencyAddresses_RejectBeforePublication(
         string variant
     )
     {
@@ -755,11 +755,13 @@ public sealed class GraphAdjacencyModelTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ForeignOwner
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PayloadOwner
     {
         public long Id { get; set; }

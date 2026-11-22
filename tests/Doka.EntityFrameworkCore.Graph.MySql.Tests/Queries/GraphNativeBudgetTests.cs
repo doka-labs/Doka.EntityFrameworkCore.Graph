@@ -105,7 +105,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(BudgetDimensions))]
-    public async Task ExactNativeQueriesThrowTheEffectiveHostCapEvenWhenCallRequestsMore(
+    public async Task ExecuteAsync_ExactNativeQueries_ThrowTheEffectiveHostCapEvenWhenCallRequestsMore(
         string target,
         bool retainedStates
     )
@@ -160,7 +160,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(BudgetDimensions))]
-    public async Task ExploratoryNativeQueriesReportUnknownForUnprovedZeroBudgetSearches(
+    public async Task ExploreAsync_ExploratoryNativeQueries_ReportUnknownForUnprovedZeroBudgetSearches(
         string target,
         bool retainedStates
     )
@@ -211,7 +211,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CallBudgetOverridesADefaultWithoutChangingTheSharedModelsOtherContextLimits(
+    public async Task ExecuteAsync_CallBudget_OverridesADefaultWithoutChangingTheSharedModelsOtherContextLimits(
         string target
     )
     {
@@ -273,7 +273,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeIoConsumesTheExistingElapsedScopeAndCleansTheBorrowedHostView(
+    public async Task InspectNodeAsync_NativeIo_ConsumesTheExistingElapsedScopeAndCleansTheBorrowedHostView(
         string target
     )
     {
@@ -344,7 +344,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ConsumerPauseCountsInTheSameElapsedScopeWhileAClosedReaderBatchIsRetained(
+    public async Task ReadAsync_ConsumerPauseCountsInTheSameElapsedScopeWhileAClosedReaderBatch_IsRetained(
         string target
     )
     {
@@ -427,7 +427,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(ProofCases))]
-    public async Task SufficientNativeExplorationCapsReturnCompletedPositiveAndNegativeProofs(
+    public async Task ExploreAsync_SufficientNativeExplorationCaps_ReturnCompletedPositiveAndNegativeProofs(
         string target,
         bool expected
     )
@@ -484,7 +484,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(ProofCases))]
-    public async Task RejectedAndDuplicateCandidatesStillConsumeTheirNativeTransitionExaminations(
+    public async Task CanReachAsync_RejectedAndDuplicateCandidates_StillConsumeTheirNativeTransitionExaminations(
         string target,
         bool duplicate
     )
@@ -588,7 +588,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(PathProofCases))]
-    public async Task PublicPathExplorationDistinguishesFoundNoRouteAndUnknownForBothTerminals(
+    public async Task ExploreShortestAsync_PublicPathExploration_DistinguishesFoundNoRouteAndUnknownForBothTerminals(
         string target,
         bool shortest,
         string outcome
@@ -674,7 +674,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(ProofCases))]
-    public async Task EarlyPositivePublicReachabilityCleansTemporaryOrInstalledRowsWithoutHostCommit(
+    public async Task CanReachAsync_EarlyPositivePublicReachability_CleansTemporaryOrInstalledRowsWithoutHostCommit(
         string target,
         bool installed
     )
@@ -804,7 +804,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task EarlyPositiveProofDoesNotEscapeAFailedRequiredCleanupAsSuccess(
+    public async Task CanReachAsync_EarlyPositiveProof_DoesNotEscapeAFailedRequiredCleanupAsSuccess(
         string target
     )
     {
@@ -875,7 +875,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(ExploratoryTerminals))]
-    public async Task PublicExplorationCancellationAfterAClosedAdmissionReaderNeverReturnsPartialSuccess(
+    public async Task ExploreAsync_PublicExplorationCancellationAfterAClosedAdmissionReader_NeverReturnsPartialSuccess(
         string target,
         string terminal
     )
@@ -1038,7 +1038,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(ProofCases))]
-    public async Task PublicExplorationCancellationAfterSuccessfulHelperClaimCleansOnlyOwnedState(
+    public async Task ExploreAsync_PublicExplorationCancellationAfterSuccessfulHelperClaim_CleansOnlyOwnedState(
         string target,
         bool installed
     )
@@ -1195,7 +1195,7 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(ProofCases))]
-    public async Task PublicReadOnlyExplorationPreservesNativePrimaryAndUncertainCleanup(
+    public async Task ExploreAsync_PublicReadOnlyExploration_PreservesNativePrimaryAndUncertainCleanup(
         string target,
         bool installed
     )

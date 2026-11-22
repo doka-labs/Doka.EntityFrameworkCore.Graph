@@ -6,6 +6,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// The explicitly mapped typed data shape; it is not a required complete host entity.
 /// </typeparam>
 /// <remarks>Records typed model declarations. Finalization qualifies them against the completed host model.</remarks>
+[PublicAPI]
 public sealed class GraphDataBuilder<TEntity, TData>
     where TEntity : class
 {

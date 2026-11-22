@@ -62,7 +62,7 @@ public sealed class GraphCurrentPointVisibilityTests
     /// </summary>
     [Theory]
     [MemberData(nameof(SnapshotCases))]
-    public async Task CurrentPointValidationRetainsRowsCommittedAfterTheHostOrdinarySnapshot(
+    public async Task ReadAsync_CurrentPointValidation_RetainsRowsCommittedAfterTheHostOrdinarySnapshot(
         string target,
         bool establishOldSnapshot
     )
@@ -256,7 +256,7 @@ public sealed class GraphCurrentPointVisibilityTests
     /// <summary>Preserves a genuine ON conflict or actual current rows, independently of ordinary visibility.</summary>
     [Theory]
     [MemberData(nameof(OnSnapshotCases))]
-    public async Task ExplicitOnCurrentReadsPreserveNativeConflictsAndObservedTransactionState(
+    public async Task InspectAsync_ExplicitOnCurrentReads_PreserveNativeConflictsAndObservedTransactionState(
         string target,
         bool establishOldSnapshot,
         bool useGraphPath

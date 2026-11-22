@@ -122,6 +122,8 @@ public sealed partial class GraphOnlineRebuildTests
                 ?.OnlineRebuild,
             expected,
             caught,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             phases.ToArray(),
             before,
             after,

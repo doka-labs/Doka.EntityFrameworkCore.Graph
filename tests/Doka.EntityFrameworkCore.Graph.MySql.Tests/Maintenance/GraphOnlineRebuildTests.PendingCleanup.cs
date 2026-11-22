@@ -5,7 +5,7 @@ public sealed partial class GraphOnlineRebuildTests
     /// <summary>Preserves the activated owner's cleanup obligation before another preparation can begin.</summary>
     [Theory]
     [MemberData(nameof(LifecycleCases))]
-    public async Task PendingCleanupPreservesItsOwnerUntilExplicitRecoveryBeforeTheNextRebuild(
+    public async Task PendingCleanupAsync_PendingCleanup_PreservesItsOwnerUntilExplicitRecoveryBeforeTheNextRebuild(
         string target,
         bool named
     )
@@ -111,6 +111,8 @@ public sealed partial class GraphOnlineRebuildTests
         return new PendingCleanupResult(
             firstFailure,
             secondFailure,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             phases.ToArray(),
             firstHeader,
             preservedHeader,

@@ -25,6 +25,7 @@ public readonly record struct ScimResourceKey(
 );
 
 /// <summary>Owns one isolated tenant/source directory independently of its graph definition.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimDirectory
 {
     /// <summary>Gets or sets the stable internal directory identity.</summary>
@@ -41,6 +42,7 @@ public sealed class ScimDirectory
 }
 
 /// <summary>Stores an authoritative Host resource; graph operations do not implicitly delete it.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimResource
 {
     /// <summary>Gets or sets the narrow physical Host identity.</summary>
@@ -63,6 +65,7 @@ public sealed class ScimResource
 }
 
 /// <summary>Stores one direct subject-to-containing-group relationship.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimMembership
 {
     /// <summary>Gets or sets the narrow physical original identity.</summary>
@@ -82,6 +85,7 @@ public sealed class ScimMembership
 }
 
 /// <summary>Stores one Host-owned journal entry in the same transaction as the membership change.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimMembershipJournal
 {
     /// <summary>Gets or sets the generated journal identity.</summary>
@@ -114,4 +118,5 @@ public sealed record ScimGroupMembership(
 );
 
 /// <summary>Selects the membership graph without changing Host entity inheritance.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimMembershipGraph : GraphAccess<Guid, ScimResourceKey>;

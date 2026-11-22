@@ -8,6 +8,7 @@ namespace Doka.Graph;
 /// <typeparam name="TNodeKey">The complete canonical node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete original edge key.</typeparam>
 /// <typeparam name="TCost">The selected native long or decimal cost type.</typeparam>
+[PublicAPI]
 public sealed class GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>
     where TGraphKey : notnull
     where TNodeKey : notnull

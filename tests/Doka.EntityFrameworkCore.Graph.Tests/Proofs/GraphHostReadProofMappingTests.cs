@@ -20,7 +20,7 @@ public sealed class GraphHostReadProofMappingTests
     [InlineData("mixed-global")]
     [InlineData("mixed-global-reverse")]
     [InlineData("private-split")]
-    public void ExistingComponentOwnersAndFiniteDependencyInventoryAreBoundBeforeTypedAccess(
+    public void GetHostProofIndex_ExistingComponentOwnersAndFiniteDependencyInventory_AreBoundBeforeTypedAccess(
         string mode
     )
     {
@@ -125,7 +125,7 @@ public sealed class GraphHostReadProofMappingTests
     [InlineData("missing-domain")]
     [InlineData("fixed-row-domain")]
     [InlineData("duplicate-private")]
-    public void IncompleteOrForeignCoverageNeverBecomesAFiniteProof(
+    public void GraphHostReadProofMapping_IncompleteOrForeignCoverage_NeverBecomesAFiniteProof(
         string mode
     )
     {
@@ -145,7 +145,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Uses a single actual mapped projection for both old and current update-entry property views.</summary>
     [Fact]
-    public void DomainMoveReadsOneBoundPropertyThroughBothUpdateEntryViews()
+    public void DetectChanges_Domain_MoveReadsOneBoundPropertyThroughBothUpdateEntryViews()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -191,7 +191,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OneWriterRootKeepsBothOriginalAndCurrentDomainProjections(
+    public void DetectChanges_OneWriterRoot_KeepsBothOriginalAndCurrentDomainProjections(
         bool reverse
     )
     {
@@ -350,7 +350,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Equivalent repeated declarations share one immutable record, while conflicts roll back.</summary>
     [Fact]
-    public void RepeatedEquivalentDeclarationsAreIdempotentAndConflictsAreAtomic()
+    public void GetHostProofIndex_RepeatedEquivalentDeclarations_AreIdempotentAndConflictsAreAtomic()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -386,7 +386,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Preserves the disabled proof path under the current complete manifest grammar.</summary>
     [Fact]
-    public void UnselectedCoverageAddsNoIndexOrManifestFeature()
+    public void GetHostProofIndex_UnselectedCoverage_AddsNoIndexOrManifestFeature()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -413,7 +413,7 @@ public sealed class GraphHostReadProofMappingTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void AbsentCoverageKeepsNativeFactsAndManifestBytes(
+    public void Descriptor_AbsentCoverage_KeepsNativeFactsAndManifestBytes(
         int version
     )
     {
@@ -580,7 +580,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Keeps the published reverse map and coverage collections immutable.</summary>
     [Fact]
-    public void PublishedCoverageAndReverseBindingsExposeNoMutableCollections()
+    public void Clear_PublishedCoverageAnd_ReverseBindingsExposeNoMutableCollections()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -613,7 +613,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void SharedDependencyRootsRequireTheExactSelectedEfName(
+    public void GetHostProofIndex_SharedDependencyRoots_RequireTheExactSelectedEfName(
         bool named
     )
     {
@@ -653,7 +653,7 @@ public sealed class GraphHostReadProofMappingTests
     /// Resolves explicit actual names even when existing roles used their ordinary implicit root overload.
     /// </summary>
     [Fact]
-    public void ExplicitActualEfRootNamesReferenceExistingImplicitSourcePaths()
+    public void Single_ExplicitActualEfRootNames_ReferenceExistingImplicitSourcePaths()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -689,7 +689,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void SharedSourceSelectionUsesActualRootIdentityAndRequiresAName(
+    public void GetHostProofIndex_SharedSourceSelection_UsesActualRootIdentityAndRequiresAName(
         bool named
     )
     {
@@ -794,7 +794,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CompositeDependencyProjectionUsesTheOwnerCanonicalCoordinateOrder(
+    public void GetHostProofIndex_CompositeDependencyProjection_UsesTheOwnerCanonicalCoordinateOrder(
         bool reverse
     )
     {
@@ -837,7 +837,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Indexes propagated generated domains and real table-sharing aliases without an entry scan.</summary>
     [Fact]
-    public void SharedWriterAliasesKeepTheActualDomainSlotsAndGeneratedFkOutputs()
+    public void GetHostProofIndex_SharedWriterAliases_KeepTheActualDomainSlotsAndGeneratedFkOutputs()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1346,7 +1346,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExistingStructuralFixedKeyIsAdmittedByTheActualMappedEfAuthority(
+    public void Single_ExistingStructuralFixedKey_IsAdmittedByTheActualMappedEfAuthority(
         bool coverage
     )
     {
@@ -1453,7 +1453,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OrdinaryStructuralFixedDomainAdmissionRespectsTheExistingKeyAuthority(
+    public void Constructor_OrdinaryStructuralFixedDomainAdmission_RespectsTheExistingKeyAuthority(
         bool changed
     )
     {
@@ -1564,7 +1564,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CoveredSourceAndOwnerWritesKeepTheirActualDomainProjection(
+    public void DetectChanges_CoveredSourceAndOwnerWrites_KeepTheirActualDomainProjection(
         bool fixedGraph
     )
     {
@@ -1665,7 +1665,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Shares source/owner aliases while excluding unrelated payload from selected snapshots.</summary>
     [Fact]
-    public void CoveredSourceAndOwnerAliasesReuseActualSlotsWithoutBroadeningPayloadSnapshots()
+    public void GetHostProofIndex_CoveredSourceAndOwnerAliases_ReuseActualSlotsWithoutBroadeningPayloadSnapshots()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1893,7 +1893,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Protects an actual global-filter input even without a Graph source predicate.</summary>
     [Fact]
-    public void GlobalFilterRowInputIsARelevantSelectedWriteWithoutWhereSource()
+    public void DetectChanges_Global_FilterRowInputIsARelevantSelectedWriteWithoutWhereSource()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1948,7 +1948,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void BindingWriteFootprintsKeepIndependentOwnerComponentsSeparate(
+    public void DetectChanges_BindingWriteFootprints_KeepIndependentOwnerComponentsSeparate(
         bool aliases
     )
     {
@@ -2038,7 +2038,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Retains a source's consumed keys and predicate without selecting unrelated payload.</summary>
     [Fact]
-    public void SourceWriteFootprintPreservesSelectedPredicateKeysAndExcludesUnconsumedPayload()
+    public void Single_SourceWriteFootprint_PreservesSelectedPredicateKeysAndExcludesUnconsumedPayload()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -2077,7 +2077,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Keeps explicit dependencies conservative even when an input is absent from graph roles.</summary>
     [Fact]
-    public void ExplicitDependencyWriteFootprintRemainsCompleteForUnconsumedMappedInputs()
+    public void GetHostProofIndex_ExplicitDependencyWriteFootprint_RemainsCompleteForUnconsumedMappedInputs()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -2225,7 +2225,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Projects global-filter participation to the actual shared writer slot.</summary>
     [Fact]
-    public void GlobalFilterSharedAliasWriteUsesTheActualSelectedSlot()
+    public void DetectChanges_Global_FilterSharedAliasWriteUsesTheActualSelectedSlot()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -2287,7 +2287,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Reads every named filter and its explicit actual shadow-property input.</summary>
     [Fact]
-    public void NamedGlobalShadowFilterInputsRemainSelectedWithoutPayloadExpansion()
+    public void Property_NamedGlobalShadow_FilterInputsRemainSelectedWithoutPayloadExpansion()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -2366,7 +2366,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Includes a consumed source's filter declared only on its actual EF base type.</summary>
     [Fact]
-    public void InheritedGlobalFilterInputIsSelectedForTheActualDerivedSource()
+    public void DetectChanges_InheritedGlobal_FilterInputIsSelectedForTheActualDerivedSource()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -2454,7 +2454,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Keeps actual relationship and foreign facts without inferring writer authority.</summary>
     [Fact]
-    public void IndirectGlobalFilterInputsUseActualRelationshipsAndDeclaredForeignCoverage()
+    public void DetectChanges_IndirectGlobal_FilterInputsUseActualRelationshipsAndDeclaredForeignCoverage()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -2583,7 +2583,7 @@ public sealed class GraphHostReadProofMappingTests
     [InlineData("required", true, false, false)]
     [InlineData("nullable", false, false, true)]
     [InlineData("nullable", true, false, true)]
-    public void NativeCreationDataKeepsIndependentDefaultAndOmissionFacts(
+    public void Get_NativeCreationData_KeepsIndependentDefaultAndOmissionFacts(
         string mode,
         bool proofs,
         bool serverDefault,
@@ -2633,7 +2633,7 @@ public sealed class GraphHostReadProofMappingTests
     [InlineData("custom-on-add", "Auxiliary", false, false, false, true)]
     [InlineData("computed", "Auxiliary", true, false, true, false)]
     [InlineData("ignored", "Auxiliary", false, false, false, false)]
-    public void NativeCreationGenerationUsesActualProducerAndInsertionBehavior(
+    public void Get_NativeCreationGeneration_UsesActualProducerAndInsertionBehavior(
         string mode,
         string name,
         bool computed,
@@ -2679,7 +2679,7 @@ public sealed class GraphHostReadProofMappingTests
     [InlineData("ignored", "Auxiliary", false, false)]
     [InlineData("literal", "Text", true, true)]
     [InlineData("computed", "Auxiliary", true, false)]
-    public void ReboundCreationFactsPreserveExplicitNativePermissions(
+    public void Single_ReboundCreationFacts_PreserveExplicitNativePermissions(
         string mode,
         string name,
         bool canOmit,
@@ -2898,7 +2898,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Keeps physical fact equality stable across separately materialized selected codecs.</summary>
     [Fact]
-    public void SelectedConverterInstancesDoNotChangePhysicalNativeColumnFactEquality()
+    public void Equals_SelectedConverterInstances_DoNotChangePhysicalNativeColumnFactEquality()
     {
         // Arrange
         var first = new GraphNativePropertyFacts(
@@ -2936,15 +2936,18 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Names the graph independently of its host entity types.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CoverageGraph : GraphAccess<long, long> { }
 
     /// <summary>Names a graph with a complete composite domain.</summary>
     public sealed class CompositeCoverageGraph : GraphAccess<ScopeKey, long> { }
 
     /// <summary>Uses the existing fixed mapped-value authority for every dependency write.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FixedValueCoverageGraph : GraphAccess<FamilyId, long> { }
 
     /// <summary>Supplies one mapped writer projection for a composite domain.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CompositeRule
     {
         /// <summary>Gets or sets the physical locator.</summary>
@@ -2958,6 +2961,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Owns the existing host instance proof components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CoverageScope
     {
         /// <summary>Gets or sets the canonical domain identity.</summary>
@@ -2971,6 +2975,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Supplies host participation governed by a relational dependency.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CoverageNode
     {
         /// <summary>Gets or sets the node identity.</summary>
@@ -2984,6 +2989,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Represents an explicitly declared relational writer dependency.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CoverageRule
     {
         /// <summary>Gets or sets the physical writer locator.</summary>
@@ -3003,6 +3009,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Writes the same real dependency row through a distinct EF table-sharing entry.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CoverageRuleAlias
     {
         /// <summary>Gets or sets the shared physical locator.</summary>
@@ -3013,6 +3020,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Maps a single physical writer to two complete canonical instance domains.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class MultiDomainRule
     {
         /// <summary>Gets or sets the physical writer locator.</summary>
@@ -3026,9 +3034,11 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Uses an already admitted mapped binary canonical fixed-key scalar.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class StructuralFixedGraph : GraphAccess<byte[], long> { }
 
     /// <summary>Supplies a covered mutable source with an independent physical locator.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BoundSourceNode
     {
         /// <summary>Gets or sets the physical locator.</summary>
@@ -3048,6 +3058,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Writes shared source columns through a distinct actual EF entry.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BoundSourceNodeAlias
     {
         /// <summary>Gets or sets the shared physical locator.</summary>
@@ -3064,6 +3075,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Writes existing owner proof components through a shared actual EF entry.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BoundScopeAlias
     {
         /// <summary>Gets or sets the shared instance key.</summary>
@@ -3077,6 +3089,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Stores independent existing proof components on one physical owner row.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class IndependentOwner
     {
         /// <summary>Gets or sets the common graph domain.</summary>
@@ -3096,6 +3109,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Maps independent proof columns through differently named actual alias slots.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class IndependentOwnerAlias
     {
         /// <summary>Gets or sets the shared domain.</summary>
@@ -3115,12 +3129,15 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Selects the first existing independent owner components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FirstOwnerGraph : GraphAccess<long, long> { }
 
     /// <summary>Selects the second existing independent owner components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SecondOwnerGraph : GraphAccess<long, long> { }
 
     /// <summary>Declares a global filter only on the actual EF inheritance root.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public abstract class FilterBase
     {
         /// <summary>Gets or sets the physical locator.</summary>
@@ -3131,6 +3148,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Supplies the actual derived host population.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class InheritedFilterNode : FilterBase
     {
         /// <summary>Gets or sets the graph domain.</summary>
@@ -3144,6 +3162,7 @@ public sealed class GraphHostReadProofMappingTests
     public sealed class InheritedFilterGraph : GraphAccess<long, long> { }
 
     /// <summary>Reads participation through an actual mapped reference navigation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NavigationFilterNode
     {
         /// <summary>Gets or sets the physical locator.</summary>
@@ -3163,6 +3182,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Declares complete coverage for the foreign participation writer.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NavigationFilterRule
     {
         /// <summary>Gets or sets the physical locator.</summary>
@@ -3188,6 +3208,7 @@ public sealed class GraphHostReadProofMappingTests
     public sealed class OtherCreationGraph : GraphAccess<long, long> { }
 
     /// <summary>Owns the declared graph and optional Host proof components.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CreationScope
     {
         /// <summary>Gets or sets the graph identity.</summary>
@@ -3201,6 +3222,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Supplies distinct actual insertion destinations without invoking a Host constructor.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class CreationNode
     {
         /// <summary>Gets or sets the actual physical primary key.</summary>
@@ -3226,6 +3248,7 @@ public sealed class GraphHostReadProofMappingTests
     public sealed class DerivedCreationNode : CreationNode { }
 
     /// <summary>Provides a separate trivial source without native generation or defaults.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OtherCreationNode
     {
         /// <summary>Gets or sets the node identity.</summary>

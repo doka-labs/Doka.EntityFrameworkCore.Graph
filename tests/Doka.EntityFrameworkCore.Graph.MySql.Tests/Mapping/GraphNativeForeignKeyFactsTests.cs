@@ -5,7 +5,7 @@ public sealed class GraphNativeForeignKeyFactsTests
 {
     /// <summary>Requires every ordered component and refuses duplicated or skipped native ordinals.</summary>
     [Fact]
-    public void CompositeForeignKeysRequireCompleteOrderedNativeRows()
+    public void Observe_CompositeForeignKeys_RequireCompleteOrderedNativeRows()
     {
         // Arrange
         var inventory = Create();
@@ -45,7 +45,7 @@ public sealed class GraphNativeForeignKeyFactsTests
     [InlineData("delete")]
     [InlineData("match")]
     [InlineData("position")]
-    public void RelationshipAgreementRejectsChangedNativeFacets(
+    public void Observe_RelationshipAgreement_RejectsChangedNativeFacets(
         string facet
     )
     {
@@ -77,7 +77,7 @@ public sealed class GraphNativeForeignKeyFactsTests
 
     /// <summary>Retains the existing equivalence between native NO ACTION and RESTRICT.</summary>
     [Fact]
-    public void RelationshipAgreementAcceptsTheExistingNoActionRule()
+    public void Observe_RelationshipAgreement_AcceptsTheExistingNoActionRule()
     {
         // Arrange
         var inventory = Create();
@@ -97,7 +97,7 @@ public sealed class GraphNativeForeignKeyFactsTests
     [InlineData(DeleteBehavior.Cascade, "CASCADE")]
     [InlineData(DeleteBehavior.SetNull, "SET NULL")]
     [InlineData(DeleteBehavior.ClientCascade, "RESTRICT")]
-    public void DeleteBehaviorKeepsItsNativeRule(
+    public void DeleteRule_DeleteBehavior_KeepsItsNativeRule(
         DeleteBehavior behavior,
         string expected
     )

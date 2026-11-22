@@ -91,7 +91,7 @@ public sealed class GraphHostAuxiliaryProofTests
     /// <summary>Resolves each exact declared kind once and preserves actual child property aliases.</summary>
     [Theory]
     [MemberData(nameof(Scopes))]
-    public async Task ExactAuxiliaryCoverageUsesOneActualModelAndItsOwnInputCoordinates(
+    public async Task Create_ExactAuxiliaryCoverage_UsesOneActualModelAndItsOwnInputCoordinates(
         string target,
         bool ownScope
     )
@@ -169,7 +169,7 @@ public sealed class GraphHostAuxiliaryProofTests
     /// <summary>Rejects a reconstructed child whose actual parent chain or canonical owner role was lost.</summary>
     [Theory]
     [MemberData(nameof(BrokenOwners))]
-    public async Task ReconstructedAuxiliaryCoverageCannotReplaceItsDeclaredParent(
+    public async Task Constructor_ReconstructedAuxiliaryCoverage_CannotReplaceItsDeclaredParent(
         string target,
         string fault
     )
@@ -263,7 +263,7 @@ public sealed class GraphHostAuxiliaryProofTests
     /// <summary>Freezes old and new owner coordinates before any native domain lookup or Host callback.</summary>
     [Theory]
     [MemberData(nameof(Scopes))]
-    public async Task OriginalAndProposedAuxiliaryInputsStayFrozenAfterTrackerValuesMove(
+    public async Task CaptureEntries_OriginalAndProposedAuxiliaryInputs_StayFrozenAfterTrackerValuesMove(
         string target,
         bool ownScope
     )
@@ -320,7 +320,7 @@ public sealed class GraphHostAuxiliaryProofTests
     /// <summary>Does not silently extend an edge proof to any of its configured child sources.</summary>
     [Theory]
     [MemberData(nameof(Scopes))]
-    public async Task ParentCoverageDoesNotInheritAnyAuxiliarySource(
+    public async Task Create_ParentCoverage_DoesNotInheritAnyAuxiliarySource(
         string target,
         bool ownScope
     )
@@ -352,7 +352,8 @@ public sealed class GraphHostAuxiliaryProofTests
     /// <summary>Persists the actual selected child effect under a genuine Host-owned opaque successor.</summary>
     [Theory]
     [MemberData(nameof(Families))]
-    public async Task ExplicitAuxiliarySavesUseTheParentDomainAndVerifyTheActualSelectedEffect(
+    public async Task
+        SaveGraphHostChangesAsync_ExplicitAuxiliary_SavesUseTheParentDomainAndVerifyTheActualSelectedEffect(
         string target,
         bool ownScope,
         string family
@@ -427,7 +428,7 @@ public sealed class GraphHostAuxiliaryProofTests
     /// <summary>Closes both actual graph owners before moving a child, including an inherited scope.</summary>
     [Theory]
     [MemberData(nameof(Scopes))]
-    public async Task AuxiliaryOwnerMovesProtectAndAdvanceBothActualCanonicalGraphDomains(
+    public async Task SaveGraphHostChangesAsync_AuxiliaryOwner_MovesProtectAndAdvanceBothActualCanonicalGraphDomains(
         string target,
         bool ownScope
     )
@@ -508,7 +509,7 @@ public sealed class GraphHostAuxiliaryProofTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Scopes))]
-    public async Task MissingTargetSuccessorCannotPublishACrossDomainAuxiliaryMove(
+    public async Task SaveGraphHostChangesAsync_MissingTargetSuccessor_CannotPublishACrossDomainAuxiliaryMove(
         string target,
         bool ownScope
     )
@@ -583,7 +584,7 @@ public sealed class GraphHostAuxiliaryProofTests
     /// <summary>An actual complete owner absence does not invent a graph domain or require a fake stamp.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AnUnownedAuxiliaryRowUsesRealNativeAbsenceWithoutMintingABaseline(
+    public async Task SaveGraphHostChangesAsync_AnUnownedAuxiliaryRow_UsesRealNativeAbsenceWithoutMintingABaseline(
         string target
     )
     {
@@ -644,7 +645,7 @@ public sealed class GraphHostAuxiliaryProofTests
     /// <summary>A nonunique cross-graph logical owner is resolved to every actual native domain.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task OneAuxiliaryOwnerCanRequireRealSuccessorsInMultipleGraphInstances(
+    public async Task SaveGraphHostChangesAsync_OneAuxiliaryOwner_CanRequireRealSuccessorsInMultipleGraphInstances(
         string target
     )
     {
@@ -718,7 +719,7 @@ public sealed class GraphHostAuxiliaryProofTests
     /// <summary>Does not let a first matching parent hide a second graph affected by the same child.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AMissingSuccessorInAnyMatchingParentDomainRejectsTheWholeAuxiliarySave(
+    public async Task SaveGraphHostChangesAsync_AMissingSuccessorInAnyMatchingParentDomain_RejectsTheWholeAuxiliarySave(
         string target
     )
     {
@@ -1013,6 +1014,7 @@ public sealed class GraphHostAuxiliaryProofTests
     public sealed class AuxiliaryGraph : GraphAccess<long, long, long> { }
 
     /// <summary>Owns the application's opaque version and nonreusing incarnation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AuxiliaryInstance
     {
         /// <summary>Gets or sets its canonical graph identity.</summary>
@@ -1026,6 +1028,7 @@ public sealed class GraphHostAuxiliaryProofTests
     }
 
     /// <summary>Supplies structural endpoints in the actual graph scope.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AuxiliaryNode
     {
         /// <summary>Gets or sets its node identity.</summary>
@@ -1036,6 +1039,7 @@ public sealed class GraphHostAuxiliaryProofTests
     }
 
     /// <summary>Supplies the complete independent owning edge identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AuxiliaryEdge
     {
         /// <summary>Gets or sets its complete physical storage identity.</summary>
@@ -1055,6 +1059,7 @@ public sealed class GraphHostAuxiliaryProofTests
     }
 
     /// <summary>Stores one actual interval row owned by an edge.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AuxiliaryWindow
     {
         /// <summary>Gets or sets its complete physical locator.</summary>
@@ -1074,6 +1079,7 @@ public sealed class GraphHostAuxiliaryProofTests
     }
 
     /// <summary>Stores finite mapped inputs of a structured recurrence.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AuxiliaryRecurrence
     {
         /// <summary>Gets or sets its rule and physical identity.</summary>
@@ -1096,6 +1102,7 @@ public sealed class GraphHostAuxiliaryProofTests
     }
 
     /// <summary>Stores one typed constant duration section.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AuxiliaryDuration
     {
         /// <summary>Gets or sets its complete physical locator.</summary>

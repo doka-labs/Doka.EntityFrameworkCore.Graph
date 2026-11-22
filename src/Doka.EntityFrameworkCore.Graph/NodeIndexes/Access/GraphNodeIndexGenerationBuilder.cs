@@ -336,6 +336,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
 
             try
             {
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 Rows = population.Rows.ToArray();
                 GraphKdSort.Sort(Rows.AsSpan(),
                     (left, right) => order.Compare(

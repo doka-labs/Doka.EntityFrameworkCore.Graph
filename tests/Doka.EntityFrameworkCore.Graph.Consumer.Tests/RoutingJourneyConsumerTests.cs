@@ -17,7 +17,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task EveryObjectiveUsesActualDepartureAndKeepsItsOwnedWitness(
+    public async Task InspectSupport_EveryObjective_UsesActualDepartureAndKeepsItsOwnedWitness(
         string target
     )
     {
@@ -131,7 +131,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task WaitBudgetsDepartureDeadlineAndArrivalDeadlineAreIndependent(
+    public async Task EarliestArrivalAsync_WaitBudgetsDepartureDeadlineAndArrivalDeadline_AreIndependent(
         string target
     )
     {
@@ -229,7 +229,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// <summary>Respects mapped transfer and maximum-stay rules under the same controlled Host save.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task NodeTransferAndMaximumStayBoundEachActualVisit(
+    public async Task EarliestArrivalAsync_Node_TransferAndMaximumStayBoundEachActualVisit(
         string target
     )
     {
@@ -271,7 +271,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// <summary>Finds interior affine departures without discretizing candidates to stored microseconds.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task AffineInteriorDepartureAndExactDeadlineMatchLiteralOracle(
+    public async Task EarliestArrivalAsync_AffineInteriorDepartureAndExactDeadline_MatchLiteralOracle(
         string target
     )
     {
@@ -358,7 +358,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// <summary>Allows declared nonFIFO profiles and minimizes over delayed first departures.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task NonFifoProfileChangesTheBestDepartureWithoutChangingExactDeparture(
+    public async Task EarliestArrivalAsync_NonFifoProfile_ChangesTheBestDepartureWithoutChangingExactDeparture(
         string target
     )
     {
@@ -420,7 +420,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task RevisitAndZeroEdgeJourneysKeepActualOriginalsAndTimeThenHops(
+    public async Task EarliestArrivalAsync_RevisitAndZeroEdgeJourneys_KeepActualOriginalsAndTimeThenHops(
         string target
     )
     {
@@ -487,7 +487,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// <summary>Uses explicit per-edge policy for departure-only versus whole-traversal admission.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task PerEdgeAvailabilityOverridesRequestDefaultAndKeepsHalfOpenEnd(
+    public async Task ExistsAsync_PerEdgeAvailability_OverridesRequestDefaultAndKeepsHalfOpenEnd(
         string target
     )
     {
@@ -562,7 +562,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task DurationCoverageFailureNoopAndCancellationLeaveTheOwnerUsable(
+    public async Task ReplaceAsync_DurationCoverageFailureNoopAndCancellation_LeaveTheOwnerUsable(
         string target
     )
     {
@@ -647,7 +647,8 @@ public sealed partial class RoutingJourneyConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task ExplorationBudgetCancelAndDisposedRentalPreservePublicFailureContracts(
+    public async Task
+        ExploreEarliestArrivalAsync_ExplorationBudget_CancelAndDisposedRentalPreservePublicFailureContracts(
         string target
     )
     {
@@ -703,7 +704,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// <summary>Charges transfers and cumulative waiting after a source revisit.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task SourceRevisitRetainsCumulativeWaitAndAppliesOrdinaryTransferRules(
+    public async Task EarliestArrivalAsync_SourceRevisit_RetainsCumulativeWaitAndAppliesOrdinaryTransferRules(
         string target
     )
     {

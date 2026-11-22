@@ -8,7 +8,7 @@ public sealed class CalendarZoneSnapshotTests
     [Theory]
     [InlineData(30, 1, 0)]
     [InlineData(-30, -1, 2)]
-    public void CapturePreservesRawUtcTicksKindsAndNonhourSignedDeltas(
+    public void Capture_Capture_PreservesRawUtcTicksKindsAndNonhourSignedDeltas(
         int daylightMinutes,
         long deltaTicks,
         int baseHours
@@ -66,7 +66,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void EqualPublicRulesCanConcealDifferentRawActivationTicksAndUtcMaps()
+    public void Capture_EqualPublicRules_CanConcealDifferentRawActivationTicksAndUtcMaps()
     {
         // Arrange
         var firstPosition = new DateTime(
@@ -100,7 +100,7 @@ public sealed class CalendarZoneSnapshotTests
     [Theory]
     [InlineData(24, -23)]
     [InlineData(-24, 14)]
-    public void CompleteCoefficientSetDoesNotImposeUniversalFourteenHourLimit(
+    public void Capture_CompleteCoefficientSet_DoesNotImposeUniversalFourteenHourLimit(
         int standardHours,
         int daylightHours
     )
@@ -138,7 +138,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void CapturePreservesFloatingWeekFiveAndMillisecondClock()
+    public void Capture_Capture_PreservesFloatingWeekFiveAndMillisecondClock()
     {
         // Arrange
         var start = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(
@@ -188,7 +188,7 @@ public sealed class CalendarZoneSnapshotTests
     [InlineData("Pacific/Apia")]
     [InlineData("Australia/Lord_Howe")]
     [InlineData("Asia/Kathmandu")]
-    public void CaptureRetainsNamedZoneRawRulesAndNoTransitionFlags(
+    public void Capture_Capture_RetainsNamedZoneRawRulesAndNoTransitionFlags(
         string zoneId
     )
     {
@@ -215,7 +215,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void UtcCaptureHasNoRulesAndOneZeroOffset()
+    public void Capture_Utc_CaptureHasNoRulesAndOneZeroOffset()
     {
         // Arrange
         var zone = TimeZoneInfo.Utc;
@@ -231,7 +231,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void CaptureOwnsMetadataIndependentlyOfCallerRuleArray()
+    public void GetAdjustmentRules_Capture_OwnsMetadataIndependentlyOfCallerRuleArray()
     {
         // Arrange
         var boundary = new DateTime(
@@ -258,7 +258,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void DisabledDaylightCustomZoneCannotChangeCapturedClockMapThroughCallerArray()
+    public void CreateAdjustmentRule_DisabledDaylightCustomZone_CannotChangeCapturedClockMapThroughCallerArray()
     {
         // Arrange
         var boundary = new DateTime(
@@ -316,7 +316,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public async Task ConcurrentCapturesHaveIndependentImmutableMetadata()
+    public async Task Run_Concurrent_CapturesHaveIndependentImmutableMetadata()
     {
         // Arrange
         var boundary = new DateTime(
@@ -367,7 +367,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void ToLocalUsesActualTickOffsetAndReturnsUnspecified()
+    public void ToLocal_ToLocal_UsesActualTickOffsetAndReturnsUnspecified()
     {
         // Arrange
         var boundary = new DateTime(
@@ -401,7 +401,7 @@ public sealed class CalendarZoneSnapshotTests
     [Theory]
     [InlineData(-1, false)]
     [InlineData(1, true)]
-    public void ToLocalRejectsUnrepresentableImageInsteadOfClamping(
+    public void ToLocal_ToLocal_RejectsUnrepresentableImageInsteadOfClamping(
         int hours,
         bool maximum
     )
@@ -425,7 +425,7 @@ public sealed class CalendarZoneSnapshotTests
     [Theory]
     [InlineData(DateTimeKind.Local)]
     [InlineData(DateTimeKind.Unspecified)]
-    public void ToLocalRequiresExplicitUtcInput(
+    public void ToLocal_ToLocal_RequiresExplicitUtcInput(
         DateTimeKind kind
     )
     {
@@ -463,7 +463,7 @@ public sealed class CalendarZoneSnapshotTests
     [InlineData("invalid-weekday")]
     [InlineData("raw-order")]
     [InlineData("reversed-rule")]
-    public void ClosedWriterRejectsMalformedEventTrees(
+    public void WriteMalformed_ClosedWriter_RejectsMalformedEventTrees(
         string fault
     )
     {
@@ -478,7 +478,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void ClosedWriterRejectsPublicationBeforeRootCompletes()
+    public void Complete_ClosedWriter_RejectsPublicationBeforeRootCompletes()
     {
         // Arrange
         using var writer = new Net10CalendarZoneMetadata.SnapshotWriter(TimeZoneInfo.Utc);
@@ -491,7 +491,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void ClosedWriterAcceptsTheCompleteQualifiedUtcEventTree()
+    public void WriteQualifiedUtc_ClosedWriter_AcceptsTheCompleteQualifiedUtcEventTree()
     {
         // Arrange
         using var writer = new Net10CalendarZoneMetadata.SnapshotWriter(TimeZoneInfo.Utc);
@@ -507,7 +507,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void ClosedWriterRefusesASecondPublication()
+    public void Complete_ClosedWriter_RefusesASecondPublication()
     {
         // Arrange
         using var writer = new Net10CalendarZoneMetadata.SnapshotWriter(TimeZoneInfo.Utc);
@@ -526,7 +526,7 @@ public sealed class CalendarZoneSnapshotTests
     [InlineData("BaseUtcOffset", "PT0S")]
     [InlineData("DaylightDelta", "-PT30M")]
     [InlineData("BaseUtcOffsetDelta", "PT0.0000001S")]
-    public void ClosedWriterAcceptsCanonicalRawTokensOnlyForQualifiedDurationFields(
+    public void WriteRaw_ClosedWriter_AcceptsCanonicalRawTokensOnlyForQualifiedDurationFields(
         string field,
         string token
     )
@@ -559,7 +559,7 @@ public sealed class CalendarZoneSnapshotTests
     [InlineData("BaseUtcOffset", "not-a-duration")]
     [InlineData("BaseUtcOffset", "P0D")]
     [InlineData("BaseUtcOffset", " PT0S")]
-    public void ClosedWriterRejectsRawTokensOutsideTheExactDurationDialect(
+    public void WriteRaw_ClosedWriter_RejectsRawTokensOutsideTheExactDurationDialect(
         string field,
         string token
     )
@@ -577,7 +577,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void ClosedWriterRejectsRawAttributeText()
+    public void WriteRaw_ClosedWriter_RejectsRawAttributeText()
     {
         // Arrange
         using var writer = new Net10CalendarZoneMetadata.SnapshotWriter(TimeZoneInfo.Utc);
@@ -593,7 +593,7 @@ public sealed class CalendarZoneSnapshotTests
     }
 
     [Fact]
-    public void ClosedWriterRejectsASecondRawDurationToken()
+    public void WriteRaw_ClosedWriter_RejectsASecondRawDurationToken()
     {
         // Arrange
         using var writer = new Net10CalendarZoneMetadata.SnapshotWriter(TimeZoneInfo.Utc);

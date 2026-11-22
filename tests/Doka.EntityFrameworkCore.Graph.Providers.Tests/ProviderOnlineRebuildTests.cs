@@ -15,7 +15,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Capture stays live across bounded batches, actual Graph writes and an actual Host save.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CommittedOnlineRebuildCapturesInterveningGraphAndHostWrites(
+    public async Task RebuildOnlineAsync_CommittedOnline_RebuildCapturesInterveningGraphAndHostWrites(
         string target
     )
     {
@@ -113,7 +113,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Returning after rollback cannot authorize a dependent build or activation phase.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CallbackReturnAfterRollbackIsNotCommitProof(
+    public async Task RebuildOnlineAsync_Callback_ReturnAfterRollbackIsNotCommitProof(
         string target
     )
     {
@@ -160,7 +160,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>A swallowed wrong-binding Execute failure still prevents all dependent phases.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task WrongBindingFailureRemainsVisibleWhenTheHostCallbackCatchesIt(
+    public async Task RebuildOnlineAsync_WrongBindingFailure_RemainsVisibleWhenTheHostCallbackCatchesIt(
         string target
     )
     {
@@ -210,7 +210,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Cancellation after committed capture still runs Abort using an independent recovery token.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CanceledForwardWorkDoesNotCancelRequiredCaptureRecovery(
+    public async Task RebuildOnlineAsync_Canceled_ForwardWorkDoesNotCancelRequiredCaptureRecovery(
         string target
     )
     {
@@ -264,7 +264,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Cleanup failure preserves committed replacement and supports explicit independent recovery.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CleanupFailureReportsActiveReplacementAndExplicitCleanupFinishesIt(
+    public async Task RebuildOnlineAsync_CleanupFailure_ReportsActiveReplacementAndExplicitCleanupFinishesIt(
         string target
     )
     {
@@ -319,7 +319,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Loss of the observing rental cannot turn a possibly committed activation into false.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task UnavailableActivationObservationRemainsUnknownAndDoesNotDeleteTheReplacement(
+    public async Task RebuildOnlineAsync_UnavailableActivationObservation_RemainsUnknownAndDoesNotDeleteTheReplacement(
         string target
     )
     {
@@ -382,7 +382,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>New maintenance objects adopt durable capture ownership after the old runner is lost.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task InterruptedCaptureIsRecoveredFromTheDatabaseByNewContextsAndPhaseObjects(
+    public async Task Context_Interrupted_CaptureIsRecoveredFromTheDatabaseByNewContextsAndPhaseObjects(
         string target
     )
     {
@@ -439,7 +439,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Reusing a single phase poisons its outer result even when the second error is caught.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ReusingAPhaseCannotBeHiddenByTheRunner(
+    public async Task RebuildOnlineAsync_ReusingAPhase_CannotBeHiddenByTheRunner(
         string target
     )
     {
@@ -483,7 +483,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>A compatible phase Host cannot have its stricter mandatory limit bypassed by the caller.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PhaseHostHardCapsRemainEffectiveInsideTheSharedRebuildBudget(
+    public async Task RebuildOnlineAsync_PhaseHostHardCaps_RemainEffectiveInsideTheSharedRebuildBudget(
         string target
     )
     {
@@ -724,15 +724,19 @@ public sealed partial class ProviderOnlineRebuildTests
         protected override bool CompactReferences => true;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OnlineGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OtherOnlineGraph : GraphAccess<long, long, long> { }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OnlineNode
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OnlineEdge
     {
         public long Id { get; set; }

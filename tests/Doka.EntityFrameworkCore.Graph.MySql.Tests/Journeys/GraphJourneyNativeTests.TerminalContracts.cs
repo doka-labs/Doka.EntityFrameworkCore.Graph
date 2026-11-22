@@ -102,7 +102,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="scenario">The independent temporal fixture.</param>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task PublicJourneySupportInspectionDoesNotDispatchNativeCommands(
+    public async Task InspectSupport_PublicJourney_SupportInspectionDoesNotDispatchNativeCommands(
         string target,
         string scenario
     )
@@ -139,7 +139,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="scenario">The independent temporal fixture.</param>
     [Theory]
     [MemberData(nameof(SuccessfulJourneyCases))]
-    public async Task PublicJourneyExistencePreservesItsPositiveFixture(
+    public async Task ExistsAsync_PublicJourneyExistence_PreservesItsPositiveFixture(
         string target,
         string scenario
     )
@@ -176,7 +176,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="objective">The independently selected public terminal objective.</param>
     [Theory]
     [MemberData(nameof(ResultTerminalCases))]
-    public async Task PublicJourneyResultTerminalsPreserveTheirDeclaredObjective(
+    public async Task FindAsync_PublicJourneyResultTerminals_PreserveTheirDeclaredObjective(
         string target,
         string scenario,
         GraphJourneyObjective objective
@@ -235,7 +235,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="objective">The independently selected public terminal objective.</param>
     [Theory]
     [MemberData(nameof(ExplorationTerminalCases))]
-    public async Task PublicJourneyExplorationTerminalsCompleteTheirPositiveFixture(
+    public async Task ExploreExistsAsync_PublicJourneyExplorationTerminals_CompleteTheirPositiveFixture(
         string target,
         string scenario,
         GraphJourneyObjective objective
@@ -281,7 +281,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="scenario">The independent temporal fixture.</param>
     [Theory]
     [MemberData(nameof(SuccessfulJourneyCases))]
-    public async Task PublicJourneyAlreadyAtTargetHasNoDepartureOrElapsedDuration(
+    public async Task FindAsync_PublicJourneyAlreadyAtTarget_HasNoDepartureOrElapsedDuration(
         string target,
         string scenario
     )
@@ -333,7 +333,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="expected">The literal expected existence proof.</param>
     [Theory]
     [MemberData(nameof(JourneyBoundaryCases))]
-    public async Task PublicJourneyBoundariesKeepTheirIndependentInclusiveMeaning(
+    public async Task ExistsAsync_PublicJourneyBoundaries_KeepTheirIndependentInclusiveMeaning(
         string target,
         string scenario,
         string variant,
@@ -372,7 +372,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="expectedArrival">The literal expected arrival offset in ticks.</param>
     [Theory]
     [MemberData(nameof(JourneyResultBoundaryCases))]
-    public async Task PublicJourneyResultBoundariesKeepTheirExactArrival(
+    public async Task EarliestArrivalAsync_PublicJourneyResultBoundaries_KeepTheirExactArrival(
         string target,
         string scenario,
         long expectedArrival
@@ -428,7 +428,7 @@ public sealed partial class GraphJourneyNativeTests
     /// <param name="scenario">The positive native fixture reused across terminal shapes.</param>
     [Theory]
     [MemberData(nameof(SuccessfulJourneyCases))]
-    public async Task ReusedJourneyDescriptionPreservesItsAlreadyOwnedWitness(
+    public async Task EarliestArrivalAsync_ReusedJourneyDescription_PreservesItsAlreadyOwnedWitness(
         string target,
         string scenario
     )

@@ -9,6 +9,8 @@ namespace Doka.Graph;
 /// local meaning; a definition or store is never inferred from a local key.
 /// Key values and their equality rules must remain stable while retained in a collection.
 /// </remarks>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly struct NodeReference<TGraphKey, TNodeKey> : IEquatable<NodeReference<TGraphKey, TNodeKey>>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -74,6 +76,7 @@ public readonly struct NodeReference<TGraphKey, TNodeKey> : IEquatable<NodeRefer
 }
 
 /// <summary>Creates mapping-qualified equality for complete node references.</summary>
+[PublicAPI]
 public static class NodeReference
 {
     /// <summary>Creates reusable equality for this mapping's complete graph and node identity.</summary>

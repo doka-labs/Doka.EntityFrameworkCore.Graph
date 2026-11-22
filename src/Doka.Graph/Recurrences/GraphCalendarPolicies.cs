@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Selects the explicit response to a local clock gap.</summary>
+[PublicAPI]
 public enum GraphClockGap
 {
     /// <summary>No strategy has been selected; preparation rejects this value.</summary>
@@ -20,6 +21,7 @@ public enum GraphClockGap
 }
 
 /// <summary>Selects the explicit response to two UTC inverses of one local clock time.</summary>
+[PublicAPI]
 public enum GraphClockFold
 {
     /// <summary>No strategy has been selected; preparation rejects this value.</summary>
@@ -39,6 +41,7 @@ public enum GraphClockFold
 }
 
 /// <summary>Selects the permitted pairing of explicitly retained fold boundaries.</summary>
+[PublicAPI]
 public enum GraphBoundaryPairing
 {
     /// <summary>No pairing has been selected; a required pairing rejects this value.</summary>
@@ -52,6 +55,7 @@ public enum GraphBoundaryPairing
 }
 
 /// <summary>Selects the response to an empty or reversed generated calendar window.</summary>
+[PublicAPI]
 public enum GraphGeneratedWindowPolicy
 {
     /// <summary>No policy has been selected; preparation rejects this value.</summary>
@@ -65,6 +69,7 @@ public enum GraphGeneratedWindowPolicy
 }
 
 /// <summary>Selects the response to a requested day absent from a target month or year.</summary>
+[PublicAPI]
 public enum GraphMissingDay
 {
     /// <summary>No strategy has been selected; applicable patterns reject this value.</summary>

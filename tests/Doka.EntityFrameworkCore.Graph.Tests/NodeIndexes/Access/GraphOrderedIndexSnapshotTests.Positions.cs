@@ -6,7 +6,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task IndependentCompatibleQueriesAcceptExportedPositions(
+    public async Task ImportPosition_IndependentCompatibleQueries_AcceptExportedPositions(
         bool process
     )
     {
@@ -37,7 +37,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ChangedSelectionOrGenerationRejectsPositions(
+    public async Task ImportPosition_ChangedSelectionOrGeneration_RejectsPositions(
         bool process
     )
     {
@@ -92,7 +92,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task EqualKeyLookupAndClosedRangeSharePositions(
+    public async Task ImportPosition_EqualKeyLookupAndClosedRange_SharePositions(
         bool process
     )
     {

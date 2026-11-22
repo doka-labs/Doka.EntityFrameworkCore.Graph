@@ -43,7 +43,7 @@ internal static partial class MySqlGraphVersions
     )
     {
         if (protection.Descriptor.PrivateInstanceProofs is null
-            && !protection.Descriptor.Sources.Any(source => source.PrivateProofs is not null))
+            && protection.Descriptor.Sources.All(source => source.PrivateProofs is null))
         {
             return;
         }
@@ -344,6 +344,8 @@ internal static partial class MySqlGraphVersions
                     GraphScalarValueCodec.Clone(
                         current.ProviderValue(0, address)
                             .Value)))
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray()),
         GraphScalarValueCodec.Clone(
             current.ProviderValue(0, property)
@@ -453,6 +455,8 @@ internal static partial class MySqlGraphVersions
         .Select(property => new GraphVersionField(
             property.Name,
             GraphScalarValueCodec.Clone(row.NativeValue(property))))
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static object? Provider(

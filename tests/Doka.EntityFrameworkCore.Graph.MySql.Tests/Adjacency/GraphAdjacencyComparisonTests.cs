@@ -65,7 +65,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(LockCases))]
-    public async Task BroadNativeKeysPreserveConversionAndReportCompleteLayoutCosts(
+    public async Task MeasureAsync_BroadNativeKeys_PreserveConversionAndReportCompleteLayoutCosts(
         string target,
         string layout
     )
@@ -317,7 +317,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(LockCases))]
-    public async Task CompletedLocalWriteReportsItsUnrelatedHostRowLockFootprint(
+    public async Task AddEdgeAsync_CompletedLocalWrite_ReportsItsUnrelatedHostRowLockFootprint(
         string target,
         string layout
     )
@@ -457,7 +457,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(Cases))]
-    public async Task PublicWorkloadPreservesResultsAndReportsWholeLayoutCosts(
+    public async Task MeasureAsync_PublicWorkload_PreservesResultsAndReportsWholeLayoutCosts(
         string target,
         string layout,
         string shape

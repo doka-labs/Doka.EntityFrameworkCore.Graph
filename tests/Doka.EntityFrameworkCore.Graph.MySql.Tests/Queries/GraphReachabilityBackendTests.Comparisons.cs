@@ -32,7 +32,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <summary>Checks actual complete composite native keys, both directions and independently known pairs.</summary>
     [Theory]
     [MemberData(nameof(ComparisonCases))]
-    public async Task NativeStructuralCandidatesMatchReferenceWithoutOwningTheHostCommit(
+    public async Task Structural_NativeStructuralCandidates_MatchReferenceWithoutOwningTheHostCommit(
         string target,
         bool installed,
         string strategy
@@ -241,6 +241,8 @@ public sealed partial class GraphReachabilityBackendTests
                     .ResolveExecutor()
                     .ReachabilityAsync(request, cancellationToken);
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             referenceCommands = database.Probe.Commands.ToArray();
         }
 
@@ -254,6 +256,8 @@ public sealed partial class GraphReachabilityBackendTests
                     .ResolveExecutor()
                     .ReachabilityAsync(request, cancellationToken);
 
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             candidateCommands = database.Probe.Commands.ToArray();
         }
 

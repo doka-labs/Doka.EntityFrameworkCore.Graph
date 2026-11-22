@@ -80,7 +80,7 @@ public sealed class GraphAdjacencyRebuildTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task PublicRebuildInitializesAndRepairsAllRequiredGenerationsWithoutHostEntities(
+    public async Task ExerciseAsync_Public_RebuildInitializesAndRepairsAllRequiredGenerationsWithoutHostEntities(
         string target,
         string layout,
         bool named
@@ -138,7 +138,7 @@ public sealed class GraphAdjacencyRebuildTests
     /// <summary>Inspection and preview keep an uninitialized scope free of Graph DML.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task InspectionAndPreviewDoNotCreateHeadersTargetsOrData(
+    public async Task PreviewAsync_InspectionAndPreview_DoNotCreateHeadersTargetsOrData(
         string target,
         string layout,
         bool named
@@ -201,7 +201,7 @@ public sealed class GraphAdjacencyRebuildTests
     /// <summary>Malformed authoritative kinds are diagnosed even before any derived generation exists.</summary>
     [Theory]
     [MemberData(nameof(AuthoritativeProblems))]
-    public async Task UninitializedValidationAndPreviewInspectAuthoritativeStructure(
+    public async Task InspectMalformedAsync_UninitializedValidationAndPreview_InspectAuthoritativeStructure(
         string target,
         string layout,
         bool named,
@@ -272,7 +272,8 @@ public sealed class GraphAdjacencyRebuildTests
     /// <summary>Current scalar pages preserve real server-side payload filters without returning the payload.</summary>
     [Theory]
     [MemberData(nameof(CompactNodeLayouts))]
-    public async Task CurrentSourceProjectionKeepsFilterColumnsAvailableOnlyInsideTheNativeRoot(
+    public async Task
+        RebuildAndValidateAsync_CurrentSourceProjection_KeepsFilterColumnsAvailableOnlyInsideTheNativeRoot(
         string target,
         string layout,
         bool named
@@ -374,13 +375,15 @@ public sealed class GraphAdjacencyRebuildTests
         return (report.IsValid, plan.Readiness, report
             .Findings
             .Select(finding => finding.Code)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray());
     }
 
     /// <summary>Captures actual schema SQL, FK mappings and native InnoDB details for every selected layout.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task ActualAdjacencyDdlPreservesCompleteNativeForeignKeyColumnCoherence(
+    public async Task EnsureCreatedAsync_ActualAdjacencyDdl_PreservesCompleteNativeForeignKeyColumnCoherence(
         string target,
         string layout,
         bool named
@@ -593,7 +596,11 @@ public sealed class GraphAdjacencyRebuildTests
             first.IsValid,
             second.IsValid,
             preview.Readiness,
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             generations.ToArray(),
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             coverage.ToArray(),
             active,
             target,
@@ -926,12 +933,15 @@ public static class MaintenanceFixture
     }
 
     /// <summary>Uses structural simple-edge identities over wide canonical node keys.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SimpleGraph : GraphAccess<long, string> { }
 
     /// <summary>Uses independent wide original identities and the same canonical node population.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class NamedGraph : GraphAccess<long, string, Guid> { }
 
     /// <summary>Supplies the actual mapped instance lifetime row.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance : INativeHostEntity
     {
         /// <summary>Records actual Host construction during observed graph execution.</summary>
@@ -945,6 +955,7 @@ public static class MaintenanceFixture
     }
 
     /// <summary>Supplies a wide physical principal and an independently scoped canonical node.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node : INativeHostEntity
     {
         /// <summary>Records actual Host construction during observed graph execution.</summary>
@@ -970,6 +981,7 @@ public static class MaintenanceFixture
     }
 
     /// <summary>Supplies authoritative mapped originals without Graph-managed Host tracking.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Original : INativeHostEntity
     {
         /// <summary>Records actual Host construction during observed graph execution.</summary>

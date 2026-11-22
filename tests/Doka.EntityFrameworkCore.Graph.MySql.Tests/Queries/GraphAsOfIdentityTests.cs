@@ -15,7 +15,7 @@ public sealed class GraphAsOfIdentityTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task UndirectedTemporalIdentityUsesNativeNodeComparisonAndOriginalOrientation(
+    public async Task CanReachAsync_UndirectedTemporalIdentity_UsesNativeNodeComparisonAndOriginalOrientation(
         string target
     )
     {
@@ -199,19 +199,23 @@ public sealed class GraphAsOfIdentityTests
         });
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UndirectedGraph : GraphAccess<long, string, SimpleEdgeKey<string>>;
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Population
     {
         public long Id { get; set; }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         public long GraphId { get; set; }
         public string Key { get; set; } = string.Empty;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Edge
     {
         public long Id { get; set; }

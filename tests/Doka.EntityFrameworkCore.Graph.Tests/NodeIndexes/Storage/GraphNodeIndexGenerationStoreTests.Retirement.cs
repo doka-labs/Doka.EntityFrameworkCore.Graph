@@ -4,7 +4,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 {
     /// <summary>Reaps bounded pages while preserving interspersed pinned generations and the active owner.</summary>
     [Fact]
-    public async Task PruningPreservesPinsWithoutSkippingUnretainedGenerations()
+    public async Task PruneObsoleteAsync_Pruning_PreservesPinsWithoutSkippingUnretainedGenerations()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -37,7 +37,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>A subsequent publication reaps generations whose readers have since been released.</summary>
     [Fact]
-    public async Task ReleasedPinsAreReapedOnTheNextPublication()
+    public async Task WriteGenerationAsync_ReleasedPins_AreReapedOnTheNextPublication()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -59,7 +59,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Publication and retirement both roll back to the caller's existing savepoint.</summary>
     [Fact]
-    public async Task PruningAndPublicationRollBackTogether()
+    public async Task WriteGenerationAsync_PruningAndPublication_RollBackTogether()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -83,7 +83,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>Retirement is graph-scoped and cancellation cannot leak a bounded batch reservation.</summary>
     [Fact]
-    public async Task PruningDoesNotCrossGraphScopesAndReleasesCancelledBatch()
+    public async Task PruneObsoleteAsync_Pruning_DoesNotCrossGraphScopesAndReleasesCancelledBatch()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -122,7 +122,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
     /// <summary>The native bounded reader excludes its active generation and rejects oversized batches.</summary>
     [Fact]
-    public async Task ObsoleteReaderIsBoundedAndUsesStableNativePages()
+    public async Task ReadObsoleteGenerationsAsync_ObsoleteReader_IsBoundedAndUsesStableNativePages()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

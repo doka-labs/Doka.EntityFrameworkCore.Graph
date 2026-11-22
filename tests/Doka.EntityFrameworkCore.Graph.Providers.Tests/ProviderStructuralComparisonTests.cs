@@ -48,7 +48,7 @@ public sealed partial class ProviderStructuralComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(Cases))]
-    public Task NativeCandidatesPreservePublicAnswersAndActualWorkspaceOwnership(
+    public Task ExerciseAsync_NativeCandidates_PreservePublicAnswersAndActualWorkspaceOwnership(
         string target,
         bool installed,
         string strategy
@@ -361,6 +361,8 @@ public sealed partial class ProviderStructuralComparisonTests
                             .Cast<DbParameter>()
                             .Select(parameter => parameter.Value)
                             .OfType<string>()
+                            // WHY: Keep this eager materialization explicit instead of using a spread.
+                            // ReSharper disable once UseCollectionExpression
                             .ToArray()));
             }
         }

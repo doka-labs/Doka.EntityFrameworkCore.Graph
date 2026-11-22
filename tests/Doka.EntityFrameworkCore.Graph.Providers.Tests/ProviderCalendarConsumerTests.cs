@@ -24,7 +24,7 @@ public sealed class ProviderCalendarConsumerTests
     /// <summary>Month-end policies retain their phase, isolate exceptions and honor the Host clear action.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task MonthEndRulesPreservePhaseExceptionsAndHostCalendarIdentity(
+    public async Task ToListAsync_Month_EndRulesPreservePhaseExceptionsAndHostCalendarIdentity(
         string target
     )
     {
@@ -174,7 +174,7 @@ public sealed class ProviderCalendarConsumerTests
     /// <summary>Explicit gap/fold policies and rule-local exceptions select literal UTC service departures.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CalendarDstRulesAndExceptionsSelectExactNativeRoutingServiceDepartures(
+    public async Task EarliestAsync_CalendarDstRulesAndExceptions_SelectExactNativeRoutingServiceDepartures(
         string target
     )
     {

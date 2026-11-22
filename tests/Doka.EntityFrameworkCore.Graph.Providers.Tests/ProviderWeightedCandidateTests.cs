@@ -18,7 +18,7 @@ public sealed class ProviderWeightedCandidateTests
     /// <summary>Compares exact values, hops, signed relevance and native owned cleanup in one Host view.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CandidatesPreservePublicNativeWeightedContracts(
+    public async Task WithQueryOptions_Candidates_PreservePublicNativeWeightedContracts(
         string target
     )
     {

@@ -9,6 +9,8 @@ namespace Doka.Graph;
 /// to every bound domain. A default reference with a null key is invalid at use boundaries.
 /// Keys must have stable value semantics while retained; this wrapper does not freeze a referenced key object.
 /// </remarks>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly struct GraphReference<TGraphKey> : IEquatable<GraphReference<TGraphKey>>
     where TGraphKey : notnull
 {
@@ -99,6 +101,7 @@ public readonly struct GraphReference<TGraphKey> : IEquatable<GraphReference<TGr
 }
 
 /// <summary>Creates mapping-qualified equality for graph-instance references.</summary>
+[PublicAPI]
 public static class GraphReference
 {
     /// <summary>Creates reusable equality for the graph's qualified mapped key domain.</summary>

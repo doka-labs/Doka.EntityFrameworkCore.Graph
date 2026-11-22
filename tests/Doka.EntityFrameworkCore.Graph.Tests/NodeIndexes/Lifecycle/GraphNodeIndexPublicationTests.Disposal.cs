@@ -6,7 +6,7 @@ public sealed partial class GraphNodeIndexPublicationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task FixedRefreshLateSessionDisposalRestoresCacheAndInvalidatesReaders(
+    public async Task RefreshAsync_Fixed_RefreshLateSessionDisposalRestoresCacheAndInvalidatesReaders(
         bool ordered
     )
     {
@@ -60,6 +60,7 @@ public sealed partial class GraphNodeIndexPublicationTests
         Assert.Equal(2, oldCount);
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DisposalExecutor : GraphRelationalEfQueryExecutor
     {
         public override string ProviderName => "Microsoft.EntityFrameworkCore.Sqlite";

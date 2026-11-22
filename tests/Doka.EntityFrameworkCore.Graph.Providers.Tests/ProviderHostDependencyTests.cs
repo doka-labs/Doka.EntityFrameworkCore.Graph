@@ -15,7 +15,7 @@ public sealed class ProviderHostDependencyTests
     /// <summary>A principal-key change invalidates the unchanged original's token and updates its endpoint.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task DeclaredPrincipalChangeUpdatesAnUntrackedOriginalAndRejectsItsOldToken(
+    public async Task ExecuteAsync_DeclaredPrincipal_ChangeUpdatesAnUntrackedOriginalAndRejectsItsOldToken(
         string target
     )
     {
@@ -121,7 +121,7 @@ public sealed class ProviderHostDependencyTests
     /// <summary>Leaving and reentering a source creates a fresh lifetime while preserving its Host row.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task DeclaredFilterDependencyRetiresAndRecreatesAnUntrackedNodeLifetime(
+    public async Task SaveGraphHostChangesAsync_Declared_FilterDependencyRetiresAndRecreatesAnUntrackedNodeLifetime(
         string target
     )
     {
@@ -497,6 +497,7 @@ public sealed class ProviderHostDependencyTests
         }
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DependencyGraph : GraphAccess<long, long, long>
     {
         internal static GraphData<Label> NodeData { get; } = new("dependency.node-label");
@@ -511,6 +512,7 @@ public sealed class ProviderHostDependencyTests
         long Target
     );
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DependencyNode
     {
         public long StorageId { get; set; }
@@ -521,6 +523,7 @@ public sealed class ProviderHostDependencyTests
         public DependencyPrincipal Principal { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DependencyPrincipal
     {
         public long StorageId { get; set; }
@@ -530,6 +533,7 @@ public sealed class ProviderHostDependencyTests
         public DependencyNode Graph { get; set; } = null!;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DependencyRule
     {
         public long Id { get; set; }
@@ -538,6 +542,7 @@ public sealed class ProviderHostDependencyTests
         public bool Enabled { get; set; } = true;
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DependencyEdge
     {
         public long Id { get; set; }

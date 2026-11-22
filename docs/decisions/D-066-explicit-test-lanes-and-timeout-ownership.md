@@ -1,7 +1,7 @@
 ---
 id: D-066
 status: proposed
-date: 2026-11-03
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -335,6 +335,9 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - 2026-11-08: Normalized source ownership and metadata to the mandatory MADR profile;
   reverified the server, client and allocator primary sources on the actual retrieval date.
   Existing recording dates, approval boundaries and proposed status remain unchanged.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

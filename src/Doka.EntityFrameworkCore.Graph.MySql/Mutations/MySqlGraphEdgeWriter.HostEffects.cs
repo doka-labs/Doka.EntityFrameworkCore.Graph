@@ -202,6 +202,8 @@ internal static partial class MySqlGraphEdgeWriter
                     current.Source.Key!
                         .Properties
                         .Select(property => property.Metadata)
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray(),
                     cancellationToken)
                 .ConfigureAwait(false))

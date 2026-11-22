@@ -90,6 +90,7 @@ internal sealed class GraphNestedSetCoexistenceContext : DbContext
 }
 
 /// <summary>Keeps each real server capability and registration-order model independent in a matrix process.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class GraphNestedSetCoexistenceModelCacheKeyFactory : IModelCacheKeyFactory
 {
     /// <inheritdoc />
@@ -102,6 +103,7 @@ internal sealed class GraphNestedSetCoexistenceModelCacheKeyFactory : IModelCach
 }
 
 /// <summary>Supplies ordinary scalar host properties to the published NestedSet role builder.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class CoexistenceTreeNode
 {
     /// <summary>Gets or sets the native-generated node key.</summary>

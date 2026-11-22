@@ -14,7 +14,7 @@ public sealed class SqliteConfiguredRouteCacheTests
 {
     /// <summary>A cached DataDirectory spelling still resolves against the current Host setting.</summary>
     [Fact]
-    public void DataDirectoryIsResolvedAgainForEachCapture()
+    public void SetData_DataDirectory_IsResolvedAgainForEachCapture()
     {
         var previous = AppDomain.CurrentDomain.GetData("DataDirectory");
 
@@ -51,7 +51,7 @@ public sealed class SqliteConfiguredRouteCacheTests
 
     /// <summary>A cached relative spelling still resolves against the current working directory.</summary>
     [Fact]
-    public void RelativeFilePathsAreResolvedAgainForEachCapture()
+    public void CaptureAddress_RelativeFilePaths_AreResolvedAgainForEachCapture()
     {
         var previous = Environment.CurrentDirectory;
 
@@ -93,7 +93,7 @@ public sealed class SqliteConfiguredRouteCacheTests
     /// Private URI replacements retain opaque identity instead of storing URI parameters in references.
     /// </summary>
     [Fact]
-    public void PrivateUriReplacementUsesOpaqueConfigurationIdentity()
+    public void CaptureAddress_PrivateUriReplacement_UsesOpaqueConfigurationIdentity()
     {
         // Arrange
         using var services = new ServiceCollection()
@@ -125,7 +125,7 @@ public sealed class SqliteConfiguredRouteCacheTests
 
     /// <summary>Memoized configuration does not replace validation of the actual execution database.</summary>
     [Fact]
-    public void CachedRouteDoesNotAdmitADifferentExecutionDatabase()
+    public void ValidateExecutionAddress_CachedRoute_DoesNotAdmitADifferentExecutionDatabase()
     {
         // Arrange
         using var services = new ServiceCollection()

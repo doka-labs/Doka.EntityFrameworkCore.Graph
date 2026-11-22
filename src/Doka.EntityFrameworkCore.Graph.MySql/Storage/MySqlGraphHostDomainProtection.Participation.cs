@@ -179,7 +179,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                     // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                     for (var level = 0; level < chain.Count; level++)
                     {
-                        if (!union.Any(baseline => Covers(baseline.Request.Proof, chain[level])))
+                        if (union.All(baseline => !Covers(baseline.Request.Proof, chain[level])))
                         {
                             throw Invariant("An auxiliary source cannot inherit its parent's explicit proof coverage.");
                         }
@@ -196,7 +196,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                         ? Covers(request.Proof, address.Source)
                         : union.Any(baseline => Covers(baseline.Request.Proof, address.Source));
 
-                    if (!request.Binding.Descriptor.Sources.Any(source => ReferenceEquals(source, address.Source))
+                    if (request.Binding.Descriptor.Sources.All(source => !ReferenceEquals(source, address.Source))
                         || !covered
                         || (read is not null && !ReferenceEquals(read.Source, address.Source)))
                     {

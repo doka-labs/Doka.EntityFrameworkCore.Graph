@@ -40,7 +40,7 @@ public sealed class GraphObservedProjectionTests
     /// <summary>Preserves complete FK tuples and distinct endpoint occurrences using real native collation.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task MappedEndpointOperandsEqualOrdinaryNavigationScalars(
+    public async Task ToArrayAsync_MappedEndpointOperands_EqualOrdinaryNavigationScalars(
         string target
     )
     {
@@ -126,7 +126,7 @@ public sealed class GraphObservedProjectionTests
     /// <summary>Keeps literal families and native canonical counts for distinct row occurrences.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task MappedCanonicalIdentityRetainsLiteralsAndSameTypeOccurrences(
+    public async Task ToArrayAsync_MappedCanonicalIdentity_RetainsLiteralsAndSameTypeOccurrences(
         string target
     )
     {
@@ -232,7 +232,7 @@ public sealed class GraphObservedProjectionTests
     /// <summary>Preserves distinct model converters on a shared physical column.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task SharedColumnScalarsKeepDistinctConvertersAndNullableInheritedFields(
+    public async Task ToArrayAsync_SharedColumnScalars_KeepDistinctConvertersAndNullableInheritedFields(
         string target
     )
     {
@@ -278,7 +278,7 @@ public sealed class GraphObservedProjectionTests
     /// <summary>Rejects an unconsumed entity or foreign source without substituting a same-name variable.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
-    public async Task OperandBindingRejectsForeignSourcesMissingFieldsAndBareEntityUses(
+    public async Task RemapObserved_OperandBinding_RejectsForeignSourcesMissingFieldsAndBareEntityUses(
         string target
     )
     {
@@ -704,6 +704,7 @@ public sealed class GraphObservedProjectionTests
     );
 
     /// <summary>Retains independently selected scalar endpoint observations.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public readonly record struct EndpointRead(
         long Id,
         long From,
@@ -713,6 +714,7 @@ public sealed class GraphObservedProjectionTests
     );
 
     /// <summary>Retains an original physical row and its native canonical alias count.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public readonly record struct ClaimCount(
         long Storage,
         long Claims
@@ -722,6 +724,7 @@ public sealed class GraphObservedProjectionTests
     public sealed class ObservedGraph : GraphAccess<long, CanonicalKey> { }
 
     /// <summary>Supplies the actual graph domain.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance
     {
         /// <summary>Gets or sets the domain.</summary>
@@ -729,6 +732,7 @@ public sealed class GraphObservedProjectionTests
     }
 
     /// <summary>Provides inherited principal coordinates and genuine Host visibility.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public class PrincipalBase : INativeHostEntity, IStorageAlias
     {
         /// <summary>Gets or sets physical identity.</summary>
@@ -765,6 +769,7 @@ public sealed class GraphObservedProjectionTests
     }
 
     /// <summary>Uses a nonnullable model value in a physically nullable inherited table.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Principal : PrincipalBase
     {
         /// <summary>Gets or sets the original canonical code.</summary>
@@ -772,6 +777,7 @@ public sealed class GraphObservedProjectionTests
     }
 
     /// <summary>Reads the same physical column through a different actual mapped converter.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasPrincipal : PrincipalBase
     {
         /// <summary>Gets or sets the independently converted Host version.</summary>
@@ -782,6 +788,7 @@ public sealed class GraphObservedProjectionTests
     }
 
     /// <summary>Declares two independent navigation occurrences of the same actual principal source.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Relationship : INativeHostEntity
     {
         /// <summary>Gets or sets physical identity.</summary>
@@ -804,6 +811,7 @@ public sealed class GraphObservedProjectionTests
     }
 
     /// <summary>Declares a different source layout for the sibling's shared physical code.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class AliasRelationship : INativeHostEntity
     {
         /// <summary>Gets or sets physical identity.</summary>

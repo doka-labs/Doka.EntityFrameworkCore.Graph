@@ -40,7 +40,7 @@ public sealed class GraphPrivateProofFilterTests
     /// <summary>Sees hidden private rows while retaining both ordinary Host and declared source filters.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PrivatePhysicalObservationPreservesOrdinaryOwnerFilters(
+    public async Task ValidateAsync_PrivatePhysicalObservation_PreservesOrdinaryOwnerFilters(
         string target,
         bool hidePrivate
     )
@@ -205,9 +205,11 @@ public sealed class GraphPrivateProofFilterTests
     }
 
     /// <summary>Declares optional source-private storage independently of a complete Host-read proof.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PairedFilterGraph : GraphAccess<long, int> { }
 
     /// <summary>Offers independent ordinary Host visibility and configured source participation.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PairedProofOwner : INativeHostEntity
     {
         /// <summary>Records forbidden Host materialization during proof validation.</summary>

@@ -17,7 +17,7 @@ public sealed class GraphTemporalCoverageTests
     [InlineData(false, false, false)]
     [InlineData(true, false, true)]
     [InlineData(true, true, true)]
-    public void RecurrenceClearUsesTheExactExceptionOwnership(
+    public void ShouldDeleteExceptionOnClear_Recurrence_ClearUsesTheExactExceptionOwnership(
         bool graphOwned,
         bool deletingRule,
         bool remove
@@ -35,7 +35,7 @@ public sealed class GraphTemporalCoverageTests
 
     /// <summary>A rule cannot be deleted while independently owned Host exceptions still reference it.</summary>
     [Fact]
-    public void RecurrenceRowDeletionRejectsAnIndependentlyOwnedHostException()
+    public void ShouldDeleteExceptionOnClear_RecurrenceRowDeletion_RejectsAnIndependentlyOwnedHostException()
     {
         // Arrange
         const bool graphOwned = false;
@@ -51,7 +51,7 @@ public sealed class GraphTemporalCoverageTests
     }
 
     [Fact]
-    public void ReplacementPreservesIndependentFunctionWhileChangingOtherDomains()
+    public void RequireIndependent_Replacement_PreservesIndependentFunctionWhileChangingOtherDomains()
     {
         // Arrange
         var execution = Execution();
@@ -76,7 +76,7 @@ public sealed class GraphTemporalCoverageTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ReplacementCannotChangeOrRemoveIndependentDurationCoverage(
+    public void RequireIndependent_Replacement_CannotChangeOrRemoveIndependentDurationCoverage(
         bool changed
     )
     {
@@ -97,7 +97,7 @@ public sealed class GraphTemporalCoverageTests
     }
 
     [Fact]
-    public void ReplacementAcceptsAnIndependentIntervalInsideOneLargerEqualSection()
+    public void RequireIndependent_Replacement_AcceptsAnIndependentIntervalInsideOneLargerEqualSection()
     {
         // Arrange
         var execution = Execution();
@@ -113,7 +113,7 @@ public sealed class GraphTemporalCoverageTests
     }
 
     [Fact]
-    public async Task RecurringRelationProvesFarFutureCoverageWithoutAFixedHorizon()
+    public async Task RelatesAsync_RecurringRelation_ProvesFarFutureCoverageWithoutAFixedHorizon()
     {
         // Arrange
         var execution = Execution();
@@ -142,7 +142,7 @@ public sealed class GraphTemporalCoverageTests
     }
 
     [Fact]
-    public async Task RuleLocalExceptionRemovesTheRequestedRecurringCoverage()
+    public async Task RelatesAsync_RuleLocalException_RemovesTheRequestedRecurringCoverage()
     {
         // Arrange
         var execution = Execution();
@@ -164,7 +164,7 @@ public sealed class GraphTemporalCoverageTests
     }
 
     [Fact]
-    public async Task RecurringCoverageJoinsWithAFiniteContributionBeforeReportingFullCoverage()
+    public async Task RelatesAsync_RecurringCoverage_JoinsWithAFiniteContributionBeforeReportingFullCoverage()
     {
         // Arrange
         var execution = Execution();
@@ -188,7 +188,7 @@ public sealed class GraphTemporalCoverageTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ProfileGapIsRejectedOnlyWhenAnActualRecurrenceUsesIt(
+    public async Task HasRecurringCoverageAsync_ProfileGap_IsRejectedOnlyWhenAnActualRecurrenceUsesIt(
         bool available
     )
     {
@@ -218,7 +218,7 @@ public sealed class GraphTemporalCoverageTests
     }
 
     [Fact]
-    public async Task CancellationPreservesItsTokenAndReleasesTemporalCursorReservations()
+    public async Task RelatesAsync_Cancellation_PreservesItsTokenAndReleasesTemporalCursorReservations()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();

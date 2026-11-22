@@ -504,6 +504,7 @@ internal sealed class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey
         string message
     ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record ActiveGeneration(
         ulong? Active,
         byte[]? HeaderDigest,

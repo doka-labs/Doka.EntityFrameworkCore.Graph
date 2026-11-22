@@ -18,7 +18,7 @@ public sealed class GraphOwnerImageClassInsertTests
     /// <summary>Rejects wrong parent lineage and revokes the statement when the borrowed parent page closes.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task StatementBorrowsExactPhysicalParentAndRealComparisonNamespace(
+    public async Task AcquireAsync_Statement_BorrowsExactPhysicalParentAndRealComparisonNamespace(
         string target
     )
     {

@@ -6,7 +6,7 @@ public sealed partial class ProviderStructuralComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(Cases))]
-    public Task NativeWideFrontiersAndDeepRoundsPreserveCompleteResults(
+    public Task ExerciseWideAsync_NativeWideFrontiersAndDeepRounds_PreserveCompleteResults(
         string target,
         bool installed,
         string strategy

@@ -15,7 +15,7 @@ public sealed class GraphNativeTransactionActivityTests
     /// <summary>Requires fresh activity after a raw native COMMIT while preserving family-specific evidence.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeActivityObservationRequiresTheActualTransaction(
+    public async Task ReadTransactionStateAsync_NativeActivityObservation_RequiresTheActualTransaction(
         string target
     )
     {
@@ -67,7 +67,7 @@ public sealed class GraphNativeTransactionActivityTests
     /// <summary>Never mistakes MySQL's autocommit-off transaction mode for native activity.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AutocommitOffCannotCreateAFalseActivityWitness(
+    public async Task ReadTransactionStateAsync_AutocommitOff_CannotCreateAFalseActivityWitness(
         string target
     )
     {

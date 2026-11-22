@@ -31,7 +31,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GenerationCases))]
-    public async Task BinaryGenerationControlBytesSurviveNoBackslashEscapes(
+    public async Task OpenAsync_BinaryGeneration_ControlBytesSurviveNoBackslashEscapes(
         string target,
         string indexName
     )

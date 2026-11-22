@@ -63,6 +63,8 @@ internal static class GraphDurationTestFixtures
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return sections.ToArray();
     }
 
@@ -81,6 +83,8 @@ internal static class GraphDurationTestFixtures
             }
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return GraphWindowSet.Create(windows.ToArray());
     }
 }

@@ -5,7 +5,7 @@ public sealed class SampleCancellationTests
 {
     /// <summary>An event callback captured before disposal remains safe when dispatched after unsubscription.</summary>
     [Fact]
-    public void DispatchedLateCancellationDoesNotAccessDisposedSource()
+    public void Dispose_DispatchedLateCancellation_DoesNotAccessDisposedSource()
     {
         // Arrange
         var owner = new SampleCancellation();
@@ -25,7 +25,7 @@ public sealed class SampleCancellationTests
 
     /// <summary>Coordinated cancellation and disposal complete safely while a token callback is active.</summary>
     [Fact]
-    public async Task ConcurrentCancellationAndDisposalCompleteSafely()
+    public async Task Run_ConcurrentCancellationAndDisposal_CompleteSafely()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

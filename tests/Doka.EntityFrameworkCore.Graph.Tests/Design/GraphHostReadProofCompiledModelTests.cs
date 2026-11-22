@@ -28,7 +28,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData("fixed-value-object", false)]
     [InlineData("multi-domain", false)]
     [InlineData("host", true)]
-    public async Task GeneratedModelPublishesTheSameFiniteCoverageBeforeGraphAccess(
+    public async Task CompileAsync_GeneratedModel_PublishesTheSameFiniteCoverageBeforeGraphAccess(
         string mode,
         bool adjacency
     )
@@ -126,7 +126,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData("native-column")]
     [InlineData("whole-record")]
     [InlineData("legacy-downgrade")]
-    public async Task TamperedGeneratedCoverageIsRejectedBeforeIndexPublication(
+    public async Task CompileAsync_TamperedGeneratedCoverage_IsRejectedBeforeIndexPublication(
         string variant
     )
     {
@@ -267,7 +267,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     /// Proves that dependency-native physical drift is reconciled against the actual generated model.
     /// </summary>
     [Fact]
-    public async Task ChangedGeneratedDependencyColumnCannotMatchTheCapturedStorageDescription()
+    public async Task CompileAsync_ChangedGeneratedDependencyColumn_CannotMatchTheCapturedStorageDescription()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -315,7 +315,7 @@ public sealed class GraphHostReadProofCompiledModelTests
 
     /// <summary>Rejects a mapped domain constant that differs from the definition's existing fixed value.</summary>
     [Fact]
-    public async Task GeneratedFixedMappedDomainCannotSubstituteAnUnrelatedCanonicalValue()
+    public async Task CompileAsync_GeneratedFixedMappedDomain_CannotSubstituteAnUnrelatedCanonicalValue()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -411,7 +411,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     /// Preserves the already admitted structural fixed key through actual generated UseModel binding.
     /// </summary>
     [Fact]
-    public async Task StructuralFixedKeyGeneratedModelRetainsTheExistingMappedKeyAuthority()
+    public async Task CompileAsync_StructuralFixedKeyGeneratedModel_RetainsTheExistingMappedKeyAuthority()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -470,7 +470,7 @@ public sealed class GraphHostReadProofCompiledModelTests
 
     /// <summary>Rejects a valid changed binary domain even when its serialized read and literal agree.</summary>
     [Fact]
-    public async Task GeneratedStructuralFixedDomainCannotSubstituteChangedReadAndLiteralBytes()
+    public async Task CompileAsync_GeneratedStructuralFixedDomain_CannotSubstituteChangedReadAndLiteralBytes()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -574,7 +574,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task GeneratedSourceOwnerDomainBindingsRetainActualProjectionAndAliasIdentity(
+    public async Task CompileAsync_GeneratedSourceOwnerDomainBindings_RetainActualProjectionAndAliasIdentity(
         bool fixedGraph,
         bool aliases
     )
@@ -665,7 +665,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task GeneratedBindingWriteFootprintsKeepIndependentOwnerComponentsSeparate(
+    public async Task CompileAsync_GeneratedBindingWriteFootprints_KeepIndependentOwnerComponentsSeparate(
         bool aliases
     )
     {
@@ -729,7 +729,7 @@ public sealed class GraphHostReadProofCompiledModelTests
 
     /// <summary>Preserves EF's documented generator restriction instead of inventing compiled global filters.</summary>
     [Fact]
-    public void ActualEfGeneratorRejectsASourceWithAGlobalFilter()
+    public void Generate_ActualEfGenerator_RejectsASourceWithAGlobalFilter()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -777,7 +777,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData("required", false)]
     [InlineData("nullable", false)]
     [InlineData("tph", false)]
-    public async Task GeneratedNativeCreationRetainsIndependentFactsAndPermissions(
+    public async Task CompileAsync_GeneratedNativeCreation_RetainsIndependentFactsAndPermissions(
         string mode,
         bool proofs
     )
@@ -877,7 +877,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData("duplicate-destination")]
     [InlineData("missing-shape")]
     [InlineData("legacy-shape-format")]
-    public async Task TamperedGeneratedNativeCreationIsRejectedBeforeTypedAccess(
+    public async Task CompileAsync_TamperedGeneratedNativeCreation_IsRejectedBeforeTypedAccess(
         string variant
     )
     {
@@ -1002,7 +1002,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OneDefaultBearingDefinitionSelectsV5WithoutLosingTheIndependentTrivialDefinition(
+    public async Task CompileAsync_One_DefaultBearingDefinitionSelectsV5WithoutLosingTheIndependentTrivialDefinition(
         bool proofs
     )
     {
@@ -1066,7 +1066,7 @@ public sealed class GraphHostReadProofCompiledModelTests
 
     /// <summary>Rejects selected codec drift in a real generated model with unchanged native representation.</summary>
     [Fact]
-    public async Task ChangedSelectedConverterInAnActualGeneratedModelCannotMatchTheCompleteStorageShape()
+    public async Task CompileAsync_ChangedSelectedConverterInAnActualGeneratedModel_CannotMatchTheCompleteStorageShape()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1147,7 +1147,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData("auxiliary")]
     [InlineData("host-check")]
     [InlineData("deep")]
-    public async Task StandalonePrivateGeneratedStorageRetainsTheActualCompleteDocumentAndChecks(
+    public async Task CompileAsync_StandalonePrivateGeneratedStorage_RetainsTheActualCompleteDocumentAndChecks(
         string mode
     )
     {
@@ -1403,7 +1403,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData("private-anchor-nonaddress")]
     [InlineData("private-anchor-wrong-table")]
     [InlineData("private-anchor-wrong-origin")]
-    public async Task PrivateGeneratedStorageRejectsMissingOrInconsistentExpectedFacts(
+    public async Task CompileAsync_PrivateGeneratedStorage_RejectsMissingOrInconsistentExpectedFacts(
         string variant
     )
     {
@@ -1616,7 +1616,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [Theory]
     [InlineData("adjacency", 3)]
     [InlineData("coverage", 4)]
-    public async Task PreviousPrivateManifestVersionsAreRejectedAfterCurrentBindingBaseline(
+    public async Task CompileAsync_PreviousPrivateManifestVersions_AreRejectedAfterCurrentBindingBaseline(
         string mode,
         int version
     )
@@ -1715,7 +1715,7 @@ public sealed class GraphHostReadProofCompiledModelTests
 
     /// <summary>Protects a standalone carrier even when no other feature retains a storage document.</summary>
     [Fact]
-    public async Task LiteralCarrierWithoutPrivateProofsRetainsCompleteNativeBindingIntegrity()
+    public async Task CompileAsync_LiteralCarrierWithoutPrivateProofs_RetainsCompleteNativeBindingIntegrity()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1763,7 +1763,7 @@ public sealed class GraphHostReadProofCompiledModelTests
 
     /// <summary>Rejects a real same-type/store parameter-codec change before the first typed Graph binding.</summary>
     [Fact]
-    public async Task ChangedActualLiteralCarrierCodecCannotMatchTheCompleteStorageDocument()
+    public async Task CompileAsync_ChangedActualLiteralCarrierCodec_CannotMatchTheCompleteStorageDocument()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1860,7 +1860,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData("legacy-narrow")]
     [InlineData("legacy-full")]
     [InlineData("literal-codec")]
-    public async Task FiniteAddressCarriersPreserveRuntimeGeneratedCodecNullAndSchemaParity(
+    public async Task CompileAsync_FiniteAddressCarriers_PreserveRuntimeGeneratedCodecNullAndSchemaParity(
         string mode
     )
     {
@@ -1963,7 +1963,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData("alias")]
     [InlineData("missing")]
     [InlineData("lift")]
-    public async Task GeneratedAddressMetadataRejectsExactOriginAliasCodecAndLiftDrift(
+    public async Task Get_GeneratedAddressMetadata_RejectsExactOriginAliasCodecAndLiftDrift(
         string variant
     )
     {
@@ -2467,6 +2467,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     );
 
     /// <summary>Supplies one actual instance-family branch.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RetainedPrivateInstance
     {
         /// <summary>Gets or sets the Host tenant field restricted by source participation.</summary>
@@ -2477,6 +2478,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     }
 
     /// <summary>Supplies a second distinct literal branch of the same canonical graph family.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RetainedOtherInstance
     {
         /// <summary>Gets or sets the Host tenant field restricted by source participation.</summary>
@@ -2487,6 +2489,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     }
 
     /// <summary>Supplies existing scoped endpoint rows without generated values.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RetainedPrivateNode
     {
         /// <summary>Gets or sets the complete canonical node identity.</summary>
@@ -2500,6 +2503,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     }
 
     /// <summary>Supplies native-trivial physical storage and a literal-bearing public edge identity.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RetainedPrivateEdge
     {
         /// <summary>Gets or sets the actual physical locator.</summary>

@@ -500,6 +500,7 @@ internal static class GraphMutationValues
         object? Value
     )
     {
+        [UsedImplicitly]
         internal static Supplied Present(
             object? value
         ) => new(true, value);

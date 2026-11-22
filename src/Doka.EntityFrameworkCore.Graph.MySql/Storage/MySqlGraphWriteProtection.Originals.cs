@@ -172,7 +172,7 @@ internal sealed partial class MySqlGraphWriteProtection
             || From is not { } from
             || To is not { } to
             || source.Kind is not GraphSourceKind.Edge
-            || !Descriptor.Sources.Any(candidate => ReferenceEquals(candidate, source)))
+            || Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source)))
         {
             throw new InvalidOperationException("Original creation requires this actual protected addition.");
         }

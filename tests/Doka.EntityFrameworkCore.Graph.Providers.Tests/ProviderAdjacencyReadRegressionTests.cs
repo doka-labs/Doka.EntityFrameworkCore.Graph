@@ -16,7 +16,7 @@ public sealed class ProviderAdjacencyReadRegressionTests
     /// <summary>Exercises complete frontier continuation across several bounded original batches.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task FrontierContinuationKeepsLaterOriginsWithSmallerOriginalIds(
+    public async Task ToListAsync_FrontierContinuation_KeepsLaterOriginsWithSmallerOriginalIds(
         string target
     )
     {
@@ -50,7 +50,7 @@ public sealed class ProviderAdjacencyReadRegressionTests
     /// <summary>A matching named arc never replaces the selected original's authoritative participation.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task DirectArcKeyCorrelationRetainsTheCompleteOriginalOwnerWitness(
+    public async Task CorruptAndReadAsync_DirectArcKeyCorrelation_RetainsTheCompleteOriginalOwnerWitness(
         string target
     )
     {

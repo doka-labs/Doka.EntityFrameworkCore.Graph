@@ -116,6 +116,8 @@ internal sealed partial class GraphRelationalHostSaveWork
             .Sources
             .Where(source => selected.Contains(source)
                 && source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode or GraphSourceKind.Edge)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

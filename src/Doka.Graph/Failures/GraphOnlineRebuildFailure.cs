@@ -1,6 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Identifies one explicitly Host-owned online rebuilding responsibility.</summary>
+[PublicAPI]
 public enum GraphRebuildPhaseKind
 {
     /// <summary>Establishes durable capture while preserving the complete active guard.</summary>
@@ -20,6 +21,7 @@ public enum GraphRebuildPhaseKind
 }
 
 /// <summary>Describes replacement activation independently of any earlier phase rollback.</summary>
+[PublicAPI]
 public enum GraphRebuildActivationState
 {
     /// <summary>The replacement's committed activation could not be established.</summary>
@@ -33,6 +35,7 @@ public enum GraphRebuildActivationState
 }
 
 /// <summary>Describes the independently established need for remaining recovery work.</summary>
+[PublicAPI]
 public enum GraphRecoveryRequirement
 {
     /// <summary>No reliable conclusion about remaining recovery was established.</summary>
@@ -47,6 +50,7 @@ public enum GraphRecoveryRequirement
 
 /// <summary>Preserves online failure facts after the complete invocation's failure handling.</summary>
 /// <remarks>Local rollback does not undo earlier Host phase commits; unknown never means safe or false.</remarks>
+[PublicAPI]
 public sealed class GraphOnlineRebuildFailure
 {
     internal GraphOnlineRebuildFailure(

@@ -645,8 +645,8 @@ internal static partial class GraphCompiledModelBindings
                             || key.CanonicalPrincipalKey.Count == 0
                             || !SameProperties(key.DependentForeignKey, navigation.ForeignKey.Properties)
                             || !SameProperties(key.PrincipalKey, navigation.ForeignKey.PrincipalKey.Properties)
-                            || !descriptor.Sources.Any(candidate => candidate.Path == key.PrincipalSourcePath
-                                && candidate.Metadata == navigation.TargetEntityType))
+                            || descriptor.Sources.All(candidate => !(candidate.Path == key.PrincipalSourcePath
+                                && candidate.Metadata == navigation.TargetEntityType)))
                         {
                             throw Invalid("The generated endpoint storage and canonical binding tuples differ.");
                         }

@@ -6,7 +6,7 @@ public sealed partial class ProviderNodeIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SqlServerIndexModelProducesDdlWithoutOpeningAConnection(
+    public void GenerateCreateScript_SqlServerIndexModel_ProducesDdlWithoutOpeningAConnection(
         bool synchronous
     )
     {

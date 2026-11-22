@@ -37,7 +37,7 @@ public sealed class GraphInstalledWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InstalledOperationsIsolateEveryScopeComponentAndDeleteOnlyTheirRowsBeforeCommit(
+    public async Task CreateAsync_InstalledOperations_IsolateEveryScopeComponentAndDeleteOnlyTheirRowsBeforeCommit(
         string target
     )
     {
@@ -136,7 +136,7 @@ public sealed class GraphInstalledWorksetTests
 
     [Theory]
     [MemberData(nameof(AbortModes))]
-    public async Task HostRollbackAndPhysicalDisconnectLeaveNoCommittedInstalledOperationOrphans(
+    public async Task CloseAsync_HostRollbackAndPhysicalDisconnect_LeaveNoCommittedInstalledOperationOrphans(
         string target,
         bool disconnect
     )
@@ -219,7 +219,7 @@ public sealed class GraphInstalledWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphSessionCleanupTests.CompletionFaults), MemberType = typeof(GraphSessionCleanupTests))]
-    public async Task NativeCompletedOwnerInsertIsCleanedWhenTheHostCompletionCallbackThrows(
+    public async Task CreateAsync_NativeCompletedOwnerInsert_IsCleanedWhenTheHostCompletionCallbackThrows(
         string target,
         bool nativeTimeout
     )
@@ -319,7 +319,7 @@ public sealed class GraphInstalledWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InstalledOwnerClaimIsRejectedWithoutACompatibleHostTransactionBeforeAnyDml(
+    public async Task CreateAsync_InstalledOwnerClaim_IsRejectedWithoutACompatibleHostTransactionBeforeAnyDml(
         string target
     )
     {
@@ -363,7 +363,7 @@ public sealed class GraphInstalledWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ActualInstalledPrimaryKeyDriftIsRejectedBeforeClaimingAnyOperationRows(
+    public async Task CreateAsync_ActualInstalledPrimaryKeyDrift_IsRejectedBeforeClaimingAnyOperationRows(
         string target
     )
     {
@@ -426,7 +426,7 @@ public sealed class GraphInstalledWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExternallyDeletedClaimedOwnerRequiresHostAbortWithoutCommittingTheHostSentinel(
+    public async Task DisposeAsync_ExternallyDeletedClaimedOwner_RequiresHostAbortWithoutCommittingTheHostSentinel(
         string target
     )
     {
@@ -581,6 +581,8 @@ public sealed class GraphInstalledWorksetTests
             values.Add(reader.GetString(0));
         }
 
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
         return values.ToArray();
     }
 

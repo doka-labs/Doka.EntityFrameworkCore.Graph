@@ -5,6 +5,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete original edge key.</typeparam>
 /// <typeparam name="TCost">The selected exact long or decimal type.</typeparam>
+[PublicAPI]
 public sealed class GraphSignedCostScope<TGraphKey, TNodeKey, TEdgeKey, TCost>
     where TGraphKey : notnull
     where TNodeKey : notnull

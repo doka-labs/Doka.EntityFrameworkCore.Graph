@@ -1,7 +1,7 @@
 ---
 id: D-009
 status: accepted
-date: 2026-10-28
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -200,6 +200,9 @@ establish no new package dependency.
 - 2026-10-28: The user agrees with recommendation C: earlier, later, both UTC candidates, or error explicitly selectable per calendar rule, without an implicit default. Window pairing follows separately.
 
 - 2026-10-29: Added the record to the standalone repository corpus; preserved sources and contract/case identifiers. Inclusion grants no new acceptance or implementation confirmation.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

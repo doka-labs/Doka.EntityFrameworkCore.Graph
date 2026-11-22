@@ -19,7 +19,7 @@ public sealed class GraphForeignBudgetFailureTests
     /// <summary>Replays an actual earlier operation's exception through the next native source boundary.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicExplorationPropagatesTheSameForeignBudgetExceptionFromItsNativeSource(
+    public async Task ExploreAsync_PublicExploration_PropagatesTheSameForeignBudgetExceptionFromItsNativeSource(
         string target
     )
     {

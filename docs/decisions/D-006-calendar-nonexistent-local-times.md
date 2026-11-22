@@ -1,7 +1,7 @@
 ---
 id: D-006
 status: accepted
-date: 2026-10-28
+date: 2026-11-19
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -203,6 +203,9 @@ contract. The sources establish no new dependency on Java or Noda Time.
 - 2026-10-28: Source correction after reviewing Verified Errata 4271: the earlier claim of an RFC obligation to skip generated nonexistent local times was incomplete. Graph's accepted selection C remains unchanged.
 
 - 2026-10-29: Added the record to the standalone repository corpus; preserved sources and contract/case identifiers. Inclusion grants no new acceptance or implementation confirmation.
+
+- 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
+  are retained.
 
 ### Implementation References
 

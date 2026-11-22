@@ -12,7 +12,7 @@ public sealed class GraphJourneyFootprintTests
     }
 
     [Fact]
-    public async Task LargerFiniteDagCompletesTheLiteralLayeredOptimum()
+    public async Task RunModesAsync_LargerFiniteDag_CompletesTheLiteralLayeredOptimum()
     {
         // Arrange
         using var reference = GraphJourneyFootprintFixtures.LayeredDag();
@@ -30,7 +30,7 @@ public sealed class GraphJourneyFootprintTests
     }
 
     [Fact]
-    public async Task ForcedDiamondHistoryRetainsNoncurrentParentsAndOriginalWitness()
+    public async Task RunDiamondAsync_ForcedDiamondHistory_RetainsNoncurrentParentsAndOriginalWitness()
     {
         // Arrange
         using var reference = GraphJourneyFootprintFixtures.DiamondHistory();
@@ -97,7 +97,7 @@ public sealed class GraphJourneyFootprintTests
     }
 
     [Fact]
-    public async Task NoWaitAntichainRecordsUnhelpfulDominanceOverhead()
+    public async Task RunModesAsync_No_WaitAntichainRecordsUnhelpfulDominanceOverhead()
     {
         // Arrange
         using var reference = GraphJourneyFootprintFixtures.NoWaitAntichain();
@@ -116,7 +116,7 @@ public sealed class GraphJourneyFootprintTests
     }
 
     [Fact]
-    public async Task UtcRecurringProducerReportsCutsAndOriginalAffinePhase()
+    public async Task RunModesAsync_UtcRecurringProducer_ReportsCutsAndOriginalAffinePhase()
     {
         // Arrange
         using var reference = GraphJourneyFootprintFixtures.UtcRecurringPhase();
@@ -146,7 +146,7 @@ public sealed class GraphJourneyFootprintTests
     }
 
     [Fact]
-    public async Task CalendarGapAndFoldPartnerProducersRetainLiteralSchedule()
+    public async Task RunModesAsync_CalendarGapAndFoldPartnerProducers_RetainLiteralSchedule()
     {
         // Arrange
         using var reference = GraphJourneyFootprintFixtures.CalendarGapAndFold();
@@ -183,7 +183,7 @@ public sealed class GraphJourneyFootprintTests
     }
 
     [Fact]
-    public async Task WideRawMetadataAndTailProofsKeepExactRangeOutcomes()
+    public async Task RunAsync_WideRawMetadataAndTailProofs_KeepExactRangeOutcomes()
     {
         // Arrange
         var scenes = new GraphJourneyFootprintFixtures.Scene[9];
@@ -256,7 +256,7 @@ public sealed class GraphJourneyFootprintTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public async Task FailurePathsPreserveIdentityAndReleaseEveryRealOwner(
+    public async Task RunCancellationAsync_FailurePaths_PreserveIdentityAndReleaseEveryRealOwner(
         int variant
     )
     {

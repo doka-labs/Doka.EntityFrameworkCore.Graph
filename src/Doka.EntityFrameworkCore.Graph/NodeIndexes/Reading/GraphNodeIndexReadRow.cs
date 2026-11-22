@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Transfers one detached canonical identity and its exclusively owned index scalar arrays.</summary>
 /// <typeparam name="TNodeKey">The complete canonical node key.</typeparam>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class GraphNodeIndexReadRow<TNodeKey>
     where TNodeKey : notnull
 {

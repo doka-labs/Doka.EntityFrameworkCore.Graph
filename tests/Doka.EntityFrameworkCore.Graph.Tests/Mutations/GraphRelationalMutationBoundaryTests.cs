@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphRelationalMutationBoundaryTests
 {
     [Fact]
-    public async Task SuccessPublishesAfterCompletionAndBothDisposals()
+    public async Task RunAsync_Success_PublishesAfterCompletionAndBothDisposals()
     {
         // Arrange
         using var probe = new Probe();
@@ -26,7 +26,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     }
 
     [Fact]
-    public async Task FailurePreservesPrimaryAndReconcilesBeforeReleasingGates()
+    public async Task RunAsync_Failure_PreservesPrimaryAndReconcilesBeforeReleasingGates()
     {
         // Arrange
         using var probe = new Probe();
@@ -51,7 +51,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     }
 
     [Fact]
-    public async Task DisposalChangeRequiresAFreshFinalNativeWitness()
+    public async Task RunAsync_Disposal_ChangeRequiresAFreshFinalNativeWitness()
     {
         // Arrange
         using var probe = new Probe();
@@ -74,7 +74,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     }
 
     [Fact]
-    public async Task IndependentCleanupFailuresRemainOrderedWithoutReplacingPrimary()
+    public async Task RunAsync_IndependentCleanupFailures_RemainOrderedWithoutReplacingPrimary()
     {
         // Arrange
         using var probe = new Probe();
@@ -102,7 +102,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     }
 
     [Fact]
-    public async Task PreparationFailureNeverOpensANativeScopeButDisposesInputs()
+    public async Task RunAsync_PreparationFailure_NeverOpensANativeScopeButDisposesInputs()
     {
         // Arrange
         using var probe = new Probe();
@@ -126,7 +126,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     [InlineData(false, false, GraphRollbackDisposition.Unknown)]
     [InlineData(true, false, GraphRollbackDisposition.HostRollbackRequired)]
     [InlineData(true, true, GraphRollbackDisposition.ScopeRolledBackHostUsable)]
-    public async Task SuccessfulRollbackAloneDoesNotEstablishUsableHost(
+    public async Task RunAsync_SuccessfulRollbackAlone_DoesNotEstablishUsableHost(
         bool entryActive,
         bool qualifiedMarker,
         GraphRollbackDisposition expected
@@ -155,7 +155,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     [InlineData(
         3,
         GraphRollbackDisposition.HostAlreadyRolledBack)]
-    public async Task InactiveNativeStateRequiresQualifiedAbortReconciliation(
+    public async Task RunAsync_InactiveNativeState_RequiresQualifiedAbortReconciliation(
         int reconciliation,
         GraphRollbackDisposition expected
     )
@@ -179,7 +179,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     }
 
     [Fact]
-    public async Task MissingFinalWitnessOverridesAnEarlierUsableObservation()
+    public async Task RunAsync_MissingFinalWitness_OverridesAnEarlierUsableObservation()
     {
         // Arrange
         using var probe = new Probe();
@@ -202,7 +202,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     }
 
     [Fact]
-    public async Task CleanupUsesIndependentTokenAndPreservesCanceledExceptionIdentity()
+    public async Task RunAsync_Cleanup_UsesIndependentTokenAndPreservesCanceledExceptionIdentity()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -230,7 +230,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     }
 
     [Fact]
-    public async Task RecordedDisposalFailureIsPromotedOnceAndCannotReturnSuccess()
+    public async Task RunAsync_RecordedDisposalFailure_IsPromotedOnceAndCannotReturnSuccess()
     {
         // Arrange
         using var probe = new Probe();

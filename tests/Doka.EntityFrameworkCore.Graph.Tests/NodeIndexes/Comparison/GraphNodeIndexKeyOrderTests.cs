@@ -19,7 +19,7 @@ public sealed class GraphNodeIndexKeyOrderTests
 
     /// <summary>Checks the supported primitive, binary, clock and GUID orders against actual SQLite ordering.</summary>
     [Fact]
-    public async Task NativeScalarRecipesMatchSqlite()
+    public async Task ScalarParity_NativeScalarRecipes_MatchSqlite()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -74,7 +74,7 @@ public sealed class GraphNodeIndexKeyOrderTests
 
     /// <summary>Keeps node tie order explicit and independent from a native case-insensitive text collation.</summary>
     [Fact]
-    public void CanonicalIdentityOrderDoesNotClaimNativeTextOrder()
+    public void Create_CanonicalIdentityOrder_DoesNotClaimNativeTextOrder()
     {
         // Arrange
         using var connection = new SqliteConnection("Data Source=:memory:");
@@ -95,7 +95,7 @@ public sealed class GraphNodeIndexKeyOrderTests
 
     /// <summary>Checks that repeated typed comparisons allocate neither boxed leaves nor component buffers.</summary>
     [Fact]
-    public void TypedCompoundComparisonsDoNotAllocateComponentBuffers()
+    public void Compare_TypedCompoundComparisons_DoNotAllocateComponentBuffers()
     {
         // Arrange
         using var connection = new SqliteConnection("Data Source=:memory:");
@@ -132,7 +132,7 @@ public sealed class GraphNodeIndexKeyOrderTests
 
     /// <summary>Reuses a session-owned encoding proof and honors cancellation before probing.</summary>
     [Fact]
-    public async Task EncodingProofIsSessionScopedAndCancellationAware()
+    public async Task ReadSqliteEncodingAsync_EncodingProof_IsSessionScopedAndCancellationAware()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -172,7 +172,7 @@ public sealed class GraphNodeIndexKeyOrderTests
 
     /// <summary>Uses SQL Server's framework scalar oracles rather than CLR Guid or ordinary BLOB order.</summary>
     [Fact]
-    public void SqlServerRecipesMatchSqlTypes()
+    public void Create_SqlServerRecipes_MatchSqlTypes()
     {
         // Arrange
         using var connection = new SqliteConnection("Data Source=:memory:");
@@ -223,7 +223,7 @@ public sealed class GraphNodeIndexKeyOrderTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void PostgreSqlNaNUsesNativeHighOrder(
+    public void Create_PostgreSqlNaN_UsesNativeHighOrder(
         bool descending
     )
     {
@@ -256,7 +256,7 @@ public sealed class GraphNodeIndexKeyOrderTests
     [InlineData(false, GraphNodeIndexNullOrder.Last)]
     [InlineData(true, GraphNodeIndexNullOrder.First)]
     [InlineData(true, GraphNodeIndexNullOrder.Last)]
-    public async Task CompoundConvertedOrderMatchesSqlite(
+    public async Task ToArrayAsync_CompoundConvertedOrder_MatchesSqlite(
         bool descending,
         GraphNodeIndexNullOrder nullOrder
     )
@@ -352,7 +352,7 @@ public sealed class GraphNodeIndexKeyOrderTests
     [InlineData("BINARY", "UTF-16be")]
     [InlineData("NOCASE", "UTF-8")]
     [InlineData("RTRIM", "UTF-8")]
-    public async Task TextOrderMatchesActualDatabaseEncoding(
+    public async Task ToArrayAsync_TextOrder_MatchesActualDatabaseEncoding(
         string collation,
         string encoding
     )
@@ -418,7 +418,7 @@ public sealed class GraphNodeIndexKeyOrderTests
 
     /// <summary>Rejects unknown collations and leaves SQLite BINARY conditional until its encoding is proved.</summary>
     [Fact]
-    public void UnknownTextOrderNeverUsesClrDefault()
+    public void Inspect_UnknownTextOrder_NeverUsesClrDefault()
     {
         // Arrange
         using var connection = new SqliteConnection("Data Source=:memory:");
@@ -564,6 +564,7 @@ public sealed class GraphNodeIndexKeyOrderTests
     }
 
     /// <summary>Contains nullable, converted and text components for native parity checks.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class OrderRow
     {
         /// <summary>Gets or sets the unique fixture locator.</summary>

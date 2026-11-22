@@ -2,12 +2,14 @@ namespace Doka.Graph;
 
 /// <summary>Describes a declared availability recurrence rather than an executable callback or scheduler.</summary>
 /// <remarks>Preparation accepts the declared rule forms and validates their data before execution.</remarks>
+[PublicAPI]
 public abstract record GraphRecurrence
 {
     /// <summary>Repeats one positive UTC window at a positive elapsed period.</summary>
     /// <param name="FirstWindow">The first raw window; missing endpoints retain their actual infinities.</param>
     /// <param name="Period">The positive elapsed period, independent of edge traversal duration.</param>
     /// <param name="Bounds">The independently optional valid-occurrence and contribution bounds.</param>
+    [PublicAPI]
     public sealed record UtcPeriodic(
         GraphTimeWindow FirstWindow,
         TimeSpan Period,
@@ -22,6 +24,7 @@ public abstract record GraphRecurrence
     /// <param name="ClockResolution">The required gap and fold strategies.</param>
     /// <param name="GeneratedWindowPolicy">The explicit response to empty or reversed selected windows.</param>
     /// <param name="Bounds">The independent logical-count and UTC contribution bounds.</param>
+    [PublicAPI]
     public sealed record Calendar(
         GraphCalendarPattern Pattern,
         string TimeZoneId,

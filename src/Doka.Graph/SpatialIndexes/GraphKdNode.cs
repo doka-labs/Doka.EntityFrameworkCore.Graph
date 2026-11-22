@@ -3,6 +3,7 @@ namespace Doka.Graph;
 /// <summary>Describes one node of a particular immutable k-d index snapshot.</summary>
 /// <typeparam name="TGraphKey">The complete graph identity type.</typeparam>
 /// <typeparam name="TNodeKey">The complete node identity type.</typeparam>
+[PublicAPI]
 public readonly struct GraphKdNode<TGraphKey, TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

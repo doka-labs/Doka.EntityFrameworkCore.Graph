@@ -199,6 +199,8 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
 
             try
             {
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 _after = position.ToArray();
             }
             catch

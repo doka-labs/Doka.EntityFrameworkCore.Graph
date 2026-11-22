@@ -120,8 +120,8 @@ internal static partial class MySqlGraphNodeWriter
                 var original = originals[index];
 
                 if (original.Source.PrivateProofs is null
-                    && !original.Source.Roles.Any(role =>
-                        role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation))
+                    && original.Source.Roles.All(role =>
+                        role.Kind is not (GraphRoleKind.Version or GraphRoleKind.Incarnation)))
                 {
                     continue;
                 }
@@ -428,7 +428,7 @@ internal static partial class MySqlGraphNodeWriter
             {
                 var proof = Binding.Descriptor.HostReadProofs[index];
 
-                if (!proof.Dependencies.Any(dependency => ReferenceEquals(dependency.Metadata, node.Metadata)))
+                if (proof.Dependencies.All(dependency => !ReferenceEquals(dependency.Metadata, node.Metadata)))
                 {
                     continue;
                 }

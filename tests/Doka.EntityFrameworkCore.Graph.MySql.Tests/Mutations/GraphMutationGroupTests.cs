@@ -62,7 +62,7 @@ public sealed class GraphMutationGroupTests
     /// <summary>Records verified direct changes and expires borrowed effect sources after their callback.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DirectEffectsKeepOrderNoopsAndHandlingLifetime(
+    public async Task ExecuteAsync_DirectEffects_KeepOrderNoopsAndHandlingLifetime(
         string target
     )
     {
@@ -132,7 +132,7 @@ public sealed class GraphMutationGroupTests
     /// <summary>Restores all completed children when the consume callback fails after actual native writes.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ConsumeFailureRestoresCompletePrefixAndOriginalFailure(
+    public async Task ExecuteAsync_ConsumeFailure_RestoresCompletePrefixAndOriginalFailure(
         string target
     )
     {
@@ -196,7 +196,7 @@ public sealed class GraphMutationGroupTests
     /// <summary>Does not allow a caught failed child to publish a successful atomic group.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CaughtChildFailurePoisonRestoresPrecedingChildren(
+    public async Task ExecuteAsync_CaughtChildFailurePoison_RestoresPrecedingChildren(
         string target
     )
     {
@@ -247,7 +247,7 @@ public sealed class GraphMutationGroupTests
     /// <summary>Compares the initial and final relation rather than unioning per-child reachability effects.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DeltaUsesExactNetRelationAndRetainsNativeFilterProjection(
+    public async Task ExecuteAsync_Delta_UsesExactNetRelationAndRetainsNativeFilterProjection(
         string target
     )
     {
@@ -315,7 +315,7 @@ public sealed class GraphMutationGroupTests
     /// <summary>Uses current locking reads under explicit native OFF and preserves qualified ON abort facts.</summary>
     [Theory]
     [MemberData(nameof(GraphMutationRollbackTests.OriginalEffects), MemberType = typeof(GraphMutationRollbackTests))]
-    public async Task DeltaCurrentBeforeImageObeysActualNativeSnapshotProfile(
+    public async Task ExecuteAsync_DeltaCurrentBeforeImage_ObeysActualNativeSnapshotProfile(
         string target,
         bool snapshot
     )
@@ -396,7 +396,7 @@ public sealed class GraphMutationGroupTests
     /// <summary>Quiesces an abandoned native effect reader before completing the outer boundary.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AbandonedEffectReaderClosesBeforeBoundaryCompletion(
+    public async Task ExecuteAsync_AbandonedEffectReader_ClosesBeforeBoundaryCompletion(
         string target
     )
     {
@@ -461,7 +461,7 @@ public sealed class GraphMutationGroupTests
     /// <summary>Borrows the real EF child for unselected business fields and generated journal output.</summary>
     [Theory]
     [MemberData(nameof(BusinessCases))]
-    public async Task UnselectedBusinessSaveInsideConsumeSharesAtomicBoundary(
+    public async Task ExecuteAsync_UnselectedBusiness_SaveInsideConsumeSharesAtomicBoundary(
         string target,
         bool selectedModel,
         bool fail
@@ -610,7 +610,7 @@ public sealed class GraphMutationGroupTests
     /// <summary>Accepts genuine EF zero-write saves without manufacturing batch execution or graph changes.</summary>
     [Theory]
     [MemberData(nameof(EmptySaveCases))]
-    public async Task EmptyHostSavesInsideGroupPreserveNoopAndActualTransaction(
+    public async Task ExecuteAsync_EmptyHost_SavesInsideGroupPreserveNoopAndActualTransaction(
         string target,
         bool selectedModel
     )
@@ -704,7 +704,7 @@ public sealed class GraphMutationGroupTests
     /// <summary>Filters direct events through actual native collation and retains every operation's effect.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DirectEffectFiltersCountsAndProjectionUseNativeKeyDomains(
+    public async Task ExecuteAsync_DirectEffect_FiltersCountsAndProjectionUseNativeKeyDomains(
         string target
     )
     {
@@ -845,6 +845,7 @@ public sealed class GraphMutationGroupTests
             .HasMaxLength(80);
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class GroupBusinessJournal
     {
         public long Id { get; set; }

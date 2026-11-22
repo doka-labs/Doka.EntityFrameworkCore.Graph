@@ -280,6 +280,8 @@ internal sealed partial class MySqlGraphWriteProtection
         return Descriptor
             .Sources
             .Where(source => RequiresProtectedSource(source, selected))
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

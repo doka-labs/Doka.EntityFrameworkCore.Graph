@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Selects the exact initial and final structural relation of one bound mutation group.</summary>
 /// <typeparam name="TGraphKey">The complete graph key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
+[PublicAPI]
 public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull

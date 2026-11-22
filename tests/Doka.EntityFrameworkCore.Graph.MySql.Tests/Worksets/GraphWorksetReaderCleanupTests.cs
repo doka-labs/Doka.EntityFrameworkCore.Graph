@@ -77,7 +77,7 @@ public sealed class GraphWorksetReaderCleanupTests
     /// <summary>Preserves ordered failures, closes the actual reader and rejects pre-qualification writes.</summary>
     [Theory]
     [MemberData(nameof(ObservationFailures))]
-    public async Task NativeObservationsPreserveBodyAndCleanupFailuresWithoutRetainingTheReader(
+    public async Task CreateAsync_NativeObservations_PreserveBodyAndCleanupFailuresWithoutRetainingTheReader(
         string target,
         string stage,
         string schedule
@@ -224,7 +224,7 @@ public sealed class GraphWorksetReaderCleanupTests
     /// fails.</summary>
     [Theory]
     [MemberData(nameof(WarningFailures))]
-    public async Task PostDmlWarningFailurePreservesTheExistingAbortAndSessionDiscardBoundary(
+    public async Task SeedAsync_PostDmlWarningFailure_PreservesTheExistingAbortAndSessionDiscardBoundary(
         string target,
         string schedule
     )

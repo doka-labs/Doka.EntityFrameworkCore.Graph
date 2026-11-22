@@ -84,7 +84,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV13 proves retained clustered-row protection using unindexed writes and an orphan delete.</summary>
     [Theory]
     [MemberData(nameof(RowLocks))]
-    public async Task Rv13AdmittedPayloadProjectionProtectsThePhysicalRowUntilHostEnd(
+    public async Task ExecuteDeleteAsync_Rv13AdmittedPayloadProjection_ProtectsThePhysicalRowUntilHostEnd(
         string target,
         string isolation,
         bool updateLock,
@@ -216,7 +216,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV13 distinguishes an actual covering-secondary plan from a complete payload lock.</summary>
     [Theory]
     [MemberData(nameof(IsolationProfiles))]
-    public async Task Rv13CoveringSecondaryShareControlRecordsItsActualClusteredWriteConflict(
+    public async Task ExecuteUpdateAsync_Rv13CoveringSecondary_ShareControlRecordsItsActualClusteredWriteConflict(
         string target,
         string isolation
     )
@@ -339,7 +339,7 @@ public sealed class GraphWriterProtectionTests
     /// savepoint.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task Rv14SnapshotConflictRollsBackTheHostSentinelAndCannotBeRecoveredBySavepoint(
+    public async Task ReadNativeNodeAsync_Rv14Snapshot_ConflictRollsBackTheHostSentinelAndCannotBeRecoveredBySavepoint(
         string target
     )
     {
@@ -464,7 +464,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV15 separates statement-local1062 from full rollback and observes retained row locks.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task Rv15DuplicateStatementIsSavepointRecoverableButRetainsTheAcquiredRowLock(
+    public async Task ExecuteUpdateAsync_Rv15DuplicateStatement_IsSavepointRecoverableButRetainsTheAcquiredRowLock(
         string target
     )
     {
@@ -616,7 +616,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV16 checks both rule-admission directions through ordinary and mapped RC statements.</summary>
     [Theory]
     [MemberData(nameof(BooleanCases))]
-    public async Task Rv16RcStatementsSeeNewCommittedNodeAndNestedRuleValues(
+    public async Task BeginTransactionAsync_Rv16RcStatements_SeeNewCommittedNodeAndNestedRuleValues(
         string target,
         bool becomesEnabled
     )
@@ -716,7 +716,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV16 proves that a locked node does not protect independent Rules absence under RC.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task Rv16RcNodeLockDoesNotPreventACommittedRulePhantomBetweenStatements(
+    public async Task InsertOrphanRuleAsync_Rv16RcNodeLock_DoesNotPreventACommittedRulePhantomBetweenStatements(
         string target
     )
     {
@@ -771,7 +771,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV17 observes implicit Serializable protection in a separate nested Rules query block.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task Rv17SerializableNestedExistsHoldsTheRuleAgainstALaterPayloadUpdate(
+    public async Task ExecuteUpdateAsync_Rv17SerializableNestedExists_HoldsTheRuleAgainstALaterPayloadUpdate(
         string target
     )
     {
@@ -867,7 +867,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV17 observes real next-key/range protection for nested Rules NOT EXISTS.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task Rv17SerializableNotexistsBlocksANewRuleUntilTheHostReleasesItsRange(
+    public async Task InsertOrphanRuleAsync_Rv17SerializableNotexists_BlocksANewRuleUntilTheHostReleasesItsRange(
         string target
     )
     {
@@ -953,7 +953,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV18 separates compatible barriers and exclusive contention while retaining an old RR view.</summary>
     [Theory]
     [MemberData(nameof(BooleanCases))]
-    public async Task Rv18BarrierLifetimeDoesNotRefreshOldRrAndSeparatesSharedFromExclusiveAccess(
+    public async Task ReadBarrierAsync_Rv18BarrierLifetime_DoesNotRefreshOldRrAndSeparatesSharedFromExclusiveAccess(
         string target,
         bool exclusive
     )
@@ -1112,7 +1112,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>Guards diagnostic ownership when a native waiter faults at an awaited boundary.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ObserverRemainsOwnedUntilItsAwaitedReadEndsAfterANativeWaiterFault(
+    public async Task FailDuplicateAfterAsync_Observer_RemainsOwnedUntilItsAwaitedReadEndsAfterANativeWaiterFault(
         string target
     )
     {
@@ -1217,7 +1217,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>Preserves an independent observer invalid-state error after W succeeds.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SuccessfulWaiterDoesNotHideTheObserversIndependentInvalidTransactionState(
+    public async Task UpdateAfterAsync_SuccessfulWaiter_DoesNotHideTheObserversIndependentInvalidTransactionState(
         string target
     )
     {
@@ -1307,7 +1307,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>Preserves the native origin when completed-holder rollback and native drain also fail.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CleanupPreservesPrimaryNativeFaultAndIndependentReleaseAndDrainFailures(
+    public async Task ReleaseAndDrainAsync_Cleanup_PreservesPrimaryNativeFaultAndIndependentReleaseAndDrainFailures(
         string target
     )
     {
@@ -1360,7 +1360,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>Guards against duplicating the same native waiter failure as a new cleanup cause.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task DrainingTheSameFailedNativeWaiterKeepsOneOriginatingCause(
+    public async Task ReleaseAndDrainAsync_DrainingTheSameFailedNativeWaiter_KeepsOneOriginatingCause(
         string target
     )
     {

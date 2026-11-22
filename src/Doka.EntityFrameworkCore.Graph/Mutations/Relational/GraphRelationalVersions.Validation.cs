@@ -30,8 +30,8 @@ internal static partial class GraphRelationalVersions
             var source = store.Binding.Descriptor.Sources[index];
 
             if (source.PrivateProofs is null
-                && !source.Roles.Any(role =>
-                    role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation))
+                && source.Roles.All(role =>
+                    role.Kind is not (GraphRoleKind.Version or GraphRoleKind.Incarnation)))
             {
                 continue;
             }

@@ -93,7 +93,9 @@ relationship fields are single-line lists of unique entries.
 `decision-makers` is nonempty; `consulted` and the relationship lists
 may be empty. `informed` is exactly `["@doka-labs/core-maintainers"]`
 and must not be empty. Relationships contain only ADR IDs.
-`date` uses a valid calendar date in `YYYY-MM-DD` format.
+`date` uses a valid calendar date in `YYYY-MM-DD` form and identifies the
+latest actual decision update, matching the last `Decision History` entry.
+The original recording date belongs to the first history entry.
 
 The frontmatter is the sole source of current metadata. Status, date,
 and scope are not repeated in the body as a labeled metadata block.
@@ -175,14 +177,10 @@ Existing code, a compilation check, or a passing test does not grant
 approval. A rationale written after an existing implementation also
 requires evidence of acceptance.
 
-An explicitly delegated technical implementation decision may be accepted
-after source/design review. The accountable project person remains named
-as the commissioning and decision authority; the executing actor,
-delegation scope, and actual acceptance date are recorded in the history.
-This does not claim individual personal approval of every detail or
-completed runtime qualification. Evidence of that qualification belongs
-to separate implementation confirmation; personal code review and
-commit approval remain separate steps.
+A technical implementation assignment does not accept a proposed record.
+Acceptance requires explicit approval of that record from the responsible
+decision-maker. Implementation confirmation, personal source review, and
+commit authorization remain separate steps.
 
 The metadata contains the current state. `Decision History`
 documents recording, evidenced acceptance, status changes, and
@@ -194,14 +192,14 @@ significant later adjustments as dated list entries:
 - YYYY-MM-DD: Rationale, review, or other evidenced event.
 ```
 
-The first entry uses the recording phrase shown, and its date
-matches `date`. All dates are valid and in nondecreasing chronological
-order. Status changes use the phrase shown exactly; additional
-rationales may have their own dated entries.
+The first entry uses the recording phrase shown and retains the actual
+recording date. The last entry's date matches `date`. All dates are valid
+and in nondecreasing chronological order. Status changes use the phrase shown
+exactly; additional rationales may have their own dated entries.
 The complete status chain is valid and ends at the current metadata status.
 
-Later changes or profile migrations do not overwrite the recording date;
-their dates are added as separate events.
+Later changes or profile migrations retain the original recording entry,
+append an actual dated event, and set `date` to that latest event.
 When a previously decided matter is added later, the actual recording
 date and the evidenced earlier approval remain separately identifiable.
 Historical dates, approvals, and implementation states are not fabricated.

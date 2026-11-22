@@ -40,7 +40,7 @@ public sealed class ProviderIndexMigrationTests
     /// <summary>Preserves native index order, uniqueness, primary keys and foreign keys through migrations.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task GeneratedMigrationInstallsOrderedIndexesAndConstraints(
+    public async Task ExecuteNonQueryAsync_GeneratedMigration_InstallsOrderedIndexesAndConstraints(
         string target,
         bool installed
     )
@@ -75,6 +75,8 @@ public sealed class ProviderIndexMigrationTests
                     index
                         .Columns
                         .Select(column => column.Name)
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray())))
             .ToArray();
 
@@ -90,6 +92,8 @@ public sealed class ProviderIndexMigrationTests
                     .PrimaryKey
                     .Columns
                     .Select(column => column.Name)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()))
             .ToArray();
 
@@ -273,6 +277,8 @@ public sealed class ProviderIndexMigrationTests
                 group
                     .OrderBy(row => row.Ordinal)
                     .Select(row => row.Column)
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()))
             .ToArray();
     }

@@ -35,7 +35,7 @@ public sealed class GraphFeatureOwnerIndexTests
     /// <summary>Preserves multiple native owner matches and qualifies every installed auxiliary prefix.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task AutomaticOwnerIndexesQualifyWithoutSyntheticScopeOrGlobalUniqueness(
+    public async Task FindEntityType_AutomaticOwnerIndexes_QualifyWithoutSyntheticScopeOrGlobalUniqueness(
         string target,
         bool scoped
     )

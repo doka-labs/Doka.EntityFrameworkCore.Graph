@@ -252,6 +252,8 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
 
         try
         {
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             position = locator.ToArray();
         }
         catch
@@ -412,7 +414,7 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
 
         if (tables.Length != 1
             || descriptor.NativeFacts is not { } facts
-            || !facts.Indexes.Any(index => index.EntityName == source.Metadata.Name
+            || facts.Indexes.All(index => !(index.EntityName == source.Metadata.Name
                 && index is
                 {
                     IsPrincipalKey: true,
@@ -421,7 +423,7 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
                     HasPrefixLengths: false,
                     HasUnsupportedOptions: false,
                 }
-                && index.Properties.SequenceEqual(key.Properties.Select(property => property.Name))))
+                && index.Properties.SequenceEqual(key.Properties.Select(property => property.Name)))))
         {
             return null;
         }

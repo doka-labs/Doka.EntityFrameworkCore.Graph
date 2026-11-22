@@ -444,6 +444,8 @@ internal static partial class MySqlGraphWriterSourceQuery
             {
                 _frame = frame;
                 _source = source;
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
                 _properties = locator.ToArray();
                 _operands = new MySqlGraphPhysicalSource.ProviderOperand[locator.Count];
             }

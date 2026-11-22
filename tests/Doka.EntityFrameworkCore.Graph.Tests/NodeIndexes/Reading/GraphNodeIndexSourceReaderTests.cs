@@ -5,7 +5,7 @@ public sealed class GraphNodeIndexSourceReaderTests
 {
     /// <summary>Projects ordered model components without converting their concrete numeric type.</summary>
     [Fact]
-    public async Task OrderedProjectionPreservesModelComponentTypes()
+    public async Task ToArrayAsync_OrderedProjection_PreservesModelComponentTypes()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -39,7 +39,7 @@ public sealed class GraphNodeIndexSourceReaderTests
 
     /// <summary>Projects an explicitly mapped shadow coordinate from SQL rather than tracked Host state.</summary>
     [Fact]
-    public async Task ShadowCoordinateComesFromItsMappedSqlColumn()
+    public async Task Project_Shadow_CoordinateComesFromItsMappedSqlColumn()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -79,7 +79,7 @@ public sealed class GraphNodeIndexSourceReaderTests
 
     /// <summary>Releases iterator reservations when cancellation interrupts a suspended native population.</summary>
     [Fact]
-    public async Task CancellationBetweenRowsReleasesReservationsWithoutOwningTheSession()
+    public async Task MoveNextAsync_CancellationBetweenRows_ReleasesReservationsWithoutOwningTheSession()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -160,7 +160,7 @@ public sealed class GraphNodeIndexSourceReaderTests
 
     /// <summary>Combines graph scope, Host filter, source membership and index membership in SQL.</summary>
     [Fact]
-    public async Task ProjectionPreservesEveryPopulationPredicateWithoutLoadingHostRows()
+    public async Task Project_Projection_PreservesEveryPopulationPredicateWithoutLoadingHostRows()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -200,7 +200,7 @@ public sealed class GraphNodeIndexSourceReaderTests
 
     /// <summary>An untranslatable membership callback fails instead of filtering materialized entities.</summary>
     [Fact]
-    public async Task MembershipCallbackCannotFallBackToClientFiltering()
+    public async Task Project_MembershipCallback_CannotFallBackToClientFiltering()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -223,7 +223,7 @@ public sealed class GraphNodeIndexSourceReaderTests
 
     /// <summary>Rejects a request using the wrong canonical node-key type before any source execution.</summary>
     [Fact]
-    public void ProjectionRejectsWrongCanonicalKeyType()
+    public void Project_Projection_RejectsWrongCanonicalKeyType()
     {
         // Arrange
         using var connection = new SqliteConnection("Data Source=:memory:");
@@ -328,6 +328,7 @@ public sealed class GraphNodeIndexSourceReaderTests
     }
 
     /// <summary>Provides the mapped instance population required by the ordinary Graph contract.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class PopulationScope
     {
         /// <summary>Gets or sets the complete graph-instance key.</summary>
@@ -335,6 +336,7 @@ public sealed class GraphNodeIndexSourceReaderTests
     }
 
     /// <summary>Contains both index scalars and a payload that must never be selected by the reader.</summary>
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Node
     {
         /// <summary>Gets or sets the graph address.</summary>

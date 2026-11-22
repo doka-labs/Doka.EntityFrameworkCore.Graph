@@ -124,7 +124,7 @@ public sealed class GraphRequiredCancellationCompilationTests
 
     /// <summary>Accepts explicit owned tokens and an explicitly uncancelable operation across API families.</summary>
     [Fact]
-    public async Task ExplicitCancellationAndTypedOperationChoicesCompile()
+    public async Task CompileAsync_ExplicitCancellationAndTypedOperationChoices_Compile()
     {
         // Arrange
         using var compiler = new GraphCompilerDriver();
@@ -146,7 +146,7 @@ public sealed class GraphRequiredCancellationCompilationTests
 
     /// <summary>Rejects omitted cancellation at real query, mutation, maintenance and streaming boundaries.</summary>
     [Fact]
-    public async Task OmittedCancellationFailsForEachPublicOperationFamily()
+    public async Task CompileAsync_OmittedCancellation_FailsForEachPublicOperationFamily()
     {
         // Arrange
         using var compiler = new GraphCompilerDriver();
@@ -212,7 +212,7 @@ public sealed class GraphRequiredCancellationCompilationTests
 
     /// <summary>Guards public constructors and methods against implicit or nonfinal cancellation parameters.</summary>
     [Fact]
-    public void EveryDeclaredPublicCancellationParameterIsRequired()
+    public void CancellationDefaults_EveryDeclaredPublicCancellationParameter_IsRequired()
     {
         // Arrange
         var assemblies = new[] { typeof(GraphAccess).Assembly, typeof(GraphValue<>).Assembly };

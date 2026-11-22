@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Resolves bounded reference batches through native scope and identity predicates.</summary>
@@ -25,6 +23,7 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
             .Select(input => binding.Host.Descriptor.Sources
                 .Single(source => source.Path == input.SourcePath))
             .Where(source => typeof(TEntity).IsAssignableFrom(source.Metadata.ClrType))
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         if (_sources.Length is 0)

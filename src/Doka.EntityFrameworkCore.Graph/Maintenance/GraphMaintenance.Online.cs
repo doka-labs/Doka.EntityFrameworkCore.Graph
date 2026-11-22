@@ -1,6 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Reports current online recovery needs without exporting a resumable job or changing state.</summary>
+[PublicAPI]
 public sealed class GraphOnlineRebuildStatus
 {
     internal GraphOnlineRebuildStatus(
@@ -24,6 +25,7 @@ public sealed class GraphOnlineRebuildStatus
     public GraphRebuildPhaseKind? RequiredPhase { get; }
 }
 
+[PublicAPI]
 public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
 {
     /// <summary>Rebuilds through bounded, explicitly committed Host capture and publication phases.</summary>
