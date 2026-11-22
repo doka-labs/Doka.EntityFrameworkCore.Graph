@@ -53,7 +53,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
         }
     }
 
-    /// <summary>Exercises original source, frame and disposal boundaries for each binary driver format.</summary>
+    /// <summary>Exercises source, frame, disposal and native-kind boundaries for each binary driver format.</summary>
     public static TheoryData<string, MySqlGuidFormat, string> WitnessCases
     {
         get
@@ -73,7 +73,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
                         MySqlGuidFormat.LittleEndianBinary16,
                     })
                 {
-                    foreach (var mode in new[] { "source", "frame", "disposed" })
+                    foreach (var mode in new[] { "source", "frame", "disposed", "kind" })
                     {
                         cases.Add(target.Alias, format, mode);
                     }
@@ -119,14 +119,22 @@ public sealed class GraphNativeRawBinaryCarrierTests
         {
             Assert.Equal(1, native.FieldCount);
             Assert.Equal("Raw0", native.GetName(0));
-            Assert.Equal(typeof(Guid), native.GetFieldType(0));
+            var fieldType = kind is "binary"
+                ? typeof(Guid)
+                : typeof(byte[]);
+
+            Assert.Equal(fieldType, native.GetFieldType(0));
             var column = Assert.IsType<MySqlDbColumn>(
                 Assert.Single(await native.GetColumnSchemaAsync(cancellationToken)));
 
             Assert.Equal(0, column.ColumnOrdinal);
             Assert.Equal("Raw0", column.ColumnName);
-            Assert.Equal(typeof(Guid), column.DataType);
-            Assert.Equal(MySqlDbType.Guid, column.ProviderType);
+            Assert.Equal(fieldType, column.DataType);
+            Assert.Equal(
+                kind is "binary"
+                    ? MySqlDbType.Guid
+                    : MySqlDbType.VarBinary,
+                column.ProviderType);
             Assert.Equal(16, column.ColumnSize);
 
             while (await native.ReadAsync(cancellationToken))
@@ -296,6 +304,20 @@ public sealed class GraphNativeRawBinaryCarrierTests
 
         await SeedAsync(database, "value", cancellationToken);
         await using var context = database.CreateContext();
+
+        if (mode is "kind")
+        {
+            // WHY: Use a real fixed-binary column, not a CAST whose protocol metadata can remain variable-binary.
+            // Prepare its schema before the Host transaction so DDL cannot implicitly commit that transaction.
+            await context.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TABLE `FixedBinaryControl` (`Bytes` binary(16) NOT NULL) ENGINE=InnoDB;
+                INSERT INTO `FixedBinaryControl` (`Bytes`)
+                SELECT `Bytes` FROM `RawBinaryRows` WHERE `Kind` = 'B'
+                """,
+                cancellationToken);
+        }
+
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(BinaryGraph));
         var source = binding.Descriptor.Sources.Single(item => item.Metadata.ClrType == typeof(BinaryRow));
@@ -342,11 +364,21 @@ public sealed class GraphNativeRawBinaryCarrierTests
             await using var connection = CreateConnection(context, format);
             await connection.OpenAsync(cancellationToken);
             await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT `Bytes` AS `Raw0` FROM `RawBinaryRows` WHERE `Kind` = 'B'";
+            // WHY: A fixed-binary projection must not borrow a genuine VARBINARY source witness merely
+            // because both carriers can expose the same sixteen bytes.
+            command.CommandText = mode is "kind"
+                ? "SELECT `Bytes` AS `Raw0` FROM `FixedBinaryControl`"
+                : "SELECT `Bytes` AS `Raw0` FROM `RawBinaryRows` WHERE `Kind` = 'B'";
+
             await using var native = Assert.IsType<MySqlDataReader>(
                 await command.ExecuteReaderAsync(cancellationToken));
 
-            Assert.Equal(typeof(Guid), native.GetFieldType(0));
+            Assert.Equal(
+                mode is "kind"
+                    ? typeof(Guid)
+                    : typeof(byte[]),
+                native.GetFieldType(0));
+
             if (mode is "disposed")
             {
                 // WHY: The explicit release of columns creates the expired/released-owner state tested by the
@@ -402,7 +434,9 @@ public sealed class GraphNativeRawBinaryCarrierTests
         else
         {
             Assert.Equal(
-                GraphQueryFailureReason.UnsupportedCombination,
+                mode is "kind"
+                    ? GraphQueryFailureReason.QualificationUndetermined
+                    : GraphQueryFailureReason.UnsupportedCombination,
                 Assert.IsType<GraphQueryException>(failure)
                     .Reason);
         }

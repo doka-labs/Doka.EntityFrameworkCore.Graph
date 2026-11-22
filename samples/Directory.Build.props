@@ -3,13 +3,15 @@
 
   <PropertyGroup Label="Consumer example defaults">
     <IsTestProject>false</IsTestProject>
-    <IsPackable>false</IsPackable>
+    <!-- WHY: Nonshipping package and documentation defaults are inherited from the root. -->
     <OutputType>Exe</OutputType>
     <!-- WHY: Executable qualification pins existing transitive dependencies without adding them to core. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <ItemGroup Label="Executable sample infrastructure">
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docker/database-images.Dockerfile"
+                      LogicalName="Doka.Graph.DatabaseImages" />
     <!-- WHY: Share resource ownership without coupling the independent example domains to one another. -->
     <Compile Include="$(MSBuildThisFileDirectory)../tests/Shared/Containers/*.cs"
              Link="Infrastructure/%(Filename)%(Extension)" />

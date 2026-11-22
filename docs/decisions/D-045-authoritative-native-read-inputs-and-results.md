@@ -1,7 +1,7 @@
 ---
 id: D-045
 status: proposed
-date: 2026-10-31
+date: 2026-11-21
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -103,6 +103,12 @@ without rewriting driver metadata or decoding Guid as bytes. EF model materializ
 use the original mapped getter. A driver getter defect remains a distinct dependency limitation;
 raw transport qualification does not claim to repair it.
 
+With MySqlConnector 3.0.0, the protected physical kind selects the exact native
+header: fixed BINARY(16) reports Guid, while VARBINARY(16) reports byte[]. Both
+require matching native schema metadata. A Guid header cannot borrow a variable-binary
+source witness. The existing byte[] read path handles variable-binary values without
+an additional per-row copy or a second physical-facts lookup.
+
 ### Workspace completion and failure provenance
 
 The shared observer can record an original native nonquery completion count before Host result
@@ -186,6 +192,12 @@ metadata visibility and installed constraint qualification remain separate quali
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
+
+- 2026-11-21: The user authorized the Connector 3.0.0 dependency update. Native
+  binary qualification now distinguishes fixed and variable binary headers using
+  the existing protected physical facts. This compatibility update does not
+  accept this proposed record; earlier inputs and approval history are retained.
+
 ### Implementation References
 
 - [Native command binding](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphCommand.cs).
@@ -197,6 +209,7 @@ metadata visibility and installed constraint qualification remain separate quali
 
 ### Sources
 
+- [Connector 3.0.0 binary type selection](https://github.com/mysql-net/MySqlConnector/blob/3.0.0/src/MySqlConnector/Core/TypeMapper.cs) (primary source; retrieved 2026-11-21)
 - [EF Core 10.0.14 parameter conversion](https://github.com/dotnet/efcore/blob/4c96c90aa32d1d339911d82609f80200248c64f1/src/EFCore.Relational/Storage/RelationalTypeMapping.cs#L549) (primary source; retrieved 2026-11-03)
 - [EF Core 10.0.14 raw input parameter binding](https://github.com/dotnet/efcore/blob/4c96c90aa32d1d339911d82609f80200248c64f1/src/EFCore.Relational/Storage/Internal/RawRelationalParameter.cs#L42) (primary source; retrieved 2026-11-03)
 

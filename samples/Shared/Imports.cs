@@ -1,5 +1,7 @@
 global using System.Data;
+global using System.Collections.Generic;
 global using System.Globalization;
+global using System.IO;
 global using System.Security.Cryptography;
 global using Doka.Graph.Samples;
 global using DotNet.Testcontainers.Configurations;

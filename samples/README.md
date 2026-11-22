@@ -12,7 +12,9 @@ dotnet run --project samples/Doka.Graph.Indexes.Consumer
 
 Prerequisites: the .NET SDK selected by `global.json` and a running Docker-compatible
 engine. Testcontainers starts one private MariaDB 12.3.3 container per invocation,
-using the same pinned image as native qualification. The first run may download
+using the same digest-pinned catalog entry as native qualification. Dependency
+updates retain the .NET 10 SDK and provider line; the selected exact versions
+are owned by central package management. The first run may download
 the image. No manually created database, credentials or migration command is needed.
 Rider and `dotnet run` use the same executable entry points.
 

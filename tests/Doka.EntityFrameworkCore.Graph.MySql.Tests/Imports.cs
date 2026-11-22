@@ -17,3 +17,4 @@ global using System.Runtime.ExceptionServices;
 global using System.Text.Json.Nodes;
 global using Xunit.Sdk;
 global using Xunit.v3;
+global using JetBrains.Annotations;

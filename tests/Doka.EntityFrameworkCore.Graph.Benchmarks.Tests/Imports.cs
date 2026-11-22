@@ -31,3 +31,8 @@ global using System.Net.Sockets;
 global using System.Runtime.ExceptionServices;
 global using Ulimit = Docker.DotNet.Models.Ulimit;
 global using Xunit.Sdk;
+global using BenchmarkDotNet.Code;
+global using BenchmarkDotNet.Filters;
+global using BenchmarkDotNet.Jobs;
+global using Doka.Graph;
+global using JetBrains.Annotations;

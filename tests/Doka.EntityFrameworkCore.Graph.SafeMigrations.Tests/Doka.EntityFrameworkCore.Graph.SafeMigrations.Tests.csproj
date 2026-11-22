@@ -9,7 +9,4 @@
     <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.Sqlite" />
     <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.SqlServer" />
   </ItemGroup>
-  <ItemGroup Label="Shared runner configuration">
-    <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
 </Project>

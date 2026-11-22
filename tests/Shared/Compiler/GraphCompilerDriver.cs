@@ -17,12 +17,12 @@ internal sealed partial class GraphCompilerDriver : IDisposable
         _dotnetRoot = Environment.GetEnvironmentVariable("DOKA_GRAPH_TEST_DOTNET_ROOT")
             ?? Directory.GetParent(typeof(object).Assembly.Location)!.Parent!.Parent!.Parent!.FullName;
 
-        _compiler = Path.Combine(_dotnetRoot, "sdk", "10.0.403", "Roslyn", "bincore", "csc.dll");
+        _compiler = Path.Combine(_dotnetRoot, "sdk", "10.0.404", "Roslyn", "bincore", "csc.dll");
         var referencePack = Path.Combine(
             _dotnetRoot,
             "packs",
             "Microsoft.NETCore.App.Ref",
-            "10.0.14",
+            "10.0.15",
             "ref",
             "net10.0");
 
@@ -30,7 +30,7 @@ internal sealed partial class GraphCompilerDriver : IDisposable
             || !Directory.Exists(referencePack))
         {
             throw new InvalidOperationException(
-                "Compiler acceptance requires SDK 10.0.403 and .NET 10.0.14 reference assemblies. "
+                "Compiler acceptance requires SDK 10.0.404 and .NET 10.0.15 reference assemblies. "
                 + "Set DOKA_GRAPH_TEST_DOTNET_ROOT to their installed SDK root.");
         }
 

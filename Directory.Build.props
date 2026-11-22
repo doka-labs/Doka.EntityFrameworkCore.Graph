@@ -4,7 +4,7 @@
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <IncludeProjectNameInArtifactsPaths>true</IncludeProjectNameInArtifactsPaths>
     <UseArtifactsIntermediateOutput>true</UseArtifactsIntermediateOutput>
-    <ArtifactsPath Condition="'$(ArtifactsPath)' == ''">$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
     <!-- WHY: Moving outputs must not compile legacy local build caches as project source. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);**/bin/**;**/obj/**;**/BenchmarkDotNet.Artifacts/**</DefaultItemExcludes>
   </PropertyGroup>
@@ -19,23 +19,34 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
+  <PropertyGroup Label="Build reproducibility">
+    <!-- WHY: CI-dependent restore defaults must see this value during their evaluation below. -->
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
   <PropertyGroup Label="Dependency restore and audit">
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- WHY: CI verifies the reviewed portable locks; explicit local locked restores remain available.
+         RID-specific restores have a different dependency graph from the portable lockfiles. -->
+    <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true' and '$(RuntimeIdentifier)' == ''">true</RestoreLockedMode>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
-    <!-- WHY: Local advisory discovery remains visible without blocking unrelated repairs.
-         Qualification can promote these warnings through the standard MSBuild switches. -->
-    <WarningsNotAsErrors Condition="'$(GITHUB_ACTIONS)' != 'true' and '$(ContinuousIntegrationBuild)' != 'true'">$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
-    <WarningsAsErrors Condition="'$(GITHUB_ACTIONS)' == 'true' or '$(ContinuousIntegrationBuild)' == 'true'">$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
-  </PropertyGroup>
-
-  <PropertyGroup Label="Build reproducibility">
-    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- WHY: External advisory changes and source outages stay visible without failing ordinary builds.
+         Only an explicitly selected audit run promotes these diagnostics to errors. -->
+    <DokaNuGetAuditCodes>NU1900;NU1901;NU1902;NU1903;NU1904;NU1905</DokaNuGetAuditCodes>
+    <WarningsNotAsErrors Condition="'$(DokaAuditPipeline)' != 'true'">$(WarningsNotAsErrors);$(DokaNuGetAuditCodes)</WarningsNotAsErrors>
+    <WarningsAsErrors Condition="'$(DokaAuditPipeline)' == 'true'">$(WarningsAsErrors);$(DokaNuGetAuditCodes)</WarningsAsErrors>
   </PropertyGroup>
 
   <PropertyGroup Label="Project defaults">
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+
+  <ItemGroup Label="Conditional IDE annotations">
+    <!-- WHY: Conditional attributes describe reflection/API contracts to the IDE without shipping assets.
+         JETBRAINS_ANNOTATIONS is deliberately not defined; emitted assemblies and packages are verified. -->
+    <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
 </Project>

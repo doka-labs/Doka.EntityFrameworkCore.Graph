@@ -1,8 +1,10 @@
 # Provider, optional-path and comparison delivery
 
-Status: 2026-11-04. This is part of the [binding matrix](delivery-matrix.md).
-An input target is not a tested support claim. Existing source and historical
-results are distinguished from current whole-operation acceptance.
+Dependency inventory updated: 2026-11-21. This is part of the
+[binding matrix](delivery-matrix.md). The operation matrices and execution counts
+below retain their recorded qualification scopes. They do not automatically
+qualify the new dependency or image revisions. An input target is not a tested
+support claim; current source and completed acceptance remain distinct.
 
 ## Setup and operational requirements
 
@@ -23,22 +25,24 @@ is attributed separately. Neither earlier result qualifies changed binaries.
 
 ## Package and target inventory
 
-The current source baseline is .NET 10 / EF Core 10, SDK 10.0.403, EF 10.0.14,
-Doka MySql 10.6.5 and MySqlConnector 2.6.2. All native qualification,
-consumer and coexistence projects use that same provider baseline;
-coexistence additionally selects NestedSet 10.1.0. The shipping MySql adapter
-declares provider compatibility `[10.6.5,10.7.0)` and a direct driver minimum
-`[2.6.2,3.0.0)` in [central packages](../Directory.Packages.props).
-These are repository dependency contracts, not a claim about the latest
-external release. Dated 10.6.2 results below and in coverage retain their
-original source and package scope. The [10.6.4 integration](coverage.md#doka-1064-integration-2026-11-05)
+The selected source baseline is .NET 10, SDK 10.0.404, EF 10.0.15,
+Doka MySql 10.7.0 and MySqlConnector 3.0.0. Npgsql/EF qualification uses
+10.0.4, and the optional SafeMigrations adapters use 10.7.3. The shipping
+MySql adapter declares provider compatibility `[10.7.0,10.8.0-0)` and direct
+driver compatibility `[3.0.0,4.0.0-0)` in
+[central packages](../Directory.Packages.props). These package requirements
+exclude the former driver defect; actual native execution remains necessary.
+The optional coexistence project selects published NestedSet MySql 10.4.0,
+whose provider range admits Doka 10.7.0. These are repository dependency
+contracts; execution results retain their separately recorded source scope.
+Dated 10.6.2 results below and in coverage retain their original source and package scope. The [10.6.4 integration](coverage.md#doka-1064-integration-2026-11-05)
 has its own focused execution evidence; it is not a repeated complete matrix.
 
 | Adapter responsibility | Retained input targets | Actual project/execution | Qualification boundary |
 | --- | --- | --- | --- |
 | EF-free semantics | .NET 10; no EF/provider dependency. | `Doka.Graph` exists. Public values and internal engines have extensive Core tests. | The recorded API-contract Core run passed 99,683 cases; native/public consumers require their separate evidence. Core success alone is not native support. |
 | Common EF core | EF Core 10; actual Host mappings/converters/models. | Shared structural, cost/time/journey, mutation, Host-save, online maintenance and diagnostics routes; the recorded API-contract common suite passed 1,402 cases. | Native/public acceptance retains its recorded source scope; common rules keep one owner and explicit provider prerequisites. |
-| Shared Doka MySql | MariaDB 10.11, 11.4, 11.8, 12.3; primary reference and local/Rider default 12.3. | One `Doka.EntityFrameworkCore.Graph.MySql` project; native structural queries, single/bulk/group/lifecycle writes, scoped effects, write-paused and online maintenance exist. Current per-target native, public consumer and critical-boundary results cover all four retained lines. | The current ledger distinguishes whole-run inputs and fresh affected checks. The fixed Doka byte-array path requires success; the pinned Connector's direct-ADO limitation has a precise rejection control beside prepared exact-byte success. |
+| Shared Doka MySql | MariaDB 10.11, 11.4, 11.8, 12.3; primary reference and local/Rider default 12.3. | One `Doka.EntityFrameworkCore.Graph.MySql` project; native structural queries, single/bulk/group/lifecycle writes, scoped effects, write-paused and online maintenance exist. Current per-target native, public consumer and critical-boundary results cover all four retained lines. | The current ledger distinguishes whole-run inputs and fresh affected checks. The fixed Doka byte-array path requires success; Connector 3.0.0 requires prepared and unprepared direct-ADO GUID exact-byte success. Older rejection controls remain historical evidence. |
 | Same shared Doka MySql | MySQL 8.4, 9.7. | Same actual project, independently exercised on both native engines. No separate MariaDB package is intended. | Retain external transport controls and the qualified native lock boundary in D-048. Connector patch experiments are not Graph support evidence. |
 | Postgres | PostgreSQL 15, 16, 17, 18. | Native adapter consumes shared query/mutation/maintenance owners; the recorded step-6 scope passed 153 native-target cases per engine; the historical step-7 unfiltered scope passed 280 target cases per engine. | Qualification covers tested operation/mapping/options combinations; it is not unconditional support for arbitrary Host models or unqualified native combinations. |
 | Sqlite | Actual native/platform build at least 3.46.1. | Native adapter consumes shared owners; the recorded step-6 scope passed 150 cases per file/memory profile on actual SQLite 3.53.3; the historical step-7 unfiltered scope passed 277 target cases per file/memory profile. | The minimum version check and actual tested source build remain distinct; no APPLY-dependent output route is required. |
@@ -56,7 +60,7 @@ aggregate counts do not prove every possible Host/provider/options combination.
 Earlier unfiltered step-6/step-7 counts retain their historical scope.
 
 The retained MariaDB test pins are 10.11.19, 11.4.13, 11.8.9 and 12.3.3
-in the [image catalog](../tests/TestImages.Dockerfile). Their separate
+in the [image catalog](../docker/database-images.Dockerfile). Their separate
 results cannot be inferred from a default-target run. No additional
 framework line, dependency, test framework or workflow is introduced here.
 
@@ -104,10 +108,11 @@ All six product projects exist; SQL Server remains offline-only.
 Schema lifecycle support follows the precise [migration boundaries](migrations.md):
 ordinary SQLite supports the noncyclic mapping lifecycle, while optional cyclic
 adjacency retirement has separate ordinary-EF rejection and positive
-SafeMigrations 10.7.1 controls. The latter adapter's distinct MySQL CHECK-display
-comparison defect remains a genuine failing positive integration, not an
-expected successful rejection. Current executed scopes are recorded separately
-from the historical matrix counts below.
+SafeMigrations controls. The retained 10.7.1 MySQL CHECK-display comparison
+failure remains a historical failing positive integration. The selected 10.7.3
+adapters must be re-executed before the ledger can claim that the new baseline
+repairs that boundary. Current executed scopes are recorded separately from the
+historical matrix counts below.
 
 | ID | Required operation family / delivery owner | MariaDB current boundary | MySQL | Postgres / Sqlite / SqlServer |
 | --- | --- | --- | --- | --- |

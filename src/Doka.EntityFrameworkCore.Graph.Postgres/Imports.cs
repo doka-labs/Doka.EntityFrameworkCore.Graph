@@ -22,3 +22,4 @@ global using Microsoft.Extensions.DependencyInjection;
 global using Npgsql;
 global using System.Data;
 global using System.Data.Common;
+global using JetBrains.Annotations;

@@ -2,7 +2,26 @@
 
 Use the .NET 10 SDK pinned by [global.json](../global.json). Native database tests
 use xUnit v3 and Testcontainers and require a running Docker engine. Server
-images are pinned in [TestImages.Dockerfile](../tests/TestImages.Dockerfile).
+images are pinned in the shared
+[database image catalog](../docker/database-images.Dockerfile).
+
+## Dependency update policy
+
+[Dependabot](../.github/dependabot.yml) maintains existing NuGet dependencies,
+the SDK and the shared Dockerfile catalog. Framework-aligned package families
+and the SDK remain on the .NET 10 line; .NET 11 prereleases and stable versions
+are excluded. Independently versioned test tools and analyzers are not globally
+capped at package major 10. The .NET 10 SDK remains pinned without roll-forward.
+
+The repository-local report tool uses the standard
+[tool manifest](../.config/dotnet-tools.json), which the NuGet updater discovers.
+Run `dotnet tool restore` from the repository root. Normal test execution still
+does not collect coverage or invoke the report tool automatically. Dependabot
+configuration adds update proposals, not a CI or release workflow.
+
+The NestedSet coexistence project selects published MySql adapter 10.4.0,
+whose provider range `[10.7.0,10.8.0)` admits Doka 10.7.0. The selected
+coexistence graph uses MySqlConnector 3.0.0 and EF Core 10.0.15.
 
 ## Ordinary functional tests
 
@@ -17,8 +36,9 @@ studies require explicit selection. Their absence from an ordinary run is not
 evidence that they have passed.
 
 The MySQL/MariaDB suite, consumer suite and NestedSet coexistence suite select
-MariaDB 12.3 when `DOKA_GRAPH_TEST_TARGET` is unset. The retained local/Rider
-runsettings also select MariaDB 12.3. The portable provider suite defaults to
+MariaDB 12.3 when `DOKA_GRAPH_TEST_TARGET` is unset. This default belongs to
+the fixture resolver and applies equally to local, Rider, and direct executable
+runs without a redundant project runsettings file. The portable provider suite defaults to
 both SQLite forms and PostgreSQL 15, 16, 17 and 18. SQL Server remains an
 explicit secondary target requiring a native x64 container host.
 
@@ -72,6 +92,50 @@ The selection drives parameterized discovery. Fixed SQLite corruption controls
 retain their explicit catalog targets even in a PostgreSQL-only selection;
 these two controls create no additional server container.
 
+## Opt-in code coverage
+
+The selected test platform remains VSTest with xUnit v3 `mtp-off`.
+`coverlet.collector` is a test-only data collector; normal test commands do not
+enable it. The repository-local ReportGenerator tool creates a report only
+when explicitly invoked. These tools do not introduce coverage thresholds,
+hardware-dependent pass/fail limits, or an automatic CI workflow.
+
+For example, collect coverage for the ordinary solution selection and then
+generate its report from the repository root:
+
+```sh
+graph_coverage_include='[Doka.Graph]*,[Doka.EntityFrameworkCore.Graph]*,'\
+'[Doka.EntityFrameworkCore.Graph.MySql]*,[Doka.EntityFrameworkCore.Graph.Postgres]*,'\
+'[Doka.EntityFrameworkCore.Graph.Sqlite]*,[Doka.EntityFrameworkCore.Graph.SqlServer]*'
+dotnet test Doka.EntityFrameworkCore.Graph.slnx --configuration Release --no-build \
+  --collect:"XPlat Code Coverage" --results-directory artifacts/coverage \
+  -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura \
+  "DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Include=$graph_coverage_include"
+dotnet tool restore
+dotnet reportgenerator '-reports:artifacts/coverage/**/coverage.cobertura.xml' \
+  '-targetdir:artifacts/coverage/report' '-reporttypes:Html;Cobertura'
+```
+
+The include list names the six shipping assemblies exactly; tests, samples,
+benchmarks, and generated consumer programs are not shipping coverage targets.
+Use a separate results directory for independently selected native profiles
+when aggregating their reports. Preserve each run's actual target and selection
+instead of adding overlapping test counts as distinct cases.
+
+A generated XML file alone does not prove measurement: verify that the intended
+shipping assemblies were instrumented and that real line and branch records are
+present. An empty report or failed instrumentation remains a failed qualification.
+Inspect the resulting report to identify meaningful behavior gaps; a coverage
+percentage does not establish correctness or replace the independent numerical,
+native SQL, rollback, cancellation, and ownership controls.
+
+The [execution ledger](coverage.md) records actual completed qualification.
+Its name does not mean that every historical entry was a line/branch measurement.
+Changing the test platform requires a compatible coverage integration rather
+than loading this VSTest collector into an MTP run. See the
+[collector integration guide](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/VSTestIntegration.md)
+for its platform and configuration contract.
+
 ## Migration qualification
 
 The ordinary and optional integration projects run real scaffolded, compiled
@@ -94,7 +158,7 @@ PostgreSQL 15 through 18; it excludes secondary SQL Server. Explicit aliases
 select SQL Server on a supported x64 container host. The migration selector does
 not rewrite another suite's environment or change its native selection.
 
-The optional project references the four SafeMigrations 10.7.1 adapters only for
+The optional project references the four SafeMigrations 10.7.3 adapters only for
 qualification. Its registration tests inspect actual package-generated design
 references, and native cases use real runtime registration and generated
 migrations. Script-generation assertions do not claim to have executed a script.
@@ -105,7 +169,7 @@ The ordinary suite explicitly stages host-owned principal keys before populated
 SQLite upgrades. It also keeps the direct one-step EF rebuild defect as an exact
 negative control. The ordinary EF generator's rejection of cyclic private-table
 retirement is a separate exact boundary control. Positive SQLite lifecycle
-checks use SafeMigrations 10.7.1 for that optional cyclic schema and retain
+checks use SafeMigrations 10.7.3 for that optional cyclic schema and retain
 populated adjacency, host data, catalogs, history and registration-order checks.
 An expected ordinary-EF rejection does not qualify a successful retirement. See the
 [migration boundaries](migrations.md#current-provider-limits) and the
@@ -115,29 +179,37 @@ An expected ordinary-EF rejection does not qualify a successful retirement. See 
 
 ## External transport qualification
 
-The current qualification uses Doka.EntityFrameworkCore.MySql 10.6.5 and the
-unchanged MySqlConnector 2.6.2. The earlier fixed `BINARY(16)`/`byte[]` provider
-mapping defect is repaired in Doka. Graph now requires exact-byte success for
-host and private-proof materialization, including tracking and retry-buffered
+The selected dependency baseline uses Doka.EntityFrameworkCore.MySql 10.7.0 and
+MySqlConnector 3.0.0. Completed execution results retain their own exact package
+versions in the ledger; a dependency edit alone is not native qualification.
+The earlier fixed `BINARY(16)`/`byte[]` provider mapping defect is repaired in
+Doka. Graph now requires exact-byte success for host and private-proof
+materialization, including tracking and retry-buffered
 queries. A separate public Graph scenario covers a composite graph-instance
 key with a fixed-binary component, user conversion, coordinated Host save and
 actual generated-model execution. It does not claim binary node/edge-key or
 compact-storage qualification. See the [current integration scope](coverage.md#doka-1064-integration-2026-11-05).
 
 The binary GUID probe calls ADO.NET directly rather than a Graph operation.
-`AlignedNoBackslashEscapesGuidWireBehaviorMatchesPinnedConnector` requires
-exact-byte success for the prepared path. On pinned MySqlConnector 2.6.2, its
-unprepared case requires the specific native error 1406 for `Token`, no inserted
-row and no stored value. It accepts neither an arbitrary exception nor either
-outcome interchangeably. Both cases remain ordinary executed tests; Graph
-success assertions are unchanged.
+`ExecuteNonQueryAsync_AlignedNoBackslashEscapesGuidParameters_PreserveBytes`
+requires exact-byte success for prepared and unprepared commands with aligned
+server/driver `NO_BACKSLASH_ESCAPES` settings. Both cases must insert one row,
+return the expected stored bytes and preserve the actual requested wire path.
+An arbitrary exception, an accepted rejection, or either outcome interchangeably
+does not satisfy the updated contract. Both cases remain ordinary executed tests.
 
 [Issue 1692](https://github.com/mysql-net/MySqlConnector/issues/1692) was fixed by
-[PR 1695](https://github.com/mysql-net/MySqlConnector/pull/1695) for the 3.0.0
-milestone. That fix follows the published 3.0.0-beta.1. The repository retains
-Connector 2.6.2 and its existing major-version boundary; a future dependency
-update must replace the rejection characterization with actual successful
-unprepared byte preservation. This test change is not a driver fix.
+[PR 1695](https://github.com/mysql-net/MySqlConnector/pull/1695) and is included
+in the published MySqlConnector 3.0.0 release. The former 2.6.2 unprepared
+error-1406 characterization remains historical evidence, not an acceptable result
+for the selected driver. The test change consumes that published correction;
+it is not a Graph workaround or a driver patch.
+
+The driver's [3.0.0 version history](https://mysqlconnector.net/overview/version-history/#300)
+also changes `VARBINARY(16)` raw-value materialization under `Binary16` GUID
+formatting and removes experimental telemetry conventions. Fixed-binary,
+variable-binary, explicit typed-reader and Graph materialization checks retain
+their distinct contracts; a prepared GUID success alone does not qualify them.
 
 ### Historical Doka 10.6.3 attribution
 

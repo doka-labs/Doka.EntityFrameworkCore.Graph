@@ -36,3 +36,5 @@ global using NativeMigrationFixture = NativeFixtures::Doka.EntityFrameworkCore.G
 global using NativeMigrationTarget = NativeFixtures::Doka.EntityFrameworkCore.Graph.MySql.Tests.MariaDbTarget;
 global using PortableMigrationFixture = PortableFixtures::Doka.Graph.Providers.Tests.ProviderDatabaseFixture;
 global using PortableMigrationTarget = PortableFixtures::Doka.Graph.Providers.Tests.ProviderTarget;
+global using Microsoft.Data.Sqlite;
+global using JetBrains.Annotations;

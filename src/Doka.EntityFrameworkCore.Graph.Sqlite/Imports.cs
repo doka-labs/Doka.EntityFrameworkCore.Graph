@@ -19,3 +19,4 @@ global using System.Data;
 global using System.Data.Common;
 global using System.IO;
 global using System.Runtime.CompilerServices;
+global using JetBrains.Annotations;

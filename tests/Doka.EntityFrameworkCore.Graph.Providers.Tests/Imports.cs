@@ -49,3 +49,4 @@ global using System.Runtime.CompilerServices;
 global using System.Runtime.ExceptionServices;
 global using Xunit.Sdk;
 global using Xunit.v3;
+global using JetBrains.Annotations;

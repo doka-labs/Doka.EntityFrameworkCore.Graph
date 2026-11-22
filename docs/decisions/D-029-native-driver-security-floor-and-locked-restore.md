@@ -1,7 +1,7 @@
 ---
 id: D-029
 status: proposed
-date: 2026-10-29
+date: 2026-11-21
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -52,11 +52,14 @@ Chosen option: "Direct native driver minimum with package lock files and nonship
 it removes the reported vulnerable version through the existing supported
 dependency range and makes the resolved graph reviewable and reproducible.
 
-The current qualification baseline selects Doka.EntityFrameworkCore.MySql
-10.6.4 and MySqlConnector 2.6.2. The shipping MySql adapter directly references
-the driver APIs it consumes and declares `[2.6.2,3.0.0)` compatibility; its
-Doka provider range is `[10.6.4,10.7.0)`. Core and common EF do not acquire a
-native driver dependency.
+The selected dependency baseline now uses Doka.EntityFrameworkCore.MySql
+10.7.0 and MySqlConnector 3.0.0. The shipping MySql adapter directly references
+the driver APIs it consumes and declares `[3.0.0,4.0.0-0)` compatibility; its
+Doka provider range is `[10.7.0,10.8.0-0)`. The new floor consumes the published
+binary-GUID escaping correction, so native controls must require success for
+prepared and unprepared commands. Core and common EF do not acquire a native
+driver dependency. Actual execution and package evidence remain separately
+required; changing the selection does not qualify changed binaries.
 
 Central transitive pinning belongs only to the nonshipping consumer project trees:
 `tests`, `samples`, `benchmarks` and `eng`. Their layered build policies replace
@@ -66,8 +69,10 @@ Locked production restore must reject unexpected resolution drift; the current
 pack/restore repair and its execution proof are tracked in the
 [review register](../review-remediation.md#review-04-follow-up).
 
-This updates an already present transitive dependency within its declared
-major range. It introduces no replacement provider or driver dependency.
+The original selection updated the existing dependency within its declared
+major range. The November 21, 2026 request explicitly authorizes the subsequent
+3.0.0 major update together with Doka 10.7.0, whose declared driver range
+admits it. It introduces no replacement provider or driver family.
 It does not disable NuGet auditing, downgrade warnings or change a host's
 TLS/authentication settings. Approval or research for another provider is
 a separate decision and does not establish support through this record.
@@ -75,7 +80,7 @@ a separate decision and does not establish support through this record.
 ### Consequences
 
 - Good, because ordinary restore selects a version beyond the advisory's
-  patched minimum without changing the selected Doka provider.
+  patched minimum without replacing the selected Doka provider family.
 - Good, because lock files expose exact package versions and content hashes
   and preserve the core/native dependency boundary.
 - Bad, because a lock file is a snapshot; later security advisories still
@@ -162,8 +167,8 @@ change follows automatically from this record.
 
 The initially inspected 2026-10-29 Doka 10.6.2 package identifies source commit
 `6e2618140d821bd6befdf46181fcb82dca323c4f`. Its NuSpec declares EF relational
-`[10.0.8, 10.1.0)` and the MySqlConnector range above. The Graph integration
-uses EF 10.0.14 and driver 2.6.2 within those declared ranges. These are
+`[10.0.8, 10.1.0)` and the MySqlConnector range above. At that checkpoint, the Graph integration
+used EF 10.0.14 and driver 2.6.2 within those declared ranges. These are
 dependency compatibility facts, not a substitute for executing native
 provider behavior.
 
@@ -189,7 +194,7 @@ part of that application's qualification.
 - A new advisory affects any locked direct or transitive dependency.
 - Doka changes its supported driver or EF dependency range.
 - Locked restore disagrees with the reviewed package graph or content hashes.
-- Actual 2.6.2 native execution changes Guid, parameter or transaction behavior
+- Actual resolved-driver execution changes Guid, parameter or transaction behavior
   required by the Graph contract.
 - Another provider or a new driver major becomes a separately approved need.
 
@@ -207,6 +212,13 @@ part of that application's qualification.
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 - 2026-11-04: Updated the current outcome to the approved Doka 10.6.3 baseline, direct shipping driver floor and nonshipping consumer-tree transitive-pinning policy. The original five-project restore observations remain historical. This documentation correction does not accept the proposal or establish current pack/restore execution.
 - 2026-11-05: The user explicitly approved Doka 10.6.4 integration and the repaired fixed-binary reader. The shipping provider floor is 10.6.4; MySqlConnector qualification remains 2.6.2 and its shipping range is unchanged. This dependency approval does not accept the rest of this proposed record. See the separate focused qualification in coverage.
+
+- 2026-11-21: The user explicitly authorized Doka 10.7.0, MySqlConnector 3.0.0,
+  SafeMigrations 10.7.3 and compatible dependency servicing within .NET 10.
+  Updated the current provider/driver floors and GUID success contract; retained
+  all earlier restore and failure observations as historical evidence. This
+  implementation authorization does not accept the proposed record or establish
+  new restore, package or native execution results.
 
 ### Implementation References
 
@@ -229,6 +241,9 @@ part of that application's qualification.
   later native qualification retain their own dated inputs and boundaries.
 
 ### Sources
+
+- [MySqlConnector 3.0.0 version history](https://mysqlconnector.net/overview/version-history/#300) (primary source; retrieved 2026-11-21)
+- [Doka.EntityFrameworkCore.MySql 10.7.0 package](https://www.nuget.org/packages/Doka.EntityFrameworkCore.MySql/10.7.0) (primary source; retrieved 2026-11-21)
 
 - [MySqlConnector advisory GHSA-473q-m89c-ghf8](https://github.com/mysql-net/MySqlConnector/security/advisories/GHSA-473q-m89c-ghf8) (primary source; retrieved 2026-10-29)
 - [MySqlConnector 2.6.1 patched release](https://github.com/mysql-net/MySqlConnector/releases/tag/2.6.1) (primary source; retrieved 2026-10-29)

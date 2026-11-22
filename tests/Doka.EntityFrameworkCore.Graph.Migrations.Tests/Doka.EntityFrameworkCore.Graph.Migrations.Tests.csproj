@@ -8,7 +8,6 @@
       Aliases="PortableFixtures" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
     <Compile Include="../Shared/Compiler/GraphCompilerDriver.cs" Link="Infrastructure/GraphCompilerDriver.cs" />
-    <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: Keep catalog and migration-chain responsibilities discoverable under their database owner. -->

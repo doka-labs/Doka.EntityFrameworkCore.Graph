@@ -29,10 +29,12 @@ does not restore data that an application has deliberately discarded.
 `EnsureCreated` is suitable for disposable databases. It is not a substitute for
 a migration chain and its history in a database that the host evolves.
 
-## Populated SQLite upgrades: prepare principal keys first
+## Populated SQLite upgrades with the ordinary EF generator
 
-With EF Core SQLite 10.0.14, migrate newly required complete principal keys in a
-separate host migration before adding Graph relationships. A single migration
+The qualified ordinary EF Core SQLite 10.0.15 path prepares newly required
+complete principal keys in a separate host migration before adding Graph
+relationships. This requirement belongs to that generator; the qualified
+SafeMigrations path below supports the direct populated upgrade. A single migration
 can otherwise copy a dependent replacement table while its original principal
 still lacks the new key. Reviewing the final model alone does not detect this
 execution-order problem.
@@ -71,9 +73,9 @@ file and memory databases. It checks existing rows, catalogs, migration history,
 unchanged rescaffolding, public rebuild/reachability, and physical rejection of
 cross-graph endpoints. It separately reproduces the original one-step failure.
 **Ordinary EF and optional SafeMigrations have different retirement contracts:**
-EF Core 10.0.14 rejects the optional adjacency schema's cyclic-table retirement.
-Use the matching SafeMigrations 10.7.1 adapter for that generated cyclic
-Down/retirement path. The qualification suites separately check successful
+EF Core SQLite 10.0.15 rejects the optional adjacency schema's cyclic-table
+retirement. The matching SafeMigrations 10.7.3 adapter has passed the positive
+cyclic Down/retirement qualification. The suites separately check successful
 supported lifecycles and the ordinary generator's exact rejection; an expected
 rejection is not successful retirement evidence.
 
@@ -85,6 +87,16 @@ reference SafeMigrations. The qualification project references the published
 adapters only for tests and discovers their actual package-generated design-time
 registrations. Neither integration is replaced by a test imitation.
 
+On SQLite, the published 10.7.3 adapter has passed the direct populated upgrade
+from the baseline without a separate parent-key preparation migration, followed
+by Graph rebuild, Down and reapplication. All four file/memory and registration-
+order combinations pass. This executes the existing public integration in
+[GraphSafeMigrationLifecycleTests](../tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests/Integration/GraphSafeMigrationLifecycleTests.cs).
+The separate private-cycle retirement tests also preserve host rows, complete
+keys, catalogs and migration history. Use this qualified migration engine for
+these lifecycle operations; Graph does not copy its SQL generator or weaken
+database constraints. This does not repair the ordinary EF generator.
+
 The qualification covers both runtime registration orders. Provider-specific
 script support remains the provider's contract; SQLite's explicit rejection of
 unsupported migration scripts is a negative success condition, not an invitation
@@ -94,17 +106,21 @@ to silently generate a different script or omit the check.
 
 ### Current provider limits
 
-The complete-chain tests expose boundaries that an initial-schema test cannot:
+The complete-chain tests expose boundaries that an initial-schema test cannot.
+Both ordinary-provider limitations below were reproduced with EF Core SQLite
+10.0.15, including standalone two-entity models without any Graph assembly.
+They remain external provider observations, distinct from the successful
+SafeMigrations execution path:
 
-- EF Core SQLite 10.0.14 can copy a replacement child table before publishing
+- EF Core SQLite 10.0.15 can copy a replacement child table before publishing
   the replacement parent's newly added alternate key. The generated final
   Graph model and scoped key are valid, but a populated one-step upgrade can
   fail with a foreign-key mismatch. The provider's
-  [rebuild implementation](https://github.com/dotnet/efcore/blob/v10.0.14/src/EFCore.Sqlite.Core/Migrations/SqliteMigrationsSqlGenerator.cs)
+  [rebuild implementation](https://github.com/dotnet/efcore/blob/v10.0.15/src/EFCore.Sqlite.Core/Migrations/SqliteMigrationsSqlGenerator.cs)
   emits the copy before its foreign-key mode change and parent rename. Do not
   remove graph-scope coordinates or disable integrity checks to hide this.
   The separate host preparation above is qualified for the populated upgrade.
-- Ordinary EF Core SQLite 10.0.14 also rejects `DropForeignKeyOperation` when
+- Ordinary EF Core SQLite 10.0.15 also rejects `DropForeignKeyOperation` when
   retiring the cyclic private adjacency tables that are absent from the target
   model. This blocks generated Down and forward retirement even after a
   successful staged upgrade and populated rebuild. Preparing host keys does
@@ -117,8 +133,8 @@ adjacency cycle retain their own positive lifecycle checks.
 
 ### SafeMigrations 10.7.1
 
-The current optional qualification uses SafeMigrations 10.7.1 with Doka 10.6.5.
-Its MySQL adapter preserves explicit InnoDB metadata, and its SQLite adapter
+The retained optional qualification used SafeMigrations 10.7.1 with Doka 10.6.5.
+That version's MySQL adapter preserves explicit InnoDB metadata, and its SQLite adapter
 handles foreign keys on tables proved to retire in the same atomic structural
 batch, including populated private cycles. No scoped FK, engine requirement or
 host ownership is weakened in Graph to obtain that behavior.
@@ -128,8 +144,8 @@ retirement over populated Graph adjacency, preservation of host data and keys,
 catalog/history correspondence and both registration orders. The stronger
 optional migration executor stays owned by SafeMigrations rather than being
 copied into Graph or becoming a shipping dependency. The historical 10.7.0
-failures remain in the [coverage ledger](coverage.md); they are not current
-10.7.1 results. Check that ledger for the exact executed combinations.
+failures remain in the [coverage ledger](coverage.md); they do not describe the
+recorded 10.7.1 results. Check that ledger for the exact executed combinations.
 
 The complete primary-target run exposed a separate 10.7.1 MySQL limitation:
 MySQL 8.4 and 9.7 flatten associative `AND` chains inside nested `CHECK`
@@ -141,6 +157,22 @@ suite. The MySQL cases retain their success assertions; no Graph constraint or
 SafeMigrations guard is disabled to hide the comparison defect. This is not a
 claim that 10.7.1 introduced the defect; that version-to-version comparison was
 not executed. Partial MySQL DDL may already exist after the rejection.
+
+### SafeMigrations 10.7.3 selection
+
+The selected optional dependency baseline is SafeMigrations 10.7.3 with Doka
+10.7.0, EF 10.0.15 and MySqlConnector 3.0.0. The same positive lifecycle, replay,
+drift, engine, scope and registration-order assertions remain required. Updating
+the package does not establish that the earlier CHECK-display boundary is
+repaired: that conclusion requires the actual MySQL 8.4 and 9.7 executions.
+Do not weaken a CHECK expression, suppress a package-range warning or accept
+an arbitrary exception to make the updated baseline pass.
+
+The new adapters remain test-only dependencies. A native result qualifies only
+its selected engine, generated schema and operation scope; old successful
+MariaDB/PostgreSQL/SQLite runs do not qualify changed adapter binaries. The
+[coverage ledger](coverage.md) owns the newly completed results separately
+from the retained 10.7.1 history above.
 
 ### Complete-chain checks
 

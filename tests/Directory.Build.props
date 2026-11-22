@@ -9,8 +9,24 @@
   </PropertyGroup>
 
   <ItemGroup Label="Shared test tooling">
+    <!-- WHY: Coverage is explicitly requested through VSTest; ordinary test runs are not instrumented. -->
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3.mtp-off" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <!-- WHY: Every test application consumes the same runner settings without per-project copies. -->
+    <None Include="$(MSBuildThisFileDirectory)Shared/xunit.runner.json"
+          Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Label="Shared execution policy">
+    <!-- WHY: The policy needs no late project evaluation and has one source in every test assembly. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/GraphTestExecutionPolicy.cs"
+             Link="Infrastructure/GraphTestExecutionPolicy.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Database image catalog">
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docker/database-images.Dockerfile"
+                      LogicalName="Doka.Graph.DatabaseImages" />
   </ItemGroup>
 </Project>

@@ -3,9 +3,14 @@
 
   <PropertyGroup Label="Isolated benchmark defaults">
     <IsTestProject>false</IsTestProject>
-    <IsPackable>false</IsPackable>
+    <!-- WHY: Nonshipping package and documentation defaults are inherited from the root. -->
     <OutputType>Exe</OutputType>
     <!-- WHY: Executable qualification pins existing transitive dependencies without adding them to core. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
+  <ItemGroup Label="Isolated benchmark tooling">
+    <PackageReference Include="BenchmarkDotNet" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docker/database-images.Dockerfile"
+                      LogicalName="Doka.Graph.DatabaseImages" />
+  </ItemGroup>
 </Project>

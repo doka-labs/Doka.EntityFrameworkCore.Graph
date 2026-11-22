@@ -23,12 +23,6 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
-  <PropertyGroup Label="Shipping dependency locks">
-    <!-- WHY: Shipping restores must preserve the reviewed dependency resolution. SDK project-reference
-         lock ranges remain untouched; exact private-ABI bounds are applied only to packed dependencies. -->
-    <RestoreLockedMode Condition="'$(RuntimeIdentifier)' == ''">true</RestoreLockedMode>
-  </PropertyGroup>
-
   <ItemGroup Label="Production analyzers and package documents">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="/" />

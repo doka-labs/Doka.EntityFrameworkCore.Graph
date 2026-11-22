@@ -5,16 +5,10 @@
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
-  <ItemGroup Label="Shared runner configuration">
-    <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
   <ItemGroup Label="Shared comparison workload choices">
     <Compile Include="../Shared/ComparisonWorkloads/GraphComparisonChoices.cs" Link="Comparisons/GraphComparisonChoices.cs" />
   </ItemGroup>
   <PropertyGroup>
-    <RunSettingsFilePath
-      Condition="'$(RunSettingsFilePath)' == '' and '$(DOKA_GRAPH_TEST_TARGET)' == ''"
-    >$(MSBuildProjectDirectory)/LocalMariaDb123.runsettings</RunSettingsFilePath>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/GraphSourceExplainObserver.cs" Link="Diagnostics/GraphSourceExplainObserver.cs" />
@@ -38,7 +32,6 @@
     <!-- WHY: Reuse the actual compiler protocol; a copied driver would let provider checks drift. -->
     <Compile Include="../Shared/Compiler/GraphCompilerDriver.cs" Link="Compiler/GraphCompilerDriver.cs" />
     <Compile Include="../Shared/GraphFeatureOwnerIndexModel.cs" Link="Fixtures/GraphFeatureOwnerIndexModel.cs" />
-    <EmbeddedResource Include="../TestImages.Dockerfile" LogicalName="Doka.Graph.TestImages" />
   </ItemGroup>
   <ItemGroup>
     <!-- WHY: Both pure and native studies execute the same paper-derived candidate implementations. -->

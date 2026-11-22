@@ -46,3 +46,4 @@ global using Doka.Graph.Testing.Containers;
 global using DotNet.Testcontainers.Configurations;
 global using PortBinding = Docker.DotNet.Models.PortBinding;
 global using System.Runtime.CompilerServices;
+global using JetBrains.Annotations;

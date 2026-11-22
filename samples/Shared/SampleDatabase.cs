@@ -63,8 +63,7 @@ internal sealed class SampleDatabase : IAsyncDisposable
             // WHY: Interactive runs have no hidden readiness deadline; Ctrl+C cancels startup instead.
             TestcontainersSettings.WaitStrategyTimeout = Timeout.InfiniteTimeSpan;
             GraphContainerPolicy.InitializeDocker();
-            container = new MariaDbBuilder(
-                    "mariadb:12.3.3@sha256:d46e102fa8b9b72bfcdeb56f9dd538742092119dc8b11f31fe662605cd234cd9")
+            container = new MariaDbBuilder(GraphDatabaseImages.Resolve("mariadb123"))
                 .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
                 .WithCommand(GraphContainerPolicy.MySqlArguments(mariaDb: true))
                 .WithEnvironment("MALLOC_ARENA_MAX", GraphContainerPolicy.NativeAllocatorArenaLimit)

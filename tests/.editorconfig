@@ -1,0 +1,3 @@
+[*.cs]
+# WHY: Test names use Method_Scenario_ExpectedBehavior; underscores identify the three parts.
+dotnet_diagnostic.CA1707.severity = none

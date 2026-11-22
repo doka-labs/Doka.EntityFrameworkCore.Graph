@@ -5,8 +5,9 @@ implementation target, current completed verification and historical scoped
 results. The [binding delivery matrix](delivery-matrix.md) and its current
 family proof links identify actual implemented consumers. Known runtime limits
 are stated explicitly: the [Connector escaping control](testing.md#known-external-transport-failures)
-has precise prepared-success and unprepared-rejection characterization on the unchanged driver,
-and native SQL Server x64 qualification is unavailable in this environment.
+now requires prepared and unprepared success on MySqlConnector 3.0.0; the former
+2.6.2 rejection is historical evidence. Native SQL Server x64 qualification is
+unavailable in this environment.
 Those limits are not omitted tests or a reduction of primary-provider behavior.
 
 The [2026-11-06 journey qualification](#unrestricted-journey-interval-qualification-2026-11-06)

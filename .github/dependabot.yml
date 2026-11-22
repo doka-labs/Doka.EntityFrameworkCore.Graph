@@ -1,0 +1,96 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 3
+    groups:
+      nuget-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # WHY: Framework-aligned packages stay on .NET 10, including security
+      # proposals and prereleases. Independent tools retain their own majors.
+      - dependency-name: "Microsoft.EntityFrameworkCore.*"
+        versions: [">= 11.0.0-0"]
+      - dependency-name: "Microsoft.Extensions.*"
+        versions: [">= 11.0.0-0"]
+      - dependency-name: "Doka.EntityFrameworkCore.*"
+        versions: [">= 11.0.0-0"]
+      - dependency-name: "Doka.NestedSet"
+        versions: [">= 11.0.0-0"]
+      - dependency-name: "Npgsql*"
+        versions: [">= 11.0.0-0"]
+      - dependency-name: "System.*"
+        versions: [">= 11.0.0-0"]
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: chore
+      include: scope
+    labels:
+      - dependencies
+      - nuget
+
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 3
+    ignore:
+      # WHY: A servicing update must not replace the pinned .NET 10 toolchain.
+      - dependency-name: "*"
+        versions: [">= 11.0.0-0"]
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+    labels:
+      - dependencies
+      - dotnet-sdk
+
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Berlin
+    groups:
+      database-images:
+        patterns:
+          - "*"
+    ignore:
+      # WHY: Each pinned stage qualifies a separate engine line. Routine
+      # image updates retain those lines and their existing OS suffixes.
+      - dependency-name: mariadb
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      - dependency-name: mysql
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
+      - dependency-name: mcr.microsoft.com/mssql/server
+        update-types:
+          - version-update:semver-major
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+    labels:
+      - dependencies
+      - docker

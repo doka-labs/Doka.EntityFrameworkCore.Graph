@@ -1,9 +1,4 @@
 <Project>
-  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
-    <!-- WHY: Fixtures and their linked sources consume one policy in every executable test assembly. -->
-    <Compile Include="$(MSBuildThisFileDirectory)Shared/GraphTestExecutionPolicy.cs"
-             Link="Infrastructure/GraphTestExecutionPolicy.cs" />
-  </ItemGroup>
   <Target Name="CopyGraphStudyWriter" AfterTargets="Build" Condition="'@(GraphStudyWriter)' != ''">
     <PropertyGroup>
       <GraphStudyWriterDirectory>@(GraphStudyWriter->'%(RootDir)%(Directory)')</GraphStudyWriterDirectory>

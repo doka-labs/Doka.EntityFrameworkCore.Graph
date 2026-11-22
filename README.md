@@ -150,13 +150,13 @@ The ordinary run excludes explicitly selected load tests, implementation
 comparisons and experimental studies. They remain available through the `Lane`
 trait and xUnit's explicit-test selection. See [test execution](docs/testing.md)
 for complete matrix commands, lane selection, cancellation and timeout ownership.
-The [image manifest](tests/TestImages.Dockerfile) pins server images.
+The [image manifest](docker/database-images.Dockerfile) pins server images.
 
-A default-target result does not qualify another profile. The pinned
-[Connector transport boundary](docs/testing.md#known-external-transport-failures)
-has exact prepared-success and unprepared-rejection controls. Doka 10.6.5 retains
-the earlier fixed-binary byte-array mapping repair from 10.6.4;
-its host/proof and Graph integration controls now require successful reads.
+A default-target result does not qualify another profile. The selected
+[Connector transport contract](docs/testing.md#known-external-transport-failures)
+requires exact-byte GUID success on prepared and unprepared commands with
+MySqlConnector 3.0.0. Doka 10.7.0 retains the earlier fixed-binary byte-array
+mapping repair; host/proof and Graph integration controls require successful reads.
 Historical counts and current repair results belong in the
 [coverage ledger](docs/coverage.md), rather than this introduction.
 

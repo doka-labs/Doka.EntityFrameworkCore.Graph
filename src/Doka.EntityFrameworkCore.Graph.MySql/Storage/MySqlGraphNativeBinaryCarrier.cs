@@ -1,6 +1,6 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
-/// <summary>Reads original binary bytes when the driver's qualified sixteen-byte column reports Guid.</summary>
+/// <summary>Reads original bytes under the driver's qualified fixed- or variable-binary column contract.</summary>
 internal static class MySqlGraphNativeBinaryCarrier
 {
     /// <summary>Selects metadata inputs without qualifying a native carrier or granting row authority.</summary>
@@ -49,13 +49,18 @@ internal static class MySqlGraphNativeBinaryCarrier
     )
     {
         var schema = original.GetColumnSchema();
+        var fieldType = original.GetFieldType(origin.Ordinal);
 
+        // WHY: Header validation already binds the CLR type to the protected physical binary kind.
+        // Connector 3 reports only fixed BINARY(16) as Guid; VARBINARY(16) keeps its byte[] schema.
         if (schema.Count != original.FieldCount
             || schema[origin.Ordinal] is not MySqlDbColumn column
             || column.ColumnOrdinal != origin.Ordinal
             || !StringComparer.Ordinal.Equals(column.ColumnName, origin.ExpectedName)
-            || column.DataType != typeof(Guid)
-            || column.ProviderType != MySqlDbType.Guid
+            || column.DataType != fieldType
+            || column.ProviderType != (fieldType == typeof(Guid)
+                ? MySqlDbType.Guid
+                : MySqlDbType.VarBinary)
             || column.ColumnSize != 16)
         {
             throw Unqualified("The original binary result has no qualified sixteen-byte native schema.");
@@ -161,7 +166,7 @@ internal static class MySqlGraphNativeBinaryCarrier
             || original.IsClosed
             || (uint)origin.Ordinal >= (uint)original.FieldCount
             || !StringComparer.Ordinal.Equals(original.GetName(origin.Ordinal), origin.ExpectedName)
-            || original.GetFieldType(origin.Ordinal) != typeof(Guid))
+            || original.GetFieldType(origin.Ordinal) != NativeFieldType(facts.DataType))
         {
             throw Unqualified("The copied stage field has no qualified native binary carrier for this source tag.");
         }
@@ -191,11 +196,21 @@ internal static class MySqlGraphNativeBinaryCarrier
             || original.IsClosed
             || (uint)origin.Ordinal >= (uint)original.FieldCount
             || !StringComparer.Ordinal.Equals(original.GetName(origin.Ordinal), origin.ExpectedName)
-            || original.GetFieldType(origin.Ordinal) != typeof(Guid))
+            || original.GetFieldType(origin.Ordinal) != NativeFieldType(facts.DataType))
         {
             throw Unqualified("The source has no protected native binary carrier for this exact origin.");
         }
     }
+
+    /// <summary>Maps a protected physical binary kind to the driver's exact column representation.</summary>
+    private static Type NativeFieldType(
+        string nativeKind
+    ) => nativeKind switch
+    {
+        "binary" => typeof(Guid),
+        "varbinary" => typeof(byte[]),
+        _ => throw Unqualified("The protected source does not have a supported native binary kind."),
+    };
 
     private static GraphQueryException Unqualified(
         string message

@@ -60,62 +60,52 @@ internal sealed partial record MariaDbTarget(
         return Array.AsReadOnly([target]);
     }
 
+    /// <summary>Builds only native profiles from the broader shared image catalog.</summary>
     private static ReadOnlyDictionary<string, MariaDbTarget> ReadCatalog()
     {
-        using var stream = typeof(MariaDbTarget).Assembly.GetManifestResourceStream("Doka.Graph.TestImages")
-            ?? throw new InvalidOperationException("The embedded repository test-image catalog is missing.");
-
-        using var reader = new StreamReader(stream);
-        var manifest = reader.ReadToEnd();
+        string[] aliases = ["mariadb1011", "mariadb114", "mariadb118", "mariadb123", "mysql84", "mysql97"];
         var targets = new Dictionary<string, MariaDbTarget>(StringComparer.Ordinal);
 
-        foreach (var line in manifest.Split('\n'))
+        foreach (var alias in aliases)
         {
-            var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-
-            if (parts.Length == 0
-                || parts[0]
-                    .StartsWith('#'))
-            {
-                continue;
-            }
-
-            // WHY: The repository owns a FROM-only data catalog, not arbitrary Dockerfile execution.
-            if (parts is not ["FROM", _, "AS", _])
-            {
-                throw new InvalidOperationException("The test-image catalog must contain only named FROM entries.");
-            }
-
-            var version = parts[3] switch
-            {
-                "mariadb1011" => "10.11.19",
-                "mariadb114" => "11.4.13",
-                "mariadb118" => "11.8.9",
-                "mariadb123" => "12.3.3",
-                "mysql84" => "8.4.13",
-                "mysql97" => "9.7.4",
-                _ => throw new InvalidOperationException("The joint test-image catalog contains an unknown alias."),
-            };
-
-            var pin = PinRegex()
-                .Match(parts[1]);
-
-            if (!pin.Success
-                || pin.Groups["version"].Value != version
-                || !targets.TryAdd(parts[3], new MariaDbTarget(parts[3], version, parts[1])))
-            {
-                throw new InvalidOperationException("A native catalog entry is duplicated or has an incorrect pin.");
-            }
-        }
-
-        if (targets.Count != 6)
-        {
-            throw new InvalidOperationException("The catalog must declare four MariaDB and two MySQL profiles.");
+            var image = GraphDatabaseImages.Resolve(alias);
+            targets.Add(alias, new MariaDbTarget(alias, ReadServerVersion(alias, image), image));
         }
 
         return new ReadOnlyDictionary<string, MariaDbTarget>(targets);
     }
 
-    [GeneratedRegex(@":(?<version>\d+\.\d+\.\d+)@sha256:[0-9a-f]{64}$", RegexOptions.CultureInvariant)]
-    private static partial Regex PinRegex();
+    /// <summary>Derives patch versions while preserving each stage's engine and version line.</summary>
+    private static string ReadServerVersion(
+        string alias,
+        string image
+    )
+    {
+        var prefix = alias.StartsWith("mariadb", StringComparison.Ordinal)
+            ? "mariadb:"
+            : "mysql:";
+
+        if (!image.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("A native image stage names another database engine.");
+        }
+
+        var version = image[prefix.Length..image.IndexOf('@')];
+
+        if (!System.Version.TryParse(version, out var parsed) || parsed.Build < 0 || parsed.Revision >= 0)
+        {
+            throw new InvalidOperationException("A native image stage requires a three-part server version.");
+        }
+
+        var versionAlias = prefix[..^1]
+            + parsed.Major.ToString(CultureInfo.InvariantCulture)
+            + parsed.Minor.ToString(CultureInfo.InvariantCulture);
+
+        if (!StringComparer.Ordinal.Equals(alias, versionAlias))
+        {
+            throw new InvalidOperationException("A native image stage does not match its server version line.");
+        }
+
+        return version;
+    }
 }

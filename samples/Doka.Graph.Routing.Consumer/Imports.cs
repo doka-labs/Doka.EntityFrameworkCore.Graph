@@ -8,3 +8,4 @@ global using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 global using Docker.DotNet;
 global using Docker.DotNet.Handler.Abstractions;
 global using Doka.Graph.Testing.Containers;
+global using JetBrains.Annotations;

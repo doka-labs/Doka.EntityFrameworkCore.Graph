@@ -6,3 +6,4 @@ global using DotNet.Testcontainers.Configurations;
 global using PortBinding = Docker.DotNet.Models.PortBinding;
 global using Xunit.Sdk;
 global using Xunit.v3;
+global using JetBrains.Annotations;

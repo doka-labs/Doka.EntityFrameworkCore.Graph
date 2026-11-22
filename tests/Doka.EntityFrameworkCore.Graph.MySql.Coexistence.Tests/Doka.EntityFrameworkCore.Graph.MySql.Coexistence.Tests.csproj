@@ -2,14 +2,8 @@
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
-  <ItemGroup Label="Shared runner configuration">
-    <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
   <PropertyGroup>
     <NativeTestProjectDirectory>../Doka.EntityFrameworkCore.Graph.MySql.Tests</NativeTestProjectDirectory>
-    <RunSettingsFilePath
-      Condition="'$(RunSettingsFilePath)' == '' and '$(DOKA_GRAPH_TEST_TARGET)' == ''"
-    >$(MSBuildProjectDirectory)/$(NativeTestProjectDirectory)/LocalMariaDb123.runsettings</RunSettingsFilePath>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference
@@ -41,9 +35,6 @@
     <Compile Include="../Shared/MySql/NativeHostModels.cs"
              Link="Fixtures/NativeHostModels.cs" />
     <Compile Include="../Shared/Compiler/GraphCompilerDriver.cs" Link="Compiler/GraphCompilerDriver.cs" />
-    <EmbeddedResource Include="../TestImages.Dockerfile" LogicalName="Doka.Graph.TestImages" />
-    <None Include="$(NativeTestProjectDirectory)/LocalMariaDb123.runsettings"
-          Link="LocalMariaDb123.runsettings" />
   </ItemGroup>
   <ItemGroup Label="Shared native assembly declarations">
     <!-- WHY: Both native test assemblies keep the same shared fixture and parallelization contract. -->

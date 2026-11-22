@@ -5,9 +5,6 @@
   <ItemGroup Label="Shared sample cancellation ownership">
     <Compile Include="../../samples/Shared/SampleCancellation.cs" Link="Samples/SampleCancellation.cs" />
   </ItemGroup>
-  <ItemGroup Label="Shared runner configuration">
-    <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../samples/Doka.Graph.Indexes.Consumer/Doka.Graph.Indexes.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
@@ -20,7 +17,6 @@
              Link="MariaDbGraphServer.cs" />
     <Compile Include="../Shared/MySql/NativeCleanupDiagnostics.cs"
              Link="NativeCleanupDiagnostics.cs" />
-    <EmbeddedResource Include="../TestImages.Dockerfile" LogicalName="Doka.Graph.TestImages" />
   </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->

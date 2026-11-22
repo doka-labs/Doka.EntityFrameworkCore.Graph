@@ -39,3 +39,5 @@ global using Microsoft.EntityFrameworkCore.Diagnostics;
 global using PortBinding = Docker.DotNet.Models.PortBinding;
 global using Xunit.Sdk;
 global using Xunit.v3;
+global using Doka.Graph.Indexes.Consumer;
+global using JetBrains.Annotations;

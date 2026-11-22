@@ -4,8 +4,11 @@ Register the matching Graph adapter on the Host's native EF provider builder.
 All examples target .NET 10 and EF Core 10. The Host owns connection settings,
 entity mapping, migrations, transaction lifetime and retry policy.
 
-The joint MySQL/MariaDB adapter requires Doka 10.6.4 or later within its declared
-10.6 compatibility range. Qualification keeps MySqlConnector 2.6.2 unchanged.
+The joint MySQL/MariaDB adapter requires Doka 10.7.0 within its declared
+`[10.7.0,10.8.0-0)` compatibility range and MySqlConnector 3.0.0 within
+`[3.0.0,4.0.0-0)`. The shared EF dependency floor is 10.0.15; .NET 11 provider
+and framework lines are excluded. These are package requirements; completed
+execution scopes remain separately recorded in the qualification ledger.
 Doka 10.6.4 repairs accepted `byte[]` properties stored in fixed `BINARY(16)`;
 this reader correction does not require a database schema rewrite. Regenerate
 existing compiled EF models with `dotnet ef dbcontext optimize`: older generated
@@ -13,6 +16,13 @@ models embed the old mapping and cannot acquire the corrected reader solely
 through a package update. See Doka's
 [fixed-binary mapping guidance](https://github.com/doka-labs/Doka.EntityFrameworkCore.MySql/blob/581047a524d25163818fd144146440ea4440a838/docs/provider-configuration.md#fixed-binary-byte-arrays)
 and Graph's [focused integration evidence](coverage.md#doka-1064-integration-2026-11-05).
+
+MySqlConnector 3.0.0 fixes binary GUID escaping with `NO_BACKSLASH_ESCAPES`.
+It also reads `VARBINARY(16)` as `byte[]` rather than `Guid` under `Binary16`
+GUID formatting; fixed `BINARY(16)` and an explicitly requested `GetGuid` retain
+separate typed contracts. Hosts with raw ADO.NET projections must account for
+that documented distinction. The driver now emits only stable database
+telemetry conventions. See its [version history](https://mysqlconnector.net/overview/version-history/#300).
 
 ## Registration
 

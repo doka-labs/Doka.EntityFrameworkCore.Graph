@@ -16,3 +16,4 @@ global using Microsoft.EntityFrameworkCore.Query;
 global using Microsoft.Extensions.DependencyInjection;
 global using System.Data;
 global using System.Data.Common;
+global using JetBrains.Annotations;
