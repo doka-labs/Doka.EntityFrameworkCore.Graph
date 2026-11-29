@@ -240,8 +240,16 @@ public sealed class GraphSessionCleanupTests
         Assert.NotEqual(baseline.FirstRental, baseline.SecondRental);
         Assert.NotEqual(subject.FirstRental, subject.SecondRental);
         Assert.Null(baseline.CleanupError);
-        Assert.IsType<ObjectDisposedException>(baseline.DeferredCleanupError);
-        Assert.IsType<ObjectDisposedException>(subject.CleanupError);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(baseline.DeferredCleanupError)
+                .Code);
+
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(subject.CleanupError)
+                .Code);
+
         Assert.Equal(ConnectionState.Open, baseline.AfterCleanup);
         Assert.Equal(ConnectionState.Open, subject.AfterCleanup);
         Assert.Null(baseline.CommandError);

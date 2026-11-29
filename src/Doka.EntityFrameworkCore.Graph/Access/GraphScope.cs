@@ -69,7 +69,9 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
 
     /// <summary>Gets the complete reference after checking the original rental and configured store address.</summary>
     /// <remarks>The returned value is a pure identity value and performs no existence check or data IO.</remarks>
-    /// <exception cref="ObjectDisposedException">The original context rental has ended.</exception>
+    /// <exception cref="GraphException">
+    /// The original context rental has ended (<see cref="GraphErrorCode.LifetimeExpired" />).
+    /// </exception>
     /// <exception cref="InvalidOperationException">The host's configured store address has changed.</exception>
     /// <exception cref="GraphQueryException">The current route has no qualified reference-address profile.</exception>
     public GraphReference<TGraphKey> Reference

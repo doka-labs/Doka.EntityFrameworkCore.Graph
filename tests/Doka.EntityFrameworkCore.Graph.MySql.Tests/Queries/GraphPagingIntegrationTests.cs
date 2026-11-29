@@ -1020,16 +1020,13 @@ public sealed class GraphPagingIntegrationTests
 
         // Assert
         Assert.All(
-            failures,
-            failure => Assert.Equal(
-                GraphQueryFailureReason.InvalidPosition,
-                Assert.IsType<GraphQueryException>(failure)
-                    .Reason));
-
-        Assert.Equal(
-            GraphQueryFailureReason.InvalidPosition,
-            Assert.IsType<GraphQueryException>(foreignPosition)
-                .Reason);
+            failures.Append(foreignPosition),
+            failure =>
+            {
+                var position = Assert.IsType<GraphQueryException>(failure);
+                Assert.Equal(GraphQueryFailureReason.InvalidPosition, position.Reason);
+                Assert.Equal(GraphErrorCode.InvalidPosition, position.Code);
+            });
 
         Assert.Empty(database.Probe.Commands);
         Assert.Equal(0, database.Probe.OpenReaders);

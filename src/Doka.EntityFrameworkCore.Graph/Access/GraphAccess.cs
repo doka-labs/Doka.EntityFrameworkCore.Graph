@@ -70,7 +70,9 @@ public abstract class GraphAccess<TGraphKey, TNodeKey, TEdgeKey> : GraphAccess
     /// <exception cref="ArgumentNullException"><paramref name="key" /> is null.</exception>
     /// <exception cref="ArgumentException">The key differs from this definition's fixed instance key.</exception>
     /// <exception cref="InvalidOperationException">The host context has not bound this access object.</exception>
-    /// <exception cref="ObjectDisposedException">The original context rental has ended.</exception>
+    /// <exception cref="GraphException">
+    /// The original context rental has ended (<see cref="GraphErrorCode.LifetimeExpired" />).
+    /// </exception>
     public GraphScope<TGraphKey, TNodeKey, TEdgeKey> InGraph(
         TGraphKey key
     )

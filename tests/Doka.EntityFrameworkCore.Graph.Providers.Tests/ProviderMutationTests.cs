@@ -185,7 +185,11 @@ public sealed class ProviderMutationTests
                 stored.Single(edge => edge.Id == row.Key)
                     .Target));
 
-        Assert.IsType<ObjectDisposedException>(expired);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(expired)
+                .Code);
+
         Assert.Empty(host.ChangeTracker.Entries());
     }
 
@@ -321,7 +325,11 @@ public sealed class ProviderMutationTests
                 .Select(node => node.Key)
                 .Order());
 
-        Assert.IsType<ObjectDisposedException>(expired);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(expired)
+                .Code);
+
         Assert.True(valid.IsValid);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }

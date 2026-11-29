@@ -5,6 +5,10 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
     /// <summary>Imports an owned edge proof for this definition and store without reading its current state.</summary>
     /// <param name="json">The complete versioned UTF-8 JSON buffer.</param>
     /// <returns>A typed edge proof whose current address and incarnation are checked at execution.</returns>
+    /// <exception cref="GraphException">
+    /// The proof is malformed or belongs to another role, definition or store
+    /// (<see cref="GraphErrorCode.InvalidVersionProof" />).
+    /// </exception>
     public GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey> ImportEdgeVersion(
         ReadOnlyMemory<byte> json
     )
@@ -19,6 +23,10 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
     /// <summary>Imports an owned node proof for this definition and store without reading its current state.</summary>
     /// <param name="json">The complete versioned UTF-8 JSON buffer.</param>
     /// <returns>A typed node proof checked against the actual address and incarnation at execution.</returns>
+    /// <exception cref="GraphException">
+    /// The proof is malformed or belongs to another role, definition or store
+    /// (<see cref="GraphErrorCode.InvalidVersionProof" />).
+    /// </exception>
     public GraphNodeVersion<TGraphKey, TNodeKey> ImportNodeVersion(
         ReadOnlyMemory<byte> json
     )
@@ -33,6 +41,10 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
     /// <summary>Imports an owned instance proof for this definition and store.</summary>
     /// <param name="json">The complete versioned UTF-8 JSON buffer.</param>
     /// <returns>A typed instance proof checked against current native state at execution.</returns>
+    /// <exception cref="GraphException">
+    /// The proof is malformed or belongs to another role, definition or store
+    /// (<see cref="GraphErrorCode.InvalidVersionProof" />).
+    /// </exception>
     public GraphInstanceVersion<TGraphKey> ImportInstanceVersion(
         ReadOnlyMemory<byte> json
     )

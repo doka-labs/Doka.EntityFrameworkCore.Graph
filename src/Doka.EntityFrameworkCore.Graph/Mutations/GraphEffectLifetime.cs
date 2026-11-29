@@ -6,6 +6,9 @@ internal sealed class GraphEffectLifetime
     private readonly List<IAsyncDisposable> _readers = [];
     private bool _closed;
 
+    /// <summary>Gets whether the handing callback has released its borrowed effects.</summary>
+    internal bool IsClosed => _closed;
+
     internal IAsyncEnumerator<T> Own<T>(
         IAsyncEnumerator<T> reader
     )

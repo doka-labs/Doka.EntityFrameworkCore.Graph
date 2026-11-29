@@ -34,14 +34,25 @@ public sealed class GraphBindingAcceptanceTests
         var copiedError = Record.Exception(copied.EnsureValid);
         var disposedAccessError = Record.Exception(() => access.InGraph(key));
         var disposedScopeError = Record.Exception(() => scope.Reference);
+        var disposedContextError = Record.Exception(context.Graph<BasicGraph>);
 
         // Assert
         Assert.Same(context, borrowed);
         Assert.Equal(key, copied.Key);
         Assert.NotEqual(new GraphReference<Guid>(key), copied);
         Assert.Null(copiedError);
-        Assert.IsType<ObjectDisposedException>(disposedAccessError);
-        Assert.IsType<ObjectDisposedException>(disposedScopeError);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(disposedAccessError)
+                .Code);
+
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(disposedScopeError)
+                .Code);
+
+        Assert.IsType<ObjectDisposedException>(disposedScopeError.InnerException);
+        Assert.IsType<ObjectDisposedException>(disposedContextError);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
@@ -74,10 +85,26 @@ public sealed class GraphBindingAcceptanceTests
 
         // Assert
         Assert.Same(first, second);
-        Assert.IsType<ObjectDisposedException>(returnedAccessError);
-        Assert.IsType<ObjectDisposedException>(returnedScopeError);
-        Assert.IsType<ObjectDisposedException>(staleAccessError);
-        Assert.IsType<ObjectDisposedException>(staleScopeError);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(returnedAccessError)
+                .Code);
+
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(returnedScopeError)
+                .Code);
+
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(staleAccessError)
+                .Code);
+
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(staleScopeError)
+                .Code);
+
         Assert.Equal(Guid.Empty, fresh.Key);
         Assert.Equal(Guid.Empty, copied.Key);
         Assert.Equal(0, guard.OpenAttempts);

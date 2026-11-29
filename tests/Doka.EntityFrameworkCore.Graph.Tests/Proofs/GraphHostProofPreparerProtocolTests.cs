@@ -754,7 +754,11 @@ public sealed class GraphHostProofPreparerProtocolTests
         var error = Record.Exception(batches.GetEnumerator);
 
         // Assert
-        Assert.IsType<ObjectDisposedException>(error);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(error)
+                .Code);
+
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 

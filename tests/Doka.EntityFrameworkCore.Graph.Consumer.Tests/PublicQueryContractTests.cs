@@ -260,9 +260,8 @@ public sealed class PublicQueryContractTests
         Assert.Equal(s_expectedPublicQueryContract3, backward.Items.Select(row => row.Value));
         Assert.Empty(countOnly.Items);
         Assert.Equal(4L, countOnly.TotalCount);
-        Assert.Equal(
-            GraphQueryFailureReason.InvalidPosition,
-            Assert.IsType<GraphQueryException>(invalid)
-                .Reason);
+        var failure = Assert.IsType<GraphQueryException>(invalid);
+        Assert.Equal(GraphQueryFailureReason.InvalidPosition, failure.Reason);
+        Assert.Equal(GraphErrorCode.InvalidPosition, failure.Code);
     }
 }

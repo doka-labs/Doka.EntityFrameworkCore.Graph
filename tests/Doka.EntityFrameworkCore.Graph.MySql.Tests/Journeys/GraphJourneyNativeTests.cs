@@ -275,7 +275,8 @@ public sealed partial class GraphJourneyNativeTests
         Assert.Null(exploration.Result);
         Assert.Equal(GraphStopReason.RetainedStateLimit, exact.StopReason);
         Assert.Equal(canceled.Token, cancellation.CancellationToken);
-        Assert.Throws<ObjectDisposedException>(() => query.InspectSupport(GraphJourneyObjective.Any));
+        var lifetime = Assert.Throws<GraphException>(() => query.InspectSupport(GraphJourneyObjective.Any));
+        Assert.Equal(GraphErrorCode.LifetimeExpired, lifetime.Code);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 

@@ -775,7 +775,11 @@ public sealed class GraphReferenceBindingTests
         var error = Record.Exception(() => scope.NodeKey(node));
 
         // Assert
-        Assert.IsType<ObjectDisposedException>(error);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(error)
+                .Code);
+
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 

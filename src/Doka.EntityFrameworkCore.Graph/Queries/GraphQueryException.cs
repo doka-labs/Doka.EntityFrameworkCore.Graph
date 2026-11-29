@@ -80,8 +80,8 @@ public sealed class GraphQueryException : GraphException
     ) => reason switch
     {
         GraphQueryFailureReason.UnsupportedCombination => GraphErrorCode.OperationUnsupported,
+        GraphQueryFailureReason.InvalidPosition => GraphErrorCode.InvalidPosition,
         GraphQueryFailureReason.InvalidRequest
-            or GraphQueryFailureReason.InvalidPosition
             or GraphQueryFailureReason.SourceIdentityConflict
             or GraphQueryFailureReason.EndpointIntegrityViolation => GraphErrorCode.InvalidData,
         GraphQueryFailureReason.QualificationUndetermined

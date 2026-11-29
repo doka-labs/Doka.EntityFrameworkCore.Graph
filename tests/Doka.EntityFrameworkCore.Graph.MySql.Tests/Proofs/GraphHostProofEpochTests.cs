@@ -1087,7 +1087,11 @@ public sealed class GraphHostProofEpochTests
 
         // Assert
         Assert.Same(original, rented);
-        Assert.IsType<ObjectDisposedException>(oldRentalError);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(oldRentalError)
+                .Code);
+
         Assert.Equal(
             nameof(MySqlGraphHostProofAuthority.Participation),
             Assert.IsType<ObjectDisposedException>(oldParticipationError)

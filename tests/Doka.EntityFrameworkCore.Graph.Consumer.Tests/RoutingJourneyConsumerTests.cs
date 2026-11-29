@@ -699,7 +699,10 @@ public sealed partial class RoutingJourneyConsumerTests
                 .CancellationToken);
 
         Assert.True(recovered);
-        Assert.IsType<ObjectDisposedException>(disposed);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(disposed)
+                .Code);
     }
 
     /// <summary>Charges transfers and cumulative waiting after a source revisit.</summary>

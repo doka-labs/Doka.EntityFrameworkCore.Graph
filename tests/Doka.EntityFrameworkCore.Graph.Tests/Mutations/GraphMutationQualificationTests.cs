@@ -608,7 +608,11 @@ public sealed class GraphMutationQualificationTests
         var error = await Record.ExceptionAsync(() => edge.RemoveAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        Assert.IsType<ObjectDisposedException>(error);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(error)
+                .Code);
+
         Assert.Equal(0, fixture.Executor.Calls);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -638,7 +642,11 @@ public sealed class GraphMutationQualificationTests
 
         // Assert
         Assert.Same(first, second);
-        Assert.IsType<ObjectDisposedException>(error);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(error)
+                .Code);
+
         Assert.Equal(0, guard.OpenAttempts);
     }
 

@@ -9,7 +9,9 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     /// <param name="reference">A node reference in this definition, store and graph instance.</param>
     /// <returns>The complete node key for explicit local use.</returns>
     /// <remarks>This operation performs no existence check, authorization check or database IO.</remarks>
-    /// <exception cref="ObjectDisposedException">The original context rental has ended.</exception>
+    /// <exception cref="GraphException">
+    /// The original context rental has ended (<see cref="GraphErrorCode.LifetimeExpired" />).
+    /// </exception>
     /// <exception cref="InvalidOperationException">The reference is invalid or the host route changed.</exception>
     /// <exception cref="ArgumentException">The reference is relative or belongs to another complete graph.</exception>
     /// <exception cref="GraphQueryException">

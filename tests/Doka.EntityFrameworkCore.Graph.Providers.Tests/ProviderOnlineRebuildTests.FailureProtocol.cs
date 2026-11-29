@@ -205,7 +205,10 @@ public sealed partial class ProviderOnlineRebuildTests
         Assert.Same(primary, failure);
         var info = Assert.IsType<GraphFailureInfo>(GraphFailures.Inspect(failure!));
         Assert.Contains(abortResponse, info.CleanupFailures);
-        Assert.Contains(info.CleanupFailures, exception => exception is ObjectDisposedException);
+        Assert.Contains(
+            info.CleanupFailures,
+            exception => exception is GraphException { Code: GraphErrorCode.LifetimeExpired });
+
         Assert.Equal(GraphRebuildActivationState.Unknown, info.OnlineRebuild!.Activation);
         Assert.Equal(GraphRecoveryRequirement.Unknown, info.OnlineRebuild.Recovery);
         Assert.Equal(GraphRecoveryRequirement.NotRequired, actual.Recovery);

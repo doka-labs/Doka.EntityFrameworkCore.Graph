@@ -365,7 +365,11 @@ public sealed class PublicMutationContractTests
         Assert.Equal(new GraphCreateBatchReceipt(2), receipt);
         Assert.Equal(1L, selectedCount);
         Assert.Equal(2, owned.Count);
-        Assert.IsType<ObjectDisposedException>(expired);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(expired)
+                .Code);
+
         Assert.All(
             owned,
             created => Assert.Equal(
@@ -844,6 +848,52 @@ public sealed class PublicMutationContractTests
             retained.Key,
             Assert.Single(stored)
                 .Key);
+    }
+
+    /// <summary>A proof imports for its own role only; edited bytes and another role report the proof code.</summary>
+    [Theory]
+    [MemberData(nameof(Targets))]
+    public async Task ImportEdgeVersion_PublicVersion_RejectsEditedAndForeignRoleProofs(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
+        await using var host =
+            database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
+
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var writer = Writer(host);
+        var reference = await writer
+            .WithData(PublicContractContext.EdgeData)
+            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("before", 11), cancellationToken);
+
+        var exported = (await writer
+                .Edge(reference)
+                .WithData(PublicContractContext.EdgeData)
+                .ReadVersionAsync(cancellationToken))
+            .Export();
+
+        // Act
+        var imported = Record.Exception(() => writer.ImportEdgeVersion(exported));
+        var edited = Record.Exception(() => writer.ImportEdgeVersion(exported.AsMemory(0, exported.Length - 1)));
+        var foreignRole = Record.Exception(() => writer.ImportNodeVersion(exported));
+
+        // Assert
+        Assert.Null(imported);
+        Assert.Equal(
+            GraphErrorCode.InvalidVersionProof,
+            Assert.IsType<GraphException>(edited)
+                .Code);
+
+        Assert.Equal(
+            GraphErrorCode.InvalidVersionProof,
+            Assert.IsType<GraphException>(foreignRole)
+                .Code);
     }
 
     /// <summary>Rejects stale transported public versions before a data no-op and preserves stored values.</summary>

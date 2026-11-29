@@ -723,7 +723,11 @@ public sealed class GraphHostProofNormalPathTests
 
         Assert.True(priorAuthority.IsRetired);
         Assert.True(retired);
-        Assert.IsType<ObjectDisposedException>(rentalError);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(rentalError)
+                .Code);
+
         Assert.IsType<MySqlException>(fault);
         Assert.Equal(0, database.Probe.OpenReaders);
     }

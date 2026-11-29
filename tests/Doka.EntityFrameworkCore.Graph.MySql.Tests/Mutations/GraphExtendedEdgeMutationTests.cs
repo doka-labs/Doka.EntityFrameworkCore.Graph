@@ -453,7 +453,11 @@ public sealed class GraphExtendedEdgeMutationTests
             Assert.Equal(item.Correlation, actual[item.Edge.Key]);
         }
 
-        Assert.IsType<ObjectDisposedException>(expired);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(expired)
+                .Code);
+
         Assert.Empty(host.ChangeTracker.Entries());
     }
 

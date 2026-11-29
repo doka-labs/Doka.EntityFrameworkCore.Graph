@@ -29,24 +29,49 @@ internal readonly struct GraphContextRental
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(expectedModel);
         var rental = new GraphContextRental(context, expectedModel);
-        rental.Validate();
+        rental.RequireModel(context.Model);
 
         return rental;
     }
 
     /// <summary>Rejects disposal, pool return and model replacement using the complete original context ID.</summary>
+    /// <exception cref="GraphException">
+    /// The original context rental has ended (<see cref="GraphErrorCode.LifetimeExpired" />).
+    /// </exception>
     internal void Validate()
     {
         // WHY: Pooling reuses the same context object and model. The complete ID includes its rental lease.
         if (!_contextId.Equals(Context.ContextId))
         {
-            throw new ObjectDisposedException(nameof(GraphAccess), "The original context rental has ended.");
+            throw Expired(null);
         }
 
-        // WHY: Model checks EF disposal even while its cached model exists, including a returned pooled context.
-        if (!ReferenceEquals(_model, Context.Model))
+        IModel model;
+
+        try
+        {
+            // WHY: Model checks EF disposal even while its cached model exists, including a returned pooled context.
+            model = Context.Model;
+        }
+        catch (ObjectDisposedException exception)
+        {
+            throw Expired(exception);
+        }
+
+        RequireModel(model);
+    }
+
+    private void RequireModel(
+        IModel model
+    )
+    {
+        if (!ReferenceEquals(_model, model))
         {
             throw new InvalidOperationException("The context's actual model differs from this graph binding.");
         }
     }
+
+    private static GraphException Expired(
+        Exception? innerException
+    ) => new(GraphErrorCode.LifetimeExpired, "The original context rental has ended.", innerException);
 }

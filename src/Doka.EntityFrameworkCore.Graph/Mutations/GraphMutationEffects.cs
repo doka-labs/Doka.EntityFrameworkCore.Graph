@@ -135,11 +135,14 @@ public sealed class GraphEffectSet<T>
     /// <summary>Filters output without pruning traversal.</summary>
     /// <param name="predicate">The result predicate.</param>
     /// <returns>A description with the same handing lifetime.</returns>
+    /// <exception cref="GraphException">
+    /// The handing operation has ended (<see cref="GraphErrorCode.LifetimeExpired" />).
+    /// </exception>
     public GraphEffectSet<T> Where(
         Expression<Func<T, bool>> predicate
     )
     {
-        _validate(CancellationToken.None);
+        Validate(CancellationToken.None);
         ArgumentNullException.ThrowIfNull(predicate);
 
         return new GraphEffectSet<T>(_relation.Where(predicate), _validate, _lifetime);
@@ -149,11 +152,14 @@ public sealed class GraphEffectSet<T>
     /// <typeparam name="TResult">The selected result type.</typeparam>
     /// <param name="selector">The qualified result projection.</param>
     /// <returns>A description with the same handing lifetime.</returns>
+    /// <exception cref="GraphException">
+    /// The handing operation has ended (<see cref="GraphErrorCode.LifetimeExpired" />).
+    /// </exception>
     public GraphEffectSet<TResult> Select<TResult>(
         Expression<Func<T, TResult>> selector
     )
     {
-        _validate(CancellationToken.None);
+        Validate(CancellationToken.None);
         ArgumentNullException.ThrowIfNull(selector);
 
         return new GraphEffectSet<TResult>(_relation.Select(selector), _validate, _lifetime);
@@ -162,6 +168,9 @@ public sealed class GraphEffectSet<T>
     /// <summary>Returns an owned exact result list.</summary>
     /// <param name="cancellationToken">Cancels forward reading.</param>
     /// <returns>All selected results; budget failures do not return a partial exact list.</returns>
+    /// <exception cref="GraphException">
+    /// The handing operation has ended (<see cref="GraphErrorCode.LifetimeExpired" />).
+    /// </exception>
     public async Task<List<T>> ToListAsync(
         CancellationToken cancellationToken
     )
@@ -185,11 +194,14 @@ public sealed class GraphEffectSet<T>
     /// <summary>Counts the complete selected result without materializing its rows.</summary>
     /// <param name="cancellationToken">Cancels forward execution.</param>
     /// <returns>The exact count.</returns>
+    /// <exception cref="GraphException">
+    /// The handing operation has ended (<see cref="GraphErrorCode.LifetimeExpired" />).
+    /// </exception>
     public async Task<long> LongCountAsync(
         CancellationToken cancellationToken
     )
     {
-        _validate(cancellationToken);
+        Validate(cancellationToken);
         var result = _lifetime is { } lifetime
             ? await lifetime
                 .TrackAsync(_query.LongCountAsync(cancellationToken), cancellationToken)
@@ -198,7 +210,7 @@ public sealed class GraphEffectSet<T>
                 .LongCountAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-        _validate(cancellationToken);
+        Validate(cancellationToken);
 
         return result;
     }
@@ -207,12 +219,15 @@ public sealed class GraphEffectSet<T>
     /// <param name="maximumRows">The positive row limit per batch.</param>
     /// <param name="cancellationToken">Cancels forward reading.</param>
     /// <returns>Owned batches; the reader itself must finish inside the consume callback.</returns>
+    /// <exception cref="GraphException">
+    /// The handing operation has ended (<see cref="GraphErrorCode.LifetimeExpired" />).
+    /// </exception>
     public async IAsyncEnumerable<IReadOnlyList<T>> ReadBatchesAsync(
         int maximumRows,
         [EnumeratorCancellation] CancellationToken cancellationToken
     )
     {
-        _validate(cancellationToken);
+        Validate(cancellationToken);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumRows);
         var batch = new List<T>(maximumRows);
 
@@ -224,7 +239,7 @@ public sealed class GraphEffectSet<T>
 
         while (true)
         {
-            _validate(cancellationToken);
+            Validate(cancellationToken);
 
             if (!await reader
                 .MoveNextAsync()
@@ -233,7 +248,7 @@ public sealed class GraphEffectSet<T>
                 break;
             }
 
-            _validate(cancellationToken);
+            Validate(cancellationToken);
             batch.Add(reader.Current);
 
             if (batch.Count == maximumRows)
@@ -243,11 +258,37 @@ public sealed class GraphEffectSet<T>
             }
         }
 
-        _validate(cancellationToken);
+        Validate(cancellationToken);
 
         if (batch.Count != 0)
         {
             yield return batch;
         }
     }
+
+    private void Validate(
+        CancellationToken cancellationToken
+    )
+    {
+        if (_lifetime is { IsClosed: true })
+        {
+            throw Expired(null);
+        }
+
+        try
+        {
+            _validate(cancellationToken);
+        }
+        catch (ObjectDisposedException exception)
+        {
+            throw Expired(exception);
+        }
+    }
+
+    private static GraphException Expired(
+        Exception? innerException
+    ) => new(
+        GraphErrorCode.LifetimeExpired,
+        "The effect set is used after the lifetime of its handing operation.",
+        innerException);
 }

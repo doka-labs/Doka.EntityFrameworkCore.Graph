@@ -770,8 +770,16 @@ public sealed class GraphSessionLeaseTests
         // Assert
         Assert.Same(first, second);
         Assert.NotEqual(originalId, currentId);
-        Assert.IsType<ObjectDisposedException>(guardError);
-        Assert.IsType<ObjectDisposedException>(openError);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(guardError)
+                .Code);
+
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(openError)
+                .Code);
+
         Assert.Equal(1, Convert.ToInt32(answer, CultureInfo.InvariantCulture));
         Assert.Equal(
             ConnectionState.Closed,

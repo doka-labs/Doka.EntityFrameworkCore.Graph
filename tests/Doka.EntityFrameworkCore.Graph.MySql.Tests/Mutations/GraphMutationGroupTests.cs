@@ -124,7 +124,11 @@ public sealed class GraphMutationGroupTests
         Assert.Equal(0L, ownedDelta.OperationIndex);
         Assert.Equal(1L, ownedDelta.Edge.Source);
         Assert.Equal(2L, ownedDelta.Edge.Target);
-        Assert.IsType<ObjectDisposedException>(expired);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(expired)
+                .Code);
+
         Assert.Equal(0, stored);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -455,7 +459,11 @@ public sealed class GraphMutationGroupTests
         // Assert
         Assert.True(first);
         Assert.Equal(2, stored);
-        Assert.IsType<ObjectDisposedException>(expired);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(expired)
+                .Code);
+
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
