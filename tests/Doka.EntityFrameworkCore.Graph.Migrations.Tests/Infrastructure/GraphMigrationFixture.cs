@@ -182,7 +182,7 @@ public static class GraphMigrationTargets
                 selected.AddRange(
                 [
                     "mariadb1011", "mariadb114", "mariadb118", "mariadb123", "mysql84", "mysql97",
-                    "sqlite", "sqlite-memory", "postgres15", "postgres16", "postgres17", "postgres18",
+                    "sqlite", "sqlite-memory", "postgres15", "postgres16", "postgres17", "postgres18", "postgres19",
                 ]);
 
                 continue;

@@ -8,16 +8,17 @@ keeps its amd64-only manifests.
 
 | Stage | Image | Used by |
 | --- | --- | --- |
-| `mariadb1011` | `mariadb:10.11.19` | MySQL, consumer, coexistence and migration tests, `compose.yml` |
-| `mariadb114` | `mariadb:11.4.13` | the same |
-| `mariadb118` | `mariadb:11.8.9` | the same |
-| `mariadb123` | `mariadb:12.3.3` | the same, samples |
+| `mariadb1011` | `mariadb:10.11.20` | MySQL, consumer, coexistence and migration tests, `compose.yml` |
+| `mariadb114` | `mariadb:11.4.14` | the same |
+| `mariadb118` | `mariadb:11.8.10` | the same |
+| `mariadb123` | `mariadb:12.3.4` | the same, samples |
 | `mysql84` | `mysql:8.4.13` | MySQL, consumer, coexistence and migration tests, `compose.yml` |
 | `mysql97` | `mysql:9.7.4` | the same |
 | `postgres15` | `postgres:15.20-bookworm` | provider and migration tests, `compose.yml` |
 | `postgres16` | `postgres:16.16-bookworm` | the same |
 | `postgres17` | `postgres:17.12-bookworm` | the same |
 | `postgres18` | `postgres:18.7-bookworm` | the same |
+| `postgres19` | `postgres:19.0-bookworm` | the same |
 | `sqlserver2019` | `mcr.microsoft.com/mssql/server:2019-CU32-GDR13-ubuntu-20.04` | provider and migration tests on an x64 host |
 | `sqlserver2022` | `mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04` | the same |
 | `sqlserver2025` | `mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04` | the same |
@@ -36,7 +37,7 @@ Change the tag and the digest of the stage in the same commit as the test
 changes the new version needs. The current index digest of a tag:
 
 ```sh
-docker buildx imagetools inspect mariadb:12.3.3 --format '{{json .Manifest.Digest}}'
+docker buildx imagetools inspect mariadb:12.3.4 --format '{{json .Manifest.Digest}}'
 ```
 
 Expected: the digest of the multi-platform index in quotes, `"sha256:..."`;
@@ -76,6 +77,7 @@ mode. The samples connect to the MariaDB and MySQL stages only.
 | `postgres16` | `127.0.0.1:55416` | `graph` | `graph` | `graph-local` |
 | `postgres17` | `127.0.0.1:55417` | `graph` | `graph` | `graph-local` |
 | `postgres18` | `127.0.0.1:55418` | `graph` | `graph` | `graph-local` |
+| `postgres19` | `127.0.0.1:55419` | `graph` | `graph` | `graph-local` |
 
 The MariaDB and MySQL servers accept the user `root` with the password
 `graph-local-root`, which the samples need to create their databases. These

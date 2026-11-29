@@ -83,12 +83,12 @@ selection remains authoritative; `all-mariadb` retains the full MariaDB matrix.
 
 Reproduce the recorded local direct profile with
 `dotnet test tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj --configuration Release`.
-Expect one selected target, actual server 12.3.3 and separately owned
+Expect one selected target, actual server 12.3.4 and separately owned
 databases. Graph-terminal checks require narrow reads and closed readers;
 the intentional entity-read observer control requires positive construction
 and materialization counts. Run the same command with
-`DOKA_GRAPH_TEST_TARGET=all-mariadb` and expect the same profile on 10.11.19,
-11.4.13, 11.8.9 and 12.3.3. An invalid alias must fail explicitly rather
+`DOKA_GRAPH_TEST_TARGET=all-mariadb` and expect the same profile on 10.11.20,
+11.4.14, 11.8.10 and 12.3.4. An invalid alias must fail explicitly rather
 than selecting another engine. Inspect recorded actual server facts and
 commands instead of inferring execution from image names.
 
@@ -243,6 +243,8 @@ this record could advance to `implemented`.
   this date on the default MariaDB 12.3 target and all six MySQL and MariaDB
   engines with no failures.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Updated the expected server versions to the current MariaDB patch
+  releases of the pinned images; the decision is unchanged.
 
 ### Implementation References
 
