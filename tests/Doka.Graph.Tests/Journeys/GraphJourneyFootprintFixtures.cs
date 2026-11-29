@@ -1272,8 +1272,8 @@ internal static class GraphJourneyFootprintFixtures
         TransitionBudget,
     }
 
-    /// <summary>Separates immutable pre-query declarations from observed query copies and preparation.</summary>
     // WHY: System.Text.Json reads these properties for the footprint report.
+    /// <summary>Separates immutable pre-query declarations from observed query copies and preparation.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     internal readonly record struct InputSizes(
         int Nodes,
@@ -1453,8 +1453,8 @@ internal static class GraphJourneyFootprintFixtures
         long CleanupFailures
     );
 
-    /// <summary>Labels test-only demand analysis and scratch separately from production collector costs.</summary>
     // WHY: System.Text.Json reads these properties for the footprint report.
+    /// <summary>Labels test-only demand analysis and scratch separately from production collector costs.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     internal readonly record struct DemandSummary(
         long RepeatedDemands,

@@ -148,54 +148,54 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                 cancellationToken));
     }
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the first entry in the configured total order.</summary>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The minimum entry, or null for an empty generation.</returns>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> MinimumAsync(
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(false), Navigation.Minimum, default, cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the last entry in the configured total order.</summary>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The maximum entry, or null for an empty generation.</returns>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> MaximumAsync(
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(true), Navigation.Maximum, default, cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the preceding node, including duplicate keys resolved by the captured node order.</summary>
     /// <param name="reference">The required indexed node in this complete graph.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The predecessor, or null when the node is first.</returns>
     /// <exception cref="KeyNotFoundException">The required node is not indexed.</exception>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> PredecessorAsync(
         NodeReference<TGraphKey, TNodeKey> reference,
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(true), Navigation.Predecessor, reference, cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the following node, including duplicate keys resolved by the captured node order.</summary>
     /// <param name="reference">The required indexed node in this complete graph.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The successor, or null when the node is last.</returns>
     /// <exception cref="KeyNotFoundException">The required node is not indexed.</exception>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> SuccessorAsync(
         NodeReference<TGraphKey, TNodeKey> reference,
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(false), Navigation.Successor, reference, cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the first entry whose key is at or after the supplied key in configured order.</summary>
     /// <param name="sortKey">The declared boundary key.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The lower-bound entry, or null when no entry qualifies.</returns>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> LowerBoundAsync(
         TSortKey sortKey,
         CancellationToken cancellationToken
@@ -205,12 +205,12 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         default,
         cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the first entry whose key is strictly after the supplied key in configured order.</summary>
     /// <param name="sortKey">The declared boundary key.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The upper-bound entry, or null when no entry qualifies.</returns>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> UpperBoundAsync(
         TSortKey sortKey,
         CancellationToken cancellationToken

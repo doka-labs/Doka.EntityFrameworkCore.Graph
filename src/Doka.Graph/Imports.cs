@@ -1,4 +1,5 @@
 global using System;
+global using System.Collections;
 global using System.Collections.Generic;
 global using System.Collections.ObjectModel;
 global using System.Diagnostics;
@@ -6,11 +7,10 @@ global using System.Diagnostics.CodeAnalysis;
 global using System.Numerics;
 global using System.Runtime.CompilerServices;
 global using System.Runtime.ExceptionServices;
+global using System.Runtime.InteropServices;
 global using System.Runtime.Serialization;
 global using System.Text;
 global using System.Threading;
 global using System.Threading.Tasks;
 global using System.Xml;
-global using System.Collections;
-global using System.Runtime.InteropServices;
 global using JetBrains.Annotations;
