@@ -59,7 +59,7 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
-  <ItemGroup Label="Doka.EntityFrameworkCore.Graphion analyzers">
+  <ItemGroup Label="Production analyzers">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>
 
