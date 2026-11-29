@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "evidenceMaxAgeSeconds": null,
+  "assemblies": [
+    {
+      "name": "Doka.Graph",
+      "minimumLinePercent": 95,
+      "minimumBranchPercent": 88
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Graph",
+      "minimumLinePercent": 90,
+      "minimumBranchPercent": 76
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Graph.MySql",
+      "minimumLinePercent": 90,
+      "minimumBranchPercent": 76
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Graph.Postgres",
+      "minimumLinePercent": 91,
+      "minimumBranchPercent": 69
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Graph.Sqlite",
+      "minimumLinePercent": 92,
+      "minimumBranchPercent": 66
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Graph.SqlServer",
+      "minimumLinePercent": 91,
+      "minimumBranchPercent": 66
+    }
+  ],
+  "criticalClasses": []
+}
