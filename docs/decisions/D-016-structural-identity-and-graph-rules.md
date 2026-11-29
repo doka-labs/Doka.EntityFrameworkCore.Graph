@@ -1,7 +1,7 @@
 ---
 id: D-016
-status: accepted
-date: 2026-11-28
+status: implemented
+date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -194,6 +194,15 @@ mandatory public identity or an automatic write-on-read mechanism.
 - 2026-10-29: Earlier explicit user choices for graph kinds, reflexive reachability, opt-in self-loops, simple/multigraph behavior, coexistence and full scoped identity recorded together. This is the repository recording date, not an invented earlier approval timestamp.
 - 2026-11-28: Updated links to documents that moved or were merged within the
   repository; the decision is unchanged.
+- 2026-11-29: Confirmed by the Release runs of this date with SDK 10.0.404 and
+  runtime 10.0.15 on the committed code: all ten test projects in default
+  selection with no failures; the explicit Load, Comparison, Study and
+  ContainerStartup lanes (117 native and 350 portable cases) with no failures;
+  the native suite in six engine processes on MariaDB 10.11, 11.4, 11.8 and 12.3
+  and MySQL 8.4 and 9.7 with no failures; all six portable targets with no
+  failures; a JetBrains inspection run with no findings; and a package audit
+  with no known vulnerable packages. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

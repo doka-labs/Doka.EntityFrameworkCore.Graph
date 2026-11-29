@@ -1,7 +1,7 @@
 ---
 id: D-022
-status: proposed
-date: 2026-11-28
+status: implemented
+date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -236,6 +236,17 @@ needs no fabricated finite cost.
   are retained.
 - 2026-11-28: Removed links to working files that are no longer part of the
   repository; the decision and the earlier history are unchanged.
+- 2026-11-29: The decision-maker accepted the decision.
+- 2026-11-29: Status changed from proposed to accepted.
+- 2026-11-29: Confirmed by the Release runs of this date with SDK 10.0.404 and
+  runtime 10.0.15 on the committed code: all ten test projects in default
+  selection with no failures; the explicit Load, Comparison, Study and
+  ContainerStartup lanes (117 native and 350 portable cases) with no failures;
+  the native suite in six engine processes on MariaDB 10.11, 11.4, 11.8 and 12.3
+  and MySQL 8.4 and 9.7 with no failures; all six portable targets with no
+  failures; a JetBrains inspection run with no findings; and a package audit
+  with no known vulnerable packages. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

@@ -1,7 +1,7 @@
 ---
 id: D-002
-status: proposed
-date: 2026-11-28
+status: accepted
+date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -350,6 +350,8 @@ or new persistent snapshot or resume component.
   repository; the decision and the earlier history are unchanged.
 - 2026-11-28: Updated links to documents that moved or were merged within the
   repository; the decision is unchanged.
+- 2026-11-29: The decision-maker accepted the decision.
+- 2026-11-29: Status changed from proposed to accepted.
 
 ### Implementation References
 
