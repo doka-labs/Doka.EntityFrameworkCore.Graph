@@ -186,15 +186,10 @@ internal sealed class JourneyOracleGraph
     }
 }
 
-/// <summary>Retains original identity and literal computed timing for one independent expected traversal.</summary>
+/// <summary>Retains the edge and its direction for one step of an independent expected traversal.</summary>
 internal readonly record struct JourneyOracleStep(
     int EdgeKey,
-    string From,
-    string To,
-    bool IsReversed,
-    BigInteger VisitArrivalTicks,
-    long DepartureTicks,
-    BigInteger ArrivalTicks
+    bool IsReversed
 );
 
 /// <summary>Owns one mathematical answer; arbitrary-witness callers compare existence, not its chosen branch.</summary>
@@ -375,16 +370,7 @@ internal static class GraphJourneyOracle
                         // WHY: Tiny oracle paths are copied deliberately, independently of the production arena.
                         var steps = new JourneyOracleStep[nextHops];
                         Array.Copy(candidate.Steps, steps, candidate.Steps.Length);
-                        steps[^1] = new JourneyOracleStep(
-                            edge.Key,
-                            node.Key,
-                            neighbor.Key,
-                            reversed,
-                            state.FirstDeparture is null
-                                ? departure
-                                : state.Arrival,
-                            (long)departure,
-                            arrival);
+                        steps[^1] = new JourneyOracleStep(edge.Key, reversed);
 
                         hops[next] = nextHops;
                         pending.Enqueue(new Candidate(next, steps));
