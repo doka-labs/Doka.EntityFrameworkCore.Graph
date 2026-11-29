@@ -95,7 +95,7 @@ public sealed class PackageContractTests
             StringComparison.Ordinal);
 
         Assert.Equal(
-            "https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph",
+            "https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/",
             metadata.Element(ns + "projectUrl")
                 ?.Value);
 
