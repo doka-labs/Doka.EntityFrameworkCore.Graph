@@ -1447,6 +1447,7 @@ public sealed class GraphHostDomainProtectionTests
             participation = protection
                 .Witnesses[0]
                 .SnapshotParticipation
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -1620,9 +1621,9 @@ public sealed class GraphHostDomainProtectionTests
     [MemberData(nameof(FinalProbeFaultCases))]
     public async Task
         TryReadFinalCleanupTransactionStateAsync_FinalHealth_PreservesReadAndOrderedReaderCommandCleanupFailures(
-        string target,
-        string stage
-    )
+            string target,
+            string stage
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1770,8 +1771,8 @@ public sealed class GraphHostDomainProtectionTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         TryReadFinalCleanupTransactionStateAsync_FinalHealth_DoesNotReuseAnOfficiallyRolledBackNativeTransaction(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1907,6 +1908,9 @@ public sealed class GraphHostDomainProtectionTests
         _output.WriteLine(
             "Pre-marker InnoDB read={0}; actual revision=[{1}]",
             preMarkerRead,
+
+            // WHY: The argument is a revision number or a text marker; '??' has no common type for them.
+            // ReSharper disable once ReplaceConditionalExpressionWithNullCoalescing
             priorRevision is { } value
                 ? value
                 : "not read");
@@ -1968,8 +1972,8 @@ public sealed class GraphHostDomainProtectionTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         TryReadCleanupTransactionStateAsync_CompensationHealth_RetainsOriginalReadBeforeIndependentReaderDisposal(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -2026,8 +2030,8 @@ public sealed class GraphHostDomainProtectionTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         ReconcileRollbackAsync_HostProtection_RejectsAnUncompensatedMarkerAndInvalidatesForwardObservations(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -3083,7 +3087,7 @@ public sealed class GraphHostDomainProtectionTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Armed
@@ -3157,7 +3161,7 @@ public sealed class GraphHostDomainProtectionTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -3178,10 +3182,10 @@ public sealed class GraphHostDomainProtectionTests
     }
 
     /// <summary>Names the actual composite domain definition.</summary>
-    public sealed class CompositeGraph : GraphAccess<Domain, long> { }
+    public sealed class CompositeGraph : GraphAccess<Domain, long>;
 
     /// <summary>Names selected existing private component ownership without supplying initialization.</summary>
-    public sealed class PrivateHostGraph : GraphAccess<long, long> { }
+    public sealed class PrivateHostGraph : GraphAccess<long, long>;
 
     /// <summary>Preserves both independent canonical coordinates.</summary>
     /// <param name="Tenant">The tenant coordinate.</param>
@@ -3240,10 +3244,10 @@ public sealed class GraphHostDomainProtectionTests
     }
 
     /// <summary>Names the first actual finite Host domain definition.</summary>
-    public sealed class HostGraph : GraphAccess<long, long> { }
+    public sealed class HostGraph : GraphAccess<long, long>;
 
     /// <summary>Names an independent definition sharing this Host context and proof-owner table.</summary>
-    public sealed class OtherHostGraph : GraphAccess<long, long> { }
+    public sealed class OtherHostGraph : GraphAccess<long, long>;
 
     /// <summary>Stores existing mapped Host version and lifetime components.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

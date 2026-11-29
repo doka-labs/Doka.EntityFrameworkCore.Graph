@@ -94,7 +94,7 @@ public sealed class GraphCaptureTraversalTests
         using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var hidden = new CaptureProbe(context);
         var ordinary = new CaptureProbe("ordinary");
-        object? captured = carrier switch
+        object captured = carrier switch
         {
             "reference" => new CaptureNode { Value = hidden },
             "boxed" => new CaptureValue(hidden),
@@ -130,8 +130,10 @@ public sealed class GraphCaptureTraversalTests
         // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
-        var captured = new InvalidOperationException("Captured exception state.");
-        captured.Data["hidden"] = context;
+        var captured = new InvalidOperationException("Captured exception state.")
+        {
+            Data = { ["hidden"] = context },
+        };
 
         // Act
         var error = Record.Exception(() => GraphModelValidator.ValidateCapture(captured));
@@ -241,12 +243,18 @@ public sealed class GraphCaptureTraversalTests
         long Local
     );
 
+    // WHY: Graph's capture traversal reads this value through reflection; that read is under test.
+    // ReSharper disable once NotAccessedPositionalProperty.Local
     private readonly record struct CaptureValue(object Value);
 
     private sealed class CaptureNode
     {
+        // WHY: Graph's capture traversal reads these fields through reflection; that read is under test.
+        // ReSharper disable NotAccessedField.Local
         internal CaptureNode? Next;
         internal object? Value;
+
+        // ReSharper restore NotAccessedField.Local
     }
 
     /// <summary>Hides its retained managed object in a base-class field rather than a readable property.</summary>
@@ -279,6 +287,8 @@ public sealed class GraphCaptureTraversalTests
         internal int EqualityCalls { get; private set; }
         internal int HashCalls { get; private set; }
 
+        // WHY: The test asserts that Graph never reads this getter.
+        // ReSharper disable once UnusedMember.Local
         internal object Value
         {
             get

@@ -217,6 +217,7 @@ internal static partial class GraphCompiledModelBindings
                     .EnumerateArray()
                     .Select(item => item.GetString()
                         ?? throw Invalid("A host-read inventory name cannot be null."))
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray();
@@ -253,6 +254,7 @@ internal static partial class GraphCompiledModelBindings
                             ?? throw Invalid("A host-read proof name cannot be null.");
                     })
                     .Order(StringComparer.Ordinal)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray();

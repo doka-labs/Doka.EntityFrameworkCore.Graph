@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Checks native structural isolation from mapped temporal rows and raw calendar preparation.</summary>
 public sealed class GraphTemporalStructuralIsolationTests
 {
-    private const long GraphId = 7;
+    private const long FixtureGraphId = 7;
 
     private static readonly string[] s_expectedStringIsolationEdgesIsolationGraphsIsolationNodes =
         ["IsolationEdges", "IsolationGraphs", "IsolationNodes"];
@@ -51,7 +51,8 @@ public sealed class GraphTemporalStructuralIsolationTests
     public Task RunCaseAsync_StructuralTerminals_IgnoreTemporalRowsWithoutACalendarSource(
         string target,
         string terminal
-    ) => RunCaseAsync(target,
+    ) => RunCaseAsync(
+        target,
         terminal,
         calendar: false,
         operationCancellationToken: TestContext.Current.CancellationToken);
@@ -70,7 +71,8 @@ public sealed class GraphTemporalStructuralIsolationTests
     public Task RunCaseAsync_StructuralTerminals_LeaveUnusableCalendarProfilesAndExceptionsUnread(
         string target,
         string terminal
-    ) => RunCaseAsync(target,
+    ) => RunCaseAsync(
+        target,
         terminal,
         calendar: true,
         operationCancellationToken: TestContext.Current.CancellationToken);
@@ -104,7 +106,7 @@ public sealed class GraphTemporalStructuralIsolationTests
 
         var ordinary = context
             .Graph<TemporalGraph>()
-            .InGraph(GraphId);
+            .InGraph(FixtureGraphId);
 
         var scope = ordinary.Structural();
         var descriptor = GraphModelMapping.Get(context.Model, typeof(TemporalGraph));
@@ -527,14 +529,14 @@ public sealed class GraphTemporalStructuralIsolationTests
             0,
             DateTimeKind.Utc);
 
-        seed.Add(new Population { Id = GraphId });
+        seed.Add(new Population { Id = FixtureGraphId });
 
         for (var node = 1; node <= 3; node++)
         {
             seed.Add(
                 new Node
                 {
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     Id = node,
                     TemporalPresent = false,
                     TemporalFromUtc = late,
@@ -550,7 +552,7 @@ public sealed class GraphTemporalStructuralIsolationTests
             seed.Add(
                 new Edge
                 {
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     Id = edge,
                     FromId = node,
                     ToId = node + 1,
@@ -561,7 +563,7 @@ public sealed class GraphTemporalStructuralIsolationTests
             seed.Add(
                 new Window
                 {
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     EdgeId = edge,
                     FromUtc = late,
                     UntilUtc = early,
@@ -570,7 +572,7 @@ public sealed class GraphTemporalStructuralIsolationTests
             seed.Add(
                 new DurationRow
                 {
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     EdgeId = edge,
                     FromUtc = late,
                     UntilUtc = early,
@@ -584,7 +586,7 @@ public sealed class GraphTemporalStructuralIsolationTests
             seed.Add(
                 new PeriodicRow
                 {
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     Id = edge,
                     EdgeId = edge,
                     FromUtc = late,
@@ -598,7 +600,7 @@ public sealed class GraphTemporalStructuralIsolationTests
             seed.Add(
                 new PeriodicExclusion
                 {
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     RuleId = edge,
                     FromUtc = late,
                     UntilUtc = early,
@@ -611,7 +613,7 @@ public sealed class GraphTemporalStructuralIsolationTests
                 seed.Add(
                     new CalendarRow
                     {
-                        GraphId = GraphId,
+                        GraphId = FixtureGraphId,
                         Id = edge,
                         EdgeId = edge,
                         Step = 0,
@@ -628,7 +630,7 @@ public sealed class GraphTemporalStructuralIsolationTests
                 seed.Add(
                     new CalendarExclusion
                     {
-                        GraphId = GraphId,
+                        GraphId = FixtureGraphId,
                         RuleId = edge,
                         FromUtc = late,
                         UntilUtc = early,
@@ -651,6 +653,8 @@ public sealed class GraphTemporalStructuralIsolationTests
         throw new InvalidOperationException("A structural query invoked the graph time input converter.");
     }
 
+    // WHY: The reader expression passes its calendar here; this test reader deliberately rejects every input.
+    // ReSharper disable UnusedParameter.Local
     private static GraphRecurrence RejectCalendar(
         GraphRecurrence.Calendar raw
     )
@@ -662,6 +666,8 @@ public sealed class GraphTemporalStructuralIsolationTests
 
         throw new InvalidOperationException("A structural query invoked the raw calendar decoder.");
     }
+
+    // ReSharper restore UnusedParameter.Local
 
     private sealed class ActivationObservation : IDisposable
     {

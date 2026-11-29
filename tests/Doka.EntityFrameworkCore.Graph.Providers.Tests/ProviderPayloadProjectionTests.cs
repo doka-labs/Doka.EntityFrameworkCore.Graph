@@ -271,7 +271,7 @@ public sealed class ProviderPayloadProjectionTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class PayloadGraph : GraphAccess<long, long, long> { }
+    private sealed class PayloadGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PayloadNode
@@ -341,7 +341,7 @@ public sealed class ProviderPayloadProjectionTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Observe(command, result);

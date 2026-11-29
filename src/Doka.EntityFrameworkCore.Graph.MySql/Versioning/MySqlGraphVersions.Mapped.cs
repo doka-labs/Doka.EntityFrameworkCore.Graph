@@ -46,7 +46,7 @@ internal static partial class MySqlGraphVersions
     }
 
     /// <summary>Verifies the actual Host-owned successor; this method never manufactures a mapped revision.</summary>
-    internal static async ValueTask VerifyMappedSourceAsync(
+    private static async ValueTask VerifyMappedSourceAsync(
         MySqlGraphWriteProtection protection,
         MySqlGraphWriteProtection.ProtectedRow? before,
         MySqlGraphWriteProtection.ProtectedRow? after,

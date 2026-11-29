@@ -136,7 +136,8 @@ public sealed class RoutingTemporalConsumerTests
                 cancellationToken);
 
         var same = await edge.ReadVersionAsync(cancellationToken);
-        await edge.Availability.ExtendAsync(RoutingConsumerSeed.Windows(epoch.AddHours(2), epoch.AddHours(3)),
+        await edge.Availability.ExtendAsync(
+            RoutingConsumerSeed.Windows(epoch.AddHours(2), epoch.AddHours(3)),
             cancellationToken);
 
         await new RoutingService(host).CloseAsync(
@@ -603,6 +604,7 @@ public sealed class RoutingTemporalConsumerTests
                     var changes = await effects.Reachability.Removed.ToListAsync(callbackCancellationToken);
                     removed = changes
                         .Select(change => (change.Source.Key, change.Target.Key))
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToList();

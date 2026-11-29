@@ -38,7 +38,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             model => ConfigureIndexes(model, GraphNodeIndexStorage.Database, GraphNodeIndexVisibility.Fixed),
             hostFilters: false,
             accessRuleFilter: false,
@@ -46,8 +47,9 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
 
         var observer = new GuidPreparationObserver();
         await using var context = database.CreateContext(interceptor: observer);
-        var settings = new MySqlConnectionStringBuilder(context.Database.GetDbConnection()
-            .ConnectionString)
+        var settings = new MySqlConnectionStringBuilder(
+            context.Database.GetDbConnection()
+                .ConnectionString)
         {
             NoBackslashEscapes = true,
             IgnorePrepare = false,
@@ -57,27 +59,31 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         await context.Database.OpenConnectionAsync(cancellationToken);
         await context.Database.ExecuteSqlRawAsync("SET SESSION sql_mode={0}", s_noBackslashMode, cancellationToken);
         context.Add(new NativeGraphInstance { Id = 7 });
-        context.Add(new NativeNode
-        {
-            StorageId = 1,
-            GraphId = 7,
-            Id = 1,
-            Enabled = true,
-        });
+        context.Add(
+            new NativeNode
+            {
+                StorageId = 1,
+                GraphId = 7,
+                Id = 1,
+                Enabled = true,
+            });
 
         await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
-        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
             cancellationToken);
 
         var host = GraphBinding.Create(context, typeof(NativeDirectedGraph));
-        var identity = new GraphReferenceBinding<long>(host.ReferenceDomain,
+        var identity = new GraphReferenceBinding<long>(
+            host.ReferenceDomain,
             7,
             host.ReferenceProvider.GetGraphReferenceComparison<long>(host.Descriptor));
 
         var binding = new GraphMutationBinding<long>(host, identity, null, explicitStructural: true, restricted: false);
         var index = binding.Descriptor.NodeIndexes.Single(candidate => candidate.Name == indexName);
-        var row = new GraphNodeIndexStoredNode<long>(0,
+        var row = new GraphNodeIndexStoredNode<long>(
+            0,
             1,
             0,
             null,
@@ -93,12 +99,14 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             nodeRank: 1,
             minimumNodeRank: 1);
 
-        var published = await GraphNodeIndexLifecycle.RunAsync(binding,
+        var published = await GraphNodeIndexLifecycle.RunAsync(
+            binding,
             index,
             async (session, _, currentCancellationToken) =>
             {
                 var store = new GraphNodeIndexGenerationStore<long>(host, index, 7L, session);
-                await store.WriteGenerationAsync(s_controlGeneration,
+                await store.WriteGenerationAsync(
+                    s_controlGeneration,
                     0,
                     1,
                     new GraphNodeIndexStreams<GraphNodeIndexStoredNode<long>>([row]),

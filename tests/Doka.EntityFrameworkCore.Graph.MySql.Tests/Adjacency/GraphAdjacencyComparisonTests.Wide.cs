@@ -668,7 +668,7 @@ public sealed partial class GraphAdjacencyComparisonTests
 
     /// <summary>Uses broad physical and canonical node/original keys without hidden numeric Host anchors.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class WidePhysicalGraph : GraphAccess<long, NativeCode, NativeCode> { }
+    public sealed class WidePhysicalGraph : GraphAccess<long, NativeCode, NativeCode>;
 
     /// <summary>Supplies one actual instance independently of its derived storage.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

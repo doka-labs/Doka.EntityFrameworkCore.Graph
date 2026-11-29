@@ -11,7 +11,8 @@ internal sealed class GraphNodeIndexSnapshotLifetime
     {
         if (_invalid)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "The captured index generation belongs to a failed publication boundary.");
         }
     }

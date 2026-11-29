@@ -51,6 +51,7 @@ internal sealed partial class GraphCompilerDriver : IDisposable
             .Append(typeof(MySqlDbContextOptionsBuilder).Assembly.Location)
             .Append(typeof(GraphCompilerDriver).Assembly.Location)
             .Distinct(StringComparer.Ordinal)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -89,21 +90,19 @@ internal sealed partial class GraphCompilerDriver : IDisposable
 
         Directory.CreateDirectory(caseDirectory);
         var output = Path.Combine(caseDirectory, name + ".dll");
-        var arguments = new List<string>
-        {
+        List<string> arguments =
+        [
             "-nologo",
             "-target:library",
             "-langversion:14.0",
             "-nullable:enable",
             "-deterministic+",
             "-out:" + Quote(output),
-        };
-
-        arguments.AddRange(
-            _references
+            .. _references
                 .Concat(additionalReferences ?? [])
                 .Distinct(StringComparer.Ordinal)
-                .Select(path => "-reference:" + Quote(path)));
+                .Select(path => "-reference:" + Quote(path)),
+        ];
 
         foreach (var source in sources)
         {

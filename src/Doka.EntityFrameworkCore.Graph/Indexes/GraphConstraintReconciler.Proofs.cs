@@ -152,7 +152,7 @@ internal static partial class GraphConstraintReconciler
             var primaryKey = proofEntity.SetPrimaryKey(address)
                 ?? throw Conflict("Another convention rejected a private proof address key.");
 
-            primaryKey.SetName(GraphIndexOwnership.Name("DGPK_", proofEntity, address));
+            primaryKey.SetName(GraphIndexOwnership.CreateName("DGPK_", proofEntity, address));
             _ownership.Keys.Add(new GraphIndexOwnership.OwnedKey(primaryKey, _plan.Definition.Identity));
             _retainedKeys.Add(primaryKey);
 
@@ -356,7 +356,9 @@ internal static partial class GraphConstraintReconciler
             }
 
             var sql = string.Join(" OR ", alternatives);
-            _ = _proofEntity.AddCheckConstraint(GraphIndexOwnership.Name("DGCL_", _proofEntity, _graphAddress), sql)
+            _ = _proofEntity.AddCheckConstraint(
+                    GraphIndexOwnership.CreateName("DGCL_", _proofEntity, _graphAddress),
+                    sql)
                 ?? throw Conflict("Another convention rejected the complete instance-family predicate.");
         }
 
@@ -392,7 +394,9 @@ internal static partial class GraphConstraintReconciler
                 property.SetCollation(native.Collation);
                 CopyCharacterSet(native.CharacterSet, native.Collation);
                 var sql = _plan.Policy.ComponentLiteralCheckSql(_proofEntity, property, literal);
-                _ = _proofEntity.AddCheckConstraint(GraphIndexOwnership.Name("DGCL_", _proofEntity, [property]), sql)
+                _ = _proofEntity.AddCheckConstraint(
+                        GraphIndexOwnership.CreateName("DGCL_", _proofEntity, [property]),
+                        sql)
                     ?? throw Conflict("Another convention rejected a private canonical literal predicate.");
 
                 destination.Add(property);
@@ -400,7 +404,7 @@ internal static partial class GraphConstraintReconciler
         }
 
         /// <summary>Requires one reconstructible native mapping before copying an owner coordinate.</summary>
-        internal void CopyAddress(
+        private void CopyAddress(
             IReadOnlyList<IConventionProperty> sources,
             string prefix,
             List<IConventionProperty> destination,

@@ -66,13 +66,15 @@ public sealed partial class GraphNodeIndexTelemetryTests
         var query = source.Query(new GraphQueryOptions { MaxRetainedSearchStates = 3 });
 
         // Act
-        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true),
+        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(
+            new GraphPageRequest.Offset(0, 2, true),
             TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<GraphBudgetExceededException>(failure);
         Assert.Equal(1, source.Disposals);
-        Assert.Equal("budget_exceeded",
+        Assert.Equal(
+            "budget_exceeded",
             Assert
                 .Single(listener.Activities)
                 .GetTagItem("graph.outcome"));
@@ -99,7 +101,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
         // Assert
         Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(1, source.Disposals);
-        Assert.Equal("cancelled",
+        Assert.Equal(
+            "cancelled",
             Assert
                 .Single(listener.Activities)
                 .GetTagItem("graph.outcome"));
@@ -120,7 +123,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
         // Arrange
         using var listener = new GraphTelemetryProbe();
         var source = new FaultyRows(failMove: true);
-        var query = new GraphNodeIndexQuery<int>("private-index-key",
+        var query = new GraphNodeIndexQuery<int>(
+            "private-index-key",
             new GraphQueryOptions(),
             static () => { },
             (_, _) => source);
@@ -151,7 +155,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
         // Assert
         var aggregate = Assert.IsType<AggregateException>(failure);
-        Assert.Collection(aggregate.InnerExceptions,
+        Assert.Collection(
+            aggregate.InnerExceptions,
             primary => Assert.Same(source.Primary, primary),
             cleanup => Assert.Same(source.Cleanup, cleanup));
 
@@ -176,12 +181,14 @@ public sealed partial class GraphNodeIndexTelemetryTests
         var query = new GraphNodeIndexQuery<int>("private-index-key", options, static () => { }, (_, _) => source);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(new GraphPageRequest.Offset(0, 1),
+        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(
+            new GraphPageRequest.Offset(0, 1),
             TestContext.Current.CancellationToken));
 
         // Assert
         var aggregate = Assert.IsType<AggregateException>(failure);
-        Assert.Collection(aggregate.InnerExceptions,
+        Assert.Collection(
+            aggregate.InnerExceptions,
             primary => Assert.IsType<GraphBudgetExceededException>(primary),
             cleanup => Assert.Same(source.Cleanup, cleanup));
 

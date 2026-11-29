@@ -279,10 +279,10 @@ public sealed class ProviderOnlineContextFilterTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class FilteredGraph : GraphAccess<long, long, long> { }
+    private sealed class FilteredGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class ReferenceGraph : GraphAccess<long, long, long> { }
+    private sealed class ReferenceGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FilterNode

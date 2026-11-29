@@ -5,7 +5,7 @@
 The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
-[current repair status](../review-remediation.md#review-04-follow-up). xUnit retains structural and
+current repair status. xUnit retains structural and
 correctness controls. Historical tables retain their source scope; superseded
 one-shot timing/GC samples do not justify a performance ranking or decision.
 
@@ -18,7 +18,7 @@ public configuration knobs or mandatory database objects.
 ## Reproducible implementation
 
 The dependency-free sources in
-[DynamicReachability](../../eng/Doka.Graph.Experiments/DynamicReachability)
+[DynamicReachability](../../tests/Shared/Studies/DynamicReachability)
 are compiled unchanged into both the pure and native study tests. They
 were implemented from the papers; no reference-software source was copied.
 
@@ -89,7 +89,7 @@ Build the normal solution and the helper with .NET 10 in Release. The
 helper can be built explicitly:
 
 ```sh
-dotnet build eng/Doka.Graph.Experiments/Doka.Graph.Experiments.csproj -c Release
+dotnet build tests/Doka.EntityFrameworkCore.Graph.MySql.StudyWriter/Doka.EntityFrameworkCore.Graph.MySql.StudyWriter.csproj -c Release
 ```
 
 Run the Core test class `DynamicReachabilityStudyTests`, then the native

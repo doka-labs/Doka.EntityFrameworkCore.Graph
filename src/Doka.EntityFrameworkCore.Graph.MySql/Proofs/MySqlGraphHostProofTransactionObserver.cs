@@ -121,7 +121,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
         DbConnection connection,
         TransactionStartingEventData eventData,
         InterceptionResult<DbTransaction> result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     ) => ValueTask.FromResult(TransactionStarting(connection, eventData, result));
 
     /// <inheritdoc />
@@ -158,7 +158,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
         DbConnection connection,
         TransactionEndEventData eventData,
         DbTransaction result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     ) => ValueTask.FromResult(TransactionStarted(connection, eventData, result));
 
     /// <inheritdoc />
@@ -185,7 +185,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
         DbConnection connection,
         TransactionEventData eventData,
         DbTransaction result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     ) => ValueTask.FromResult(TransactionUsed(connection, eventData, result));
 
     private InterceptionResult BeforeCompletion(
@@ -250,7 +250,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
     public override Task TransactionFailedAsync(
         DbTransaction transaction,
         TransactionErrorEventData eventData,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         TransactionFailed(transaction, eventData);
@@ -280,7 +280,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
         DbTransaction transaction,
         TransactionEventData eventData,
         InterceptionResult result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     ) => ValueTask.FromResult(RollingBackToSavepoint(transaction, eventData, result));
 
     /// <inheritdoc />
@@ -295,7 +295,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
         DbTransaction transaction,
         TransactionEventData eventData,
         InterceptionResult result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     ) => ValueTask.FromResult(BeforeCompletion(transaction, result));
 
     /// <inheritdoc />
@@ -310,7 +310,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
         DbTransaction transaction,
         TransactionEventData eventData,
         InterceptionResult result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     ) => ValueTask.FromResult(BeforeCompletion(transaction, result));
 
     /// <inheritdoc />
@@ -323,7 +323,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
     public override Task TransactionCommittedAsync(
         DbTransaction transaction,
         TransactionEndEventData eventData,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         Completed(transaction);
@@ -341,7 +341,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
     public override Task TransactionRolledBackAsync(
         DbTransaction transaction,
         TransactionEndEventData eventData,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         Completed(transaction);
@@ -383,7 +383,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
             DbConnection connection,
             TransactionStartingEventData eventData,
             InterceptionResult<DbTransaction> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => Resolve(eventData.Context)
                 ?.TransactionStartingAsync(connection, eventData, result, cancellationToken)
             ?? ValueTask.FromResult(result);
@@ -402,7 +402,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
             DbConnection connection,
             TransactionEndEventData eventData,
             DbTransaction result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => Resolve(eventData.Context)
                 ?.TransactionStartedAsync(connection, eventData, result, cancellationToken)
             ?? ValueTask.FromResult(result);
@@ -421,7 +421,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
             DbConnection connection,
             TransactionEventData eventData,
             DbTransaction result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => Resolve(eventData.Context)
                 ?.TransactionUsedAsync(connection, eventData, result, cancellationToken)
             ?? ValueTask.FromResult(result);
@@ -453,7 +453,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => ValueTask.FromResult(TransactionCommitting(transaction, eventData, result));
 
         /// <inheritdoc />
@@ -483,7 +483,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => ValueTask.FromResult(TransactionRollingBack(transaction, eventData, result));
 
         /// <inheritdoc />
@@ -497,7 +497,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
         public override Task TransactionCommittedAsync(
             DbTransaction transaction,
             TransactionEndEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => Resolve(eventData.Context)
                 ?.TransactionCommittedAsync(transaction, eventData, cancellationToken)
             ?? Task.CompletedTask;
@@ -513,7 +513,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
         public override Task TransactionRolledBackAsync(
             DbTransaction transaction,
             TransactionEndEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => Resolve(eventData.Context)
                 ?.TransactionRolledBackAsync(transaction, eventData, cancellationToken)
             ?? Task.CompletedTask;
@@ -532,7 +532,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => Resolve(eventData.Context)
                 ?.RollingBackToSavepointAsync(transaction, eventData, result, cancellationToken)
             ?? ValueTask.FromResult(result);
@@ -548,7 +548,7 @@ internal sealed class MySqlGraphHostProofTransactionObserver
         public override Task TransactionFailedAsync(
             DbTransaction transaction,
             TransactionErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => Resolve(eventData.Context)
                 ?.TransactionFailedAsync(transaction, eventData, cancellationToken)
             ?? Task.CompletedTask;

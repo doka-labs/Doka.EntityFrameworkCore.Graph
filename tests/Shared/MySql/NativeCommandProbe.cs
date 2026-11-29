@@ -86,7 +86,7 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
         DbCommand command,
         CommandEventData eventData,
         InterceptionResult<DbDataReader> result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         Record(command, "reader");
@@ -109,7 +109,7 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
         DbCommand command,
         CommandEventData eventData,
         InterceptionResult<object> result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         Record(command, "scalar");
@@ -132,7 +132,7 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
         DbCommand command,
         CommandEventData eventData,
         InterceptionResult<int> result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         Record(command, "nonquery");
@@ -155,7 +155,7 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
         DbCommand command,
         CommandExecutedEventData eventData,
         DbDataReader result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         RegisterReader(command, eventData.CommandId);

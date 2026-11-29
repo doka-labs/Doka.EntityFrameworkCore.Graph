@@ -797,7 +797,7 @@ public sealed class GraphNativeWorkspaceCommandTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command)
@@ -812,7 +812,7 @@ public sealed class GraphNativeWorkspaceCommandTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command))
@@ -866,7 +866,7 @@ public sealed class GraphNativeWorkspaceCommandTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed && command.CommandText.StartsWith($$"""INSERT INTO `{{_name}}`""", StringComparison.Ordinal))
@@ -915,7 +915,7 @@ public sealed class GraphNativeWorkspaceCommandTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Matches(command))
@@ -956,7 +956,7 @@ public sealed class GraphNativeWorkspaceCommandTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Matches(command))

@@ -2,7 +2,11 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphLiteralKeyComponentTests
 {
+    // WHY: The members define the enum's value domain; Graph validates reconstructed enum values with Enum.IsDefined.
+    // ReSharper disable UnusedMember.Global
     public enum LiteralKind : byte { User, Group }
+
+    // ReSharper restore UnusedMember.Global
 
     // WHY: These finite name/key inputs are only read or copied; reuse their arrays across cases.
     private static readonly int[] s_indices0 = [0];
@@ -656,9 +660,9 @@ public sealed class GraphLiteralKeyComponentTests
         Guid Id
     );
 
-    public sealed class EnumGraph : GraphAccess<long, EnumKey> { }
+    public sealed class EnumGraph : GraphAccess<long, EnumKey>;
 
-    public sealed class ConstructorGraph : GraphAccess<long, ConstructorKey> { }
+    public sealed class ConstructorGraph : GraphAccess<long, ConstructorKey>;
 
     public sealed class ConstructorKey
     {
@@ -699,7 +703,7 @@ public sealed class GraphLiteralKeyComponentTests
         Guid Id
     );
 
-    public sealed class LiteralGraph : GraphAccess<LiteralScopeKey, LiteralKey> { }
+    public sealed class LiteralGraph : GraphAccess<LiteralScopeKey, LiteralKey>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralScope

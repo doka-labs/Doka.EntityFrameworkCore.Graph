@@ -63,7 +63,6 @@ internal sealed class GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>
     internal GraphStructuralOperation Operation { get; }
     internal TNodeKey Source { get; }
     internal TNodeKey Target { get; }
-    internal bool RequiresTarget => Operation is not GraphStructuralOperation.ContainsNode;
     internal bool Exploratory { get; }
     internal override bool MembershipOnly => Operation is GraphStructuralOperation.ContainsNode;
 }

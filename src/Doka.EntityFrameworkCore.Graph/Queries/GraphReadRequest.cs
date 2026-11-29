@@ -1,10 +1,16 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Captures the actual read binding and admission without requiring pair operands.</summary>
+
+// WHY: TNodeKey and TEdgeKey bind the request to its graph's key types for the derived structural and set
+// requests and the read executors.
+// ReSharper disable UnusedTypeParameter
 internal class GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
+
+// ReSharper restore UnusedTypeParameter
 {
     internal GraphReadRequest(
         GraphExecutionBinding<TGraphKey> binding,
@@ -56,6 +62,7 @@ internal class GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>
         IReadOnlyList<T> values
     ) => values.Count == 0
         ? Array.Empty<T>()
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         : Array.AsReadOnly(values.ToArray());

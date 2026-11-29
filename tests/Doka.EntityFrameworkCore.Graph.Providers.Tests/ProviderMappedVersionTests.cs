@@ -12,7 +12,7 @@ public sealed class ProviderMappedVersionTests
         _fixture = fixture;
     }
 
-    private static GraphData<Label> LabelData { get; } = new("mapped-version-label");
+    private static GraphData<LabelValue> LabelData { get; } = new("mapped-version-label");
 
     /// <summary>A missing Host generator cannot silently preserve the instance's earlier optimistic token.</summary>
     [Theory]
@@ -44,7 +44,7 @@ public sealed class ProviderMappedVersionTests
         var error = await Record.ExceptionAsync(() => writer
             .Edge(11L)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), cancellationToken));
+            .ReplaceAsync(new LabelValue("changed"), cancellationToken));
 
         var label = await host
             .Set<VersionEdge>()
@@ -82,7 +82,8 @@ public sealed class ProviderMappedVersionTests
             new MappedVersionContext<InstanceGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
-        await InstallTriggerAsync(host,
+        await InstallTriggerAsync(
+            host,
             database.Target,
             advanceOwner: false,
             changeIncarnation: false,
@@ -108,14 +109,14 @@ public sealed class ProviderMappedVersionTests
         var receipt = await writer
             .Edge(11L)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), cancellationToken);
+            .ReplaceAsync(new LabelValue("changed"), cancellationToken);
 
         var current = await writer.ReadVersionAsync(cancellationToken);
         var stale = await Record.ExceptionAsync(() => writer
             .IfVersion(original)
             .Edge(11L)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("stale"), cancellationToken));
+            .ReplaceAsync(new LabelValue("stale"), cancellationToken));
 
         var stored = await host
             .Set<VersionInstance>()
@@ -177,7 +178,7 @@ public sealed class ProviderMappedVersionTests
         // Act
         var error = await Record.ExceptionAsync(() => edge
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), cancellationToken));
+            .ReplaceAsync(new LabelValue("changed"), cancellationToken));
 
         var stored = await host
             .Set<VersionEdge>()
@@ -210,7 +211,8 @@ public sealed class ProviderMappedVersionTests
             new MappedVersionContext<OwnerGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
-        await InstallTriggerAsync(host,
+        await InstallTriggerAsync(
+            host,
             database.Target,
             advanceOwner: true,
             changeIncarnation: false,
@@ -236,13 +238,13 @@ public sealed class ProviderMappedVersionTests
         // Act
         var changed = await edge
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), cancellationToken);
+            .ReplaceAsync(new LabelValue("changed"), cancellationToken);
 
         var current = await edge.ReadVersionAsync(cancellationToken);
         var stale = await Record.ExceptionAsync(() => edge
             .IfVersion(original)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("stale"), cancellationToken));
+            .ReplaceAsync(new LabelValue("stale"), cancellationToken));
 
         var stored = await host
             .Set<VersionEdge>()
@@ -281,7 +283,8 @@ public sealed class ProviderMappedVersionTests
             new MappedVersionContext<InstanceGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
-        await InstallTriggerAsync(host,
+        await InstallTriggerAsync(
+            host,
             database.Target,
             advanceOwner: false,
             changeIncarnation: true,
@@ -306,7 +309,7 @@ public sealed class ProviderMappedVersionTests
         var error = await Record.ExceptionAsync(() => writer
             .Edge(11L)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), cancellationToken));
+            .ReplaceAsync(new LabelValue("changed"), cancellationToken));
 
         var after = await host
             .Set<VersionInstance>()
@@ -359,7 +362,7 @@ public sealed class ProviderMappedVersionTests
         // Act
         var receipt = await edge
             .WithData(LabelData)
-            .ReplaceAsync(new Label("original"), cancellationToken);
+            .ReplaceAsync(new LabelValue("original"), cancellationToken);
 
         var current = await edge.ReadVersionAsync(cancellationToken);
         var stored = await host
@@ -414,7 +417,7 @@ public sealed class ProviderMappedVersionTests
         // Act
         var error = await Record.ExceptionAsync(() => edge
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), cancellationToken));
+            .ReplaceAsync(new LabelValue("changed"), cancellationToken));
 
         var after = await host
             .Set<VersionEdge>()
@@ -546,7 +549,7 @@ public sealed class ProviderMappedVersionTests
                 UPDATE "VersionEdges"
                 SET "Revision" = OLD."Revision" + 1{{
                     (changeOwnerIncarnation
-                        ? $$""", "Epoch" = '{{replacement.ToString("D")}}'"""
+                        ? $$""", "Epoch" = '{{replacement:D}}'"""
                         : "")
                 }}
                 WHERE "Id" = NEW."Id";
@@ -578,7 +581,7 @@ public sealed class ProviderMappedVersionTests
                 UPDATE "VersionEdges"
                 SET "Revision" = OLD."Revision" + 1{{
                     (changeOwnerIncarnation
-                        ? $$""", "Epoch" = '{{replacement.ToString("D")}}'"""
+                        ? $$""", "Epoch" = '{{replacement:D}}'"""
                         : "")
                 }}
                 WHERE "Id" = NEW."Id";
@@ -591,7 +594,7 @@ public sealed class ProviderMappedVersionTests
                 {{owner}}UPDATE "VersionInstances"
                 SET "Revision" = "Revision" + 1{{
                     (changeIncarnation
-                        ? $$""", "Epoch" = '{{replacement.ToString("D")}}'::uuid"""
+                        ? $$""", "Epoch" = '{{replacement:D}}'::uuid"""
                         : "")
                 }}
                 WHERE "Id" = NEW."GraphId"; RETURN NULL; END $$; CREATE TRIGGER "AdvanceGraphStamp"
@@ -606,7 +609,7 @@ public sealed class ProviderMappedVersionTests
                 UPDATE e
                 SET [Revision] = d.[Revision] + 1{{
                     (changeOwnerIncarnation
-                        ? $$""", [Epoch] = '{{replacement.ToString("D")}}'"""
+                        ? $$""", [Epoch] = '{{replacement:D}}'"""
                         : "")
                 }}
                 FROM [VersionEdges] e
@@ -621,7 +624,7 @@ public sealed class ProviderMappedVersionTests
                 SET NOCOUNT ON; IF UPDATE([Label]) BEGIN {{owner}}UPDATE g
                 SET [Revision] = g.[Revision] + 1{{
                     (changeIncarnation
-                        ? $$""", [Epoch] = '{{replacement.ToString("D")}}'"""
+                        ? $$""", [Epoch] = '{{replacement:D}}'"""
                         : "")
                 }}
                 FROM [VersionInstances] g
@@ -657,7 +660,7 @@ public sealed class ProviderMappedVersionTests
         "{{name}}"
         """;
 
-    private sealed record Label(string Value);
+    private sealed record LabelValue(string Value);
 
     private sealed class MappedVersionContext<TGraph>
         : DbContext
@@ -750,10 +753,10 @@ public sealed class ProviderMappedVersionTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class InstanceGraph : GraphAccess<long, long, long> { }
+    private sealed class InstanceGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class OwnerGraph : GraphAccess<long, long, long> { }
+    private sealed class OwnerGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class VersionInstance

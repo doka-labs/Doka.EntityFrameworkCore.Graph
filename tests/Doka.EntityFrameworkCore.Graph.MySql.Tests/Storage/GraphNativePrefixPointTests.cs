@@ -474,6 +474,8 @@ public sealed class GraphNativePrefixPointTests
                 ? 0
                 : 1);
 
+        // WHY: The converter expression passes its input here; this test encoder deliberately returns a fixed value.
+        // ReSharper disable UnusedParameter.Local
         internal long? EncodeNull(
             PrefixKey value
         )
@@ -482,6 +484,8 @@ public sealed class GraphNativePrefixPointTests
 
             return null;
         }
+
+        // ReSharper restore UnusedParameter.Local
 
         internal void Reset() => Encoded = 0;
     }

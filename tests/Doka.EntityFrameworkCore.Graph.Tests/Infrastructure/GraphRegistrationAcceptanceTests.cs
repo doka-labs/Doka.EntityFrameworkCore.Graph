@@ -300,7 +300,8 @@ public sealed class GraphRegistrationAcceptanceTests
         var error = Assert.IsType<InvalidOperationException>(captured);
         Assert.Contains("actual native", error.Message, StringComparison.Ordinal);
         var registration = Assert.Single(actual);
-        Assert.Equal("Doka.EntityFrameworkCore.MySql",
+        Assert.Equal(
+            "Doka.EntityFrameworkCore.MySql",
             registration
                 .ProviderName);
     }
@@ -464,7 +465,7 @@ public sealed class GraphRegistrationAcceptanceTests
         ) => conventionSet;
     }
 
-    private sealed class CallbackFailure : Exception { }
+    private sealed class CallbackFailure : Exception;
 
     private sealed class ForeignDatabaseProvider : IDatabaseProvider
     {

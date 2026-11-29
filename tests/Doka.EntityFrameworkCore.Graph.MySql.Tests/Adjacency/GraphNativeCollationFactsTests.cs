@@ -516,6 +516,8 @@ public sealed class GraphNativeCollationFactsTests
         });
     }
 
+    // WHY: These positions mirror the probe's SQL projection; removing them changes the native query.
+    // ReSharper disable NotAccessedPositionalProperty.Local
     private readonly record struct NativeColumn(
         string Table,
         string Column,
@@ -524,11 +526,13 @@ public sealed class GraphNativeCollationFactsTests
         string? Collation
     );
 
+    // ReSharper restore NotAccessedPositionalProperty.Local
+
     /// <summary>Declares a simple native-facet graph.</summary>
-    public sealed class SimpleFacetGraph : GraphAccess<long, string> { }
+    public sealed class SimpleFacetGraph : GraphAccess<long, string>;
 
     /// <summary>Declares a named native-facet graph.</summary>
-    public sealed class NamedFacetGraph : GraphAccess<long, string, Guid> { }
+    public sealed class NamedFacetGraph : GraphAccess<long, string, Guid>;
 
     /// <summary>Owns the graph identity.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

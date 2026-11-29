@@ -45,6 +45,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 _projection = _locator
                     .Concat(entry.Properties.Where(entry.IsWritten))
                     .Distinct()
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray();
@@ -91,7 +92,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             }
         }
 
-        internal GraphHostMutationPlan.EntrySnapshot Entry { get; }
+        private GraphHostMutationPlan.EntrySnapshot Entry { get; }
 
         /// <summary>Gets whether actual subtype exclusion must precede proof-owner classification.</summary>
         internal bool RequiresEarlyBefore => _intrinsic.Any(value => value is not null);
@@ -147,6 +148,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
             return _intrinsic[index] is not null
                 && !before.Applies(index)
+
                 // WHY: Keep the existing bound reader predicate instead of introducing a negating callback wrapper.
                 // ReSharper disable once SimplifyLinqExpressionUseAll
                 && !_locator.Any(Entry.IsUnknown);
@@ -437,7 +439,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                         var property = projection[position];
                         values[position] = MySqlGraphProjection.Snapshot(
                             property,
-                            MySqlGraphValueReader.Read(native, position, property.GetRelationalTypeMapping()));
+                            MySqlGraphValueReader.ReadValue(native, position, property.GetRelationalTypeMapping()));
                     }
 
                     for (var position = 0; position < matches.Length; position++)

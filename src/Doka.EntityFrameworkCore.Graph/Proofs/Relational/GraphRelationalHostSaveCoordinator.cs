@@ -147,7 +147,8 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
 
                             // WHY: Both callbacks finish before the targets and frozen Host plan are released.
                             using var indexes = plan.Index.Definitions.Any(GraphNodeIndexImpact.HasSynchronous)
-                                ? GraphNodeIndexHostSave.Create(plan,
+                                ? GraphNodeIndexHostSave.Create(
+                                    plan,
 
                                     // ReSharper disable once AccessToDisposedClosure
                                     targets.Binding,
@@ -156,7 +157,8 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                                         // ReSharper disable once AccessToDisposedClosure
                                         targets
                                             .ForEntry(change.Entry)
-                                            .Where(target => ReferenceEquals(target.Binding.Descriptor,
+                                            .Where(target => ReferenceEquals(
+                                                target.Binding.Descriptor,
                                                 change.Binding.Definition))
                                             .Select(target => target.GraphKey)
                                             .ToArray()))
@@ -169,7 +171,8 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                                     .ConfigureAwait(false);
                             }
 
-                            return await PersistAsync(plan,
+                            return await PersistAsync(
+                                    plan,
                                     store,
                                     owner,
                                     indexes,

@@ -13,17 +13,4 @@
       </_ProjectReferencesWithVersions>
     </ItemGroup>
   </Target>
-
-  <Target Name="DescribeGraphSourceProvenance"
-          AfterTargets="InitializeSourceControlInformation"
-          Condition="'$(SourceRevisionId)' == ''">
-    <!-- WHY: This uncommitted source tree has no addressable Git revision. Keep the package's
-         approved repository URL, but never emit a fabricated source mapping or commit identity.
-         Once an actual revision exists, the SDK's built-in SourceLink behavior remains enabled. -->
-    <PropertyGroup>
-      <EnableSourceLink>false</EnableSourceLink>
-    </PropertyGroup>
-    <Message Importance="normal"
-             Text="No source revision is available for $(MSBuildProjectName); this local package has no repository commit or SourceLink mapping." />
-  </Target>
 </Project>

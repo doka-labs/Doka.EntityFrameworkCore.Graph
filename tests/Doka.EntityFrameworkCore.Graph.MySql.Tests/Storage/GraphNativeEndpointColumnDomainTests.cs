@@ -171,8 +171,8 @@ public sealed class GraphNativeEndpointColumnDomainTests
         using (var source = await cursor.ReadAsync(1, cancellationToken)
             ?? throw new InvalidOperationException("The actual endpoint source row is absent."))
         {
-            var rawFrom = source.ProviderOperand(0, from);
-            var rawTo = source.ProviderOperand(0, to);
+            var rawFrom = source.ReadProviderOperand(0, from);
+            var rawTo = source.ReadProviderOperand(0, to);
             await using var inverseCommand = context
                 .Database
                 .GetDbConnection()
@@ -227,6 +227,7 @@ public sealed class GraphNativeEndpointColumnDomainTests
                     _ when ReferenceEquals(property, storedTo) => b,
                     _ => forwardValues[property],
                 })
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();

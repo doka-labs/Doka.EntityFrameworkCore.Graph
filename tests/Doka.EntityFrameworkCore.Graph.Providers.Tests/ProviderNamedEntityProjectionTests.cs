@@ -359,14 +359,14 @@ public sealed class ProviderNamedEntityProjectionTests
 
     private sealed class ProjectionSource
     {
-        public long Id { get; set; }
-        public ProjectionFamily Family { get; set; }
-        public ProjectionId TypedId { get; set; }
-        public long GraphId { get; set; }
-        public long HostId { get; set; }
-        public bool Projects { get; set; }
-        public bool Visible { get; set; }
-        public ProjectedHost Host { get; set; } = null!;
+        public long Id { get; init; }
+        public ProjectionFamily Family { get; init; }
+        public ProjectionId TypedId { get; init; }
+        public long GraphId { get; init; }
+        public long HostId { get; init; }
+        public bool Projects { get; init; }
+        public bool Visible { get; init; }
+        public ProjectedHost Host { get; init; } = null!;
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

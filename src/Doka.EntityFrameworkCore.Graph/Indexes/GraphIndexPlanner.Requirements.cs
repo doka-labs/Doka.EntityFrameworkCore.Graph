@@ -39,6 +39,7 @@ internal static partial class GraphIndexPlanner
             _nodes = _definition
                 .Sources
                 .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -46,6 +47,7 @@ internal static partial class GraphIndexPlanner
             _instances = _definition
                 .Sources
                 .Where(source => source.Kind == GraphSourceKind.Instance)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -105,6 +107,7 @@ internal static partial class GraphIndexPlanner
                 Array.AsReadOnly(
                     _obligations
                         .OrderBy(value => value)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray()),
@@ -344,6 +347,7 @@ internal static partial class GraphIndexPlanner
                     ? Array.AsReadOnly(
                         _instances
                             .Select(instance => instance.GraphKey!)
+
                             // WHY: Keep this eager materialization explicit instead of using a spread.
                             // ReSharper disable once UseCollectionExpression
                             .ToArray())
@@ -440,6 +444,7 @@ internal static partial class GraphIndexPlanner
                 _ when endpoint.PrincipalSource is { } selected => [selected],
                 _ when endpoint.PrincipalEntityType is { } principal => _nodes
                     .Where(node => node.EntityType == principal)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray(),
@@ -477,6 +482,7 @@ internal static partial class GraphIndexPlanner
                 dependent = scope
                     .Dependent
                     .Concat(address.Dependent)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray();
@@ -492,6 +498,7 @@ internal static partial class GraphIndexPlanner
                 dependent = scope
                     .Dependent
                     .Concat(endpoint.DependentForeignKey ?? endpoint.Properties)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray();

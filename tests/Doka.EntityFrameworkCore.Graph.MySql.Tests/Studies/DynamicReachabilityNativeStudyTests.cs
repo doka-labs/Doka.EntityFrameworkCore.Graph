@@ -425,6 +425,7 @@ public sealed class DynamicReachabilityNativeStudyTests
                     added = changes
                         .Select(change => (change.Source.Key, change.Target.Key))
                         .Order()
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToList();
@@ -595,7 +596,8 @@ public sealed class DynamicReachabilityNativeStudyTests
                 Id = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
+        await host.SaveGraphHostChangesAsync(
+            host.SaveChangesAsync,
             cancellationToken);
 
         var reintroduced = await study.ReachableAsync(1, 1, cancellationToken);

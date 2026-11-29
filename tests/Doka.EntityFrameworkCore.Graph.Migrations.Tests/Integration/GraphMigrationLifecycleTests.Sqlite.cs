@@ -54,12 +54,14 @@ public sealed partial class GraphMigrationLifecycleTests
         Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
         Assert.Equal(prepared.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
         var catalog = await database.ReadCatalogAsync(cancellationToken);
-        Assert.Contains(catalog,
+        Assert.Contains(
+            catalog,
             row => row.Contains(
                 GraphMigrationContext.NodeParentKeyName,
                 StringComparison.Ordinal));
 
-        Assert.Contains(catalog,
+        Assert.Contains(
+            catalog,
             row => row.Contains(
                 GraphMigrationContext.EdgeParentKeyName,
                 StringComparison.Ordinal));
@@ -160,14 +162,15 @@ public sealed partial class GraphMigrationLifecycleTests
         context.Instances.Add(new GraphMigrationInstance { Id = 2 });
         await context.SaveChangesAsync(cancellationToken);
         var data = await database.ReadDataAsync(cancellationToken);
-        context.Edges.Add(new GraphMigrationEdge
-        {
-            Id = 40,
-            GraphId = 2,
-            Source = 10,
-            Target = 20,
-            Payload = "cross-graph",
-        });
+        context.Edges.Add(
+            new GraphMigrationEdge
+            {
+                Id = 40,
+                GraphId = 2,
+                Source = 10,
+                Target = 20,
+                Payload = "cross-graph",
+            });
 
         // Act
         var error = await Record.ExceptionAsync(() => context.SaveChangesAsync(cancellationToken));

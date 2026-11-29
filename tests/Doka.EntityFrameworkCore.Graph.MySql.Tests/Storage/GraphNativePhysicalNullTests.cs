@@ -72,7 +72,7 @@ public sealed class GraphNativePhysicalNullTests
                     // WHY: Record.Exception invokes this delegate synchronously; the assigned operand is consumed
                     // only after it returns.
                     // ReSharper disable once AccessToModifiedClosure
-                    var failure = Record.Exception(() => operand = page.ProviderOperand(0, property));
+                    var failure = Record.Exception(() => operand = page.ReadProviderOperand(0, property));
                     transports.Add(failure);
 
                     if (column is "Flag")
@@ -97,7 +97,7 @@ public sealed class GraphNativePhysicalNullTests
                             MySqlGraphCommand.BindNativeParameter(
                                 command,
                                 page
-                                    .ProviderOperand(0, id)
+                                    .ReadProviderOperand(0, id)
                                     .Parameter(id, "nativeRow")));
 
                         await using var native = Assert.IsType<MySqlDataReader>(
@@ -257,7 +257,7 @@ public sealed class GraphNativePhysicalNullTests
         using (var page = await cursor.ReadAsync(1, cancellationToken)
             ?? throw new InvalidOperationException("The genuine native NULL row is absent."))
         {
-            var operand = page.ProviderOperand(0, selected);
+            var operand = page.ReadProviderOperand(0, selected);
 
             if (mode == "page")
             {
@@ -301,7 +301,7 @@ public sealed class GraphNativePhysicalNullTests
                 // WHY: This synchronous rejection probe intentionally submits the expired or foreign page ownership
                 // witness.
                 // ReSharper disable once AccessToDisposedClosure
-                ? page.ProviderOperand(0, absent)
+                ? page.ReadProviderOperand(0, absent)
                 : operand.IsNull(
                     mode == "frame"
 

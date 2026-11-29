@@ -379,8 +379,8 @@ public sealed class GraphInvalidModelTests
     [InlineData("canonical-compose")]
     public void
         GraphInvalidModel_CompositeParts_RejectArbitraryCallsDynamicNamesWrongTargetsAndCanonicalEfPropertyCalls(
-        string variant
-    )
+            string variant
+        )
     {
         // Arrange
         var key = GraphKey.Components(
@@ -802,7 +802,8 @@ public sealed class GraphInvalidModelTests
         }
 
         Assert.Equal(3, descriptor.Sources.Count);
-        Assert.Equal("Id",
+        Assert.Equal(
+            "Id",
             OfflineModelFixture.Source<BasicNode>(descriptor)
                 .Key!.Properties.Single()
                 .Name);
@@ -845,7 +846,8 @@ public sealed class GraphInvalidModelTests
                 .Message);
 
         Assert.Equal(3, descriptor.Sources.Count);
-        Assert.Equal("Id",
+        Assert.Equal(
+            "Id",
             OfflineModelFixture.Source<BasicNode>(descriptor)
                 .Key!.Properties.Single()
                 .Name);
@@ -1013,6 +1015,9 @@ public sealed class GraphInvalidModelTests
                 (ResourceKey key) => new ResourceParts(key.Kind, key.LocalId),
                 parts => new ResourceKey(parts.Kind, parts.LocalId)),
             "tuple" => () => GraphKey.Components(
+
+                // WHY: Key components are expression trees, which cannot contain tuple literals (CS8143).
+                // ReSharper disable once SimplifyTupleCreation
                 (ResourceKey key) => new ValueTuple<byte, long>(key.Kind, key.LocalId),
                 parts => new ResourceKey(parts.Item1, parts.Item2)),
             "throwing" => () => GraphKey.Components(
@@ -1109,13 +1114,15 @@ public sealed class GraphInvalidModelTests
         // Assert
         if (duration)
         {
-            Assert.Equal(GraphDurationFailureReason.NegativeDuration,
+            Assert.Equal(
+                GraphDurationFailureReason.NegativeDuration,
                 Assert.IsType<GraphDurationException>(failure)
                     .DurationReason);
         }
         else
         {
-            Assert.Equal(GraphCostFailureReason.NegativeValue,
+            Assert.Equal(
+                GraphCostFailureReason.NegativeValue,
                 Assert.IsType<GraphCostContractException>(failure)
                     .CostReason);
         }
@@ -1143,11 +1150,13 @@ public sealed class GraphInvalidModelTests
             .Costs(GraphCosts.SignedDecimal("signed-decimal"), cost => cost.Constant(-0.5m))));
 
         // Assert
-        Assert.Equal(GraphCostFailureReason.NegativeValue,
+        Assert.Equal(
+            GraphCostFailureReason.NegativeValue,
             Assert.IsType<GraphCostContractException>(costFailure)
                 .CostReason);
 
-        Assert.Equal(GraphDurationFailureReason.NegativeDuration,
+        Assert.Equal(
+            GraphDurationFailureReason.NegativeDuration,
             Assert.IsType<GraphDurationException>(durationFailure)
                 .DurationReason);
 
@@ -1158,7 +1167,7 @@ public sealed class GraphInvalidModelTests
         ResourceRow row
     ) => row.Kind;
 
-    private sealed class CallbackFailure : Exception { }
+    private sealed class CallbackFailure : Exception;
 
     private sealed record ResourceParts(
         byte Kind,
@@ -1168,12 +1177,17 @@ public sealed class GraphInvalidModelTests
     /// <summary>Supplies two type-compatible public members differing only in ordinal casing.</summary>
     private sealed class CaseFoldAmbiguousParts
     {
+        // WHY: The key component expression binds this constructor shape; Graph must never run it, so it
+        // throws instead of reading its values.
+        // ReSharper disable UnusedParameter.Local
         public CaseFoldAmbiguousParts(
             Guid id
         )
         {
             throw new InvalidOperationException("The ambiguous component constructor must not execute.");
         }
+
+        // ReSharper restore UnusedParameter.Local
 
         // WHY: This malformed declaration must be inspected without materializing the fixture.
         // ReSharper disable once UnassignedGetOnlyAutoProperty
@@ -1188,6 +1202,9 @@ public sealed class GraphInvalidModelTests
 
     private sealed class ThrowingParts
     {
+        // WHY: The key component expression binds this constructor shape; Graph must never run it, so it
+        // throws instead of reading its values.
+        // ReSharper disable UnusedParameter.Local
         public ThrowingParts(
             byte kind,
             long localId
@@ -1195,6 +1212,8 @@ public sealed class GraphInvalidModelTests
         {
             throw new InvalidOperationException("Component constructor was executed during declaration.");
         }
+
+        // ReSharper restore UnusedParameter.Local
 
         // WHY: This malformed declaration must be inspected without materializing the fixture.
         // ReSharper disable once UnassignedGetOnlyAutoProperty

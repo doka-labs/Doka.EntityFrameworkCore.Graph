@@ -626,11 +626,11 @@ public sealed class GraphSharedSourceAcceptanceTests
 
     public sealed class SharedParticipation
     {
-        public long StorageId { get; set; }
-        public Guid GraphId { get; set; }
-        public long Id { get; set; }
-        public long HostStorageId { get; set; }
-        public BasicNode Host { get; set; } = null!;
+        public long StorageId { get; init; }
+        public Guid GraphId { get; init; }
+        public long Id { get; init; }
+        public long HostStorageId { get; init; }
+        public BasicNode Host { get; init; } = null!;
     }
 
     public sealed class SharedProjection

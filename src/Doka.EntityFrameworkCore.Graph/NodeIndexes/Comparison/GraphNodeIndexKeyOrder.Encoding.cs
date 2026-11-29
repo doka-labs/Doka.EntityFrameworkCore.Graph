@@ -20,7 +20,8 @@ internal static partial class GraphNodeIndexKeyOrder
         }
 
         // WHY: Encoding is immutable for an existing SQLite database; one same-session probe qualifies all keys.
-        var cached = s_encodings.GetValue(session,
+        var cached = s_encodings.GetValue(
+            session,
             owner => new Lazy<Task<string>>(
                 () => ProbeSqliteEncodingAsync(owner, cancellationToken),
                 LazyThreadSafetyMode.ExecutionAndPublication));

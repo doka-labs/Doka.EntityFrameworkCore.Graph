@@ -34,7 +34,8 @@ internal sealed partial class MySqlGraphNodeIndexReadSession : GraphRelationalCo
 
         if (!scope.Boundary.ProtectionEstablished)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "A borrowed index reader requires the actual native mutation protection.");
         }
 
@@ -53,7 +54,8 @@ internal sealed partial class MySqlGraphNodeIndexReadSession : GraphRelationalCo
     )
     {
         var session = await MySqlGraphSession
-            .OpenAsync(binding,
+            .OpenAsync(
+                binding,
                 execution,
                 requireConsistentView: true,
                 cancellationToken)
@@ -77,7 +79,8 @@ internal sealed partial class MySqlGraphNodeIndexReadSession : GraphRelationalCo
     {
         if (!ReferenceEquals(execution, Execution))
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "A borrowed index reader cannot change its original execution owner.");
         }
 

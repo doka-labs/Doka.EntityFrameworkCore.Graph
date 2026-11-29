@@ -32,6 +32,7 @@ internal sealed class GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> : GraphRead
         asOfUtc)
     {
         Kind = kind;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Anchors = Array.AsReadOnly(anchors.ToArray());

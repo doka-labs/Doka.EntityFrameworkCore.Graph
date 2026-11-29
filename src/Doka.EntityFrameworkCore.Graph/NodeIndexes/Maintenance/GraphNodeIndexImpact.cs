@@ -37,7 +37,8 @@ internal static class GraphNodeIndexImpact
                         && Matches(index, role))))
             .ToArray();
 
-        return new GraphSourceDescriptor(source.Path,
+        return new GraphSourceDescriptor(
+            source.Path,
             source.Metadata,
             source.Kind,
             source.GraphOwned,
@@ -66,7 +67,8 @@ internal static class GraphNodeIndexImpact
             return [];
         }
 
-        var footprints = FootprintCache.Captures.GetValue(binding.Definition,
+        var footprints = FootprintCache.Captures.GetValue(
+            binding.Definition,
             static definition => new Footprints(definition));
 
         var inputs = footprints.Sources.GetValueOrDefault(binding.Source);
@@ -96,7 +98,7 @@ internal static class GraphNodeIndexImpact
 
             if (affected)
             {
-                (changes ??= []).Add(new GraphNodeIndexChange(input.Index, input.Source, binding, entry));
+                (changes ??= []).Add(new GraphNodeIndexChange(input.Index, binding, entry));
             }
         }
 
@@ -228,7 +230,7 @@ internal static class GraphNodeIndexImpact
                             properties.UnionWith(input.Properties.Select(property => property.Metadata));
                         }
 
-                        inputs.Add(new Input(index, input, properties.ToArray()));
+                        inputs.Add(new Input(index, properties.ToArray()));
                     }
                 }
 
@@ -244,7 +246,6 @@ internal static class GraphNodeIndexImpact
 
     private sealed record Input(
         GraphNodeIndexDescriptor Index,
-        GraphNodeIndexSourceDescriptor Source,
         IReadOnlyList<IProperty> Properties
     );
 }
@@ -252,7 +253,6 @@ internal static class GraphNodeIndexImpact
 /// <summary>Retains one finite impact and resolves domain values from frozen inputs or captured Host outputs.</summary>
 internal sealed record GraphNodeIndexChange(
     GraphNodeIndexDescriptor Index,
-    GraphNodeIndexSourceDescriptor Source,
     GraphHostAdjacencyBinding Binding,
     GraphHostMutationPlan.EntrySnapshot Entry
 )

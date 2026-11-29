@@ -728,8 +728,9 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : 
         return new GraphJourneyWindowEvidence(domain, new GraphTickRange((long)first, (long)last));
     }
 
-    private static GraphJourneyWindowEvidence Unbounded()
-        => new(default, new GraphTickRange(0, GraphTickRange.MaximumExclusive));
+    private static GraphJourneyWindowEvidence Unbounded() => new(
+        default,
+        new GraphTickRange(0, GraphTickRange.MaximumExclusive));
 
     private static bool Contains(
         GraphTickRange range,

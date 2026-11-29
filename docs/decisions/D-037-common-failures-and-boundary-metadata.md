@@ -1,7 +1,7 @@
 ---
 id: D-037
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -32,7 +32,7 @@ original exception. The initial foundation checkpoint preceded that integration;
 its old component results are not evidence for later boundary changes. Technical
 decision acceptance and current runtime qualification remain separate. The
 complete category contract is in
-[contracts](../contracts.md#common-failures-and-completed-boundary-information).
+[contracts](../guides/errors.md).
 
 ## Decision Drivers
 
@@ -111,7 +111,7 @@ On 2026-10-30 the Core-only foundation run passed 58,041 cases, including
 The later separately composed foundation run repeated Core 58,041 and common
 EF 187 successfully. Its previous qualified model baseline excludes the
 active adjacency/model work. Exact scope and native results are in the
-[foundation ledger](../coverage.md#failure-and-native-session-foundation).
+[foundation ledger](../evidence/coverage.md#failure-and-native-session-foundation).
 Those counts do not qualify the current whole product.
 
 Before claiming productive mutation support, execute actual native/Host/
@@ -237,12 +237,16 @@ Host aggregates or silently replace that read contract.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-037) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
@@ -252,7 +256,7 @@ Host aggregates or silently replace that read contract.
 - [Mapping](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphMappingException.cs) and [query](../../src/Doka.EntityFrameworkCore.Graph/Queries/GraphQueryException.cs) subtype classifications.
 - [Unchanged read cleanup policy](../../src/Doka.Graph/Traversal/GraphReadCleanup.cs).
 - [Core failure controls](../../tests/Doka.Graph.Tests/Failures/GraphFailureContractTests.cs), [scope controls](../../tests/Doka.Graph.Tests/Execution/GraphExecutionScopeTests.cs) and [common hierarchy controls](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Failures/GraphExceptionHierarchyTests.cs).
-- [Contracts](../contracts.md#common-failures-and-completed-boundary-information) and [qualification limits](../coverage.md#failure-and-native-session-foundation).
+- [Contracts](../guides/errors.md) and [qualification limits](../evidence/coverage.md#failure-and-native-session-foundation).
 - Actual productive writer/bootstrap/Host-proof publication remains pending;
   there is no implemented outer mutation consumer to cite.
 

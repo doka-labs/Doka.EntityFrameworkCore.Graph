@@ -147,8 +147,8 @@ internal static class MySqlGraphObservedQueryPlan
             result = Expression.New(
                 type.GetConstructor([left.Type, result.Type])!,
                 [left, result],
-                type.GetProperty(nameof(Pair<object, object>.Left))!,
-                type.GetProperty(nameof(Pair<object, object>.Right))!);
+                type.GetProperty(nameof(Pair<,>.Left))!,
+                type.GetProperty(nameof(Pair<,>.Right))!);
         }
 
         return result;
@@ -163,8 +163,8 @@ internal static class MySqlGraphObservedQueryPlan
 
         for (var index = 0; index < count - 1; index++)
         {
-            parts[index] = Expression.Property(key, nameof(Pair<object, object>.Left));
-            key = Expression.Property(key, nameof(Pair<object, object>.Right));
+            parts[index] = Expression.Property(key, nameof(Pair<,>.Left));
+            key = Expression.Property(key, nameof(Pair<,>.Right));
         }
 
         parts[^1] = key;
@@ -272,7 +272,7 @@ internal static class MySqlGraphObservedQueryPlan
             }
 
             var tokens = _rows.ToDictionary(pair => pair.Key, pair => pair.Value);
-            var candidates = new Candidates(this);
+            var candidates = new CandidateCollector(this);
 
             // WHY: Visit the captured input expressions to collect candidate predicates before adding observed joins.
             // ReSharper disable once ForCanBeConvertedToForeach
@@ -317,8 +317,8 @@ internal static class MySqlGraphObservedQueryPlan
                 right = MySqlGraphSourceQuery.Where(right, Expression.Lambda(envelope, rightRow));
                 var pairType = typeof(Pair<,>).MakeGenericType(flat.ElementType, right.ElementType);
                 var constructor = pairType.GetConstructor([flat.ElementType, right.ElementType])!;
-                var leftProperty = pairType.GetProperty(nameof(Pair<object, object>.Left))!;
-                var rightProperty = pairType.GetProperty(nameof(Pair<object, object>.Right))!;
+                var leftProperty = pairType.GetProperty(nameof(Pair<,>.Left))!;
+                var rightProperty = pairType.GetProperty(nameof(Pair<,>.Right))!;
                 var pair = Expression.New(constructor, [left, rightRow], leftProperty, rightProperty);
 
                 // WHY: DefaultIfEmpty belongs after the actual correlated candidates. A separately
@@ -367,7 +367,7 @@ internal static class MySqlGraphObservedQueryPlan
 
             Grouped = root.Provider.CreateQuery(grouped);
             Group = Expression.Parameter(Grouped.ElementType, "observedPlanGroup");
-            Key = Expression.Property(Group, nameof(IGrouping<object, object>.Key));
+            Key = Expression.Property(Group, nameof(IGrouping<,>.Key));
         }
 
         private Expression BaseRow => _rows[_basis];
@@ -786,11 +786,11 @@ internal static class MySqlGraphObservedQueryPlan
             internal List<Expression> Candidates { get; }
         }
 
-        private sealed class Candidates : ExpressionVisitor
+        private sealed class CandidateCollector : ExpressionVisitor
         {
             private readonly Plan _plan;
 
-            public Candidates(
+            public CandidateCollector(
                 Plan plan
             )
             {

@@ -88,17 +88,19 @@ internal static class GraphDerivedReadEligibility
             }
         }
 
-        var cells = new List<Expression> { Expression.Convert(Expression.Constant(1), typeof(object)) };
+        List<Expression> cells =
+        [
+            Expression.Convert(Expression.Constant(1), typeof(object)),
 
-        // WHY: Retain one real mapped coordinate so EF cannot fold the entire transport into
-        // a client constant array and erase the native source whose eligibility is being proved.
-        cells.Add(
+            // WHY: Retain one real mapped coordinate so EF cannot fold the entire transport into
+            // a client constant array and erase the native source whose eligibility is being proved.
             Expression.Convert(
                 GraphRelationalProjection.Property(
                     row,
                     GraphRelationalSourceQuery
                         .Locator(source)[0]),
-                typeof(object)));
+                typeof(object)),
+        ];
 
         AddJoinedKey(cells, source.GraphKey, row);
         AddJoinedKey(cells, source.Key, row);

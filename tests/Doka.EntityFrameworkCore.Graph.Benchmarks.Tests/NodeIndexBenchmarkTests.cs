@@ -103,7 +103,8 @@ public sealed class NodeIndexBenchmarkTests
         Assert.Equal(nodes * 2, flat.Length);
         Assert.Equal(nodes, kd.Count);
         Assert.Equal(nodes, tree.Count);
-        Assert.Equal(nodes,
+        Assert.Equal(
+            nodes,
             inspection
                 .Select(point => point.Node.Key)
                 .Distinct()
@@ -111,7 +112,8 @@ public sealed class NodeIndexBenchmarkTests
 
         Assert.Equal(OrderedOracle(nodes, "all"), array.Select(point => point.Node));
         Assert.Equal(OrderedOracle(nodes, "all"), keys);
-        Assert.All(inspection,
+        Assert.All(
+            inspection,
             point =>
             {
                 var offset = point.Node.Key - 1;
@@ -219,6 +221,7 @@ public sealed class NodeIndexBenchmarkTests
             "nearest" => ordered
                 .Take(16)
                 .Select(point => point.Key)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray(),
@@ -226,12 +229,14 @@ public sealed class NodeIndexBenchmarkTests
                 .Where(point =>
                     (point.X - 3) * (point.X - 3) + (point.Y + 7) * (point.Y + 7) <= 5625)
                 .Select(point => point.Key)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             "box" => points
                 .Where(point => point.X is >= -40 and <= 60 && point.Y is >= -30 and <= 80)
                 .Select(point => point.Key)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray(),
@@ -264,6 +269,7 @@ public sealed class NodeIndexBenchmarkTests
             .OrderBy(value => value.SortKey)
             .ThenBy(value => value.Node)
             .Select(value => value.Node)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();

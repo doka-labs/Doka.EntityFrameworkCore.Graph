@@ -475,7 +475,8 @@ public sealed partial class GraphJourneyNativeTests
     )
     {
         await using var context = database.CreateContext();
-        await context.Database.ExecuteSqlRawAsync("INSERT INTO `JourneyInstances` (`Id`) VALUES (7)",
+        await context.Database.ExecuteSqlRawAsync(
+            "INSERT INTO `JourneyInstances` (`Id`) VALUES (7)",
             cancellationToken);
 
         for (var id = 1; id <= 4; id++)
@@ -498,21 +499,21 @@ public sealed partial class GraphJourneyNativeTests
 
         var edges = scenario switch
         {
-            "ties" => new[] { Edge(1, 1, 2, 10), Edge(2, 2, 3, 10), Edge(3, 1, 3, 20) },
-            "waiting" => new[] { Edge(1, 1, 2, 0), Edge(2, 2, 3, 0, 20, 30) },
-            "revisit" => new[] { Edge(1, 1, 2, 10), Edge(2, 2, 1, 10), Edge(3, 1, 3, 0, 20, 30) },
-            "affine" => new[] { Edge(1, 1, 2, 0, 0, 30), Edge(2, 2, 3, 0, 30, 40) },
-            "nonfifo" or "fifo-required" => new[] { Edge(1, 1, 3, 0, 0, 20) },
-            "missing-unavailable" => new[] { Edge(1, 1, 3, 0, 100, 110) },
-            "missing-available" => new[] { Edge(1, 1, 3, 0) },
-            "negative-unavailable" => new[] { Edge(1, 1, 3, -1, 100, 110) },
-            "negative-available" => new[] { Edge(1, 1, 3, -1) },
-            "conflict-unavailable" => new[] { Edge(1, 1, 3, 0, 100, 110) },
-            "conflict-available" => new[] { Edge(1, 1, 3, 0, 0, 20) },
-            "heterogeneous-unavailable" or "heterogeneous-filtered" => new[] { Edge(1, 1, 3, 10) },
-            "heterogeneous-applicable" => new[] { Edge(1, 1, 2, 10) },
-            "throughout" or "override" => new[] { Edge(1, 1, 3, 20, 0, 10) },
-            "transfer" or "maximum-stay" => new[] { Edge(1, 1, 2, 10), Edge(2, 2, 3, 10) },
+            "ties" => new[] { CreateEdge(1, 1, 2, 10), CreateEdge(2, 2, 3, 10), CreateEdge(3, 1, 3, 20) },
+            "waiting" => new[] { CreateEdge(1, 1, 2, 0), CreateEdge(2, 2, 3, 0, 20, 30) },
+            "revisit" => new[] { CreateEdge(1, 1, 2, 10), CreateEdge(2, 2, 1, 10), CreateEdge(3, 1, 3, 0, 20, 30) },
+            "affine" => new[] { CreateEdge(1, 1, 2, 0, 0, 30), CreateEdge(2, 2, 3, 0, 30, 40) },
+            "nonfifo" or "fifo-required" => new[] { CreateEdge(1, 1, 3, 0, 0, 20) },
+            "missing-unavailable" => new[] { CreateEdge(1, 1, 3, 0, 100, 110) },
+            "missing-available" => new[] { CreateEdge(1, 1, 3, 0) },
+            "negative-unavailable" => new[] { CreateEdge(1, 1, 3, -1, 100, 110) },
+            "negative-available" => new[] { CreateEdge(1, 1, 3, -1) },
+            "conflict-unavailable" => new[] { CreateEdge(1, 1, 3, 0, 100, 110) },
+            "conflict-available" => new[] { CreateEdge(1, 1, 3, 0, 0, 20) },
+            "heterogeneous-unavailable" or "heterogeneous-filtered" => new[] { CreateEdge(1, 1, 3, 10) },
+            "heterogeneous-applicable" => new[] { CreateEdge(1, 1, 2, 10) },
+            "throughout" or "override" => new[] { CreateEdge(1, 1, 3, 20, 0, 10) },
+            "transfer" or "maximum-stay" => new[] { CreateEdge(1, 1, 2, 10), CreateEdge(2, 2, 3, 10) },
             _ => throw new InvalidOperationException("Unknown journey seed."),
         };
 
@@ -583,7 +584,7 @@ public sealed partial class GraphJourneyNativeTests
         long ticks
     ) => s_epoch.AddTicks(ticks);
 
-    private static JourneyEdge Edge(
+    private static JourneyEdge CreateEdge(
         int id,
         int from,
         int to,
@@ -644,7 +645,7 @@ public sealed partial class GraphJourneyNativeTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Reader is null
@@ -661,7 +662,7 @@ public sealed partial class GraphJourneyNativeTests
 
     /// <summary>Uses public complete keys for the native journey consumer.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class JourneyGraph : GraphAccess<long, int, int> { }
+    public sealed class JourneyGraph : GraphAccess<long, int, int>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class JourneyInstance

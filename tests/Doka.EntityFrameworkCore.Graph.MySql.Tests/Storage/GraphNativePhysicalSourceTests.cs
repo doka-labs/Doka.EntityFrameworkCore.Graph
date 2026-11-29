@@ -1263,7 +1263,7 @@ public sealed class GraphNativePhysicalSourceTests
 
             if (found)
             {
-                actual = Assert.IsType<byte[]>(MySqlGraphValueReader.Read(original, 0, mapping));
+                actual = Assert.IsType<byte[]>(MySqlGraphValueReader.ReadValue(original, 0, mapping));
             }
 
             extra = await original.ReadAsync(cancellationToken);
@@ -2144,6 +2144,7 @@ public sealed class GraphNativePhysicalSourceTests
                         Enumerable
                             .Range(0, groups.Length)
                             .Select(group => page.Matches(row, group))
+
                             // WHY: Keep this eager materialization explicit instead of using a spread.
                             // ReSharper disable once UseCollectionExpression
                             .ToArray());
@@ -2234,6 +2235,7 @@ public sealed class GraphNativePhysicalSourceTests
                 matches = Enumerable
                     .Range(0, 64)
                     .Select(group => page.Matches(0, group))
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray();
@@ -2770,7 +2772,7 @@ public sealed class GraphNativePhysicalSourceTests
                 ?? throw new InvalidOperationException("The genuine native first row is absent.");
 
             decoded = ((ConvertedPhysicalKey)first.Value(0, key)!).Value;
-            var raw = first.ProviderOperand(0, key);
+            var raw = first.ReadProviderOperand(0, key);
             using var selected = await range.ReadGroupsAsync(
                 [payload],
                 [new MySqlGraphPhysicalSource.PointGroup(new object?[] { "alpha", raw })],
@@ -3011,7 +3013,7 @@ public sealed class GraphNativePhysicalSourceTests
             using var first = await cursor.ReadAsync(1, cancellationToken)
                 ?? throw new InvalidOperationException("The genuine native first row is absent.");
 
-            var raw = first.ProviderOperand(0, payload);
+            var raw = first.ReadProviderOperand(0, payload);
             using var selected = await range.ReadGroupsAsync(
                 [payload],
                 [new MySqlGraphPhysicalSource.PointGroup(new object?[] { raw, new ConvertedPhysicalKey(101) })],
@@ -3436,7 +3438,7 @@ public sealed class GraphNativePhysicalSourceTests
         public string Required { get; set; } = string.Empty;
     }
 
-    private sealed class OtherLeaf : LeafRow { }
+    private sealed class OtherLeaf : LeafRow;
 
     private sealed class ManualClock : TimeProvider
     {
@@ -3468,7 +3470,7 @@ public sealed class GraphNativePhysicalSourceTests
 
     private readonly record struct PrefixKey(long Value);
 
-    private sealed class PrefixGraph : GraphAccess<PrefixKey, long> { }
+    private sealed class PrefixGraph : GraphAccess<PrefixKey, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PrefixInstance
@@ -3604,7 +3606,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed)
@@ -3652,7 +3654,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (_stage == "executing")
@@ -3709,7 +3711,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (IsPoint(command.CommandText)
@@ -3743,7 +3745,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (IsPoint(command.CommandText)
@@ -3804,7 +3806,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (_stage == "executing")
@@ -3819,7 +3821,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command.CommandText))
@@ -3875,7 +3877,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.Parameters.Contains("@ownedBinary"))
@@ -3927,7 +3929,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (_stage == "executing")
@@ -3999,7 +4001,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command.CommandText)
@@ -4033,7 +4035,7 @@ public sealed class GraphNativePhysicalSourceTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command.CommandText)

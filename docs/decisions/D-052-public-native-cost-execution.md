@@ -1,7 +1,7 @@
 ---
 id: D-052
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -151,7 +151,7 @@ after actual cost projection, original incarnation reuse and direct group effect
 
 These slices do not establish complete temporal/journey integration or acceptance
 of other provider profiles. Broader source, view, mutation, adjacency and full
-regression results remain separate evidence in the [coverage ledger](../coverage.md).
+regression results remain separate evidence in the [coverage ledger](../evidence/coverage.md).
 The invalid acceptance is explicitly retracted in Decision History; this
 technical proposal awaits user acceptance. Implementation and passing slices do
 not establish broader runtime qualification or replace personal source review.
@@ -206,12 +206,16 @@ edge's structural identity.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-052) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 

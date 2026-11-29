@@ -14,7 +14,7 @@ internal static class GraphDatabaseImages
 
     /// <summary>Validates data-only catalog rows without executing Dockerfile instructions.</summary>
     internal static IReadOnlyDictionary<string, string> Parse(
-        System.IO.TextReader reader
+        TextReader reader
     )
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -24,7 +24,9 @@ internal static class GraphDatabaseImages
         {
             var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
-            if (parts.Length == 0 || parts[0].StartsWith('#'))
+            if (parts.Length == 0
+                || parts[0]
+                    .StartsWith('#'))
             {
                 continue;
             }
@@ -43,7 +45,7 @@ internal static class GraphDatabaseImages
             throw new InvalidOperationException("The database-image catalog must not be empty.");
         }
 
-        return new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(images);
+        return new ReadOnlyDictionary<string, string>(images);
     }
 
     /// <summary>Loads the catalog from this assembly so independently built consumers retain the same data.</summary>
@@ -53,7 +55,7 @@ internal static class GraphDatabaseImages
                 .GetManifestResourceStream("Doka.Graph.DatabaseImages")
             ?? throw new InvalidOperationException("The embedded repository database-image catalog is missing.");
 
-        using var reader = new System.IO.StreamReader(stream);
+        using var reader = new StreamReader(stream);
 
         return Parse(reader);
     }
@@ -65,14 +67,16 @@ internal static class GraphDatabaseImages
     {
         var pin = image.IndexOf("@sha256:", StringComparison.Ordinal);
 
-        if (pin <= 0 || image.Length != pin + 8 + 64)
+        if (pin <= 0
+            || image.Length != pin + 8 + 64)
         {
             return false;
         }
 
         var tag = image.LastIndexOf(':', pin - 1);
 
-        if (tag <= image.LastIndexOf('/', pin - 1) || tag == pin - 1)
+        if (tag <= image.LastIndexOf('/', pin - 1)
+            || tag == pin - 1)
         {
             return false;
         }

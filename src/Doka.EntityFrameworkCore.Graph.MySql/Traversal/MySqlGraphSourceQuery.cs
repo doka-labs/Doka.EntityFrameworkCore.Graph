@@ -627,28 +627,6 @@ internal static class MySqlGraphSourceQuery
         return match;
     }
 
-    /// <summary>Projects a bounded page ordinal from complete native equality, or minus one for no witness.</summary>
-    internal static Expression Ordinal(
-        Expression row,
-        IReadOnlyList<IProperty> properties,
-        IReadOnlyList<MySqlGraphCandidate> candidates
-    )
-    {
-        Expression ordinal = Expression.Constant(-1);
-
-        // WHY: CASE order and the address filter share the same native predicate. A CLR key
-        // comparer cannot establish correspondence between independently read physical pages.
-        for (var index = candidates.Count - 1; index >= 0; index--)
-        {
-            ordinal = Expression.Condition(
-                Address(row, properties, candidates[index]),
-                Expression.Constant(index),
-                ordinal);
-        }
-
-        return ordinal;
-    }
-
     private static MethodInfo QueryMethod(
         string name,
         int genericCount,
@@ -936,7 +914,7 @@ internal static class MySqlGraphSourceQuery
             var constructor = type.GetConstructor([typeof(int), value.Type])
                 ?? throw new InvalidOperationException("The typed native scalar projector has no constructor.");
 
-            return Expression.Property(Expression.New(constructor, _ordinal, value), nameof(Scalar<int>.Value));
+            return Expression.Property(Expression.New(constructor, _ordinal, value), nameof(Scalar<>.Value));
         }
     }
 

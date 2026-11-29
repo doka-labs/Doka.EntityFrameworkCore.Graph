@@ -7,10 +7,14 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
     private static readonly ConditionalWeakTable<GraphKeyDescriptor,
         Lazy<GraphRelationalCanonicalComparer<TKey>>> s_cache = new();
 
+    // WHY: Immutable constant data; each closed generic type holding its own copy shares no state.
+    // ReSharper disable once StaticMemberInGenericType
     private static readonly GraphSupport s_unknown = new(
         GraphSupportStatus.Undetermined,
         [new GraphSupportRequirement("GraphInstanceComparisonRequired")]);
 
+    // WHY: Immutable constant data; each closed generic type holding its own copy shares no state.
+    // ReSharper disable once StaticMemberInGenericType
     private static readonly GraphSupport s_conflict = new(
         GraphSupportStatus.Unsupported,
         [new GraphSupportRequirement("GraphInstanceComparisonConflict")]);

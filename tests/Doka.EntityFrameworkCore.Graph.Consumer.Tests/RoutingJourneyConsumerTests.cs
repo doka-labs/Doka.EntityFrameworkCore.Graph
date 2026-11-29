@@ -375,7 +375,8 @@ public sealed partial class RoutingJourneyConsumerTests
             .Writer(host)
             .Edge(11);
 
-        await edge.Availability.ReplaceAsync(RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(20)),
+        await edge.Availability.ReplaceAsync(
+            RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(20)),
             cancellationToken);
 
         await edge
@@ -649,8 +650,8 @@ public sealed partial class RoutingJourneyConsumerTests
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
     public async Task
         ExploreEarliestArrivalAsync_ExplorationBudget_CancelAndDisposedRentalPreservePublicFailureContracts(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

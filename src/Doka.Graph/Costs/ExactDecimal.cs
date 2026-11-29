@@ -15,7 +15,7 @@ internal readonly struct ExactDecimal : IComparable<ExactDecimal>, IEquatable<Ex
     }
 
     /// <summary>Gets the complete coefficient without applying the final decimal range.</summary>
-    internal BigInteger Coefficient { get; }
+    private BigInteger Coefficient { get; }
 
     /// <summary>Gets the actual base-ten scale rather than forcing all states to scale 28.</summary>
     internal byte Scale { get; }

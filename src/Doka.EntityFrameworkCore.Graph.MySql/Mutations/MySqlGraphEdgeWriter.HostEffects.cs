@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Retains only an actual typed original reference frozen before the selected Host save.</summary>
-internal interface IMySqlGraphHostEdgeBefore { }
+internal interface IMySqlGraphHostEdgeBefore;
 
 /// <summary>Uses the active typed direct-result owner without runtime generic dispatch.</summary>
 internal interface IMySqlGraphHostChangePublisher
@@ -122,7 +122,8 @@ internal static partial class MySqlGraphEdgeWriter
 
         if (previous is null)
         {
-            await PublishAsync(GraphDirectEdgeChangeKind.Added,
+            await PublishAsync(
+                    GraphDirectEdgeChangeKind.Added,
                     reference,
                     operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
@@ -133,12 +134,14 @@ internal static partial class MySqlGraphEdgeWriter
         if (!await HostStructureMatchesAsync(binding, protection, previous, current, reference, cancellationToken)
             .ConfigureAwait(false))
         {
-            await PublishAsync(GraphDirectEdgeChangeKind.Removed,
+            await PublishAsync(
+                    GraphDirectEdgeChangeKind.Removed,
                     previous.Reference,
                     operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
-            await PublishAsync(GraphDirectEdgeChangeKind.Added,
+            await PublishAsync(
+                    GraphDirectEdgeChangeKind.Added,
                     reference,
                     operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
@@ -158,7 +161,8 @@ internal static partial class MySqlGraphEdgeWriter
         if (!await HostPropertiesMatchAsync(protection, previous.Row, current, data, cancellationToken)
             .ConfigureAwait(false))
         {
-            await PublishAsync(GraphDirectEdgeChangeKind.DataChanged,
+            await PublishAsync(
+                    GraphDirectEdgeChangeKind.DataChanged,
                     reference,
                     operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
@@ -202,6 +206,7 @@ internal static partial class MySqlGraphEdgeWriter
                     current.Source.Key!
                         .Properties
                         .Select(property => property.Metadata)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray(),
@@ -212,22 +217,26 @@ internal static partial class MySqlGraphEdgeWriter
         }
 
         var nodes = MySqlGraphWorksetModelPolicy.NodeKey(binding.Descriptor);
-        var forward = await EqualAsync(before.Reference.Source,
+        var forward = await EqualAsync(
+                    before.Reference.Source,
                     reference.Source,
                     operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false)
-            && await EqualAsync(before.Reference.Target,
+            && await EqualAsync(
+                    before.Reference.Target,
                     reference.Target,
                     operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
         return forward
             || (reference.Kind is EdgeKind.Undirected
-                && await EqualAsync(before.Reference.Source,
+                && await EqualAsync(
+                        before.Reference.Source,
                         reference.Target,
                         operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false)
-                && await EqualAsync(before.Reference.Target,
+                && await EqualAsync(
+                        before.Reference.Target,
                         reference.Source,
                         operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false));

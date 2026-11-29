@@ -32,7 +32,8 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
                 var execution = new GraphExecutionScope(binding.Execution.Options, cancellationToken);
 
                 return await GraphNodeIndexReadOperation
-                    .RunAsync(binding.Host,
+                    .RunAsync(
+                        binding.Host,
                         binding.Platform,
                         execution,
                         async (session, operationCancellationToken) =>
@@ -58,7 +59,8 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
         try
         {
             return await GraphNodeIndexLifecycle
-                .RunAsync(mutation,
+                .RunAsync(
+                    mutation,
                     binding.Descriptor,
                     async (session, _, operationCancellationToken) =>
                     {
@@ -130,7 +132,8 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
         try
         {
             return await GraphNodeIndexReadOperation
-                .RunAsync(binding.Host,
+                .RunAsync(
+                    binding.Host,
                     binding.Platform,
                     execution,
                     async (session, operationCancellationToken) =>
@@ -222,12 +225,14 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
 
         if (binding.Descriptor.Storage is not GraphNodeIndexStorage.Database)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "Process snapshots have caller-owned lifetimes; explicit retirement applies to persisted generations.");
         }
 
         await GraphNodeIndexLifecycle
-            .RunAsync(mutation,
+            .RunAsync(
+                mutation,
                 binding.Descriptor,
                 async (session, _, operationCancellationToken) =>
                 {
@@ -267,7 +272,8 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
         }
 
         await GraphNodeIndexLifecycle
-            .RunAsync(mutation,
+            .RunAsync(
+                mutation,
                 binding.Descriptor,
                 async (session, _, operationCancellationToken) =>
                 {
@@ -299,6 +305,7 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
             .ConfigureAwait(false);
     }
 
-    private static GraphQueryException Inactive() => new(GraphQueryFailureReason.InvalidRequest,
+    private static GraphQueryException Inactive() => new(
+        GraphQueryFailureReason.InvalidRequest,
         "The selected node index has no explicitly initialized active generation.");
 }

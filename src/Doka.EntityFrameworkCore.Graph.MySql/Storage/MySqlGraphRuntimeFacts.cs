@@ -255,7 +255,8 @@ internal sealed partial class MySqlGraphRuntimeFacts
         {
             // WHY: Only the sealed metadata producer's actual ADO error can qualify the missing
             // private marker. An Executing/Error callback throwing or replacing 1305 remains a failure.
-            return await ReadMetadataCommandAsync(MySqlInactiveTransactionStateSql,
+            return await ReadMetadataCommandAsync(
+                    MySqlInactiveTransactionStateSql,
                     null,
                     operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
@@ -418,9 +419,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
                     "The native provider has no integer reader mapping.");
 
             result = new MySqlGraphRuntimeFacts(
-                (string)MySqlGraphValueReader.Read(data, 0, text)!,
-                (string?)MySqlGraphValueReader.Read(data, 1, text),
-                (long)MySqlGraphValueReader.Read(data, 2, integer)!);
+                (string)MySqlGraphValueReader.ReadValue(data, 0, text)!,
+                (string?)MySqlGraphValueReader.ReadValue(data, 1, text),
+                (long)MySqlGraphValueReader.ReadValue(data, 2, integer)!);
 
             access.Validate(cancellationToken);
         }

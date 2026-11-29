@@ -129,7 +129,8 @@ internal static partial class MySqlGraphAdjacencyStore
             if (_page is not null
                 && references.Original is null)
             {
-                return owner.InsertRebuildOriginalAsync(_maintenance!,
+                return owner.InsertRebuildOriginalAsync(
+                    _maintenance!,
                     _generation,
                     _page,
                     _row,
@@ -172,7 +173,8 @@ internal static partial class MySqlGraphAdjacencyStore
                 && !IsMultigraph
                 && references.Original is null)
             {
-                return arc.InsertRebuildOriginalAsync(_maintenance!,
+                return arc.InsertRebuildOriginalAsync(
+                    _maintenance!,
                     _generation,
                     _page,
                     _row,
@@ -208,7 +210,8 @@ internal static partial class MySqlGraphAdjacencyStore
                         _endpoints.Arcs),
                     references,
                     cancellationToken)
-                : ReadCurrentContributionAsync(_maintenance!,
+                : ReadCurrentContributionAsync(
+                    _maintenance!,
                     _generation,
                     _page,
                     _row,

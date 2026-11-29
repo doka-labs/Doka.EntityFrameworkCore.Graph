@@ -359,6 +359,8 @@ public sealed class GraphPrivateProofInputStageTests
         return result;
     }
 
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record PlanRow(
         string? Table,
         string? Access,

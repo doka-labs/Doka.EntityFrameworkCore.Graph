@@ -177,6 +177,8 @@ public sealed class GraphFixtureRegistrationTests
         var field = typeof(NativeDatabase).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("The fixture ownership field is missing.");
 
+        // WHY: The type pattern binds the checked value directly; an 'as' cast would hide the type test.
+        // ReSharper disable once ReplaceConditionalExpressionWithNullCoalescing
         return field.GetValue(database) is T value
             ? value
             : throw new InvalidOperationException("The fixture ownership field has an unexpected type.");

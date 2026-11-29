@@ -272,7 +272,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -407,7 +407,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -476,7 +476,7 @@ public sealed class GraphAdjacencySchemaTests
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -805,7 +805,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         await SeedCoveredAsync(host, binding, cancellationToken);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
@@ -964,10 +964,10 @@ public sealed class GraphAdjacencySchemaTests
     [MemberData(nameof(Layouts))]
     public async Task
         ReadOriginalEndpointsAsync_RepeatedTemporaryEndpointOwners_PreserveIndependentlyHeldOriginalWitnesses(
-        string target,
-        string layout,
-        bool named
-    )
+            string target,
+            string layout,
+            bool named
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1123,7 +1123,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -1291,7 +1291,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -1674,7 +1674,7 @@ public sealed class GraphAdjacencySchemaTests
         var operation = Local(host, named, remove: true);
         await SeedCoveredAsync(host, operation.Binding, cancellationToken);
         var otherScope = new ScopeKey(2, 11, 8);
-        await SeedCoveredAsync(host, Binding(host, named, otherScope), cancellationToken, otherScope);
+        await SeedCoveredAsync(host, CreateBinding(host, named, otherScope), cancellationToken, otherScope);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(
@@ -2267,7 +2267,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -2325,7 +2325,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var firstExecution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var firstFacts = new MySqlGraphMutationBoundary();
         await using var firstFrame = await MySqlGraphMutationScope.OpenAsync(
@@ -2440,7 +2440,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext(interceptor: fault);
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -2525,7 +2525,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var database = await CreateAsync(target, layout, named, false, cancellationToken);
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
 
         // WHY: Allocator DDL is isolated fixture setup before the Host transaction starts. Product
         // mutation never changes schema, introduces an implicit commit or uses signed LastInsertedId.
@@ -3087,11 +3087,11 @@ public sealed class GraphAdjacencySchemaTests
     [MemberData(nameof(EndpointBindings))]
     public async Task
         ReadOriginalEndpointsAsync_BootstrapScopeProtection_AvoidsRedundantEndpointGuardsButKeepsCurrentAdmissionReads(
-        string target,
-        string layout,
-        bool named,
-        string mode
-    )
+            string target,
+            string layout,
+            bool named,
+            string mode
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -3099,7 +3099,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -3198,7 +3198,7 @@ public sealed class GraphAdjacencySchemaTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, false);
+        var binding = CreateBinding(host, false);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -3217,6 +3217,7 @@ public sealed class GraphAdjacencySchemaTests
         var selectedAddress = variant is 2
             ? address
                 .Concat([address[2]])
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray()
@@ -3250,8 +3251,10 @@ public sealed class GraphAdjacencySchemaTests
                 MySqlGraphWriterLock.Share);
 
             using var warmRows = await warm.ReadAsync(execution, 2, cancellationToken);
-            primed = warm.Value(FixtureSingle(FixtureBatch(warmRows)
-                    .Rows),
+            primed = warm.Value(
+                FixtureSingle(
+                    FixtureBatch(warmRows)
+                        .Rows),
                 address[2]);
         }
 
@@ -3279,8 +3282,10 @@ public sealed class GraphAdjacencySchemaTests
             hasRows = rows is not null;
             actual = rows is null
                 ? null
-                : root.Value(FixtureSingle(FixtureBatch(rows)
-                        .Rows),
+                : root.Value(
+                    FixtureSingle(
+                        FixtureBatch(rows)
+                            .Rows),
                     address[2]);
         }
 
@@ -3336,16 +3341,14 @@ public sealed class GraphAdjacencySchemaTests
     /// <summary>Requires enabled retained-state accounting for a fixture that measures ownership.</summary>
     private static long FixtureRetained(
         GraphExecutionScope execution
-    ) => execution.RetainedRecords is { } retained
-        ? retained
-        : throw new InvalidOperationException("The fixture requires enabled retained-state accounting.");
+    ) => execution.RetainedRecords
+        ?? throw new InvalidOperationException("The fixture requires enabled retained-state accounting.");
 
     /// <summary>Requires the actual target produced by fixture bootstrap before population.</summary>
     private static ulong FixtureTarget(
         MySqlGraphWriteProtection protection
-    ) => protection.GenerationState.TargetGeneration is { } target
-        ? target
-        : throw new InvalidOperationException("The fixture requires its actual bootstrap target.");
+    ) => protection.GenerationState.TargetGeneration
+        ?? throw new InvalidOperationException("The fixture requires its actual bootstrap target.");
 
     /// <summary>
     /// Removes the captured old relation through joined, aliased and sparse native witnesses after Host withdrawal.
@@ -3354,11 +3357,11 @@ public sealed class GraphAdjacencySchemaTests
     [MemberData(nameof(EndpointBindings))]
     public async Task
         RemoveOriginalAsync_CapturedBeforeEndpointBindings_RemoveAfterHostPayloadAndParticipationWithdrawal(
-        string target,
-        string layout,
-        bool named,
-        string mode
-    )
+            string target,
+            string layout,
+            bool named,
+            string mode
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -3962,7 +3965,7 @@ public sealed class GraphAdjacencySchemaTests
         }
     }
 
-    private static GraphBinding Binding(
+    private static GraphBinding CreateBinding(
         NativeContext host,
         bool named,
         ScopeKey? scope = null
@@ -4528,7 +4531,7 @@ public sealed class GraphAdjacencySchemaTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Armed
@@ -4572,7 +4575,7 @@ public sealed class GraphAdjacencySchemaTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -4610,7 +4613,7 @@ public sealed class GraphAdjacencySchemaTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -4650,7 +4653,7 @@ public sealed class GraphAdjacencySchemaTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -4924,15 +4927,15 @@ public sealed class GraphAdjacencySchemaTests
 
     /// <summary>Declares the simple derived-store fixture.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SimpleStoreGraph : GraphAccess<ScopeKey, NodeKey> { }
+    public sealed class SimpleStoreGraph : GraphAccess<ScopeKey, NodeKey>;
 
     /// <summary>Declares the named derived-store fixture.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class NamedStoreGraph : GraphAccess<ScopeKey, NodeKey, OriginalKey> { }
+    public sealed class NamedStoreGraph : GraphAccess<ScopeKey, NodeKey, OriginalKey>;
 
     /// <summary>Declares a fixed graph with an unmapped physical scope slot.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class FixedStoreGraph : GraphAccess<long, NodeKey> { }
+    public sealed class FixedStoreGraph : GraphAccess<long, NodeKey>;
 
     /// <summary>Owns a real graph instance in the fixture.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -4969,24 +4972,27 @@ public sealed class GraphAdjacencySchemaTests
     public sealed class OriginalA : INativeHostEntity
     {
         /// <summary>Gets or sets its mapped graph scope.</summary>
-        public long Graph { get; set; }
+        public long Graph { get; init; }
 
         /// <summary>Gets or sets its tenant scope.</summary>
-        public long Tenant { get; set; }
+        public long Tenant { get; init; }
 
         /// <summary>Gets or sets its converted physical locator.</summary>
         public Guid Physical { get; set; }
 
         /// <summary>Gets or sets its logical relationship key.</summary>
-        public string Name { get; set; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
 
         /// <summary>Gets or sets the actual stored source coordinate.</summary>
-        public string From { get; set; } = string.Empty;
+        public string From { get; init; } = string.Empty;
 
         /// <summary>Gets or sets the actual stored target coordinate.</summary>
-        public string To { get; set; } = string.Empty;
+        public string To { get; init; } = string.Empty;
 
         /// <summary>Gets or sets a natively collated structural-kind code.</summary>
+
+        // WHY: EF Core materializes this mapped property through its setter.
+        // ReSharper disable once AutoPropertyCanBeMadeGetOnly.Global
         public string KindText { get; set; } = "U";
 
         /// <summary>Gets or sets a custom numeric structural-kind code.</summary>
@@ -5005,35 +5011,35 @@ public sealed class GraphAdjacencySchemaTests
         public NodeRow? ToNode { get; set; }
 
         /// <summary>Gets or sets current participation.</summary>
-        public bool Enabled { get; set; }
+        public bool Enabled { get; init; }
     }
 
     /// <summary>Owns the second independent physical relationship source.</summary>
     public sealed class OriginalB : INativeHostEntity
     {
         /// <summary>Gets or sets its mapped graph scope.</summary>
-        public long Graph { get; set; }
+        public long Graph { get; init; }
 
         /// <summary>Gets or sets its tenant scope.</summary>
-        public long Tenant { get; set; }
+        public long Tenant { get; init; }
 
         /// <summary>Gets or sets its converted physical locator.</summary>
         public Guid Physical { get; set; }
 
         /// <summary>Gets or sets its logical relationship key.</summary>
-        public string Name { get; set; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
 
         /// <summary>Gets or sets the actual stored source coordinate.</summary>
-        public string From { get; set; } = string.Empty;
+        public string From { get; init; } = string.Empty;
 
         /// <summary>Gets or sets the actual stored target coordinate.</summary>
-        public string To { get; set; } = string.Empty;
+        public string To { get; init; } = string.Empty;
 
         /// <summary>Gets or sets a natively collated structural-kind code.</summary>
-        public string KindText { get; set; } = "U";
+        public string KindText { get; init; } = "U";
 
         /// <summary>Gets or sets a custom numeric structural-kind code.</summary>
-        public int KindNumber { get; set; }
+        public int KindNumber { get; init; }
 
         /// <summary>Gets or sets the stored source principal's converted physical FK.</summary>
         public Guid FromStorageId { get; set; }
@@ -5048,6 +5054,6 @@ public sealed class GraphAdjacencySchemaTests
         public NodeRow? ToNode { get; set; }
 
         /// <summary>Gets or sets current participation.</summary>
-        public bool Enabled { get; set; }
+        public bool Enabled { get; init; }
     }
 }

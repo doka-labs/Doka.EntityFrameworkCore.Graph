@@ -228,7 +228,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         Assert.Equal(Convert.ToHexString(expectedBytes), stored);
         Assert.IsType<MySqlBinaryByteArrayTypeMapping>(
             context.Model.FindEntityType(typeof(RangeNode<T>))!
-                .FindProperty(nameof(RangeNode<T>.GraphId))!.GetRelationalTypeMapping());
+                .FindProperty(nameof(RangeNode<>.GraphId))!.GetRelationalTypeMapping());
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }

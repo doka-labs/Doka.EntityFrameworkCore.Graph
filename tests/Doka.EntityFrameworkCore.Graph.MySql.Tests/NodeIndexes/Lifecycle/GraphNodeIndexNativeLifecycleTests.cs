@@ -43,7 +43,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
@@ -56,7 +57,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         }
 
         var options = new DbContextOptionsBuilder<NativeContext>();
-        database.ConfigureOptions(options,
+        database.ConfigureOptions(
+            options,
             pooling: false,
             reset: true,
             configureServices: savepoints
@@ -74,7 +76,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         database.TrackContext(context);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var host = GraphBinding.Create(context, typeof(NativeDirectedGraph));
-        var identity = new GraphReferenceBinding<long>(host.ReferenceDomain,
+        var identity = new GraphReferenceBinding<long>(
+            host.ReferenceDomain,
             7,
             host.ReferenceProvider.GetGraphReferenceComparison<long>(host.Descriptor));
 
@@ -83,7 +86,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         var failure = new InvalidOperationException("private publication failure");
 
         // Act
-        var observed = await Record.ExceptionAsync(() => GraphNodeIndexLifecycle.RunAsync<long, bool>(binding,
+        var observed = await Record.ExceptionAsync(() => GraphNodeIndexLifecycle.RunAsync<long, bool>(
+            binding,
             index,
             async (session, _, currentCancellationToken) =>
             {
@@ -107,12 +111,14 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
 
         // Assert
         Assert.Same(failure, observed);
-        Assert.Equal(savepoints
+        Assert.Equal(
+            savepoints
                 ? 0
                 : 1,
             remaining);
 
-        Assert.Equal(savepoints
+        Assert.Equal(
+            savepoints
                 ? GraphRollbackDisposition.ScopeRolledBackHostUsable
                 : GraphRollbackDisposition.HostRollbackRequired,
             information?.Disposition);
@@ -126,7 +132,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     )
     {
         NativeGraphDefinitions.ConfigureScalar(model);
-        model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(node => node.HasKdIndex("spatial",
+        model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(node => node.HasKdIndex(
+            "spatial",
             index => index
                 .UseStorage(GraphNodeIndexStorage.Database)
                 .WithVisibility(GraphNodeIndexVisibility.Fixed)

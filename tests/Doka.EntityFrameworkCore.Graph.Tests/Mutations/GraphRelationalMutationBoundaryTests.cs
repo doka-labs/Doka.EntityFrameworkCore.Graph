@@ -58,7 +58,7 @@ public sealed class GraphRelationalMutationBoundaryTests
         var primary = new InvalidOperationException("original");
         probe.Unit.Failure = primary;
         var active = true;
-        probe.Scope.Witness = _ => new Witness(active, null);
+        probe.Scope.Witness = _ => new TestWitness(active, null);
         probe.Unit.Disposing = () => active = false;
 
         // Act
@@ -165,7 +165,7 @@ public sealed class GraphRelationalMutationBoundaryTests
         var primary = new InvalidOperationException("original");
         probe.Unit.Failure = primary;
         probe.Unit.Reconciliation = (GraphRelationalMutationReconciliation)reconciliation;
-        probe.Scope.Witness = _ => new Witness(false, null);
+        probe.Scope.Witness = _ => new TestWitness(false, null);
 
         // Act
         var error = await Record.ExceptionAsync(() => probe.RunAsync(TestContext.Current.CancellationToken));
@@ -187,7 +187,7 @@ public sealed class GraphRelationalMutationBoundaryTests
         var witnessFailure = new IOException("last native probe");
         probe.Unit.Failure = primary;
         probe.Scope.Witness = index => index == 1
-            ? new Witness(true, null)
+            ? new TestWitness(true, null)
             : throw witnessFailure;
 
         // Act
@@ -285,7 +285,7 @@ public sealed class GraphRelationalMutationBoundaryTests
         internal Task<int> RunAsync(
             Exception? preparation,
             CancellationToken cancellationToken
-        ) => GraphRelationalMutationBoundaryRunner.RunAsync<Unit, Scope, Witness, int>(
+        ) => GraphRelationalMutationBoundaryRunner.RunAsync<Unit, Scope, TestWitness, int>(
             Unit,
             Boundary,
             Factory,
@@ -308,12 +308,12 @@ public sealed class GraphRelationalMutationBoundaryTests
         internal override bool EffectsMayHaveDispatched => true;
     }
 
-    private sealed record Witness(
+    private sealed record TestWitness(
         bool Active,
         Exception? AddressFailure
     ) : IGraphRelationalMutationWitness;
 
-    private sealed class Scope : IGraphRelationalMutationScope<Witness>
+    private sealed class Scope : IGraphRelationalMutationScope<TestWitness>
     {
         private readonly Probe _probe;
 
@@ -324,7 +324,7 @@ public sealed class GraphRelationalMutationBoundaryTests
             _probe = probe;
         }
 
-        internal Func<int, Witness?> Witness { get; set; } = _ => new Witness(true, null);
+        internal Func<int, TestWitness?> Witness { get; set; } = _ => new TestWitness(true, null);
         internal int WitnessCount { get; private set; }
         internal int DisposeCount { get; private set; }
         internal Exception? CompensationFailure { get; set; }
@@ -359,7 +359,7 @@ public sealed class GraphRelationalMutationBoundaryTests
                 : ValueTask.CompletedTask;
         }
 
-        public ValueTask<Witness?> CaptureWitnessAsync(
+        public ValueTask<TestWitness?> CaptureWitnessAsync(
             CancellationToken cleanupCancellationToken
         )
         {
@@ -416,7 +416,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     }
 
     private sealed class Unit
-        : IGraphRelationalMutationUnit<Scope, Witness, int>
+        : IGraphRelationalMutationUnit<Scope, TestWitness, int>
     {
         private readonly Probe _probe;
 
@@ -475,7 +475,7 @@ public sealed class GraphRelationalMutationBoundaryTests
 
         public ValueTask<GraphRelationalMutationReconciliation> ReconcileRollbackAsync(
             Scope scope,
-            Witness witness,
+            TestWitness witness,
             CancellationToken cleanupCancellationToken
         )
         {

@@ -354,10 +354,10 @@ public sealed partial class GraphDerivedReadEligibilityTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class Derived : GraphAccess<long, long, long> { }
+    private sealed class Derived : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class Reference : GraphAccess<long, long, long> { }
+    private sealed class Reference : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node

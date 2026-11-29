@@ -361,7 +361,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
     private sealed class NativeFixture : IAsyncDisposable
     {
-        public NativeFixture(
+        private NativeFixture(
             CountContext context,
             IDbContextTransaction transaction,
             GraphRelationalReadSession session,
@@ -419,7 +419,8 @@ public sealed class GraphRelationalWorkspaceCommandTests
                     execution,
                     cancellationToken);
 
-                await session.RequireReadViewAsync([context.Model.FindEntityType(typeof(CountRow))!],
+                await session.RequireReadViewAsync(
+                    [context.Model.FindEntityType(typeof(CountRow))!],
                     cancellationToken);
 
                 return new NativeFixture(context, transaction, session, execution);

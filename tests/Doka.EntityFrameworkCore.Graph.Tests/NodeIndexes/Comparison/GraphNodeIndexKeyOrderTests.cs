@@ -100,7 +100,8 @@ public sealed class GraphNodeIndexKeyOrderTests
         // Arrange
         using var connection = new SqliteConnection("Data Source=:memory:");
         using var context = Create(connection);
-        var key = Key<CompoundKey>(context,
+        var key = Key<CompoundKey>(
+            context,
             [nameof(OrderRow.Group), nameof(OrderRow.Rank), nameof(OrderRow.Code)],
             [[nameof(CompoundKey.Group)], [nameof(CompoundKey.Rank)], [nameof(CompoundKey.Code)]]);
 
@@ -111,7 +112,7 @@ public sealed class GraphNodeIndexKeyOrderTests
         // WHY: Initialize generic comparer statics and the compiled delegate before measuring per-call allocations.
         for (var iteration = 0; iteration < 128; iteration++)
         {
-            comparer.Compare(left, right);
+            _ = comparer.Compare(left, right);
         }
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -190,12 +191,14 @@ public sealed class GraphNodeIndexKeyOrderTests
         byte[] secondBinary = [1, 0, 0];
 
         // Act
-        var guidOrder = GraphNodeIndexKeyOrder.Create<Guid>(guidKey,
+        var guidOrder = GraphNodeIndexKeyOrder.Create<Guid>(
+            guidKey,
             false,
             GraphNodeIndexNullOrder.Unspecified,
             provider);
 
-        var binaryOrder = GraphNodeIndexKeyOrder.Create<byte[]>(binaryKey,
+        var binaryOrder = GraphNodeIndexKeyOrder.Create<byte[]>(
+            binaryKey,
             false,
             GraphNodeIndexNullOrder.Unspecified,
             provider);
@@ -204,15 +207,20 @@ public sealed class GraphNodeIndexKeyOrderTests
         var binaryComparison = binaryOrder.Compare(firstBinary, secondBinary);
 
         // Assert
-        Assert.Equal(Math.Sign(new SqlGuid(guids[0])
-                .CompareTo(new SqlGuid(guids[1]))),
+        Assert.Equal(
+            Math.Sign(
+                new SqlGuid(guids[0])
+                    .CompareTo(new SqlGuid(guids[1]))),
             Math.Sign(guidComparison));
 
-        Assert.NotEqual(Math.Sign(guids[0]
-                .CompareTo(guids[1])),
+        Assert.NotEqual(
+            Math.Sign(
+                guids[0]
+                    .CompareTo(guids[1])),
             Math.Sign(guidComparison));
 
-        Assert.Equal(new SqlBinary(firstBinary)
+        Assert.Equal(
+            new SqlBinary(firstBinary)
                 .CompareTo(new SqlBinary(secondBinary)),
             binaryComparison);
 
@@ -233,7 +241,8 @@ public sealed class GraphNodeIndexKeyOrderTests
         var key = Key<double>(context, [nameof(OrderRow.FloatingValue)], [[]]);
 
         // Act
-        var comparer = GraphNodeIndexKeyOrder.Create<double>(key,
+        var comparer = GraphNodeIndexKeyOrder.Create<double>(
+            key,
             descending,
             GraphNodeIndexNullOrder.Unspecified,
             "Npgsql.EntityFrameworkCore.PostgreSQL");
@@ -241,7 +250,8 @@ public sealed class GraphNodeIndexKeyOrderTests
         var comparison = comparer.Compare(double.NaN, double.PositiveInfinity);
 
         // Assert
-        Assert.Equal(descending
+        Assert.Equal(
+            descending
                 ? -1
                 : 1,
             comparison);
@@ -306,9 +316,12 @@ public sealed class GraphNodeIndexKeyOrderTests
             },
         ];
 
+        // WHY: The callee only reads this params array; nothing is stored into it.
+        // ReSharper disable once CoVariantArrayConversion
         context.AddRange(rows);
         await context.SaveChangesAsync(cancellationToken);
-        var descriptor = Key<CompoundKey>(context,
+        var descriptor = Key<CompoundKey>(
+            context,
             [nameof(OrderRow.Group), nameof(OrderRow.Rank), nameof(OrderRow.Code)],
             [[nameof(CompoundKey.Group)], [nameof(CompoundKey.Rank)], [nameof(CompoundKey.Code)]]);
 
@@ -333,15 +346,17 @@ public sealed class GraphNodeIndexKeyOrderTests
             .Select(row => row.Id)
             .ToArrayAsync(cancellationToken);
 
-        Array.Sort(rows,
+        Array.Sort(
+            rows,
             (left, right) => comparer.Compare(
                 new CompoundKey(left.Group, left.Rank, left.Code),
                 new CompoundKey(right.Group, right.Rank, right.Code)));
 
         // Assert
         Assert.Equal(expected, rows.Select(row => row.Id));
-        Assert.Equal(GraphSupportStatus.Supported,
-            GraphNodeIndexKeyOrder.Inspect(descriptor, descending, nullOrder, Sqlite)
+        Assert.Equal(
+            GraphSupportStatus.Supported,
+            GraphNodeIndexKeyOrder.Inspect(descriptor, nullOrder, Sqlite)
                 .Status);
     }
 
@@ -374,11 +389,12 @@ public sealed class GraphNodeIndexKeyOrderTests
         // WHY: Preserve input ordinals so native-equal collation aliases can be compared with a unique tie-breaker.
         for (var index = 0; index < values.Length; index++)
         {
-            context.Add(new OrderRow
-            {
-                Id = index + 1,
-                Text = values[index],
-            });
+            context.Add(
+                new OrderRow
+                {
+                    Id = index + 1,
+                    Text = values[index],
+                });
         }
 
         await context.SaveChangesAsync(cancellationToken);
@@ -402,7 +418,8 @@ public sealed class GraphNodeIndexKeyOrderTests
             .Range(0, values.Length)
             .ToArray();
 
-        Array.Sort(managed,
+        Array.Sort(
+            managed,
             (left, right) =>
             {
                 var comparison = comparer.Compare(values[left], values[right]);
@@ -427,8 +444,8 @@ public sealed class GraphNodeIndexKeyOrderTests
         var binary = Key<string>(context, [nameof(OrderRow.Text)], [[]], "BINARY");
 
         // Act
-        var unknownSupport = GraphNodeIndexKeyOrder.Inspect(unknown, false, GraphNodeIndexNullOrder.First, Sqlite);
-        var binarySupport = GraphNodeIndexKeyOrder.Inspect(binary, false, GraphNodeIndexNullOrder.First, Sqlite);
+        var unknownSupport = GraphNodeIndexKeyOrder.Inspect(unknown, GraphNodeIndexNullOrder.First, Sqlite);
+        var binarySupport = GraphNodeIndexKeyOrder.Inspect(binary, GraphNodeIndexNullOrder.First, Sqlite);
         var failure = Record.Exception(() => GraphNodeIndexKeyOrder.Create<string>(
             unknown,
             false,
@@ -437,12 +454,14 @@ public sealed class GraphNodeIndexKeyOrderTests
 
         // Assert
         Assert.Equal(GraphSupportStatus.Unsupported, unknownSupport.Status);
-        Assert.Equal("NodeIndexNativeTextOrderUnsupported",
+        Assert.Equal(
+            "NodeIndexNativeTextOrderUnsupported",
             Assert.Single(unknownSupport.Requirements)
                 .Code);
 
         Assert.Equal(GraphSupportStatus.Conditional, binarySupport.Status);
-        Assert.Equal("NodeIndexTextEncodingRequired",
+        Assert.Equal(
+            "NodeIndexTextEncodingRequired",
             Assert.Single(binarySupport.Requirements)
                 .Code);
 
@@ -451,8 +470,9 @@ public sealed class GraphNodeIndexKeyOrderTests
 
     private static OrderContext Create(
         SqliteConnection connection
-    ) => new(new DbContextOptionsBuilder<OrderContext>().UseSqlite(connection)
-        .Options);
+    ) => new(
+        new DbContextOptionsBuilder<OrderContext>().UseSqlite(connection)
+            .Options);
 
     private static async Task<bool> ScalarParity<T>(
         OrderContext context,
@@ -490,7 +510,8 @@ public sealed class GraphNodeIndexKeyOrderTests
             {
                 var property = entity.FindProperty(name)!;
                 var mapping = property.GetRelationalTypeMapping();
-                var facts = new GraphNativePropertyFacts(entity.Name,
+                var facts = new GraphNativePropertyFacts(
+                    entity.Name,
                     name,
                     "Rows",
                     null,
@@ -515,11 +536,16 @@ public sealed class GraphNodeIndexKeyOrderTests
     public readonly record struct SortCode(long Value);
 
     /// <summary>Retains the exact ordered canonical components.</summary>
+
+    // WHY: Graph's key comparer reads these members through the declared component paths.
+    // ReSharper disable NotAccessedPositionalProperty.Global
     public readonly record struct CompoundKey(
         int Group,
         int? Rank,
         SortCode Code
     );
+
+    // ReSharper restore NotAccessedPositionalProperty.Global
 
     /// <summary>Provides actual mapped scalar storage for native order probes.</summary>
     public sealed class OrderContext : DbContext

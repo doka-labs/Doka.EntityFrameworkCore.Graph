@@ -192,9 +192,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 {
                     var address = addresses[index];
                     ArgumentNullException.ThrowIfNull(address);
-                    var covered = union is null
-                        ? Covers(request.Proof, address.Source)
-                        : union.Any(baseline => Covers(baseline.Request.Proof, address.Source));
+                    var covered = union?.Any(baseline => Covers(baseline.Request.Proof, address.Source))
+                        ?? Covers(request.Proof, address.Source);
 
                     if (request.Binding.Descriptor.Sources.All(source => !ReferenceEquals(source, address.Source))
                         || !covered

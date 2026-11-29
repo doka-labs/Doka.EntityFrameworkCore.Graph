@@ -32,7 +32,7 @@ public sealed class ProviderCalendarConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
-        await SeedAsync(database, host, 2, cancellationToken);
+        await SeedAsync(host, 2, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -182,7 +182,7 @@ public sealed class ProviderCalendarConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
-        await SeedAsync(database, host, 4, cancellationToken);
+        await SeedAsync(host, 4, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -335,7 +335,6 @@ public sealed class ProviderCalendarConsumerTests
     };
 
     private static async Task SeedAsync(
-        ProviderDatabase database,
         RoutingGraphContext host,
         int linkCount,
         CancellationToken cancellationToken

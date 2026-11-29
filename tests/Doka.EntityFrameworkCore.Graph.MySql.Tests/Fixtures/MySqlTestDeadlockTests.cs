@@ -172,7 +172,8 @@ public sealed class MySqlTestDeadlockTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
-            await MySqlTestDeadlock.AbortHostAsync(host,
+            await MySqlTestDeadlock.AbortHostAsync(
+                host,
                 writer,
                 static (_, _) => Task.CompletedTask,
                 cancellationToken));
@@ -239,7 +240,7 @@ public sealed class MySqlTestDeadlockTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith("UPDATE `GraphTestDeadlockRows` SET", StringComparison.Ordinal))

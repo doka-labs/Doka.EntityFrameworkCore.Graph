@@ -16,8 +16,6 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
     private readonly IServiceProvider _services;
     private MarkerCall? _call;
 
-    private IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>? _original;
-
     public MySqlGraphNativeMarkerDiagnostics(
         IServiceProvider services
     )
@@ -25,8 +23,8 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
         _services = services;
     }
 
-    /// <inheritdoc />
-    public IDiagnosticsLogger<DbLoggerCategory.Database.Transaction> Original => _original ??=
+    /// <summary>Gets the exact privately preserved original transaction logger.</summary>
+    private IDiagnosticsLogger<DbLoggerCategory.Database.Transaction> Original => field ??=
         GraphHostProofServiceRegistration
             .Original<IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>>(_services);
 
@@ -311,7 +309,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             DbConnection connection,
             TransactionStartingEventData eventData,
             InterceptionResult<DbTransaction> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => _inner.TransactionStartingAsync(connection, eventData, result, cancellationToken);
 
         /// <inheritdoc />
@@ -319,7 +317,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             DbConnection connection,
             TransactionEndEventData eventData,
             DbTransaction result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => _inner.TransactionStartedAsync(connection, eventData, result, cancellationToken);
 
         /// <inheritdoc />
@@ -334,7 +332,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             DbConnection connection,
             TransactionEventData eventData,
             DbTransaction result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => _inner.TransactionUsedAsync(connection, eventData, result, cancellationToken);
 
         /// <inheritdoc />
@@ -355,14 +353,14 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => _inner.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
 
         /// <inheritdoc />
         public override Task TransactionCommittedAsync(
             DbTransaction transaction,
             TransactionEndEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => _inner.TransactionCommittedAsync(transaction, eventData, cancellationToken);
 
         /// <inheritdoc />
@@ -383,14 +381,14 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => _inner.TransactionRollingBackAsync(transaction, eventData, result, cancellationToken);
 
         /// <inheritdoc />
         public override Task TransactionRolledBackAsync(
             DbTransaction transaction,
             TransactionEndEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => _inner.TransactionRolledBackAsync(transaction, eventData, cancellationToken);
 
         /// <inheritdoc />
@@ -439,7 +437,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var observation = _call.Before(
@@ -475,7 +473,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
         public override Task CreatedSavepointAsync(
             DbTransaction transaction,
             TransactionEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var observation = _call.Before(
@@ -552,7 +550,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var observation = _call.Before(
@@ -588,7 +586,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
         public override Task RolledBackToSavepointAsync(
             DbTransaction transaction,
             TransactionEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var observation = _call.Before(
@@ -665,7 +663,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var observation = _call.Before(
@@ -701,7 +699,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
         public override Task ReleasedSavepointAsync(
             DbTransaction transaction,
             TransactionEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var observation = _call.Before(
@@ -742,7 +740,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
         public override Task TransactionFailedAsync(
             DbTransaction transaction,
             TransactionErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => _inner.TransactionFailedAsync(transaction, eventData, cancellationToken);
 
         private static async ValueTask<InterceptionResult> BeforeAsync(

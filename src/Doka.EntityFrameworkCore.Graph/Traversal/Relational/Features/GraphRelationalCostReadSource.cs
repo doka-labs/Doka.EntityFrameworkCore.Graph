@@ -74,9 +74,6 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
     }
 
     public async ValueTask EnsureCostContractAsync(
-        TNodeKey source,
-        TNodeKey target,
-        GraphTraversalDirection direction,
         GraphCostQualification qualification,
         GraphExecutionScope execution,
         CancellationToken cancellationToken

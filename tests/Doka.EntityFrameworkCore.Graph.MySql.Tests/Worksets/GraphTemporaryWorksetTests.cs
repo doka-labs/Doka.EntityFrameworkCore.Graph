@@ -773,7 +773,8 @@ public sealed class GraphTemporaryWorksetTests
             await workset.AddNextBatchAsync(new long[] { 2 }, cancellationToken));
 
         var commandsBeforeCleanup = database.Probe.Commands;
-        var retainedRows = await ScalarAsync(context,
+        var retainedRows = await ScalarAsync(
+            context,
             $$"""
             SELECT COUNT(*) FROM {{native.VisitedTable}}
             """,
@@ -1253,7 +1254,7 @@ public sealed class GraphTemporaryWorksetTests
 
     /// <summary>Declares native string identity with a narrow independent multigraph edge key.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class WorkspaceGraph : GraphAccess<long, string, int> { }
+    public sealed class WorkspaceGraph : GraphAccess<long, string, int>;
 
     /// <summary>A real host population whose physical locator does not inflate its native unique suffix.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -1309,7 +1310,7 @@ public sealed class GraphTemporaryWorksetTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (_collision && Select(command))
@@ -1329,7 +1330,7 @@ public sealed class GraphTemporaryWorksetTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!_collision

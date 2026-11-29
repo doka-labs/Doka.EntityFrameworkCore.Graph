@@ -223,7 +223,8 @@ public sealed partial class GraphAdjacencyComparisonTests
                 .Property<string>("LowName")
                 .HasMaxLength(160)
                 .UseCollation("utf8mb4_unicode_ci")
-                .HasComputedColumnSql($$"""
+                .HasComputedColumnSql(
+                    $$"""
                     CASE WHEN {{forward}} THEN `FromName` ELSE `ToName` END
                     """,
                     stored: true);
@@ -238,7 +239,8 @@ public sealed partial class GraphAdjacencyComparisonTests
                 .Property<string>("HighName")
                 .HasMaxLength(160)
                 .UseCollation("utf8mb4_unicode_ci")
-                .HasComputedColumnSql($$"""
+                .HasComputedColumnSql(
+                    $$"""
                     CASE WHEN {{forward}} THEN `ToName` ELSE `FromName` END
                     """,
                     stored: true);
@@ -306,7 +308,7 @@ public sealed partial class GraphAdjacencyComparisonTests
 
     /// <summary>Supplies the same composite graph semantics to both physical protection representations.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class CompositeSignatureGraph : GraphAccess<long, SignatureFamilyKey> { }
+    public sealed class CompositeSignatureGraph : GraphAccess<long, SignatureFamilyKey>;
 
     /// <summary>Supplies two actual node families whose local names can compare equal.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

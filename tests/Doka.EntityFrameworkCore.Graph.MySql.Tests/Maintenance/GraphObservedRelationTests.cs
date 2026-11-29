@@ -257,8 +257,10 @@ public sealed class GraphObservedRelationTests
                     [relation, targetRelation]))
                 {
                     Assert.True(await BranchAsync(agreement.Forward, operationCancellationToken: cancellationToken));
-                    Assert.False(await BranchAsync(agreement.Reverse!.Value,
-                        operationCancellationToken: cancellationToken));
+                    Assert.False(
+                        await BranchAsync(
+                            agreement.Reverse!.Value,
+                            operationCancellationToken: cancellationToken));
 
                     async ValueTask<bool> BranchAsync(
                         int branch,
@@ -817,7 +819,8 @@ public sealed class GraphObservedRelationTests
                 await CountAsync(canonical, new NativeCode("alpha"), operationCancellationToken: cancellationToken),
                 await CountAsync(canonical, new NativeCode("ALPHA"), operationCancellationToken: cancellationToken),
                 await CountAsync(canonical, new NativeCode("missing"), operationCancellationToken: cancellationToken),
-                await CountAsync(canonical,
+                await CountAsync(
+                    canonical,
                     new NativeCode("native:alpha"),
                     operationCancellationToken: cancellationToken),
                 await CountAsync(physical, "first", operationCancellationToken: cancellationToken),
@@ -986,7 +989,7 @@ public sealed class GraphObservedRelationTests
     }
 
     /// <summary>Uses a converted canonical node domain independently of its binary physical identity.</summary>
-    public sealed class ObservedCodecGraph : GraphAccess<long, NativeCode> { }
+    public sealed class ObservedCodecGraph : GraphAccess<long, NativeCode>;
 
     /// <summary>Retains two binary physical rows in one native CI canonical equivalence class.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

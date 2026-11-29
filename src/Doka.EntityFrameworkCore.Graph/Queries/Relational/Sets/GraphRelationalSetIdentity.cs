@@ -1,10 +1,15 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Exposes already qualified source identity expressions to one shared native set producer.</summary>
+
+// WHY: The key types bind this identity to its set producer and the producer's adapters.
+// ReSharper disable UnusedTypeParameter
 internal abstract class GraphRelationalSetIdentity<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
+
+// ReSharper restore UnusedTypeParameter
 {
     internal abstract IReadOnlyList<GraphSourceDescriptor> Nodes { get; }
 

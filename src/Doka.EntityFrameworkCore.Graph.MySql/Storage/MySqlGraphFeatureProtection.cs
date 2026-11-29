@@ -10,14 +10,14 @@ internal static partial class MySqlGraphFeatureProtection
         object graphOperand,
         IReadOnlyList<GraphSourceDescriptor> requiredSources,
         CancellationToken cancellationToken
-    ) => Protection.AcquireAsync(frame, binding, graphOperand, requiredSources, cancellationToken);
+    ) => Protection.CreateAsync(frame, binding, graphOperand, requiredSources, cancellationToken);
 
     /// <summary>Creates a selected-source capability whose ranges are acquired only for actual owner inputs.</summary>
     internal static Protection Bounded(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
         object graphOperand
-    ) => Protection.Bounded(frame, binding, graphOperand);
+    ) => Protection.CreateBounded(frame, binding, graphOperand);
 
     /// <summary>Resolves all native domains of one frozen auxiliary owner input, including real absence.</summary>
     internal static ValueTask<DomainResolution> ResolveDomainsAsync(
@@ -28,7 +28,7 @@ internal static partial class MySqlGraphFeatureProtection
         CancellationToken cancellationToken
     ) => DomainResolution.ResolveAsync(frame, binding, source, typedOwnerModel, cancellationToken);
 
-    private static object?[] Parts(
+    private static object?[] ReadParts(
         GraphKeyDescriptor key,
         MySqlGraphPhysicalSource.Page page,
         int row
@@ -97,6 +97,7 @@ internal static partial class MySqlGraphFeatureProtection
         {
             _owner = owner;
             _graphOperand = graphOperand;
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             Sources = Array.AsReadOnly(owner.Selected.ToArray());
@@ -105,11 +106,11 @@ internal static partial class MySqlGraphFeatureProtection
         internal bool IsBounded => _owner.IsBounded;
 
         /// <summary>Gets the immutable metadata closure; this exposes no rows or membership bits.</summary>
-        internal IReadOnlyList<GraphSourceDescriptor> Sources { get; }
+        private IReadOnlyList<GraphSourceDescriptor> Sources { get; }
 
         public void Dispose() => GraphReadCleanup.Throw(Release(null));
 
-        internal static async ValueTask<Protection> AcquireAsync(
+        internal static async ValueTask<Protection> CreateAsync(
             MySqlGraphMutationScope frame,
             GraphBinding binding,
             object graphOperand,
@@ -136,7 +137,7 @@ internal static partial class MySqlGraphFeatureProtection
             }
         }
 
-        internal static Protection Bounded(
+        internal static Protection CreateBounded(
             MySqlGraphMutationScope frame,
             GraphBinding binding,
             object graphOperand
@@ -221,16 +222,6 @@ internal static partial class MySqlGraphFeatureProtection
             return _owner.FindScope(source);
         }
 
-        /// <summary>Returns actual immutable owner metadata without treating it as participation evidence.</summary>
-        internal IReadOnlyList<GraphSourceDescriptor> Chain(
-            GraphSourceDescriptor source
-        )
-        {
-            RequireCurrent(_owner.Frame, _owner.Binding, source, _graphOperand);
-
-            return GraphSourceScope.Resolve(_owner.Binding.Descriptor, source);
-        }
-
         internal Exception? Release(
             Exception? failure
         ) => _owner.Release(failure);
@@ -254,6 +245,7 @@ internal static partial class MySqlGraphFeatureProtection
                 owner
                     .Domains
                     .Select(domain => domain.Value)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray());
@@ -312,6 +304,9 @@ internal static partial class MySqlGraphFeatureProtection
         internal void RequireCurrent(
             MySqlGraphMutationScope frame,
             GraphBinding binding,
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
             GraphSourceDescriptor source
         )
         {
@@ -483,6 +478,7 @@ internal static partial class MySqlGraphFeatureProtection
                     selected
                         .Where(child =>
                             StringComparer.Ordinal.Equals(child.OwnerPath, selected[index].Path))
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray());
@@ -576,6 +572,7 @@ internal static partial class MySqlGraphFeatureProtection
                     selected
                         .Where(child =>
                             StringComparer.Ordinal.Equals(child.OwnerPath, source.Path))
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray());

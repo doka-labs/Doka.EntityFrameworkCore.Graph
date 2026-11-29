@@ -1,0 +1,7 @@
+[*.cs]
+# WHY: BenchmarkDotNet discovers benchmark classes, methods and [Params] properties through reflection
+#      and requires them public and settable (BDN1203, BDN1206). See D-071.
+resharper_member_can_be_private_global_highlighting = none
+resharper_auto_property_can_be_made_get_only_global_highlighting = none
+resharper_property_can_be_made_init_only_global_highlighting = none
+resharper_unused_auto_property_accessor_global_highlighting = none

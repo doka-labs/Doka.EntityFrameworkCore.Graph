@@ -25,7 +25,8 @@ public sealed class NodeIndexBenchmarkSmokeTests
     )
     {
         // Arrange
-        var artifacts = Path.Combine(Path.GetTempPath(),
+        var artifacts = Path.Combine(
+            Path.GetTempPath(),
             "doka-graph-node-index-smoke",
             Guid
                 .NewGuid()
@@ -48,7 +49,8 @@ public sealed class NodeIndexBenchmarkSmokeTests
         Assert.Equal(8, cases);
         Assert.False(summary.HasCriticalValidationErrors);
         Assert.Equal(cases, summary.Reports.Length);
-        Assert.All(summary.Reports,
+        Assert.All(
+            summary.Reports,
             report =>
             {
                 Assert.True(report.Success);

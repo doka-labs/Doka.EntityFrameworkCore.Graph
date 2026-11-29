@@ -9,7 +9,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphNodeInde
         Func<GraphRelationalReadSession, GraphRelationalMutationBoundary, CancellationToken, ValueTask<TResult>> action,
         CancellationToken cancellationToken
     )
-        where TGraphKey : notnull => RunAsync(binding,
+        where TGraphKey : notnull => RunAsync(
+        binding,
         async (store, currentCancellationToken) =>
         {
             await store

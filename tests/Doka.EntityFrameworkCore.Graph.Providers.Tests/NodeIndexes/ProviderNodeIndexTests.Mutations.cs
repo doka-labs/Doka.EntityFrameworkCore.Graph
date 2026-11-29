@@ -39,7 +39,8 @@ public sealed partial class ProviderNodeIndexTests
 
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ?
                 [
                     1,
@@ -51,7 +52,8 @@ public sealed partial class ProviderNodeIndexTests
                 : s_initial,
             kdKeys);
 
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ?
                 [
                     1,
@@ -98,17 +100,20 @@ public sealed partial class ProviderNodeIndexTests
         var stillExists = await fixture
             .Context
             .Set<Node>()
-            .AnyAsync(row => row.GraphId == 1 && row.Id == 1,
+            .AnyAsync(
+                row => row.GraphId == 1 && row.Id == 1,
                 cancellationToken);
 
         // Assert
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? [2, 3, 5]
                 : s_initial,
             kdKeys);
 
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? [2, 3, 5]
                 : s_initial,
             orderedKeys);

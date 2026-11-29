@@ -36,7 +36,6 @@ public sealed class ProviderWeightedCandidateTests
             sharedConnection: native.Connection);
 
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2, 9, 9m, balance: 5),

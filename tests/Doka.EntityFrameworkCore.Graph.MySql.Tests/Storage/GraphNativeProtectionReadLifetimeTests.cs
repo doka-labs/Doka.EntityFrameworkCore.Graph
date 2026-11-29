@@ -539,7 +539,7 @@ public sealed class GraphNativeProtectionReadLifetimeTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -577,7 +577,7 @@ public sealed class GraphNativeProtectionReadLifetimeTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (ReferenceEquals(command, _observedCommand))

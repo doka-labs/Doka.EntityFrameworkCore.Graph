@@ -5,7 +5,7 @@
 The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
-[current repair status](../review-remediation.md#review-04-follow-up). xUnit retains structural and
+current repair status. xUnit retains structural and
 correctness controls. Historical tables retain their source scope; superseded
 one-shot timing/GC samples do not justify a performance ranking or decision.
 
@@ -161,7 +161,7 @@ Scope: **PRE-REMEDIATION BASELINE**, before the November 3 incremental and query
 
 The recorded pre-remediation matrix passed all 53 native comparison cases on each selected MariaDB 12.3.3, 11.8.9,
 11.4.13 and 10.11.19, and MySQL 8.4.13 and 9.7.4 target. That MariaDB 12.3 full
-run had 3,384 passed and [two known transport failures](../testing.md#known-external-transport-failures) outside this class; it
+run had 3,384 passed and [two known transport failures](../../tests/README.md#known-external-transport-failures) outside this class; it
 is not a wholly green suite. The five other native comparison selections retain
 their own wider-slice outcomes. These results qualify the selected workload and
 its functional controls, not every feature on every engine. The table below
@@ -388,7 +388,7 @@ DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet \
 ```
 
 Source availability is distinct from executed native qualification. Current
-executed outcomes belong in the [qualification ledger](../coverage.md), with
+executed outcomes belong in the [qualification ledger](../evidence/coverage.md), with
 actual binaries, selected engines, case counts and failures retained. These
 workloads do not establish universal layout superiority, isolated Graph peak
 memory, server buffer-pool residency, saturation behavior or cross-provider

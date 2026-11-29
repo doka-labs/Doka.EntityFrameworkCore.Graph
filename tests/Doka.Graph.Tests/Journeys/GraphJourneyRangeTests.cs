@@ -1505,6 +1505,7 @@ public sealed class GraphJourneyRangeTests
         )
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rowsPerRead);
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             _windows = windows.ToArray();

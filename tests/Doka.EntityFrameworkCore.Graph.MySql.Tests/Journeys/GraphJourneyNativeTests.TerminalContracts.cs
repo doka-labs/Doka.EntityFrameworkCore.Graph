@@ -220,7 +220,8 @@ public sealed partial class GraphJourneyNativeTests
             var expected = ExpectedJourney(scenario);
             Assert.True(result.IsOptimal);
             var journey = Assert.IsType<GraphJourney<long, int, int>>(result.Journey);
-            Assert.Equal(scenario is "nonfifo"
+            Assert.Equal(
+                scenario is "nonfifo"
                     ? 0
                     : expected.Arrival - expected.Departure,
                 journey.Duration.Ticks);
@@ -304,7 +305,8 @@ public sealed partial class GraphJourneyNativeTests
         var query = context
             .Graph<JourneyGraph>()
             .InGraph(7)
-            .JourneysBetween(1,
+            .JourneysBetween(
+                1,
                 1,
                 JourneyDurations(scenario),
                 GraphEdgeAvailabilityRule.Throughout,
@@ -397,7 +399,8 @@ public sealed partial class GraphJourneyNativeTests
             ? context
                 .Graph<JourneyGraph>()
                 .InGraph(7)
-                .JourneysBetween(1,
+                .JourneysBetween(
+                    1,
                     3,
                     new GraphDurations("shared"),
                     GraphEdgeAvailabilityRule.AtDeparture,
@@ -454,7 +457,8 @@ public sealed partial class GraphJourneyNativeTests
 
         var query = CreateJourneyQuery(scope, scenario);
         var zeroQuery = scope
-            .JourneysBetween(1,
+            .JourneysBetween(
+                1,
                 1,
                 JourneyDurations(scenario),
                 GraphEdgeAvailabilityRule.Throughout,
@@ -547,7 +551,8 @@ public sealed partial class GraphJourneyNativeTests
     private static GraphJourneyQuery<long, int, int> CreateJourneyQuery(
         NativeContext context,
         string scenario
-    ) => CreateJourneyQuery(context
+    ) => CreateJourneyQuery(
+        context
             .Graph<JourneyGraph>()
             .InGraph(7),
         scenario);

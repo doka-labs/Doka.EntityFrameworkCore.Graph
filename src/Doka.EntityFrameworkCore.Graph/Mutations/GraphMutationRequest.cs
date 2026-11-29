@@ -64,6 +64,7 @@ internal sealed class GraphMutationBinding<TGraphKey>
             VersionPreconditions
                 .Where(current => current.Role != version.Role)
                 .Append(version)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray()),

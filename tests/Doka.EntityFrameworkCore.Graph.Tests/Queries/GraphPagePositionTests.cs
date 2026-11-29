@@ -403,12 +403,21 @@ public sealed class GraphPagePositionTests
 
     private sealed class BindingDto
     {
+        public BindingHost First { get; } = new();
+
+        public BindingHost Second { get; } = new();
+
+        // WHY: The tests build member bindings to these members and inspect the expressions, not the values.
+        // ReSharper disable UnusedAutoPropertyAccessor.Local
+        // ReSharper disable CollectionNeverQueried.Local
         public long A { get; init; }
         public long B { get; init; }
         public List<long> Left { get; } = [];
+
         public List<long> Right { get; } = [];
-        public BindingHost First { get; } = new();
-        public BindingHost Second { get; } = new();
+
+        // ReSharper restore CollectionNeverQueried.Local
+        // ReSharper restore UnusedAutoPropertyAccessor.Local
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -419,7 +428,7 @@ public sealed class GraphPagePositionTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class FixedBindingGraph : GraphAccess<int, long> { }
+    public sealed class FixedBindingGraph : GraphAccess<int, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FixedBindingEdge
@@ -432,6 +441,8 @@ public sealed class GraphPagePositionTests
     {
         internal int GetterReads { get; private set; }
 
+        // WHY: The test asserts that Graph never reads this getter.
+        // ReSharper disable once UnusedMember.Local
         public int Value
         {
             get

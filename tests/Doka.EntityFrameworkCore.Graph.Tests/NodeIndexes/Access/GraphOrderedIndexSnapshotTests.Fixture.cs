@@ -39,7 +39,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         {
             var host = GraphBinding.Create(Context, typeof(SnapshotGraph));
 
-            return new GraphNodeIndexBinding<int, long>(new GraphExecutionBinding<int>(host, Graph, null),
+            return new GraphNodeIndexBinding<int, long>(
+                new GraphExecutionBinding<int>(host, Graph, null),
                 "rank",
                 GraphNodeIndexKind.Ordered,
                 typeof(long?));
@@ -53,7 +54,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         {
             var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True;Default Timeout=0");
             var options = new DbContextOptionsBuilder()
-                .UseSqlite(connection,
+                .UseSqlite(
+                    connection,
                     provider => provider
                         .CommandTimeout(0)
                         .UseGraphs())
@@ -80,7 +82,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
 
                 session.BindMutationBoundary(new TestBoundary());
                 var graph = new GraphReference<int>(binding.ReferenceDomain, 1);
-                var access = new GraphNodeIndexBinding<int, long>(new GraphExecutionBinding<int>(binding, graph, null),
+                var access = new GraphNodeIndexBinding<int, long>(
+                    new GraphExecutionBinding<int>(binding, graph, null),
                     "rank",
                     GraphNodeIndexKind.Ordered,
                     typeof(long?));
@@ -109,7 +112,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                             : left.Value.CompareTo(right.Value),
                     });
 
-                    var tree = new GraphOrderedIndex<int, long, long?>(graph,
+                    var tree = new GraphOrderedIndex<int, long, long?>(
+                        graph,
                         order,
                         nodeOrder,
                         NodeReference.CreateComparer(EqualityComparer<int>.Default, EqualityComparer<long>.Default),
@@ -123,7 +127,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                 }
                 else
                 {
-                    await store.WriteGenerationAsync(generation,
+                    await store.WriteGenerationAsync(
+                        generation,
                         0,
                         4,
                         new GraphNodeIndexStreams<GraphNodeIndexStoredNode<long>>(
@@ -131,7 +136,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                         cancellationToken);
 
                     await store.TryPublishAsync(null, generation, cancellationToken);
-                    snapshot = new GraphOrderedIndexSnapshot<int, long, long?>(access,
+                    snapshot = new GraphOrderedIndexSnapshot<int, long, long?>(
+                        access,
                         new GraphNodeIndexStoredGeneration(generation, 0, 4),
                         nodeOrder);
                 }
@@ -153,7 +159,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
             long ordinal,
             long key,
             long? rank
-        ) => new(ordinal,
+        ) => new(
+            ordinal,
             key,
             0,
             null,
@@ -166,7 +173,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         internal ValueTask<GraphOrderedIndexSnapshot<int, long, CompositeKey>> CompositeAsync(
             bool process,
             CancellationToken cancellationToken
-        ) => CreateViewAsync("composite",
+        ) => CreateViewAsync(
+            "composite",
             process,
             [
                 new CompositeKey(null, "z"), new CompositeKey(10, "b"), new CompositeKey(10, "a"),
@@ -192,7 +200,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         )
         {
             var binding = GraphBinding.Create(Context, typeof(SnapshotGraph));
-            var access = new GraphNodeIndexBinding<int, long>(new GraphExecutionBinding<int>(binding, Graph, null),
+            var access = new GraphNodeIndexBinding<int, long>(
+                new GraphExecutionBinding<int>(binding, Graph, null),
                 name,
                 GraphNodeIndexKind.Ordered,
                 typeof(TSortKey));
@@ -212,14 +221,16 @@ public sealed partial class GraphOrderedIndexSnapshotTests
             if (process)
             {
                 var encoding = await GraphNodeIndexKeyOrder.ReadSqliteEncodingAsync(session, cancellationToken);
-                var order = GraphNodeIndexKeyOrder.Create<TSortKey>(sortKey,
+                var order = GraphNodeIndexKeyOrder.Create<TSortKey>(
+                    sortKey,
                     descriptor.Descending,
                     descriptor.NullOrder,
                     binding.Descriptor.ProviderName
                     ?? throw new InvalidOperationException("The test graph has no native provider."),
                     encoding);
 
-                var tree = new GraphOrderedIndex<int, long, TSortKey>(Graph,
+                var tree = new GraphOrderedIndex<int, long, TSortKey>(
+                    Graph,
                     order,
                     nodeOrder,
                     NodeReference.CreateComparer(EqualityComparer<int>.Default, EqualityComparer<long>.Default),
@@ -248,7 +259,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                     ? new object?[sortKey.Components.Count]
                     : GraphRelationalProjection.Split(sortKey, key);
 
-                rows[index] = new GraphNodeIndexStoredNode<long>(index,
+                rows[index] = new GraphNodeIndexStoredNode<long>(
+                    index,
                     index + 1,
                     0,
                     null,
@@ -264,7 +276,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                 ? null
                 : 0;
 
-            await store.WriteGenerationAsync(generation,
+            await store.WriteGenerationAsync(
+                generation,
                 root,
                 rows.Length,
                 new GraphNodeIndexStreams<GraphNodeIndexStoredNode<long>>(rows),
@@ -272,7 +285,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
 
             await store.TryPublishAsync(previous?.Generation, generation, cancellationToken);
 
-            return new GraphOrderedIndexSnapshot<int, long, TSortKey>(access,
+            return new GraphOrderedIndexSnapshot<int, long, TSortKey>(
+                access,
                 new GraphNodeIndexStoredGeneration(generation, root, rows.Length),
                 nodeOrder);
         }
@@ -306,7 +320,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
     }
 
     /// <summary>Preserves complete graph and node key types in the test model.</summary>
-    public sealed class SnapshotGraph : GraphAccess<int, long> { }
+    public sealed class SnapshotGraph : GraphAccess<int, long>;
 
     /// <summary>Declares a nullable typed ordered index with explicit null placement.</summary>
     public class SnapshotContext : DbContext
@@ -353,41 +367,48 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                         .HasGraphKey(row => row.GraphId)
                         .HasNodeKey(row => row.Id);
 
-                    node.HasOrderedIndex<long?>("rank",
+                    node.HasOrderedIndex<long?>(
+                        "rank",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.Rank)
                             .Descending(IsDescending)
-                            .Nulls(IsDescending
-                                ? GraphNodeIndexNullOrder.Last
-                                : GraphNodeIndexNullOrder.First)
+                            .Nulls(
+                                IsDescending
+                                    ? GraphNodeIndexNullOrder.Last
+                                    : GraphNodeIndexNullOrder.First)
                             .ToTables("SnapshotRank_", null));
 
-                    var shape = GraphKey.Components((CompositeKey key) => new
+                    var shape = GraphKey.Components(
+                        (CompositeKey key) => new
                         {
                             key.Rank,
                             key.Label,
                         },
                         parts => new CompositeKey(parts.Rank, parts.Label));
 
-                    node.HasOrderedIndex<CompositeKey>("composite",
+                    node.HasOrderedIndex<CompositeKey>(
+                        "composite",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
-                            .Key(shape,
+                            .Key(
+                                shape,
                                 row => new
                                 {
                                     row.Rank,
                                     row.Label,
                                 })
                             .Descending(IsDescending)
-                            .Nulls(IsDescending
-                                ? GraphNodeIndexNullOrder.Last
-                                : GraphNodeIndexNullOrder.First)
+                            .Nulls(
+                                IsDescending
+                                    ? GraphNodeIndexNullOrder.Last
+                                    : GraphNodeIndexNullOrder.First)
                             .ToTables("SnapshotComposite_", null));
 
-                    node.HasOrderedIndex<long>("converted",
+                    node.HasOrderedIndex<long>(
+                        "converted",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)

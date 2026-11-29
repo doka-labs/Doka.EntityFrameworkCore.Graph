@@ -451,11 +451,11 @@ public sealed class ProviderHostIncrementalTests
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class IncrementalGraph : GraphAccess<long, long, long>
     {
-        internal static GraphData<Label> NodeData { get; } = new("incremental.node");
-        internal static GraphData<Label> EdgeData { get; } = new("incremental.edge");
+        internal static GraphData<LabelValue> NodeData { get; } = new("incremental.node");
+        internal static GraphData<LabelValue> EdgeData { get; } = new("incremental.edge");
     }
 
-    private sealed record Label(string Value);
+    private sealed record LabelValue(string Value);
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node

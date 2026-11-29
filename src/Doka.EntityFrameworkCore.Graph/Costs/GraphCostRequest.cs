@@ -11,11 +11,15 @@ public enum CostQueryOperation
     ExploreMinimum,
 }
 
+// WHY: TCost binds the request to its cost type; executors infer their typed cost source from it.
+// ReSharper disable UnusedTypeParameter
 internal sealed class GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
     where TCost : struct
+
+// ReSharper restore UnusedTypeParameter
 {
     internal GraphCostRequest(
         GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> read,
@@ -47,7 +51,7 @@ internal sealed class GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost>
     internal bool Signed { get; }
     internal TNodeKey Source { get; }
     internal TNodeKey Target { get; }
-    internal CostQueryOperation Operation { get; }
+    private CostQueryOperation Operation { get; }
     internal bool Exploratory => Operation is CostQueryOperation.ExploreMinimum;
 }
 

@@ -3,10 +3,6 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public static class MappingDefinitions
 {
     public static void ConfigureMalformedSimpleOwner(
-        ModelBuilder model
-    ) => ConfigureMalformedSimpleOwner(model, GraphKind.Directed);
-
-    public static void ConfigureMalformedSimpleOwner(
         ModelBuilder model,
         GraphKind kind
     )

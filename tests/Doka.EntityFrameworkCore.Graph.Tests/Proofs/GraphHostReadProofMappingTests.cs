@@ -2101,8 +2101,8 @@ public sealed class GraphHostReadProofMappingTests
             dependency
                 .Metadata
                 .GetProperties()
-                .OrderBy(property => property.Name),
-            binding.SelectedWriteProperties.OrderBy(property => property.Name));
+                .OrderBy(property => property.Name, StringComparer.Ordinal),
+            binding.SelectedWriteProperties.OrderBy(property => property.Name, StringComparer.Ordinal));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -2937,14 +2937,14 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Names the graph independently of its host entity types.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class CoverageGraph : GraphAccess<long, long> { }
+    public sealed class CoverageGraph : GraphAccess<long, long>;
 
     /// <summary>Names a graph with a complete composite domain.</summary>
-    public sealed class CompositeCoverageGraph : GraphAccess<ScopeKey, long> { }
+    public sealed class CompositeCoverageGraph : GraphAccess<ScopeKey, long>;
 
     /// <summary>Uses the existing fixed mapped-value authority for every dependency write.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class FixedValueCoverageGraph : GraphAccess<FamilyId, long> { }
+    public sealed class FixedValueCoverageGraph : GraphAccess<FamilyId, long>;
 
     /// <summary>Supplies one mapped writer projection for a composite domain.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -3035,7 +3035,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Uses an already admitted mapped binary canonical fixed-key scalar.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class StructuralFixedGraph : GraphAccess<byte[], long> { }
+    public sealed class StructuralFixedGraph : GraphAccess<byte[], long>;
 
     /// <summary>Supplies a covered mutable source with an independent physical locator.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -3130,11 +3130,11 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Selects the first existing independent owner components.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class FirstOwnerGraph : GraphAccess<long, long> { }
+    public sealed class FirstOwnerGraph : GraphAccess<long, long>;
 
     /// <summary>Selects the second existing independent owner components.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SecondOwnerGraph : GraphAccess<long, long> { }
+    public sealed class SecondOwnerGraph : GraphAccess<long, long>;
 
     /// <summary>Declares a global filter only on the actual EF inheritance root.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -3159,7 +3159,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Selects a source participating through an inherited EF filter.</summary>
-    public sealed class InheritedFilterGraph : GraphAccess<long, long> { }
+    public sealed class InheritedFilterGraph : GraphAccess<long, long>;
 
     /// <summary>Reads participation through an actual mapped reference navigation.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -3199,13 +3199,13 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Selects a source with an explicitly covered foreign filter dependency.</summary>
-    public sealed class NavigationFilterGraph : GraphAccess<long, long> { }
+    public sealed class NavigationFilterGraph : GraphAccess<long, long>;
 
     /// <summary>Provides the native creation metadata under test.</summary>
-    public sealed class CreationGraph : GraphAccess<long, long> { }
+    public sealed class CreationGraph : GraphAccess<long, long>;
 
     /// <summary>Provides an independently trivial definition in a mixed generated model.</summary>
-    public sealed class OtherCreationGraph : GraphAccess<long, long> { }
+    public sealed class OtherCreationGraph : GraphAccess<long, long>;
 
     /// <summary>Owns the declared graph and optional Host proof components.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -3245,7 +3245,7 @@ public sealed class GraphHostReadProofMappingTests
     }
 
     /// <summary>Provides an actual selected TPH leaf for discriminator retention.</summary>
-    public sealed class DerivedCreationNode : CreationNode { }
+    public sealed class DerivedCreationNode : CreationNode;
 
     /// <summary>Provides a separate trivial source without native generation or defaults.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

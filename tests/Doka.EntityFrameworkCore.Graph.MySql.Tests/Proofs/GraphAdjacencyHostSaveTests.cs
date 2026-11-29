@@ -121,7 +121,8 @@ public sealed class GraphAdjacencyHostSaveTests
             .Structural()
             .CanReachAsync(11L, 12L, cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `ProofAdj_SimpleArc`",
             cancellationToken);
 
@@ -138,9 +139,9 @@ public sealed class GraphAdjacencyHostSaveTests
     [MemberData(nameof(Proofs))]
     public async Task
         SaveGraphHostChangesAsync_DependencyWithdrawalWithSurvivingOriginals_RollsBackBeforeProofPublication(
-        string target,
-        bool combined
-    )
+            string target,
+            bool combined
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -212,7 +213,8 @@ public sealed class GraphAdjacencyHostSaveTests
             "SELECT COUNT(*) FROM `NativeAccessRules` WHERE `GraphId` = 7 AND `NodeId` = 11",
             cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `ProofAdj_SimpleArc`",
             cancellationToken);
 
@@ -285,7 +287,8 @@ public sealed class GraphAdjacencyHostSaveTests
             ? "Maint_MultiArc"
             : "Maint_SimpleArc";
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             $$"""
             SELECT COUNT(*)
             FROM `{{table}}`
@@ -355,7 +358,8 @@ public sealed class GraphAdjacencyHostSaveTests
             "SELECT COUNT(*) FROM `MaintNodes` WHERE `GraphId` = 7 AND `Id` = 'first' AND `Enabled` = 1",
             cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `Maint_SimpleArc`",
             cancellationToken);
 
@@ -414,7 +418,8 @@ public sealed class GraphAdjacencyHostSaveTests
             .Structural()
             .CanReachAsync(1L, 3L, cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -462,7 +467,8 @@ public sealed class GraphAdjacencyHostSaveTests
 
         var old = await graph.CanReachAsync(1L, 2L, cancellationToken);
         var current = await graph.CanReachAsync(1L, 3L, cancellationToken);
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -501,7 +507,8 @@ public sealed class GraphAdjacencyHostSaveTests
             context.SaveChangesAsync,
             cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -558,7 +565,8 @@ public sealed class GraphAdjacencyHostSaveTests
         var originals =
             await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeEdges`", cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -611,7 +619,8 @@ public sealed class GraphAdjacencyHostSaveTests
         var originals =
             await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeEdges`", cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -710,7 +719,8 @@ public sealed class GraphAdjacencyHostSaveTests
         var originals =
             await MaintenanceFixture.ScalarAsync(oracle, "SELECT COUNT(*) FROM `NativeEdges`", cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(oracle,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            oracle,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -893,7 +903,8 @@ public sealed class GraphAdjacencyHostSaveTests
             .Structural()
             .CanReachAsync(1L, 2L, cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -1117,7 +1128,8 @@ public sealed class GraphAdjacencyHostSaveTests
             context.SaveChangesAsync,
             cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -1207,7 +1219,8 @@ public sealed class GraphAdjacencyHostSaveTests
             "SELECT COUNT(*) FROM `NativeGraphs` WHERE `Eligible` = 1",
             cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -1285,7 +1298,8 @@ public sealed class GraphAdjacencyHostSaveTests
             "SELECT COUNT(*) FROM `HostAdj_Scope` WHERE `ActiveGeneration` IS NOT NULL AND `ActiveProof` = 1",
             cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
@@ -1337,7 +1351,8 @@ public sealed class GraphAdjacencyHostSaveTests
             context.SaveChangesAsync,
             cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context,
+        var arcs = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `Maint_SimpleArc`",
             cancellationToken);
 

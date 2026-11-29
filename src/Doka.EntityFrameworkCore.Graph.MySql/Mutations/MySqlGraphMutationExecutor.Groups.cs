@@ -10,11 +10,8 @@ internal sealed partial class MySqlGraphMutationExecutor
         bool direct
     ) => GraphQueryQualification.Combine(
         InspectCommon<TGraphKey, TNodeKey, TEdgeKey>(binding, GraphEdgeMutationOperation.Ensure, null, null),
-        MySqlGraphEdgeWriter.Inspect<TGraphKey>(
+        MySqlGraphEdgeWriter.Inspect(
             binding,
-            GraphEdgeMutationOperation.Ensure,
-            null,
-            null,
             requireOriginalSource: false));
 
     internal override Task<GraphGroupReceipt> ExecuteGroupAsync<TGraphKey, TNodeKey, TEdgeKey>(

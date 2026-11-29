@@ -363,7 +363,7 @@ internal static class MySqlGraphCheckGrammar
             return (removable, tokens.Count - 1 - removable);
         }
 
-        private static string Text(
+        private static string CanonicalText(
             IReadOnlyList<Token> tokens,
             int index,
             IReadOnlyDictionary<string, IProperty> columns
@@ -438,7 +438,7 @@ internal static class MySqlGraphCheckGrammar
                     // WHY: MySQL retains an originally quoted canonical integer in its CHECK printer.
                     // Its actual validated integer column compares that value numerically. Text columns
                     // keep their distinct token kinds, including the negative string-versus-number cases.
-                    return new Token('v', token.Text, token.Boundary);
+                    return token with { Kind = 'v' };
                 }
             }
 
@@ -717,8 +717,8 @@ internal static class MySqlGraphCheckGrammar
                     if (a.Kind != b.Kind
                         || a.Boundary != b.Boundary
                         || !StringComparer.Ordinal.Equals(
-                            Text(left, _start + offset, columns),
-                            Text(right, other._start + offset, columns)))
+                            CanonicalText(left, _start + offset, columns),
+                            CanonicalText(right, other._start + offset, columns)))
                     {
                         return false;
                     }
@@ -1449,5 +1449,5 @@ internal static class MySqlGraphCheckGrammar
         }
     }
 
-    private sealed class CheckSyntaxException : Exception { }
+    private sealed class CheckSyntaxException : Exception;
 }

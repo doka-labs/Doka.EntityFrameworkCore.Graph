@@ -42,7 +42,7 @@ internal sealed class GraphConnectionExistential<TGraphKey, TNodeKey, TEdgeKey>
         var rewrite = new EndpointRewrite(
             predicate.Parameters[0],
             node,
-            nameof(GraphConnectionPair<TGraphKey, TNodeKey>.Target));
+            nameof(GraphConnectionPair<,>.Target));
 
         var body = rewrite.Visit(predicate.Body);
 
@@ -77,7 +77,7 @@ internal sealed class GraphConnectionExistential<TGraphKey, TNodeKey, TEdgeKey>
         var rewrite = new EndpointRewrite(
             correlation.Parameters[1],
             node,
-            nameof(GraphConnectionPair<TGraphKey, TNodeKey>.Source));
+            nameof(GraphConnectionPair<,>.Source));
 
         _ = rewrite.Visit(correlation.Body);
 

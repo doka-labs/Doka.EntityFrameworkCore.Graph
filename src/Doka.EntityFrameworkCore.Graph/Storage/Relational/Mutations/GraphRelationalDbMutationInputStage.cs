@@ -759,7 +759,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
 
                 for (var index = 0; index < values.Length; index++)
                 {
-                    values[index] = GraphRelationalMappedReader.Read(reader, index + 1, _columns[index].Mapping);
+                    values[index] = GraphRelationalMappedReader.ReadValue(reader, index + 1, _columns[index].Mapping);
                 }
 
                 page.Rows.Add(new GraphRelationalMutationInputRow(ordinal - 1, values));

@@ -79,7 +79,7 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
     )
     {
         Binding.Validate();
-        var operand = GraphValue.Specified<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>(reference);
+        var operand = GraphValue.Specified(reference);
         Binding.RequireDomainCompatible(operand);
 
         return new GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>(Binding, reference.Key, operand);

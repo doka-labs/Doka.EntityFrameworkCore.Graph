@@ -40,19 +40,18 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
         var row = request.Normalize.Body;
         var structure = Expression.Property(
             row,
-            nameof(GraphBulkInput<TNodeKey, TEdgeKey, TData,
-                TCorrelation>.Structure));
+            nameof(GraphBulkInput<,,,>.Structure));
 
         var mappings = request.Binding.Context.GetService<IRelationalTypeMappingSource>();
         var integer = mappings.FindMapping(typeof(int))
             ?? throw Invalid("The provider has no actual scalar state mapping.");
 
         var expressions = new List<Expression>();
-        _from = AddKey(Expression.Property(structure, nameof(EdgeInput<TNodeKey>.Source)), _node, nodeSource);
-        _to = AddKey(Expression.Property(structure, nameof(EdgeInput<TNodeKey>.Target)), _node, nodeSource);
+        _from = AddKey(Expression.Property(structure, nameof(EdgeInput<>.Source)), _node, nodeSource);
+        _to = AddKey(Expression.Property(structure, nameof(EdgeInput<>.Target)), _node, nodeSource);
         _kind = Add(
             Expression.Convert(
-                Expression.Property(structure, nameof(EdgeInput<TNodeKey>.Kind)),
+                Expression.Property(structure, nameof(EdgeInput<>.Kind)),
                 typeof(int?)),
             integer);
 
@@ -61,13 +60,16 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
         if (request.Named
             && _edge is not null)
         {
-            var key = Expression.Property(Expression.Property(row, "Key"), "Value");
+            var key = Expression.Property(
+                Expression.Property(row, nameof(GraphBulkInput<,,,>.Key)),
+                nameof(GraphValue<>.Value));
+
             _key = AddKey(key, _edge, edgeSource);
         }
 
-        var data = Expression.Property(row, "Data");
-        var supplied = Expression.Property(data, nameof(GraphValue<TData>.IsSpecified));
-        var values = Expression.Property(data, nameof(GraphValue<TData>.Value));
+        var data = Expression.Property(row, nameof(GraphBulkInput<,,,>.Data));
+        var supplied = Expression.Property(data, nameof(GraphValue<>.IsSpecified));
+        var values = Expression.Property(data, nameof(GraphValue<>.Value));
         _hasData = Add(Expression.Condition(supplied, Expression.Constant(1), Expression.Constant(0)), integer);
 
         if (request.Mapping is { } mapping)
@@ -117,8 +119,11 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
 
                     if ((role.Flags & GraphRoleFlags.Optional) != 0)
                     {
-                        present = Expression.AndAlso(supplied, Expression.Property(value, "IsSpecified"));
-                        value = Expression.Property(value, "Value");
+                        present = Expression.AndAlso(
+                            supplied,
+                            Expression.Property(value, nameof(GraphValue<>.IsSpecified)));
+
+                        value = Expression.Property(value, nameof(GraphValue<>.Value));
                     }
 
                     var presence = Add(
@@ -148,7 +153,9 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
                 request.Binding.Context,
                 typeof(TCorrelation));
 
-            CorrelationOrdinal = Add(Expression.Property(row, "Correlation"), correlationMapping);
+            CorrelationOrdinal = Add(
+                Expression.Property(row, nameof(GraphBulkInput<,,,>.Correlation)),
+                correlationMapping);
         }
 
         var body = new Reduce().Visit(Expression.NewArrayInit(typeof(object), expressions));
@@ -407,6 +414,7 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
                 .MakeGenericType(
                     arguments
                         .Select(value => value.Type)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray());
@@ -611,10 +619,10 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
                 // an unrelated same-name method must retain its ordinary evaluation behavior.
                 return (call.Method.Name, node.Member.Name) switch
                 {
-                    (nameof(GraphValue.Specified), nameof(GraphValue<int>.IsSpecified)) => Expression.Constant(true),
-                    (nameof(GraphValue.Specified), nameof(GraphValue<int>.Value)) => Visit(call.Arguments[0]),
-                    (nameof(GraphValue.Omitted), nameof(GraphValue<int>.IsSpecified)) => Expression.Constant(false),
-                    (nameof(GraphValue.Omitted), nameof(GraphValue<int>.Value)) => Expression.Default(node.Type),
+                    (nameof(GraphValue.Specified), nameof(GraphValue<>.IsSpecified)) => Expression.Constant(true),
+                    (nameof(GraphValue.Specified), nameof(GraphValue<>.Value)) => Visit(call.Arguments[0]),
+                    (nameof(GraphValue.Omitted), nameof(GraphValue<>.IsSpecified)) => Expression.Constant(false),
+                    (nameof(GraphValue.Omitted), nameof(GraphValue<>.Value)) => Expression.Default(node.Type),
                     _ => node.Update(owner),
                 };
             }

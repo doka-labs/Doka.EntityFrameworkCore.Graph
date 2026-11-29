@@ -788,7 +788,7 @@ public sealed class GraphHostProofSaveTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.Contains("UPDATE `HostSaveSentinels`", StringComparison.OrdinalIgnoreCase))
@@ -810,7 +810,7 @@ public sealed class GraphHostProofSaveTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed && command.CommandText.Contains("UPDATE `HostSaveOwners`", StringComparison.OrdinalIgnoreCase))
@@ -1075,7 +1075,7 @@ internal static class GraphHostSaveTestModel
 
     /// <summary>Declares an ordinary graph whose actual source consumes the Host Rule.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class Graph : GraphAccess<long, long> { }
+    public sealed class Graph : GraphAccess<long, long>;
 
     /// <summary>Owns the Host's opaque application-managed revision and native lifetime value.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -1194,10 +1194,10 @@ internal static class GraphHostNoOpTestModel
     }
 
     /// <summary>Declares the first independently covered dependency.</summary>
-    public sealed class GraphA : GraphAccess<long, long> { }
+    public sealed class GraphA : GraphAccess<long, long>;
 
     /// <summary>Declares the second independently covered dependency.</summary>
-    public sealed class GraphB : GraphAccess<long, long> { }
+    public sealed class GraphB : GraphAccess<long, long>;
 
     /// <summary>Provides the first explicit complete-writer dependency.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -574,6 +574,9 @@ public sealed class GraphScalabilityTests
     }
 
     /// <summary>Describes completed-stage compiler callbacks without retaining queries or context state.</summary>
+
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record CompilationStage(
         string StageName,
         long Compilations
@@ -590,7 +593,7 @@ public sealed class GraphScalabilityTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Enabled && command.CommandText.Contains("FROM information_schema.STATISTICS", StringComparison.Ordinal))

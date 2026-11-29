@@ -18,7 +18,6 @@ internal abstract class GraphRelationalMutationDialect
     /// <summary>Qualifies the actual native Host transaction before protection or marker creation.</summary>
     internal abstract ValueTask RequireTransactionAsync(
         GraphRelationalSessionLease lease,
-        GraphModelDescriptor descriptor,
         CancellationToken cancellationToken
     );
 
@@ -27,8 +26,7 @@ internal abstract class GraphRelationalMutationDialect
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
         object graphKey,
-        CancellationToken cancellationToken,
-        GraphRelationalNativeGraphDomains? domains = null
+        CancellationToken cancellationToken
     );
 
     /// <summary>Protects a local operation's lifecycle anchor before per-source admission.</summary>

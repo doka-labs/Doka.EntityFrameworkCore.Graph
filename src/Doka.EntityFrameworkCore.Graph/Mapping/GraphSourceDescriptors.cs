@@ -145,6 +145,7 @@ internal sealed class GraphRoleDescriptor
     )
     {
         Kind = kind;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Properties = Array.AsReadOnly(properties.ToArray());
@@ -249,13 +250,16 @@ internal sealed class GraphSourceDescriptor
         SourceKey = sourceKey;
         TargetKey = targetKey;
         EdgeKind = edgeKind;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Order = Array.AsReadOnly(order.ToArray());
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Roles = Array.AsReadOnly(roles.ToArray());
         PrivateProofs = privateProofs;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         CreationProperties = Array.AsReadOnly(creationProperties.ToArray());
@@ -291,7 +295,7 @@ internal sealed class GraphSourceDescriptor
         TargetKey?.Rebind(model),
         EdgeKind?.Rebind(model),
         Order
-            .Select(order => new GraphOrderDescriptor(order.Property.Rebind(model), order.Descending))
+            .Select(order => order with { Property = order.Property.Rebind(model) })
             .ToArray(),
         Roles
             .Select(role => role.Rebind(model))

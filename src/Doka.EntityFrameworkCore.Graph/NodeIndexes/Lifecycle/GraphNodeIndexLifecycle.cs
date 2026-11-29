@@ -19,13 +19,15 @@ internal static class GraphNodeIndexLifecycle
         if (binding.Restricted
             || binding.Descriptor.NodeIndexes.All(candidate => !ReferenceEquals(candidate, index)))
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "Index lifecycle operations require the unrestricted mapped index of this exact graph definition.");
         }
 
         return binding.ResolveExecutor() is IGraphNodeIndexLifecycleExecutor executor
             ? executor.RunNodeIndexAsync(binding, index, action, cancellationToken)
-            : throw new GraphQueryException(GraphQueryFailureReason.UnsupportedCombination,
+            : throw new GraphQueryException(
+                GraphQueryFailureReason.UnsupportedCombination,
                 "The registered provider does not support protected node-index lifecycle operations.");
     }
 }

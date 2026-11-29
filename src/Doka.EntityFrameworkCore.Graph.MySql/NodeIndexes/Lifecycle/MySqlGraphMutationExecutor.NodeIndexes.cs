@@ -48,14 +48,16 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphNodeIndexLifecy
             await ProtectSourceClosureAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
-            OwnProtection(await MySqlGraphWriteProtection
-                .NodeIndexAsync(scope,
-                    Binding,
-                    OperationBinding.Graph.Key,
-                    _index,
-                    SourceGuard,
-                    cancellationToken)
-                .ConfigureAwait(false));
+            OwnProtection(
+                await MySqlGraphWriteProtection
+                    .NodeIndexAsync(
+                        scope,
+                        Binding,
+                        OperationBinding.Graph.Key,
+                        _index,
+                        SourceGuard,
+                        cancellationToken)
+                    .ConfigureAwait(false));
 
             // WHY: Inspection acquisition already verifies the current graph; this callback has no Host transition.
             await ProtectPrivateRowsAsync(scope, cancellationToken)
@@ -63,7 +65,8 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphNodeIndexLifecy
 
             SealSourceBefore();
             await using var session = await MySqlGraphNodeIndexReadSession
-                .BorrowAsync(scope,
+                .BorrowAsync(
+                    scope,
                     Binding,
                     cancellationToken)
                 .ConfigureAwait(false);

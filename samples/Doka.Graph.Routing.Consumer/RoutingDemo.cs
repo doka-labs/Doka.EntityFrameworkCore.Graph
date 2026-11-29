@@ -72,8 +72,11 @@ public static class RoutingDemo
             "Closed link 12 for [08:00, 09:00) UTC; its identity and fare remain stored.".AsMemory(),
             cancellationToken);
 
-        await PrintFareAsync(output, "Cheapest remaining route",
-            await service.CheapestAsync(1, 4, ready, cancellationToken), cancellationToken);
+        await PrintFareAsync(
+            output,
+            "Cheapest remaining route",
+            await service.CheapestAsync(1, 4, ready, cancellationToken),
+            cancellationToken);
 
         await PrintJourneyAsync(
             output,
@@ -90,8 +93,12 @@ public static class RoutingDemo
             cancellationToken);
 
         await service.SetFareAsync(13, 0.25m, cancellationToken);
-        await PrintFareAsync(output, "After setting link 13's fare",
-            await service.CheapestAsync(1, 4, ready, cancellationToken), cancellationToken);
+        await PrintFareAsync(
+            output,
+            "After setting link 13's fare",
+            await service.CheapestAsync(1, 4, ready, cancellationToken),
+            cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -194,7 +201,8 @@ public static class RoutingDemo
     )
     {
         var text = result.Path is { } path
-            ? string.Create(CultureInfo.InvariantCulture,
+            ? string.Create(
+                CultureInfo.InvariantCulture,
                 $"{label}: fare {path.Cost:0.00##########################}, {path.Count} links.")
             : $"{label}: {result.Outcome}.";
 
@@ -209,7 +217,8 @@ public static class RoutingDemo
     )
     {
         var text = result.Journey is { } journey
-            ? string.Create(CultureInfo.InvariantCulture,
+            ? string.Create(
+                CultureInfo.InvariantCulture,
                 $"{label}: arrival {journey.ArrivalUtc:HH:mm} UTC, {journey.Count} links.")
             : $"{label}: {result.Outcome}.";
 

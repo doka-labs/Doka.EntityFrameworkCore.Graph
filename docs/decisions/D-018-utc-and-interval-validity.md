@@ -1,7 +1,7 @@
 ---
 id: D-018
 status: accepted
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -226,6 +226,8 @@ those are separate journey rules.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
@@ -239,7 +241,7 @@ Confirmation of the native adapter paths is still outstanding.
 Existing contract groups in [D-005](D-005-contract-and-acceptance-case-traceability.md)
 include V010, V014, V020-V021, V046, V050, V060, V070, V072, V074,
 V076-V078, V094, V102, V106, V114 and V118. The
-[coverage ledger](../coverage.md) distinguishes pure behavior from native
+[coverage ledger](../evidence/coverage.md) distinguishes pure behavior from native
 mapping, storage, mutation and journey qualification.
 
 ### Sources

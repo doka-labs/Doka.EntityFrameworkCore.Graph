@@ -40,7 +40,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
@@ -48,8 +49,9 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
 
         using var observer = new GuidPreparationObserver { Suppress = suppress };
         await using var context = database.CreateContext(interceptor: observer);
-        var settings = new MySqlConnectionStringBuilder(context.Database.GetDbConnection()
-            .ConnectionString)
+        var settings = new MySqlConnectionStringBuilder(
+            context.Database.GetDbConnection()
+                .ConnectionString)
         {
             IgnorePrepare = ignorePrepare,
         };
@@ -58,11 +60,13 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         context.Add(new NativeGraphInstance { Id = 7 });
         await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
-        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
             cancellationToken);
 
         var host = GraphBinding.Create(context, typeof(NativeDirectedGraph));
-        var identity = new GraphReferenceBinding<long>(host.ReferenceDomain,
+        var identity = new GraphReferenceBinding<long>(
+            host.ReferenceDomain,
             7,
             host.ReferenceProvider.GetGraphReferenceComparison<long>(host.Descriptor));
 
@@ -73,7 +77,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            result = await GraphNodeIndexLifecycle.RunAsync(binding,
+            result = await GraphNodeIndexLifecycle.RunAsync(
+                binding,
                 index,
                 async (session, _, currentCancellationToken) =>
                 {
@@ -91,7 +96,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         // Assert
         if (ignorePrepare && !suppress)
         {
-            Assert.Equal(GraphQueryFailureReason.UnsupportedCombination,
+            Assert.Equal(
+                GraphQueryFailureReason.UnsupportedCombination,
                 Assert.IsType<GraphQueryException>(failure)
                     .Reason);
 
@@ -119,7 +125,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
@@ -131,7 +138,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         // Act
         var result = await context
             .Database
-            .SqlQueryRaw<int>("SELECT 1 AS Value WHERE {0} IS NOT NULL",
+            .SqlQueryRaw<int>(
+                "SELECT 1 AS Value WHERE {0} IS NOT NULL",
                 s_controlGeneration)
             .SingleAsync(cancellationToken);
 
@@ -179,7 +187,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             // WHY: Force the genuinely pending Host callback path before the index preparation can execute.
@@ -193,7 +201,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Observe(command);

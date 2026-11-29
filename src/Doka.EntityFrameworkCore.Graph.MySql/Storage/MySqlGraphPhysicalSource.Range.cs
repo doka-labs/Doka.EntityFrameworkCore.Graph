@@ -340,7 +340,7 @@ internal static partial class MySqlGraphPhysicalSource
                 cancellationToken);
         }
 
-        internal RelationalTypeMapping ProviderMapping(
+        internal RelationalTypeMapping CurrentProviderMapping(
             IProperty property,
             Type carrier
         )
@@ -357,7 +357,7 @@ internal static partial class MySqlGraphPhysicalSource
                 return existing;
             }
 
-            var mapping = MySqlGraphPhysicalSource.ProviderMapping(property, carrier);
+            var mapping = ProviderMapping(property, carrier);
             _providerMappings.Add(property, mapping);
 
             return mapping;

@@ -255,7 +255,7 @@ internal static partial class Net10CalendarZoneMetadata
     }
 
     /// <summary>Reproduces raw-rule binary selection, preserving its UTC and local endpoint asymmetry.</summary>
-    internal static int SelectUtcRule(
+    private static int SelectUtcRule(
         CalendarZoneSnapshot snapshot,
         DateTime utc,
         out int year

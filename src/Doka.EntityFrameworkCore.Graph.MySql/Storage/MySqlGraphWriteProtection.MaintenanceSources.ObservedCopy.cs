@@ -36,7 +36,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
         internal MySqlGraphMutationScope Frame => _view.Frame;
         internal GraphModelDescriptor Definition => _binding.Descriptor;
-        internal GraphSourceDescriptor Source => _page.Source;
+        private GraphSourceDescriptor Source => _page.Source;
         internal string Sql { get; }
         internal IReadOnlyList<MySqlGraphParameter> Parameters { get; }
 
@@ -104,7 +104,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
                 var operation = Parameter(parameters, target.OperationProperty, target.OperationId, "copyOperation");
                 var sequence = Parameter(parameters, target.SequenceProperty, target.FirstSequence, "copySequence");
-                var sql = BuildSql(target,
+                var sql = BuildSql(
+                    target,
                     source,
                     table,
                     helper,

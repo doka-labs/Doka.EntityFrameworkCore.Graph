@@ -187,7 +187,8 @@ public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>
 
         // WHY: The immutable owned coordinate segment can be borrowed by the streamed value description;
         // copying it or materializing every tree node would make single-node inspection scale with tree size.
-        return new GraphKdNode<TGraphKey, TNodeKey>(ordinal,
+        return new GraphKdNode<TGraphKey, TNodeKey>(
+            ordinal,
             node.Left,
             node.Right,
             node.Axis,

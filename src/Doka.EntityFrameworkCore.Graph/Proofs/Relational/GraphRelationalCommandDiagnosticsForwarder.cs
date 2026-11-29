@@ -54,7 +54,8 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         out bool diagnosticSourceEnabled,
         out bool simpleLogEnabled
     )
-        where TInterceptor : class, IInterceptor => Inner.NeedsEventData(definition,
+        where TInterceptor : class, IInterceptor => Inner.NeedsEventData(
+        definition,
         out interceptor,
         out diagnosticSourceEnabled,
         out simpleLogEnabled);

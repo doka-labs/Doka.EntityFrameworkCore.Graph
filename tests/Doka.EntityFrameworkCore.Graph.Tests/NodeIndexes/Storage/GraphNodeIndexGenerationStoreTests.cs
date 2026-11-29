@@ -12,13 +12,14 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         await using var fixture = await Fixture.CreateAsync(cancellationToken);
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
-        fixture.Context.Add(new Node
-        {
-            GraphId = 1,
-            Id = 99,
-            X = 99,
-            Label = "pending",
-        });
+        fixture.Context.Add(
+            new Node
+            {
+                GraphId = 1,
+                Id = 99,
+                X = 99,
+                Label = "pending",
+            });
 
         // Act
         await fixture.Store.WriteGenerationAsync(first, 0, 1, Rows(Point(0, 1, 2)), cancellationToken);
@@ -48,7 +49,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         Assert.Equal("n1", actualKeyBytes);
         Assert.Equal(0, hostRows);
         Assert.Single(fixture.Context.ChangeTracker.Entries());
-        Assert.True(Assert.IsType<TestBoundary>(fixture.Session.MutationBoundary)
+        Assert.True(
+            Assert.IsType<TestBoundary>(fixture.Session.MutationBoundary)
                 .PrivateEffectCalls
             > 0);
     }
@@ -179,7 +181,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         var descriptor = fixture.Binding.Descriptor.NodeIndexes.Single(candidate => candidate.Name == "ordered");
         var store = new GraphNodeIndexGenerationStore<long>(fixture.Binding, descriptor, 1, fixture.Session);
         var generation = Guid.NewGuid();
-        await store.WriteGenerationAsync(generation,
+        await store.WriteGenerationAsync(
+            generation,
             0,
             3,
             Rows(Ordered(0, 1, "b"), Ordered(1, 2, "a"), Ordered(2, 3, "b")),
@@ -235,7 +238,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         long ordinal,
         long key,
         double coordinate
-    ) => new(ordinal,
+    ) => new(
+        ordinal,
         key,
         0,
         null,
@@ -251,7 +255,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         long ordinal,
         long key,
         string value
-    ) => new(ordinal,
+    ) => new(
+        ordinal,
         key,
         0,
         null,
@@ -360,9 +365,10 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         {
             var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
             await connection.OpenAsync(cancellationToken);
-            var context = new StorageContext(new DbContextOptionsBuilder<StorageContext>()
-                .UseSqlite(connection, provider => provider.UseGraphs())
-                .Options);
+            var context = new StorageContext(
+                new DbContextOptionsBuilder<StorageContext>()
+                    .UseSqlite(connection, provider => provider.UseGraphs())
+                    .Options);
 
             await context.Database.EnsureCreatedAsync(cancellationToken);
             context.AddRange(new Scope { Id = 1 }, new Scope { Id = 2 });
@@ -391,7 +397,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
     }
 
     /// <summary>Defines one typed graph for the storage fixture.</summary>
-    public sealed class StorageGraph : GraphAccess<int, long> { }
+    public sealed class StorageGraph : GraphAccess<int, long>;
 
     /// <summary>Maps a converted node key and a genuine migration-owned spatial index.</summary>
     public sealed class StorageContext : DbContext
@@ -436,14 +442,16 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
                         .HasGraphKey(row => row.GraphId)
                         .HasNodeKey(row => row.Id);
 
-                    node.HasKdIndex("spatial",
+                    node.HasKdIndex(
+                        "spatial",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Axis(row => row.X)
                             .ToTables("StorageSpatial_", null));
 
-                    node.HasOrderedIndex<string>("ordered",
+                    node.HasOrderedIndex<string>(
+                        "ordered",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)

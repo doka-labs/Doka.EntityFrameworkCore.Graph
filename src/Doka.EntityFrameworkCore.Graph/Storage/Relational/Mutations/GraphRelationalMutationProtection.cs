@@ -39,23 +39,6 @@ internal static class GraphRelationalMutationProtection
         lease.Validate(lease.Execution, cancellationToken);
     }
 
-    /// <summary>Creates a native scalar projection retaining actual scope, source and Host query filters.</summary>
-    internal static DbCommand SourceCommand(
-        GraphRelationalSessionLease lease,
-        GraphSourceDescriptor source,
-        object graphKey,
-        GraphRelationalNativeGraphDomains? domains = null
-    )
-    {
-        var root = GraphRelationalSourceQuery.Root(lease.Context, source, graphKey, domains);
-        var row = Expression.Parameter(root.ElementType, "nativeProtectionRow");
-        var selected = GraphRelationalSourceQuery.Select<int>(
-            root,
-            Expression.Lambda(Expression.Constant(1), row));
-
-        return selected.CreateDbCommand();
-    }
-
     /// <summary>Projects complete physical locators while retaining native source and scope predicates.</summary>
     internal static DbCommand LocatorCommand(
         GraphRelationalSessionLease lease,

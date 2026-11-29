@@ -69,9 +69,11 @@ public sealed class GraphNodeIndexSourceReaderTests
         var rows = await query.ToArrayAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(9.75,
-            Assert.Single(Assert.Single(rows)
-                .Coordinates));
+        Assert.Equal(
+            9.75,
+            Assert.Single(
+                Assert.Single(rows)
+                    .Coordinates));
 
         Assert.Contains("ShadowAxis", query.ToQueryString(), StringComparison.Ordinal);
         Assert.Empty(context.ChangeTracker.Entries());
@@ -147,11 +149,13 @@ public sealed class GraphNodeIndexSourceReaderTests
         Assert.Same(context, session.Context);
         Assert.Equal(GraphObservationInvalidity.None, ledger.Invalidity);
         Assert.Equal(0, ledger.ObservedRetained);
-        Assert.Equal(0,
+        Assert.Equal(
+            0,
             ledger.Role(GraphRetainedRole.ProjectionRow)
                 .Current);
 
-        Assert.Equal(0,
+        Assert.Equal(
+            0,
             ledger.Role(GraphRetainedRole.SourceCursor)
                 .Current);
 
@@ -269,12 +273,13 @@ public sealed class GraphNodeIndexSourceReaderTests
 
     private static PopulationContext Create(
         SqliteConnection connection
-    ) => new(new DbContextOptionsBuilder<PopulationContext>()
-        .UseSqlite(connection, provider => provider.UseGraphs())
-        .Options);
+    ) => new(
+        new DbContextOptionsBuilder<PopulationContext>()
+            .UseSqlite(connection, provider => provider.UseGraphs())
+            .Options);
 
     /// <summary>Defines the existing node identity used by this isolated SQL projection fixture.</summary>
-    public sealed class PopulationGraph : GraphAccess<int, long> { }
+    public sealed class PopulationGraph : GraphAccess<int, long>;
 
     /// <summary>Maps a small Host population and an ordinary source-membership predicate.</summary>
     public sealed class PopulationContext : DbContext

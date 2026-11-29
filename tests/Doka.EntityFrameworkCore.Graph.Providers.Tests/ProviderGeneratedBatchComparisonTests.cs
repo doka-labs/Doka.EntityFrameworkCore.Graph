@@ -86,7 +86,7 @@ public sealed class ProviderGeneratedBatchComparisonTests
                                 index == 16
                                     ? 3
                                     : 2),
-                            GraphValue.Specified<BatchData>(new BatchData("same", 17)))));
+                            GraphValue.Specified(new BatchData("same", 17)))));
 
             operation = writer
                 .WithData(BatchGraph.Data)

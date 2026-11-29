@@ -4,7 +4,7 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     where TGraphKey : notnull
     where TNodeKey : notnull
 {
-    private ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> FirstAsync(
+    private Task<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> FirstAsync(
         Selection selection,
         Navigation navigation,
         NodeReference<TGraphKey, TNodeKey> reference,
@@ -29,33 +29,37 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                 Navigation.Maximum => process.TryMaximum(execution, cancellationToken, out entry),
                 Navigation.Predecessor => process.TryPredecessor(reference, execution, cancellationToken, out entry),
                 Navigation.Successor => process.TrySuccessor(reference, execution, cancellationToken, out entry),
-                Navigation.LowerBound => process.TryLowerBound(Compose(RequiredLower(selection)),
+                Navigation.LowerBound => process.TryLowerBound(
+                    Compose(RequiredLower(selection)),
                     execution,
                     cancellationToken,
                     out entry),
-                Navigation.UpperBound => process.TryUpperBound(Compose(RequiredLower(selection)),
+                Navigation.UpperBound => process.TryUpperBound(
+                    Compose(RequiredLower(selection)),
                     execution,
                     cancellationToken,
                     out entry),
                 _ => throw new ArgumentOutOfRangeException(nameof(navigation)),
             };
 
-            return ValueTask.FromResult<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>(found
-                ? entry
-                : null);
+            return Task.FromResult<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>(
+                found
+                    ? entry
+                    : null);
         }
 
-        return new ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>(
-            GraphNodeIndexReadOperation.RunAsync(_binding.Host,
-                _binding.Platform,
+        return GraphNodeIndexReadOperation.RunAsync(
+            _binding.Host,
+            _binding.Platform,
+            execution,
+            (session, operationCancellationToken) => FirstNativeAsync(
+                selection,
+                navigation,
+                reference,
+                session,
                 execution,
-                (session, operationCancellationToken) => FirstNativeAsync(selection,
-                    navigation,
-                    reference,
-                    session,
-                    execution,
-                    operationCancellationToken),
-                cancellationToken));
+                operationCancellationToken),
+            cancellationToken);
     }
 
     private async ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> FirstNativeAsync(
@@ -106,7 +110,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         Selection selection,
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) => GraphNodeIndexReadOperation.ReadAsync(_binding.Host,
+    ) => GraphNodeIndexReadOperation.ReadAsync(
+        _binding.Host,
         _binding.Platform,
         execution,
         (session, operationCancellationToken) => ReadNativeInSessionAsync(
@@ -128,7 +133,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
             .RequireGenerationAsync(Generation, cancellationToken)
             .ConfigureAwait(false);
 
-        var rows = GraphNodeIndexReadOperation.ReadInSessionAsync(session,
+        var rows = GraphNodeIndexReadOperation.ReadInSessionAsync(
+            session,
             execution,
             _ => Select(store, selection)
                 .AsAsyncEnumerable(),
@@ -191,7 +197,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     )
     {
         reference.EnsureValid();
-        var identity = new GraphReferenceBinding<TGraphKey>(_binding.Host.ReferenceDomain,
+        var identity = new GraphReferenceBinding<TGraphKey>(
+            _binding.Host.ReferenceDomain,
             _binding.Graph.Key,
             _binding.Host.ReferenceProvider.GetGraphReferenceComparison<TGraphKey>(_binding.Execution.Descriptor));
 

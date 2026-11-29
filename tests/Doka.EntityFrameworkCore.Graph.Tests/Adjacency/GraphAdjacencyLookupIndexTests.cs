@@ -176,7 +176,7 @@ public sealed class GraphAdjacencyLookupIndexTests
         });
     }
 
-    private sealed class LookupGraph : GraphAccess<long, string, string> { }
+    private sealed class LookupGraph : GraphAccess<long, string, string>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class LookupScope

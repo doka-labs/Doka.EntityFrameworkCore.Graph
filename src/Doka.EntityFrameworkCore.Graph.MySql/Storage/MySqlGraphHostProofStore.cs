@@ -31,7 +31,7 @@ internal static class MySqlGraphHostProofStore
         IReadOnlyList<object?> values
     ) => MySqlGraphProjection.Compose(shape, values);
 
-    private static Component Owner(
+    private static Component ResolveOwner(
         Domain request,
         GraphHostReadProofComponentDescriptor? component,
         string privateProperty
@@ -108,6 +108,7 @@ internal static class MySqlGraphHostProofStore
         privateRoot = MySqlGraphSourceQuery.Addresses(
             privateRoot,
             primary.Properties,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             [new MySqlGraphCandidate(values.Values.ToArray())]);
@@ -370,8 +371,8 @@ internal static class MySqlGraphHostProofStore
             Binding = binding;
             Proof = proof;
             _domainKey = domainKey;
-            Version = Owner(this, proof.VersionOwner, "PrivateVersion");
-            var incarnation = Owner(this, proof.IncarnationOwner, "PrivateIncarnation");
+            Version = ResolveOwner(this, proof.VersionOwner, "PrivateVersion");
+            var incarnation = ResolveOwner(this, proof.IncarnationOwner, "PrivateIncarnation");
 
             // WHY: One suitable nonreusing Host property may serve both roles. Component
             // identity must preserve that accepted combined token rather than invent stable-I rules.
@@ -410,6 +411,7 @@ internal static class MySqlGraphHostProofStore
             Ranges = Array.AsReadOnly(ranges.ToArray());
             _featureSources = features is null
                 ? null
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 : Array.AsReadOnly(features.ToArray());
@@ -726,7 +728,7 @@ internal static class MySqlGraphHostProofStore
                     {
                         address[ordinal] = Snapshot(
                             Range.Locator[ordinal],
-                            MySqlGraphValueReader.Read(
+                            MySqlGraphValueReader.ReadValue(
                                 reader,
                                 ordinal,
                                 Range
@@ -739,7 +741,7 @@ internal static class MySqlGraphHostProofStore
                         ?? throw Invariant("The actual proof owner has no resolved native database address.");
 
                     var owner = new OwnerAddress(table.Metadata, table.Store, database, Range.Locator, address);
-                    var value = MySqlGraphValueReader.Read(
+                    var value = MySqlGraphValueReader.ReadValue(
                         reader,
                         address.Length,
                         Property.GetRelationalTypeMapping());
@@ -813,6 +815,7 @@ internal static class MySqlGraphHostProofStore
             Metadata = metadata;
             Store = store;
             Database = database;
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             _properties = properties.ToArray();
@@ -847,6 +850,8 @@ internal static class MySqlGraphHostProofStore
     /// <summary>Retains one actual native owner read with defensive scalar snapshots.</summary>
     internal sealed class CurrentComponent
     {
+        // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+        // ReSharper disable once ReplaceWithFieldKeyword
         private readonly object? _value;
 
         internal CurrentComponent(
@@ -907,6 +912,7 @@ internal static class MySqlGraphHostProofStore
             Binding = binding;
             Table = new MySqlGraphMutationTable(metadata, binding.Context.GetService<ISqlGenerationHelper>());
             _values = values.ToDictionary(pair => pair.Key, pair => Snapshot(pair.Key, pair.Value));
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             ScopeProperties = Array.AsReadOnly(values.Keys.ToArray());

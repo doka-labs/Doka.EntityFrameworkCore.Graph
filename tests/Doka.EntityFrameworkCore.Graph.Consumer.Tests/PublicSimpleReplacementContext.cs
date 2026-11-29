@@ -90,7 +90,7 @@ public sealed class PublicSimpleReplacementContext
 
 /// <summary>Uses endpoint-based simple-edge identity rather than independent named relationships.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class PublicSimpleReplacementGraph : GraphAccess<long, long> { }
+public sealed class PublicSimpleReplacementGraph : GraphAccess<long, long>;
 
 /// <summary>Declares the replacement's explicitly supplied creation data.</summary>
 /// <param name="Label">The mapped relationship description.</param>

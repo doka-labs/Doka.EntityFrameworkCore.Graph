@@ -130,7 +130,7 @@ public sealed class BenchmarkValidationTests
     {
         /// <summary>Gets or sets an instance input so the fixture contains no stateless fake performance
         /// claim.</summary>
-        public int Value { get; set; } = 1;
+        public int Value { get; } = 1;
 
         /// <summary>Exists only to trigger the real sealed-type validator; it is never measured.</summary>
         [Benchmark]

@@ -1,7 +1,7 @@
 ---
 id: D-017
 status: accepted
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -102,7 +102,7 @@ Required checks are:
    machine-dependent pass/fail performance thresholds were added.
 
 These checks are required acceptance work. Their executed results are
-recorded in [coverage](../coverage.md), rather than inferred from this
+recorded in [coverage](../evidence/coverage.md), rather than inferred from this
 record's accepted status.
 
 ## Pros and Cons of the Options
@@ -175,8 +175,8 @@ RAM do not become hardware/load-dependent test gates.
 All authored repository and project content uses US English, including code
 identifiers, comments, API documentation, ADRs, guides, and human-readable
 messages. German remains available for conversation and Markdown outside
-project repositories. The [engineering standards](../engineering-standards.md#language-and-preserved-contracts)
-preserve actual protocol identifiers, machine values, and domain test payloads.
+project repositories. Actual protocol identifiers, machine values, and domain
+test payloads keep their original form.
 
 ### Re-evaluation Triggers
 
@@ -202,14 +202,17 @@ preserve actual protocol identifiers, machine values, and domain test payloads.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
 - [SDK selection](../../global.json), [shared build policy](../../Directory.Build.props) and [central package versions](../../Directory.Packages.props) are the concrete initial build inputs.
 - [Solution](../../Doka.EntityFrameworkCore.Graph.slnx), [EF-free core project](../../src/Doka.Graph/Doka.Graph.csproj) and [core test project](../../tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj) are present. Use `dotnet build Doka.EntityFrameworkCore.Graph.slnx --configuration Release` and `dotnet test Doka.EntityFrameworkCore.Graph.slnx --configuration Release` from the repository root; actual results remain separate evidence.
 - [Framework-major contract](D-014-framework-and-ef-core-baseline.md) contains FB-001-FB-006 acceptance requirements.
-- [Coverage and evidence](../coverage.md) records build, test and provider qualification separately.
-- [Engineering standards](../engineering-standards.md) define nullable/XML documentation, formatting and test discipline.
+- [Coverage and evidence](../evidence/coverage.md) records build, test and provider qualification separately.
 
 These present metadata/project files do not establish that the complete
 provider surface exists or that its native contracts are qualified.

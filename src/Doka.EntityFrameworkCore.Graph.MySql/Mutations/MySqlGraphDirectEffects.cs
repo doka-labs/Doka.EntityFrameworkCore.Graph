@@ -43,15 +43,14 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
                 .Key
             : null;
 
-        var columns = new List<string>
-        {
+        List<string> columns =
+        [
             "EffectOperation",
             "EffectKind",
             "Kind",
-        };
-
-        columns.AddRange(_nodes.Components.Select((_, index) => "S" + index.ToString(CultureInfo.InvariantCulture)));
-        columns.AddRange(_nodes.Components.Select((_, index) => "T" + index.ToString(CultureInfo.InvariantCulture)));
+            .. _nodes.Components.Select((_, index) => "S" + index.ToString(CultureInfo.InvariantCulture)),
+            .. _nodes.Components.Select((_, index) => "T" + index.ToString(CultureInfo.InvariantCulture)),
+        ];
 
         if (_edges is { } edges)
         {

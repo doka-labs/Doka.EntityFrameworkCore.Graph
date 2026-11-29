@@ -24,15 +24,16 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         await context.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         context.Add(new Instance { Id = 1 });
-        context.Add(new Node
-        {
-            GraphId = 1,
-            Id = 1,
-            X = 3,
-            Y = 4,
-            Rank = 9,
-            Active = true,
-        });
+        context.Add(
+            new Node
+            {
+                GraphId = 1,
+                Id = 1,
+                X = 3,
+                Y = 4,
+                Rank = 9,
+                Active = true,
+            });
 
         await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
@@ -62,9 +63,10 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
 
         foreach (var entity in definition.NodeIndexes.SelectMany(index => index.StorageEntities(context.Model)))
         {
-            remaining.Add(await context
-                .Set<Dictionary<string, object>>(entity.Name)
-                .LongCountAsync(cancellationToken));
+            remaining.Add(
+                await context
+                    .Set<Dictionary<string, object>>(entity.Name)
+                    .LongCountAsync(cancellationToken));
         }
 
         var nodes = await context
@@ -76,11 +78,13 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             .LongCountAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(kdFailure)
                 .Reason);
 
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(orderedFailure)
                 .Reason);
 

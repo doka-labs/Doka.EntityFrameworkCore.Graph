@@ -27,11 +27,13 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
         {
             "double" => await BoundaryFailureAsync(fixture, "double", double.NaN, cancellationToken),
             "single" => await BoundaryFailureAsync(fixture, "single", float.NaN, cancellationToken),
-            "nullable-double" => await BoundaryFailureAsync<double?>(fixture,
+            "nullable-double" => await BoundaryFailureAsync<double?>(
+                fixture,
                 "nullable-double",
                 double.NaN,
                 cancellationToken),
-            "nullable-single" => await BoundaryFailureAsync<float?>(fixture,
+            "nullable-single" => await BoundaryFailureAsync<float?>(
+                fixture,
                 "nullable-single",
                 float.NaN,
                 cancellationToken),
@@ -39,7 +41,8 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
         };
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(failure)
                 .Reason);
     }

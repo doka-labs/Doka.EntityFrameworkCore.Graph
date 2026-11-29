@@ -31,12 +31,16 @@ public sealed class NativeCleanupDiagnosticsTests
         Assert.Equal(new Exception[] { first, second }, failure.InnerExceptions);
         Assert.Equal(directory.Path, failure.Data[NativeCleanupDiagnostics.DirectoryKey]);
         Assert.Contains(directory.Path, failure.Message, StringComparison.Ordinal);
-        Assert.Equal("stdout [redacted]",
-            await File.ReadAllTextAsync(Path.Combine(directory.Path, "stdout.log"),
+        Assert.Equal(
+            "stdout [redacted]",
+            await File.ReadAllTextAsync(
+                Path.Combine(directory.Path, "stdout.log"),
                 TestContext.Current.CancellationToken));
 
-        Assert.Equal("stderr [redacted]",
-            await File.ReadAllTextAsync(Path.Combine(directory.Path, "stderr.log"),
+        Assert.Equal(
+            "stderr [redacted]",
+            await File.ReadAllTextAsync(
+                Path.Combine(directory.Path, "stderr.log"),
                 TestContext.Current.CancellationToken));
     }
 
@@ -92,7 +96,8 @@ public sealed class NativeCleanupDiagnosticsTests
         Assert.IsType<UnauthorizedAccessException>(failure.InnerExceptions[1], exactMatch: false);
         Assert.Equal(
             "retained stdout",
-            await File.ReadAllTextAsync(Path.Combine(directory.Path, "stdout.log"),
+            await File.ReadAllTextAsync(
+                Path.Combine(directory.Path, "stdout.log"),
                 TestContext.Current.CancellationToken));
 
         Assert.Contains("container log capture failed", failure.Message, StringComparison.Ordinal);

@@ -29,7 +29,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             await using var firstConnection = new SqliteConnection(connectionString);
             await firstConnection.OpenAsync(cancellationToken);
             await using var firstContext = new DatabaseFixedContext(
-                new DbContextOptionsBuilder().UseSqlite(firstConnection,
+                new DbContextOptionsBuilder().UseSqlite(
+                        firstConnection,
                         provider => provider
                             .CommandTimeout(0)
                             .UseGraphs())
@@ -89,7 +90,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
 
             // WHY: A deferred WAL read transaction admits the other connection's writer without upgrading this reader.
             await using var nativeRead = firstConnection.BeginTransaction(IsolationLevel.Serializable, deferred: true);
-            await using var readTransaction = await firstContext.Database.UseTransactionAsync(nativeRead,
+            await using var readTransaction = await firstContext.Database.UseTransactionAsync(
+                nativeRead,
                 cancellationToken);
 
             var source = ordered
@@ -100,7 +102,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             await using var secondConnection = new SqliteConnection(connectionString);
             await secondConnection.OpenAsync(cancellationToken);
             await using var secondContext = new DatabaseFixedContext(
-                new DbContextOptionsBuilder().UseSqlite(secondConnection,
+                new DbContextOptionsBuilder().UseSqlite(
+                        secondConnection,
                         provider => provider
                             .CommandTimeout(0)
                             .UseGraphs())
@@ -145,7 +148,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
 
             // Assert
             Assert.True(first);
-            Assert.Equal(ordered
+            Assert.Equal(
+                ordered
                     ? s_initialOrdered
                     : s_initialKd,
                 keys);
@@ -248,7 +252,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         Assert.IsType<GraphQueryException>(inactive);
         Assert.Equal(s_initialKd, keys);
         Assert.Equal(s_initialKd, aliasKeys);
-        Assert.Equal(1,
+        Assert.Equal(
+            1,
             Assert.Single(page.Items)
                 .Node.Key);
 
@@ -284,7 +289,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         // generation.
         // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
-        var aliasFailure = await Record.ExceptionAsync(() => fixture.Ordered.RetireAsync(generation,
+        var aliasFailure = await Record.ExceptionAsync(() => fixture.Ordered.RetireAsync(
+            generation,
             cancellationToken));
 
         var aliasKeys = await OrderedKeysAsync(alias, cancellationToken);
@@ -311,7 +317,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         Assert.IsType<GraphQueryException>(inactive);
         Assert.Equal(s_initialOrdered, keys);
         Assert.Equal(s_initialOrdered, aliasKeys);
-        Assert.Equal(2,
+        Assert.Equal(
+            2,
             Assert.Single(page.Items)
                 .Reference.Key);
 

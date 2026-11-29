@@ -6,7 +6,6 @@ internal sealed partial class MySqlGraphWriteProtection
     internal sealed class MaintenanceScope : IDisposable
     {
         private readonly List<CurrentSource> _sources = [];
-        private MySqlGraphObservedRelations? _observedRelations;
         private MySqlGraphWriteProtection? _protection;
         private bool _published;
 
@@ -39,17 +38,6 @@ internal sealed partial class MySqlGraphWriteProtection
             }
         }
 
-        /// <summary>Registers the concrete lazy scratch owner before any observed population starts effects.</summary>
-        internal MySqlGraphObservedRelations ObservedRelations
-        {
-            get
-            {
-                _ = Protection;
-
-                return _observedRelations ??= new MySqlGraphObservedRelations(this);
-            }
-        }
-
         internal GenerationProtection.HeaderObservation Header => Protection.GenerationState.Header;
 
         internal IReadOnlyList<GenerationProtection.GenerationObservation> ObservedGenerations => Protection
@@ -63,14 +51,6 @@ internal sealed partial class MySqlGraphWriteProtection
         internal ReadOnlyMemory<byte> ShapeDocument => Protection.Shape.Document;
 
         public void Dispose() => GraphReadCleanup.Throw(Release(null));
-
-        /// <summary>Reobserves only actually requested populations before the source stage is sealed.</summary>
-        internal ValueTask ObserveCreatedRelationsAsync(
-            CancellationToken cancellationToken
-        ) => _observedRelations?.ObserveAllAsync(cancellationToken) ?? ValueTask.CompletedTask;
-
-        /// <summary>Quiesces the captured owner without forward validation after cancellation or failure.</summary>
-        internal ValueTask QuiesceObservedAsync() => _observedRelations?.DisposeAsync() ?? ValueTask.CompletedTask;
 
         /// <summary>Opens the actual declared participation source under the already acquired barriers.</summary>
         internal CurrentSource OpenSource(
@@ -140,28 +120,6 @@ internal sealed partial class MySqlGraphWriteProtection
             _sources.Add(current);
 
             return current;
-        }
-
-        /// <summary>Restricts one current source inside its native locking statement using actual row inputs.</summary>
-        internal CurrentSource OpenFeatureSource(
-            GraphSourceDescriptor source,
-            IReadOnlyList<IProperty> selected,
-            LambdaExpression? participation,
-            MySqlGraphNativeReadDependency.RowInputs inputs,
-            IReadOnlyList<(int Input, IProperty Property)> uses
-        )
-        {
-            var protection = Protection;
-            inputs.RequireCurrent(protection.Frame, protection.Descriptor);
-
-            return OpenInputFeatureSource(
-                protection,
-                source,
-                selected,
-                participation,
-                inputs,
-                uses,
-                inputs.Dependency);
         }
 
         /// <summary>Borrows one captured private row together with its exact observed principal populations.</summary>
@@ -254,32 +212,6 @@ internal sealed partial class MySqlGraphWriteProtection
             return current;
         }
 
-        /// <summary>Restricts the exact canonical purpose inside its original current locking statement.</summary>
-        internal CurrentSource OpenCanonicalPrincipal(
-            CanonicalPrincipalRead purpose,
-            IReadOnlyList<IProperty> selected,
-            LambdaExpression? participation,
-            MySqlGraphNativeReadDependency.RowInputs inputs,
-            IReadOnlyList<(int Input, IProperty Property)> uses
-        )
-        {
-            var protection = Protection;
-            purpose.ValidateOwner(protection);
-            inputs.RequireCurrent(protection.Frame, protection.Descriptor);
-            var root = MySqlGraphWriterSourceQuery.BindCanonicalPrincipal(
-                purpose,
-                selected,
-                participation,
-                inputs.Dependency,
-                inputs,
-                uses);
-
-            var current = new CurrentSource(this, purpose.Source, root, purpose);
-            _sources.Add(current);
-
-            return current;
-        }
-
         /// <summary>Validates already captured proofs without acquiring a new ordinary baseline.</summary>
         internal ValueTask ValidateCapturedProofsAsync(
             CancellationToken cancellationToken
@@ -324,6 +256,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
             return properties
                 .Distinct()
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -380,7 +313,7 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         /// <summary>Attempts every owned cursor and protection cleanup without replacing an existing failure.</summary>
-        internal Exception? Release(
+        private Exception? Release(
             Exception? failure
         )
         {
@@ -446,6 +379,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 .Address
                 .Concat(binding.Components)
                 .Distinct()
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -490,7 +424,7 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         /// <summary>Requires the same preacquired private range and live maintenance frame.</summary>
-        internal void RequireCurrent()
+        private void RequireCurrent()
         {
             var owner = _owner ?? throw new ObjectDisposedException(nameof(PrivateProofSource));
             var prepared = owner.Protection.RequireProofStorage(_binding);

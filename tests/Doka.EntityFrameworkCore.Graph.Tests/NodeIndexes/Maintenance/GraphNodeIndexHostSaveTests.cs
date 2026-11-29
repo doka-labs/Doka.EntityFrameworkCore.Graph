@@ -9,7 +9,8 @@ public sealed class GraphNodeIndexHostSaveTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        await using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(model,
+        await using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(
+            model,
             GraphNodeIndexStorage.Process,
             GraphNodeIndexVisibility.Synchronous));
 
@@ -32,13 +33,15 @@ public sealed class GraphNodeIndexHostSaveTests
         context.AttachRange(first, second);
         first.Rank = 3;
         second.Rank = 4;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
             TestContext.Current.CancellationToken);
 
         using var plan = GraphHostMutationPlan.Create(context, execution);
         plan.CaptureEntries();
         var before = execution.RetainedRecords;
-        using var participant = GraphNodeIndexHostSave.Create(plan,
+        using var participant = GraphNodeIndexHostSave.Create(
+            plan,
             _ => binding,
             static (_, _, _) => throw new InvalidOperationException("Direct domains must not request parent IO."))!;
 
@@ -62,7 +65,8 @@ public sealed class GraphNodeIndexHostSaveTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        await using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(model,
+        await using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(
+            model,
             GraphNodeIndexStorage.Process,
             GraphNodeIndexVisibility.Synchronous));
 
@@ -76,7 +80,8 @@ public sealed class GraphNodeIndexHostSaveTests
 
         context.Attach(node);
         node.Rank = 3;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
             TestContext.Current.CancellationToken);
 
         using var plan = GraphHostMutationPlan.Create(context, execution);
@@ -84,7 +89,8 @@ public sealed class GraphNodeIndexHostSaveTests
         var before = execution.RetainedRecords;
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        using var participant = GraphNodeIndexHostSave.Create(plan,
+        using var participant = GraphNodeIndexHostSave.Create(
+            plan,
             static _ => throw new InvalidOperationException("Cancelled preparation must not bind."),
             static (_, _, _) => throw new InvalidOperationException("Cancelled preparation must not route."))!;
 
@@ -109,17 +115,20 @@ public sealed class GraphNodeIndexHostSaveTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(model,
+        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(
+            model,
             GraphNodeIndexStorage.Process));
 
         _ = OfflineModelFixture.Descriptor<BasicGraph>(context);
-        using var plan = GraphHostMutationPlan.Create(context,
+        using var plan = GraphHostMutationPlan.Create(
+            context,
             new GraphExecutionScope(new GraphQueryOptions(), TestContext.Current.CancellationToken));
 
         plan.CaptureEntries();
 
         // Act
-        var participant = GraphNodeIndexHostSave.Create(plan,
+        var participant = GraphNodeIndexHostSave.Create(
+            plan,
             static _ => throw new InvalidOperationException("A fixed index must not bind live maintenance."),
             static (_, _, _) => throw new InvalidOperationException("A fixed index must not resolve live domains."));
 

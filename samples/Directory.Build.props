@@ -1,21 +1,33 @@
 <Project>
+
+  <!-- WHY: MSBuild stops at the nearest Directory.Build.props; samples must still inherit the root settings.
+       Packing and XML documentation stay disabled by the root defaults. -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
-  <PropertyGroup Label="Consumer example defaults">
-    <IsTestProject>false</IsTestProject>
-    <!-- WHY: Nonshipping package and documentation defaults are inherited from the root. -->
+  <PropertyGroup Label="Runnable sample defaults">
     <OutputType>Exe</OutputType>
-    <!-- WHY: Executable qualification pins existing transitive dependencies without adding them to core. -->
+    <IsTestProject>false</IsTestProject>
+
+    <!-- WHY: Samples use the centrally reviewed versions for transitive packages as well. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
-  <ItemGroup Label="Executable sample infrastructure">
-    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docker/database-images.Dockerfile"
-                      LogicalName="Doka.Graph.DatabaseImages" />
-    <!-- WHY: Share resource ownership without coupling the independent example domains to one another. -->
+  <ItemGroup Label="IDE annotations">
+    <!-- WHY: Marks types the library or a serializer uses by reflection; the attributes are not compiled in. -->
+    <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Label="Shared sample infrastructure">
+    <!-- WHY: Each sample keeps its own scenario code and project references; only the setup is shared. The
+         container ownership comes from the tests, so samples and tests start databases the same way. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
     <Compile Include="$(MSBuildThisFileDirectory)../tests/Shared/Containers/*.cs"
              Link="Infrastructure/%(Filename)%(Extension)" />
-    <Compile Include="$(MSBuildThisFileDirectory)Shared/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
     <PackageReference Include="Testcontainers.MariaDb" />
+
+    <!-- WHY: Database fixtures read the digest-pinned FROM lines as data instead of keeping a second copy. -->
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docker/database-images.Dockerfile"
+                      LogicalName="Doka.Graph.DatabaseImages" />
   </ItemGroup>
+
 </Project>

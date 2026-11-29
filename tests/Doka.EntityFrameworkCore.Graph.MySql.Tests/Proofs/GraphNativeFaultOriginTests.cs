@@ -1413,10 +1413,10 @@ public sealed class GraphNativeFaultOriginTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
-            await FailAsync("async-executing", "pending-executing", operationCancellationToken: cancellationToken);
+            await FailAsync("async-executing", "pending-executing");
 
             return result;
         }
@@ -1425,10 +1425,10 @@ public sealed class GraphNativeFaultOriginTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
-            await FailAsync("async-executed", "pending-executed", operationCancellationToken: cancellationToken);
+            await FailAsync("async-executed", "pending-executed");
 
             return result;
         }
@@ -1449,8 +1449,7 @@ public sealed class GraphNativeFaultOriginTests
 
         private async ValueTask FailAsync(
             string immediate,
-            string pending,
-            CancellationToken operationCancellationToken
+            string pending
         )
         {
             // WHY: The arranged callback fault must retain precedence, including after suspension; request cancellation
@@ -1529,7 +1528,7 @@ public sealed class GraphNativeFaultOriginTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Redirect(command, "async-executing");
@@ -1556,17 +1555,15 @@ public sealed class GraphNativeFaultOriginTests
 
     private class DecisionsOriginal : MySqlGraphCommandDiagnosticsForwarder
     {
-        private readonly IRelationalCommandDiagnosticsLogger _inner;
-
         public DecisionsOriginal(
             IRelationalCommandDiagnosticsLogger inner
         )
         {
-            _inner = inner;
+            Inner = inner;
         }
 
         internal bool LogExecution { get; set; } = true;
-        protected override IRelationalCommandDiagnosticsLogger Inner => _inner;
+        protected override IRelationalCommandDiagnosticsLogger Inner { get; }
 
         public override bool ShouldLogCommandCreate(
             DateTimeOffset now
@@ -1611,7 +1608,7 @@ public sealed class GraphNativeFaultOriginTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => ValueTask.FromResult(NonQueryExecuting(command, eventData, result));
 
         public override int NonQueryExecuted(
@@ -1634,7 +1631,7 @@ public sealed class GraphNativeFaultOriginTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => ValueTask.FromResult(NonQueryExecuted(command, eventData, result));
     }
 
@@ -1648,7 +1645,7 @@ public sealed class GraphNativeFaultOriginTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText == DuplicateSql)

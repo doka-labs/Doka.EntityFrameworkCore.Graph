@@ -818,7 +818,7 @@ public sealed class GraphObservedRelationLayoutTests
     );
 
     /// <summary>Selects a literal canonical node key and real alternate navigation keys.</summary>
-    public sealed class LookupGraph : GraphAccess<long, LookupKey, long> { }
+    public sealed class LookupGraph : GraphAccess<long, LookupKey, long>;
 
     /// <summary>Declares inherited physical and alternate identities independently of canonical identity.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -841,7 +841,7 @@ public sealed class GraphObservedRelationLayoutTests
     public sealed class LookupNode : LookupBase
     {
         /// <summary>Gets or sets unrelated Host data.</summary>
-        public string? Payload { get; set; }
+        public string? Payload { get; init; }
     }
 
     /// <summary>Uses different principal lookup tuples for the two endpoint occurrences.</summary>
@@ -868,7 +868,7 @@ public sealed class GraphObservedRelationLayoutTests
     }
 
     /// <summary>Selects different source occurrences sharing the same actual table columns.</summary>
-    public sealed class AliasGraph : GraphAccess<long, int, long> { }
+    public sealed class AliasGraph : GraphAccess<long, int, long>;
 
     /// <summary>Owns the shared row and participates as one actual principal occurrence.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -922,7 +922,7 @@ public sealed class GraphObservedRelationLayoutTests
     }
 
     /// <summary>Selects an optional shared-table principal through a converted incoming lookup key.</summary>
-    public sealed class SharedGraph : GraphAccess<long, int, long> { }
+    public sealed class SharedGraph : GraphAccess<long, int, long>;
 
     /// <summary>Owns the shared row independently of principal participation.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

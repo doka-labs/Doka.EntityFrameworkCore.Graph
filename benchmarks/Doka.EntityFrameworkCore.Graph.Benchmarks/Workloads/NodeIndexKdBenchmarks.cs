@@ -102,9 +102,10 @@ public class NodeIndexKdBenchmarks
         }
 
         var nearest = Operation is "nearest";
-        var distances = new List<(long Distance, int Key)>(nearest
-            ? 16
-            : 0);
+        var distances = new List<(long Distance, int Key)>(
+            nearest
+                ? 16
+                : 0);
 
         // WHY: This reference visits every raw point and never uses production pruning or distance helpers.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -183,7 +184,8 @@ public class NodeIndexKdBenchmarks
         return [.. result];
     }
 
-    private GraphKdIndex<int, int> Build() => new(2,
+    private GraphKdIndex<int, int> Build() => new(
+        2,
         _points,
         s_order,
         EqualityComparer<NodeReference<int, int>>.Default,

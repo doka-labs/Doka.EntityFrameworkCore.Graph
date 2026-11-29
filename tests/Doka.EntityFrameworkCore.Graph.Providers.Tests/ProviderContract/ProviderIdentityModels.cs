@@ -444,7 +444,7 @@ internal sealed class IdentitySeekProbe : DbCommandInterceptor
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
     {
         Observe(command);

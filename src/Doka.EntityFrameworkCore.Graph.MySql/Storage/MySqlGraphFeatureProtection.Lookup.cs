@@ -127,7 +127,7 @@ internal static partial class MySqlGraphFeatureProtection
                     "A potential simple owner requires one actual canonical endpoint principal.");
             }
 
-            return MySqlGraphProjection.Compose(principal.Key!, Parts(principal.Key!, page, 0));
+            return MySqlGraphProjection.Compose(principal.Key!, ReadParts(principal.Key!, page, 0));
         }
 
         internal async ValueTask ResolveAsync(
@@ -145,12 +145,13 @@ internal static partial class MySqlGraphFeatureProtection
                     {
                         if (parent.GraphKey is { } scope)
                         {
-                            await AddDomainAsync(scope, Parts(scope, page, row), operationCancellationToken)
+                            await AddDomainAsync(scope, ReadParts(scope, page, row), operationCancellationToken)
                                 .ConfigureAwait(false);
                         }
                         else if (Binding.Descriptor.FixedInstanceKey is { } fixedGraph)
                         {
-                            await AddFixedDomainAsync(fixedGraph,
+                            await AddFixedDomainAsync(
+                                    fixedGraph,
                                     operationCancellationToken: operationCancellationToken)
                                 .ConfigureAwait(false);
                         }
@@ -159,7 +160,7 @@ internal static partial class MySqlGraphFeatureProtection
                             var parentRole = GraphSourceScope.OwnerRole(parent);
                             var next = MySqlGraphProjection.Compose(
                                 parentRole.KeyBinding!,
-                                Parts(
+                                ReadParts(
                                     parentRole.KeyBinding!,
                                     page,
                                     row));
@@ -308,7 +309,8 @@ internal static partial class MySqlGraphFeatureProtection
                                     await AddScopeAsync(source, secondGraph, values, callbackCancellationToken)
                                         .ConfigureAwait(false);
 
-                                    await ReadLookupRangeAsync(source,
+                                    await ReadLookupRangeAsync(
+                                            source,
                                             values,
                                             consume,
                                             retainRanges,
@@ -419,7 +421,7 @@ internal static partial class MySqlGraphFeatureProtection
 
                         var actualGraph = graph
                             ?? (principal.GraphKey is { } scope
-                                ? MySqlGraphProjection.Compose(scope, Parts(scope, page, row))
+                                ? MySqlGraphProjection.Compose(scope, ReadParts(scope, page, row))
                                 : Binding.Descriptor.FixedInstanceKey);
 
                         await consume(values, actualGraph, operationCancellationToken)
@@ -443,7 +445,7 @@ internal static partial class MySqlGraphFeatureProtection
                 var key = GraphRelationalCanonicalIdentity.ParentKey(parent)
                     ?? throw Invariant("A physical parent lost its complete canonical key.");
 
-                return MySqlGraphProjection.Compose(key, Parts(key, page, row));
+                return MySqlGraphProjection.Compose(key, ReadParts(key, page, row));
             }
 
             var kind = true switch
@@ -486,7 +488,7 @@ internal static partial class MySqlGraphFeatureProtection
         {
             if (endpoint.BindingKind is GraphEndpointBindingKind.Direct)
             {
-                return MySqlGraphProjection.Compose(endpoint, Parts(endpoint, page, row));
+                return MySqlGraphProjection.Compose(endpoint, ReadParts(endpoint, page, row));
             }
 
             var principal = Declared(endpoint.PrincipalSourcePath!);
@@ -522,7 +524,7 @@ internal static partial class MySqlGraphFeatureProtection
                 throw Invariant("A declared physical principal key returned several actual principals.");
             }
 
-            return MySqlGraphProjection.Compose(principal.Key!, Parts(principal.Key!, found, 0));
+            return MySqlGraphProjection.Compose(principal.Key!, ReadParts(principal.Key!, found, 0));
         }
     }
 }

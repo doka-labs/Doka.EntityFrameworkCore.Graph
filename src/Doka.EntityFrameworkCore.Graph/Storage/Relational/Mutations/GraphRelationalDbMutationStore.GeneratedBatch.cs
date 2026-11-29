@@ -73,7 +73,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             {
                 var ordinal = (long)page[index][0]!;
 
-                if (locators.All(locator => !(locator.Ordinal == ordinal))
+                if (locators.All(locator => locator.Ordinal != ordinal)
                     || !seen.Add(ordinal))
                 {
                     throw Invariant("Bundled native output has absent or duplicate input attribution.");

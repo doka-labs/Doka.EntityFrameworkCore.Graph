@@ -48,7 +48,8 @@ internal sealed partial class MySqlGraphNodeIndexReadSession
                     : null,
             };
 
-            var observed = new GraphRelationalCoordinateFacts(value,
+            var observed = new GraphRelationalCoordinateFacts(
+                value,
                 Family(column.DataType),
                 column.Collation?.ToUpperInvariant());
 
@@ -141,7 +142,8 @@ internal sealed partial class MySqlGraphNodeIndexReadSession
         try
         {
             var dispatched = await owner
-                .ReadAsync("SELECT @@character_set_connection, @@collation_connection",
+                .ReadAsync(
+                    "SELECT @@character_set_connection, @@collation_connection",
                     [],
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -170,9 +172,10 @@ internal sealed partial class MySqlGraphNodeIndexReadSession
             failure = primary;
         }
 
-        GraphReadCleanup.Throw(await owner
-            .DisposeAsync(reader, failure)
-            .ConfigureAwait(false));
+        GraphReadCleanup.Throw(
+            await owner
+                .DisposeAsync(reader, failure)
+                .ConfigureAwait(false));
 
         Validate(Execution, cancellationToken);
         _virtualText = result;

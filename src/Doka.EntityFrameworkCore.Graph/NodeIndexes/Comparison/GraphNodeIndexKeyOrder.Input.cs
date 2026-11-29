@@ -79,7 +79,8 @@ internal static partial class GraphNodeIndexKeyOrder
         // accept a process operand that the database path cannot transport, or impose this rule on other stores.
         if (value.Offset != TimeSpan.Zero)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "The selected PostgreSQL timestamp mapping requires a zero-offset sort operand.");
         }
 
@@ -128,18 +129,19 @@ internal static partial class GraphNodeIndexKeyOrder
     }
 
     /// <summary>Checks captured operands using their selected converter's native representation.</summary>
-    internal static void ValidateInput(
+    private static void ValidateInput(
         GraphKeyDescriptor key,
-        IReadOnlyList<object?> values,
+        object?[] values,
         string providerName
     )
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(values);
 
-        if (values.Count != key.Components.Count)
+        if (values.Length != key.Components.Count)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "An ordered index operand does not contain its complete declared component shape.");
         }
 
@@ -151,7 +153,7 @@ internal static partial class GraphNodeIndexKeyOrder
         // WHY: SQLite's numeric binder rejects NaN, while explicit converters can make the same CLR value
         // representable as text or another native scalar. Valid nullable nulls bypass converters just as EF does.
         // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < values.Length; index++)
         {
             if (values[index] is not { } value)
             {
@@ -164,7 +166,8 @@ internal static partial class GraphNodeIndexKeyOrder
 
             if (native is double.NaN or float.NaN)
             {
-                throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.InvalidRequest,
                     "The selected SQLite numeric mapping cannot transport a NaN sort operand.");
             }
         }
@@ -190,13 +193,15 @@ internal static partial class GraphNodeIndexKeyOrder
             if (providerName is "Microsoft.EntityFrameworkCore.Sqlite"
                 && (type == typeof(DateTimeOffset) || type == typeof(TimeSpan) || type == typeof(ulong)))
             {
-                return new GraphSupport(GraphSupportStatus.Unsupported,
+                return new GraphSupport(
+                    GraphSupportStatus.Unsupported,
                     [new GraphSupportRequirement("NodeIndexNativeProviderTypeOrderingUnsupported")]);
             }
 
             if (!IsIdentityScalar(type))
             {
-                return new GraphSupport(GraphSupportStatus.Undetermined,
+                return new GraphSupport(
+                    GraphSupportStatus.Undetermined,
                     [new GraphSupportRequirement("NodeIndexNativeOrderingQualificationRequired")]);
             }
         }

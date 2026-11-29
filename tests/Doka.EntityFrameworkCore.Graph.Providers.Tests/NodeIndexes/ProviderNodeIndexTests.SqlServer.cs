@@ -13,7 +13,8 @@ public sealed partial class ProviderNodeIndexTests
         // Arrange
         var guard = new ConnectionGuard();
         var options = new DbContextOptionsBuilder<IndexContext>()
-            .UseSqlServer("Server=not-opened;Database=graph_index_model;Integrated Security=True;"
+            .UseSqlServer(
+                "Server=not-opened;Database=graph_index_model;Integrated Security=True;"
                 + "TrustServerCertificate=True",
                 native => native.UseGraphs())
             .AddInterceptors(guard)
@@ -58,7 +59,7 @@ public sealed partial class ProviderNodeIndexTests
             DbConnection connection,
             ConnectionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             OpenAttempts++;

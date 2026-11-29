@@ -6,9 +6,7 @@ internal readonly struct MySqlGraphWorksetContext
     private readonly MySqlGraphSession? _session;
     private readonly MySqlGraphMutationScope? _frame;
     private readonly GraphBinding? _binding;
-    private readonly MySqlGraphRuntimeFacts? _facts;
     private readonly MySqlGraphNativeMetadataReader? _metadata;
-    private readonly string? _metadataIdentity;
     private readonly string? _metadataProjection;
 
     private MySqlGraphWorksetContext(
@@ -26,7 +24,7 @@ internal readonly struct MySqlGraphWorksetContext
     {
         _frame = frame;
         _binding = binding;
-        _facts = facts;
+        RuntimeFacts = facts;
     }
 
     private MySqlGraphWorksetContext(
@@ -36,8 +34,8 @@ internal readonly struct MySqlGraphWorksetContext
     )
     {
         _metadata = metadata;
-        _facts = facts;
-        _metadataIdentity = "native-finite-"
+        RuntimeFacts = facts;
+        WorkspaceIdentity = "native-finite-"
             + Guid
                 .NewGuid()
                 .ToString("N");
@@ -45,15 +43,15 @@ internal readonly struct MySqlGraphWorksetContext
         _metadataProjection = projection;
     }
 
-    internal GraphBinding Binding => _session?.Binding ?? _binding ?? throw Uninitialized();
+    private GraphBinding Binding => _session?.Binding ?? _binding ?? throw Uninitialized();
     internal DbContext Context => _metadata?.Context ?? Binding.Context;
-    internal GraphModelDescriptor Descriptor => Binding.Descriptor;
+    private GraphModelDescriptor Descriptor => Binding.Descriptor;
     internal GraphExecutionScope Execution => _metadata?.Execution ?? _session?.Execution ?? Frame.Execution;
     internal MySqlGraphSessionLease Lease => _metadata?.NativeLease ?? _session?.ReadScope.Lease ?? Frame.Lease;
-    internal MySqlGraphRuntimeFacts RuntimeFacts => _session?.RuntimeFacts ?? _facts ?? throw Uninitialized();
+    internal MySqlGraphRuntimeFacts RuntimeFacts => _session?.RuntimeFacts ?? field ?? throw Uninitialized();
 
     /// <summary>Gets the graph namespace or a fresh operation-local namespace for a metadata TYPELIB copy.</summary>
-    internal string WorkspaceIdentity => _metadataIdentity ?? Descriptor.Identity;
+    internal string WorkspaceIdentity => field ?? Descriptor.Identity;
 
     private MySqlGraphMutationScope Frame => _frame ?? throw Uninitialized();
 
@@ -213,7 +211,7 @@ internal readonly struct MySqlGraphWorksetContext
             && (inputs is { Count: > 0 }
                 || !StringComparer.Ordinal.Equals(
                     sql,
-                    $$"""DROP TEMPORARY TABLE {{MySqlGraphTemporaryWorkspace.Address(this, "finite")}}""")))
+                    $$"""DROP TEMPORARY TABLE {{MySqlGraphTemporaryWorkspace.RoleAddress(this, "finite")}}""")))
         {
             throw new InvalidOperationException("Metadata cleanup can drop only its own finite scratch relation.");
         }
@@ -236,7 +234,7 @@ internal readonly struct MySqlGraphWorksetContext
     {
         Validate(cancellationToken);
         var owner = _metadata ?? throw Uninitialized();
-        var address = MySqlGraphTemporaryWorkspace.Address(this, "finite");
+        var address = MySqlGraphTemporaryWorkspace.RoleAddress(this, "finite");
         var create = $$"""
             CREATE TEMPORARY TABLE {{address}} ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS {{_metadataProjection}}
             """;

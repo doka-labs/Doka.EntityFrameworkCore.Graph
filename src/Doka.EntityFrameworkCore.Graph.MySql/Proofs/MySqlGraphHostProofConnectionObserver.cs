@@ -28,7 +28,7 @@ internal sealed class MySqlGraphHostProofConnectionObserver : DbConnectionInterc
         DbConnection connection,
         ConnectionEventData eventData,
         InterceptionResult result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     ) => ValueTask.FromResult(ConnectionOpening(connection, eventData, result));
 
     /// <inheritdoc />
@@ -113,7 +113,7 @@ internal sealed class MySqlGraphHostProofConnectionObserver : DbConnectionInterc
     public override Task ConnectionFailedAsync(
         DbConnection connection,
         ConnectionErrorEventData eventData,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         Retire(connection);
@@ -131,7 +131,7 @@ internal sealed class MySqlGraphHostProofConnectionObserver : DbConnectionInterc
     public override Task ConnectionCanceledAsync(
         DbConnection connection,
         ConnectionEndEventData eventData,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         Retire(connection);

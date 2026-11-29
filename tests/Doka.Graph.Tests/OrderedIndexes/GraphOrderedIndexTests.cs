@@ -11,7 +11,8 @@ public sealed class GraphOrderedIndexTests
         var index = Create(Comparer<int>.Default);
         index.Set(Node(1), 1, CancellationToken.None);
         index.Set(Node(2), 2, CancellationToken.None);
-        var scope = new GraphExecutionScope(new GraphQueryOptions
+        var scope = new GraphExecutionScope(
+            new GraphQueryOptions
             {
                 MaxRetainedSearchStates = 32,
                 MaxExaminedTransitions = 100,
@@ -69,20 +70,24 @@ public sealed class GraphOrderedIndexTests
                 index.Set(Node(node), key, CancellationToken.None);
             }
 
-            expected.Add(reference
-                .OrderBy(pair => pair.Value, keys)
-                .ThenBy(pair => pair.Key)
-                .Select(pair => pair.Key)
-                // WHY: Keep this eager materialization explicit instead of using a spread.
-                // ReSharper disable once UseCollectionExpression
-                .ToArray());
+            expected.Add(
+                reference
+                    .OrderBy(pair => pair.Value, keys)
+                    .ThenBy(pair => pair.Key)
+                    .Select(pair => pair.Key)
 
-            actual.Add(index
-                .Enumerate(false, new GraphQueryOptions(), CancellationToken.None)
-                .Select(entry => entry.Reference.Key)
-                // WHY: Keep this eager materialization explicit instead of using a spread.
-                // ReSharper disable once UseCollectionExpression
-                .ToArray());
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
+                    .ToArray());
+
+            actual.Add(
+                index
+                    .Enumerate(false, new GraphQueryOptions(), CancellationToken.None)
+                    .Select(entry => entry.Reference.Key)
+
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
+                    .ToArray());
         }
 
         // Assert
@@ -121,6 +126,7 @@ public sealed class GraphOrderedIndexTests
         var expected = reverse
             ? ordered
                 .Reverse()
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray()
@@ -128,7 +134,8 @@ public sealed class GraphOrderedIndexTests
 
         // Act
         var actual = index
-            .Range(2,
+            .Range(
+                2,
                 lowerInclusive,
                 5,
                 upperInclusive,
@@ -264,7 +271,8 @@ public sealed class GraphOrderedIndexTests
         // Arrange
         var index = Seed();
         using var reader = index
-            .Enumerate(false,
+            .Enumerate(
+                false,
                 new GraphQueryOptions { MaxExaminedTransitions = 0 },
                 CancellationToken.None)
             .GetEnumerator();
@@ -284,7 +292,8 @@ public sealed class GraphOrderedIndexTests
         // Arrange
         var index = Seed();
         using var reader = index
-            .Enumerate(false,
+            .Enumerate(
+                false,
                 new GraphQueryOptions { MaxRetainedSearchStates = 1 },
                 CancellationToken.None)
             .GetEnumerator();
@@ -305,7 +314,8 @@ public sealed class GraphOrderedIndexTests
     {
         // Arrange
         var index = Seed();
-        var scope = new GraphExecutionScope(new GraphQueryOptions
+        var scope = new GraphExecutionScope(
+            new GraphQueryOptions
             {
                 MaxExaminedTransitions = 1,
                 MaxRetainedSearchStates = 100,
@@ -332,7 +342,8 @@ public sealed class GraphOrderedIndexTests
     public void Set_ExplicitNullOrderAndDuplicateNullKeys_RemainValid()
     {
         // Arrange
-        var index = new GraphOrderedIndex<long, long, string?>(new GraphReference<long>(7),
+        var index = new GraphOrderedIndex<long, long, string?>(
+            new GraphReference<long>(7),
             Comparer<string?>.Create(static (left, right) => StringComparer.Ordinal.Compare(left, right)),
             NodeOrder(),
             EqualityComparer<NodeReference<long, long>>.Default,
@@ -448,7 +459,8 @@ public sealed class GraphOrderedIndexTests
         // Arrange
         var index = Seed();
         using var reader = index
-            .Enumerate(false,
+            .Enumerate(
+                false,
                 new GraphQueryOptions { MaxExaminedTransitions = 0 },
                 CancellationToken.None)
             .GetEnumerator();
@@ -471,7 +483,8 @@ public sealed class GraphOrderedIndexTests
     public void Set_RejectedReplacement_PreservesPriorEntryAndReferenceLookup()
     {
         // Arrange
-        var index = new GraphOrderedIndex<long, long, int>(new GraphReference<long>(7),
+        var index = new GraphOrderedIndex<long, long, int>(
+            new GraphReference<long>(7),
             Comparer<int>.Default,
             Comparer<NodeReference<long, long>>.Create(static (_, _) => 0),
             EqualityComparer<NodeReference<long, long>>.Default,
@@ -531,7 +544,8 @@ public sealed class GraphOrderedIndexTests
 
         // Act
         var actual = index
-            .Range(5,
+            .Range(
+                5,
                 lowerInclusive,
                 5,
                 upperInclusive,
@@ -551,7 +565,8 @@ public sealed class GraphOrderedIndexTests
         var index = Seed();
 
         // Act
-        var failure = Record.Exception(() => index.Range(9,
+        var failure = Record.Exception(() => index.Range(
+            9,
             true,
             2,
             true,
@@ -576,7 +591,8 @@ public sealed class GraphOrderedIndexTests
 
     private static GraphOrderedIndex<long, long, int> Create(
         IComparer<int> keys
-    ) => new(new GraphReference<long>(7),
+    ) => new(
+        new GraphReference<long>(7),
         keys,
         NodeOrder(),
         EqualityComparer<NodeReference<long, long>>.Default,

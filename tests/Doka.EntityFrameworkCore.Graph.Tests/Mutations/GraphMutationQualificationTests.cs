@@ -1005,5 +1005,5 @@ public sealed class GraphMutationQualificationTests
 
     /// <summary>Provides an independent definition over the same host rows for reference-boundary tests.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ForeignMutationGraph : GraphAccess<Guid, long> { }
+    public sealed class ForeignMutationGraph : GraphAccess<Guid, long>;
 }

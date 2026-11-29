@@ -426,7 +426,7 @@ public sealed class GraphHostReadProofQualificationTests
     public readonly record struct NativeDomain(string Value);
 
     /// <summary>Names the native finite-coverage graph.</summary>
-    public sealed class NativeCoverageGraph : GraphAccess<NativeDomain, long> { }
+    public sealed class NativeCoverageGraph : GraphAccess<NativeDomain, long>;
 
     /// <summary>Owns the existing host proof components.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -474,7 +474,7 @@ public sealed class GraphHostReadProofQualificationTests
     }
 
     /// <summary>Provides a no-proof native default and identity qualification model.</summary>
-    public sealed class NativeCreationGraph : GraphAccess<long, long> { }
+    public sealed class NativeCreationGraph : GraphAccess<long, long>;
 
     /// <summary>Owns the normal native graph identity.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

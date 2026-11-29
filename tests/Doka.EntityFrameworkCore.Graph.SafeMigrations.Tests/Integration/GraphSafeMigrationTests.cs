@@ -41,7 +41,8 @@ public sealed class GraphSafeMigrationTests
         var registration = Assert.Single(registrations);
         var type = Type.GetType(registration.TypeName, throwOnError: true)!;
         Assert.IsType<IDesignTimeServices>(Activator.CreateInstance(type), exactMatch: false);
-        Assert.Contains("SafeMigrations",
+        Assert.Contains(
+            "SafeMigrations",
             type.Assembly.GetName()
                 .Name!,
             StringComparison.Ordinal);
@@ -136,7 +137,7 @@ public sealed class GraphSafeMigrationTests
             .Tables
             .Single(candidate => candidate.Name == definition.Table && candidate.Schema == definition.Schema);
 
-        var wrongColumn = table.Columns.First(column => definition.Keys.All(key => !(key.Column == column.Name)))
+        var wrongColumn = table.Columns.First(column => definition.Keys.All(key => key.Column != column.Name))
             .Name;
 
         await GraphSafeMigrationServices.ReplaceIndexAsync(context, definition, wrongColumn, cancellationToken);
@@ -174,7 +175,8 @@ public sealed class GraphSafeMigrationTests
         Assert.Equal(SafeMigrationAction.RejectDifferent, assessment.Action);
         Assert.False(assessment.PostconditionSatisfied);
         Assert.NotNull(exception);
-        Assert.Equal(SafeMigrationObservedState.Different,
+        Assert.Equal(
+            SafeMigrationObservedState.Different,
             Assert.Single(repeated.Assessments)
                 .ObservedState);
 
@@ -202,6 +204,7 @@ public sealed class GraphSafeMigrationTests
         .UpOperations
         .OfType<SafeMigrationOperation>()
         .Where(operation => operation.Intent is EnsureIndexIntent)
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

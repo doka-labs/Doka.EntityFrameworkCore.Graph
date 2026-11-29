@@ -13,7 +13,6 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
 
     internal override async ValueTask RequireTransactionAsync(
         GraphRelationalSessionLease lease,
-        GraphModelDescriptor descriptor,
         CancellationToken cancellationToken
     )
     {
@@ -62,8 +61,7 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
         object graphKey,
-        CancellationToken cancellationToken,
-        GraphRelationalNativeGraphDomains? domains = null
+        CancellationToken cancellationToken
     )
     {
         var table = Table(lease, source.Metadata);

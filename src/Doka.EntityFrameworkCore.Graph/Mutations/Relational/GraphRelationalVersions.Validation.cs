@@ -2,12 +2,6 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal static partial class GraphRelationalVersions
 {
-    /// <summary>Validates live proof owners and inverse private coverage without writing stamps.</summary>
-    internal static ValueTask ValidateAsync(
-        GraphRelationalMutationStore store,
-        CancellationToken cancellationToken
-    ) => InspectAsync(store, message => throw Invalid(message), cancellationToken);
-
     /// <summary>Reports every inspected semantic violation without hiding later selected proof owners.</summary>
     internal static async ValueTask InspectAsync(
         GraphRelationalMutationStore store,
@@ -17,7 +11,8 @@ internal static partial class GraphRelationalVersions
     {
         if (store.Binding.Descriptor.PrivateInstanceProofs is not null)
         {
-            await CheckAsync(operationCancellationToken =>
+            await CheckAsync(
+                    operationCancellationToken =>
                         RequirePrivateInitializedAsync(store, null, operationCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);

@@ -114,5 +114,5 @@ public sealed class GraphCompiledIntegerConstantTests
     }
 
     private sealed class IntegerGraph<TKey> : GraphAccess<TKey, long>
-        where TKey : notnull { }
+        where TKey : notnull;
 }

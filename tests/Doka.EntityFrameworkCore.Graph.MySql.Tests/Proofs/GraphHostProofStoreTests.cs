@@ -940,7 +940,7 @@ public sealed class GraphHostProofStoreTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -964,7 +964,7 @@ public sealed class GraphHostProofStoreTests
     }
 
     /// <summary>Declares an explicit constant instance coordinate without a coarser proof-domain policy.</summary>
-    public sealed class ConstantGraph : GraphAccess<ConstantGraphKey, long> { }
+    public sealed class ConstantGraph : GraphAccess<ConstantGraphKey, long>;
 
     /// <summary>Preserves one explicit constant coordinate and one actual mapped graph coordinate.</summary>
     /// <param name="Partition">The explicit canonical partition coordinate.</param>
@@ -976,7 +976,7 @@ public sealed class GraphHostProofStoreTests
 
     /// <summary>Declares text graph domains whose native equality folds case.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class TextGraph : GraphAccess<string, long> { }
+    public sealed class TextGraph : GraphAccess<string, long>;
 
     /// <summary>Owns a Host proof in a native case-insensitive text domain.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -1018,7 +1018,7 @@ public sealed class GraphHostProofStoreTests
     }
 
     /// <summary>Declares a Host-owned binary version with its own unchanged lifetime component.</summary>
-    public sealed class BinaryGraph : GraphAccess<long, long> { }
+    public sealed class BinaryGraph : GraphAccess<long, long>;
 
     /// <summary>Uses a deliberately shallow Host comparer to exercise proof snapshot ownership.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

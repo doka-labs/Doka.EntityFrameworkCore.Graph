@@ -448,7 +448,9 @@ public sealed class GraphReferenceProviderTests
         ) => throw new NotSupportedException();
     }
 
-    private sealed class GenericReferenceProvider<T> : ForeignGraphReferenceProvider { }
+    // WHY: The test needs an open generic type to prove that it is rejected.
+    // ReSharper disable once UnusedTypeParameter
+    private sealed class GenericReferenceProvider<T> : ForeignGraphReferenceProvider;
 
     /// <summary>Offers plausible display text without the native routing contract.</summary>
     private sealed class OpaqueReferenceConnection : DbConnection
@@ -517,7 +519,7 @@ internal static class GraphReferenceTestContexts
             DbConnection connection,
             ConnectionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => throw new InvalidOperationException("Reference construction attempted IO.");
     }
 }

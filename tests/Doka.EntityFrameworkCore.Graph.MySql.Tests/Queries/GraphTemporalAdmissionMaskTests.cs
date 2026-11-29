@@ -185,7 +185,8 @@ public sealed class GraphTemporalAdmissionMaskTests
 
         if (!empty)
         {
-            await context.Database.ExecuteSqlRawAsync("INSERT INTO `graph_pair_admission` VALUES (1),(1),(2)",
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO `graph_pair_admission` VALUES (1),(1),(2)",
                 cancellationToken);
         }
 

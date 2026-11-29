@@ -37,7 +37,7 @@ internal sealed class GraphSourceExplainObserver : DbCommandInterceptor
         DbCommand command,
         CommandEventData eventData,
         InterceptionResult<DbDataReader> result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         var kind = _shape(command);

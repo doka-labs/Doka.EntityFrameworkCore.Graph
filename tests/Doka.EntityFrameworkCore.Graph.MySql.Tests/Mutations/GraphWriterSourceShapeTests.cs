@@ -418,6 +418,7 @@ public sealed class GraphWriterSourceShapeTests
         }
 
         return set
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .FromSqlRaw(sql, parameters.ToArray())
@@ -805,6 +806,9 @@ public sealed class GraphWriterSourceShapeTests
         DbContext context,
         CancellationToken cancellationToken
     ) => context.Database.ExecuteSqlInterpolatedAsync(
+
+        // WHY: ExecuteSqlInterpolated sends this value as a SQL parameter, which the test exercises.
+        // ReSharper disable once StringLiteralAsInterpolationArgument
         $"UPDATE `WriterSentinels` SET `Value`={"shape-host-pending"} WHERE `Id`={1L}",
         cancellationToken);
 
@@ -1895,12 +1899,25 @@ public sealed class GraphWriterSourceShapeTests
         AssertClean(fixture, host, audit);
     }
 
+    // WHY: The test compares this record by its value equality; its values are not read one by one.
     private sealed record ShapeRead(
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         long StorageId,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         long GraphId,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         Guid PublicId,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         bool Enabled,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         long Version,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         string Payload
     );
 
@@ -1913,10 +1930,19 @@ public sealed class GraphWriterSourceShapeTests
         int? Affected
     );
 
+    // WHY: The test compares this record by its value equality; its values are not read one by one.
     private sealed record OriginalRead(
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         long GraphId,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         Guid PublicId,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         long FromStorageId,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         long ToStorageId
     );
 
@@ -2346,13 +2372,13 @@ public sealed class GraphWriterSourceShapeTests
 
     private sealed class ViewRow : INativeHostEntity
     {
-        public long StorageId { get; set; }
-        public long GraphId { get; set; }
-        public Guid PublicId { get; set; }
-        public long TenantId { get; set; }
-        public bool Enabled { get; set; }
-        public bool Deleted { get; set; }
-        public long Version { get; set; }
-        public string Payload { get; set; } = string.Empty;
+        public long StorageId { get; init; }
+        public long GraphId { get; init; }
+        public Guid PublicId { get; init; }
+        public long TenantId { get; init; }
+        public bool Enabled { get; init; }
+        public bool Deleted { get; init; }
+        public long Version { get; init; }
+        public string Payload { get; init; } = string.Empty;
     }
 }

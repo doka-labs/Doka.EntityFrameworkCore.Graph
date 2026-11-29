@@ -45,11 +45,8 @@ internal static class MySqlGraphTemporalWriter
                 null,
                 null,
                 explicitTemporalOperation: true),
-            MySqlGraphEdgeWriter.Inspect<TGraphKey>(
+            MySqlGraphEdgeWriter.Inspect(
                 binding,
-                GraphEdgeMutationOperation.Ensure,
-                null,
-                null,
                 !node));
 
         var sources = binding.Descriptor.Sources.Where(source => node

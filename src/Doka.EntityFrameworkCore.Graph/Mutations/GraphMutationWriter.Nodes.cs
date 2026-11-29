@@ -24,7 +24,7 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
     {
         Binding.Validate();
         reference.EnsureValid();
-        var operand = GraphValue.Specified<NodeReference<TGraphKey, TNodeKey>>(reference);
+        var operand = GraphValue.Specified(reference);
         Binding.RequireDomainCompatible(operand);
 
         return new GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>(Binding, reference.Key, operand);

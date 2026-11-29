@@ -24,7 +24,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         var stillActive = await fixture.Store.ReadActiveAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(pins
+        Assert.Equal(
+            pins
                 .Append(active)
                 .Distinct()
                 .Order(),
@@ -97,7 +98,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         using var cancellation = new CancellationTokenSource();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () => await fixture.Store.PruneObsoleteAsync(_ =>
+        var failure = await Record.ExceptionAsync(async () => await fixture.Store.PruneObsoleteAsync(
+            _ =>
             {
                 cancellation.Cancel();
 
@@ -111,7 +113,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
         // Assert
         Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
-        Assert.Equal(otherGenerations
+        Assert.Equal(
+            otherGenerations
                 .Append(generations[^1])
                 .Order(),
             all.Order());
@@ -141,7 +144,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         Assert.Equal(32, first.Count);
         Assert.Equal(32, second.Count);
         Assert.Equal(3, third.Count);
-        Assert.Equal(generations
+        Assert.Equal(
+            generations
                 .Where(generation => generation != active)
                 .Order(),
             first

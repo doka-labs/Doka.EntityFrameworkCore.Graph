@@ -56,7 +56,7 @@ internal abstract class GraphReferenceProvider
     {
         private readonly Func<object, object, bool> _matches;
 
-        public ExactComparison(
+        private ExactComparison(
             Func<object, object, bool> matches
         )
         {

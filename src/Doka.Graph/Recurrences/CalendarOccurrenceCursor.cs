@@ -304,7 +304,6 @@ internal class CalendarOccurrenceCursor : IDisposable
         {
             _pending.Enqueue(
                 new GraphRecurrenceOccurrence(
-                    _rule,
                     position,
                     _rule.Bounds.OccurrenceCount is null
                         ? null

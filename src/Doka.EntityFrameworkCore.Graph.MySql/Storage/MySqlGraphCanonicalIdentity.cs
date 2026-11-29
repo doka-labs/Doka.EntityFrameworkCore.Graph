@@ -28,28 +28,6 @@ internal static class MySqlGraphCanonicalIdentity
         featureRow,
         key => MySqlGraphOriginalIdentity.FeatureOwner(descriptor, owner, ownerRow, key, featureRow, currentRoot));
 
-    /// <summary>Matches the same owner tuple using actual observed canonical principal relations.</summary>
-    internal static Expression FeatureOwnerObserved(
-        GraphModelDescriptor descriptor,
-        GraphSourceDescriptor owner,
-        Expression ownerRow,
-        GraphRoleDescriptor ownerRole,
-        Expression featureRow,
-        Func<GraphSourceDescriptor, GraphKeyDescriptor, MySqlGraphObservedRelation> observed
-    ) => GraphRelationalCanonicalIdentity.FeatureOwnerCore(
-        descriptor,
-        owner,
-        ownerRow,
-        ownerRole,
-        featureRow,
-        key => MySqlGraphOriginalIdentity.FeatureOwnerObserved(
-            descriptor,
-            owner,
-            ownerRow,
-            key,
-            featureRow,
-            observed));
-
     /// <summary>Matches a typed projected owner value without decoding a converted key in SQL.</summary>
     internal static Expression FeatureOwnerValue(
         GraphModelDescriptor descriptor,

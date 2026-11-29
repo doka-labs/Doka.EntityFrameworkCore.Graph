@@ -785,7 +785,8 @@ public sealed class GraphConfiguredValueValidationTests
         {
             await using var context = database.CreateContext();
             await context.Database.OpenConnectionAsync(cancellationToken);
-            await MaintenanceFixture.ExecuteAsync(context,
+            await MaintenanceFixture.ExecuteAsync(
+                context,
                 "INSERT INTO `ValueGraphs` (`Id`) VALUES (7), (99)",
                 cancellationToken);
 
@@ -934,7 +935,8 @@ public sealed class GraphConfiguredValueValidationTests
         {
             await using var context = database.CreateContext();
             await context.Database.OpenConnectionAsync(cancellationToken);
-            await MaintenanceFixture.ExecuteAsync(context,
+            await MaintenanceFixture.ExecuteAsync(
+                context,
                 "INSERT INTO `ValueGraphs` (`Id`) VALUES (7)",
                 cancellationToken);
 
@@ -1434,7 +1436,7 @@ public sealed class GraphConfiguredValueValidationTests
             if (scenario.StartsWith("window-converter", StringComparison.Ordinal))
             {
                 // WHY: Stored UTC must bypass this input-only callback; reapplication changes the interval.
-                graph.Time(time => time.UseInputConverter(static value =>
+                graph.Time(time => time.UseInputConverter(static _ =>
                     throw new InvalidOperationException("Stored UTC was interpreted as external input.")));
             }
         });
@@ -1937,19 +1939,19 @@ public sealed class GraphConfiguredValueValidationTests
 
     /// <summary>Uses native scoped independent original identities for configured value inspection.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ValueGraph : GraphAccess<long, int, string> { }
+    public sealed class ValueGraph : GraphAccess<long, int, string>;
 
     /// <summary>Uses complete structural identities in a mixed graph.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SimpleValueGraph : GraphAccess<long, int> { }
+    public sealed class SimpleValueGraph : GraphAccess<long, int>;
 
     /// <summary>Uses the Core simple-key value as an independent named multigraph identity.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class NamedSimpleValueGraph : GraphAccess<long, int, SimpleEdgeKey<int>> { }
+    public sealed class NamedSimpleValueGraph : GraphAccess<long, int, SimpleEdgeKey<int>>;
 
     /// <summary>Uses complete composite graph and converted original owner identities.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class CompositeValueGraph : GraphAccess<ValueScopeKey, int, ValueCompositeEdgeKey> { }
+    public sealed class CompositeValueGraph : GraphAccess<ValueScopeKey, int, ValueCompositeEdgeKey>;
 
     /// <summary>Identifies a graph by both native coordinates.</summary>
     /// <param name="Tenant">The native tenant coordinate.</param>
@@ -2259,7 +2261,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies independent rule-local exception rows.</summary>
-    public sealed class ValueExclusion : ValueWindow { }
+    public sealed class ValueExclusion : ValueWindow;
 
     /// <summary>Supplies finite raw duration sections.</summary>
     public class ValueSection : ValueWindow
@@ -2281,7 +2283,7 @@ public sealed class GraphConfiguredValueValidationTests
     }
 
     /// <summary>Supplies another actual native duration source in the same named profile.</summary>
-    public sealed class ValueOtherSection : ValueSection { }
+    public sealed class ValueOtherSection : ValueSection;
 
     /// <summary>Supplies stored inputs for structured UTC and calendar rules.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -2310,7 +2312,7 @@ public sealed class GraphConfiguredValueValidationTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.Contains("ValueEdges", StringComparison.Ordinal))

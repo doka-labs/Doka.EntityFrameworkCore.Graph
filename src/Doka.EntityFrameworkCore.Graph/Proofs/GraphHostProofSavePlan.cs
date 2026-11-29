@@ -87,9 +87,6 @@ internal sealed class GraphHostProofSavePlan
             }
         }
 
-        // WHY: Keep this eager materialization explicit instead of using a spread.
-        // ReSharper disable once UseCollectionExpression
-        Admissions = Array.AsReadOnly(admissions.ToArray());
         Outputs = Array.AsReadOnly(slots);
     }
 
@@ -98,9 +95,6 @@ internal sealed class GraphHostProofSavePlan
 
     /// <summary>Gets the exact model-wide selected-footprint authority.</summary>
     internal GraphHostProofModelIndex Index { get; }
-
-    /// <summary>Gets the copied finite preflight entry envelope.</summary>
-    internal IReadOnlyList<GraphHostProofEntryAdmission> Admissions { get; }
 
     /// <summary>Gets the copied indispensable output slots in capture order.</summary>
     internal IReadOnlyList<GraphHostProofOutputSlot> Outputs { get; }
@@ -220,6 +214,7 @@ internal sealed class GraphHostProofEntryAdmission
         Entry = entry;
         _entityType = entry.EntityType;
         _shared = entry.SharedIdentityEntry;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         _states = allowedStates.ToArray();
@@ -415,7 +410,7 @@ internal sealed class GraphHostProofOutputSlot
         Entry = entry;
         Selection = selection;
         InitialValue = initialValue.IsSpecified
-            ? GraphValue.Specified<object?>(
+            ? GraphValue.Specified(
                 GraphHostProofValueSnapshots.Snapshot(
                     selection.SnapshotComparer,
                     initialValue.Value))

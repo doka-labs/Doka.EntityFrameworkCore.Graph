@@ -20,7 +20,8 @@ internal static class GraphNodeIndexMaintenance
 
         if (index.Visibility is not GraphNodeIndexVisibility.Synchronous)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "Fixed index generations cannot enter implicit synchronous maintenance.");
         }
 
@@ -57,7 +58,8 @@ internal static class GraphNodeIndexMaintenance
         where TGraphKey : notnull
         where TNodeKey : notnull
     {
-        var execution = new GraphExecutionBinding<TGraphKey>(host,
+        var execution = new GraphExecutionBinding<TGraphKey>(
+            host,
             new GraphReference<TGraphKey>(host.ReferenceDomain, (TGraphKey)graphKey),
             null);
 
@@ -151,11 +153,13 @@ internal static class GraphNodeIndexMaintenance
             // WHY: Close only already validated model types once; no input text is resolved as a CLR type.
             foreach (var index in definition.NodeIndexes)
             {
-                var typed = method.MakeGenericMethod(definition.GraphKeyType,
+                var typed = method.MakeGenericMethod(
+                    definition.GraphKeyType,
                     definition.NodeKeyType,
                     index.SortKeyType ?? typeof(long));
 
-                _publishers.Add(index,
+                _publishers.Add(
+                    index,
                     typed.CreateDelegate<Func<GraphBinding, GraphNodeIndexDescriptor,
                         object, GraphRelationalReadSession, bool, CancellationToken, ValueTask>>());
             }

@@ -638,6 +638,7 @@ public sealed class CalendarZonePartitionTests
 
         // Assert
         Assert.Equal(literal, actual);
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         AssertNativeWitnesses(points.ToArray());

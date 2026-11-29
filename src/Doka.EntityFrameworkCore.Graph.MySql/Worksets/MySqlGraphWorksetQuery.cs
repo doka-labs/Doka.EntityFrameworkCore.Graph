@@ -21,7 +21,7 @@ internal static class MySqlGraphWorksetQuery
         portion,
         direction);
 
-    internal static IQueryable<Dictionary<string, object>> CurrentRoot<TNodeKey>(
+    private static IQueryable<Dictionary<string, object>> CurrentRoot<TNodeKey>(
         MySqlGraphSession session,
         GraphWorkset<TNodeKey> workset,
         GraphWorksetPortion<TNodeKey> portion
@@ -38,7 +38,7 @@ internal static class MySqlGraphWorksetQuery
                 && EF.Property<long>(row, "Sequence") <= last);
     }
 
-    internal static MySqlGraphWorkset<TNodeKey> Native<TNodeKey>(
+    private static MySqlGraphWorkset<TNodeKey> Native<TNodeKey>(
         MySqlGraphSession session,
         GraphWorkset<TNodeKey> workset
     )

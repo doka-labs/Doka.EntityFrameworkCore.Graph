@@ -58,7 +58,8 @@ public sealed partial class ProviderNodeIndexTests
         // Act
         var nearest = await KdKeysAsync(kd.Nearest(new double[] { 0, 0 }, 3), cancellationToken);
         var radius = await KdKeysAsync(kd.WithinRadius(new double[] { 0, 0 }, 5), cancellationToken);
-        var box = await KdKeysAsync(kd.WithinRange(new double[] { -1, -1 }, new double[] { 4, 5 }),
+        var box = await KdKeysAsync(
+            kd.WithinRange(new double[] { -1, -1 }, new double[] { 4, 5 }),
             cancellationToken);
 
         var inspectionCount = await kd
@@ -68,7 +69,9 @@ public sealed partial class ProviderNodeIndexTests
         var all = await OrderedKeysAsync(orderedQuery, cancellationToken);
         var reverse = await OrderedKeysAsync(ordered.Enumerate(true), cancellationToken);
         var equal = await OrderedKeysAsync(ordered.Find(new SortKey(10, 1)), cancellationToken);
-        var range = await OrderedKeysAsync(ordered.Range(new SortKey(10, 1),
+        var range = await OrderedKeysAsync(
+            ordered.Range(
+                new SortKey(10, 1),
                 true,
                 new SortKey(20, 1),
                 false,
@@ -143,12 +146,14 @@ public sealed partial class ProviderNodeIndexTests
         var previousOrder = await OrderedKeysAsync(oldOrdered.Enumerate(false), cancellationToken);
 
         // Assert
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? s_changedKd
                 : s_initial,
             currentKdKeys);
 
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? s_changedOrdered
                 : s_initial,
             currentOrder);
@@ -229,12 +234,14 @@ public sealed partial class ProviderNodeIndexTests
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? [2, 3, 5, 1]
                 : s_initial,
             kdKeys);
 
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? [2, 3, 5, 1]
                 : s_initial,
             orderedKeys);

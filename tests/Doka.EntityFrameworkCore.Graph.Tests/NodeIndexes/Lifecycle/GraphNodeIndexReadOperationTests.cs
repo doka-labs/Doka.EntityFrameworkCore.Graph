@@ -40,7 +40,8 @@ public sealed partial class GraphNodeIndexReadOperationTests
         using var probe = new Probe(TestContext.Current.CancellationToken);
 
         // Act
-        var result = await GraphNodeIndexReadOperation.RunAsync<string?>(probe.Binding,
+        var result = await GraphNodeIndexReadOperation.RunAsync<string?>(
+            probe.Binding,
             probe.Platform,
             probe.Execution,
             static (_, _) => ValueTask.FromResult<string?>(null),

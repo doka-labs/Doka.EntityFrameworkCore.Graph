@@ -5,7 +5,7 @@
 The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
-[current repair status](../review-remediation.md#review-04-follow-up). xUnit retains structural and
+current repair status. xUnit retains structural and
 correctness controls. Historical tables retain their source scope; superseded
 one-shot timing/GC samples do not justify a performance ranking or decision.
 

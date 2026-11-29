@@ -32,8 +32,8 @@ public class GraphNodeQuery<TGraphKey, TNodeKey> : GraphQuery<NodeReference<TGra
     /// <typeparam name="TEntity">The mapped Host entity type.</typeparam>
     /// <returns>The projected description; attaching and saving remain Host responsibilities.</returns>
     public GraphQuery<TEntity> SelectEntities<TEntity>()
-        where TEntity : class
-        => new(Plan.Map(Entities.Project<TEntity>, Marker("SelectEntities:" + typeof(TEntity).FullName)));
+        where TEntity : class => new(
+        Plan.Map(Entities.Project<TEntity>, Marker("SelectEntities:" + typeof(TEntity).FullName)));
 }
 
 internal abstract class GraphNodeEntityProjection<TGraphKey, TNodeKey>
@@ -76,7 +76,7 @@ public sealed class GraphReachableQuery<TGraphKey, TNodeKey> : GraphNodeQuery<TG
         ArgumentNullException.ThrowIfNull(predicate);
         var filtered = base.Where(predicate);
         var parameter = Expression.Parameter(typeof(GraphConnection<TGraphKey, TNodeKey>), "connection");
-        var node = Expression.Property(parameter, nameof(GraphConnection<TGraphKey, TNodeKey>.Node));
+        var node = Expression.Property(parameter, nameof(GraphConnection<,>.Node));
         var filter = Expression.Lambda<Func<GraphConnection<TGraphKey, TNodeKey>, bool>>(
             GraphQueryExpression.Replace(predicate.Body, predicate.Parameters[0], node),
             parameter);

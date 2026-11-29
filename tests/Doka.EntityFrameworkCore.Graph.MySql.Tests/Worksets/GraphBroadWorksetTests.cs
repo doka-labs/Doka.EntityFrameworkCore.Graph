@@ -149,7 +149,8 @@ public sealed class GraphBroadWorksetTests
         }
 
         var eof = await workset.ReadCurrentAsync(8, cancellationToken);
-        var cycle = await workset.AddNextBatchAsync(new[] { values.Start, values.Middle, values.End },
+        var cycle = await workset.AddNextBatchAsync(
+            new[] { values.Start, values.Middle, values.End },
             cancellationToken);
 
         var complete = await workset.AdvanceAsync(cancellationToken);
@@ -188,6 +189,7 @@ public sealed class GraphBroadWorksetTests
                     [],
                     cancellationToken))
                 .Select(row => (string)row["Column"]!)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -852,6 +854,7 @@ public sealed class GraphBroadWorksetTests
         .Where(row => Equals(row["Key_name"], "PRIMARY"))
         .OrderBy(row => Convert.ToInt32(row["Seq_in_index"], CultureInfo.InvariantCulture))
         .Select(row => (string)row["Column_name"]!)
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

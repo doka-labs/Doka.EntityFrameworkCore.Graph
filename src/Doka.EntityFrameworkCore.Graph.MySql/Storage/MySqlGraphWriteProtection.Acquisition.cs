@@ -39,7 +39,8 @@ internal sealed partial class MySqlGraphWriteProtection
         var bootstrap = acquisitionKind is AcquisitionKind.Bootstrap or AcquisitionKind.Rebuild;
         var maintenance = acquisitionKind is AcquisitionKind.Inspection or AcquisitionKind.Rebuild;
         var selected = requiredSources?.ToArray();
-        ValidateAcquisition(frame,
+        ValidateAcquisition(
+            frame,
             binding,
             graphKey,
             acquisitionKind,
@@ -280,6 +281,7 @@ internal sealed partial class MySqlGraphWriteProtection
         return Descriptor
             .Sources
             .Where(source => RequiresProtectedSource(source, selected))
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();

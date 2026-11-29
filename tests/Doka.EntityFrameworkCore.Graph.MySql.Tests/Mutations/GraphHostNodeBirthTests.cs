@@ -429,11 +429,11 @@ public sealed class GraphHostNodeBirthTests
 
     /// <summary>Declares known logical Host keys with generated physical locators.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class KnownBirthGraph : GraphAccess<long, long> { }
+    public sealed class KnownBirthGraph : GraphAccess<long, long>;
 
     /// <summary>Declares generated logical Host keys and genuine dependent output propagation.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class GeneratedBirthGraph : GraphAccess<long, long> { }
+    public sealed class GeneratedBirthGraph : GraphAccess<long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class GeneratedHostNode : INativeHostEntity

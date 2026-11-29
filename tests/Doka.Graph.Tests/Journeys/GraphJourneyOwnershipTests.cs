@@ -589,8 +589,8 @@ public sealed class GraphJourneyOwnershipTests
     [InlineData(true)]
     public async Task
         ExploreAsync_AnInternallyClosedRealCutSource_CannotTurnItsOwnedCleanupFailureIntoAnExploratoryStop(
-        bool asynchronous
-    )
+            bool asynchronous
+        )
     {
         // Arrange
         var clock = new ManualClock();

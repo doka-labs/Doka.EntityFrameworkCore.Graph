@@ -94,7 +94,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                             await CaptureOriginalAsync(
                                     envelope,
                                     selected.Source,
-                                    Address(entry, selected, null, original: true),
+                                    ReadAddress(entry, selected, null, original: true),
                                     cancellationToken)
                                 .ConfigureAwait(false);
                         }
@@ -106,7 +106,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                             .Protection
                             .CaptureHostPointAsync(
                                 selected.Source,
-                                Address(entry, selected, null, original: true),
+                                ReadAddress(entry, selected, null, original: true),
                                 before: true,
                                 cancellationToken)
                             .ConfigureAwait(false);
@@ -195,7 +195,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                             .Protection
                             .CaptureHostPointAsync(
                                 selected.Source,
-                                Address(entry, selected, null, original: true),
+                                ReadAddress(entry, selected, null, original: true),
                                 before: true,
                                 cancellationToken)
                             .ConfigureAwait(false);

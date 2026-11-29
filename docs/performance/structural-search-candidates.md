@@ -5,7 +5,7 @@
 The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
-[current repair status](../review-remediation.md#review-04-follow-up). xUnit retains structural and
+current repair status. xUnit retains structural and
 correctness controls. Historical tables retain their source scope; superseded
 one-shot timing/GC samples do not justify a performance ranking or decision.
 
@@ -127,7 +127,7 @@ profiles, Host views and IO. They do not reimplement that rule in each adapter.
 R2 now also proves complete rounded-affine departure families at their endpoints,
 so already dominated labels need not be generated one tick at a time.
 [D-068](../decisions/D-068-journey-interval-dominance.md) records the exact proof.
-The [targeted qualification](../coverage.md#unrestricted-journey-interval-qualification-2026-11-06)
+The [targeted qualification](../evidence/coverage.md#unrestricted-journey-interval-qualification-2026-11-06)
 retains the unreduced comparison, independent oracle and request-specific guards.
 
 ## Database work and measurement coverage
@@ -178,7 +178,7 @@ passed all 36 small/wide structural comparison cases and all 24 journey
 comparison cases. The complete current MariaDB 12.3 native assembly also
 passed 12 structural candidate cases and 28 conservative/reduced journey
 executions (14 profiles and both objectives); that assembly retains the two
-[known external transport failures](../testing.md#known-external-transport-failures). These selected portable cases passed inside larger provider runs
+[known external transport failures](../../tests/README.md#known-external-transport-failures). These selected portable cases passed inside larger provider runs
 which still had unrelated capability/applicability failures. Their passing
 status does not make those whole runs green. Earlier PostgreSQL 15-17 results
 remain separately scoped; no new protocol-byte result is inferred for them.

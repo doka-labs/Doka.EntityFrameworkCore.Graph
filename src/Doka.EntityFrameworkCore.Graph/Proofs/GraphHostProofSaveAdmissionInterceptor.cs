@@ -23,7 +23,7 @@ internal sealed class GraphHostProofSaveAdmissionInterceptor :
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
         InterceptionResult<int> result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         Check(eventData.Context);

@@ -51,6 +51,7 @@ public sealed class GraphSupport
         }
 
         Status = status;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Requirements = Array.AsReadOnly(requirements.ToArray());

@@ -5,7 +5,7 @@
 The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
-[current repair status](../review-remediation.md#review-04-follow-up). xUnit retains structural and
+current repair status. xUnit retains structural and
 correctness controls. Historical tables retain their source scope; superseded
 one-shot timing/GC samples do not justify a performance ranking or decision.
 
@@ -107,7 +107,7 @@ The current .NET 10 native mutation slice passed all 26
 `GraphMutationComparisonTests` and six `GraphBulkCorrelationDomainTests` cases
 on each of MariaDB 10.11, 11.4, 11.8 and 12.3 plus MySQL 8.4 and 9.7. That is
 192 passed mutation/domain cases across the joint provider's six native targets.
-The recorded complete MariaDB 12.3 suite retains [two known transport failures](../testing.md#known-external-transport-failures); passing this mutation slice does not claim a fully green native suite.
+The recorded complete MariaDB 12.3 suite retains [two known transport failures](../../tests/README.md#known-external-transport-failures); passing this mutation slice does not claim a fully green native suite.
 
 The current complete portable run passed 1710 tests with zero failures or
 non-executed cases across SQLite file/memory and PostgreSQL 15, 16, 17 and 18.

@@ -1,7 +1,7 @@
 ---
 id: D-067
 status: accepted
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -112,7 +112,7 @@ UTC interpretation, mutation identity, persistence and ownership semantics.
 
 These are confirmation requirements for the amended API. Historical results
 for the former signatures do not qualify the new signatures. Current execution
-evidence belongs in the [coverage ledger](../coverage.md).
+evidence belongs in the [coverage ledger](../evidence/coverage.md).
 
 ## Pros and Cons of the Options
 
@@ -197,16 +197,18 @@ review; this record is not advance approval for another exception.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
 - [Core public API baseline](../../src/Doka.Graph/PublicAPI.Unshipped.txt).
 - [EF public API baseline](../../src/Doka.EntityFrameworkCore.Graph/PublicAPI.Unshipped.txt).
-- [Public behavior inventory](../delivery-api.md).
+- Public behavior inventory.
 - [Required cancellation compiler controls](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Compiler/GraphRequiredCancellationCompilationTests.cs).
 - [Input-layout regression controls](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputBatchTests.cs).
 - [Project and testing baseline](D-017-project-and-testing-baseline.md).
-- [Current qualification evidence](../coverage.md); build and runtime scope must identify the amended source.
+- [Current qualification evidence](../evidence/coverage.md); build and runtime scope must identify the amended source.
 
 ### Sources
 

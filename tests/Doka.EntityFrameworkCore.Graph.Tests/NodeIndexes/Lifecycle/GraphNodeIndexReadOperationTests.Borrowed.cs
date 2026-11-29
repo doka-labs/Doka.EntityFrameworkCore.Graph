@@ -16,7 +16,8 @@ public sealed partial class GraphNodeIndexReadOperationTests
         var sessionCleanup = new IOException("session");
         probe.Cursor.DisposeFailure = cursorCleanup;
         probe.Session.DisposeFailure = sessionCleanup;
-        var sequence = GraphNodeIndexReadOperation.ReadAsync(probe.Binding,
+        var sequence = GraphNodeIndexReadOperation.ReadAsync(
+            probe.Binding,
             probe.Platform,
             probe.Execution,
             (session, iterationCancellationToken) => GraphNodeIndexReadOperation.ReadInSessionAsync<int, int>(
@@ -54,7 +55,8 @@ public sealed partial class GraphNodeIndexReadOperationTests
         // Arrange
         using var cancellation = new CancellationTokenSource();
         using var probe = new Probe(cancellation.Token);
-        var sequence = GraphNodeIndexReadOperation.ReadInSessionAsync(probe.Session,
+        var sequence = GraphNodeIndexReadOperation.ReadInSessionAsync(
+            probe.Session,
             probe.Execution,
 
             // WHY: This reader is explicitly disposed before the probe's outer using ends.

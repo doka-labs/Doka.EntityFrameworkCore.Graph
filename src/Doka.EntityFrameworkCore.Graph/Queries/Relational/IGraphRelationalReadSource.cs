@@ -8,7 +8,7 @@ internal interface IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>
     : IGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>, IAsyncDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
-    where TEdgeKey : notnull { }
+    where TEdgeKey : notnull;
 
 /// <summary>Owns selected native costs and the structural source in the same qualified read view.</summary>
 internal interface IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
@@ -16,11 +16,11 @@ internal interface IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey,
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
-    where TCost : struct { }
+    where TCost : struct;
 
 /// <summary>Owns selected temporal facts and the structural source in the same qualified read view.</summary>
 internal interface IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
     : IGraphJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>, IAsyncDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
-    where TEdgeKey : notnull { }
+    where TEdgeKey : notnull;

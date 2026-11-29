@@ -153,7 +153,8 @@ public sealed partial class ProviderOnlineRebuildTests
 
                         var changed = await writer.Edges.SingleAsync(row => row.Id == 30, callbackCancellationToken);
                         changed.Target = 75;
-                        hostSaved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync,
+                        hostSaved = await writer.SaveGraphHostChangesAsync(
+                            writer.SaveChangesAsync,
                             callbackCancellationToken);
 
                         validDuringCleanup = (await Scope(writer)
@@ -434,6 +435,7 @@ public sealed partial class ProviderOnlineRebuildTests
         .GetRelationalModel()
         .Tables
         .Where(table => table.Name.StartsWith("OnlineAdjacency", StringComparison.Ordinal))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -445,8 +447,8 @@ public sealed partial class ProviderOnlineRebuildTests
     {
         var tables = CleanupTables(host);
 
-        if (tables.All(table => !(table.Name == "OnlineAdjacencyCompactNode"))
-            || tables.All(table => !(table.Name == "OnlineAdjacencyCompactOriginal")))
+        if (tables.All(table => table.Name != "OnlineAdjacencyCompactNode")
+            || tables.All(table => table.Name != "OnlineAdjacencyCompactOriginal"))
         {
             throw new InvalidOperationException("The compact cleanup fixture must install both actual EF map tables.");
         }

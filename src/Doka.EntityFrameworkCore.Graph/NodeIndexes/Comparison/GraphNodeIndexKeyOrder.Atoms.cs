@@ -10,9 +10,10 @@ internal static partial class GraphNodeIndexKeyOrder
     private static int Binary(
         byte[] left,
         byte[] right
-    ) => Math.Sign(left
-        .AsSpan()
-        .SequenceCompareTo(right));
+    ) => Math.Sign(
+        left
+            .AsSpan()
+            .SequenceCompareTo(right));
 
     private static int OrdinalText(
         string left,

@@ -11,7 +11,8 @@ internal sealed partial class MySqlGraphWriteProtection
         object operation,
         MySqlGraphNativeProofGuard? sourceGuard,
         CancellationToken cancellationToken
-    ) => HostAsync(frame,
+    ) => HostAsync(
+        frame,
         binding,
         graphKey,
         operation,

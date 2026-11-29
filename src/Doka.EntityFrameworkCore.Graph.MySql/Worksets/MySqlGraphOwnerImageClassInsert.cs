@@ -8,11 +8,19 @@ internal sealed class MySqlGraphOwnerImageClassInsert : IDisposable
     internal const string AgreementAlias = "ImageInputAgrees";
     private readonly MySqlGraphNativeColumnFacts.ComparisonDomain _domain;
     private readonly MySqlGraphOwnerImageInput _input;
+
     private readonly MySqlGraphPhysicalSource.Page _page;
+
+    // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+    // ReSharper disable once ReplaceWithFieldKeyword
     private readonly IReadOnlyList<MySqlGraphParameter> _parameterView;
     private readonly MySqlGraphParameter[] _parameters;
     private readonly MySqlGraphNativeReadDependency.RowInputs _parentInputs;
+
     private readonly long _retained;
+
+    // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+    // ReSharper disable once ReplaceWithFieldKeyword
     private readonly string _sql;
     private bool _disposed;
 
@@ -44,9 +52,9 @@ internal sealed class MySqlGraphOwnerImageClassInsert : IDisposable
         _retained = retained;
     }
 
-    internal MySqlGraphMutationScope Frame { get; }
-    internal GraphBinding Binding { get; }
-    internal GraphModelDescriptor Definition => Binding.Descriptor;
+    private MySqlGraphMutationScope Frame { get; }
+    private GraphBinding Binding { get; }
+    private GraphModelDescriptor Definition => Binding.Descriptor;
     internal GraphSourceDescriptor Parent { get; }
     internal GraphSourceDescriptor Source => _input.Source;
     internal GraphRoleDescriptor OwnerRole => _input.OwnerRole;

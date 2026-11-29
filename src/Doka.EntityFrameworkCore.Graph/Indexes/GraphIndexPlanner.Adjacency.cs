@@ -183,7 +183,8 @@ internal static partial class GraphIndexPlanner
                 var original = _adjacency.Originals[originalIndex];
 
                 var dependent = (IConventionEntityType)original.Witness[0].DeclaringType;
-                Foreign(dependent,
+                Foreign(
+                    dependent,
                     original.Witness,
                     original.PrincipalEntity,
                     original.Principal,
@@ -203,7 +204,8 @@ internal static partial class GraphIndexPlanner
                 {
                     var use = endpoint.Uses[useIndex];
 
-                    Foreign(use.EntityType,
+                    Foreign(
+                        use.EntityType,
                         use.Witness,
                         endpoint.PrincipalEntity,
                         use.Principal,

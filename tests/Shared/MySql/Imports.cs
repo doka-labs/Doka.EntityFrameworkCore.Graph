@@ -1,6 +1,7 @@
 global using System;
 
 // WHY: The native test assembly uses this linked import even when coexistence alone does not.
+// ReSharper disable once RedundantUsingDirective.Global
 global using TestExecutionPolicy = Doka.Graph.Testing.GraphTestExecutionPolicy;
 global using System.Collections.Generic;
 global using System.Collections.Concurrent;
@@ -23,12 +24,14 @@ global using System.Threading;
 global using System.Threading.Tasks;
 
 // WHY: The native test assembly uses this linked import even when coexistence alone does not.
+// ReSharper disable once RedundantUsingDirective.Global
 global using Doka.Graph;
 
 // WHY: Linked server sources use the policy's short type name after IDE reference cleanup.
 global using Doka.Graph.Testing;
 
 // WHY: The native test assembly uses this linked import even when coexistence alone does not.
+// ReSharper disable once RedundantUsingDirective.Global
 global using Doka.Graph.Testing.Compilation;
 global using Doka.EntityFrameworkCore.Graph;
 
@@ -38,14 +41,20 @@ global using Doka.EntityFrameworkCore.MySql;
 global using Microsoft.EntityFrameworkCore;
 
 // WHY: The native test assembly uses this linked import even when coexistence alone does not.
+// ReSharper disable once RedundantUsingDirective.Global
 global using Microsoft.EntityFrameworkCore.Design;
 global using Microsoft.EntityFrameworkCore.Diagnostics;
 global using Microsoft.EntityFrameworkCore.Infrastructure;
 global using Microsoft.EntityFrameworkCore.Metadata;
 
 // WHY: The native test assembly uses this linked import even when coexistence alone does not.
+// ReSharper disable once RedundantUsingDirective.Global
 global using Microsoft.EntityFrameworkCore.Migrations;
+
+// ReSharper disable once RedundantUsingDirective.Global
 global using Microsoft.EntityFrameworkCore.Migrations.Design;
+
+// ReSharper disable once RedundantUsingDirective.Global
 global using Microsoft.EntityFrameworkCore.Scaffolding;
 global using Microsoft.EntityFrameworkCore.Storage;
 global using Microsoft.EntityFrameworkCore.Storage.ValueConversion;

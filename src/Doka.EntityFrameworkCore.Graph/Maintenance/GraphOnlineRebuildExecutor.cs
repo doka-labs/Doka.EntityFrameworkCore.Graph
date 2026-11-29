@@ -27,7 +27,7 @@ internal sealed class GraphOnlineRebuildOperation
     internal byte[] Token { get; }
     internal ulong Generation { get; set; }
     internal ulong PreviousGeneration { get; set; }
-    internal GraphExecutionScope? Execution { get; set; }
+    internal GraphExecutionScope? Execution { get; init; }
     internal List<Exception>? PhaseFailures { get; set; }
     internal Exception? NativeFailure { get; set; }
     internal GraphFailureInfo? NativeFailureInfo { get; set; }

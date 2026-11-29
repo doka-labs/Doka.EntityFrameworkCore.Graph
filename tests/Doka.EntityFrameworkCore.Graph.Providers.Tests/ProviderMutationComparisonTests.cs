@@ -111,7 +111,7 @@ public sealed class ProviderMutationComparisonTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -209,7 +209,7 @@ public sealed class ProviderMutationComparisonTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -229,7 +229,7 @@ public sealed class ProviderMutationComparisonTests
                 .Select(row =>
                     new GraphDataInput<EdgeInput<long>, ProviderEdgeData>(
                         new EdgeInput<long>(row.Source, row.Target),
-                        GraphValue.Specified<ProviderEdgeData>(new ProviderEdgeData(row.Correlation))));
+                        GraphValue.Specified(new ProviderEdgeData(row.Correlation))));
 
             var rows = await query.ToListAsync(cancellationToken);
             var dataWriter = writer.WithData(ProviderGraph.EdgeData);
@@ -320,7 +320,7 @@ public sealed class ProviderMutationComparisonTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -361,7 +361,6 @@ public sealed class ProviderMutationComparisonTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -488,7 +487,7 @@ public sealed class ProviderMutationComparisonTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -548,7 +547,7 @@ public sealed class ProviderMutationComparisonTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -637,7 +636,7 @@ public sealed class ProviderMutationComparisonTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);

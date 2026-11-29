@@ -412,9 +412,9 @@ public sealed class GraphReadOwnershipTests
     [InlineData(GraphBudgetKind.RetainedSearchStates, 3)]
     public async Task
         ExploreReachabilityAsync_EarlierExecutionBudgetFailure_RemainsTheSameSourceErrorForEveryExploratoryTerminal(
-        GraphBudgetKind dimension,
-        int terminal
-    )
+            GraphBudgetKind dimension,
+            int terminal
+        )
     {
         // Arrange
         var captured = GraphExecutionScopeTests.CaptureActualBudgetFailure(dimension);

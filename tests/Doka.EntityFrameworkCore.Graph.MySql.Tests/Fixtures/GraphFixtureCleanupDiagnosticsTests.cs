@@ -62,10 +62,12 @@ public sealed class GraphFixtureCleanupDiagnosticsTests
 
             Assert.Contains(directory, aggregate.Message, StringComparison.Ordinal);
             Assert.Equal(target, new DirectoryInfo(directory).Parent!.Parent!.Name);
-            var stdout = await File.ReadAllTextAsync(Path.Combine(directory, "stdout.log"),
+            var stdout = await File.ReadAllTextAsync(
+                Path.Combine(directory, "stdout.log"),
                 TestContext.Current.CancellationToken);
 
-            var stderr = await File.ReadAllTextAsync(Path.Combine(directory, "stderr.log"),
+            var stderr = await File.ReadAllTextAsync(
+                Path.Combine(directory, "stderr.log"),
                 TestContext.Current.CancellationToken);
 
             Assert.NotEmpty(stdout + stderr);

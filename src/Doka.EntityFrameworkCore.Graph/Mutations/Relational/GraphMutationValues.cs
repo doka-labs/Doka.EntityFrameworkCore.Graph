@@ -377,8 +377,8 @@ internal static class GraphMutationValues
                 if ((role.Flags & GraphRoleFlags.Optional) != 0)
                 {
                     var input = Expression.Variable(expression.ReturnType, "input");
-                    var hasValue = Expression.Property(input, nameof(GraphValue<int>.IsSpecified));
-                    var value = Expression.Property(input, nameof(GraphValue<int>.Value));
+                    var hasValue = Expression.Property(input, nameof(GraphValue<>.IsSpecified));
+                    var value = Expression.Property(input, nameof(GraphValue<>.Value));
                     body = Expression.Block(
                         [input],
                         Expression.Assign(input, expression.Body),

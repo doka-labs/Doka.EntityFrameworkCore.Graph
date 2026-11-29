@@ -224,7 +224,7 @@ public sealed class GraphPrivateProofStorageFootprintTests
     }
 
     /// <summary>Declares only fixed global private storage.</summary>
-    public sealed class EmptyPrivateGraph : GraphAccess<long, long> { }
+    public sealed class EmptyPrivateGraph : GraphAccess<long, long>;
 
     /// <summary>Supplies the required ordinary graph source without declaring an instance owner.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -232,14 +232,14 @@ internal sealed partial class MySqlGraphModelPolicy
             var actual = ResolveAddressFacets(mapping);
             var width = actual.Size ?? MySqlGraphIdentityFacts.DeclaredSize(actual.StoreType);
 
-            if (width is null)
+            if (width is not { } finite)
             {
                 throw Unsupported("An unbounded native value cannot form a complete finite primary-key address.");
             }
 
-            size = Math.Max(size ?? 0, width ?? 0);
-            differentWidths |= firstSize is { } initial && initial != width;
-            firstSize ??= width;
+            size = Math.Max(size ?? 0, finite);
+            differentWidths |= firstSize is { } initial && initial != finite;
+            firstSize ??= finite;
         }
 
         if (size is > 0)
@@ -277,9 +277,6 @@ internal sealed partial class MySqlGraphModelPolicy
         string modifier
     )
     {
-        RelationalTypeMapping joined;
-        int? precision;
-        int? scale;
         var integral = 0;
         var fractional = 0;
 
@@ -294,10 +291,10 @@ internal sealed partial class MySqlGraphModelPolicy
             fractional = Math.Max(fractional, places);
         }
 
-        precision = checked(integral + fractional);
-        scale = fractional;
+        var precision = checked(integral + fractional);
+        var scale = fractional;
 
-        if (precision is > 65)
+        if (precision > 65)
         {
             throw Unsupported(
                 "The complete decimal family requires precision "
@@ -306,14 +303,14 @@ internal sealed partial class MySqlGraphModelPolicy
         }
 
         // WHY: Max precision alone can lose integer digits when another member has more scale.
-        joined = prototype
+        var joined = prototype
             .WithPrecisionAndScale(precision, scale)
             .WithStoreTypeAndSize(
                 $$"""
                 {{scalar}}({{
-                    precision.Value.ToString(CultureInfo.InvariantCulture)
+                    precision.ToString(CultureInfo.InvariantCulture)
                 }},{{
-                    scale.Value.ToString(CultureInfo.InvariantCulture)
+                    scale.ToString(CultureInfo.InvariantCulture)
                 }}){{modifier}}
                 """,
                 prototype.Size);

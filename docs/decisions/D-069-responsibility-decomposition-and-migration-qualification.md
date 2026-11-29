@@ -1,7 +1,7 @@
 ---
 id: D-069
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -128,6 +128,10 @@ public API, or a mandatory SafeMigrations dependency.
 - 2026-11-19: Aligned option names and repository-source wording with the profile; restored the
   recorded November 9 creation entry from repository history and documented the existing November 10
   qualification text. Formal acceptance remains pending.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
@@ -141,10 +145,9 @@ success cases remain required. This maintenance does not accept this ADR or
 authorize a copied migration executor or a driver-major upgrade.
 
 - [Architecture responsibilities](../architecture.md).
-- [Migration ownership and qualification](../migrations.md).
+- [Migration ownership and qualification](../guides/migrations.md).
 - [Ordinary migration suite](../../tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests).
 - [Optional integration suite](../../tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests).
-- [Engineering standards](../engineering-standards.md).
 
 ### Sources
 

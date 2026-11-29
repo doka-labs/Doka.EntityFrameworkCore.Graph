@@ -15,9 +15,6 @@ internal interface IGraphCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
     /// Signed queries instead validate their source-reachable target-relevant encountered cost rows.
     /// </remarks>
     ValueTask EnsureCostContractAsync(
-        TNodeKey source,
-        TNodeKey target,
-        GraphTraversalDirection direction,
         GraphCostQualification qualification,
         GraphExecutionScope execution,
         CancellationToken cancellationToken

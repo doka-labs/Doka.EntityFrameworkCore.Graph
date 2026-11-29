@@ -115,7 +115,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         }
 
         var ordinalRow = Expression.Parameter(typeof(Dictionary<string, object>), "indexOrdinal");
-        source = Order(source,
+        source = Order(
+            source,
             ordinalRow,
             GraphRelationalProjection.Property(ordinalRow, Property(_nodes, "Ordinal")),
             reverse,
@@ -138,21 +139,26 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         // WHY: Scalar axis predicates stay in SQL; no generation-sized CLR result is required for node ordering.
         for (var axis = 0; axis < lower.Length; axis++)
         {
-            var value = GraphRelationalProjection.Property(row,
+            var value = GraphRelationalProjection.Property(
+                row,
                 Property(_nodes, "A" + axis.ToString(CultureInfo.InvariantCulture)));
 
-            predicate = Expression.AndAlso(predicate,
+            predicate = Expression.AndAlso(
+                predicate,
                 Expression.AndAlso(
-                    Expression.GreaterThanOrEqual(value,
+                    Expression.GreaterThanOrEqual(
+                        value,
                         GraphRelationalProjection.Parameter(lower[axis], typeof(double))),
-                    Expression.LessThanOrEqual(value,
+                    Expression.LessThanOrEqual(
+                        value,
                         GraphRelationalProjection.Parameter(upper[axis], typeof(double)))));
         }
 
         IQueryable ordered = source.Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(predicate, row));
 
         // WHY: The builder records qualified complete node order independently of SQL collation or tree layout.
-        ordered = Order(ordered,
+        ordered = Order(
+            ordered,
             row,
             GraphRelationalProjection.Property(row, Property(_nodes, "NodeRank")),
             descending: false,
@@ -167,18 +173,19 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         Expression value,
         bool descending,
         bool first
-    ) => source.Provider.CreateQuery(Expression.Call(
-        typeof(Queryable),
-        (first, descending) switch
-        {
-            (true, true) => nameof(Queryable.OrderByDescending),
-            (true, false) => nameof(Queryable.OrderBy),
-            (false, true) => nameof(Queryable.ThenByDescending),
-            (false, false) => nameof(Queryable.ThenBy),
-        },
-        [source.ElementType, value.Type],
-        source.Expression,
-        Expression.Quote(Expression.Lambda(value, row))));
+    ) => source.Provider.CreateQuery(
+        Expression.Call(
+            typeof(Queryable),
+            (first, descending) switch
+            {
+                (true, true) => nameof(Queryable.OrderByDescending),
+                (true, false) => nameof(Queryable.OrderBy),
+                (false, true) => nameof(Queryable.ThenByDescending),
+                (false, false) => nameof(Queryable.ThenBy),
+            },
+            [source.ElementType, value.Type],
+            source.Expression,
+            Expression.Quote(Expression.Lambda(value, row))));
 
     private IQueryable<Dictionary<string, object>> Headers() => Scoped(_header)
         .Where(row => EF.Property<int>(row, "IndexSlot") == 0);
@@ -262,7 +269,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             sort[component] = GraphRelationalProjection.Snapshot(property, row[property.Name]);
         }
 
-        return new GraphNodeIndexStoredNode<TNodeKey>((long)row["Ordinal"],
+        return new GraphNodeIndexStoredNode<TNodeKey>(
+            (long)row["Ordinal"],
             key,
             sourceOrdinal,
             (long?)row["Left"],

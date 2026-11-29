@@ -1442,7 +1442,7 @@ public sealed class GraphSessionLeaseTests
             DbConnection connection,
             ConnectionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             cancellationToken.ThrowIfCancellationRequested();

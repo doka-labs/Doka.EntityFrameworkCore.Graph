@@ -60,7 +60,8 @@ internal sealed class BenchmarkSmokeSelection : IFilter
         ManualConfig requestedConfiguration
     )
     {
-        var discovered = BenchmarkConverter.TypeToBenchmarks(type,
+        var discovered = BenchmarkConverter.TypeToBenchmarks(
+            type,
             requestedConfiguration.WithArtifactsPath(artifactsPath));
 
         try

@@ -198,6 +198,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
 
             claims = addressClaims
                 .Select(claim => Assert.IsType<long>(actual[claim.Read]))
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -316,7 +317,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
                     Principal,
                     cancellationToken);
 
-                MySqlGraphPhysicalSource.ProviderOperand? operand;
+                MySqlGraphPhysicalSource.ProviderOperand operand;
 
                 try
                 {
@@ -360,10 +361,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
                 Assert.Throws<ObjectDisposedException>(() => _ = reader.Count);
                 Assert.Throws<ObjectDisposedException>(reader.Operand);
 
-                if (operand is not null)
-                {
-                    Assert.Throws<ObjectDisposedException>(() => operand.IsNull(frame));
-                }
+                Assert.Throws<ObjectDisposedException>(() => operand.IsNull(frame));
 
                 Assert.Equal(commandsAfterRelease, database.Probe.Commands.Count);
             }
@@ -820,7 +818,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
 
     /// <summary>Uses the existing simple undirected graph contract.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SharedProofGraph : GraphAccess<long, int> { }
+    public sealed class SharedProofGraph : GraphAccess<long, int>;
 
     /// <summary>Offers distinct native alternate coordinates for the same canonical node family.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

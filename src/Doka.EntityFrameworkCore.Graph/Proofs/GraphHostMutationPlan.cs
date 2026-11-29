@@ -46,7 +46,7 @@ internal sealed class GraphHostMutationPlan : IDisposable
     internal IReadOnlyList<DomainSnapshot> Domains { get; }
 
     /// <summary>Gets indispensable unknown generated slots in the existing capture order.</summary>
-    internal IReadOnlyList<GraphHostProofOutputSlot> Outputs { get; }
+    private IReadOnlyList<GraphHostProofOutputSlot> Outputs { get; }
 
     /// <summary>Gets whether preparation found any actual selected write.</summary>
     internal bool HasSelectedWrites => _entries.Count != 0;
@@ -293,6 +293,7 @@ internal sealed class GraphHostMutationPlan : IDisposable
                 selection
                     .Properties
                     .Select(property => property.Metadata)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray());
@@ -366,6 +367,10 @@ internal sealed class GraphHostMutationPlan : IDisposable
             _ = Entry;
             var index = Position(property);
             var comparer = property.GetValueComparer()
+
+                // WHY: IReadOnlyProperty.GetValueComparer documents null when no comparer is set; the non-null
+                // IProperty annotation alone does not prove a comparer at runtime.
+                // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
                 ?? property.GetTypeMapping()
                     .Comparer;
 

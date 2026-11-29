@@ -17,6 +17,9 @@ internal sealed class SampleCancellation : IDisposable
     internal CancellationToken Token { get; }
 
     /// <summary>Reads the stable token state independently of eventual source disposal.</summary>
+
+    // WHY: The consumer tests compile this shared file and read the state after disposal.
+    // ReSharper disable once UnusedMember.Global
     internal bool IsCancellationRequested => Token.IsCancellationRequested;
 
     /// <inheritdoc />
@@ -35,6 +38,11 @@ internal sealed class SampleCancellation : IDisposable
     }
 
     /// <summary>Preserves console interception while routing the request through the synchronized owner.</summary>
+
+    // WHY: SampleApplication subscribes this method to Console.CancelKeyPress as a ConsoleCancelEventHandler,
+    // which also fixes the unused sender parameter.
+    // ReSharper disable UnusedMember.Global
+    // ReSharper disable UnusedParameter.Global
     internal void Cancel(
         object? sender,
         ConsoleCancelEventArgs signal
@@ -43,6 +51,9 @@ internal sealed class SampleCancellation : IDisposable
         signal.Cancel = true;
         Cancel();
     }
+
+    // ReSharper restore UnusedParameter.Global
+    // ReSharper restore UnusedMember.Global
 
     /// <summary>Requests cancellation only while the owned source remains live.</summary>
     internal void Cancel()

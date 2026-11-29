@@ -18,7 +18,6 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
         private MySqlGraphAdjacencyHostSave? _adjacency;
         private GraphHostProofSaveAttempt? _attempt;
         private MySqlGraphHostProofAuthority? _authority;
-        private GraphBinding? _binding;
         private bool _disposed;
         private MySqlGraphNativeProofGuard? _guard;
         private NativeSaveOwner? _owner;
@@ -51,7 +50,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
         public bool HasSelectedWrites => _plan.HasSelectedWrites;
 
         /// <inheritdoc />
-        public GraphBinding Binding => _binding ??= _plan.HasSelectedWrites
+        public GraphBinding Binding => field ??= _plan.HasSelectedWrites
             ? Bind(
                 _plan.Domains.Count != 0
                     ? _plan.Domains[0].Binding.Definition
@@ -270,9 +269,11 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 .ConfigureAwait(false);
 
             using var indexes = _plan.Index.Definitions.Any(GraphNodeIndexImpact.HasSynchronous)
-                ? GraphNodeIndexHostSave.Create(_plan,
+                ? GraphNodeIndexHostSave.Create(
+                    _plan,
                     Bind,
-                    (change, attempt, currentCancellationToken) => _adjacency.DomainsAsync(change.Entry,
+                    (change, attempt, currentCancellationToken) => _adjacency.DomainsAsync(
+                        change.Entry,
                         change.Binding,
                         Bind(change.Binding.Definition),
                         currentCancellationToken,

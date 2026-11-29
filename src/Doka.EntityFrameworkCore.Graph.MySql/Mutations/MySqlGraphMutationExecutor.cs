@@ -57,11 +57,8 @@ internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor
 
     /// <inheritdoc />
     protected override GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(
-        GraphMutationBinding<TGraphKey> binding,
-        GraphEdgeMutationOperation operation,
-        string? dataName,
-        Type? dataType
-    ) => MySqlGraphEdgeWriter.Inspect<TGraphKey>(binding, operation, dataName, dataType);
+        GraphMutationBinding<TGraphKey> binding
+    ) => MySqlGraphEdgeWriter.Inspect(binding);
 
     /// <inheritdoc />
     protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>

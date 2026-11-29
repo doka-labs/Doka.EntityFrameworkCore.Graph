@@ -58,7 +58,8 @@ internal static class MySqlGraphNativeBinaryCarrier
             || column.ColumnOrdinal != origin.Ordinal
             || !StringComparer.Ordinal.Equals(column.ColumnName, origin.ExpectedName)
             || column.DataType != fieldType
-            || column.ProviderType != (fieldType == typeof(Guid)
+            || column.ProviderType
+            != (fieldType == typeof(Guid)
                 ? MySqlDbType.Guid
                 : MySqlDbType.VarBinary)
             || column.ColumnSize != 16)

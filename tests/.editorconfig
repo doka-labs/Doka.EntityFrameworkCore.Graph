@@ -1,3 +1,25 @@
 [*.cs]
-# WHY: Test names use Method_Scenario_ExpectedBehavior; underscores identify the three parts.
+# WHY: Test names follow Method_Scenario_ExpectedBehavior from the .NET unit testing guidance;
+#      Microsoft documents CA1707 as safe to suppress for test code.
 dotnet_diagnostic.CA1707.severity = none
+
+# WHY: Graph access, entity, key and converter types in tests are reached by generated model code
+#      compiled during the tests, by EF Core metadata and by xUnit through reflection; a private type
+#      breaks the generated model (CS0122). See D-071.
+resharper_member_can_be_private_global_highlighting = none
+resharper_class_never_instantiated_global_highlighting = none
+resharper_class_never_instantiated_local_highlighting = none
+# WHY: EF Core reads and writes mapped test entity properties through its metadata. See D-071.
+resharper_unused_auto_property_accessor_global_highlighting = none
+# WHY: Test helpers take the values they assert on, and the inspection counts xUnit assertions as
+#      precondition checks. See D-071.
+resharper_parameter_only_used_for_precondition_check_global_highlighting = none
+resharper_parameter_only_used_for_precondition_check_local_highlighting = none
+
+[Shared/**.cs]
+# WHY: Files under Shared are compiled into several test assemblies; the inspection misses their
+#      setters, readers and callers in the other assemblies. See D-071.
+resharper_property_can_be_made_init_only_global_highlighting = none
+resharper_not_accessed_positional_property_global_highlighting = none
+resharper_unused_member_global_highlighting = none
+resharper_unused_type_global_highlighting = none

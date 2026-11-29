@@ -51,7 +51,7 @@ internal sealed record MySqlGraphRecursiveResult(
         var mapping = property.GetRelationalTypeMapping();
         GraphModelValidator.ValidateSelectedMapping(property, mapping);
 
-        return MySqlGraphValueReader.Read(reader, ordinal, mapping) is bool value
+        return MySqlGraphValueReader.ReadValue(reader, ordinal, mapping) is bool value
             ? value
             : throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,

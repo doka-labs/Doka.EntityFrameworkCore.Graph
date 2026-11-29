@@ -24,7 +24,6 @@ public sealed class ProviderQueryTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -171,7 +170,6 @@ public sealed class ProviderQueryTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -187,7 +185,8 @@ public sealed class ProviderQueryTests
             .OrderBy(node => node.Key);
 
         // Act
-        var first = await reached.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
+        var first = await reached.ToPageAsync(
+            new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         var next = await reached.ToPageAsync(
@@ -257,7 +256,6 @@ public sealed class ProviderQueryTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -329,7 +327,7 @@ public sealed class ProviderQueryTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction =
             await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
 
@@ -364,13 +362,16 @@ public sealed class ProviderQueryTests
             : [1, 2, 3, 4, 5, 6];
 
         // Act
-        var first = await nodes.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
+        var first = await nodes.ToPageAsync(
+            new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
             cancellationToken);
 
-        var second = await nodes.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 2),
+        var second = await nodes.ToPageAsync(
+            new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 2),
             cancellationToken);
 
-        var third = await nodes.ToPageAsync(new GraphPageRequest.Seek(second.After, SeekDirection.Forward, 2),
+        var third = await nodes.ToPageAsync(
+            new GraphPageRequest.Seek(second.After, SeekDirection.Forward, 2),
             cancellationToken);
 
         var backward = await nodes.ToPageAsync(

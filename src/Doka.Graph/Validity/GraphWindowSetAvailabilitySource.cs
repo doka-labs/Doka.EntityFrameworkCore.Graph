@@ -12,7 +12,7 @@ internal sealed class GraphWindowSetAvailabilitySource : IGraphJourneyAvailabili
         _windows = windows;
     }
 
-    public bool IsUnbounded => _windows is [{ Start: null, End: null } _];
+    public bool IsUnbounded => _windows is [{ Start: null, End: null }];
 
     public ValueTask<IGraphJourneyAvailabilityCursor> OpenAsync(
         GraphTickRange demand,

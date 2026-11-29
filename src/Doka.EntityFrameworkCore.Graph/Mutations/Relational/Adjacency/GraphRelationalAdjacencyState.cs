@@ -209,7 +209,8 @@ internal static partial class GraphRelationalAdjacencyState
         {
             using (generation)
             {
-                await PutOriginalAsync(store,
+                await PutOriginalAsync(
+                        store,
                         Number(generation, "Generation"),
                         after,
                         cancellationToken,
@@ -420,34 +421,6 @@ internal static partial class GraphRelationalAdjacencyState
         }
     }
 
-    /// <summary>Reconciles a nonlocal controlled Host impact under its existing complete write protection.</summary>
-    internal static async ValueTask SynchronizeAsync(
-        GraphRelationalMutationStore store,
-        CancellationToken cancellationToken
-    )
-    {
-        if (store.Binding.Descriptor.Adjacency is null)
-        {
-            return;
-        }
-
-        await store
-            .PrepareDatabaseBeforeImagesAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        if (await EnsureAsync(store, cancellationToken)
-            .ConfigureAwait(false))
-        {
-            return;
-        }
-
-        await ClearAllAsync(store, cancellationToken)
-            .ConfigureAwait(false);
-
-        await PopulateRetainedAsync(store, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
     private static async ValueTask PopulateRetainedAsync(
         GraphRelationalMutationStore store,
         CancellationToken cancellationToken
@@ -627,7 +600,7 @@ internal static partial class GraphRelationalAdjacencyState
         }
     }
 
-    internal static bool Has(
+    private static bool Has(
         GraphRelationalMutationStore store,
         GraphAdjacencyTableRole role
     ) => store.Binding.Descriptor.Adjacency!.Tables.Any(table => table.Role == role);

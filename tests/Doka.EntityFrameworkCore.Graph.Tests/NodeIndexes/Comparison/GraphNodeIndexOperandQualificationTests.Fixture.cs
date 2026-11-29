@@ -18,7 +18,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
             _transaction = transaction;
         }
 
-        internal OperandContext Context { get; }
+        private OperandContext Context { get; }
 
         internal GraphScope<int, long, SimpleEdgeKey<long>> Graph => Context
             .Graph<OperandGraph>()
@@ -67,7 +67,7 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
 
     /// <summary>Binds the fixture's complete node and graph identity types.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class OperandGraph : GraphAccess<int, long> { }
+    public sealed class OperandGraph : GraphAccess<int, long>;
 
     /// <summary>Maps explicit scalar profiles through the actual SQLite provider.</summary>
     public abstract class OperandContext : DbContext
@@ -112,57 +112,66 @@ public sealed partial class GraphNodeIndexOperandQualificationTests
                         .HasGraphKey(row => row.GraphId)
                         .HasNodeKey(row => row.Id);
 
-                    source.HasOrderedIndex<double>("double",
+                    source.HasOrderedIndex<double>(
+                        "double",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.FloatingValue));
 
-                    source.HasOrderedIndex<float>("single",
+                    source.HasOrderedIndex<float>(
+                        "single",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.SmallFloatingValue));
 
-                    source.HasOrderedIndex<double?>("nullable-double",
+                    source.HasOrderedIndex<double?>(
+                        "nullable-double",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.OptionalValue)
                             .Nulls(GraphNodeIndexNullOrder.First));
 
-                    source.HasOrderedIndex<float?>("nullable-single",
+                    source.HasOrderedIndex<float?>(
+                        "nullable-single",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.SmallOptionalValue)
                             .Nulls(GraphNodeIndexNullOrder.First));
 
-                    source.HasOrderedIndex<double>("converted",
+                    source.HasOrderedIndex<double>(
+                        "converted",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.EncodedValue));
 
-                    source.HasOrderedIndex<decimal>("decimal",
+                    source.HasOrderedIndex<decimal>(
+                        "decimal",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.Cost));
 
-                    source.HasOrderedIndex<DateTimeOffset>("offset",
+                    source.HasOrderedIndex<DateTimeOffset>(
+                        "offset",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.OffsetValue));
 
-                    source.HasOrderedIndex<TimeSpan>("duration",
+                    source.HasOrderedIndex<TimeSpan>(
+                        "duration",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.DurationValue));
 
-                    source.HasOrderedIndex<ulong>("unsigned",
+                    source.HasOrderedIndex<ulong>(
+                        "unsigned",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)

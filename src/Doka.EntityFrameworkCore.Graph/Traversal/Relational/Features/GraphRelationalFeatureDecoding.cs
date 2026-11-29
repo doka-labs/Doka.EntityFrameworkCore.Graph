@@ -14,7 +14,7 @@ internal static class GraphRelationalFeatureDecoding
         ? StoredUtc(present)
         : null;
 
-    internal static GraphRecurrence StoredUtc(
+    private static GraphRecurrence StoredUtc(
         GraphRecurrence rule
     ) => rule switch
     {

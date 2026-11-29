@@ -277,7 +277,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
             public ValueTask AdvanceRevisionAsync(
                 ulong previous,
                 CancellationToken cancellationToken
-            ) => _scope.Protection.GenerationState.AdvanceOnlineRevisionAsync(_unit._operation,
+            ) => _scope.Protection.GenerationState.AdvanceOnlineRevisionAsync(
+                _unit._operation,
                 previous,
                 cancellationToken);
 

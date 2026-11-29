@@ -267,18 +267,20 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
             .ConfigureAwait(false);
 
         var frontier = new PriorityQueue<long, double>();
-        var matches = new PriorityQueue<Candidate, Candidate>(Comparer<Candidate>.Create((left, right) =>
-        {
-            var comparison = GraphKdDistance.Compare(origin,
-                left.Node.Coordinates.Span,
-                left.Bounds,
-                right.Node.Coordinates.Span,
-                right.Bounds);
+        var matches = new PriorityQueue<Candidate, Candidate>(
+            Comparer<Candidate>.Create((left, right) =>
+            {
+                var comparison = GraphKdDistance.Compare(
+                    origin,
+                    left.Node.Coordinates.Span,
+                    left.Bounds,
+                    right.Node.Coordinates.Span,
+                    right.Bounds);
 
-            return comparison is 0
-                ? _nodeOrder.Compare(Reference(left.Node), Reference(right.Node))
-                : comparison;
-        }));
+                return comparison is 0
+                    ? _nodeOrder.Compare(Reference(left.Node), Reference(right.Node))
+                    : comparison;
+            }));
 
         // WHY: Retain the captured origin and one working row while native reads expand into queued work.
         _execution.Retain(2, GraphRetainedRole.Scratch);
@@ -301,7 +303,8 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                     matches.Dequeue();
                     Release();
 
-                    yield return new GraphKdMatch<TGraphKey, TNodeKey>(Reference(candidate.Node),
+                    yield return new GraphKdMatch<TGraphKey, TNodeKey>(
+                        Reference(candidate.Node),
                         candidate.Node.Coordinates,
                         GraphKdDistance.Display(origin, candidate.Node.Coordinates.Span));
 
@@ -335,7 +338,8 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                 }
 
                 var below = origin[node.SplitAxis] <= node.SplitValue;
-                Enqueue(below
+                Enqueue(
+                    below
                         ? node.Left
                         : node.Right,
                     bound);
@@ -343,10 +347,12 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                 if (radius is not { } finite
                     || GraphKdDistance.PlaneWithinRadius(origin[node.SplitAxis], node.SplitValue, finite))
                 {
-                    Enqueue(below
+                    Enqueue(
+                        below
                             ? node.Right
                             : node.Left,
-                        Math.Max(bound,
+                        Math.Max(
+                            bound,
                             GraphKdDistance.Axis(origin[node.SplitAxis], node.SplitValue)
                                 .Lower));
                 }
@@ -398,6 +404,9 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
     {
         if (node.Coordinates.Length != _dimensions
             || (uint)node.SplitAxis >= (uint)_dimensions
+
+            // WHY: A persisted split value must equal its coordinate exactly; a tolerance would admit a corrupt node.
+            // ReSharper disable once CompareOfFloatsByEqualityOperator
             || node.SplitValue != node.Coordinates.Span[node.SplitAxis]
             || node.MinimumNodeRank > node.NodeRank)
         {

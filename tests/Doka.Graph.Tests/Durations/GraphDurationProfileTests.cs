@@ -520,7 +520,11 @@ public sealed class GraphDurationProfileTests
         Assert.Equal(GraphDurationFailureReason.InvalidSection, failure.DurationReason);
     }
 
+    // WHY: The parameter feeds the GraphDurationSection base, which owns the Domain value.
+    // ReSharper disable NotAccessedPositionalProperty.Local
     private sealed record UnknownSection(
         GraphTimeWindow Domain
     ) : GraphDurationSection(Domain);
+
+    // ReSharper restore NotAccessedPositionalProperty.Local
 }

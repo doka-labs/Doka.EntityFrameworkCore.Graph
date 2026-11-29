@@ -161,7 +161,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                 var address = addresses[position];
                 parameters.Add(new MySqlGraphParameter("schema" + suffix, mapping, address.Schema, true));
                 parameters.Add(new MySqlGraphParameter("table" + suffix, mapping, address.Table, false));
-                parameters.Add(new MySqlGraphParameter("column" + suffix, mapping, address.Column, false));
+                parameters.Add(new MySqlGraphParameter("column" + suffix, mapping, address.ColumnName, false));
                 requests[index] = $$"""
                     SELECT {{suffix}} AS positionId, COALESCE(@schema{{suffix}}, DATABASE()) AS schemaName,
                      @table{{suffix}} AS tableName, @column{{suffix}} AS columnName
@@ -345,7 +345,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         if (!facts.IsMariaDb)
         {
             var table = helper.DelimitIdentifier(address.Table, address.Schema);
-            var columnName = helper.DelimitIdentifier(address.Column);
+            var columnName = helper.DelimitIdentifier(address.ColumnName);
 
             return await ReadMySqlFiniteAsync(
                     owner,
@@ -362,7 +362,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         var anchor = $$"""
             {{
                 helper.DelimitIdentifier(address.Table, address.Schema)
-            }}.{{helper.DelimitIdentifier(address.Column)}}
+            }}.{{helper.DelimitIdentifier(address.ColumnName)}}
             """;
 
         var assignment = set
@@ -1039,7 +1039,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                         throw Unsupported("The fresh installed column differs from its captured native declaration.");
                     }
 
-                    columns.Add(selected[index], new HeldColumn(addresses[positions[index]].Column, column));
+                    columns.Add(selected[index], new HeldColumn(addresses[positions[index]].ColumnName, column));
                 }
 
                 RequireDefinition(frame, definition, cancellationToken);
@@ -1342,8 +1342,13 @@ internal static partial class MySqlGraphNativeColumnFacts
         /// <summary>Requires this exact origin/destination pair and all original native domain lifetimes.</summary>
         internal void RequireCurrent(
             MySqlGraphMutationScope frame,
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable ParameterOnlyUsedForPreconditionCheck.Global
             IProperty origin,
             IProperty destination
+
+            // ReSharper restore ParameterOnlyUsedForPreconditionCheck.Global
         )
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -1459,7 +1464,7 @@ internal static partial class MySqlGraphNativeColumnFacts
     internal readonly record struct Address(
         string? Schema,
         string Table,
-        string Column
+        string ColumnName
     );
 
     /// <summary>Retains observed server facets without interpreting them as ownership or persistence proof.</summary>

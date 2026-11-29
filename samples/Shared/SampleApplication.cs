@@ -20,7 +20,7 @@ internal static class SampleApplication
         using var cancellation = new SampleCancellation();
 
         // WHY: The registration is disposed before its owner; a dispatched callback remains safe after disposal.
-        using var callerRegistration = cancellationToken.UnsafeRegister(
+        await using var callerRegistration = cancellationToken.UnsafeRegister(
             static state => ((SampleCancellation)state!).Cancel(),
             cancellation);
 

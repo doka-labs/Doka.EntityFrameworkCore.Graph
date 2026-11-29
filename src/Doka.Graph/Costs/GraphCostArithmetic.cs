@@ -139,11 +139,16 @@ internal static class GraphCostRules
         where TEdgeKey : notnull
         where TCost : struct
         where TExact : struct
-        where TArithmetic : struct, IGraphCostArithmetic<TCost, TExact>
-        => Cost<TCost, TExact, TArithmetic>(projection.HasCost, projection.Cost, requireNonnegative);
+        where TArithmetic : struct, IGraphCostArithmetic<TCost, TExact> => Cost<TCost, TExact, TArithmetic>(
+        projection.HasCost,
+        projection.Cost,
+        requireNonnegative);
 
     /// <summary>Validates one effective scalar without requiring a fabricated structural projection.</summary>
     internal static TExact Cost<TCost, TExact, TArithmetic>(
+
+        // WHY: A missing effective scalar is rejected instead of costed.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         bool hasValue,
         TCost value,
         bool requireNonnegative

@@ -326,6 +326,7 @@ public sealed class GraphNativeQualificationGapTests
                     hidden,
                     answer,
                     existenceSql,
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     database.Probe.Commands.ToArray(),
@@ -874,19 +875,19 @@ public sealed class GraphNativeQualificationGapTests
 
     /// <summary>Uses public Guid identities over existing long physical relationships.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class JoinedGraph : GraphAccess<long, Guid> { }
+    public sealed class JoinedGraph : GraphAccess<long, Guid>;
 
     /// <summary>Uses participation identities independently of their projected host scopes.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ParticipationGraph : GraphAccess<long, long> { }
+    public sealed class ParticipationGraph : GraphAccess<long, long>;
 
     /// <summary>Selects a deliberately different graph population over projected hosts.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ProjectedHostGraph : GraphAccess<long, long> { }
+    public sealed class ProjectedHostGraph : GraphAccess<long, long>;
 
     /// <summary>Uses host-filtered rows inside a genuinely pooled context.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class TenantGraph : GraphAccess<long, long> { }
+    public sealed class TenantGraph : GraphAccess<long, long>;
 
     /// <summary>An existing host graph instance shared by the independent test definitions.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -274,10 +274,10 @@ public sealed class GraphAdjacencyRebuildTests
     [MemberData(nameof(CompactNodeLayouts))]
     public async Task
         RebuildAndValidateAsync_CurrentSourceProjection_KeepsFilterColumnsAvailableOnlyInsideTheNativeRoot(
-        string target,
-        string layout,
-        bool named
-    )
+            string target,
+            string layout,
+            bool named
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -375,6 +375,7 @@ public sealed class GraphAdjacencyRebuildTests
         return (report.IsValid, plan.Readiness, report
             .Findings
             .Select(finding => finding.Code)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray());
@@ -596,9 +597,11 @@ public sealed class GraphAdjacencyRebuildTests
             first.IsValid,
             second.IsValid,
             preview.Readiness,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             generations.ToArray(),
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             coverage.ToArray(),
@@ -619,7 +622,7 @@ public sealed class GraphAdjacencyRebuildTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.Contains("FROM `MaintNodes` AS p", StringComparison.Ordinal)
@@ -934,11 +937,11 @@ public static class MaintenanceFixture
 
     /// <summary>Uses structural simple-edge identities over wide canonical node keys.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SimpleGraph : GraphAccess<long, string> { }
+    public sealed class SimpleGraph : GraphAccess<long, string>;
 
     /// <summary>Uses independent wide original identities and the same canonical node population.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class NamedGraph : GraphAccess<long, string, Guid> { }
+    public sealed class NamedGraph : GraphAccess<long, string, Guid>;
 
     /// <summary>Supplies the actual mapped instance lifetime row.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

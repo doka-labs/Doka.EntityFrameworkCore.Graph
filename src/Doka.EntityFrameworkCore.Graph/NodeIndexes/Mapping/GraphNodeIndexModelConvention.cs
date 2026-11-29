@@ -87,7 +87,8 @@ internal static class GraphNodeIndexModelConvention
             ?? generation.SetPrimaryKey(generationKey)
             ?? throw Invalid("Another convention rejected node-index generation ownership.");
 
-        ForeignKey(generation,
+        ForeignKey(
+            generation,
             Properties(generation, headerKey.Select(property => property.Name)),
             headerPrincipal,
             header);
@@ -124,7 +125,8 @@ internal static class GraphNodeIndexModelConvention
         if (sortColumns.Length > 0)
         {
             // WHY: Duplicate sort keys remain legal; only the generation ordinal is independently unique.
-            AddIndex(rows,
+            AddIndex(
+                rows,
                 s_generation
                     .Concat(sortColumns)
                     .Append("Ordinal"));
@@ -242,9 +244,10 @@ internal static class GraphNodeIndexModelConvention
             var mutable = (IMutableProperty)property;
             mutable.SetValueConverter((Type?)null);
             mutable.SetValueConverter(nativeMapping.Converter);
-            mutable.SetProviderClrType(nativeMapping.Converter is null
-                ? nativeMapping.ClrType
-                : null);
+            mutable.SetProviderClrType(
+                nativeMapping.Converter is null
+                    ? nativeMapping.ClrType
+                    : null);
 
             mutable.SetTypeMapping(nativeMapping);
 
@@ -294,7 +297,8 @@ internal static class GraphNodeIndexModelConvention
             }
         }
 
-        mutable.SetTypeMapping(mappings.FindMapping((IProperty)property)
+        mutable.SetTypeMapping(
+            mappings.FindMapping((IProperty)property)
             ?? throw Invalid("A private node-index field has no qualified native mapping."));
     }
 
@@ -326,6 +330,7 @@ internal static class GraphNodeIndexModelConvention
     ) => names
         .Select(name => row.FindProperty(name)
             ?? throw Invalid("A node-index ownership component is missing."))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -336,6 +341,7 @@ internal static class GraphNodeIndexModelConvention
     ) => Enumerable
         .Range(0, count)
         .Select(index => prefix + index.ToString(CultureInfo.InvariantCulture))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

@@ -310,6 +310,7 @@ internal sealed class GraphStorageCheckFacts
     )
     {
         EntityName = entityName;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Sql = Array.AsReadOnly(sql.ToArray());
@@ -391,7 +392,7 @@ internal sealed class GraphBoundAdjacencyEndpoint
     internal IConventionEntityType PrincipalEntity => Source.EntityType;
     internal IReadOnlyList<IConventionProperty> Scope { get; }
     internal IReadOnlyList<IConventionProperty> Principal { get; }
-    internal GraphConstantValue? SelectedKind { get; set; }
+    internal GraphConstantValue? SelectedKind { get; init; }
     internal List<GraphBoundAdjacencyEndpointUse> Uses { get; } = [];
 }
 
@@ -564,6 +565,7 @@ internal sealed class GraphBoundAdjacency
                 ?? throw new GraphMappingException(
                     GraphMappingFailureReason.SchemaConflict,
                     $"An adjacency tuple lost its declared component '{name}'."))
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray());

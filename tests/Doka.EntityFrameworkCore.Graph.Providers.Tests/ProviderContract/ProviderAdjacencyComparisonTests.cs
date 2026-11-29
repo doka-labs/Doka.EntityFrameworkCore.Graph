@@ -489,7 +489,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             var schema = table.Schema ?? defaultSchema;
             var address = sql.DelimitIdentifier(table.Name, schema);
             command.CommandText = $$"""SELECT COUNT(*) FROM {{address}}""";
-            var rows = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+            var rows = Convert.ToInt64(
+                await command.ExecuteScalarAsync(cancellationToken),
                 CultureInfo.InvariantCulture);
 
             long? dataBytes = null;
@@ -581,15 +582,18 @@ public sealed partial class ProviderAdjacencyComparisonTests
         if (target.IsSqlite)
         {
             command.CommandText = "PRAGMA page_count";
-            var pages = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+            var pages = Convert.ToInt64(
+                await command.ExecuteScalarAsync(cancellationToken),
                 CultureInfo.InvariantCulture);
 
             command.CommandText = "PRAGMA page_size";
-            var size = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+            var size = Convert.ToInt64(
+                await command.ExecuteScalarAsync(cancellationToken),
                 CultureInfo.InvariantCulture);
 
             command.CommandText = "PRAGMA freelist_count";
-            var free = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+            var free = Convert.ToInt64(
+                await command.ExecuteScalarAsync(cancellationToken),
                 CultureInfo.InvariantCulture);
 
             return new
@@ -632,6 +636,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
         string[] Originals
     );
 
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record Stage(
         string Name,
         int Commands,
@@ -641,6 +647,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
         ProviderNativeCommandProbe.Sample Native
     );
 
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record TableFootprint(
         string Table,
         string? Schema,
@@ -778,10 +786,10 @@ public sealed partial class ProviderAdjacencyComparisonTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class ComparisonGraph : GraphAccess<long, string, string> { }
+    private sealed class ComparisonGraph : GraphAccess<long, string, string>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class ComparisonSimpleGraph : GraphAccess<long, string> { }
+    private sealed class ComparisonSimpleGraph : GraphAccess<long, string>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonNode
@@ -806,7 +814,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 DbCommand command,
                 CommandEventData eventData,
                 InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken
+                CancellationToken cancellationToken = default
             )
         {
             Observe(command, eventData.Context, "reader");
@@ -819,7 +827,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 DbCommand command,
                 CommandEventData eventData,
                 InterceptionResult<int> result,
-                CancellationToken cancellationToken
+                CancellationToken cancellationToken = default
             )
         {
             Observe(command, eventData.Context, "nonquery");
@@ -832,7 +840,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 DbCommand command,
                 CommandEventData eventData,
                 InterceptionResult<object> result,
-                CancellationToken cancellationToken
+                CancellationToken cancellationToken = default
             )
         {
             Observe(command, eventData.Context, "scalar");

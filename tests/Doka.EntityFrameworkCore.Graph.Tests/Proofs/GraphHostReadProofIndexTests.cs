@@ -525,13 +525,13 @@ public sealed class GraphHostReadProofIndexTests
     }
 
     /// <summary>Identifies the first independently bound finite proof graph.</summary>
-    public sealed class ProofGraph : GraphAccess<long, long> { }
+    public sealed class ProofGraph : GraphAccess<long, long>;
 
     /// <summary>Identifies another definition sharing one native dependency path.</summary>
-    public sealed class OtherProofGraph : GraphAccess<long, long> { }
+    public sealed class OtherProofGraph : GraphAccess<long, long>;
 
     /// <summary>Identifies a complete composite proof domain.</summary>
-    public sealed class CompositeGraph : GraphAccess<Domain, long> { }
+    public sealed class CompositeGraph : GraphAccess<Domain, long>;
 
     /// <summary>Preserves the semantic position of both domain coordinates.</summary>
     public readonly record struct Domain(

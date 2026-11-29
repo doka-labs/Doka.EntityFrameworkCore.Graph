@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Checks native path witnesses against literal originals and bounded physical-source continuation.</summary>
 public sealed class GraphPathExecutionTests
 {
-    private const long GraphId = 7;
+    private const long FixtureGraphId = 7;
 
     private static readonly SimpleCase[] s_simpleCases =
     [
@@ -182,13 +182,13 @@ public sealed class GraphPathExecutionTests
         {
             "directed" => context
                 .Graph<NativeDirectedGraph>()
-                .InGraph(GraphId),
+                .InGraph(FixtureGraphId),
             "undirected" => context
                 .Graph<UndirectedPathGraph>()
-                .InGraph(GraphId),
+                .InGraph(FixtureGraphId),
             "mixed" => context
                 .Graph<MixedPathGraph>()
-                .InGraph(GraphId),
+                .InGraph(FixtureGraphId),
             _ => throw new ArgumentOutOfRangeException(nameof(profile)),
         };
 
@@ -262,7 +262,7 @@ public sealed class GraphPathExecutionTests
 
         var query = context
             .Graph<ParallelPathGraph>()
-            .InGraph(GraphId)
+            .InGraph(FixtureGraphId)
             .Structural()
             .PathsBetween(source, destination);
 
@@ -309,7 +309,7 @@ public sealed class GraphPathExecutionTests
                 Assert.Equal(original.To, step.To.Key);
                 Assert.Equal(original.From, step.Edge.Source);
                 Assert.Equal(original.To, step.Edge.Target);
-                Assert.Equal(GraphId, step.Edge.Graph.Key);
+                Assert.Equal(FixtureGraphId, step.Edge.Graph.Key);
                 Assert.Equal(EdgeKind.Directed, step.Edge.Kind);
                 Assert.False(step.IsReversed);
             }
@@ -347,7 +347,7 @@ public sealed class GraphPathExecutionTests
 
         var query = context
             .Graph<PagedPathGraph>()
-            .InGraph(GraphId)
+            .InGraph(FixtureGraphId)
             .Structural()
             .WithQueryOptions(
                 new GraphQueryOptions
@@ -422,7 +422,7 @@ public sealed class GraphPathExecutionTests
                     : path[index - 1].To.Key,
                 step.From.Key);
 
-            Assert.Equal(GraphId, step.Edge.Graph.Key);
+            Assert.Equal(FixtureGraphId, step.Edge.Graph.Key);
 
             if (profile == "directed")
             {
@@ -576,7 +576,7 @@ public sealed class GraphPathExecutionTests
         }
 
         await using var seed = database.CreateContext();
-        seed.Add(new NativeGraphInstance { Id = GraphId });
+        seed.Add(new NativeGraphInstance { Id = FixtureGraphId });
         var nodes = profile == "mixed"
             ? new long[]
             {
@@ -601,7 +601,7 @@ public sealed class GraphPathExecutionTests
             seed.Add(
                 new NativeNode
                 {
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     Id = node,
                 });
         }
@@ -617,7 +617,7 @@ public sealed class GraphPathExecutionTests
                 new OrientationEdge
                 {
                     StorageId = 7000 - index * 17,
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     FromId = original.From,
                     ToId = original.To,
                     Kind = original.Kind,
@@ -633,14 +633,14 @@ public sealed class GraphPathExecutionTests
     )
     {
         await using var seed = database.CreateContext();
-        seed.Add(new NativeGraphInstance { Id = GraphId });
+        seed.Add(new NativeGraphInstance { Id = FixtureGraphId });
 
         foreach (var node in new long[] { 1, 2, 3, 4 })
         {
             seed.Add(
                 new NativeNode
                 {
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     Id = node,
                 });
         }
@@ -652,7 +652,7 @@ public sealed class GraphPathExecutionTests
                 new ParallelEdge
                 {
                     StorageId = 9000 - index * 19,
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     Id = original.Id,
                     FromId = original.From,
                     ToId = original.To,
@@ -669,14 +669,14 @@ public sealed class GraphPathExecutionTests
     )
     {
         await using var seed = database.CreateContext();
-        seed.Add(new NativeGraphInstance { Id = GraphId });
+        seed.Add(new NativeGraphInstance { Id = FixtureGraphId });
 
         for (var node = 1; node <= 257; node++)
         {
             seed.Add(
                 new NativeNode
                 {
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     Id = node,
                 });
         }
@@ -684,7 +684,7 @@ public sealed class GraphPathExecutionTests
         seed.Add(
             new NativeNode
             {
-                GraphId = GraphId,
+                GraphId = FixtureGraphId,
                 Id = 9999,
             });
 
@@ -695,7 +695,7 @@ public sealed class GraphPathExecutionTests
                 new PageFirstEdge
                 {
                     StorageId = 8000 - index * 23,
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     FromId = 1,
                     ToId = index + 2,
                 });
@@ -704,7 +704,7 @@ public sealed class GraphPathExecutionTests
                 new PageSecondEdge
                 {
                     StorageId = 8000 - index * 23,
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     FromId = 1,
                     ToId = index + 130,
                 });
@@ -716,7 +716,7 @@ public sealed class GraphPathExecutionTests
                 new PageSecondEdge
                 {
                     StorageId = 19000,
-                    GraphId = GraphId,
+                    GraphId = FixtureGraphId,
                     FromId = 257,
                     ToId = 9999,
                 });
@@ -948,19 +948,19 @@ public sealed class GraphPathExecutionTests
 
     /// <summary>The undirected simple graph exercised through public path terminals.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class UndirectedPathGraph : GraphAccess<long, long> { }
+    public sealed class UndirectedPathGraph : GraphAccess<long, long>;
 
     /// <summary>The mixed simple graph with an actual mapped direction discriminator.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class MixedPathGraph : GraphAccess<long, long> { }
+    public sealed class MixedPathGraph : GraphAccess<long, long>;
 
     /// <summary>The multigraph retaining typed independent edge IDs.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ParallelPathGraph : GraphAccess<long, long, PathEdgeId> { }
+    public sealed class ParallelPathGraph : GraphAccess<long, long, PathEdgeId>;
 
     /// <summary>The simple graph whose originals span two physical edge sources.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class PagedPathGraph : GraphAccess<long, long> { }
+    public sealed class PagedPathGraph : GraphAccess<long, long>;
 
     /// <summary>An ordinary stored original whose endpoint order must survive undirected traversal.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

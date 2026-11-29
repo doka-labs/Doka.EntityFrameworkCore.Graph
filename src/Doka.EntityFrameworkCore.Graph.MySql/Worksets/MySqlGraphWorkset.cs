@@ -33,6 +33,8 @@ internal sealed record MySqlGraphWorksetEdgeRow<TNodeKey>(
 internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNodeKey>
     where TNodeKey : notnull
 {
+    // WHY: Immutable constant data; each closed generic type holding its own copy shares no state.
+    // ReSharper disable once StaticMemberInGenericType
     private static readonly string[] s_prefixColumns = ["OperationId", "Sequence"];
 
     private static readonly ConditionalWeakTable<GraphKeyDescriptor, Lazy<Func<object?[], TNodeKey>>> s_composers =
@@ -125,7 +127,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
     protected bool IdentityKeyed => Layout.IdentityKeyed;
 
     /// <summary>Gets whether frontier roles alias one native canonical identity relation.</summary>
-    protected bool DiscoveryRounds { get; }
+    private bool DiscoveryRounds { get; }
 
     internal override async ValueTask SeedAsync(
         TNodeKey key,
@@ -153,26 +155,6 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
 
         await InsertSeedAsync(key, cancellationToken)
             .ConfigureAwait(false);
-    }
-
-    internal override async ValueTask<bool> AddNextAsync(
-        TNodeKey key,
-        CancellationToken cancellationToken
-    )
-    {
-        EnsureLive(cancellationToken);
-        Session.Execution.Retain(1);
-
-        try
-        {
-            return await AddNextBatchAsync(new[] { key }, cancellationToken)
-                    .ConfigureAwait(false)
-                != 0;
-        }
-        finally
-        {
-            Session.Execution.Release(1);
-        }
     }
 
     internal override async ValueTask<long> AddNextBatchAsync(
@@ -515,10 +497,14 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
             RequiresSessionDiscard = Temporary || Session.Connection.DbConnection.State is not ConnectionState.Open;
             var state = new GraphQueryException(
                 GraphQueryFailureReason.CleanupRequiresHostAbort,
-                "Graph workset cleanup failed; the host must abort its work unit before continuing.");
-
-            state.Data["RequiresHostAbort"] = RequiresHostAbort;
-            state.Data["RequiresSessionDiscard"] = RequiresSessionDiscard;
+                "Graph workset cleanup failed; the host must abort its work unit before continuing.")
+            {
+                Data =
+                {
+                    ["RequiresHostAbort"] = RequiresHostAbort,
+                    ["RequiresSessionDiscard"] = RequiresSessionDiscard,
+                },
+            };
 
             throw new AggregateException(state, failure);
         }
@@ -591,6 +577,9 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
                     $$"""INSERT INTO {{VisitedTable}} ({{columns}}) VALUES ({{arguments}})""",
                     parameters,
                     cancellationToken,
+
+                    // WHY: The native affected-row count must match the expected effect.
+                    // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                     affected =>
                     {
                         if (affected != 1)
@@ -607,6 +596,9 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
                     $$"""INSERT INTO {{CurrentTable}} ({{columns}}) VALUES ({{arguments}})""",
                     parameters,
                     cancellationToken,
+
+                    // WHY: The native affected-row count must match the expected effect.
+                    // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                     affected =>
                     {
                         if (affected != 1)

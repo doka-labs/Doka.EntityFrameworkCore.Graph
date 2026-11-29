@@ -111,7 +111,8 @@ internal sealed partial class MySqlGraphQueryExecutor
                     var dependencies = new GraphRelationalSourceDependencies(session.Context.Model, owner.OwnsRoot);
                     dependencies.Visit(query.Expression);
 
-                    return session.RuntimeFacts.HasMaterializedHostColumnsAsync(session,
+                    return session.RuntimeFacts.HasMaterializedHostColumnsAsync(
+                        session,
                         dependencies.Entities,
                         callbackCancellationToken);
                 },

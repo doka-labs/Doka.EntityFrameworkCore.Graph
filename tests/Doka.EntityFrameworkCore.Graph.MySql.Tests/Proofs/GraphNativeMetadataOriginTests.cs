@@ -614,7 +614,7 @@ public sealed class GraphNativeMetadataOriginTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var prefix = _catalogKind is "table"
@@ -646,7 +646,7 @@ public sealed class GraphNativeMetadataOriginTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith("SELECT requested.Ordinal, actual.ENGINE ", StringComparison.Ordinal))
@@ -670,7 +670,7 @@ public sealed class GraphNativeMetadataOriginTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith("SELECT requested.Ordinal, actual.ENGINE ", StringComparison.Ordinal))
@@ -713,7 +713,7 @@ public sealed class GraphNativeMetadataOriginTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith(

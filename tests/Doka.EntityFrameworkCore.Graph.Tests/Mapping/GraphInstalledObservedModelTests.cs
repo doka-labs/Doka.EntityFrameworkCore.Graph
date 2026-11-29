@@ -320,7 +320,7 @@ public sealed class GraphInstalledObservedModelTests
         if (variant is not ("owner-missing" or "rows-missing"))
         {
             var rows = (RuntimeEntityType)runtime.FindEntityType(expected.Rows.Name)!;
-            var canonical = (RuntimeProperty)rows.FindProperty(expected.CanonicalIndex!.Properties[0].Name)!;
+            var canonical = rows.FindProperty(expected.CanonicalIndex!.Properties[0].Name)!;
 
             switch (variant)
             {
@@ -340,7 +340,7 @@ public sealed class GraphInstalledObservedModelTests
                             .SourceIndex
                             .Properties
                             .Select(field =>
-                                (RuntimeProperty)rows.FindProperty(field.Name)!)
+                                rows.FindProperty(field.Name)!)
                             .ToArray());
 
                     break;
@@ -356,7 +356,7 @@ public sealed class GraphInstalledObservedModelTests
                             .StoreTypeNameBase
                         == "timestamp");
 
-                    ((RuntimeProperty)rows.FindProperty(stamp.Name)!).SetAnnotation(
+                    rows.FindProperty(stamp.Name)!.SetAnnotation(
                         RelationalAnnotationNames.DefaultValueSql,
                         "CURRENT_TIMESTAMP(6)");
 
@@ -622,7 +622,7 @@ public sealed class GraphInstalledObservedModelTests
     }
 
     /// <summary>Uses real principal joins without configured private proofs or literal coordinates.</summary>
-    public sealed class InstalledGraph : GraphAccess<long, int, long> { }
+    public sealed class InstalledGraph : GraphAccess<long, int, long>;
 
     /// <summary>Provides physical and canonical identities plus an optional consumed timestamp role.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -681,7 +681,7 @@ public sealed class GraphInstalledObservedModelTests
     }
 
     /// <summary>Selects a maximal full source tuple without operation-prefix narrowing.</summary>
-    public sealed class WideGraph : GraphAccess<long, int, long> { }
+    public sealed class WideGraph : GraphAccess<long, int, long>;
 
     /// <summary>Stores a complete 3072-byte physical key.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -75,7 +75,6 @@ public sealed class ProviderJourneyComparisonTests
         directEdge.Duration = TimeSpan.FromTicks(10);
         cycleEdge.Duration = TimeSpan.Zero;
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             firstEdge,

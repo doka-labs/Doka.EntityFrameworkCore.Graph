@@ -316,7 +316,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     Column(table, table.Property("ShapeDocument"))
                 }}), {{
                     Column(table, table.Property("ShapeDocument"))
-                }} FROM {{Address(table)}}
+                }} FROM {{TableAddress(table)}}
                  FORCE INDEX ({{_owner.Quote("PRIMARY")}}) WHERE {{Match(table, scope, parameters)}} ORDER BY
                  {{
                      Column(table, table.Property("Generation"))
@@ -541,7 +541,7 @@ internal sealed partial class MySqlGraphWriteProtection
             scope.Add(header.Property("NextGeneration"), generation);
             scope.Add(header.Property("TargetGeneration"), null);
             var sql = $$"""
-                UPDATE {{Address(header)}} SET {{set}} WHERE {{Match(header, scope, parameters)}}
+                UPDATE {{TableAddress(header)}} SET {{set}} WHERE {{Match(header, scope, parameters)}}
                 """;
 
             _owner.BeforeEffect();
@@ -832,7 +832,12 @@ internal sealed partial class MySqlGraphWriteProtection
             internal ulong? ActiveGeneration { get; }
             internal ReadOnlyMemory<byte>? ActiveShape { get; }
             internal byte? ActiveProof { get; }
+
             internal ulong? TargetGeneration { get; }
+
+            // WHY: Capturing the value reads and casts the native TargetShape column, which rejects a malformed
+            // header; the retained copy itself has no reader yet.
+            // ReSharper disable once UnusedAutoPropertyAccessor.Global
             internal ReadOnlyMemory<byte>? TargetShape { get; }
         }
     }

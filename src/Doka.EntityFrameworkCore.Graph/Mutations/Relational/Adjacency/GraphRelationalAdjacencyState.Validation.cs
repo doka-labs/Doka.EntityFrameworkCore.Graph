@@ -5,7 +5,7 @@ internal static partial class GraphRelationalAdjacencyState
     /// <summary>
     /// Checks both authoritative-to-derived and derived-to-authoritative coverage in bounded native pages.
     /// </summary>
-    internal static ValueTask RequirePopulationAsync(
+    private static ValueTask RequirePopulationAsync(
         GraphRelationalMutationStore store,
         ulong generation,
         CancellationToken cancellationToken
@@ -125,7 +125,7 @@ internal static partial class GraphRelationalAdjacencyState
     /// <summary>
     /// Resolves each persisted witness back to a current participating original, not merely an FK parent.
     /// </summary>
-    internal static async ValueTask RequireStoredAsync(
+    private static async ValueTask RequireStoredAsync(
         GraphRelationalMutationStore store,
         GraphAdjacencyTableRole role,
         GraphRelationalMutationRow stored,

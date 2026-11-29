@@ -201,7 +201,7 @@ internal static partial class GraphRelationalAdjacencyState
             return new GraphAdjacencyDeleteEvidence(removed, GraphAdjacencyEffectProof.ExhaustedProtectedRows);
         }
 
-        public async ValueTask<bool> ExistsAsync(
+        private async ValueTask<bool> ExistsAsync(
             ulong? compact,
             GraphAdjacencyTableRole role,
             CancellationToken cancellationToken

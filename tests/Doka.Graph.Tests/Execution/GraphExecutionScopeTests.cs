@@ -2023,6 +2023,8 @@ public sealed class GraphExecutionScopeTests
     /// <summary>Provides deterministic monotonic units without reading a domain clock or sleeping.</summary>
     private sealed class ManualTimeProvider : TimeProvider
     {
+        // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+        // ReSharper disable once ReplaceWithFieldKeyword
         private readonly long _frequency;
         private int _frequencyReads;
         private long _timestamp;

@@ -5,13 +5,13 @@
 The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
-[current repair status](../review-remediation.md#review-04-follow-up). xUnit retains structural and
+current repair status. xUnit retains structural and
 correctness controls. Historical tables retain their source scope; superseded
 one-shot timing/GC samples do not justify a performance ranking or decision.
 
 Status: 2026-11-03. All 24 native and sixteen PostgreSQL 10k/100k workload
 cases passed, with actual local SCIM and native plan evidence below. The six
-complete MySQL/MariaDB processes retain only their [two known external transport failures](../testing.md#known-external-transport-failures) each; the complete portable suite passed all 1,902 cases. These are
+complete MySQL/MariaDB processes retain only their [two known external transport failures](../../tests/README.md#known-external-transport-failures) each; the complete portable suite passed all 1,902 cases. These are
 functional/source qualification results, not a claim of universally faster
 adjacency, application-invisible footprint or native SQL Server execution.
 
@@ -135,7 +135,7 @@ Each workload executes these separately observed stages:
 
 The Host transaction uses RepeatableRead on MariaDB/MySQL and Serializable on
 PostgreSQL. Public maintenance and ordinary reads retain their distinct
-[isolation requirements](../provider-quickstart.md#protected-inspection-versus-ordinary-reads).
+[isolation requirements](../guides/provider-setup.md#protected-inspection-versus-ordinary-reads).
 The workload commits only after all stages and final authoritative checks.
 
 ## Native measurements and diagnostic boundaries
@@ -168,7 +168,7 @@ before workload execution. No additional native DI root or different fixture
 options are needed. The portable scale fixture instead owns its compatible
 native/Graph service root so its intentional engine-specific model profiles do
 not accumulate in EF's automatic process-global provider cache. The
-[qualification ledger](../coverage.md#review-remediation-qualification) preserves
+[qualification ledger](../evidence/coverage.md#review-remediation-qualification) preserves
 the failed complete-process attempts, completed native and portable reruns separately
 from the selected passing measurements below.
 
@@ -445,4 +445,4 @@ DOKA_GRAPH_PROVIDER_TARGET=sqlite-memory dotnet test tests/Doka.EntityFrameworkC
 Use separate processes for retained native target profiles. The focused selectors
 reproduce these declared workloads; they do not replace the complete suites.
 SQL Server remains secondary and has no native large-input result in this ARM
-environment. [Coverage](../coverage.md) owns the complete execution ledger.
+environment. [Coverage](../evidence/coverage.md) owns the complete execution ledger.

@@ -14,19 +14,17 @@ internal sealed partial class MySqlGraphWriteProtection
 
         try
         {
-            using (var observation = Frame.BeginNativeScalarObservation(cancellationToken))
-            {
-                columns = await MySqlGraphNativeColumnFacts
-                    .ReadProtectedAsync(
-                        Frame,
-                        observation,
-                        _binding,
-                        source,
-                        locator,
-                        properties,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            using var observation = Frame.BeginNativeScalarObservation(cancellationToken);
+            columns = await MySqlGraphNativeColumnFacts
+                .ReadProtectedAsync(
+                    Frame,
+                    observation,
+                    _binding,
+                    source,
+                    locator,
+                    properties,
+                    cancellationToken)
+                .ConfigureAwait(false);
 
             return columns;
         }
@@ -155,7 +153,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 !values.ContainsKey(property.Metadata)
                 && source.CreationProperties.All(creation =>
                     !(ReferenceEquals(creation.Property.Metadata, property.Metadata)
-                    && creation.CanOmitForNativeInsert))))
+                        && creation.CanOmitForNativeInsert))))
         {
             return null;
         }

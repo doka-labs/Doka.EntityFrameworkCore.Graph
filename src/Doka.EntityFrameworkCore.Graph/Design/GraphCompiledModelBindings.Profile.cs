@@ -145,9 +145,7 @@ internal static partial class GraphCompiledModelBindings
                 }
 
                 var timeConverter = Lambda(value[2]);
-                var converter = timeConverter is null
-                    ? null
-                    : (Func<DateTime, DateTime>)timeConverter.Compile();
+                var converter = (Func<DateTime, DateTime>?)timeConverter?.Compile();
 
                 return (new GraphTimePolicy(
                     EnumValue<GraphTimePrecision>(value[0]),
@@ -160,8 +158,13 @@ internal static partial class GraphCompiledModelBindings
 
         /// <summary>Requires captured native storage for every profile feature that consumes it.</summary>
         private void ValidateCreationStorage(
+
+            // WHY: Profile features that consume captured native storage require it.
+            // ReSharper disable ParameterOnlyUsedForPreconditionCheck.Local
             IReadOnlyList<GraphSourceDescriptor> sources,
             bool privateStorage,
+
+            // ReSharper restore ParameterOnlyUsedForPreconditionCheck.Local
             GraphStorageShape? creationShape,
             GraphStorageShape? coverageShape
         )

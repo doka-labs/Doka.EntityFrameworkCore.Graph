@@ -23,12 +23,14 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
             .Select(input => binding.Host.Descriptor.Sources
                 .Single(source => source.Path == input.SourcePath))
             .Where(source => typeof(TEntity).IsAssignableFrom(source.Metadata.ClrType))
+
             // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         if (_sources.Length is 0)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.UnsupportedCombination,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.UnsupportedCombination,
                 "The requested Host entity type does not participate in this node index.");
         }
     }
@@ -36,7 +38,8 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
     internal IAsyncEnumerable<GraphNodeIndexResolution<TResult, TProjection>> ReadAsync(
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) => GraphNodeIndexReadOperation.ReadAsync(_binding.Host,
+    ) => GraphNodeIndexReadOperation.ReadAsync(
+        _binding.Host,
         _binding.Platform,
         execution,
         (session, operationCancellationToken) => ReadInSessionAsync(
@@ -56,7 +59,8 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
 
         if (!ReferenceEquals(session.Context, _binding.Host.Context))
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "Current Host resolution requires its original bound native session.");
         }
 
@@ -82,7 +86,8 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
             .ConfigureAwait(false);
 
         var domains = await GraphRelationalNativeGraphDomains
-            .OpenAsync(session,
+            .OpenAsync(
+                session,
                 _binding.Host.Descriptor,
                 _binding.GraphKey,
                 _binding.Platform,
@@ -211,7 +216,8 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
         for (var sourceOrdinal = 0; sourceOrdinal < _sources.Length; sourceOrdinal++)
         {
             var query = Project(_sources[sourceOrdinal], domains, batch, session.Execution);
-            var rows = GraphNodeIndexReadOperation.ReadInSessionAsync(session,
+            var rows = GraphNodeIndexReadOperation.ReadInSessionAsync(
+                session,
                 session.Execution,
                 _ => query.AsAsyncEnumerable(),
                 row => ApplyCurrent(row, batch.Count, current, session.Execution),
@@ -244,7 +250,8 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
             if (slot >= count
                 || current[slot].IsSpecified)
             {
-                throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.InvalidRequest,
                     "A current Host node does not resolve to one unambiguous index reference.");
             }
 

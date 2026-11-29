@@ -19,7 +19,8 @@ public sealed partial class ProviderNodeIndexTests
             cancellationToken);
 
         host.Add(new Instance { Id = 1 });
-        host.AddRange(new TextNode
+        host.AddRange(
+            new TextNode
             {
                 Id = 1,
                 GraphId = 1,
@@ -115,14 +116,15 @@ public sealed partial class ProviderNodeIndexTests
             cancellationToken);
 
         host.Add(new Instance { Id = 1 });
-        host.Add(new Node
-        {
-            Id = 1,
-            GraphId = 1,
-            X = 1,
-            Y = 1,
-            Active = true,
-        });
+        host.Add(
+            new Node
+            {
+                Id = 1,
+                GraphId = 1,
+                X = 1,
+                Y = 1,
+                Active = true,
+            });
 
         await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
@@ -147,7 +149,8 @@ public sealed partial class ProviderNodeIndexTests
         // WHY: Existing graph workspace metadata is independent of optional node-index ownership.
         Assert.DoesNotContain(host.Model.GetEntityTypes(), entity => entity.FindProperty("IndexSlot") is not null);
         Assert.NotEmpty(observation.Commands);
-        Assert.DoesNotContain(observation.Commands,
+        Assert.DoesNotContain(
+            observation.Commands,
             command =>
                 command.Contains("Generation", StringComparison.OrdinalIgnoreCase)
                 || command.Contains("Revision", StringComparison.OrdinalIgnoreCase)
@@ -225,7 +228,8 @@ public sealed partial class ProviderNodeIndexTests
                 graph.Nodes<TextNode>(node => node
                     .HasGraphKey(row => row.GraphId)
                     .HasNodeKey(row => row.Id)
-                    .HasOrderedIndex<string>("names",
+                    .HasOrderedIndex<string>(
+                        "names",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
@@ -236,7 +240,7 @@ public sealed partial class ProviderNodeIndexTests
 
     /// <summary>Identifies an ordinary graph with no optional node indexes.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class PlainGraph : GraphAccess<int, long> { }
+    public sealed class PlainGraph : GraphAccess<int, long>;
 
     /// <summary>Leaves the ordinary graph model and SaveChanges path independent of optional indexes.</summary>
     public sealed class PlainContext : DbContext
@@ -294,7 +298,7 @@ public sealed partial class ProviderNodeIndexTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Commands.Add(command.CommandText);
@@ -306,7 +310,7 @@ public sealed partial class ProviderNodeIndexTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Commands.Add(command.CommandText);

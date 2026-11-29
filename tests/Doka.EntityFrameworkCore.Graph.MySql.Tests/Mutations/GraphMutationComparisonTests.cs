@@ -150,7 +150,7 @@ public sealed class GraphMutationComparisonTests
                                 index == 16
                                     ? 3
                                     : 2),
-                            GraphValue.Specified<BatchData>(new BatchData("same", 17)))));
+                            GraphValue.Specified(new BatchData("same", 17)))));
 
             operation = writer
                 .WithData(CompoundComparisonGraph.Data)
@@ -429,7 +429,7 @@ public sealed class GraphMutationComparisonTests
             // GraphValue constant in client projection before the bulk route can be exercised.
             var query = nodes.Select(row => new GraphDataInput<EdgeInput<long>, BatchData>(
                 new EdgeInput<long>(1L, row.Id),
-                GraphValue.Specified<BatchData>(new BatchData("typed", row.Id + 15L))));
+                GraphValue.Specified(new BatchData("typed", row.Id + 15L))));
 
             var rows = await query.ToListAsync(cancellationToken);
             var dataWriter = writer.WithData(CompoundComparisonGraph.Data);
@@ -829,7 +829,8 @@ public sealed class GraphMutationComparisonTests
                     await host
                         .Set<NativeNode>()
                         .Where(row => row.GraphId == 7L && row.Id == 1L)
-                        .ExecuteUpdateAsync(update => update.SetProperty(row => row.Payload, "blocked"),
+                        .ExecuteUpdateAsync(
+                            update => update.SetProperty(row => row.Payload, "blocked"),
                             callbackCancellationToken);
                 },
                 async (effects, callbackCancellationToken) =>

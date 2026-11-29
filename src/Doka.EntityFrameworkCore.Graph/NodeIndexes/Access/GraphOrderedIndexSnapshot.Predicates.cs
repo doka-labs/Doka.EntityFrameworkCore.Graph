@@ -18,13 +18,15 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
 
         if (selection.Lower is { } lower)
         {
-            predicate = Expression.AndAlso(predicate,
+            predicate = Expression.AndAlso(
+                predicate,
                 Boundary(row, lower, true, selection.LowerInclusive, selection.AnchorOrdinal));
         }
 
         if (selection.Upper is { } upper)
         {
-            predicate = Expression.AndAlso(predicate,
+            predicate = Expression.AndAlso(
+                predicate,
                 Boundary(row, upper, false, selection.UpperInclusive, selection.AnchorOrdinal));
         }
 
@@ -50,7 +52,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         for (var component = 0; component < values.Length; component++)
         {
             var property = Property(tables.NodeKeyColumns[component]);
-            predicate = Expression.AndAlso(predicate,
+            predicate = Expression.AndAlso(
+                predicate,
                 Expression.Equal(
                     GraphRelationalProjection.Property(row, property),
                     GraphRelationalProjection.Parameter(values[component], property.ClrType)));

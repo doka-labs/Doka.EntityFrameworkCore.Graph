@@ -46,6 +46,7 @@ internal static class GraphWorksetModelLayout
             : legacy
                 .Concat(
                     GraphWorksetDescriptor.InstalledResultEntitiesFor(definition))
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -168,6 +169,7 @@ internal static class GraphWorksetModelLayout
             layout.IdentityKeyed
                 ? Columns(row, "K")
                 : ["Sequence"])
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -185,6 +187,7 @@ internal static class GraphWorksetModelLayout
             && int.TryParse(property.Name.AsSpan(prefix.Length), out _))
         .OrderBy(property => int.Parse(property.Name.AsSpan(prefix.Length), CultureInfo.InvariantCulture))
         .Select(property => property.Name)
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

@@ -36,8 +36,10 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         if (dataName is not null
             && binding.Descriptor.Sources.All(source =>
                 !(source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
-                && source.Roles.Any(role =>
-                    role.Kind is GraphRoleKind.DataAssignment && role.Name == dataName && role.ValueType == dataType))))
+                    && source.Roles.Any(role =>
+                        role.Kind is GraphRoleKind.DataAssignment
+                        && role.Name == dataName
+                        && role.ValueType == dataType))))
         {
             return new GraphSupport(
                 GraphSupportStatus.Unsupported,
@@ -167,7 +169,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             if (receipt.Outcome is GraphChangeOutcome.Changed)
             {
                 await GraphNodeIndexDirectMutation
-                    .PublishAsync(store.Binding,
+                    .PublishAsync(
+                        store.Binding,
                         store.GraphKey,
                         store.ReadSession,
                         row.Source,
@@ -421,7 +424,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 .ConfigureAwait(false);
 
             await GraphNodeIndexDirectMutation
-                .EndAsync(store.Binding,
+                .EndAsync(
+                    store.Binding,
                     store.GraphKey,
                     store.ReadSession,
                     callbackCancellationToken)
@@ -574,7 +578,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             .ConfigureAwait(false);
 
         await GraphNodeIndexDirectMutation
-            .PublishAsync(store.Binding,
+            .PublishAsync(
+                store.Binding,
                 store.GraphKey,
                 store.ReadSession,
                 added.Source,
@@ -760,7 +765,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         {
             // WHY: Instance end uses the same remover but retires each index once after its final node withdrawal.
             await GraphNodeIndexDirectMutation
-                .PublishAsync(store.Binding,
+                .PublishAsync(
+                    store.Binding,
                     store.GraphKey,
                     store.ReadSession,
                     owner.Source,

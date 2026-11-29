@@ -24,7 +24,7 @@ public sealed class ProviderTemporalTests
         var epoch = ProviderSeed.Epoch;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -36,10 +36,12 @@ public sealed class ProviderTemporalTests
         await edge.Availability.ReplaceAsync(ProviderSeed.Windows(epoch, epoch.AddHours(1)), cancellationToken);
 
         // Act
-        await edge.Availability.ExtendAsync(ProviderSeed.Windows(epoch.AddHours(1), epoch.AddHours(3)),
+        await edge.Availability.ExtendAsync(
+            ProviderSeed.Windows(epoch.AddHours(1), epoch.AddHours(3)),
             cancellationToken);
 
-        await edge.Availability.WithdrawAsync(ProviderSeed.Windows(epoch.AddHours(1), epoch.AddHours(2)),
+        await edge.Availability.WithdrawAsync(
+            ProviderSeed.Windows(epoch.AddHours(1), epoch.AddHours(2)),
             cancellationToken);
 
         var split = await host
@@ -112,7 +114,6 @@ public sealed class ProviderTemporalTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -187,7 +188,7 @@ public sealed class ProviderTemporalTests
         var epoch = ProviderSeed.Epoch;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);

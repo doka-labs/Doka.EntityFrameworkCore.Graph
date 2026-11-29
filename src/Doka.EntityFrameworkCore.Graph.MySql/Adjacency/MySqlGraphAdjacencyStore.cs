@@ -836,7 +836,8 @@ internal static partial class MySqlGraphAdjacencyStore
             // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < canonical.Count; index++)
             {
-                predicates.Add($$"""
+                predicates.Add(
+                    $$"""
                     {{
                         map.Column(canonical[index].Metadata, "endpoint")
                     }} <=> {{expectedParts[index]}}

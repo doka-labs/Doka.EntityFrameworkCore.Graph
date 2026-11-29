@@ -8,8 +8,6 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics : GraphRelat
     private readonly IServiceProvider _services;
     private Loan? _loan;
 
-    private IRelationalCommandDiagnosticsLogger? _original;
-
     public GraphRelationalHostCommandDiagnostics(
         IServiceProvider services,
         GraphRelationalHostProofPlatform platform
@@ -23,7 +21,7 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics : GraphRelat
     protected override IRelationalCommandDiagnosticsLogger Inner => Original;
 
     /// <inheritdoc />
-    public IRelationalCommandDiagnosticsLogger Original => _original ??=
+    public IRelationalCommandDiagnosticsLogger Original => field ??=
         GraphHostProofServiceRegistration.Original<IRelationalCommandDiagnosticsLogger>(_services);
 
     /// <inheritdoc />

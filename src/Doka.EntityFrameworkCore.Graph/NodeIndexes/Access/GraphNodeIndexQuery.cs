@@ -40,7 +40,7 @@ public sealed partial class GraphNodeIndexQuery<TResult>
     /// <summary>Counts the complete query independently of page boundaries.</summary>
     /// <param name="cancellationToken">Cancels counting.</param>
     /// <returns>The exact number of results.</returns>
-    public async ValueTask<long> CountAsync(
+    public async Task<long> CountAsync(
         CancellationToken cancellationToken
     )
     {
@@ -185,7 +185,8 @@ public sealed partial class GraphNodeIndexQuery<TResult>
 
             execution.Checkpoint(cancellationToken);
 
-            page = new GraphPage<TResult>(items,
+            page = new GraphPage<TResult>(
+                items,
                 request.IncludeCount
                     ? ordinal
                     : null,
@@ -315,7 +316,8 @@ public sealed partial class GraphNodeIndexQuery<TResult>
 
     private static GraphQueryException InvalidPosition(
         FormatException failure
-    ) => new(GraphQueryFailureReason.InvalidPosition,
+    ) => new(
+        GraphQueryFailureReason.InvalidPosition,
         "The supplied page position is invalid or belongs to another index query.",
         failure);
 

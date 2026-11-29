@@ -313,6 +313,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
 
             after = page[^1]
                 .AsSpan(graphKey.Components.Count)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -377,7 +378,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
         return GraphRelationalProjection.Compose(key, values);
     }
 
-    internal static IQueryable Unfiltered(
+    private static IQueryable Unfiltered(
         DbContext context,
         IEntityType metadata
     )

@@ -17,7 +17,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
     private readonly List<Publication> _publications = [];
     private long _retained;
 
-    internal GraphNodeIndexHostSave(
+    private GraphNodeIndexHostSave(
         GraphHostMutationPlan plan,
         Func<GraphModelDescriptor, GraphBinding> bind,
         Func<GraphNodeIndexChange, GraphHostProofSaveAttempt?, CancellationToken,
@@ -110,7 +110,8 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
             if (publication.Ending)
             {
                 await GraphNodeIndexMaintenance
-                    .EndAsync(publication.Binding,
+                    .EndAsync(
+                        publication.Binding,
                         publication.Index,
                         publication.GraphKey,
                         session,
@@ -120,7 +121,8 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
             else
             {
                 await GraphNodeIndexMaintenance
-                    .PublishAsync(publication.Binding,
+                    .PublishAsync(
+                        publication.Binding,
                         publication.Index,
                         publication.GraphKey,
                         session,
@@ -172,7 +174,8 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
         if (attempt is null
             && change.Entry.State is not EntityState.Added)
         {
-            Add(binding,
+            Add(
+                binding,
                 change.Index,
                 GraphRelationalProjection.Compose(key, change.ReadDomain(original: true)),
                 ending);
@@ -188,7 +191,8 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
             if (attempt is not null
                 || !unknown)
             {
-                Add(binding,
+                Add(
+                    binding,
                     change.Index,
                     GraphRelationalProjection.Compose(key, change.ReadDomain(original: false, attempt)),
                     ending);
@@ -205,7 +209,8 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
     {
         if (!_comparers.TryGetValue(binding.Descriptor, out var comparer))
         {
-            var factory = typeof(GraphNodeIndexHostSave).GetMethod(nameof(CreateComparer),
+            var factory = typeof(GraphNodeIndexHostSave).GetMethod(
+                    nameof(CreateComparer),
                     BindingFlags.NonPublic | BindingFlags.Static)
                 ?? throw GraphHostProofSavePlan.Invalid("The canonical index-domain comparer factory is absent.");
 
@@ -253,7 +258,8 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
         // needs the provider's complete equality/hash contract, not ordinary object equality.
         var comparer = binding.ReferenceProvider.GetGraphReferenceComparison<TKey>(binding.Descriptor)
                 .QualifiedComparer
-            ?? throw new GraphQueryException(GraphQueryFailureReason.UnsupportedCombination,
+            ?? throw new GraphQueryException(
+                GraphQueryFailureReason.UnsupportedCombination,
                 "Live index maintenance requires qualified complete graph-domain equality.");
 
         return new DomainComparer<TKey>(comparer);
@@ -271,6 +277,8 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
             _comparer = comparer;
         }
 
+        // WHY: IEqualityComparer fixes this member name; it hides the static object.Equals by design.
+        // ReSharper disable once MemberHidesStaticFromOuterClass
         public new bool Equals(
             object? first,
             object? second

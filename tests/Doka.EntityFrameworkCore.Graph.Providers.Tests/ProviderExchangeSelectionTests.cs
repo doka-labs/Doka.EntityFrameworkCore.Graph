@@ -50,7 +50,7 @@ public sealed class ProviderExchangeSelectionTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -60,7 +60,8 @@ public sealed class ProviderExchangeSelectionTests
         var previous =
             await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("old"), cancellationToken);
 
-        var parallel = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2),
+        var parallel = await typed.CreateEdgeAsync(
+            new EdgeInput<long>(1, 2),
             new ProviderEdgeData("parallel"),
             cancellationToken);
 
@@ -71,7 +72,8 @@ public sealed class ProviderExchangeSelectionTests
 
         if (variant == 2)
         {
-            await typed.AddNamedEdgeAsync(named,
+            await typed.AddNamedEdgeAsync(
+                named,
                 new EdgeInput<long>(2, 3),
                 new ProviderEdgeData("new"),
                 cancellationToken);
@@ -79,7 +81,8 @@ public sealed class ProviderExchangeSelectionTests
 
         // Act
         var receipt = variant == 1
-            ? await operation.ReplaceWithNewAsync(new EdgeInput<long>(2, 3),
+            ? await operation.ReplaceWithNewAsync(
+                new EdgeInput<long>(2, 3),
                 new ProviderEdgeData("new"),
                 cancellationToken)
             : await operation.ReplaceWithNamedAsync(
@@ -143,7 +146,7 @@ public sealed class ProviderExchangeSelectionTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -153,7 +156,8 @@ public sealed class ProviderExchangeSelectionTests
         var previous =
             await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("old"), cancellationToken);
 
-        await typed.AddNamedEdgeAsync(301L,
+        await typed.AddNamedEdgeAsync(
+            301L,
             new EdgeInput<long>(2, 3),
             new ProviderEdgeData("existing"),
             cancellationToken);
@@ -166,7 +170,8 @@ public sealed class ProviderExchangeSelectionTests
         var failure = await Record.ExceptionAsync(() => writer
             .Edge(previous)
             .WithData(ProviderGraph.EdgeData)
-            .ReplaceWithNamedAsync(301L,
+            .ReplaceWithNamedAsync(
+                301L,
                 new EdgeInput<long>(2, 3),
                 new ProviderEdgeData("conflicting"),
                 cancellationToken));
@@ -216,18 +221,20 @@ public sealed class ProviderExchangeSelectionTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var typed = writer.WithData(ProviderGraph.EdgeData);
-        var removed = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2),
+        var removed = await typed.CreateEdgeAsync(
+            new EdgeInput<long>(1, 2),
             new ProviderEdgeData("remove"),
             cancellationToken);
 
-        var retained = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2),
+        var retained = await typed.CreateEdgeAsync(
+            new EdgeInput<long>(1, 2),
             new ProviderEdgeData("retain"),
             cancellationToken);
 

@@ -169,7 +169,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         return receipt;
     }
 
-    internal async ValueTask<GraphChangeReceipt> AssignAsync(
+    private async ValueTask<GraphChangeReceipt> AssignAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow row,
         IReadOnlyDictionary<IProperty, object?> values,
@@ -241,7 +241,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         return new GraphChangeReceipt(GraphChangeOutcome.Changed);
     }
 
-    internal static async ValueTask<GraphRelationalMutationRow> ReloadAsync(
+    private static async ValueTask<GraphRelationalMutationRow> ReloadAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow before,
         CancellationToken cancellationToken

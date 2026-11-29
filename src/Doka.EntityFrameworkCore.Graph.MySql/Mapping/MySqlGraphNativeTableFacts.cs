@@ -472,14 +472,13 @@ internal static class MySqlGraphNativeTableFacts
 internal readonly struct MySqlGraphNativeMetadataReader
 {
     private readonly MySqlGraphSession? _session;
-    private readonly MySqlGraphSessionLease? _lease;
 
     internal MySqlGraphNativeMetadataReader(
         MySqlGraphSession session
     )
     {
         _session = session;
-        _lease = null;
+        RequiredLease = null;
         Scope = null;
         Execution = session.Execution;
     }
@@ -490,7 +489,7 @@ internal readonly struct MySqlGraphNativeMetadataReader
     )
     {
         _session = null;
-        _lease = lease;
+        RequiredLease = lease;
         Scope = null;
         Execution = execution;
     }
@@ -500,7 +499,7 @@ internal readonly struct MySqlGraphNativeMetadataReader
     )
     {
         _session = null;
-        _lease = scope.Lease;
+        RequiredLease = scope.Lease;
         Scope = scope;
         Execution = scope.Execution;
     }
@@ -538,7 +537,7 @@ internal readonly struct MySqlGraphNativeMetadataReader
         Execution,
         cancellationToken);
 
-    private MySqlGraphSessionLease RequiredLease => _lease
+    private MySqlGraphSessionLease RequiredLease => field
         ?? throw new InvalidOperationException("The native column reader has no borrowed session.");
 
     internal void RequireTransaction()

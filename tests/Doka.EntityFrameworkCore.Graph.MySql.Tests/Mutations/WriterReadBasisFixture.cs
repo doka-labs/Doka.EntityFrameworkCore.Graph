@@ -3,12 +3,6 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Owns one fixed native database for read-basis experiments, without a production writer.</summary>
 internal sealed class WriterReadBasisFixture : IAsyncDisposable
 {
-    internal const long GraphId = 7;
-    internal const long OtherGraphId = 8;
-    internal const long PrimaryStorageId = 101;
-    internal const long SecondaryStorageId = 102;
-    internal const long PrimaryRuleId = 1001;
-    internal const long SecondaryRuleId = 1002;
     internal static readonly Guid PrimaryNodeId = new("11111111-1111-1111-1111-111111111111");
     internal static readonly Guid SecondaryNodeId = new("22222222-2222-2222-2222-222222222222");
     internal static readonly Guid DisabledNodeId = new("33333333-3333-3333-3333-333333333333");
@@ -114,6 +108,9 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
         WriterReadLock locking
     ) => context
         .Nodes
+
+        // WHY: The callee only reads this params array; nothing is stored into it.
+        // ReSharper disable once CoVariantArrayConversion
         .FromSqlRaw(NodeSql(context, locking), NodeParameters(context, graph, node))
         .AsNoTracking()
         .IgnoreAutoIncludes();
@@ -128,6 +125,9 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
         .NamedNodes()
         .FromSqlRaw(
             NodeSql(context, locking, named: true),
+
+            // WHY: The callee only reads this params array; nothing is stored into it.
+            // ReSharper disable once CoVariantArrayConversion
             NodeParameters(context, graph, node, named: true))
         .AsNoTracking()
         .IgnoreAutoIncludes();
@@ -973,6 +973,9 @@ internal enum WriterSnapshotProfile { Default, Off, On }
 internal enum WriterReadLock { None, Share, Update }
 
 /// <summary>Retains narrow stored values without materializing a tracked host entity.</summary>
+
+// WHY: These positions mirror the native and EF projections that fill the row; removing them changes both queries.
+// ReSharper disable NotAccessedPositionalProperty.Global
 internal sealed record WriterReadRow(
     long StorageId,
     long GraphId,
@@ -983,6 +986,8 @@ internal sealed record WriterReadRow(
     long Version,
     string Payload
 );
+
+// ReSharper restore NotAccessedPositionalProperty.Global
 
 /// <summary>Records session variables and client/native identities without querying an InnoDB data table.</summary>
 internal sealed record WriterSessionFacts(
@@ -1011,6 +1016,9 @@ internal sealed record WriterOwnedSessionProfile(
 );
 
 /// <summary>Retains one actual requesting/blocking transaction edge without depending on lock-ID encoding.</summary>
+
+// WHY: These positions mirror the probe's SQL projection; removing them changes the native query.
+// ReSharper disable NotAccessedPositionalProperty.Global
 internal sealed record WriterLockWaitObservation(
     long WaitingThreadId,
     long BlockingThreadId,
@@ -1023,6 +1031,8 @@ internal sealed record WriterLockWaitObservation(
     WriterNativeLockFacts Requested,
     WriterNativeLockFacts Blocking
 );
+
+// ReSharper restore NotAccessedPositionalProperty.Global
 
 /// <summary>Retains native lock mode/type/location, including legitimate nullable index or key text.</summary>
 internal sealed record WriterNativeLockFacts(
@@ -1374,28 +1384,28 @@ public sealed class WriterReadNode : INativeHostEntity
 public sealed class WriterReadNamedNode : INativeHostEntity
 {
     /// <summary>Gets or sets the physical identity.</summary>
-    public long StorageId { get; set; }
+    public long StorageId { get; init; }
 
     /// <summary>Gets or sets the complete graph scope.</summary>
-    public long GraphId { get; set; }
+    public long GraphId { get; init; }
 
     /// <summary>Gets or sets the canonical public identity.</summary>
-    public Guid PublicId { get; set; }
+    public Guid PublicId { get; init; }
 
     /// <summary>Gets or sets the host tenant.</summary>
-    public long TenantId { get; set; }
+    public long TenantId { get; init; }
 
     /// <summary>Gets or sets the source-participation value.</summary>
-    public bool Enabled { get; set; }
+    public bool Enabled { get; init; }
 
     /// <summary>Gets or sets the normal soft-delete filter value.</summary>
-    public bool Deleted { get; set; }
+    public bool Deleted { get; init; }
 
     /// <summary>Gets or sets the visible optimistic value.</summary>
-    public long Version { get; set; }
+    public long Version { get; init; }
 
     /// <summary>Gets or sets an unindexed payload.</summary>
-    public string Payload { get; set; } = string.Empty;
+    public string Payload { get; init; } = string.Empty;
 }
 
 /// <summary>An independent filtered relation used to expose unchanged-node/mutated-dependency schedules.</summary>

@@ -122,7 +122,7 @@ public sealed class GraphNativeHealthFailureOriginTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -147,7 +147,7 @@ public sealed class GraphNativeHealthFailureOriginTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command)

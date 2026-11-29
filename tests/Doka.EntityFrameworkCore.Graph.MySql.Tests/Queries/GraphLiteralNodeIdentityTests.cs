@@ -410,10 +410,10 @@ public sealed class GraphLiteralNodeIdentityTests
             cancellationToken);
 
         var inserted = await InsertWitnessArc(context, "valid", cancellationToken, true);
-        var groupFrom = Id(42)
+        var groupFrom = IdFor(42)
             .ToString("D");
 
-        var groupTo = Id(43)
+        var groupTo = IdFor(43)
             .ToString("D");
 
         // WHY: The known two-edge path requires both original witnesses before the scope
@@ -442,7 +442,7 @@ public sealed class GraphLiteralNodeIdentityTests
             .Graph<LiteralNativeGraph>()
             .InGraph(new LiteralScopeKey(7, 9))
             .Structural()
-            .PathsBetween(new LiteralNodeKey(0, Id(42)), new LiteralNodeKey(1, Id(43)))
+            .PathsBetween(new LiteralNodeKey(0, IdFor(42)), new LiteralNodeKey(1, IdFor(43)))
             .ShortestAsync(cancellationToken);
 
         // Assert
@@ -451,9 +451,9 @@ public sealed class GraphLiteralNodeIdentityTests
 
         Assert.Equal(1, inserted);
         Assert.Equal(2, path.Count);
-        Assert.Equal(new LiteralNodeKey(0, Id(42)), path[0].From.Key);
-        Assert.Equal(new LiteralNodeKey(1, Id(42)), path[0].To.Key);
-        Assert.Equal(new LiteralNodeKey(1, Id(43)), path[1].To.Key);
+        Assert.Equal(new LiteralNodeKey(0, IdFor(42)), path[0].From.Key);
+        Assert.Equal(new LiteralNodeKey(1, IdFor(42)), path[0].To.Key);
+        Assert.Equal(new LiteralNodeKey(1, IdFor(43)), path[1].To.Key);
         Assert.All(
             descriptor.Adjacency!.Endpoints,
             endpoint => Assert.Contains(
@@ -498,8 +498,8 @@ public sealed class GraphLiteralNodeIdentityTests
             .InGraph(new LiteralScopeKey(7, 9))
             .Structural();
 
-        var from = new LiteralNodeKey(0, Id(42));
-        var to = new LiteralNodeKey(1, Id(42));
+        var from = new LiteralNodeKey(0, IdFor(42));
+        var to = new LiteralNodeKey(1, IdFor(42));
         var baseline = await graph
             .PathsBetween(from, to)
             .ShortestAsync(cancellationToken);
@@ -554,7 +554,7 @@ public sealed class GraphLiteralNodeIdentityTests
         // Act
         var exists = await graph
             .WhereTraversalNodes(node => node.Key.Kind == 1)
-            .ContainsNodeAsync(new LiteralNodeKey(0, Id(42)), cancellationToken);
+            .ContainsNodeAsync(new LiteralNodeKey(0, IdFor(42)), cancellationToken);
 
         // Assert
         Assert.True(exists);
@@ -566,11 +566,11 @@ public sealed class GraphLiteralNodeIdentityTests
     [MemberData(nameof(WitnessCases))]
     public async Task
         InsertWitnessArc_ActualNativeTypedWitnessConstraints_RejectInconsistentKindScopeAndPhysicalIdentity(
-        string target,
-        bool converted,
-        string variant,
-        int expectedNumber
-    )
+            string target,
+            bool converted,
+            string variant,
+            int expectedNumber
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -663,8 +663,8 @@ public sealed class GraphLiteralNodeIdentityTests
             "all-null" => null,
             _ => (Guid?)(variant switch
             {
-                "wrong-id-locator" => Id(43),
-                _ => Id(42),
+                "wrong-id-locator" => IdFor(43),
+                _ => IdFor(42),
             }),
         };
 
@@ -681,7 +681,7 @@ public sealed class GraphLiteralNodeIdentityTests
             : null;
 
         Guid? unselectedId = variant == "two-selected"
-            ? Id(42)
+            ? IdFor(42)
             : null;
 
         long? unselectedLocator = variant == "two-selected"
@@ -689,8 +689,8 @@ public sealed class GraphLiteralNodeIdentityTests
             : null;
 
         var canonicalFrom = variant == "wrong-id-locator"
-            ? Id(43)
-            : Id(42);
+            ? IdFor(43)
+            : IdFor(42);
 
         long? originalLocator = variant == "wrong-original"
             ? 999
@@ -709,9 +709,9 @@ public sealed class GraphLiteralNodeIdentityTests
             : unselectedId;
 
         object targetValue = converted
-            ? Id(42)
+            ? IdFor(42)
                 .ToString("D")
-            : Id(42);
+            : IdFor(42);
 
         return context.Database.ExecuteSqlInterpolatedAsync(
             $"""
@@ -760,7 +760,7 @@ public sealed class GraphLiteralNodeIdentityTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var exists = await graph.ContainsNodeAsync(new LiteralNodeKey(kind, Id(id)), cancellationToken);
+        var exists = await graph.ContainsNodeAsync(new LiteralNodeKey(kind, IdFor(id)), cancellationToken);
 
         // Assert
         Assert.Equal(expected, exists);
@@ -800,8 +800,8 @@ public sealed class GraphLiteralNodeIdentityTests
             .InGraph(new LiteralScopeKey(7, 9))
             .Structural();
 
-        var from = new LiteralNodeKey(fromKind, Id(fromId));
-        var to = new LiteralNodeKey(toKind, Id(toId));
+        var from = new LiteralNodeKey(fromKind, IdFor(fromId));
+        var to = new LiteralNodeKey(toKind, IdFor(toId));
         using var observation = database.Probe.Observe();
 
         // Act
@@ -863,8 +863,8 @@ public sealed class GraphLiteralNodeIdentityTests
             .InGraph(new LiteralScopeKey(7, 9))
             .Structural();
 
-        var from = new LiteralNodeKey(fromKind, Id(fromId));
-        var to = new LiteralNodeKey(toKind, Id(toId));
+        var from = new LiteralNodeKey(fromKind, IdFor(fromId));
+        var to = new LiteralNodeKey(toKind, IdFor(toId));
         var workset = GraphModelMapping.Get(context.Model, typeof(LiteralNativeGraph))
             .Workset;
 
@@ -928,8 +928,8 @@ public sealed class GraphLiteralNodeIdentityTests
 
         // Act
         var found = await graph.CanReachAsync(
-            new LiteralNodeKey(0, Id(42)),
-            new LiteralNodeKey(0, Id(43)),
+            new LiteralNodeKey(0, IdFor(42)),
+            new LiteralNodeKey(0, IdFor(43)),
             cancellationToken);
 
         // Assert
@@ -979,7 +979,7 @@ public sealed class GraphLiteralNodeIdentityTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var missing = await graph.ContainsNodeAsync(new LiteralNodeKey(1, Id(42)), cancellationToken);
+        var missing = await graph.ContainsNodeAsync(new LiteralNodeKey(1, IdFor(42)), cancellationToken);
 
         // Assert
         Assert.False(missing);
@@ -1016,8 +1016,8 @@ public sealed class GraphLiteralNodeIdentityTests
 
         // Act
         var error = await Record.ExceptionAsync(() => graph.CanReachAsync(
-            new LiteralNodeKey(1, Id(42)),
-            new LiteralNodeKey(0, Id(43)),
+            new LiteralNodeKey(1, IdFor(42)),
+            new LiteralNodeKey(0, IdFor(43)),
             cancellationToken));
 
         // Assert
@@ -1054,7 +1054,7 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 7,
                 Source = 9,
                 StorageId = 1,
-                Id = Id(42),
+                Id = IdFor(42),
                 Enabled = true,
             },
             new LiteralUser
@@ -1062,7 +1062,7 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 7,
                 Source = 9,
                 StorageId = 2,
-                Id = Id(43),
+                Id = IdFor(43),
                 Enabled = true,
             });
 
@@ -1072,8 +1072,8 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 7,
                 Source = 9,
                 StorageId = 1,
-                FromId = Id(42),
-                ToId = Id(43),
+                FromId = IdFor(42),
+                ToId = IdFor(43),
             });
 
         await seed.SaveChangesAsync(cancellationToken);
@@ -1107,7 +1107,7 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 7,
                 Source = 9,
                 StorageId = 1,
-                Id = Id(42),
+                Id = IdFor(42),
                 Enabled = true,
             },
             new LiteralUser
@@ -1115,7 +1115,7 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 7,
                 Source = 9,
                 StorageId = 2,
-                Id = Id(43),
+                Id = IdFor(43),
                 Enabled = true,
             },
             new LiteralUser
@@ -1123,7 +1123,7 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 7,
                 Source = 9,
                 StorageId = 3,
-                Id = Id(99),
+                Id = IdFor(99),
                 Enabled = false,
             },
             new LiteralUser
@@ -1131,7 +1131,7 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 8,
                 Source = 9,
                 StorageId = 1,
-                Id = Id(42),
+                Id = IdFor(42),
                 Enabled = true,
             },
             new LiteralUser
@@ -1139,7 +1139,7 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 7,
                 Source = 10,
                 StorageId = 1,
-                Id = Id(42),
+                Id = IdFor(42),
                 Enabled = true,
             },
             new LiteralGroup
@@ -1147,7 +1147,7 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 7,
                 Source = 9,
                 StorageId = 1,
-                Id = Id(42),
+                Id = IdFor(42),
                 Enabled = true,
             },
             new LiteralGroup
@@ -1155,7 +1155,7 @@ public sealed class GraphLiteralNodeIdentityTests
                 Tenant = 7,
                 Source = 9,
                 StorageId = 2,
-                Id = Id(43),
+                Id = IdFor(43),
                 Enabled = true,
             },
             new LiteralUserGroup
@@ -1184,7 +1184,7 @@ public sealed class GraphLiteralNodeIdentityTests
         }
     }
 
-    private static Guid Id(
+    private static Guid IdFor(
         int value
     ) => value switch
     {
@@ -1431,7 +1431,7 @@ public sealed class GraphLiteralNodeIdentityTests
     );
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ByteGraph : GraphAccess<long, ByteKey> { }
+    public sealed class ByteGraph : GraphAccess<long, ByteKey>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ByteUser : INativeHostEntity
@@ -1466,10 +1466,10 @@ public sealed class GraphLiteralNodeIdentityTests
     );
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class LiteralNativeGraph : GraphAccess<LiteralScopeKey, LiteralNodeKey> { }
+    public sealed class LiteralNativeGraph : GraphAccess<LiteralScopeKey, LiteralNodeKey>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class LiteralRecursiveGraph : GraphAccess<LiteralScopeKey, LiteralNodeKey> { }
+    public sealed class LiteralRecursiveGraph : GraphAccess<LiteralScopeKey, LiteralNodeKey>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class LiteralScope

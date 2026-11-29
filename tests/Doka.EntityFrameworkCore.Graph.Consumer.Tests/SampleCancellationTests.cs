@@ -51,7 +51,8 @@ public sealed class SampleCancellationTests
         {
             cancelling = Task.Run(owner.Cancel, cancellationToken);
             await entered.Task.WaitAsync(cancellationToken);
-            disposing = Task.Run(() =>
+            disposing = Task.Run(
+                () =>
                 {
                     disposalStarted.SetResult();
 

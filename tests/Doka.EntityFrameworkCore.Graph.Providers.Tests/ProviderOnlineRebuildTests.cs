@@ -725,10 +725,10 @@ public sealed partial class ProviderOnlineRebuildTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class OnlineGraph : GraphAccess<long, long, long> { }
+    private sealed class OnlineGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class OtherOnlineGraph : GraphAccess<long, long, long> { }
+    private sealed class OtherOnlineGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OnlineNode

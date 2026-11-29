@@ -111,6 +111,7 @@ public sealed partial class GraphOnlineRebuildTests
         return new PendingCleanupResult(
             firstFailure,
             secondFailure,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             phases.ToArray(),

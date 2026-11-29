@@ -356,7 +356,6 @@ public sealed class GraphJourneyFootprintTests
         var control = scene.Failure!;
         var pending = GraphJourneyFootprintFixtures.RunAsync(scene, mode, cancellationToken);
         GraphExecutionObservations.Snapshot? gate = null;
-        bool reached;
 
         try
         {
@@ -364,7 +363,7 @@ public sealed class GraphJourneyFootprintTests
                 .WhenAny(control.ReadStarted, pending)
                 .WaitAsync(cancellationToken);
 
-            reached = ReferenceEquals(completed, control.ReadStarted);
+            var reached = ReferenceEquals(completed, control.ReadStarted);
 
             if (reached)
             {

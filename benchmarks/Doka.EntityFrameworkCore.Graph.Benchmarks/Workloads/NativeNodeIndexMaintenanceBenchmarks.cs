@@ -24,7 +24,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks : NativeBenchmarkCase
 
     private protected override void Configure(
         ModelBuilder model
-    ) => ConfigureModel(model,
+    ) => ConfigureModel(
+        model,
         IsReference
             ? null
             : Storage,
@@ -79,7 +80,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks : NativeBenchmarkCase
             _transaction = await _host.Database.BeginTransactionAsync(Database.Isolation, cancellationToken);
             var row = await _host
                 .Set<MaintenanceNode>()
-                .SingleAsync(node => node.Id == Nodes / 2 + 1,
+                .SingleAsync(
+                    node => node.Id == Nodes / 2 + 1,
                     cancellationToken);
 
             if (!IsReference)

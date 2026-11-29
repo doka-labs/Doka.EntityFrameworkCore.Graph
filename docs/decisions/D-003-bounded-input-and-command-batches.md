@@ -1,7 +1,7 @@
 ---
 id: D-003
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -422,7 +422,7 @@ optimization, not a new bulk input semantics or public batch option.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-003) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Recorded the shared immutable-column/chunk parameter owner and its typed native/reference fallbacks.
 
@@ -430,12 +430,16 @@ optimization, not a new bulk input semantics or public batch option.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
 - [Shared input batch](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Relational/GraphMutationInputBatch.cs) and [typed layout](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Relational/GraphMutationInputLayout.cs) preserve presence and typed correlation.
 - [Database input stage](../../src/Doka.EntityFrameworkCore.Graph/Storage/Relational/Mutations/GraphRelationalDbMutationInputStage.cs) bounds captured input while retaining native staging/attribution responsibilities.
-- [Input reader tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputReaderTests.cs) and [batch tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputBatchTests.cs) cover source/correlation/cleanup behavior; current runtime scope is in [coverage](../coverage.md).
+- [Input reader tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputReaderTests.cs) and [batch tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputBatchTests.cs) cover source/correlation/cleanup behavior; current runtime scope is in [coverage](../evidence/coverage.md).
 - [Shared query accounting](D-002-shared-search-resource-accounting.md) remains separate from internal payload-aware preparation; no public batch tuning or hardware-sensitive performance gate is introduced.
 
 ### Sources

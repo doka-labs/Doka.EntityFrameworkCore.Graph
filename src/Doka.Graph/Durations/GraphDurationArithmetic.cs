@@ -21,7 +21,7 @@ internal static class GraphDurationArithmetic
     ) => new(value.Ticks, 0, 1);
 
     /// <summary>Evaluates a translated raw function without narrowing generated origins or products.</summary>
-    internal static BigInteger RawNumerator(
+    private static BigInteger RawNumerator(
         in GraphDurationFunction function,
         BigInteger departure,
         BigInteger originShift

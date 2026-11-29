@@ -27,7 +27,7 @@ public sealed class ProviderAdjacencyContractTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction =
             await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
 
@@ -91,12 +91,14 @@ public sealed class ProviderAdjacencyContractTests
             {
                 var actual = Assert.IsType<GraphValidationReport<long, long, long>>(report);
                 Assert.False(actual.IsValid);
-                Assert.Contains(actual.FindingCounts,
+                Assert.Contains(
+                    actual.FindingCounts,
                     count => count.Code is GraphValidationCode.DerivedState && count.Count.Value > 0);
             }
             else
             {
-                Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation,
+                Assert.Equal(
+                    GraphMutationRejectionReason.StateInvariantViolation,
                     Assert.IsType<GraphMutationRejectedException>(failure)
                         .Reason);
 
@@ -144,7 +146,6 @@ public sealed class ProviderAdjacencyContractTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var seed = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             seed,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -198,7 +199,7 @@ public sealed class ProviderAdjacencyContractTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -261,7 +262,6 @@ public sealed class ProviderAdjacencyContractTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -337,7 +337,6 @@ public sealed class ProviderAdjacencyContractTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -433,11 +432,13 @@ public sealed class ProviderAdjacencyContractTests
         await writer.AddNodeAsync(first, cancellationToken);
         await writer.AddNodeAsync(second, cancellationToken);
         await writer.AddNodeAsync(third, cancellationToken);
-        await writer.AddNamedEdgeAsync(undirected,
+        await writer.AddNamedEdgeAsync(
+            undirected,
             new EdgeInput<Guid>(first, second, EdgeKind.Undirected),
             cancellationToken);
 
-        await writer.AddNamedEdgeAsync(directed,
+        await writer.AddNamedEdgeAsync(
+            directed,
             new EdgeInput<Guid>(second, third, EdgeKind.Directed),
             cancellationToken);
 
@@ -680,7 +681,7 @@ public sealed class ProviderAdjacencyContractTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class DirectGraph : GraphAccess<long, long, long> { }
+    private sealed class DirectGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DirectNode
@@ -771,7 +772,7 @@ public sealed class ProviderAdjacencyContractTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class WideGraph : GraphAccess<long, Guid, Guid> { }
+    private sealed class WideGraph : GraphAccess<long, Guid, Guid>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class WideNode
@@ -842,7 +843,7 @@ public sealed class ProviderAdjacencyContractTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class MappedGraph : GraphAccess<long, long> { }
+    private sealed class MappedGraph : GraphAccess<long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class MappedInstance
@@ -866,7 +867,7 @@ public sealed class ProviderAdjacencyContractTests
                 DbCommand command,
                 CommandEventData eventData,
                 InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken
+                CancellationToken cancellationToken = default
             )
         {
             Commands.Enqueue(command.CommandText);

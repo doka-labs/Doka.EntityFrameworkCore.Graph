@@ -18,7 +18,8 @@ public sealed class GraphKdIndexTests
         var expected = index
             .Inspect(CancellationToken.None)[1];
 
-        var execution = new GraphExecutionScope(new GraphQueryOptions
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions
             {
                 MaxRetainedSearchStates = 0,
                 MaxExaminedTransitions = 1,
@@ -161,7 +162,8 @@ public sealed class GraphKdIndexTests
     )
     {
         // Arrange
-        var index = Create(1,
+        var index = Create(
+            1,
             Enumerable
                 .Range(1, 127)
                 .Select(value => Point(value, value))
@@ -411,7 +413,8 @@ public sealed class GraphKdIndexTests
         // Assert
         Assert.Equal(expected, matches.Select(match => match.Node.Key));
         Assert.Equal(1e-300, matches[0].Distance);
-        Assert.Equal(2,
+        Assert.Equal(
+            2,
             Assert.Single(radius)
                 .Node.Key);
     }
@@ -431,7 +434,8 @@ public sealed class GraphKdIndexTests
         Assert.Equal(expected, matches.Select(match => match.Node.Key));
         Assert.Equal(double.MaxValue, matches[0].Distance);
         Assert.Equal(double.PositiveInfinity, matches[1].Distance);
-        Assert.Equal(2,
+        Assert.Equal(
+            2,
             Assert.Single(radius)
                 .Node.Key);
     }
@@ -463,7 +467,8 @@ public sealed class GraphKdIndexTests
 
         // Assert
         Assert.Equal(2, nearest?.Node.Key);
-        Assert.Equal(2,
+        Assert.Equal(
+            2,
             Assert.Single(radius)
                 .Node.Key);
     }
@@ -478,7 +483,8 @@ public sealed class GraphKdIndexTests
         var matches = index.WithinRadius([0], double.Epsilon, CancellationToken.None);
 
         // Assert
-        Assert.Equal(2,
+        Assert.Equal(
+            2,
             Assert.Single(matches)
                 .Node.Key);
 
@@ -517,7 +523,8 @@ public sealed class GraphKdIndexTests
 
         // Assert
         Assert.Equal(257, nodes.Count);
-        Assert.Equal(257,
+        Assert.Equal(
+            257,
             nodes
                 .Select(node => node.Node.Key)
                 .Distinct()

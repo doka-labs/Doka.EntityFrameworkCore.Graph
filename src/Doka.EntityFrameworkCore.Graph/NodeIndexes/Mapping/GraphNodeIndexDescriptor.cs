@@ -16,11 +16,13 @@ internal sealed record GraphNodeIndexSourceDescriptor(
         Membership,
         Coordinates,
         SortKey?.Rebind(model),
-        Array.AsReadOnly(Properties
-            .Select(property => property.Rebind(model))
-            // WHY: Keep this eager materialization explicit instead of using a spread.
-            // ReSharper disable once UseCollectionExpression
-            .ToArray()));
+        Array.AsReadOnly(
+            Properties
+                .Select(property => property.Rebind(model))
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray()));
 }
 
 /// <summary>Describes genuine migration-managed ownership and index-node storage.</summary>
@@ -89,11 +91,13 @@ internal sealed record GraphNodeIndexDescriptor(
         IModel model
     ) => this with
     {
-        Sources = Array.AsReadOnly(Sources
-            .Select(source => source.Rebind(model))
-            // WHY: Keep this eager materialization explicit instead of using a spread.
-            // ReSharper disable once UseCollectionExpression
-            .ToArray()),
+        Sources = Array.AsReadOnly(
+            Sources
+                .Select(source => source.Rebind(model))
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray()),
     };
 }
 

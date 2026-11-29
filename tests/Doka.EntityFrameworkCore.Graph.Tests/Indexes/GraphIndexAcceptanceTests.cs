@@ -1158,6 +1158,7 @@ public sealed class GraphIndexAcceptanceTests
             .Entity(adopted.DeclaringEntityType.ClrType)
             .HasIndex(
                 Names(adopted.Properties)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray(),

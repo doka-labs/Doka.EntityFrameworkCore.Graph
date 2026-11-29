@@ -36,7 +36,8 @@ internal static class GraphNodeIndexDirectMutation
         for (var index = 0; index < indexes.Count; index++)
         {
             await GraphNodeIndexMaintenance
-                .PublishAsync(binding,
+                .PublishAsync(
+                    binding,
                     indexes[index],
                     graphKey,
                     session,
@@ -60,7 +61,8 @@ internal static class GraphNodeIndexDirectMutation
             var descriptor = binding.Descriptor.NodeIndexes[index];
 
             await GraphNodeIndexMaintenance
-                .EndAsync(binding,
+                .EndAsync(
+                    binding,
                     descriptor,
                     graphKey,
                     session,

@@ -190,6 +190,7 @@ public sealed class GraphNativeContinuationTests
                 Enumerable
                     .Range(1, count)
                     .Select(value => (long)value)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray(),
@@ -361,9 +362,9 @@ public sealed class GraphNativeContinuationTests
     [MemberData(nameof(TightCaps))]
     public async Task
         ReadTightCursorAsync_DirectTightCap_AccountsForOneHeldPositionAndDeniesUnreservedNextMaterialization(
-        string target,
-        bool sufficient
-    )
+            string target,
+            bool sufficient
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -718,9 +719,11 @@ public sealed class GraphNativeContinuationTests
         await cursor.DisposeAsync();
 
         return new TightCursorObservation(
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             values.ToArray(),
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             held.ToArray(),
@@ -980,7 +983,7 @@ public sealed class GraphNativeContinuationTests
                     1,
                     profile == "frontier"
                         ? "Z"
-                        : Prefix(profile, index),
+                        : ProfilePrefix(profile, index),
                     true,
                     true));
         }
@@ -1038,7 +1041,7 @@ public sealed class GraphNativeContinuationTests
         Visible = visible,
     };
 
-    private static string Prefix(
+    private static string ProfilePrefix(
         string profile,
         int index
     ) => profile == "text"
@@ -1161,7 +1164,7 @@ public sealed class GraphNativeContinuationTests
 
     /// <summary>A dedicated multigraph keeps logical identity separate from every physical locator.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SeekGraph : GraphAccess<long, long, long> { }
+    public sealed class SeekGraph : GraphAccess<long, long, long>;
 
     /// <summary>The mapped physical instance population.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

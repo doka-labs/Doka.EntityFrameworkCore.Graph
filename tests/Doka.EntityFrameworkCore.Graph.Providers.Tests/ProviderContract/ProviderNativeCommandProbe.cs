@@ -8,7 +8,7 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
     private const string Executing = "db.client.operation.npgsql.executing";
     private const string Failed = "db.client.operation.failed";
     private const string Written = "db.client.operation.npgsql.bytes_written";
-    private const string Read = "db.client.operation.npgsql.bytes_read";
+    private const string BytesReadMetric = "db.client.operation.npgsql.bytes_read";
     private readonly NpgsqlDataSource? _dataSource;
     private readonly MeterListener? _listener;
     private readonly string? _poolName;
@@ -41,7 +41,7 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
             _listener.InstrumentPublished = (instrument, listener) =>
             {
                 if (instrument.Meter.Name == "Npgsql"
-                    && instrument.Name is Executing or Failed or Written or Read)
+                    && instrument.Name is Executing or Failed or Written or BytesReadMetric)
                 {
                     listener.EnableMeasurementEvents(instrument);
                 }
@@ -82,7 +82,7 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
                 {
                     Interlocked.Add(ref _written, value);
                 }
-                else if (instrument.Name == Read)
+                else if (instrument.Name == BytesReadMetric)
                 {
                     Interlocked.Add(ref _read, value);
                 }

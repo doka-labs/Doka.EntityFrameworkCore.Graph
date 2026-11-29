@@ -604,7 +604,7 @@ public sealed class GraphInstalledWorksetTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Triggered

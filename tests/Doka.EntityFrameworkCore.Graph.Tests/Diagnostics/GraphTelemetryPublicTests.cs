@@ -68,7 +68,8 @@ public sealed class GraphTelemetryPublicTests
             "any" => await query.AnyAsync(cancellationToken),
             "count" => await query.LongCountAsync(cancellationToken),
             "page" => await query.ToPageAsync(new GraphPageRequest.Offset(0, 1, IncludeCount: true), cancellationToken),
-            "empty-page" => await query.ToPageAsync(new GraphPageRequest.Offset(20, 1, IncludeCount: true),
+            "empty-page" => await query.ToPageAsync(
+                new GraphPageRequest.Offset(20, 1, IncludeCount: true),
                 cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(terminal)),
         };

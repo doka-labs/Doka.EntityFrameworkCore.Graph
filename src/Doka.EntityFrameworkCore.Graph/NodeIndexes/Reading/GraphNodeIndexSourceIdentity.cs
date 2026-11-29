@@ -47,14 +47,16 @@ internal abstract class GraphNodeIndexSourceIdentity<TNodeKey>
         where TGraphKey : notnull
         where TEdgeKey : notnull
     {
-        var execution = new GraphExecutionBinding<TGraphKey>(binding,
+        var execution = new GraphExecutionBinding<TGraphKey>(
+            binding,
             new GraphReference<TGraphKey>(binding.ReferenceDomain, (TGraphKey)graphKey),
             null);
 
         var request = new GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>(execution, true, [], [], [], []);
 
-        return new Typed<TGraphKey, TEdgeKey>(new GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey>(
-            request));
+        return new Typed<TGraphKey, TEdgeKey>(
+            new GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey>(
+                request));
     }
 
     private sealed class Typed<TGraphKey, TEdgeKey> : GraphNodeIndexSourceIdentity<TNodeKey>

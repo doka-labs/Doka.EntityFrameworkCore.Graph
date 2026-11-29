@@ -83,7 +83,7 @@ internal static class GraphModelMapping
 
         return s_models
             .GetValue(model, static actual => new ModelMappings(actual))
-            .Get(model, accessType);
+            .Resolve(model, accessType);
     }
 
     /// <summary>Gets one immutable selected-proof footprint without binding a typed graph or a context.</summary>
@@ -160,13 +160,13 @@ internal static class GraphModelMapping
             for (var index = 0; index < restored.Length; index++)
             {
                 // WHY: The typed lazy never requests either reverse index, preserving one actual model authority.
-                restored[index] = Get(model, types[index]);
+                restored[index] = Resolve(model, types[index]);
             }
 
             return restored;
         }
 
-        internal GraphModelDescriptor Get(
+        internal GraphModelDescriptor Resolve(
             IModel model,
             Type accessType
         )

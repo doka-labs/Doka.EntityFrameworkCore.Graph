@@ -1,7 +1,7 @@
 ---
 id: D-063
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -95,7 +95,7 @@ one SQL Server offline correlation capability case and 18 shared prepared-Host-s
 cases. They retain exact typed references and net deltas, original failure
 identity, complete scope rollback and Host transaction ownership. Earlier
 portable capability/discovery failures are historical. The complete MariaDB
-12.3 native run retains its [two known transport failures](../testing.md#known-external-transport-failures).
+12.3 native run retains its [two known transport failures](../../tests/README.md#known-external-transport-failures).
 
 The separate public-API consumer assembly passes 630 cases across all six
 MySQL/MariaDB targets, including maintenance/recovery and graph-kind contracts
@@ -211,12 +211,16 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-063) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 

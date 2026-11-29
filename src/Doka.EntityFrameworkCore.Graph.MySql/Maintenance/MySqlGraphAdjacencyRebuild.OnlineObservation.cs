@@ -69,7 +69,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
                 for (var index = 0; index < row.Length; index++)
                 {
-                    row[index] = MySqlGraphValueReader.Read(
+                    row[index] = MySqlGraphValueReader.ReadValue(
                         reader.DbDataReader,
                         index,
                         table

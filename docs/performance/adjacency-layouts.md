@@ -5,7 +5,7 @@
 The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
-[current repair status](../review-remediation.md#review-04-follow-up). xUnit retains structural and
+current repair status. xUnit retains structural and
 correctness controls. Historical tables retain their source scope; superseded
 one-shot timing/GC samples do not justify a performance ranking or decision.
 
@@ -41,7 +41,7 @@ and its declared indexes, then call explicit `RebuildAsync` at an initialization
 With that mapping and a typed access `MembershipGraph` already configured, a normal application
 sequence uses the existing Host-owned transaction and save boundary. This is
 the MariaDB/MySQL form; other adapters use their
-[qualified isolation](../provider-quickstart.md#read-and-write-isolation):
+[qualified isolation](../guides/provider-setup.md#read-and-write-isolation):
 
 ```csharp
 await using var transaction = await context.Database.BeginTransactionAsync(
@@ -130,7 +130,7 @@ initial build, per-mutation upkeep and retained-generation rebuild are distingui
 This bounded workload does not measure isolated per-Graph peak working memory, server buffer-pool
 residency or large-scale saturation. Exact row counts and process allocation totals cannot substitute
 for those measurements. It also does not settle the separate broad-key representation studies where
-no suitable narrow Host locator exists. The [full comparison program](../delivery-providers.md)
+no suitable narrow Host locator exists. The [full comparison program](../support-and-qualification.md#platform-matrix)
 retains those obligations; no new profiler or test-only production hook is introduced here.
 
 ## Consequences for the storage candidate
@@ -222,6 +222,6 @@ reference. The bounded lock observation remains one native schedule. Whole-proce
 memory samples cannot establish isolated Graph peak memory or rank layouts.
 
 Baseline executed counts and bounded outcomes remain in the
-[qualification ledger](../coverage.md). Current repair and large-workload status
+[qualification ledger](../evidence/coverage.md). Current repair and large-workload status
 are separated on the [scalability page](scalability.md). Remaining provider and product obligations retain their
-own status in the [delivery matrix](../delivery-matrix.md).
+own status in the delivery matrix.

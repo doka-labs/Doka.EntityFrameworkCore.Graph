@@ -51,6 +51,9 @@ internal static class GraphTemporalWriteValues
     /// <summary>Preserves Host exceptions on deactivation and refuses deletion of their owning rule.</summary>
     internal static bool ShouldDeleteExceptionOnClear(
         bool graphOwned,
+
+        // WHY: Clearing a recurrence must not delete Host-owned exceptions of its rule.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         bool deletingRule
     )
     {

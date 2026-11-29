@@ -144,7 +144,7 @@ public sealed class GraphNodeMutationQualificationTests
 
     /// <summary>Declares a node-only graph whose text instance comparison remains native and unknown.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class PreflightGraph : GraphAccess<string, long> { }
+    public sealed class PreflightGraph : GraphAccess<string, long>;
 
     /// <summary>Supplies the actual mapped instance key for metadata inspection.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

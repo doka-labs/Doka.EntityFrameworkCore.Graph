@@ -181,6 +181,7 @@ internal static partial class GraphCompiledModelBindings
                     value[2]
                         .EnumerateArray()
                         .Select(Resolve)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray(),

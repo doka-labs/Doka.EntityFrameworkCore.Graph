@@ -1,7 +1,7 @@
 ---
 id: D-066
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -56,7 +56,7 @@ because it separates measurement selection from functional feedback while
 retaining the actual tests and using the pinned runner's existing capabilities.
 
 Native MySQL/MariaDB, portable, consumer and coexistence assemblies use xUnit's
-`ParallelMode.All` with conservative scheduling and an explicit eight-worker
+`ParallelMode.All` with conservative scheduling and an explicit four-worker
 database-runner limit. The built-in scheduler bounds active cases across asynchronous test
 bodies; Graph adds no competing CPU semaphore or scheduler. Exclusive collections
 remain for process-wide mutations and other genuine global test state. The
@@ -68,7 +68,7 @@ The complete native MySQL/MariaDB automatic-EF contract suite runs the same
 executable in six parallel engine-selected processes. Its qualification command
 explicitly supplies `-maxThreads 0.166666x` per process, dividing the host CPU
 worker allocation approximately across six runners, subject to the runner's
-minimum of one. Single-engine database processes use the eight-worker profile.
+minimum of one. Single-engine database processes use the four-worker profile.
 This visible execution choice uses the existing runner and adds neither a
 framework nor a time gate.
 
@@ -109,7 +109,7 @@ Methods for large loads, implementation comparisons and experimental studies
 use `Explicit = true` and respectively `Lane=Load`, `Lane=Comparison` and
 `Lane=Study`. Default execution leaves those cases not run. Explicit selection
 can run one lane or all cases. Functional counterparts, small online rebuild
-controls and [known external transport failures](../testing.md#known-external-transport-failures) remain ordinary tests.
+controls and [known external transport failures](../../tests/README.md#known-external-transport-failures) remain ordinary tests.
 
 One shared test-only policy defaults ordinary SQL command timeouts to zero and
 adds no watchdog deadline. Optional environment settings allow the operator to
@@ -147,7 +147,7 @@ remains active, and mandatory cleanup retains independent ownership. There is
 no blind retry of non-idempotent lifecycle requests. Upstream autodiscovery
 ping, port-binding and Ryuk initialization/registration retain their separate
 unconfigurable boundaries; the precise version-specific table belongs in
-[testing documentation](../testing.md#owned-server-and-docker-request-boundaries).
+[testing documentation](../../tests/README.md#owned-server-and-docker-request-boundaries).
 This decision does not claim that all dependency time limits disappeared.
 
 Fresh-process regression cases cover the actual portable provider owner, both
@@ -162,7 +162,7 @@ project, dependency or sample instrumentation.
 The database profiles bound total container memory and prevent extra swap:
 2 GiB for MySQL/MariaDB, 1 GiB for PostgreSQL and 3 GiB for secondary SQL Server,
 whose internal engine limit is 2 GiB. Compact engine buffers complement the container
-ceiling. Eight active database-test workers remain a parallel runner policy,
+ceiling. Four active database-test workers remain a parallel runner policy,
 not a graph-operation or stopwatch budget. Total host capacity still requires
 counting each process's owned engines; per-container caps cannot prevent global
 OOM when combined allocations exceed available RAM. SQL Server retains its
@@ -206,8 +206,8 @@ Resource qualification uses actual server facts, Docker memory/swap settings,
 OOM outcomes, representative loads and overlapping execution. It does not
 promote observed time, CPU or RAM values into portable performance gates.
 System-dependent measurements stay out of this decision record. The current
-profile requirements and [capacity model](../testing.md#owned-server-resource-profiles)
-are documented separately from the [executed evidence](../coverage.md).
+profile requirements and [capacity model](../../tests/README.md#owned-server-resource-profiles)
+are documented separately from the [executed evidence](../evidence/coverage.md).
 
 ### Consequences
 
@@ -338,10 +338,16 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
+- 2026-11-28: Lowered the database-runner limit from eight to four workers. On the
+  Microsoft Testing Platform the native MySQL suite failed 336 of 3,896 cases with
+  "Couldn't connect to server" at eight workers and passed all 3,779 selected cases
+  at four; the decision is otherwise unchanged.
 
 ### Implementation References
 
-- [Test execution guide](../testing.md) and [coverage ledger](../coverage.md).
+- [Test execution guide](../../tests/README.md) and [coverage ledger](../evidence/coverage.md).
 - [Shared test policy](../../tests/Shared/GraphTestExecutionPolicy.cs) and
   [policy tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Storage/GraphTestExecutionPolicyTests.cs).
 - [Native fixture and owned EF services](../../tests/Shared/MySql/GraphDatabaseFixture.cs)

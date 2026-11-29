@@ -44,7 +44,7 @@ internal sealed class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Gets the feature page corresponding exactly to the most recently returned edge batch.</summary>
-    internal MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>.Page? CurrentFeatures { get; private set; }
+    private MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>.Page? CurrentFeatures { get; set; }
 
     IGraphFeaturePage<TNodeKey>? IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>.CurrentFeatures => CurrentFeatures;
 

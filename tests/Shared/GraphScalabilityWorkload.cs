@@ -177,13 +177,15 @@ internal static class GraphScalabilityWorkload
 
         var cold = nativeSnapshot is null
             ? await ReadAsync(graph, cancellationToken)
-            : await ObserveAsync("cold-read",
+            : await ObserveAsync(
+                "cold-read",
                 callbackCancellationToken => ReadAsync(graph, callbackCancellationToken),
                 cancellationToken);
 
         var warm = nativeSnapshot is null
             ? await ReadAsync(graph, cancellationToken)
-            : await ObserveAsync("warm-read",
+            : await ObserveAsync(
+                "warm-read",
                 callbackCancellationToken => ReadAsync(graph, callbackCancellationToken),
                 cancellationToken);
 
@@ -313,7 +315,8 @@ internal static class GraphScalabilityWorkload
         host.ChangeTracker.Clear();
         var final = nativeSnapshot is null
             ? await ReadAsync(graph, cancellationToken)
-            : await ObserveAsync("final-read",
+            : await ObserveAsync(
+                "final-read",
                 callbackCancellationToken => ReadAsync(graph, callbackCancellationToken),
                 cancellationToken);
 
@@ -345,6 +348,7 @@ internal static class GraphScalabilityWorkload
             populationPage
                 .Items
                 .Select(row => row.Key)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray(),
@@ -426,7 +430,7 @@ internal static class GraphScalabilityWorkload
     }
 }
 
-internal sealed class GraphScalabilityAccess : GraphAccess<long, long, long> { }
+internal sealed class GraphScalabilityAccess : GraphAccess<long, long, long>;
 
 internal sealed class GraphScaleInstance
 {

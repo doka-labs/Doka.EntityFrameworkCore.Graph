@@ -156,7 +156,8 @@ public sealed class GraphBulkCorrelationDomainTests
 
         oracle.Transaction = transaction.GetDbTransaction();
         oracle.CommandText = $$"""SELECT CAST(1.123456789 AS {{mapping.StoreType}}) / 3.0""";
-        var expected = Convert.ToDecimal(await oracle.ExecuteScalarAsync(cancellationToken),
+        var expected = Convert.ToDecimal(
+            await oracle.ExecuteScalarAsync(cancellationToken),
             CultureInfo.InvariantCulture);
 
         // Act

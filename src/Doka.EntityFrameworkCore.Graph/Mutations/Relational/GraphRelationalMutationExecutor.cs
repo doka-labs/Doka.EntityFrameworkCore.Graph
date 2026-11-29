@@ -18,16 +18,13 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
 
     /// <inheritdoc />
     protected override GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(
-        GraphMutationBinding<TGraphKey> binding,
-        GraphEdgeMutationOperation operation,
-        string? dataName,
-        Type? dataType
+        GraphMutationBinding<TGraphKey> binding
     ) => new(
         GraphSupportStatus.Conditional,
         [new GraphSupportRequirement("CompatibleProtectedNativeHostMutationTransactionRequired")]);
 
     /// <summary>Runs an actual mutation or borrows the current awaited group's original native owner.</summary>
-    internal Task<TResult> RunAsync<TGraphKey, TResult>(
+    private Task<TResult> RunAsync<TGraphKey, TResult>(
         GraphMutationBinding<TGraphKey> binding,
         Func<GraphRelationalMutationStore, CancellationToken, ValueTask<TResult>> work,
         CancellationToken cancellationToken,

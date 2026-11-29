@@ -86,12 +86,13 @@ internal static partial class GraphCompiledModelBindings
                         throw Invalid("A node-index contribution differs from its qualified source shape.");
                     }
 
-                    contributions.Add(new GraphNodeIndexSourceDescriptor(
-                        path,
-                        membership,
-                        Array.AsReadOnly(coordinates),
-                        key,
-                        Array.AsReadOnly(properties)));
+                    contributions.Add(
+                        new GraphNodeIndexSourceDescriptor(
+                            path,
+                            membership,
+                            Array.AsReadOnly(coordinates),
+                            key,
+                            Array.AsReadOnly(properties)));
                 }
 
                 if (contributions.Count == 0)
@@ -113,17 +114,19 @@ internal static partial class GraphCompiledModelBindings
                     throw Invalid("Node-index freshness ownership differs from its selected visibility contract.");
                 }
 
-                result.Add(new GraphNodeIndexDescriptor(name,
-                    kind,
-                    storage,
-                    visibility,
-                    dimensions,
-                    sortKeyType,
-                    descending,
-                    nullOrder,
-                    contributions.AsReadOnly(),
-                    tables,
-                    owner));
+                result.Add(
+                    new GraphNodeIndexDescriptor(
+                        name,
+                        kind,
+                        storage,
+                        visibility,
+                        dimensions,
+                        sortKeyType,
+                        descending,
+                        nullOrder,
+                        contributions.AsReadOnly(),
+                        tables,
+                        owner));
             }
 
             // WHY: Keep this eager materialization explicit instead of using a spread.
@@ -183,27 +186,34 @@ internal static partial class GraphCompiledModelBindings
 
             RequireArray(value, 6);
             var prefix = "Doka:Graph:NodeIndex:" + _identity + ":" + name;
-            var tables = new GraphNodeIndexTables(Text(value[0]),
+            var tables = new GraphNodeIndexTables(
+                Text(value[0]),
                 Text(value[1]),
                 Text(value[2]),
-                Array.AsReadOnly(value[3]
-                    .EnumerateArray()
-                    .Select(Text)
-                    // WHY: Keep this eager materialization explicit instead of using a spread.
-                    // ReSharper disable once UseCollectionExpression
-                    .ToArray()),
-                Array.AsReadOnly(value[4]
-                    .EnumerateArray()
-                    .Select(Text)
-                    // WHY: Keep this eager materialization explicit instead of using a spread.
-                    // ReSharper disable once UseCollectionExpression
-                    .ToArray()),
-                Array.AsReadOnly(value[5]
-                    .EnumerateArray()
-                    .Select(Text)
-                    // WHY: Keep this eager materialization explicit instead of using a spread.
-                    // ReSharper disable once UseCollectionExpression
-                    .ToArray()));
+                Array.AsReadOnly(
+                    value[3]
+                        .EnumerateArray()
+                        .Select(Text)
+
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
+                        .ToArray()),
+                Array.AsReadOnly(
+                    value[4]
+                        .EnumerateArray()
+                        .Select(Text)
+
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
+                        .ToArray()),
+                Array.AsReadOnly(
+                    value[5]
+                        .EnumerateArray()
+                        .Select(Text)
+
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
+                        .ToArray()));
 
             if (tables.HeaderEntityName != prefix + ":Header"
                 || tables.GenerationEntityName != prefix + ":Generation"

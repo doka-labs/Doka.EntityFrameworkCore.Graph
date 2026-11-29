@@ -2,7 +2,7 @@
 id: D-NNN
 status: proposed
 date: YYYY-MM-DD
-decision-makers: [Dominic Kalkbrenner]
+decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
 scope: "Clearly bounded decision question"
@@ -18,12 +18,13 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-Describe the specific decision question and the constraints that are already
-binding. Replace every placeholder before adding an actual record.
+Describe the specific decision question and the constraints that already bind
+it. Replace every placeholder before adding an actual record.
 
 ## Decision Drivers
 
-- Identify domain requirements, maintainability, and resource implications.
+- Name the requirements, maintainability, and resource implications that
+  decide the question.
 
 ## Considered Options
 
@@ -32,8 +33,8 @@ binding. Replace every placeholder before adding an actual record.
 
 ## Decision Outcome
 
-Chosen option: "First credible option", because it satisfies the specifically
-identified decision drivers.
+Chosen option: "First credible option", because it satisfies the identified
+decision drivers.
 
 ### Consequences
 
@@ -42,10 +43,10 @@ identified decision drivers.
 
 ### Confirmation
 
-- Identify a reproducible check, its expected result, and important
-  negative cases. Mark execution that is still pending.
-- For trigger-dependent implementation: check the trigger state and
-  apply the required confirmation procedure when the trigger occurs.
+- Name a reproducible check, its expected result, and the relevant negative
+  and boundary cases. Mark checks that are still pending.
+- For trigger-dependent implementation, record whether the trigger has
+  occurred and which confirmation procedure applies when it does.
 
 ## Pros and Cons of the Options
 
@@ -61,26 +62,21 @@ identified decision drivers.
 
 ## More Information
 
-Describe the specific contract in a self-contained way. Explain relevant
-details here or reference repository artifacts that actually exist;
-private working files are not product evidence.
+Describe the contract in a self-contained way. Explain relevant details here or
+link repository artifacts that actually exist.
 
 ### Re-evaluation Triggers
 
-- Identify an observable condition that calls for re-evaluation.
+- Name an observable condition that calls for a new evaluation.
 
 ### Decision History
 
 - YYYY-MM-DD: Decision recorded with status proposed.
 
-Append later updates with their actual dates. The frontmatter `date` matches
-the last history event; the first entry preserves the original recording date.
-
 ### Implementation References
 
-- Link the appropriate artifacts that actually exist.
-  Clearly identify pending product code and runtime evidence;
-  do not present nonexistent paths as evidence.
+- Link the artifacts that actually exist. Mark pending code and evidence as
+  pending; never present nonexistent paths as evidence.
 
 ### Sources
 

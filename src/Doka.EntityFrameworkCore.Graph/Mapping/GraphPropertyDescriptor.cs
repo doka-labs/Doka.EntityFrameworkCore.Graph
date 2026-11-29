@@ -92,9 +92,11 @@ internal sealed class GraphProviderModelFacts
     {
         ProviderName = providerName;
         TimePrecision = timePrecision;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Properties = Array.AsReadOnly(properties.ToArray());
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Indexes = Array.AsReadOnly(indexes.ToArray());
@@ -119,6 +121,7 @@ internal sealed class GraphPropertyDescriptor
     )
     {
         Metadata = metadata;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         NativeFacts = Array.AsReadOnly(nativeFacts.ToArray());

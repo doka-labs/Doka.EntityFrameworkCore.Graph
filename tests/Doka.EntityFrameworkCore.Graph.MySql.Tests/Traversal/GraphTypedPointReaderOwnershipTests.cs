@@ -625,7 +625,8 @@ public sealed class GraphTypedPointReaderOwnershipTests
             // WHY: Record.Exception completes this dependency check before the captured frame and any captured page are
             // disposed.
             // ReSharper disable once AccessToDisposedClosure
-            MySqlGraphNativeReadDependency.ObserveSourceRow(frame,
+            MySqlGraphNativeReadDependency.ObserveSourceRow(
+                frame,
                 binding,
 
                 // ReSharper disable once AccessToDisposedClosure
@@ -643,7 +644,8 @@ public sealed class GraphTypedPointReaderOwnershipTests
             // WHY: Record.Exception completes this dependency check before the captured frame and any captured page are
             // disposed.
             // ReSharper disable once AccessToDisposedClosure
-            MySqlGraphNativeReadDependency.ObserveSourceRow(frame,
+            MySqlGraphNativeReadDependency.ObserveSourceRow(
+                frame,
                 equivalentBinding,
 
                 // ReSharper disable once AccessToDisposedClosure
@@ -1361,7 +1363,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command))
@@ -1381,7 +1383,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command))
@@ -1443,7 +1445,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Matches(command, eventData.CommandSource))
@@ -1472,11 +1474,13 @@ public sealed class GraphTypedPointReaderOwnershipTests
                     if (_schedule is "binary-in-place")
                     {
                         var bytes = Assert.IsType<byte[]>(parameter.Value);
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         BytesBeforeMutation = bytes.ToArray();
                         bytes[0] = 2;
                         SameMutableValue = ReferenceEquals(bytes, parameter.Value);
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         BytesAfterMutation = bytes.ToArray();
@@ -1506,7 +1510,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Armed
@@ -1617,7 +1621,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (eventData.CommandSource is CommandSource.LinqQuery
@@ -1673,7 +1677,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (OnRead is { } callback
@@ -1803,10 +1807,10 @@ public sealed class GraphTypedPointReaderOwnershipTests
     }
 
     /// <summary>Uses original graph identity independently of its native binary physical locator.</summary>
-    public sealed class TypedReaderGraph : GraphAccess<long, long, long> { }
+    public sealed class TypedReaderGraph : GraphAccess<long, long, long>;
 
     /// <summary>Uses the independently proven ordinary long primary-key carrier.</summary>
-    public sealed class TypedReaderLongGraph : GraphAccess<long, long, long> { }
+    public sealed class TypedReaderLongGraph : GraphAccess<long, long, long>;
 
     /// <summary>Separates the typed-reader lifecycle controls from binary wire qualification.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -551,6 +551,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                         .Properties
                         .Select(property =>
                             property.GetColumnName(table)!)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray(), index.IsUnique));

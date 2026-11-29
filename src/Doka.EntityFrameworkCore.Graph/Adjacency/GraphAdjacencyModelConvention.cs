@@ -39,8 +39,8 @@ internal static partial class GraphAdjacencyModelConvention
                 .Take(index)
                 .All(previous =>
                     !(previous.EntityType == source.EntityType
-                    && SameKey(previous.GraphKey, source.GraphKey)
-                    && SameKey(previous.Key, source.Key))))
+                        && SameKey(previous.GraphKey, source.GraphKey)
+                        && SameKey(previous.Key, source.Key))))
             .ToArray();
 
         for (var index = 0; index < nodes.Length; index++)

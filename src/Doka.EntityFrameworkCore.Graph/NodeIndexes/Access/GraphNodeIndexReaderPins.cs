@@ -38,7 +38,8 @@ internal static class GraphNodeIndexReaderPins<TGraphKey, TNodeKey>
     {
         if (HasRetainedReaders(binding, generation))
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "Dispose the retained index readers before deleting their generation in the same Host rental.");
         }
     }

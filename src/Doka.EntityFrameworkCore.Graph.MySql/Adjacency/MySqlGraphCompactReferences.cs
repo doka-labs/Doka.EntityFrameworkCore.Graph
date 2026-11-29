@@ -108,55 +108,6 @@ internal static partial class MySqlGraphCompactReferences
             .ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Reads a current original map through an actual maintenance page without claiming before ownership.
-    /// </summary>
-    internal static async ValueTask<ulong?> FindCurrentOriginalAsync(
-        MySqlGraphWriteProtection.MaintenanceScope scope,
-        ulong generation,
-        MySqlGraphWriteProtection.CurrentPage page,
-        object?[] row,
-        CancellationToken cancellationToken
-    )
-    {
-        var bound = BindCurrentOriginalAddress(scope, generation, page, row);
-        await MySqlGraphNativeIndexQualification
-            .QualifyIndexAsync(
-                scope.Protection.Frame,
-                bound.Table,
-                bound.Qualification,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        return await FindCurrentAsync(scope.Protection, bound, null, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    /// <summary>Reads a current participating node map without allocation or covered-map repair.</summary>
-    internal static async ValueTask<ulong?> FindCurrentNodeAsync(
-        MySqlGraphWriteProtection.MaintenanceScope scope,
-        ulong generation,
-        MySqlGraphWriteProtection.CurrentPage page,
-        object?[] row,
-        CancellationToken cancellationToken
-    )
-    {
-        page.RequireRow(scope, row);
-        var protection = scope.Protection;
-        var bound = await BindNodeAsync(protection, generation, page.Source, page.Root, row, cancellationToken)
-            .ConfigureAwait(false);
-
-        return await FindAsync(
-                protection,
-                bound.Table,
-                bound.Identity,
-                bound.Witness,
-                "Node",
-                null,
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
-
     /// <summary>Populates a node only through the genuine rebuilding acquisition and actual current row.</summary>
     internal static ValueTask<ulong> ResolveRebuildNodeAsync(
         MySqlGraphWriteProtection.MaintenanceScope scope,
@@ -295,7 +246,7 @@ internal static partial class MySqlGraphCompactReferences
             identity.Add(selector, descriptor.Slot);
         }
 
-        var witness = Witness(
+        var witness = ReadWitness(
             descriptor.ScopedPrincipalTuple,
             descriptor.WitnessTuple,
             descriptor.PrincipalTable,
@@ -356,6 +307,7 @@ internal static partial class MySqlGraphCompactReferences
             identity,
             qualification
                 .Distinct()
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray(),
@@ -448,7 +400,12 @@ internal static partial class MySqlGraphCompactReferences
         // follows its actual metadata/coordinate binding, never a newly invented path-equality rule.
         var identity = Scope(protection, table, generation);
         Canonical(identity, table, "N", source.Key, root.Components(source.Key, row));
-        var witness = Witness(descriptor.PrincipalTuple, descriptor.WitnessTuple, descriptor.PrincipalTable, root, row);
+        var witness = ReadWitness(
+            descriptor.PrincipalTuple,
+            descriptor.WitnessTuple,
+            descriptor.PrincipalTable,
+            root,
+            row);
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
@@ -527,7 +484,7 @@ internal static partial class MySqlGraphCompactReferences
             new CompactColumns(table));
     }
 
-    private static Dictionary<IProperty, object?> Witness(
+    private static Dictionary<IProperty, object?> ReadWitness(
         IReadOnlyList<GraphPropertyDescriptor> principal,
         IReadOnlyList<GraphPropertyDescriptor> witness,
         StoreObjectIdentifier table,
@@ -961,6 +918,8 @@ internal static partial class MySqlGraphCompactReferences
     /// <summary>Retains one qualified map address; it conveys neither map existence nor write permission.</summary>
     internal sealed class MapAddress
     {
+        // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+        // ReSharper disable once ReplaceWithFieldKeyword
         private readonly Dictionary<IProperty, object?> _witness;
 
         private CurrentOriginalWitness? _current;
@@ -988,7 +947,7 @@ internal static partial class MySqlGraphCompactReferences
             : throw Invariant("A current native address does not expose decoded physical witness values.");
 
         internal IProperty[] Qualification { get; }
-        internal string Generated { get; }
+        private string Generated { get; }
 
         internal MySqlGraphNativeReadDependency.RowInputs CurrentInputs => (_current
             ?? throw Invariant("The map address has no genuine current source inputs.")).Inputs;

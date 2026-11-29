@@ -960,9 +960,9 @@ public sealed class GraphCostReadOwnershipTests
     [InlineData(true, 8)]
     public async Task
         ExploreMinimumSignedCostAsync_ActualRetainedAcquisitionExhaustion_RemainsUnknownForExploratoryCostQueries(
-        bool allowNegative,
-        long limit
-    )
+            bool allowNegative,
+            long limit
+        )
     {
         // Arrange
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -1157,7 +1157,7 @@ public sealed class GraphCostReadOwnershipTests
             : throw new ProvisionalProjectionSentinel();
     }
 
-    private sealed class ProvisionalProjectionSentinel : InvalidOperationException { }
+    private sealed class ProvisionalProjectionSentinel : InvalidOperationException;
 
     private sealed class WeightedTestClock : TimeProvider
     {

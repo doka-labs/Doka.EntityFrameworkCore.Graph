@@ -41,7 +41,7 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Gets the feature page corresponding exactly to the most recently returned edge batch.</summary>
-    internal GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>.Page? CurrentFeatures { get; private set; }
+    private GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>.Page? CurrentFeatures { get; set; }
 
     IGraphFeaturePage<TNodeKey>? IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>.CurrentFeatures => CurrentFeatures;
 

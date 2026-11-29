@@ -55,6 +55,10 @@ internal static class GraphKdDistance
         }
 
         if (difference is 0
+
+            // WHY: Only exactly equal coordinates take the exact zero bound; every other difference is
+            // enclosed outwards below.
+            // ReSharper disable once CompareOfFloatsByEqualityOperator
             && left == right)
         {
             return new Bounds(0, 0);
@@ -217,7 +221,7 @@ internal static class GraphKdDistance
     }
 
     /// <summary>Returns exact squared distance in integer units of 2^-2148.</summary>
-    internal static BigInteger Squared(
+    private static BigInteger Squared(
         ReadOnlySpan<double> left,
         ReadOnlySpan<double> right
     )

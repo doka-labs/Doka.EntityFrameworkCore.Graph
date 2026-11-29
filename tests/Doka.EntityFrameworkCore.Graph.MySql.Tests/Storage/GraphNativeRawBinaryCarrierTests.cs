@@ -135,6 +135,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
                     ? MySqlDbType.Guid
                     : MySqlDbType.VarBinary,
                 column.ProviderType);
+
             Assert.Equal(16, column.ColumnSize);
 
             while (await native.ReadAsync(cancellationToken))
@@ -364,6 +365,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
             await using var connection = CreateConnection(context, format);
             await connection.OpenAsync(cancellationToken);
             await using var command = connection.CreateCommand();
+
             // WHY: A fixed-binary projection must not borrow a genuine VARBINARY source witness merely
             // because both carriers can expose the same sixteen bytes.
             command.CommandText = mode is "kind"
@@ -773,10 +775,10 @@ public sealed class GraphNativeRawBinaryCarrierTests
     }
 
     /// <summary>Declares actual binary origins without a Host typed-getter claim.</summary>
-    public sealed class BinaryGraph : GraphAccess<long, byte[]> { }
+    public sealed class BinaryGraph : GraphAccess<long, byte[]>;
 
     /// <summary>Declares the genuine textual UUID negative control.</summary>
-    public sealed class TextGraph : GraphAccess<long, string> { }
+    public sealed class TextGraph : GraphAccess<long, string>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private abstract class BinaryBase : INativeHostEntity
@@ -790,7 +792,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
         public byte[] Bytes { get; set; } = [];
     }
 
-    private sealed class OtherRow : BinaryBase { }
+    private sealed class OtherRow : BinaryBase;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ForeignRow : INativeHostEntity

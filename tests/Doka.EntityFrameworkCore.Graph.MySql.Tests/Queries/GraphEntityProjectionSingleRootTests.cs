@@ -168,7 +168,7 @@ public sealed class GraphEntityProjectionSingleRootTests
                 .Commands
                 .Select(command => Regex.Match(
                     command.Sql,
-                    @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)",
+                    "^CREATE TEMPORARY TABLE (?<table>`[^`]+`)",
                     RegexOptions.CultureInvariant))
                 .Where(match => match.Success)
                 .Select(match => match.Groups["table"].Value)
@@ -610,12 +610,12 @@ public sealed class GraphEntityProjectionSingleRootTests
 
     private sealed class ProjectionSource
     {
-        public long Id { get; set; }
-        public long GraphId { get; set; }
-        public long HostId { get; set; }
-        public bool Projects { get; set; }
-        public bool Visible { get; set; }
-        public ProjectedHost Host { get; set; } = null!;
+        public long Id { get; init; }
+        public long GraphId { get; init; }
+        public long HostId { get; init; }
+        public bool Projects { get; init; }
+        public bool Visible { get; init; }
+        public ProjectedHost Host { get; init; } = null!;
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

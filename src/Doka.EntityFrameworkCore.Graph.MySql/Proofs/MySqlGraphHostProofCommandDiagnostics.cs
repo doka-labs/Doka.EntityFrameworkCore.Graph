@@ -9,8 +9,6 @@ internal sealed partial class MySqlGraphHostProofCommandDiagnostics
     private object? _observationGate;
     private long _observationVersion;
 
-    private IRelationalCommandDiagnosticsLogger? _original;
-
     public MySqlGraphHostProofCommandDiagnostics(
         IServiceProvider services
     )
@@ -26,7 +24,7 @@ internal sealed partial class MySqlGraphHostProofCommandDiagnostics
         ref _executionObservation);
 
     /// <inheritdoc />
-    public IRelationalCommandDiagnosticsLogger Original => _original ??=
+    public IRelationalCommandDiagnosticsLogger Original => field ??=
         GraphHostProofServiceRegistration.Original<IRelationalCommandDiagnosticsLogger>(_services);
 
     /// <inheritdoc />

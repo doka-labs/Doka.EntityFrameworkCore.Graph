@@ -115,7 +115,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         cancellationToken);
 
     /// <summary>Rebuilds within an existing operation without opening another frame or publishing a failure.</summary>
-    internal static async ValueTask BuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
+    private static async ValueTask BuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         MySqlGraphWriteProtection.MaintenanceScope acquisition,
         CancellationToken cancellationToken
@@ -614,7 +614,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         where TGraphKey : notnull
     {
         protected readonly GraphMutationBinding<TGraphKey> Request;
-        protected MySqlGraphWriteProtection.MaintenanceScope? Acquisition;
+        private MySqlGraphWriteProtection.MaintenanceScope? _acquisition;
         private MySqlGraphWriteProtection.GenerationProtection.HeaderObservation? _before;
         private MySqlGraphMutationBoundary? _boundary;
         private MySqlGraphMutationTable? _header;
@@ -646,7 +646,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         public ValueTask QuiesceAsync(
             Exception? primary
-        ) => Acquisition?.QuiesceObservedAsync() ?? ValueTask.CompletedTask;
+        ) => ValueTask.CompletedTask;
 
         public async ValueTask<MySqlGraphMutationReconciliation> ReconcileRollbackAsync(
             MySqlGraphMutationScope scope,
@@ -671,7 +671,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
             if (!witness.Active
                 || witness.AddressFailure is not null
-                || Acquisition is null
+                || _acquisition is null
                 || proof is MySqlGraphMutationReconciliation.Unverified)
             {
                 return MySqlGraphMutationReconciliation.Unverified;
@@ -757,8 +757,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         public ValueTask DisposeAsync()
         {
-            var acquisition = Acquisition;
-            Acquisition = null;
+            var acquisition = _acquisition;
+            _acquisition = null;
             var proofs = SourceGuard;
             SourceGuard = null;
             var failure = GraphReadCleanup.Capture(proofs, null);
@@ -861,13 +861,6 @@ internal static partial class MySqlGraphAdjacencyRebuild
             CancellationToken cancellationToken
         )
         {
-            if (Acquisition is { } acquisition)
-            {
-                await acquisition
-                    .ObserveCreatedRelationsAsync(cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
             if (SourceGuard is not null)
             {
                 // WHY: Derived target writes do not mutate Host participation. Keep all original
@@ -883,7 +876,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
             MySqlGraphWriteProtection.MaintenanceScope acquisition
         )
         {
-            Acquisition = acquisition;
+            _acquisition = acquisition;
             _protection = acquisition.Protection;
 
             if (Request.Descriptor.Adjacency is not null)

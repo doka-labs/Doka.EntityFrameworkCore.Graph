@@ -1,32 +1,55 @@
 <Project>
+
+  <!-- WHY: MSBuild stops at the nearest Directory.Build.props; tests must still inherit the root settings.
+       Packing and XML documentation stay disabled by the root defaults. -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
-  <PropertyGroup Label="Executable test defaults">
-    <IsTestProject>true</IsTestProject>
-    <OutputType>Exe</OutputType>
-    <!-- WHY: Executable qualification pins existing transitive dependencies without adding them to core. -->
+  <PropertyGroup Label="Project kind">
+    <!-- WHY: Directory.Build.props is evaluated before the project file, so the project kind cannot come from
+         a property the project sets itself. Test applications end in .Tests; helper applications do not, and
+         must not become test projects. -->
+    <DokaTestApplication>$(MSBuildProjectName.EndsWith('.Tests'))</DokaTestApplication>
+
+    <!-- WHY: Tests use the centrally reviewed versions for transitive packages as well. Never enabled in src,
+         where pinned packages would become explicit package dependencies on pack. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
-  <ItemGroup Label="Shared test tooling">
-    <!-- WHY: Coverage is explicitly requested through VSTest; ordinary test runs are not instrumented. -->
-    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+  <PropertyGroup Label="Executable test defaults" Condition="'$(DokaTestApplication)' == 'true'">
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+
+    <!-- WHY: One shared testconfig.json supplies the coverage filter and format to every test application.
+         Coverlet reads only active commandLineOptions; coverage still starts only with the coverlet switch. -->
+    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --config-file $(MSBuildThisFileDirectory)Shared/testconfig.json</TestingPlatformCommandLineArguments>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Test helper defaults" Condition="'$(DokaTestApplication)' != 'true'">
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup Label="Shared test tooling" Condition="'$(DokaTestApplication)' == 'true'">
+    <PackageReference Include="coverlet.MTP" PrivateAssets="all" />
+    <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit.v3.mtp-off" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
-    <!-- WHY: Every test application consumes the same runner settings without per-project copies. -->
-    <None Include="$(MSBuildThisFileDirectory)Shared/xunit.runner.json"
-          Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="xunit.v3" />
+
+    <Content Include="$(MSBuildThisFileDirectory)Shared/xunit.runner.json"
+             Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Label="Shared execution policy">
-    <!-- WHY: The policy needs no late project evaluation and has one source in every test assembly. -->
+    <!-- WHY: Every test application and helper shares one execution policy. The other shared helpers need
+         different provider and container packages, so each project links the ones it uses itself. -->
     <Compile Include="$(MSBuildThisFileDirectory)Shared/GraphTestExecutionPolicy.cs"
              Link="Infrastructure/GraphTestExecutionPolicy.cs" />
   </ItemGroup>
 
-  <ItemGroup Label="Database image catalog">
+  <ItemGroup Label="Database image catalog" Condition="'$(DokaTestApplication)' == 'true'">
+    <!-- WHY: Database fixtures read the digest-pinned FROM lines as data instead of keeping a second copy. -->
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docker/database-images.Dockerfile"
                       LogicalName="Doka.Graph.DatabaseImages" />
   </ItemGroup>
+
 </Project>

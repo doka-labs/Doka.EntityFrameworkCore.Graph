@@ -219,16 +219,19 @@ public sealed class GraphSessionCleanupTests
                 : await Record.ExceptionAsync(async () => await stale.DisposeAsync());
 
             return (first, second, firstRental, secondRental, cleanupError, stateAfterCleanup, commandError, answer,
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 fresh.Key, closeStates.ToArray(), deferredCleanupError);
         }
 
         // Act
-        var baseline = await ObserveRentalAsync(cleanupBeforeObservation: false,
+        var baseline = await ObserveRentalAsync(
+            cleanupBeforeObservation: false,
             operationCancellationToken: cancellationToken);
 
-        var subject = await ObserveRentalAsync(cleanupBeforeObservation: true,
+        var subject = await ObserveRentalAsync(
+            cleanupBeforeObservation: true,
             operationCancellationToken: cancellationToken);
 
         // Assert
@@ -256,8 +259,8 @@ public sealed class GraphSessionCleanupTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         ContainsNodeAsync_MissingParticipatingPrincipal_IsIntegrityFailureBeforeAnyInvalidCanonicalConstructor(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -419,7 +422,7 @@ public sealed class GraphSessionCleanupTests
 
     /// <summary>Declares the strict canonical key profile.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class StrictGraph : GraphAccess<long, StrictKey> { }
+    public sealed class StrictGraph : GraphAccess<long, StrictKey>;
 
     /// <summary>An existing host node with conditional participation.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -683,7 +683,8 @@ public sealed class GraphSetQueryIntegrationTests
         var stillUsable = await scope.Nodes.AnyAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(GraphReferenceRole.Node,
+        Assert.Equal(
+            GraphReferenceRole.Node,
             Assert.IsType<GraphReferenceException>(failure)
                 .Role);
 
@@ -1180,7 +1181,8 @@ public sealed class GraphSetQueryIntegrationTests
             .LongCountAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.UnsupportedCombination,
+        Assert.Equal(
+            GraphQueryFailureReason.UnsupportedCombination,
             Assert.IsType<GraphQueryException>(failure)
                 .Reason);
 

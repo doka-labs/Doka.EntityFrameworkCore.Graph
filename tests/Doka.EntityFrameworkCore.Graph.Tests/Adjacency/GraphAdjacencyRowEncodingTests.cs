@@ -480,14 +480,20 @@ public sealed class GraphAdjacencyRowEncodingTests
             string name
         ) => _columns.P(name);
 
+        // WHY: The member keeps the nullable signature of the contract it implements.
+        // ReSharper disable once ReturnTypeCanBeNotNullable
         public IProperty? FindProperty(
             string name
         ) => _columns.P(name);
 
+        // WHY: The member keeps the nullable signature of the contract it implements.
+        // ReSharper disable once ReturnTypeCanBeNotNullable
         public IProperty? WitnessColumn(
             IProperty selected
         ) => selected;
 
+        // WHY: The member keeps the nullable signature of the contract it implements.
+        // ReSharper disable once ReturnTypeCanBeNotNullable
         public object? PrincipalValue(
             IProperty property,
             StoreObjectIdentifier table

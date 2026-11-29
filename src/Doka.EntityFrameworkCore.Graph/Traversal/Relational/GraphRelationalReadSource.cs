@@ -43,6 +43,7 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
                 .Descriptor
                 .Sources
                 .Where(source => source.Kind is GraphSourceKind.Edge)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray());
@@ -54,7 +55,7 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
                     EdgeSources[0].Key
                     ?? throw new GraphMappingException("A multigraph edge requires a complete original key.")),
             _ when typeof(TEdgeKey) == typeof(SimpleEdgeKey<TNodeKey>) => (IEqualityComparer<TEdgeKey>)SimpleEdgeKey
-                .CreateComparer<TNodeKey>(NodeComparer),
+                .CreateComparer(NodeComparer),
             _ => EqualityComparer<TEdgeKey>.Default,
         };
     }

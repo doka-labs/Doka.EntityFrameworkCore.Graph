@@ -83,7 +83,8 @@ public sealed partial class GraphMigrationDatabase : IAsyncDisposable
         }
         else
         {
-            options.UseSqlite(_connection,
+            options.UseSqlite(
+                _connection,
                 native => native
                     .UseGraphs()
                     .MigrationsAssembly(migrationsAssembly));
@@ -136,14 +137,15 @@ public sealed partial class GraphMigrationDatabase : IAsyncDisposable
             });
 
         await context.SaveChangesAsync(cancellationToken);
-        context.Edges.Add(new GraphMigrationEdge
-        {
-            Id = 30,
-            GraphId = 1,
-            Source = 10,
-            Target = 20,
-            Payload = "edge",
-        });
+        context.Edges.Add(
+            new GraphMigrationEdge
+            {
+                Id = 30,
+                GraphId = 1,
+                Source = 10,
+                Target = 20,
+                Payload = "edge",
+            });
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -178,8 +180,10 @@ public sealed partial class GraphMigrationDatabase : IAsyncDisposable
         return instances
             .Select(row => FormattableString.Invariant($"instance:{row.Id}"))
             .Concat(nodes.Select(row => FormattableString.Invariant($"node:{row.Id}:{row.GraphId}:{row.Payload}")))
-            .Concat(edges.Select(row => FormattableString.Invariant(
-                $"edge:{row.Id}:{row.GraphId}:{row.Source}:{row.Target}:{row.Payload}")))
+            .Concat(
+                edges.Select(row => FormattableString.Invariant(
+                    $"edge:{row.Id}:{row.GraphId}:{row.Source}:{row.Target}:{row.Payload}")))
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -199,6 +203,7 @@ public sealed partial class GraphMigrationDatabase : IAsyncDisposable
 
         return rows
             .Select(row => row.MigrationId)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();

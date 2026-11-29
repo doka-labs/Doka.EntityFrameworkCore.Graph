@@ -208,6 +208,7 @@ internal static partial class MySqlGraphPhysicalSource
             _groupCount = groupCount;
             _maximumRead = maximumRead;
             _providerProperties = ProviderColumns(range.Table, properties)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -282,6 +283,7 @@ internal static partial class MySqlGraphPhysicalSource
         ) => ReadCoreAsync(
             range,
             frame,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             range.Table.Metadata.FindPrimaryKey()!.Properties.ToArray(),
@@ -553,10 +555,10 @@ internal static partial class MySqlGraphPhysicalSource
         }
 
         /// <summary>Transports a genuine observed native coordinate without model re-encoding.</summary>
-        internal ProviderOperand ProviderOperand(
+        internal ProviderOperand ReadProviderOperand(
             int row,
             IProperty property
-        ) => MySqlGraphPhysicalSource.ProviderOperand.Observe(this, row, property);
+        ) => ProviderOperand.Observe(this, row, property);
 
         internal void RequireOwner(
             Range range,
@@ -595,7 +597,7 @@ internal static partial class MySqlGraphPhysicalSource
             var value = _rows[row]
                 .ProviderValues[ordinal];
 
-            var mapping = Range.ProviderMapping(
+            var mapping = Range.CurrentProviderMapping(
                 property,
                 _rows[row]
                     .ProviderTypes[ordinal]);
@@ -712,7 +714,7 @@ internal static partial class MySqlGraphPhysicalSource
                     throw Invariant("An actual native physical primary-key coordinate cannot be NULL.");
                 }
 
-                var mapping = Range.ProviderMapping(property, cell.Carrier);
+                var mapping = Range.CurrentProviderMapping(property, cell.Carrier);
                 provider[index] = isNull
                     ? s_nativeNull
                     : GraphHostProofValueSnapshots.Snapshot(mapping.ProviderValueComparer, cell.Value);
@@ -732,7 +734,7 @@ internal static partial class MySqlGraphPhysicalSource
                 var property = _properties[index];
                 values[index] = MySqlGraphProjection.Snapshot(
                     property,
-                    MySqlGraphValueReader.Read(native, index, property.GetRelationalTypeMapping()));
+                    MySqlGraphValueReader.ReadValue(native, index, property.GetRelationalTypeMapping()));
             }
 
             for (var index = 0; index < _comparisonCount; index++)

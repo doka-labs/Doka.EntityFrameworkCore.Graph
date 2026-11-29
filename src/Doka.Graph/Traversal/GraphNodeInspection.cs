@@ -4,8 +4,6 @@ namespace Doka.Graph;
 internal readonly struct GraphNodeInspection<TNodeKey>
     where TNodeKey : notnull
 {
-    private readonly TNodeKey? _canonicalKey;
-
     /// <summary>Creates an existing population member using the source's qualified identity domain.</summary>
     internal GraphNodeInspection(
         TNodeKey canonicalKey,
@@ -13,7 +11,7 @@ internal readonly struct GraphNodeInspection<TNodeKey>
     )
     {
         ArgumentNullException.ThrowIfNull(canonicalKey);
-        _canonicalKey = canonicalKey;
+        CanonicalKey = canonicalKey;
         Exists = true;
         IsAdmitted = isAdmitted;
     }
@@ -26,6 +24,6 @@ internal readonly struct GraphNodeInspection<TNodeKey>
 
     /// <summary>Gets the canonical key, rejecting the default missing inspection.</summary>
     internal TNodeKey CanonicalKey => Exists
-        ? _canonicalKey!
+        ? field
         : throw new InvalidOperationException("A missing node has no canonical key.");
 }

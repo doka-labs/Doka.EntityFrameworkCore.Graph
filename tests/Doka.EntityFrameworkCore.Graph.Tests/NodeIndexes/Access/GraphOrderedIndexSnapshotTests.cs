@@ -25,7 +25,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         var forward = await KeysAsync(fixture.Snapshot.Enumerate(false), cancellationToken);
         var reverse = await KeysAsync(fixture.Snapshot.Enumerate(true), cancellationToken);
         var found = await KeysAsync(fixture.Snapshot.Find(10), cancellationToken);
-        var range = await KeysAsync(fixture.Snapshot.Range(
+        var range = await KeysAsync(
+            fixture.Snapshot.Range(
                 descending
                     ? 20
                     : 10,
@@ -43,7 +44,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         Assert.Equal(expected, forward);
         Assert.Equal(expected.Reverse(), reverse);
         Assert.Equal<long>([2, 3], found);
-        Assert.Equal<long>(descending
+        Assert.Equal<long>(
+            descending
                 ? [4]
                 : [2, 3],
             range);
@@ -80,12 +82,14 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         var nullUpper = await fixture.Snapshot.UpperBoundAsync(null, cancellationToken);
 
         // Assert
-        Assert.Equal(descending
+        Assert.Equal(
+            descending
                 ? 4
                 : 1,
             minimum?.Reference.Key);
 
-        Assert.Equal(descending
+        Assert.Equal(
+            descending
                 ? 1
                 : 4,
             maximum?.Reference.Key);
@@ -93,13 +97,15 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         Assert.Equal(3, successor?.Reference.Key);
         Assert.Equal(2, predecessor?.Reference.Key);
         Assert.Equal(2, lower?.Reference.Key);
-        Assert.Equal(descending
+        Assert.Equal(
+            descending
                 ? 1
                 : 4,
             upper?.Reference.Key);
 
         Assert.Equal(1, nullLower?.Reference.Key);
-        Assert.Equal(descending
+        Assert.Equal(
+            descending
                 ? null
                 : 2,
             nullUpper?.Reference.Key);
@@ -212,7 +218,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
             .CountAsync(cancellationToken);
 
         var range = await snapshot
-            .Range(descending
+            .Range(
+                descending
                     ? b
                     : a,
                 true,
@@ -230,7 +237,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
             cancellationToken);
 
         // Assert
-        Assert.Equal<long>(descending
+        Assert.Equal<long>(
+            descending
                 ? [4, 2, 3, 5, 1]
                 : [1, 3, 5, 2, 4],
             entries);
@@ -238,7 +246,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         Assert.Equal(2, found);
         Assert.Equal(3, range);
         Assert.Equal(3, lower?.Reference.Key);
-        Assert.Equal(descending
+        Assert.Equal(
+            descending
                 ? 1
                 : 2,
             upper?.Reference.Key);
@@ -366,7 +375,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
             .CountAsync(cancellationToken);
 
         var range = await snapshot
-            .Range(descending
+            .Range(
+                descending
                     ? 2
                     : 1,
                 true,
@@ -378,13 +388,15 @@ public sealed partial class GraphOrderedIndexSnapshotTests
             .CountAsync(cancellationToken);
 
         // Assert
-        Assert.Equal<long>(descending
+        Assert.Equal<long>(
+            descending
                 ? [2, 10, 1]
                 : [1, 10, 2],
             values);
 
         Assert.Equal(10, lower?.SortKey);
-        Assert.Equal(descending
+        Assert.Equal(
+            descending
                 ? 1
                 : 2,
             upper?.SortKey);
@@ -449,11 +461,13 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         var terminal = await Record.ExceptionAsync(async () => await deferred.CountAsync(cancellationToken));
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(navigation)
                 .Reason);
 
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(terminal)
                 .Reason);
     }

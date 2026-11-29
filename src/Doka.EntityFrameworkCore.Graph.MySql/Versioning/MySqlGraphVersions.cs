@@ -63,7 +63,8 @@ internal static partial class MySqlGraphVersions
 
             if (protection.PrivateInstanceBefore?.Source.PrivateProofs is not null)
             {
-                await RequirePrivateAsync(protection.PrivateInstanceBefore,
+                await RequirePrivateAsync(
+                        protection.PrivateInstanceBefore,
                         operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -344,6 +345,7 @@ internal static partial class MySqlGraphVersions
                     GraphScalarValueCodec.Clone(
                         current.ProviderValue(0, address)
                             .Value)))
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray()),
@@ -455,6 +457,7 @@ internal static partial class MySqlGraphVersions
         .Select(property => new GraphVersionField(
             property.Name,
             GraphScalarValueCodec.Clone(row.NativeValue(property))))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

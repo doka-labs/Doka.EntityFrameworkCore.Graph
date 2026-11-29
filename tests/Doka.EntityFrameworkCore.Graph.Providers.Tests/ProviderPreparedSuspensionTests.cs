@@ -46,8 +46,8 @@ public sealed class ProviderPreparedSuspensionTests
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
     public async Task
         SaveGraphHostChangesAsync_FirstCoordinatedInstanceNodesAndOriginal_PublishCoverageWithoutLateBootstrap(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -326,7 +326,7 @@ public sealed class ProviderPreparedSuspensionTests
                 DbCommand command,
                 CommandEventData data,
                 InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken
+                CancellationToken cancellationToken = default
             )
         {
             // WHY: This scoped fixture fits one native page. The full source query includes
@@ -343,7 +343,7 @@ public sealed class ProviderPreparedSuspensionTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class PreparedGraph : GraphAccess<long, long, long> { }
+    private sealed class PreparedGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node

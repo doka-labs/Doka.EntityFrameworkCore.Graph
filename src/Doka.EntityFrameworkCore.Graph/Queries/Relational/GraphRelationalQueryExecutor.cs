@@ -50,7 +50,8 @@ internal abstract partial class GraphRelationalQueryExecutor : GraphQueryExecuto
         request,
         static (source, operation, callbackCancellationToken) =>
             new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
-                .CanReachAsync(operation.Source,
+                .CanReachAsync(
+                    operation.Source,
                     operation.Target,
                     operation.Direction,
                     operation.Binding.Options,

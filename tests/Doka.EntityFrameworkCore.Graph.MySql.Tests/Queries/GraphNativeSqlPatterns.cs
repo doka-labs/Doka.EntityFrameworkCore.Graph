@@ -8,7 +8,7 @@ internal static partial class GraphNativeSqlPatterns
     internal static partial Regex DerivedAlias();
 
     /// <summary>Captures the exact delimited temporary-table address.</summary>
-    [GeneratedRegex(@"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")]
+    [GeneratedRegex("^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")]
     internal static partial Regex TemporaryTable();
 
     /// <summary>Recognizes the exact native edge source after a join or from keyword.</summary>

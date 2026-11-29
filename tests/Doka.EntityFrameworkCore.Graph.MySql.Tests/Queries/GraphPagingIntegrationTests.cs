@@ -113,7 +113,8 @@ public sealed class GraphPagingIntegrationTests
         // Act
         var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var imported = query.ImportPosition(first.After!.Export());
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+        var next = await query.ToPageAsync(
+            new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         var shortened = await query.ToPageAsync(
@@ -124,7 +125,8 @@ public sealed class GraphPagingIntegrationTests
             new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 2),
             cancellationToken);
 
-        var end = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Backward, 2),
+        var end = await query.ToPageAsync(
+            new GraphPageRequest.Seek(null, SeekDirection.Backward, 2),
             cancellationToken);
 
         var empty = await query.ToPageAsync(new GraphPageRequest.Offset(100, 20, true), cancellationToken);
@@ -195,7 +197,8 @@ public sealed class GraphPagingIntegrationTests
         // Act
         var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var position = query.ImportPosition(first.After!.Export());
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
+        var next = await query.ToPageAsync(
+            new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
             cancellationToken);
 
         // Assert
@@ -270,10 +273,12 @@ public sealed class GraphPagingIntegrationTests
 
         // Act
         var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 3), cancellationToken);
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 3),
+        var next = await query.ToPageAsync(
+            new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 3),
             cancellationToken);
 
-        var prior = await query.ToPageAsync(new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 2),
+        var prior = await query.ToPageAsync(
+            new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 2),
             cancellationToken);
 
         var reverse = await descending.ToPageAsync(new GraphPageRequest.Offset(0, 3), cancellationToken);
@@ -394,7 +399,8 @@ public sealed class GraphPagingIntegrationTests
 
         // Act
         var imported = query.ImportPosition(exported);
-        var page = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+        var page = await query.ToPageAsync(
+            new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         // Assert
@@ -747,7 +753,8 @@ public sealed class GraphPagingIntegrationTests
 
         var binaryFirst = await bytes.ToPageAsync(new GraphPageRequest.Offset(0, 2), cancellationToken);
         var imported = bytes.ImportPosition(binaryFirst.After!.Export());
-        var binaryNext = await bytes.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2),
+        var binaryNext = await bytes.ToPageAsync(
+            new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2),
             cancellationToken);
 
         var binaryPrevious = await bytes.ToPageAsync(
@@ -864,7 +871,8 @@ public sealed class GraphPagingIntegrationTests
         // Act
         var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1), cancellationToken);
         var imported = query.ImportPosition(first.After!.Export());
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+        var next = await query.ToPageAsync(
+            new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         // Assert
@@ -934,7 +942,8 @@ public sealed class GraphPagingIntegrationTests
         // Act
         var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var imported = query.ImportPosition(first.After!.Export());
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+        var next = await query.ToPageAsync(
+            new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         // Assert
@@ -1085,7 +1094,8 @@ public sealed class GraphPagingIntegrationTests
 
         // Act
         var imported = query.ImportPosition(exported);
-        var page = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+        var page = await query.ToPageAsync(
+            new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         // Assert
@@ -1164,7 +1174,7 @@ public sealed class GraphPagingIntegrationTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class FixedPagingGraph : GraphAccess<long, long> { }
+    public sealed class FixedPagingGraph : GraphAccess<long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class OpaqueCompilationFactory

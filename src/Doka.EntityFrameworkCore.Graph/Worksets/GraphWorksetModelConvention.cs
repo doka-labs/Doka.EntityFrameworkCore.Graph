@@ -832,6 +832,7 @@ internal static class GraphWorksetModelConvention
     ) => names
         .Select(name => row.FindProperty(name)
             ?? throw Conflict("A graph workset key component is missing."))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

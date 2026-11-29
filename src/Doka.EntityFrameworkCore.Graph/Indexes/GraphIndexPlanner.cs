@@ -218,7 +218,7 @@ internal static partial class GraphIndexPlanner
         GraphBoundSource source
     ) => source.Roles.Any(role => role.Kind == GraphRoleKind.SourceFilter);
 
-    internal static bool HasJoinBackedIdentity(
+    private static bool HasJoinBackedIdentity(
         GraphBoundDefinition definition,
         GraphBoundSource source
     ) => source.Kind == GraphSourceKind.Edge
@@ -237,12 +237,13 @@ internal static partial class GraphIndexPlanner
                 source.EdgeKind is { } kind
                     ? [kind]
                     : [])
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray())
         : Identity(definition, source);
 
-    internal static IReadOnlyList<IConventionProperty> Identity(
+    private static IReadOnlyList<IConventionProperty> Identity(
         GraphBoundDefinition definition,
         GraphBoundSource source
     ) => source.Kind switch
@@ -269,6 +270,7 @@ internal static partial class GraphIndexPlanner
         parts
             .SelectMany(part => part)
             .Distinct()
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray());

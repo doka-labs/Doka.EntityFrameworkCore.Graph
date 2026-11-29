@@ -243,6 +243,9 @@ internal static partial class GraphAdjacencyMaintenance
     /// <summary>Publishes references before their optional logical owner and directed orientations.</summary>
     internal static async ValueTask<long> PublishOriginalAsync<TAdapter, TResult>(
         TAdapter adapter,
+
+        // WHY: Retiring adjacency generations must not receive publications.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         GraphAdjacencyGenerationParticipation participation,
         CancellationToken cancellationToken
     )
@@ -530,12 +533,12 @@ internal static partial class GraphAdjacencyMaintenance
         or GraphAdjacencyEffectProof.Readback;
 
     /// <summary>Exposes the same dependency order to bounded native delete batches.</summary>
-    internal static GraphAdjacencyTableRole RetirementRole(
+    private static GraphAdjacencyTableRole RetirementRole(
         int index
     ) => s_retirementRoles[index];
 
     /// <summary>Limits retirement to the requested derived population and its owning rows.</summary>
-    internal static int RetirementRoleCount(
+    private static int RetirementRoleCount(
         GraphAdjacencyRetirementScope scope
     ) => scope switch
     {

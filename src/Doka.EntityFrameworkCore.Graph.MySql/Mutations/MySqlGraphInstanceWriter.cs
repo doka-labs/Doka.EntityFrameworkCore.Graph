@@ -22,11 +22,8 @@ internal static class MySqlGraphInstanceWriter
                 GraphEdgeMutationOperation.Remove,
                 null,
                 null),
-            MySqlGraphEdgeWriter.Inspect<TGraphKey>(
+            MySqlGraphEdgeWriter.Inspect(
                 binding,
-                GraphEdgeMutationOperation.Remove,
-                null,
-                null,
                 requireOriginalSource: false));
 
         if (operation is not GraphInstanceMutationOperation.ClearEdges
@@ -347,7 +344,8 @@ internal static class MySqlGraphInstanceWriter
                     .ConfigureAwait(false);
 
                 await GraphNodeIndexDirectMutation
-                    .EndAsync(Binding,
+                    .EndAsync(
+                        Binding,
                         OperationBinding.Graph.Key,
                         indexSession,
                         cancellationToken)

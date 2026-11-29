@@ -40,14 +40,16 @@ public sealed partial class GraphNodeIndexPublicationTests
         }
         else
         {
-            Assert.Equal("Injected late publication failure: " + failurePoint,
+            Assert.Equal(
+                "Injected late publication failure: " + failurePoint,
                 Assert.IsType<IOException>(failure)
                     .Message);
         }
 
         Assert.Single(probe.Published);
         Assert.Same(before, fixture.Slot.Generation);
-        Assert.Contains("failed publication boundary",
+        Assert.Contains(
+            "failed publication boundary",
             Assert.IsType<GraphQueryException>(rejected)
                 .Message,
             StringComparison.Ordinal);
@@ -113,7 +115,8 @@ public sealed partial class GraphNodeIndexPublicationTests
     {
         // Arrange
         var boundary = new Boundary();
-        var journal = typeof(GraphRelationalMutationBoundary).GetField("_processRollbacks",
+        var journal = typeof(GraphRelationalMutationBoundary).GetField(
+                "_processRollbacks",
                 BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("The optional journal backing field is missing.");
 

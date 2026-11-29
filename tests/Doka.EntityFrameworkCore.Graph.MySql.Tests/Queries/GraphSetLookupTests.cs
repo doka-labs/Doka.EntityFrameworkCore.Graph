@@ -168,7 +168,8 @@ public sealed class GraphSetLookupTests
             WHERE {{string.Join(" AND ", predicate)}}
             """;
 
-        var plan = await RowsAsync(context,
+        var plan = await RowsAsync(
+            context,
             $$"""
             {{MySqlExplainFacts.TraditionalPrefix(context)}}{{select}}
             """,
@@ -549,6 +550,7 @@ public sealed class GraphSetLookupTests
         "long" => Enumerable
             .Range(1, 128)
             .Select(index => new object?[] { (long)index })
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray(),
@@ -558,12 +560,14 @@ public sealed class GraphSetLookupTests
             {
                 Guid.Parse("11111111-1111-1111-1111-" + index.ToString("D12", CultureInfo.InvariantCulture)),
             })
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray(),
         "composite" => Enumerable
             .Range(1, 128)
             .Select(index => new object?[] { 1, "node" + index.ToString(CultureInfo.InvariantCulture) })
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray(),
@@ -583,6 +587,7 @@ public sealed class GraphSetLookupTests
                         : 1500)
                 + suffix,
             })
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray(),

@@ -47,8 +47,9 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
         // Assert
         Assert.Equal(4L, count);
-        Assert.Null(Assert.Single(source.Executions)
-            .Observations);
+        Assert.Null(
+            Assert.Single(source.Executions)
+                .Observations);
 
         Assert.Equal(1, source.Disposals);
         Assert.Same(before, Activity.Current);
@@ -67,10 +68,12 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
         // Assert
         Assert.Equal(4L, count);
-        Assert.Null(Assert.Single(source.Executions)
-            .Observations);
+        Assert.Null(
+            Assert.Single(source.Executions)
+                .Observations);
 
-        Assert.Equal("graph.index.read",
+        Assert.Equal(
+            "graph.index.read",
             Assert.Single(listener.Activities)
                 .OperationName);
 
@@ -90,8 +93,9 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
         // Assert
         Assert.Equal(4L, count);
-        Assert.NotNull(Assert.Single(source.Executions)
-            .Observations);
+        Assert.NotNull(
+            Assert.Single(source.Executions)
+                .Observations);
 
         Assert.Empty(listener.Activities);
         Assert.Single(listener.Measurements, item => item.Name == GraphTelemetry.OperationsInstrumentName);
@@ -134,7 +138,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
         Assert.Single(source.Executions);
         Assert.Single(listener.Measurements, item => item.Name == GraphTelemetry.OperationsInstrumentName);
         Assert.Contains(listener.Measurements, item => item is { Name: "doka.graph.execution.work", Value: > 0 });
-        Assert.Contains(listener.Measurements,
+        Assert.Contains(
+            listener.Measurements,
             item => item is { Name: "doka.graph.execution.ownership", Value: 0 }
                 && item.Tags.Any(tag => tag is { Key: "graph.measure", Value: "retained" }));
 
@@ -197,7 +202,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
         var cancelled = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(cancellation.Token, cancelled.CancellationToken);
         Assert.Equal(1, source.Disposals);
-        Assert.Equal("cancelled",
+        Assert.Equal(
+            "cancelled",
             Assert
                 .Single(listener.Activities)
                 .GetTagItem("graph.outcome"));
@@ -258,21 +264,26 @@ public sealed partial class GraphNodeIndexTelemetryTests
         GraphTelemetryProbe listener
     )
     {
-        Assert.DoesNotContain("private-",
-            string.Join(" ",
+        Assert.DoesNotContain(
+            "private-",
+            string.Join(
+                " ",
                 listener
                     .Activities
                     .SelectMany(activity => activity.TagObjects)
                     .Select(tag => tag.Value)));
 
-        Assert.DoesNotContain("private-",
-            string.Join(" ",
+        Assert.DoesNotContain(
+            "private-",
+            string.Join(
+                " ",
                 listener
                     .Measurements
                     .SelectMany(item => item.Tags)
                     .Select(tag => tag.Value)));
 
-        Assert.DoesNotContain(listener.Measurements.SelectMany(item => item.Tags),
+        Assert.DoesNotContain(
+            listener.Measurements.SelectMany(item => item.Tags),
             tag =>
                 tag.Key is "graph.index"
                     or "graph.index_name"
@@ -285,13 +296,15 @@ public sealed partial class GraphNodeIndexTelemetryTests
         GraphTelemetryProbe listener
     )
     {
-        Assert.All(listener
+        Assert.All(
+            listener
                 .Measurements
                 .SelectMany(item => item.Tags)
                 .Where(tag => tag.Key is "graph.ledger"),
             tag => Assert.Equal("valid", tag.Value));
 
-        Assert.All(listener.Measurements.Where(item => item is { Name: "doka.graph.execution.ownership" }
+        Assert.All(
+            listener.Measurements.Where(item => item is { Name: "doka.graph.execution.ownership" }
                 && item.Tags.Any(tag => tag is { Key: "graph.measure", Value: "retained" })),
             item => Assert.Equal(0d, item.Value));
     }
@@ -309,7 +322,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
         internal GraphNodeIndexQuery<int> Query(
             GraphQueryOptions? options = null
-        ) => new("private-index-dimension-key-password",
+        ) => new(
+            "private-index-dimension-key-password",
             options ?? new GraphQueryOptions(),
             static () => { },
             ReadAsync);

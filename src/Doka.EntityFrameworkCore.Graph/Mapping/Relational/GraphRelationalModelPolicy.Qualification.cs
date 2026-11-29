@@ -365,7 +365,7 @@ internal abstract partial class GraphRelationalModelPolicy
         .Distinct();
 
     /// <summary>Seals private scalars independently of Host codecs and preserves actual column domains.</summary>
-    protected virtual void QualifyAdjacency(
+    private void QualifyAdjacency(
         GraphBoundAdjacency adjacency
     )
     {

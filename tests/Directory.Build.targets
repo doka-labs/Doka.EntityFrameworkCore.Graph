@@ -1,4 +1,14 @@
 <Project>
+
+  <ItemGroup Label="Database test profile" Condition="'$(DokaDatabaseTestProfile)' == 'true'">
+    <!-- WHY: xunit.runner.json overrides an assembly-level [Parallelization] attribute, so a suite that runs
+         all cases in parallel needs its own runner file. The assembly-specific file name takes precedence over
+         the shared xunit.runner.json; values are not merged.
+         https://xunit.net/docs/config-xunit-runner-json -->
+    <Content Include="$(MSBuildThisFileDirectory)Shared/xunit.database.runner.json"
+             Link="$(AssemblyName).xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <Target Name="CopyGraphStudyWriter" AfterTargets="Build" Condition="'@(GraphStudyWriter)' != ''">
     <PropertyGroup>
       <GraphStudyWriterDirectory>@(GraphStudyWriter->'%(RootDir)%(Directory)')</GraphStudyWriterDirectory>

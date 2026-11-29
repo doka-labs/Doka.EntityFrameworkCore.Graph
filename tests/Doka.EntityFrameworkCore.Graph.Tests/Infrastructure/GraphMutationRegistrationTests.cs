@@ -433,10 +433,7 @@ public sealed class GraphMutationRegistrationTests
         ) => throw new InvalidOperationException("A registration probe cannot execute extended graph mutations.");
 
         protected override GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphMutationBinding<TGraphKey> binding,
-            GraphEdgeMutationOperation operation,
-            string? dataName,
-            Type? dataType
+            GraphMutationBinding<TGraphKey> binding
         ) => throw new InvalidOperationException("A registration probe cannot qualify productive mutations.");
 
         protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>

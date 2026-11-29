@@ -83,7 +83,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
 
             try
             {
-                var batch = await ReadObsoleteGenerationsAsync(active.Generation,
+                var batch = await ReadObsoleteGenerationsAsync(
+                        active.Generation,
                         skippedRetained,
                         capacity,
                         cancellationToken)
@@ -127,7 +128,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             }
             finally
             {
-                failure = GraphReadCleanup.Release(_session.Execution,
+                failure = GraphReadCleanup.Release(
+                    _session.Execution,
                     reserved,
                     failure,
                     GraphRetainedRole.ProjectionBatch);

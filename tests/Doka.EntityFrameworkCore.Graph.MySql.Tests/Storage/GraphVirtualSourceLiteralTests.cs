@@ -60,7 +60,8 @@ public sealed class GraphVirtualSourceLiteralTests
             : null;
 
         var model = compiler is not null
-            ? await GenerateAsync(ordinary,
+            ? await GenerateAsync(
+                ordinary,
                 compiler,
                 alterManifest: null,
                 operationCancellationToken: cancellationToken)
@@ -497,7 +498,7 @@ public sealed class GraphVirtualSourceLiteralTests
 
     /// <summary>Selects the actual composite graph scope while keeping node identity narrow.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class VirtualGraph : GraphAccess<ScopeKey, long> { }
+    public sealed class VirtualGraph : GraphAccess<ScopeKey, long>;
 
     /// <summary>Stores the actual mapped graph instance and its independent opaque proof components.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -76,7 +76,7 @@ internal abstract class GraphRelationalHostEdgeEffects
         )
         {
             var previous = beforeReference is EdgeReference<TGraphKey, TNodeKey, TEdgeKey> reference
-                ? GraphValue.Specified<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>(reference)
+                ? GraphValue.Specified(reference)
                 : default;
 
             if (before is not null

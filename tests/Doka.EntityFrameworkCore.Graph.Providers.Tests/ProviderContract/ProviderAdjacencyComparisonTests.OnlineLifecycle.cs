@@ -299,9 +299,11 @@ public sealed partial class ProviderAdjacencyComparisonTests
             .SingleAsync(cancellationToken);
 
         return new LifecycleResult(
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             headers.ToArray(),
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             valid.ToArray(),

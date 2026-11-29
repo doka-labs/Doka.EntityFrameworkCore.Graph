@@ -34,7 +34,8 @@ public sealed class GraphWeightedCandidateNativeTests
             cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostNodes` (`Id`) VALUES (1),(2),(3),(4)",
+        await host.Database.ExecuteSqlRawAsync(
+            "INSERT INTO `CostNodes` (`Id`) VALUES (1),(2),(3),(4)",
             cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync(

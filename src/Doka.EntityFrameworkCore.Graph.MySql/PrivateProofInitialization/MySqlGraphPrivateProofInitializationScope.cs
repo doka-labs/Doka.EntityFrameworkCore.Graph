@@ -40,6 +40,7 @@ internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
             .HostReadProofs
             .Select(proof =>
                 new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, graphKey, []))
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();

@@ -1,7 +1,7 @@
 ---
 id: D-038
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -104,7 +104,7 @@ The separately composed 408-input foundation then built seven projects
 with zero warnings/errors and passed Core 58,041, common EF 187, main native
 1,669 and coexistence eight, with zero failures/skips. It retained the previous
 qualified model implementation; active adjacency/model changes were excluded.
-The [ledger](../coverage.md#failure-and-native-session-foundation) records the
+The [ledger](../evidence/coverage.md#failure-and-native-session-foundation) records the
 main 10.6.2 and isolated 10.6.3 provider profiles separately. The current whole
 product still needs one complete integrated gate.
 
@@ -224,7 +224,7 @@ transaction, object incarnation or native database.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-038) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Separated weak configured-route projection lifetime from fresh native lease and transaction authority.
 
@@ -235,6 +235,10 @@ transaction, object incarnation or native database.
 
 - 2026-11-19: Updated current image-catalog source references without changing approval or native
   behavior.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
@@ -243,8 +247,8 @@ transaction, object incarnation or native database.
 - [Native lease lifecycle controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphSessionLeaseTests.cs), [read-view controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphReadScopeTests.cs) and [session cleanup controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphSessionCleanupTests.cs).
 - [Real coexistence test](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Coexistence/GraphNestedSetCoexistenceTests.cs), [context](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Coexistence/GraphNestedSetCoexistenceContext.cs) and [isolated package profile](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests.csproj).
 - [Shared server/database fixture](../../tests/Shared/MySql/GraphDatabaseFixture.cs) and [pinned image catalog](../../docker/database-images.Dockerfile).
-- [Component qualification and remaining obligations](../coverage.md#failure-and-native-session-foundation).
-- Current productive integration is recorded in the [qualification ledger](../coverage.md);
+- [Component qualification and remaining obligations](../evidence/coverage.md#failure-and-native-session-foundation).
+- Current productive integration is recorded in the [qualification ledger](../evidence/coverage.md);
   the historical baseline read/package profile alone does not qualify later source.
 
 ### Sources

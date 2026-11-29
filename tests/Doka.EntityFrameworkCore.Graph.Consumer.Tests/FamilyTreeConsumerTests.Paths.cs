@@ -298,7 +298,8 @@ public sealed partial class FamilyTreeConsumerTests
         var child = participants.Single(person => person.Key == FamilyTreeConsumerScenario.Child);
 
         // Act
-        var added = await service.AddParentageAsync(FamilyTreeConsumerScenario.FamilyId,
+        var added = await service.AddParentageAsync(
+            FamilyTreeConsumerScenario.FamilyId,
             parent,
             child,
             cancellationToken);

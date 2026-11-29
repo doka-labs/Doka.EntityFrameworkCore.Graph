@@ -283,6 +283,7 @@ public sealed class GraphModelParityTests
             + descriptor.NodeKeyType
             + ":"
             + descriptor.EdgeKeyType)
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -323,6 +324,7 @@ public sealed class GraphModelParityTests
                                 + ":"
                                 + NativeValue(annotation.Value)))))
         .Order(StringComparer.Ordinal)
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

@@ -13,9 +13,14 @@ public sealed class GraphDurationSourceObservationTests
         var observations = new GraphExecutionObservations();
         var execution = Scope(observations, limit, TestContext.Current.CancellationToken);
         var source = MinimalUtcSource();
+
+        // WHY: Arrange declares the results that Act assigns, partly inside try blocks or closures, and Assert reads.
+        // ReSharper disable JoinDeclarationAndInitializer
         IGraphDurationContributionCursor? cursor;
         GraphDurationContribution row;
         GraphExecutionObservations.Snapshot? held;
+
+        // ReSharper restore JoinDeclarationAndInitializer
 
         // Act
         execution.Retain(1, GraphRetainedRole.SourceCursor);

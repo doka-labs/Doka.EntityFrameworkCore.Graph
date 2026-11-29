@@ -325,7 +325,7 @@ internal readonly struct MySqlGraphNativeReadDependency
                 }
 
                 operands[index] = page
-                    .ProviderOperand(row, relation.Origin)
+                    .ReadProviderOperand(row, relation.Origin)
                     .Relate(frame, relation);
             }
 
@@ -392,7 +392,7 @@ internal readonly struct MySqlGraphNativeReadDependency
 
             for (var index = 0; index < operands.Length; index++)
             {
-                operands[index] = page.ProviderOperand(row, primary.Properties[index]);
+                operands[index] = page.ReadProviderOperand(row, primary.Properties[index]);
 
                 if (operands[index]
                     .IsNull(frame))
@@ -447,8 +447,13 @@ internal readonly struct MySqlGraphNativeReadDependency
         }
 
         internal void RequireCurrent(
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphMutationScope frame,
             GraphModelDescriptor definition
+
+            // ReSharper restore ParameterOnlyUsedForPreconditionCheck.Global
         )
         {
             if (!ReferenceEquals(frame, Frame)

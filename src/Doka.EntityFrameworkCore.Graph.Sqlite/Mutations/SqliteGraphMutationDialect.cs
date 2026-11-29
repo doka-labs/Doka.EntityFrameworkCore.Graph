@@ -13,7 +13,6 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
 
     internal override async ValueTask RequireTransactionAsync(
         GraphRelationalSessionLease lease,
-        GraphModelDescriptor descriptor,
         CancellationToken cancellationToken
     )
     {
@@ -59,8 +58,7 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
         object graphKey,
-        CancellationToken cancellationToken,
-        GraphRelationalNativeGraphDomains? domains = null
+        CancellationToken cancellationToken
     )
     {
         lease.Validate(lease.Execution, cancellationToken);

@@ -50,7 +50,7 @@ internal static partial class MySqlGraphEdgeWriter
                                 new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(
                                     selection.Binding.WithoutVersion(),
                                     reference.Key,
-                                    GraphValue.Specified<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>(reference)),
+                                    GraphValue.Specified(reference)),
                                 callbackCancellationToken)
                             .ConfigureAwait(false);
 

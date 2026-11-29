@@ -437,7 +437,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (_stage == "executing"
@@ -453,7 +453,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText == CatalogSql)
@@ -572,7 +572,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -598,7 +598,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed

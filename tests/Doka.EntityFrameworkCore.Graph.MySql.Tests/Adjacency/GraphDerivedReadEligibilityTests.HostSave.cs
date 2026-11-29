@@ -85,7 +85,8 @@ public sealed partial class GraphDerivedReadEligibilityTests
             {
                 await Scope(host)
                     .Mutations()
-                    .ExecuteAsync((_, callbackCancellationToken) => SaveAsync(callbackCancellationToken),
+                    .ExecuteAsync(
+                        (_, callbackCancellationToken) => SaveAsync(callbackCancellationToken),
                         cancellationToken);
             }
             else

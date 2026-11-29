@@ -96,7 +96,7 @@ public sealed class GraphFeatureTargetSelectionTests
                 GraphObservedRelationLayoutTests.LookupEdge,
                 GraphObservedRelationLayoutTests.LookupNode,
                 bool>>(
-                new ClrProperties().Visit(selected)!,
+                new ClrProperties().Visit(selected),
                 edge,
                 node)
             .Compile(preferInterpretation: true);

@@ -10,7 +10,7 @@ internal static class MySqlGraphIdentityFacts
     internal const string CharacterSet = "Doka:MySql:CharSet";
 
     /// <summary>Qualifies native physical seek positions using the existing closed roundtrip profile.</summary>
-    internal static bool PhysicalSeekRoundTrips(
+    private static bool PhysicalSeekRoundTrips(
         ValueConverter? converter
     ) => converter is null
         || converter.GetType() == typeof(GuidToStringConverter)
@@ -142,11 +142,13 @@ internal static class MySqlGraphIdentityFacts
             Properties = Array.AsReadOnly(
                 properties
                     .Select(property => property.Name)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()),
             Descending = descending is null
                 ? null
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 : Array.AsReadOnly(descending.ToArray()),
@@ -201,21 +203,6 @@ internal static class MySqlGraphIdentityFacts
         IReadOnlyModel model,
         StoreObjectIdentifier table
     ) => StringComparer.OrdinalIgnoreCase.Equals(TableAnnotation(model, table, StorageEngine), "InnoDB");
-
-    internal static GraphNativeCharacterSetFacts? CharacterSetFacts(
-        IReadOnlyEntityType entity,
-        StoreObjectIdentifier table,
-        Type providerType
-    )
-    {
-        var value = TableAnnotation(entity.Model, table, CharacterSet)
-            ?? entity.Model.FindAnnotation(CharacterSet)
-                ?.Value as string;
-
-        return providerType == typeof(string) && value is not null
-            ? new GraphNativeCharacterSetFacts(CharacterSet, value)
-            : null;
-    }
 
     internal static GraphNativeCharacterSetFacts? ModelCharacterSetFacts(
         IReadOnlyModel model,

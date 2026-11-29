@@ -24,7 +24,8 @@ public sealed class GraphPrivateProofLiteralDomainTests
         string charset,
         string collation,
         string sqlMode
-    ) => InspectAsync(target,
+    ) => InspectAsync(
+        target,
         charset,
         collation,
         sqlMode,
@@ -39,7 +40,8 @@ public sealed class GraphPrivateProofLiteralDomainTests
         string charset,
         string collation,
         string sqlMode
-    ) => InspectAsync(target,
+    ) => InspectAsync(
+        target,
         charset,
         collation,
         sqlMode,
@@ -128,7 +130,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
 
             var selectedCharacter = character && literal.StartsWith('_');
             var candidate = selectedCharacter
-                ? Character(literal, true)
+                ? CharacterLiteral(literal, true)
                 : null;
 
             var candidateCheck = candidate is null
@@ -180,7 +182,12 @@ public sealed class GraphPrivateProofLiteralDomainTests
                 await InsertAsync(context, expectedTable, row, spellings[row], cancellationToken);
                 var expected = await EqualAsync(context, expectedTable, row, values[index], cancellationToken);
                 var nativeCandidate = selectedCharacter && !mariaDb
-                    ? await EvaluateAsync(context, expectedTable, row, Character(literal, false), cancellationToken)
+                    ? await EvaluateAsync(
+                        context,
+                        expectedTable,
+                        row,
+                        CharacterLiteral(literal, false),
+                        cancellationToken)
                     : expected;
 
                 var failure = await Record.ExceptionAsync(() => InsertAsync(
@@ -253,7 +260,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
             if (observed.Character)
             {
                 var installed = observed.Catalog.Replace(" ", string.Empty, StringComparison.Ordinal);
-                var printed = Character(observed.Literal, mariaDb)
+                var printed = CharacterLiteral(observed.Literal, mariaDb)
                     .Replace(
                         " ",
                         string.Empty,
@@ -292,7 +299,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
-    private static string Character(
+    private static string CharacterLiteral(
         string literal,
         bool charset
     )

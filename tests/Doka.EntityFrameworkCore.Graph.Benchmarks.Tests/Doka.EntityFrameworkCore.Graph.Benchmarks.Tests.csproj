@@ -1,4 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Database test profile">
+    <!-- WHY: Benchmark checks use the database runner profile. Cases that must run alone carry
+         DisableParallelization, which xUnit honors only in the all mode.
+         https://xunit.net/docs/running-tests-in-parallel -->
+    <DokaDatabaseTestProfile>true</DokaDatabaseTestProfile>
+  </PropertyGroup>
+
   <ItemGroup Label="Isolated Docker startup checks">
     <Compile Include="../Shared/ContainerChecks/*.cs" Link="Fixtures/%(Filename)%(Extension)" />
   </ItemGroup>

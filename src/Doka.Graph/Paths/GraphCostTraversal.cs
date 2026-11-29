@@ -273,9 +273,6 @@ internal sealed class GraphCostTraversal<TGraphKey, TNodeKey, TEdgeKey, TCost, T
                     qualification = new GraphCostQualification();
                     await _source
                         .EnsureCostContractAsync(
-                            canonicalStart,
-                            canonicalTarget,
-                            direction,
                             qualification,
                             execution,
                             cancellationToken)

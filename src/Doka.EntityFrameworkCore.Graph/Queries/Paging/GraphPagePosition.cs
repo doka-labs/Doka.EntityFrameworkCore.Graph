@@ -18,6 +18,7 @@ public sealed class GraphPagePosition
         Values = values
             .Take(MaximumComponents + 1)
             .Select(GraphScalarValueCodec.Clone)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();

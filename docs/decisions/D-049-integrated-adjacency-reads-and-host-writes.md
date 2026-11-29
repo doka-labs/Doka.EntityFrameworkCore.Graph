@@ -1,7 +1,7 @@
 ---
 id: D-049
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -104,7 +104,7 @@ cleanup and native concurrent aborts. Preserve independent fixture coverage orac
 Run [the matched comparison](../performance/adjacency-layouts.md) through public reads, local writes,
 explicit Host saves and rebuild. Record actual commands, native counters, tables,
 indexes, explain plans and observed lock waits; measure runtime/allocations with BDN. No timing/allocation thresholds gate correctness.
-Current executed counts and remaining failures belong in [the evidence ledger](../coverage.md).
+Current executed counts and remaining failures belong in [the evidence ledger](../evidence/coverage.md).
 
 ## Pros and Cons of the Options
 
@@ -160,12 +160,16 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-049) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 

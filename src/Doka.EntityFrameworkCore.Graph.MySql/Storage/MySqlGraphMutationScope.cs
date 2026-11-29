@@ -63,7 +63,7 @@ internal sealed class MySqlGraphMutationBoundary : GraphRelationalMutationBounda
     }
 
     /// <summary>Requires the shared producer-established effect boundary when attached to a real scope.</summary>
-    internal void RequireEffectBoundary() => _scope?.RequireEffectBoundary();
+    private void RequireEffectBoundary() => _scope?.RequireEffectBoundary();
 
     /// <summary>Consumes the sealed actual reader before any marker or possible effect is dispatched.</summary>
     internal void EstablishProtection(
@@ -84,6 +84,9 @@ internal sealed class MySqlGraphMutationBoundary : GraphRelationalMutationBounda
 
     /// <summary>Records the attempt before Host marker callbacks or native savepoint work can run.</summary>
     internal void BeginMarkerCreation(
+
+        // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         MySqlGraphMutationScope scope
     )
     {
@@ -100,6 +103,9 @@ internal sealed class MySqlGraphMutationBoundary : GraphRelationalMutationBounda
 
     /// <summary>Retains completion only after the actual marker call's final aggregate observation.</summary>
     internal void EstablishMarker(
+
+        // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         MySqlGraphMutationScope scope
     )
     {
@@ -1314,9 +1320,14 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
         /// <summary>Requires this exact pending metadata loan and its held native table owner.</summary>
         internal void RequireMetadataCurrent(
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphMutationScope expectedFrame,
             MySqlGraphPhysicalSource.Range heldRange,
             IEntityType metadata,
+
+            // ReSharper restore ParameterOnlyUsedForPreconditionCheck.Global
             CancellationToken cancellationToken
         )
         {
@@ -1339,6 +1350,9 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
         /// <summary>Requires this exact pending scalar loan on its unchanged actual frame.</summary>
         internal void RequireScalarCurrent(
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphMutationScope expectedFrame,
             CancellationToken cancellationToken
         )

@@ -4,6 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal abstract class GraphRelationalMutationBoundary
 {
     private List<Exception>? _cleanup;
+
     [UsedImplicitly]
     private List<Action>? _processRollbacks;
 
@@ -11,6 +12,10 @@ internal abstract class GraphRelationalMutationBoundary
     internal Exception? PrimaryFailure { get; private set; }
 
     /// <summary>Gets independent cleanup failures in attempt order.</summary>
+
+    // WHY: With '??' the empty collection would take the List<Exception> type and allocate per call;
+    // the pattern keeps the shared empty array.
+    // ReSharper disable once ReplaceConditionalExpressionWithNullCoalescing
     internal IReadOnlyList<Exception> CleanupFailures => _cleanup is { } failures
         ? failures
         : Array.Empty<Exception>();

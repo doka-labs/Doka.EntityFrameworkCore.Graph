@@ -41,7 +41,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             model => ConfigureIndexes(model, storage, visibility),
             hostFilters: false,
             accessRuleFilter: false,
@@ -155,12 +156,14 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     {
         NativeGraphDefinitions.ConfigureScalar(model);
         model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(node => node
-            .HasKdIndex("spatial",
+            .HasKdIndex(
+                "spatial",
                 index => index
                     .UseStorage(storage)
                     .WithVisibility(visibility)
                     .Axis(row => row.Id))
-            .HasOrderedIndex<long>("ordered",
+            .HasOrderedIndex<long>(
+                "ordered",
                 index => index
                     .UseStorage(storage)
                     .WithVisibility(visibility)

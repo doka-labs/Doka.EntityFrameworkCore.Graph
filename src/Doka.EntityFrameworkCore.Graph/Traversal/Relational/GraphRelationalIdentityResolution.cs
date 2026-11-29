@@ -12,7 +12,6 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
     private readonly GraphSourceDescriptor[] _instances;
     private readonly GraphSourceDescriptor[] _nodes;
     private readonly GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> _request;
-    private Func<GraphSourceDescriptor, IQueryable>? _currentRoots;
     private GraphRelationalNativeGraphDomains? _nativeDomains;
     private Func<GraphSourceDescriptor, Expression, Expression>? _temporalAdmission;
 
@@ -27,6 +26,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             .Descriptor
             .Sources
             .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -36,6 +36,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             .Descriptor
             .Sources
             .Where(source => source.Kind is GraphSourceKind.Instance)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -97,11 +98,6 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
     ) => _nativeDomains is null
         ? query
         : GraphRelationalNativeGraphDomains.Bind(query, _nativeDomains);
-
-    /// <summary>Consumes actual prepared locking roots supplied by the same mutation owner.</summary>
-    internal void UseCurrentRoots(
-        Func<GraphSourceDescriptor, IQueryable> roots
-    ) => _currentRoots = roots;
 
     internal void UseTemporalAdmission(
         Func<GraphSourceDescriptor, Expression, Expression> admission
@@ -249,8 +245,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
 
     internal IQueryable Root(
         GraphSourceDescriptor source
-    ) => _currentRoots?.Invoke(source)
-        ?? GraphRelationalSourceQuery.Root(_context, source, _request.Binding.Graph.Key, _nativeDomains);
+    ) => GraphRelationalSourceQuery.Root(_context, source, _request.Binding.Graph.Key, _nativeDomains);
 
     /// <summary>
     /// Selects incident originals using mapped native atoms rather than comparing constructed CLR keys.
@@ -807,6 +802,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
         var firstRoot = GraphRelationalSourceQuery.Addresses(
             Root(first),
             GraphRelationalSourceQuery.Locator(first),
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             [new GraphRelationalCandidate(firstKey.ToArray())]);
@@ -814,6 +810,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
         var secondRoot = GraphRelationalSourceQuery.Addresses(
             Root(second),
             GraphRelationalSourceQuery.Locator(second),
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             [new GraphRelationalCandidate(secondKey.ToArray())]);
@@ -893,6 +890,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
                 {
                     candidates = candidates
                         .Where(entity => entity.Name == name)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray();

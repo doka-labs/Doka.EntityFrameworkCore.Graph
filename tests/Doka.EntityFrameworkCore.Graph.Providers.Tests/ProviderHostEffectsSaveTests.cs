@@ -377,7 +377,7 @@ public sealed class ProviderHostEffectsSaveTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class ConsumerGraph : GraphAccess<long, long, long> { }
+    private sealed class ConsumerGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConsumerNode

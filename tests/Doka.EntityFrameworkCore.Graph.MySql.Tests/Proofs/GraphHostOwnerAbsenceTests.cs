@@ -178,7 +178,8 @@ public sealed class GraphHostOwnerAbsenceTests
             await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -252,7 +253,8 @@ public sealed class GraphHostOwnerAbsenceTests
             await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -356,7 +358,8 @@ public sealed class GraphHostOwnerAbsenceTests
             await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -444,7 +447,8 @@ public sealed class GraphHostOwnerAbsenceTests
             await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -524,7 +528,8 @@ public sealed class GraphHostOwnerAbsenceTests
 
         var binding = GraphBinding.Create(context, typeof(PrivateAbsenceGraph));
         var request = Request(binding);
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -587,7 +592,8 @@ public sealed class GraphHostOwnerAbsenceTests
                 }}
                 """;
 
-            privateCount += Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken),
+            privateCount += Convert.ToInt32(
+                await command.ExecuteScalarAsync(cancellationToken),
                 CultureInfo.InvariantCulture);
         }
 
@@ -627,7 +633,8 @@ public sealed class GraphHostOwnerAbsenceTests
 
         var binding = GraphBinding.Create(context, typeof(NullableAbsenceGraph));
         var request = Request(binding);
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -684,7 +691,8 @@ public sealed class GraphHostOwnerAbsenceTests
             await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -774,9 +782,9 @@ public sealed class GraphHostOwnerAbsenceTests
     [MemberData(nameof(FaultCases))]
     public async Task
         TryAcquireOwnerAbsenceAsync_FailedAbsenceAcquisition_RetainsOriginalPrimaryAndOrderedActualCleanup(
-        string target,
-        bool cancel
-    )
+            string target,
+            bool cancel
+        )
     {
         // Arrange
         var cleanupCancellationToken = TestContext.Current.CancellationToken;
@@ -805,7 +813,8 @@ public sealed class GraphHostOwnerAbsenceTests
             cleanupCancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -819,7 +828,8 @@ public sealed class GraphHostOwnerAbsenceTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
-            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame,
+            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
+                frame,
                 request,
                 cancellationToken));
 
@@ -925,7 +935,8 @@ public sealed class GraphHostOwnerAbsenceTests
             "MAIN");
 
         var request = new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, key, []);
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -938,7 +949,8 @@ public sealed class GraphHostOwnerAbsenceTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame,
+            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
+                frame,
                 request,
                 cancellationToken);
 
@@ -1043,7 +1055,8 @@ public sealed class GraphHostOwnerAbsenceTests
             await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -1139,7 +1152,8 @@ public sealed class GraphHostOwnerAbsenceTests
             await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -1156,7 +1170,8 @@ public sealed class GraphHostOwnerAbsenceTests
         // Act
         if (mode is "hide")
         {
-            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame,
+            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
+                frame,
                 request,
                 cancellationToken);
         }
@@ -1242,7 +1257,8 @@ public sealed class GraphHostOwnerAbsenceTests
             await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+        var execution = new GraphExecutionScope(
+            binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -1270,7 +1286,8 @@ public sealed class GraphHostOwnerAbsenceTests
         // Act
         var matched = contains
             ? await second.ContainsOwnerAsync(frame, firstCurrent.Owner, cancellationToken)
-            : await MySqlGraphHostProofStore.SameOwnerAsync(frame,
+            : await MySqlGraphHostProofStore.SameOwnerAsync(
+                frame,
                 firstCurrent.Owner,
                 secondCurrent.Owner,
                 cancellationToken);
@@ -1633,7 +1650,7 @@ public sealed class GraphHostOwnerAbsenceTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var prefix = _mode is "existence"
@@ -1757,7 +1774,7 @@ public sealed class GraphHostOwnerAbsenceTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -1838,10 +1855,10 @@ public sealed class GraphHostOwnerAbsenceTests
     }
 
     /// <summary>Supplies the selected private-owner composition without exposing storage assumptions.</summary>
-    public sealed class PrivateAbsenceGraph : GraphAccess<long, long> { }
+    public sealed class PrivateAbsenceGraph : GraphAccess<long, long>;
 
     /// <summary>Checks a nullable mapped value independently of physical owner existence.</summary>
-    public sealed class NullableAbsenceGraph : GraphAccess<long, long> { }
+    public sealed class NullableAbsenceGraph : GraphAccess<long, long>;
 
     /// <summary>Names the complete composite canonical graph identity.</summary>
     /// <param name="Tenant">The literal-selected canonical tenant coordinate.</param>
@@ -1852,7 +1869,7 @@ public sealed class GraphHostOwnerAbsenceTests
     );
 
     /// <summary>Uses a canonical coordinate tuple independently of native physical owner addresses.</summary>
-    public sealed class CompositeAbsenceGraph : GraphAccess<CompositeDomain, long> { }
+    public sealed class CompositeAbsenceGraph : GraphAccess<CompositeDomain, long>;
 
     /// <summary>Uses an independent physical owner PK and one native text scope coordinate.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -1886,7 +1903,7 @@ public sealed class GraphHostOwnerAbsenceTests
     }
 
     /// <summary>Provides the actual typed definition without making the Host owner inherit GraphAccess.</summary>
-    public sealed class AbsenceGraph : GraphAccess<long, long> { }
+    public sealed class AbsenceGraph : GraphAccess<long, long>;
 
     /// <summary>Separates the physical PK from the complete canonical graph identity.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -21,7 +21,7 @@ internal static class MySqlGraphBinaryProjection
         ? Expression.Call(s_marker.MakeGenericMethod(expression.Type), expression)
         : expression;
 
-    internal static RelationalTypeMapping Mapping(
+    private static RelationalTypeMapping Mapping(
         RelationalTypeMapping source
     ) => source is BinaryReadMapping || !IsCandidate(source)
         ? source

@@ -50,12 +50,14 @@ internal static class MySqlGraphPrivateProofAddressAgreement
 
         return new Projection(
             row,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             Array.AsReadOnly(reads.ToArray()),
             forwardIndex,
             reverseIndex,
             kindIndex,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             Array.AsReadOnly(claims.ToArray()));
@@ -293,9 +295,14 @@ internal static class MySqlGraphPrivateProofAddressAgreement
 
     /// <summary>Distinguishes zero, one and at least two; it does not expose an exact public count of two.</summary>
     internal static Expression Multiplicity(
+
+        // WHY: The carrier type must match the layout's actual sequence carrier.
+        // ReSharper disable ParameterOnlyUsedForPreconditionCheck.Global
         GraphObservedRelationLayout layout,
         IQueryable query,
         ParameterExpression carrier
+
+        // ReSharper restore ParameterOnlyUsedForPreconditionCheck.Global
     )
     {
         if (!ReferenceEquals(layout.Fields[0].Carrier.DeclaringType.ClrType, carrier.Type))

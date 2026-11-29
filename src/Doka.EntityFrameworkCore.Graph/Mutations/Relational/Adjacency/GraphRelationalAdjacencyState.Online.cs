@@ -2,7 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal static partial class GraphRelationalAdjacencyState
 {
-    internal const int OnlineBatchSize = GraphAdjacencyMaintenance.OnlineBatchSize;
+    private const int OnlineBatchSize = GraphAdjacencyMaintenance.OnlineBatchSize;
 
     /// <summary>Accepts incomplete coverage only for the exact durable, shape-bound online target.</summary>
     private static ulong RequireOnlineCapture(
@@ -461,7 +461,8 @@ internal static partial class GraphRelationalAdjacencyState
 
             return !GraphAdjacencyMaintenance.TryNextOnlineRevision(previous, CounterMaximum(property), out var next)
                 ? throw Invalid("The native online phase revision is exhausted.")
-                : UpdateOneAsync(_store,
+                : UpdateOneAsync(
+                    _store,
                     _owner,
                     new Dictionary<IProperty, object?> { [property] = next },
                     cancellationToken);

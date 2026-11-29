@@ -1,4 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Database test profile">
+    <!-- WHY: Each case receives its own database on the shared server, so the suite runs all cases in
+         parallel, limited to four workers per process by the shared database runner file. -->
+    <DokaDatabaseTestProfile>true</DokaDatabaseTestProfile>
+  </PropertyGroup>
+
   <ItemGroup Label="Actual Docker client observation">
     <Compile Include="../Shared/ContainerChecks/GraphDockerClientObservation.cs" Link="Fixtures/GraphDockerClientObservation.cs" />
   </ItemGroup>
@@ -22,7 +29,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- WHY: Process studies build and copy their actual helper in Debug and Release alike. -->
-    <ProjectReference Include="../../eng/Doka.Graph.Experiments/Doka.Graph.Experiments.csproj"
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Graph.MySql.StudyWriter/Doka.EntityFrameworkCore.Graph.MySql.StudyWriter.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="GraphStudyWriter" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
@@ -35,7 +42,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- WHY: Both pure and native studies execute the same paper-derived candidate implementations. -->
-    <Compile Include="../../eng/Doka.Graph.Experiments/DynamicReachability/*.cs"
+    <Compile Include="../Shared/Studies/DynamicReachability/*.cs"
              Link="Studies/DynamicReachability/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

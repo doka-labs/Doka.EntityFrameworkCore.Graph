@@ -52,7 +52,7 @@ public sealed class GraphDatabaseImagesTests
         // Assert
         Assert.Equal(alias, target.Alias);
         Assert.Equal(version, target.Version);
-        Assert.Equal(System.Version.Parse(version), target.ServerVersion);
+        Assert.Equal(Version.Parse(version), target.ServerVersion);
         Assert.Equal(mariaDb, target.IsMariaDb);
         Assert.Equal(expectedImage, target.Image);
     }
@@ -91,9 +91,12 @@ public sealed class GraphDatabaseImagesTests
         var arguments = GraphContainerPolicy.MySqlArguments(mariaDb);
 
         // Assert
-        Assert.Equal(characterSet,
+        Assert.Equal(
+            characterSet,
             Assert.Single(arguments, value => value.StartsWith("--character-set-server=", StringComparison.Ordinal)));
-        Assert.Equal(collation,
+
+        Assert.Equal(
+            collation,
             Assert.Single(arguments, value => value.StartsWith("--collation-server=", StringComparison.Ordinal)));
     }
 
@@ -109,8 +112,15 @@ public sealed class GraphDatabaseImagesTests
         var images = GraphDatabaseImages.Parse(reader);
 
         // Assert
-        Assert.Equal(image, Assert.Single(images).Value);
-        Assert.Equal("postgres18", Assert.Single(images).Key);
+        Assert.Equal(
+            image,
+            Assert.Single(images)
+                .Value);
+
+        Assert.Equal(
+            "postgres18",
+            Assert.Single(images)
+                .Key);
     }
 
     /// <summary>Duplicate stage names cannot overwrite an earlier pinned engine definition.</summary>
@@ -122,6 +132,8 @@ public sealed class GraphDatabaseImagesTests
         using var reader = new StringReader(row + row);
 
         // Act
+        // WHY: Record.Exception runs this callback synchronously before the captured value is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphDatabaseImages.Parse(reader));
 
         // Assert
@@ -137,7 +149,8 @@ public sealed class GraphDatabaseImagesTests
     [InlineData("FROM mysql@sha256:" + Digest + " AS mysql84")]
     [InlineData("FROM mysql:8.4.13@sha256:deadbeef AS mysql84")]
     [InlineData("FROM mysql:8.4.13@sha256:" + Digest + " AS mysql84 unexpected")]
-    [InlineData("FROM mysql:8.4.13@sha256:"
+    [InlineData(
+        "FROM mysql:8.4.13@sha256:"
         + "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg AS mysql84")]
     public void Parse_InvalidDataOnlyContract_RejectsCatalog(
         string catalog
@@ -147,6 +160,8 @@ public sealed class GraphDatabaseImagesTests
         using var reader = new StringReader(catalog);
 
         // Act
+        // WHY: Record.Exception runs this callback synchronously before the captured value is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphDatabaseImages.Parse(reader));
 
         // Assert

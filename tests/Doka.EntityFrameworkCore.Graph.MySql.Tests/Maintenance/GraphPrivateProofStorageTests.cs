@@ -550,7 +550,8 @@ public sealed class GraphPrivateProofStorageTests
             new GraphConstantValue(typeof(string), actual));
 
         var storage = $$"""`Value` varchar(64) CHARACTER SET {{charset}} COLLATE {{collation}} NOT NULL""";
-        await MaintenanceFixture.ExecuteAsync(context,
+        await MaintenanceFixture.ExecuteAsync(
+            context,
             $$"""
             CREATE TABLE `LiteralReference` ({{storage}})
             """,
@@ -587,7 +588,8 @@ public sealed class GraphPrivateProofStorageTests
 
             await command.PrepareAsync(cancellationToken);
             nativePrepared = command is MySqlCommand { IsPrepared: true };
-            nativeMatches = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+            nativeMatches = Convert.ToInt64(
+                await command.ExecuteScalarAsync(cancellationToken),
                 CultureInfo.InvariantCulture);
         }
 
@@ -597,7 +599,8 @@ public sealed class GraphPrivateProofStorageTests
             candidate,
             cancellationToken));
 
-        var count = await MaintenanceFixture.ScalarAsync(context,
+        var count = await MaintenanceFixture.ScalarAsync(
+            context,
             "SELECT COUNT(*) FROM `LiteralChecked`",
             cancellationToken);
 
@@ -1776,7 +1779,7 @@ public sealed class GraphPrivateProofStorageTests
     }
 
     /// <summary>Uses optional private proof storage without a complete Host-read proof declaration.</summary>
-    public sealed class StorageGraph : GraphAccess<long, string> { }
+    public sealed class StorageGraph : GraphAccess<long, string>;
 
     /// <summary>Supplies complete native owner identity for private schema qualification.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

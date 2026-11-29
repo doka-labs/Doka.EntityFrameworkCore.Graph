@@ -43,7 +43,7 @@ public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
     {
         new GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>(Binding).RequireNamed();
 
-        return ExchangeAsync(GraphValue.Specified<TEdgeKey>(newKey), replacement, cancellationToken);
+        return ExchangeAsync(GraphValue.Specified(newKey), replacement, cancellationToken);
     }
 
     /// <summary>Atomically replaces this relationship with a newly generated independent edge.</summary>
@@ -90,7 +90,7 @@ public sealed partial class GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey,
     {
         new GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>(_edge.Binding).RequireNamed();
 
-        return ExchangeAsync(GraphValue.Specified<TEdgeKey>(newKey), replacement, values, cancellationToken);
+        return ExchangeAsync(GraphValue.Specified(newKey), replacement, values, cancellationToken);
     }
 
     /// <summary>Atomically replaces the addressed relationship with a generated edge and typed creation data.</summary>

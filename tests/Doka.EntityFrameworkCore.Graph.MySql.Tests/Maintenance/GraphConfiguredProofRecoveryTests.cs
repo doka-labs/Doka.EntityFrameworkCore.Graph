@@ -318,7 +318,7 @@ public sealed class GraphConfiguredProofRecoveryTests
 
     /// <summary>Uses direct scalar endpoints and optional current proof storage.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class RecoveryGraph : GraphAccess<long, int> { }
+    public sealed class RecoveryGraph : GraphAccess<long, int>;
 
     /// <summary>Supplies nullable mapped proof values without a complete Host-read proof declaration.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

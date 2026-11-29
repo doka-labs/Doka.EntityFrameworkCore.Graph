@@ -45,14 +45,16 @@ public sealed partial class GraphNodeIndexPublicationTests
         var oldCount = await ReadAsync(before!, cancellationToken);
 
         // Assert
-        Assert.Equal("Injected read-session disposal failure.",
+        Assert.Equal(
+            "Injected read-session disposal failure.",
             Assert.IsType<IOException>(failure)
                 .Message);
 
         Assert.NotNull(fixture.Context.FailedPublication);
         Assert.NotSame(before, fixture.Context.FailedPublication);
         Assert.Same(before, fixture.Slot.Generation);
-        Assert.Contains("failed publication boundary",
+        Assert.Contains(
+            "failed publication boundary",
             Assert.IsType<GraphQueryException>(rejected)
                 .Message,
             StringComparison.Ordinal);

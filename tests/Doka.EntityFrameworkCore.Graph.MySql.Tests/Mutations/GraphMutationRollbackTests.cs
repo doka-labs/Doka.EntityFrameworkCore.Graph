@@ -452,7 +452,7 @@ public sealed class GraphMutationRollbackTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var prefix = _remove
@@ -490,7 +490,7 @@ public sealed class GraphMutationRollbackTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var prefix = _remove

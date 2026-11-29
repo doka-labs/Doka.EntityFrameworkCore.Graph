@@ -34,7 +34,7 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
     }
 
     internal GraphObservedRelationLayout Layout { get; }
-    internal Guid OperationId { get; }
+    private Guid OperationId { get; }
     internal GraphBinding Binding { get; }
 
     internal MySqlGraphMutationScope Frame { get; }
@@ -619,19 +619,19 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
             PageCount = page.Count;
         }
 
-        internal MySqlGraphMutationScope Frame => _owner.Frame;
-        internal GraphBinding Binding => _owner.Binding;
-        internal MySqlGraphWriteProtection.CurrentPage Page { get; }
+        private MySqlGraphMutationScope Frame => _owner.Frame;
+        private GraphBinding Binding => _owner.Binding;
+        private MySqlGraphWriteProtection.CurrentPage Page { get; }
         internal MySqlGraphWriteProtection.CanonicalPrincipalRead Purpose => _owner.Purpose;
-        internal GraphObservedRelationLayout Layout => _owner.Layout;
-        internal GraphSourceDescriptor Source => Layout.Source;
+        private GraphObservedRelationLayout Layout => _owner.Layout;
+        private GraphSourceDescriptor Source => Layout.Source;
         internal IReadOnlyList<GraphWorksetDescriptor.AddressField> Fields => Layout.Fields;
         internal MySqlGraphObservedTable Table => _owner._domains!.Table;
         internal Guid OperationId => _owner.OperationId;
         internal IProperty OperationProperty => _owner._installed?.Storage.RowOperationId ?? Layout.OperationId;
         internal IProperty SequenceProperty => _owner._installed?.Storage.RowSequence ?? Layout.Sequence;
         internal long FirstSequence { get; }
-        internal int PageCount { get; }
+        private int PageCount { get; }
 
         internal void RequireCurrent(
             MySqlGraphMutationScope frame,
@@ -719,7 +719,7 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
         }
 
         internal MySqlGraphMutationScope Frame { get; }
-        internal GraphModelDescriptor Definition => _binding.Descriptor;
+        private GraphModelDescriptor Definition => _binding.Descriptor;
 
         public void Dispose()
         {
@@ -790,6 +790,7 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
                     frame,
                     binding,
                     dependency,
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     relations.ToArray(),
@@ -834,8 +835,13 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
         }
 
         internal void RequireCurrent(
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphMutationScope frame,
             GraphModelDescriptor definition
+
+            // ReSharper restore ParameterOnlyUsedForPreconditionCheck.Global
         )
         {
             if (!ReferenceEquals(frame, Frame)

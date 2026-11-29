@@ -45,9 +45,10 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                         && previousOrdinal is { } ordinal)
                     {
                         var row = Expression.Parameter(typeof(Dictionary<string, object>), "indexProjectionResume");
-                        query = query.Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(
-                            Boundary(row, key.Span, !selection.Reverse, false, ordinal),
-                            row));
+                        query = query.Where(
+                            Expression.Lambda<Func<Dictionary<string, object>, bool>>(
+                                Boundary(row, key.Span, !selection.Reverse, false, ordinal),
+                                row));
                     }
 
                     rows = await ReadBoundedRowsAsync(query, capacity, session, execution, cancellationToken)
@@ -106,7 +107,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
 
         try
         {
-            var reader = GraphNodeIndexReadOperation.ReadInSessionAsync(session,
+            var reader = GraphNodeIndexReadOperation.ReadInSessionAsync(
+                session,
                 execution,
                 _ => query
                     .Take(capacity)

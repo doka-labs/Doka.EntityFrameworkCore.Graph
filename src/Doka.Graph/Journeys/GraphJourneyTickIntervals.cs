@@ -48,7 +48,7 @@ internal static class GraphJourneyTickIntervals
     ) => -Floor(-numerator, denominator, observations);
 
     /// <summary>Intersects alpha*s&lt;=beta, including negative and zero slopes.</summary>
-    internal static bool Restrict(
+    private static bool Restrict(
         ref BigInteger first,
         ref BigInteger last,
         BigInteger alpha,
@@ -184,25 +184,5 @@ internal static class GraphJourneyTickIntervals
         return slope.Sign < 0
             ? interval.Last
             : interval.First;
-    }
-
-    /// <summary>Clips only a departure axis, after preserving any separate wide-arrival obligation.</summary>
-    internal static GraphJourneyTickInterval? Intersect(
-        GraphJourneyTickInterval left,
-        BigInteger? start,
-        BigInteger? end
-    )
-    {
-        var first = start is { } lower
-            ? BigInteger.Max(left.First, lower)
-            : left.First;
-
-        var last = end is { } upper
-            ? BigInteger.Min(left.Last, upper - 1)
-            : left.Last;
-
-        return first <= last
-            ? new GraphJourneyTickInterval((long)first, (long)last)
-            : null;
     }
 }

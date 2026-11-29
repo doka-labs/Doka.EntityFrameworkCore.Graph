@@ -95,7 +95,7 @@ internal static class GraphRelationalProjection
         object value
     ) => s_parts
         .GetValue(key, static descriptor => new KeyParts(descriptor))
-        .Split(value);
+        .ToParts(value);
 
     /// <summary>Snapshots complete mapped coordinates and invokes their sole canonical key constructor.</summary>
     internal static object Compose(
@@ -119,7 +119,8 @@ internal static class GraphRelationalProjection
             components[index] = true switch
             {
                 _ when component.Property is { } property => Snapshot(property.Metadata, values[index]),
-                _ when component.NativeMapping is { } mapping => GraphHostProofValueSnapshots.Snapshot(mapping.Comparer,
+                _ when component.NativeMapping is { } mapping => GraphHostProofValueSnapshots.Snapshot(
+                        mapping.Comparer,
                         values[index])
                     ?? throw Invariant("A virtual key coordinate has no qualified native snapshot value."),
                 _ => throw Invariant("A virtual key coordinate has no qualified native snapshot mapping."),
@@ -132,7 +133,7 @@ internal static class GraphRelationalProjection
             : KeyComposer
                 .Cache
                 .GetValue(key, static shape => new KeyComposer(shape))
-                .Compose(components);
+                .FromParts(components);
     }
 
     /// <summary>Validates actual mapped scalar type/nullability before taking its shared detached snapshot.</summary>
@@ -211,33 +212,6 @@ internal static class GraphRelationalProjection
         ?? throw new GraphQueryException(
             GraphQueryFailureReason.UnsupportedCombination,
             "A virtual canonical coordinate has no qualified native representation.");
-
-    internal static Expression EqualComponents(
-        IReadOnlyList<GraphPropertyDescriptor> properties,
-        Expression row,
-        IReadOnlyList<object?> values
-    )
-    {
-        if (properties.Count != values.Count)
-        {
-            throw new GraphQueryException(
-                GraphQueryFailureReason.InvalidRequest,
-                "The complete key does not match its mapped component count.");
-        }
-
-        Expression result = Expression.Constant(true);
-
-        for (var index = 0; index < properties.Count; index++)
-        {
-            result = Expression.AndAlso(
-                result,
-                Equal(
-                    Property(row, properties[index]),
-                    Parameter(values[index], properties[index].ClrType)));
-        }
-
-        return result;
-    }
 
     /// <summary>Compares two row-independent virtual operands using EF's native parameter translation.</summary>
     /// <remarks>Mapped row expressions must use <see cref="Equal" /> without parameter markers.</remarks>
@@ -380,12 +354,12 @@ internal static class GraphRelationalProjection
                 ? Apply(split, typed)
                 : Expression.NewArrayInit(typeof(object), value);
 
-            Split = Expression
+            ToParts = Expression
                 .Lambda<Func<object, object?[]>>(body, value)
                 .Compile();
         }
 
-        internal Func<object, object?[]> Split { get; }
+        internal Func<object, object?[]> ToParts { get; }
     }
 
     private sealed class KeyComposer
@@ -403,12 +377,12 @@ internal static class GraphRelationalProjection
 
             var values = Expression.Parameter(typeof(object[]), "components");
             var body = Apply(compose, values);
-            Compose = Expression
+            FromParts = Expression
                 .Lambda<Func<object?[], object>>(Expression.Convert(body, typeof(object)), values)
                 .Compile();
         }
 
-        internal Func<object?[], object> Compose { get; }
+        internal Func<object?[], object> FromParts { get; }
     }
 
     private sealed class Substitution : ExpressionVisitor

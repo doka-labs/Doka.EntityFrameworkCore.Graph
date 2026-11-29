@@ -47,13 +47,14 @@ internal static partial class GraphModelCompiler
                             "Nullable node-index sort components require explicit null order.");
                     }
 
-                    source.Roles.Add(new GraphBoundRole(
-                        GraphRoleKind.NodeIndexSortKey,
-                        key.Properties,
-                        declaration.Name,
-                        key.Read,
-                        ValueType: declaration.SortKeyType,
-                        KeyBinding: key));
+                    source.Roles.Add(
+                        new GraphBoundRole(
+                            GraphRoleKind.NodeIndexSortKey,
+                            key.Properties,
+                            declaration.Name,
+                            key.Read,
+                            ValueType: declaration.SortKeyType,
+                            KeyBinding: key));
                 }
 
                 // WHY: Axis ordinals are part of the declared geometric contract, not a property-name sort.
@@ -63,24 +64,26 @@ internal static partial class GraphModelCompiler
                     var coordinate = declaration.Coordinates[axis];
                     var properties = IndexInputs(source, coordinate);
                     inputs.UnionWith(properties);
-                    source.Roles.Add(new GraphBoundRole(
-                        GraphRoleKind.NodeIndexCoordinate,
-                        properties,
-                        declaration.Name + ":" + axis.ToString(CultureInfo.InvariantCulture),
-                        coordinate,
-                        ValueType: typeof(double)));
+                    source.Roles.Add(
+                        new GraphBoundRole(
+                            GraphRoleKind.NodeIndexCoordinate,
+                            properties,
+                            declaration.Name + ":" + axis.ToString(CultureInfo.InvariantCulture),
+                            coordinate,
+                            ValueType: typeof(double)));
                 }
 
                 if (declaration.Membership is { } membership)
                 {
                     var properties = IndexInputs(source, membership);
                     inputs.UnionWith(properties);
-                    source.Roles.Add(new GraphBoundRole(
-                        GraphRoleKind.NodeIndexMembership,
-                        properties,
-                        declaration.Name,
-                        membership,
-                        ValueType: typeof(bool)));
+                    source.Roles.Add(
+                        new GraphBoundRole(
+                            GraphRoleKind.NodeIndexMembership,
+                            properties,
+                            declaration.Name,
+                            membership,
+                            ValueType: typeof(bool)));
                 }
 
                 if (!grouped.TryGetValue(declaration.Name, out var contributions))
@@ -108,22 +111,26 @@ internal static partial class GraphModelCompiler
                     }
                 }
 
-                contributions.Add(new GraphBoundNodeIndexSource(
-                    source,
-                    declaration,
-                    key,
-                    // WHY: Keep this eager materialization explicit instead of using a spread.
-                    // ReSharper disable once UseCollectionExpression
-                    Array.AsReadOnly(inputs.ToArray())));
+                contributions.Add(
+                    new GraphBoundNodeIndexSource(
+                        source,
+                        declaration,
+                        key,
+
+                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                        // ReSharper disable once UseCollectionExpression
+                        Array.AsReadOnly(inputs.ToArray())));
             }
         }
 
-        return Array.AsReadOnly(grouped
-            .Values
-            .Select(sources => new GraphBoundNodeIndex(sources[0].Declaration, sources.AsReadOnly()))
-            // WHY: Keep this eager materialization explicit instead of using a spread.
-            // ReSharper disable once UseCollectionExpression
-            .ToArray());
+        return Array.AsReadOnly(
+            grouped
+                .Values
+                .Select(sources => new GraphBoundNodeIndex(sources[0].Declaration, sources.AsReadOnly()))
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray());
     }
 
     /// <summary>Rejects implicit storage/visibility defaults before any private table is declared.</summary>
@@ -158,12 +165,14 @@ internal static partial class GraphModelCompiler
         var reader = new GraphExpressionProperties(source.EntityType, expression.Parameters[0]);
         reader.Visit(expression.Body);
 
-        return Array.AsReadOnly(reader
-            .Properties
-            .Select(property => (IConventionProperty)property)
-            // WHY: Keep this eager materialization explicit instead of using a spread.
-            // ReSharper disable once UseCollectionExpression
-            .ToArray());
+        return Array.AsReadOnly(
+            reader
+                .Properties
+                .Select(property => (IConventionProperty)property)
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray());
     }
 
     /// <summary>Freezes source references, native sort components, and property footprints together.</summary>
@@ -172,38 +181,45 @@ internal static partial class GraphModelCompiler
         GraphProviderModelFacts? facts
     ) => definition.NodeIndexes.Count == 0
         ? Array.Empty<GraphNodeIndexDescriptor>()
-        : Array.AsReadOnly(definition
-            .NodeIndexes
-            .Select(index => new GraphNodeIndexDescriptor(
-                index.Declaration.Name,
-                index.Declaration.Kind,
-                index.Declaration.Storage!.Value,
-                index.Declaration.Visibility!.Value,
-                index.Declaration.Coordinates.Count,
-                index.Declaration.SortKeyType,
-                index.Declaration.Descending,
-                index.Declaration.NullOrder,
-                Array.AsReadOnly(index
-                    .Sources
-                    .Select(source => new GraphNodeIndexSourceDescriptor(
-                        source.Source.Path,
-                        source.Declaration.Membership,
-                        // WHY: Keep this eager materialization explicit instead of using a spread.
-                        // ReSharper disable once UseCollectionExpression
-                        Array.AsReadOnly(source.Declaration.Coordinates.ToArray()),
-                        CaptureKey(source.SortKey, facts),
-                        Array.AsReadOnly(source
-                            .Properties
-                            .Select(property => CaptureProperty(property, facts))
+        : Array.AsReadOnly(
+            definition
+                .NodeIndexes
+                .Select(index => new GraphNodeIndexDescriptor(
+                    index.Declaration.Name,
+                    index.Declaration.Kind,
+                    index.Declaration.Storage!.Value,
+                    index.Declaration.Visibility!.Value,
+                    index.Declaration.Coordinates.Count,
+                    index.Declaration.SortKeyType,
+                    index.Declaration.Descending,
+                    index.Declaration.NullOrder,
+                    Array.AsReadOnly(
+                        index
+                            .Sources
+                            .Select(source => new GraphNodeIndexSourceDescriptor(
+                                source.Source.Path,
+                                source.Declaration.Membership,
+
+                                // WHY: Keep this eager materialization explicit instead of using a spread.
+                                // ReSharper disable once UseCollectionExpression
+                                Array.AsReadOnly(source.Declaration.Coordinates.ToArray()),
+                                CaptureKey(source.SortKey, facts),
+                                Array.AsReadOnly(
+                                    source
+                                        .Properties
+                                        .Select(property => CaptureProperty(property, facts))
+
+                                        // WHY: Keep this eager materialization explicit instead of using a spread.
+                                        // ReSharper disable once UseCollectionExpression
+                                        .ToArray())))
+
                             // WHY: Keep this eager materialization explicit instead of using a spread.
                             // ReSharper disable once UseCollectionExpression
-                            .ToArray())))
-                    // WHY: Keep this eager materialization explicit instead of using a spread.
-                    // ReSharper disable once UseCollectionExpression
-                    .ToArray()),
-                index.Tables,
-                index.RevisionOwner))
-            // WHY: Keep this eager materialization explicit instead of using a spread.
-            // ReSharper disable once UseCollectionExpression
-            .ToArray());
+                            .ToArray()),
+                    index.Tables,
+                    index.RevisionOwner))
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray());
 }

@@ -75,12 +75,16 @@ public sealed class SampleDemoOutcomeTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
-        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        await using var output = new StringWriter(CultureInfo.InvariantCulture);
 
         // Act
         await ScimMembershipDemo.RunAsync(database.ConnectionString, database.Version, output, cancellationToken);
         await using var host = database.CreateContext();
-        var revisions = await host.Resources.Select(row => row.Revision).ToArrayAsync(cancellationToken);
+        var revisions = await host
+            .Resources
+            .Select(row => row.Revision)
+            .ToArrayAsync(cancellationToken);
+
         var memberships = await host.Memberships.CountAsync(cancellationToken);
         var journal = await host.Journal.CountAsync(cancellationToken);
 
@@ -105,7 +109,7 @@ public sealed class SampleDemoOutcomeTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
-        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        await using var output = new StringWriter(CultureInfo.InvariantCulture);
 
         // Act
         await FamilyTreeDemo.RunAsync(database.ConnectionString, database.Version, output, cancellationToken);
@@ -132,12 +136,15 @@ public sealed class SampleDemoOutcomeTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
-        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        await using var output = new StringWriter(CultureInfo.InvariantCulture);
 
         // Act
         await RoutingDemo.RunAsync(database.ConnectionString, database.Version, output, cancellationToken);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
-        var links = await host.Links.OrderBy(row => row.Id).ToArrayAsync(cancellationToken);
+        var links = await host
+            .Links
+            .OrderBy(row => row.Id)
+            .ToArrayAsync(cancellationToken);
 
         // Assert
         Assert.Equal(s_routingOutput, Lines(output));
@@ -160,19 +167,21 @@ public sealed class SampleDemoOutcomeTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
-        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        await using var output = new StringWriter(CultureInfo.InvariantCulture);
 
         // Act
-        await Doka.Graph.Indexes.Consumer.IndexDemo.RunAsync(
+        await IndexDemo.RunAsync(
             database.ConnectionString,
             database.Version,
             output,
             cancellationToken);
 
-        await using var host = database.CreateContext<Doka.Graph.Indexes.Consumer.IndexCatalogContext>(
-            options => new Doka.Graph.Indexes.Consumer.IndexCatalogContext(options));
+        await using var host = database.CreateContext<IndexCatalogContext>(options => new IndexCatalogContext(options));
 
-        var points = await host.Points.OrderBy(row => row.Id).ToArrayAsync(cancellationToken);
+        var points = await host
+            .Points
+            .OrderBy(row => row.Id)
+            .ToArrayAsync(cancellationToken);
 
         // Assert
         Assert.Equal(s_indexOutput, Lines(output));
@@ -200,7 +209,7 @@ public sealed class SampleDemoOutcomeTests
         // Arrange
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        await using var output = new StringWriter(CultureInfo.InvariantCulture);
         var version = MySqlServerVersion.Parse("12.3.3-MariaDB");
 
         // Act
@@ -209,8 +218,11 @@ public sealed class SampleDemoOutcomeTests
             "scim" => ScimMembershipDemo.RunAsync(string.Empty, version, output, cancellation.Token),
             "family" => FamilyTreeDemo.RunAsync(string.Empty, version, output, cancellation.Token),
             "routing" => RoutingDemo.RunAsync(string.Empty, version, output, cancellation.Token),
-            "indexes" => Doka.Graph.Indexes.Consumer.IndexDemo.RunAsync(
-                string.Empty, version, output, cancellation.Token),
+            "indexes" => IndexDemo.RunAsync(
+                string.Empty,
+                version,
+                output,
+                cancellation.Token),
             _ => throw new InvalidOperationException("Unknown sample selection."),
         });
 
@@ -222,5 +234,7 @@ public sealed class SampleDemoOutcomeTests
 
     private static string[] Lines(
         StringWriter output
-    ) => output.ToString().Split(output.NewLine, StringSplitOptions.RemoveEmptyEntries);
+    ) => output
+        .ToString()
+        .Split(output.NewLine, StringSplitOptions.RemoveEmptyEntries);
 }

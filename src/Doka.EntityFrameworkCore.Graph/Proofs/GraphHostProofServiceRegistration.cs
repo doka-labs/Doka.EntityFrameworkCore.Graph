@@ -4,6 +4,10 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal interface IGraphHostProofRegistration
 {
     /// <summary>Gets the actual EF provider identity this fixed integration supports.</summary>
+
+    // WHY: Each registration passes its own ProviderName to the shared installer; the interface
+    // keeps the provider identity part of every registration contract.
+    // ReSharper disable once UnusedMemberInSuper.Global
     string ProviderName { get; }
 
     /// <summary>Installs preserving scoped integration without accessing a context or native state.</summary>
@@ -23,11 +27,7 @@ internal interface IGraphHostProofCommandDiagnostics : IRelationalCommandDiagnos
 }
 
 /// <summary>Preserves the actual final transaction diagnostics aggregate for explicitly lent native markers.</summary>
-internal interface IGraphHostProofTransactionDiagnostics : IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>
-{
-    /// <summary>Gets the exact privately preserved original transaction logger.</summary>
-    IDiagnosticsLogger<DbLoggerCategory.Database.Transaction> Original { get; }
-}
+internal interface IGraphHostProofTransactionDiagnostics : IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>;
 
 /// <summary>Preserves real scoped originals and independently checks the final operational topology.</summary>
 internal static class GraphHostProofServiceRegistration

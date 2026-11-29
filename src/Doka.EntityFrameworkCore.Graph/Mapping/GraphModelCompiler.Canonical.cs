@@ -8,7 +8,8 @@ internal static partial class GraphModelCompiler
     )
     {
         var replacements = new Dictionary<GraphBoundKey, GraphBoundKey>(ReferenceEqualityComparer.Instance);
-        NormalizeCanonicalFamily(replacements,
+        NormalizeCanonicalFamily(
+            replacements,
             definition
                 .Sources
                 .Select(source => source.GraphKey)
@@ -18,14 +19,16 @@ internal static partial class GraphModelCompiler
                         .SelectMany(proof => proof.Dependencies)
                         .Select(dependency => dependency.DomainKey)));
 
-        NormalizeCanonicalFamily(replacements,
+        NormalizeCanonicalFamily(
+            replacements,
             definition
                 .Sources
                 .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
                 .Select(source => source.Key)
                 .Concat(definition.Sources.SelectMany(source => new[] { source.SourceKey, source.TargetKey })));
 
-        NormalizeCanonicalFamily(replacements,
+        NormalizeCanonicalFamily(
+            replacements,
             definition
                 .Sources
                 .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
@@ -40,7 +43,8 @@ internal static partial class GraphModelCompiler
                         .Select(role => role.KeyBinding)),
             false);
 
-        NormalizeCanonicalFamily(replacements,
+        NormalizeCanonicalFamily(
+            replacements,
             definition
                 .Sources
                 .Where(source => source.Kind is GraphSourceKind.Edge)
@@ -50,7 +54,8 @@ internal static partial class GraphModelCompiler
         foreach (var edge in definition.Sources.Where(source =>
             source.Kind is GraphSourceKind.Edge && source.Key is not null))
         {
-            NormalizeCanonicalFamily(replacements,
+            NormalizeCanonicalFamily(
+                replacements,
                 new[] { replacements.GetValueOrDefault(edge.Key!, edge.Key!) }
                     .Concat(
                         definition
@@ -63,7 +68,8 @@ internal static partial class GraphModelCompiler
 
         foreach (var recurrence in definition.Sources.Where(source => source.Kind is GraphSourceKind.Recurrence))
         {
-            NormalizeCanonicalFamily(replacements,
+            NormalizeCanonicalFamily(
+                replacements,
                 recurrence
                     .Roles
                     .Where(role => role.Kind is GraphRoleKind.RecurrenceRuleKey)
@@ -208,6 +214,7 @@ internal static partial class GraphModelCompiler
                 components
                     .Where(component => component.Property is not null)
                     .Select(component => component.Property!)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray());

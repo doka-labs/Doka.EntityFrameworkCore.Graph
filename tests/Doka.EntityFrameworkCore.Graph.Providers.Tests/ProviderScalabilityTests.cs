@@ -485,7 +485,7 @@ public sealed class ProviderScalabilityTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             LastSql = command.CommandText;

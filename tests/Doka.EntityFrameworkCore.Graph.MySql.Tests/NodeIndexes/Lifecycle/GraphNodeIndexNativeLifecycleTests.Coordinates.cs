@@ -13,14 +13,16 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             ConfigureTextCoordinate,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
             cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(NativeDirectedGraph));
@@ -56,7 +58,9 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         {
             // WHY: The generated identifier is provider-delimited and column facts are qualified metadata;
             // the Unicode payload remains a command parameter rather than executable SQL.
-            await context.Database.ExecuteSqlRawAsync(platform.WorkspaceDialect.CreateTemporaryTableSql(address,
+            await context.Database.ExecuteSqlRawAsync(
+                platform.WorkspaceDialect.CreateTemporaryTableSql(
+                    address,
                     $$"""`Value` {{column}}"""),
                 cancellationToken);
 
@@ -69,10 +73,11 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             command.Transaction = transaction.GetDbTransaction();
             command.CommandTimeout = TestExecutionPolicy.CommandTimeoutSeconds;
             command.CommandText = $$"""INSERT INTO {{address}} (`Value`) VALUES (@payload)""";
-            command.Parameters.Add(component.Property!
-                .Metadata
-                .GetRelationalTypeMapping()
-                .CreateParameter(command, "payload", TextValue));
+            command.Parameters.Add(
+                component.Property!
+                    .Metadata
+                    .GetRelationalTypeMapping()
+                    .CreateParameter(command, "payload", TextValue));
 
             await command.ExecuteNonQueryAsync(cancellationToken);
             command.Parameters.Clear();
@@ -90,7 +95,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             try
             {
                 // WHY: A native temporary table survives rollback; owned cleanup must ignore forward cancellation.
-                await context.Database.ExecuteSqlRawAsync(platform.WorkspaceDialect.DropTemporaryTableSql(address),
+                await context.Database.ExecuteSqlRawAsync(
+                    platform.WorkspaceDialect.DropTemporaryTableSql(address),
                     CancellationToken.None);
             }
             catch (Exception cleanup)
@@ -122,7 +128,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             .UseCollation("utf8mb4_unicode_ci");
 
         model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(node => node
-            .HasOrderedIndex<string?>("text",
+            .HasOrderedIndex<string?>(
+                "text",
                 index => index
                     .UseStorage(GraphNodeIndexStorage.Process)
                     .WithVisibility(GraphNodeIndexVisibility.Fixed)

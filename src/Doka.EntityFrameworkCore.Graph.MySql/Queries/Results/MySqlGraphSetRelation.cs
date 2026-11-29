@@ -434,7 +434,7 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Reconstructs complete canonical result coordinates using the shared constructor expansion.</summary>
-    internal static new Expression BuildResultKey(
+    internal static Expression BuildResultKey(
         GraphKeyDescriptor key,
         string prefix,
         Expression row,
@@ -447,7 +447,7 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
         static (value, property) => MySqlGraphBinaryProjection.Wrap(value, property.GetRelationalTypeMapping()));
 
     /// <summary>Retains bound provenance and the native binary projection of graph-instance coordinates.</summary>
-    internal static new Expression BuildGraphReference(
+    internal static Expression BuildGraphReference(
         GraphReference<TGraphKey> graph,
         Expression row,
         IEntityType metadata,

@@ -269,9 +269,11 @@ public sealed class GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>
         RequestedAreas = requested;
         ValidatedAreas = validated;
         Observation = observation;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Findings = Array.AsReadOnly(findings.ToArray());
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         FindingCounts = Array.AsReadOnly(counts.ToArray());
@@ -379,10 +381,12 @@ public sealed class GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>
         Graph = graph;
         Mode = mode;
         Observation = observation;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Targets = Array.AsReadOnly(targets.ToArray());
         Readiness = readiness;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Blockers = Array.AsReadOnly(blockers.ToArray());
@@ -443,6 +447,7 @@ public sealed class GraphRebuildReceipt<TGraphKey>
         graph.EnsureValid();
         Graph = graph;
         Mode = mode;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Targets = Array.AsReadOnly(targets.ToArray());

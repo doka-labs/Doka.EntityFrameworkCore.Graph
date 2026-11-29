@@ -97,13 +97,14 @@ internal static partial class GraphPrivateProofSchema
                 Array.AsReadOnly(
                     uses
                         .Distinct()
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray()));
         }
 
         /// <summary>Resolves the exact primary canonical origin of one private address coordinate.</summary>
-        internal AddressOrigin Origin(
+        private AddressOrigin Origin(
             Coordinate<IProperty> coordinate,
             IProperty stored
         )
@@ -145,10 +146,10 @@ internal static partial class GraphPrivateProofSchema
                     var path = simpleKey.Components[coordinate.Index].Path;
 
                     if (path.Count > 0
-                        && path[0] is nameof(SimpleEdgeKey<int>.First)
-                            or nameof(SimpleEdgeKey<int>.Second))
+                        && path[0] is nameof(SimpleEdgeKey<>.First)
+                            or nameof(SimpleEdgeKey<>.Second))
                     {
-                        endpointKey = path[0] == nameof(SimpleEdgeKey<int>.First)
+                        endpointKey = path[0] == nameof(SimpleEdgeKey<>.First)
                             ? _owner.SourceKey
                             : _owner.TargetKey;
 

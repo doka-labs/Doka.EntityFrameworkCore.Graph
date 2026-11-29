@@ -74,7 +74,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
     )
     {
         await _dialect
-            .RequireTransactionAsync(Lease, Binding.Descriptor, cancellationToken)
+            .RequireTransactionAsync(Lease, cancellationToken)
             .ConfigureAwait(false);
 
         _boundary.EntryTransactionActive = true;
@@ -139,7 +139,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
                 .ConfigureAwait(false);
 
             await _dialect
-                .ProtectAsync(Lease, source, graphKey, cancellationToken, _nativeDomains)
+                .ProtectAsync(Lease, source, graphKey, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -186,7 +186,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
             .ConfigureAwait(false);
 
         await _dialect
-            .RequireTransactionAsync(Lease, Binding.Descriptor, cancellationToken)
+            .RequireTransactionAsync(Lease, cancellationToken)
             .ConfigureAwait(false);
 
         await Lease

@@ -262,7 +262,8 @@ public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>
 
             var split = _coordinates[node.Point * Dimensions + node.Axis];
             var below = origin[node.Axis] <= split;
-            VisitSingle(origin,
+            VisitSingle(
+                origin,
                 below
                     ? node.Left
                     : node.Right,
@@ -282,7 +283,8 @@ public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>
                 PointCoordinates(candidate.Point),
                 candidate.Bounds))
             {
-                VisitSingle(origin,
+                VisitSingle(
+                    origin,
                     below
                         ? node.Right
                         : node.Left,

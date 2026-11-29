@@ -76,7 +76,7 @@ public class MutationInputBenchmarks : NativeBenchmarkCase
             {
                 var query = nodes.Select(row => new GraphDataInput<EdgeInput<long>, BenchmarkPayload>(
                     new EdgeInput<long>(1, row.Id),
-                    GraphValue.Specified<BenchmarkPayload>(new BenchmarkPayload("typed-" + row.Id))));
+                    GraphValue.Specified(new BenchmarkPayload("typed-" + row.Id))));
 
                 var dataWriter = writer.WithData(BenchmarkGraph.Data);
 

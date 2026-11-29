@@ -112,10 +112,6 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationStore store
     ) => new(store);
 
-    internal static bool IsEnding(
-        GraphRelationalMutationStore store
-    ) => s_consumption.TryGetValue(store, out var state) && state.Ending;
-
     internal sealed class InstanceEnd : IDisposable
     {
         private readonly Consumed _state;

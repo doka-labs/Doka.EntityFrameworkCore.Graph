@@ -111,7 +111,8 @@ public sealed class GraphHostEdgeEffectTests
                                         Payload = "created",
                                     });
 
-                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
+                                await host.SaveGraphHostChangesAsync(
+                                    host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -213,7 +214,8 @@ public sealed class GraphHostEdgeEffectTests
                                         .IsModified = true;
                                 }
 
-                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
+                                await host.SaveGraphHostChangesAsync(
+                                    host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -312,7 +314,8 @@ public sealed class GraphHostEdgeEffectTests
                                     .SingleAsync(saveCancellationToken);
 
                                 row.ToId = 3;
-                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
+                                await host.SaveGraphHostChangesAsync(
+                                    host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -523,7 +526,8 @@ public sealed class GraphHostEdgeEffectTests
                                     .Property(edge => edge.Payload)
                                     .IsModified = true;
 
-                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
+                                await host.SaveGraphHostChangesAsync(
+                                    host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -607,7 +611,8 @@ public sealed class GraphHostEdgeEffectTests
                                         .Property(edge => edge.Enabled)
                                         .IsModified = true;
 
-                                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
+                                    await host.SaveGraphHostChangesAsync(
+                                        host.SaveChangesAsync,
                                         saveCancellationToken);
                                 },
                                 signalCancellationToken);
@@ -697,7 +702,8 @@ public sealed class GraphHostEdgeEffectTests
                                     .SingleAsync(saveCancellationToken);
 
                                 row.Payload = "ordinary";
-                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
+                                await host.SaveGraphHostChangesAsync(
+                                    host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -725,7 +731,8 @@ public sealed class GraphHostEdgeEffectTests
                                     .SingleAsync(saveCancellationToken);
 
                                 row.Payload = "captured";
-                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
+                                await host.SaveGraphHostChangesAsync(
+                                    host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);

@@ -148,7 +148,7 @@ internal sealed partial class GraphRelationalHostSaveWork
             }
 
             SourceEffect? tracked = null;
-            var trackedSet = TrackedOriginals(view, row.Source);
+            var trackedSet = FindTrackedOriginals(view, row.Source);
 
             if (trackedSet?.Before is { } trackedBefore
                 && await trackedBefore
@@ -494,7 +494,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     continue;
                 }
 
-                var tracked = TrackedOriginals(view, row.Source);
+                var tracked = FindTrackedOriginals(view, row.Source);
 
                 if (tracked is null)
                 {
@@ -535,7 +535,7 @@ internal sealed partial class GraphRelationalHostSaveWork
         }
     }
 
-    private static TrackedOriginalSet? TrackedOriginals(
+    private static TrackedOriginalSet? FindTrackedOriginals(
         View view,
         GraphSourceDescriptor source
     )
@@ -560,7 +560,7 @@ internal sealed partial class GraphRelationalHostSaveWork
         CancellationToken cancellationToken
     )
     {
-        var tracked = TrackedOriginals(view, after.Source);
+        var tracked = FindTrackedOriginals(view, after.Source);
 
         return tracked?.After is { } physical
             && await physical

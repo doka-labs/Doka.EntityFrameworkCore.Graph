@@ -3,8 +3,6 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Checks actual EF preparation without replacing entry lists, adapters or native batches.</summary>
 internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
 {
-    private ICommandBatchPreparer? _inner;
-
     public GraphHostProofCommandBatchPreparer(
         GraphHostProofScopeState state
     )
@@ -13,7 +11,7 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
     }
 
     /// <summary>Gets the lazily resolved original from the same actual EF scope.</summary>
-    internal ICommandBatchPreparer Inner => _inner ??=
+    internal ICommandBatchPreparer Inner => field ??=
         GraphHostProofServiceRegistration.Original<ICommandBatchPreparer>(State.Services);
 
     /// <summary>Gets the actual shared rental state for final topology verification.</summary>
@@ -98,6 +96,9 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
 
     private static void CheckUnrelated(
         GraphHostProofModelIndex index,
+
+        // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
         GraphContextRental rental,
         IUpdateEntry entry
     )

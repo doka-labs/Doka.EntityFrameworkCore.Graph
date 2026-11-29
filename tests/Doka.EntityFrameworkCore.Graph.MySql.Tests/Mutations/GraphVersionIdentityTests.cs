@@ -30,6 +30,8 @@ public sealed class GraphVersionIdentityTests
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
+        // WHY: These are binary test values spelled as bytes, not text.
+        // ReSharper disable once UseUtf8StringLiteral
         var bytes = new byte[] { 0, 39, 92 };
         var originalGraph = new CompositeGraphKey(17L, new ScopeCode("SCOPE"));
         var otherGraph = new CompositeGraphKey(99L, new ScopeCode("other"));
@@ -133,6 +135,9 @@ public sealed class GraphVersionIdentityTests
                 .Reason);
 
         Assert.Equal(GraphAddOutcome.AlreadyPresent, noop.Outcome);
+
+        // WHY: These are binary test values spelled as bytes, not text.
+        // ReSharper disable once UseUtf8StringLiteral
         Assert.Equal(new byte[] { 0, 39, 92 }, bytes);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Same(outer, host.Database.CurrentTransaction);
@@ -332,7 +337,7 @@ public sealed class GraphVersionIdentityTests
 
     /// <summary>Uses converted composite graph and node identities.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class CompositeGraph : GraphAccess<CompositeGraphKey, CompositeNodeKey> { }
+    public sealed class CompositeGraph : GraphAccess<CompositeGraphKey, CompositeNodeKey>;
 
     /// <summary>Retains an explicitly mapped scalar value object.</summary>
     public readonly record struct ScopeCode(string Value);

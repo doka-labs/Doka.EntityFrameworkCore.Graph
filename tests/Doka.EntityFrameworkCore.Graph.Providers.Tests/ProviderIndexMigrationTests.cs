@@ -75,6 +75,7 @@ public sealed class ProviderIndexMigrationTests
                     index
                         .Columns
                         .Select(column => column.Name)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray())))
@@ -92,6 +93,7 @@ public sealed class ProviderIndexMigrationTests
                     .PrimaryKey
                     .Columns
                     .Select(column => column.Name)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()))
@@ -277,6 +279,7 @@ public sealed class ProviderIndexMigrationTests
                 group
                     .OrderBy(row => row.Ordinal)
                     .Select(row => row.Column)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()))

@@ -15,7 +15,7 @@ internal static class MySqlGraphPagingServices
             static (provider, inner) => new MySqlGraphPagingPostprocessorFactory(provider, inner));
     }
 
-    internal static void InstallNative(
+    private static void InstallNative(
         IServiceCollection services
     ) => services.TryAddEnumerable(
         ServiceDescriptor.Scoped<IMethodCallTranslatorPlugin, MySqlGraphPagingComparisonPlugin>());

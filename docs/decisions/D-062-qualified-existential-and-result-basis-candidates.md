@@ -1,7 +1,7 @@
 ---
 id: D-062
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -83,7 +83,7 @@ MariaDB 10.11/11.4/11.8/12.3 and MySQL 8.4/9.7 profile, plus 15 set/converter ca
 memory/file and PostgreSQL 15/16/17/18 profile: 276 cases in this scope. The current complete portable
 primary run passed 1,710 cases without failures or skips. This includes actual shared/indexed execution,
 nullable CASE positions, retained-reference counterexamples and cleanup failures. The full MariaDB 12.3
-run retains [two known external transport controls](../testing.md#known-external-transport-failures); no SQL Server native execution is claimed. These
+run retains [two known external transport controls](../../tests/README.md#known-external-transport-failures); no SQL Server native execution is claimed. These
 bounded observations do not change the normal reference selection.
 
 ## Pros and Cons of the Options
@@ -232,12 +232,16 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-062) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 

@@ -335,7 +335,7 @@ internal sealed class GraphSearchLabelArena<TPayload> : IDisposable
             return false;
         }
 
-        observation = new SlotObservation(index, slot.ParentOrFree, slot.References);
+        observation = new SlotObservation(slot.ParentOrFree, slot.References);
 
         return true;
     }
@@ -410,7 +410,6 @@ internal sealed class GraphSearchLabelArena<TPayload> : IDisposable
 
     /// <summary>Contains only borrowed index/reference facts, never a copied witness.</summary>
     internal readonly record struct SlotObservation(
-        int Index,
         int Parent,
         long References
     );

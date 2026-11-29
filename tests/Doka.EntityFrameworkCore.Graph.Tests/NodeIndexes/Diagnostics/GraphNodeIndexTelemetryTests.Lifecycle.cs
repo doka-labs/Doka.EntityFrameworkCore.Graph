@@ -66,7 +66,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
         // Assert
         Assert.Equal(s_lifecycleNames, listener.Activities.Select(activity => activity.OperationName));
         Assert.Equal(5, listener.Measurements.Count(item => item.Name == GraphTelemetry.OperationsInstrumentName));
-        Assert.All(listener.Activities,
+        Assert.All(
+            listener.Activities,
             activity =>
             {
                 Assert.Equal("sqlite", activity.GetTagItem("graph.provider"));
@@ -103,7 +104,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
                 .OpenAsync(cancellationToken));
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(failure)
                 .Reason);
 
@@ -178,7 +180,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
             {
                 await context.Database.OpenConnectionAsync(cancellationToken);
                 await context.Database.EnsureCreatedAsync(cancellationToken);
-                context.AddRange(new IndexNode
+                context.AddRange(
+                    new IndexNode
                     {
                         Id = 1,
                         X = 0,
@@ -239,21 +242,24 @@ public sealed partial class GraphNodeIndexTelemetryTests
                 graph.Nodes<IndexNode>(node =>
                 {
                     node.HasNodeKey(row => row.Id);
-                    node.HasKdIndex("private-spatial-payload",
+                    node.HasKdIndex(
+                        "private-spatial-payload",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Axis(row => row.X)
                             .Axis(row => row.Y));
 
-                    node.HasKdIndex("private-process-payload",
+                    node.HasKdIndex(
+                        "private-process-payload",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Process)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Axis(row => row.X)
                             .Axis(row => row.Y));
 
-                    node.HasOrderedIndex<long>("private-ordered-payload",
+                    node.HasOrderedIndex<long>(
+                        "private-ordered-payload",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
@@ -264,7 +270,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class IndexGraph : GraphAccess<long, long> { }
+    private sealed class IndexGraph : GraphAccess<long, long>;
 
     // WHY: These seed-only rows stay immutable during observation; init accessors preserve EF materialization.
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -168,13 +168,13 @@ public sealed class GraphJourneyAcceptanceTests
     )
     {
         // Arrange
-        var graph = Graph(
+        var graph = CreateGraph(
             ["A", "B"],
             connected
                 ? [Edge(11, "A", "B", 1, end: 2)]
                 : []);
 
-        var request = Request(objective: objective, wait: GraphJourneyWaitMode.Forbidden);
+        var request = CreateRequest(objective: objective, wait: GraphJourneyWaitMode.Forbidden);
         var source = GraphJourneyOracle.CreateSource(graph);
         var traversal = Engine(source);
         GraphJourneyResult<string, string, int>? result;
@@ -246,10 +246,10 @@ public sealed class GraphJourneyAcceptanceTests
     )
     {
         // Arrange
-        var graph = Graph(["A", "B"], Edge(11, "A", "B", 1, end: 2));
+        var graph = CreateGraph(["A", "B"], Edge(11, "A", "B", 1, end: 2));
         var source = GraphJourneyOracle.CreateSource(graph);
         var traversal = Engine(source);
-        var request = Request(wait: GraphJourneyWaitMode.Forbidden);
+        var request = CreateRequest(wait: GraphJourneyWaitMode.Forbidden);
         var options = retained
             ? new GraphQueryOptions { MaxRetainedSearchStates = 0 }
             : new GraphQueryOptions { MaxExaminedTransitions = 0 };
@@ -381,7 +381,7 @@ public sealed class GraphJourneyAcceptanceTests
             ? "C"
             : "B";
 
-        var request = Request(wait: GraphJourneyWaitMode.Forbidden);
+        var request = CreateRequest(wait: GraphJourneyWaitMode.Forbidden);
         var traversal = Engine(source);
 
         // Act
@@ -487,7 +487,7 @@ public sealed class GraphJourneyAcceptanceTests
             [new JourneyTestEdge<string>(11, "A", "B", DurationSource: duration, Availability: availability)]);
 
         var traversal = Engine(source, (GraphJourneyReduction)reductions);
-        var request = Request(start: 7);
+        var request = CreateRequest(start: 7);
 
         // Act
         var qualified = profile.RequireCoverage(windows);
@@ -527,7 +527,7 @@ public sealed class GraphJourneyAcceptanceTests
             [new JourneyTestEdge<string>(11, "A", "B", DurationSource: durations, Availability: availability)]);
 
         var traversal = Engine(source);
-        var request = Request();
+        var request = CreateRequest();
 
         // Act
         var error = await Record.ExceptionAsync(async () => await traversal.ExecuteAsync(
@@ -564,7 +564,7 @@ public sealed class GraphJourneyAcceptanceTests
             [Node("A"), Node("B")],
             [new JourneyTestEdge<string>(11, "A", "B", DurationSource: durations, Availability: availability)]);
 
-        var graph = Graph(
+        var graph = CreateGraph(
             ["A", "B"],
             new JourneyOracleEdge(
                 11,
@@ -577,7 +577,7 @@ public sealed class GraphJourneyAcceptanceTests
                 ]));
 
         var traversal = Engine(source);
-        var request = Request();
+        var request = CreateRequest();
 
         // Act
         var actual = await traversal.ExecuteAsync(
@@ -652,7 +652,7 @@ public sealed class GraphJourneyAcceptanceTests
                         : TimeSpan.FromTicks(3)),
             ]);
 
-        var request = Request(start: Origin, arrival: Origin + 10, wait: GraphJourneyWaitMode.Forbidden);
+        var request = CreateRequest(start: Origin, arrival: Origin + 10, wait: GraphJourneyWaitMode.Forbidden);
         var traversal = Engine(source);
 
         // Act
@@ -704,7 +704,7 @@ public sealed class GraphJourneyAcceptanceTests
             [Node("A"), Node("B", nodeAvailability)],
             [new JourneyTestEdge<string>(11, "A", "B", TimeSpan.FromTicks(1), Availability: availability)]);
 
-        var request = Request(start: start);
+        var request = CreateRequest(start: start);
         var traversal = Engine(source);
 
         // Act
@@ -747,7 +747,7 @@ public sealed class GraphJourneyAcceptanceTests
             [Node("A"), Node("B")],
             [new JourneyTestEdge<string>(11, "A", "B", TimeSpan.FromTicks(5))]);
 
-        var request = Request(start: Origin);
+        var request = CreateRequest(start: Origin);
         var traversal = Engine(source, (GraphJourneyReduction)reductions);
 
         // Act
@@ -777,7 +777,7 @@ public sealed class GraphJourneyAcceptanceTests
         // Arrange
         var source = new GraphJourneyReadSourceFixture<string>([], []);
         var traversal = Engine(source);
-        var request = Request();
+        var request = CreateRequest();
 
         // Act
         var error = await Record.ExceptionAsync(async () =>
@@ -808,7 +808,7 @@ public sealed class GraphJourneyAcceptanceTests
         var other = new GraphJourneyReadSourceFixture<string>([Node("A")], []);
         var boundTraversal = Engine(new ScopedSource("G", bound));
         var otherTraversal = Engine(new ScopedSource("G2", other));
-        var request = Request();
+        var request = CreateRequest();
 
         // Act
         var control = await otherTraversal.ExecuteAsync(
@@ -856,7 +856,7 @@ public sealed class GraphJourneyAcceptanceTests
         var actual = await traversal.ExecuteAsync(
             "A",
             "A",
-            Request(),
+            CreateRequest(),
             direction: GraphTraversalDirection.Forward,
             options: null,
             cancellationToken: TestContext.Current.CancellationToken);
@@ -874,7 +874,7 @@ public sealed class GraphJourneyAcceptanceTests
     public void Dominates_ALaterFirstDeparture_DoesNotDominateABetterRemainingTotalWaitBudget()
     {
         // Arrange
-        var request = Request(objective: GraphJourneyObjective.Fastest, total: 5);
+        var request = CreateRequest(objective: GraphJourneyObjective.Fastest, total: 5);
 
         // WHY: Absent node availability proves all native ticks, without treating finite coverage as infinity.
         var proved = new GraphTickRange(0, GraphTickRange.MaximumExclusive);
@@ -970,7 +970,7 @@ public sealed class GraphJourneyAcceptanceTests
     public void Initial_AChild_KeepsItsExactOldPredecessorAfterABetterCurrentVersionIsPublished()
     {
         // Arrange
-        var request = Request(wait: GraphJourneyWaitMode.Forbidden);
+        var request = CreateRequest(wait: GraphJourneyWaitMode.Forbidden);
         var execution = new GraphExecutionScope(s_observed, TestContext.Current.CancellationToken);
         using var state = new GraphJourneyStateStore<string, int>(
             execution,
@@ -981,7 +981,7 @@ public sealed class GraphJourneyAcceptanceTests
             new GraphJourneyDiagnostics());
 
         var unbounded = new GraphJourneyTemporalRange(null, null);
-        var graph = Graph(
+        var graph = CreateGraph(
             ["A", "X", "B", "D"],
             Edge(10, "A", "X", 0),
             Edge(11, "X", "B", 1),
@@ -1099,7 +1099,7 @@ public sealed class GraphJourneyAcceptanceTests
         };
 
         var traversal = Engine(source);
-        var request = Request();
+        var request = CreateRequest();
 
         // Act
         var error = await Record.ExceptionAsync(async () =>
@@ -1152,7 +1152,7 @@ public sealed class GraphJourneyAcceptanceTests
             [new JourneyTestEdge<string>(11, "A", "B", TimeSpan.FromTicks(1))]);
 
         var traversal = Engine(source);
-        var request = Request();
+        var request = CreateRequest();
 
         // Act
         var error = await Record.ExceptionAsync(async () =>
@@ -1221,7 +1221,7 @@ public sealed class GraphJourneyAcceptanceTests
         var error = await Record.ExceptionAsync(async () => result = await traversal.ExecuteAsync(
             "A",
             "B",
-            Request(),
+            CreateRequest(),
             direction: GraphTraversalDirection.Forward,
             options: null,
             cancellationToken: TestContext.Current.CancellationToken));
@@ -1272,8 +1272,8 @@ public sealed class GraphJourneyAcceptanceTests
                 [new JourneyOracleNode("A"), new JourneyOracleNode("B")],
                 [directed, undirected],
                 GraphKind.Mixed),
-            "parallel" => Graph(["A", "B"], directed, Edge(12, "A", "B", 1, end: 10)),
-            _ => Graph(["A", "B"], directed),
+            "parallel" => CreateGraph(["A", "B"], directed, Edge(12, "A", "B", 1, end: 10)),
+            _ => CreateGraph(["A", "B"], directed),
         };
 
         var source = GraphJourneyOracle.CreateSource(graph);
@@ -1289,7 +1289,7 @@ public sealed class GraphJourneyAcceptanceTests
             ? GraphTraversalDirection.Reverse
             : GraphTraversalDirection.Forward;
 
-        var request = Request(wait: GraphJourneyWaitMode.Forbidden);
+        var request = CreateRequest(wait: GraphJourneyWaitMode.Forbidden);
         var expected = GraphJourneyOracle.Solve(graph, start, target, request, direction);
         var traversal = Engine(source);
 
@@ -1347,7 +1347,7 @@ public sealed class GraphJourneyAcceptanceTests
         var error = await Record.ExceptionAsync(async () => await traversal.ExecuteAsync(
             "A",
             "B",
-            Request(),
+            CreateRequest(),
             direction: GraphTraversalDirection.Forward,
             options: null,
             cancellationToken: TestContext.Current.CancellationToken));
@@ -1372,49 +1372,53 @@ public sealed class GraphJourneyAcceptanceTests
     ) => id switch
     {
         "GA-011P" => new CaseData(
-            Graph(["A", "B", "C"], Edge(11, "A", "B", 10), Edge(12, "B", "C", 10, start: 20)),
+            CreateGraph(["A", "B", "C"], Edge(11, "A", "B", 10), Edge(12, "B", "C", 10, start: 20)),
             "C",
-            Request(perVisit: 10, total: 10, arrival: 100),
+            CreateRequest(perVisit: 10, total: 10, arrival: 100),
             true,
             Arrival: 30,
             First: 0,
             Waiting: 10),
-        "GA-011N" => new CaseData(WaitingSeries(), "D", Request(perVisit: 10, total: 19, arrival: 100), false),
+        "GA-011N" => new CaseData(WaitingSeries(), "D", CreateRequest(perVisit: 10, total: 19, arrival: 100), false),
         "GA-015P" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 10, start: 10, end: 40)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 10, start: 10, end: 40)),
             "B",
-            Request(mode: GraphJourneyStartMode.AtOrAfter),
+            CreateRequest(mode: GraphJourneyStartMode.AtOrAfter),
             true,
             Arrival: 20,
             First: 10,
             Waiting: 0),
-        "GA-015N" => new CaseData(Graph(["A", "B"], Edge(11, "A", "B", 10, start: 10, end: 40)), "B", Request(), false),
+        "GA-015N" => new CaseData(
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 10, start: 10, end: 40)),
+            "B",
+            CreateRequest(),
+            false),
         "GA-022P" => new CaseData(
             TimeObjectives(),
             "D",
-            Request(mode: GraphJourneyStartMode.AtOrAfter, arrival: 50),
+            CreateRequest(mode: GraphJourneyStartMode.AtOrAfter, arrival: 50),
             true,
             Arrival: 20,
             Hops: 2),
         "GA-022N" => new CaseData(
-            Graph(
+            CreateGraph(
                 ["A", "B", "D"],
                 Edge(11, "A", "B", 20, end: 1),
                 Edge(12, "B", "D", 1, end: 10)),
             "D",
-            Request(),
+            CreateRequest(),
             false),
-        "GA-024P" => new CaseData(HopTies(false), "D", Request(), true, Arrival: 20, Hops: 1),
-        "GA-024N" => new CaseData(HopTies(true), "D", Request(), true, Arrival: 19, Hops: 3),
+        "GA-024P" => new CaseData(HopTies(false), "D", CreateRequest(), true, Arrival: 20, Hops: 1),
+        "GA-024N" => new CaseData(HopTies(true), "D", CreateRequest(), true, Arrival: 19, Hops: 3),
         "GA-028P" or "GA-059P" => new CaseData(
             LaterVisit(),
             "D",
-            Request(perVisit: 2, arrival: 20),
+            CreateRequest(perVisit: 2, arrival: 20),
             true,
             Arrival: 11,
             Hops: 3),
         "GA-030P" => new CaseData(
-            Graph(
+            CreateGraph(
                 ["A", "B"],
                 Affine(
                     11,
@@ -1426,12 +1430,12 @@ public sealed class GraphJourneyAcceptanceTests
                     1,
                     2)),
             "B",
-            Request(start: Origin + 20),
+            CreateRequest(start: Origin + 20),
             true,
             Arrival: Origin + 130,
             Duration: 110),
         "GA-054P" => new CaseData(
-            Graph(
+            CreateGraph(
                 ["A", "B", "C"],
                 Edge(11, "A", "B", 100, start: Origin, end: Origin + 1001),
                 Affine(
@@ -1444,20 +1448,20 @@ public sealed class GraphJourneyAcceptanceTests
                     1,
                     1)),
             "C",
-            Request(start: Origin, arrival: Origin + 1000),
+            CreateRequest(start: Origin, arrival: Origin + 1000),
             true,
             Arrival: Origin + 200),
         "GA-066P" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 0, end: 10)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 0, end: 10)),
             "B",
-            Request(arrival: 0),
+            CreateRequest(arrival: 0),
             true,
             Arrival: 0,
             Duration: 0,
             Hops: 1,
             First: 0),
         "GA-067P" => new CaseData(
-            Graph(
+            CreateGraph(
                 ["A", "B", "C"],
                 Affine(
                     11,
@@ -1478,13 +1482,13 @@ public sealed class GraphJourneyAcceptanceTests
                     0,
                     2)),
             "C",
-            Request(start: Origin, arrival: Origin + 10),
+            CreateRequest(start: Origin, arrival: Origin + 10),
             true,
             Arrival: Origin + 2,
             Duration: 2,
             Hops: 2),
         "GA-075P" => new CaseData(
-            Graph(
+            CreateGraph(
                 ["A", "B"],
                 new JourneyOracleEdge(
                     11,
@@ -1496,14 +1500,14 @@ public sealed class GraphJourneyAcceptanceTests
                         new JourneyOracleSection(new JourneyOracleWindow(10, 20), 2, 0, 1),
                     ])),
             "B",
-            Request(start: 10),
+            CreateRequest(start: 10),
             true,
             Arrival: 12,
             Duration: 2),
         "GA-091P" => new CaseData(
             SourceReturn(),
             "D",
-            Request(
+            CreateRequest(
                 objective: GraphJourneyObjective.Fastest,
                 mode: GraphJourneyStartMode.AtOrAfter,
                 arrival: 30),
@@ -1515,38 +1519,42 @@ public sealed class GraphJourneyAcceptanceTests
         "GA-091N" => new CaseData(
             SourceReturn(),
             "D",
-            Request(objective: GraphJourneyObjective.Fastest, arrival: 30),
+            CreateRequest(objective: GraphJourneyObjective.Fastest, arrival: 30),
             true,
             Arrival: 25,
             Duration: 25,
             Hops: 3,
             First: 0,
             Waiting: 10),
-        "GA-092P" => new CaseData(WaitOnce(), "C", Request(arrival: 40), true, Arrival: 21, Waiting: 10),
-        "GA-092N" => new CaseData(WaitOnce(), "C", Request(wait: GraphJourneyWaitMode.Forbidden, arrival: 40), false),
+        "GA-092P" => new CaseData(WaitOnce(), "C", CreateRequest(arrival: 40), true, Arrival: 21, Waiting: 10),
+        "GA-092N" => new CaseData(
+            WaitOnce(),
+            "C",
+            CreateRequest(wait: GraphJourneyWaitMode.Forbidden, arrival: 40),
+            false),
         "GA-112P" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 5, start: 10, end: 11)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 5, start: 10, end: 11)),
             "B",
-            Request(mode: GraphJourneyStartMode.AtOrAfter, latestFirst: 10, arrival: 15),
+            CreateRequest(mode: GraphJourneyStartMode.AtOrAfter, latestFirst: 10, arrival: 15),
             true,
             Arrival: 15,
             First: 10),
         "GA-112N" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 5, start: 10, end: 11)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 5, start: 10, end: 11)),
             "B",
-            Request(start: 11, mode: GraphJourneyStartMode.AtOrAfter, latestFirst: 10),
+            CreateRequest(start: 11, mode: GraphJourneyStartMode.AtOrAfter, latestFirst: 10),
             false),
         "GA-115P" => new CaseData(
             NonFifo(false),
             "B",
-            Request(mode: GraphJourneyStartMode.AtOrAfter, arrival: 30),
+            CreateRequest(mode: GraphJourneyStartMode.AtOrAfter, arrival: 30),
             true,
             Arrival: 11,
             First: 10),
         "GA-119P" => new CaseData(
-            Graph(["A"]),
+            CreateGraph(["A"]),
             "A",
-            Request(
+            CreateRequest(
                 start: 10,
                 objective: GraphJourneyObjective.Fastest,
                 latestFirst: 0,
@@ -1556,22 +1564,22 @@ public sealed class GraphJourneyAcceptanceTests
             Duration: 0,
             Hops: 0,
             Waiting: 0),
-        "GA-119N" => new CaseData(Graph(["A"]), "A", Request(start: 10, latestFirst: 0, arrival: 9), false),
+        "GA-119N" => new CaseData(CreateGraph(["A"]), "A", CreateRequest(start: 10, latestFirst: 0, arrival: 9), false),
         "GA-121P" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 10, end: 10)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 10, end: 10)),
             "B",
-            Request(rule: GraphEdgeAvailabilityRule.Throughout),
+            CreateRequest(rule: GraphEdgeAvailabilityRule.Throughout),
             true,
             Arrival: 10),
         "GA-121N" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 10, end: 10)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 10, end: 10)),
             "B",
-            Request(start: 9, rule: GraphEdgeAvailabilityRule.Throughout),
+            CreateRequest(start: 9, rule: GraphEdgeAvailabilityRule.Throughout),
             false),
         "GA-124P" => new CaseData(
             Repeating(false),
             "D",
-            Request(wait: GraphJourneyWaitMode.Forbidden, arrival: 5),
+            CreateRequest(wait: GraphJourneyWaitMode.Forbidden, arrival: 5),
             true,
             Arrival: 5,
             Hops: 5,
@@ -1579,14 +1587,14 @@ public sealed class GraphJourneyAcceptanceTests
         "GA-124N" => new CaseData(
             Repeating(true),
             "D",
-            Request(wait: GraphJourneyWaitMode.Forbidden, arrival: 1),
+            CreateRequest(wait: GraphJourneyWaitMode.Forbidden, arrival: 1),
             true,
             Arrival: 1,
             Hops: 1),
         "GX-FASTEST" => new CaseData(
             TimeObjectives(),
             "D",
-            Request(
+            CreateRequest(
                 objective: GraphJourneyObjective.Fastest,
                 mode: GraphJourneyStartMode.AtOrAfter,
                 arrival: 50),
@@ -1594,14 +1602,14 @@ public sealed class GraphJourneyAcceptanceTests
             Duration: 5,
             Hops: 1),
         "GX-STARTONLY" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 10, end: 10)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 10, end: 10)),
             "B",
-            Request(start: 9, arrival: 30),
+            CreateRequest(start: 9, arrival: 30),
             true,
             Arrival: 19,
             First: 9),
         "GX-CONTINUOUS-GAP" => new CaseData(
-            Graph(
+            CreateGraph(
                 ["A", "B"],
                 new JourneyOracleEdge(
                     11,
@@ -1610,15 +1618,15 @@ public sealed class GraphJourneyAcceptanceTests
                     [new JourneyOracleWindow(0, 10), new JourneyOracleWindow(20, 30)],
                     [new JourneyOracleSection(new JourneyOracleWindow(0, 30), 30, 0, 1)])),
             "B",
-            Request(arrival: 40, rule: GraphEdgeAvailabilityRule.Throughout),
+            CreateRequest(arrival: 40, rule: GraphEdgeAvailabilityRule.Throughout),
             false),
         "GX-ZERO-AT-END" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 0, end: 10)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 0, end: 10)),
             "B",
-            Request(start: 10),
+            CreateRequest(start: 10),
             false),
         "GX-TICK-ONCE" => new CaseData(
-            Graph(
+            CreateGraph(
                 ["A", "B"],
                 Affine(
                     11,
@@ -1630,33 +1638,37 @@ public sealed class GraphJourneyAcceptanceTests
                     1,
                     2)),
             "B",
-            Request(start: Origin),
+            CreateRequest(start: Origin),
             true,
             Arrival: Origin + 2,
             Duration: 2),
         "GX-FASTEST-TIE" => new CaseData(
             FastestTie(),
             "D",
-            Request(
+            CreateRequest(
                 objective: GraphJourneyObjective.Fastest,
                 mode: GraphJourneyStartMode.AtOrAfter,
                 arrival: 20),
             true,
             Duration: 2,
             Hops: 1),
-        "GX-JOURNEY-FINALTIE" => new CaseData(FinalTie(), "D", Request(), true, Arrival: 2, Hops: 2),
-        "GX-WAIT-STOP-FAIL" => new CaseData(WaitOnce(), "C", Request(perVisit: 9, total: 100, arrival: 30), false),
+        "GX-JOURNEY-FINALTIE" => new CaseData(FinalTie(), "D", CreateRequest(), true, Arrival: 2, Hops: 2),
+        "GX-WAIT-STOP-FAIL" => new CaseData(
+            WaitOnce(),
+            "C",
+            CreateRequest(perVisit: 9, total: 100, arrival: 30),
+            false),
         "GX-WAIT-TOTAL-EQ" => new CaseData(
             WaitingSeries(),
             "D",
-            Request(perVisit: 10, total: 20, arrival: 60),
+            CreateRequest(perVisit: 10, total: 20, arrival: 60),
             true,
             Arrival: 50,
             Waiting: 20),
         "GX-WAIT-VISIT" => new CaseData(
             VisitWait(false),
             "D",
-            Request(perVisit: 2, total: 2, arrival: 5),
+            CreateRequest(perVisit: 2, total: 2, arrival: 5),
             true,
             Arrival: 5,
             Duration: 5,
@@ -1665,34 +1677,34 @@ public sealed class GraphJourneyAcceptanceTests
         "GX-WAIT-TOTAL-NORESET" => new CaseData(
             VisitWait(true),
             "D",
-            Request(perVisit: 2, total: 2, arrival: 10),
+            CreateRequest(perVisit: 2, total: 2, arrival: 10),
             false),
         "GX-DEPART-DEADLINE-FAIL" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 1, start: 11)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 1, start: 11)),
             "B",
-            Request(mode: GraphJourneyStartMode.AtOrAfter, latestFirst: 10),
+            CreateRequest(mode: GraphJourneyStartMode.AtOrAfter, latestFirst: 10),
             false),
         "GX-ARRIVAL-DEADLINE-FAIL" => new CaseData(
-            Graph(["A", "B"], Edge(11, "A", "B", 11)),
+            CreateGraph(["A", "B"], Edge(11, "A", "B", 11)),
             "B",
-            Request(arrival: 10),
+            CreateRequest(arrival: 10),
             false),
         "GX-JOURNEY-HOP-DOM" => new CaseData(
-            Graph(
+            CreateGraph(
                 ["A", "X", "B", "D"],
                 Edge(11, "A", "B", 3),
                 Edge(12, "A", "X", 1),
                 Edge(13, "X", "B", 1),
                 Edge(14, "B", "D", 1, start: 10, end: 11)),
             "D",
-            Request(arrival: 20),
+            CreateRequest(arrival: 20),
             true,
             Arrival: 11,
             Hops: 2),
         "GX-NONFIFO-NOWAIT" => new CaseData(
             NonFifo(true),
             "D",
-            Request(
+            CreateRequest(
                 wait: GraphJourneyWaitMode.Forbidden,
                 arrival: 30),
             true,
@@ -1701,7 +1713,7 @@ public sealed class GraphJourneyAcceptanceTests
         _ => throw new ArgumentOutOfRangeException(nameof(id)),
     };
 
-    private static JourneyOracleGraph Graph(
+    private static JourneyOracleGraph CreateGraph(
         IReadOnlyList<string> names,
         params JourneyOracleEdge[] edges
     )
@@ -1747,18 +1759,18 @@ public sealed class GraphJourneyAcceptanceTests
         [new JourneyOracleWindow(start, end)],
         [new JourneyOracleSection(new JourneyOracleWindow(start, end), intercept, slope, denominator)]);
 
-    private static JourneyOracleGraph WaitingSeries() => Graph(
+    private static JourneyOracleGraph WaitingSeries() => CreateGraph(
         ["A", "B", "C", "D"],
         Edge(11, "A", "B", 10),
         Edge(12, "B", "C", 10, start: 20),
         Edge(13, "C", "D", 10, start: 40));
 
-    private static JourneyOracleGraph WaitOnce() => Graph(
+    private static JourneyOracleGraph WaitOnce() => CreateGraph(
         ["A", "B", "C"],
         Edge(11, "A", "B", 10),
         Edge(12, "B", "C", 1, start: 20, end: 30));
 
-    private static JourneyOracleGraph TimeObjectives() => Graph(
+    private static JourneyOracleGraph TimeObjectives() => CreateGraph(
         ["A", "B", "D"],
         Edge(11, "A", "B", 10, end: 51),
         Edge(12, "B", "D", 10, end: 51),
@@ -1767,7 +1779,7 @@ public sealed class GraphJourneyAcceptanceTests
     private static JourneyOracleGraph HopTies(
         bool betterPrimary
     ) => betterPrimary
-        ? Graph(
+        ? CreateGraph(
             ["A", "B", "C", "E", "D"],
             Edge(11, "A", "D", 20),
             Edge(12, "A", "B", 10),
@@ -1775,16 +1787,16 @@ public sealed class GraphJourneyAcceptanceTests
             Edge(14, "A", "C", 6),
             Edge(15, "C", "E", 6),
             Edge(16, "E", "D", 7))
-        : Graph(["A", "B", "D"], Edge(11, "A", "D", 20), Edge(12, "A", "B", 10), Edge(13, "B", "D", 10));
+        : CreateGraph(["A", "B", "D"], Edge(11, "A", "D", 20), Edge(12, "A", "B", 10), Edge(13, "B", "D", 10));
 
-    private static JourneyOracleGraph LaterVisit() => Graph(
+    private static JourneyOracleGraph LaterVisit() => CreateGraph(
         ["A", "C", "B", "D"],
         Edge(11, "A", "B", 0),
         Edge(12, "A", "C", 9),
         Edge(13, "C", "B", 0),
         Edge(14, "B", "D", 1, start: 10, end: 11));
 
-    private static JourneyOracleGraph SourceReturn() => Graph(
+    private static JourneyOracleGraph SourceReturn() => CreateGraph(
         ["A", "B", "D"],
         Edge(11, "A", "B", 10, end: 1),
         Edge(12, "B", "A", 0, start: 10, end: 11),
@@ -1792,7 +1804,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     private static JourneyOracleGraph Repeating(
         bool zero
-    ) => Graph(
+    ) => CreateGraph(
         ["A", "B", "D"],
         Edge(
             11,
@@ -1822,14 +1834,14 @@ public sealed class GraphJourneyAcceptanceTests
                 ? 1
                 : 5));
 
-    private static JourneyOracleGraph FastestTie() => Graph(
+    private static JourneyOracleGraph FastestTie() => CreateGraph(
         ["A", "B", "C", "D"],
         Edge(11, "A", "D", 2, start: 10, end: 21),
         Edge(12, "A", "B", 1, end: 21),
         Edge(13, "B", "C", 0, end: 21),
         Edge(14, "C", "D", 1, end: 21));
 
-    private static JourneyOracleGraph FinalTie() => Graph(
+    private static JourneyOracleGraph FinalTie() => CreateGraph(
         ["A", "B", "C", "D"],
         Edge(11, "A", "B", 1),
         Edge(12, "B", "D", 1),
@@ -1838,7 +1850,7 @@ public sealed class GraphJourneyAcceptanceTests
 
     private static JourneyOracleGraph VisitWait(
         bool spent
-    ) => Graph(
+    ) => CreateGraph(
         ["A", "B", "D"],
         Edge(11, "A", "B", 1, end: 1),
         Edge(
@@ -1885,16 +1897,16 @@ public sealed class GraphJourneyAcceptanceTests
             ]);
 
         return intermediate
-            ? Graph(
+            ? CreateGraph(
                 ["A", "C", "B", "D"],
                 Edge(11, "A", "B", 0),
                 Edge(12, "A", "C", 10),
                 Edge(13, "C", "B", 0),
                 profile)
-            : Graph(["A", "B"], profile);
+            : CreateGraph(["A", "B"], profile);
     }
 
-    private static GraphJourneyRequest Request(
+    private static GraphJourneyRequest CreateRequest(
         long start = 0,
         GraphJourneyObjective objective = GraphJourneyObjective.EarliestArrival,
         GraphJourneyStartMode mode = GraphJourneyStartMode.Exact,
@@ -1976,10 +1988,15 @@ public sealed class GraphJourneyAcceptanceTests
         string Start = "A"
     );
 
+    // WHY: Domain feeds the GraphDurationSection base; the sample points make this foreign section
+    // realistic, and the test checks that Graph rejects it.
+    // ReSharper disable NotAccessedPositionalProperty.Local
     private sealed record SamplePoints(
         GraphTimeWindow Domain,
         IReadOnlyList<(long Position, long Duration)> Points
     ) : GraphDurationSection(Domain);
+
+    // ReSharper restore NotAccessedPositionalProperty.Local
 
     /// <summary>Supplies two bound populations without changing the actual A fixture implementation.</summary>
     private sealed class ScopedSource

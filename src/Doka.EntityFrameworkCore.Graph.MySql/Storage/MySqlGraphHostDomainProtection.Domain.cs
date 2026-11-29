@@ -28,6 +28,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
             ArgumentNullException.ThrowIfNull(domainKey);
             ArgumentNullException.ThrowIfNull(addresses);
             Storage = MySqlGraphHostProofStore.Bind(binding, proof, domainKey);
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             Addresses = Array.AsReadOnly(addresses.ToArray());
@@ -161,12 +162,23 @@ internal sealed partial class MySqlGraphHostDomainProtection
     /// <summary>Retains separate B/C proof values and participation consumed in the ordinary B statement.</summary>
     internal sealed class DomainWitness
     {
-        private readonly object? _currentIncarnation;
+        // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+        // ReSharper disable once ReplaceWithFieldKeyword
         private readonly object? _currentVersion;
         private readonly MySqlGraphMutationScope _frame;
+
         private readonly IProperty _incarnationProperty;
+
+        // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+        // ReSharper disable once ReplaceWithFieldKeyword
         private readonly object? _snapshotIncarnation;
+
+        // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+        // ReSharper disable once ReplaceWithFieldKeyword
         private readonly IReadOnlyList<bool> _snapshotParticipation;
+
+        // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+        // ReSharper disable once ReplaceWithFieldKeyword
         private readonly object? _snapshotVersion;
         private readonly IProperty _versionProperty;
         private bool _released;
@@ -177,8 +189,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
             IProperty versionProperty,
             IProperty incarnationProperty,
             object?[] baseline,
-            MySqlGraphHostProofStore.CurrentComponent version,
-            MySqlGraphHostProofStore.CurrentComponent incarnation
+            MySqlGraphHostProofStore.CurrentComponent version
         )
         {
             _frame = frame;
@@ -188,9 +199,6 @@ internal sealed partial class MySqlGraphHostDomainProtection
             _snapshotVersion = Snapshot(versionProperty, baseline[0]);
             _snapshotIncarnation = Snapshot(incarnationProperty, baseline[1]);
             _currentVersion = Snapshot(versionProperty, version.Value);
-            _currentIncarnation = Snapshot(incarnationProperty, incarnation.Value);
-            CurrentVersionOwner = version.Owner;
-            CurrentIncarnationOwner = incarnation.Owner;
             var participation = new bool[request.Addresses.Count];
 
             for (var index = 0; index < participation.Length; index++)
@@ -202,12 +210,9 @@ internal sealed partial class MySqlGraphHostDomainProtection
         }
 
         internal DomainRequest Request { get; }
-        internal MySqlGraphHostProofStore.OwnerAddress CurrentVersionOwner { get; }
-        internal MySqlGraphHostProofStore.OwnerAddress CurrentIncarnationOwner { get; }
         internal object? SnapshotVersion => Read(_versionProperty, _snapshotVersion);
         internal object? SnapshotIncarnation => Read(_incarnationProperty, _snapshotIncarnation);
         internal object? CurrentVersion => Read(_versionProperty, _currentVersion);
-        internal object? CurrentIncarnation => Read(_incarnationProperty, _currentIncarnation);
 
         internal IReadOnlyList<bool> SnapshotParticipation
         {
@@ -240,6 +245,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
 
     private sealed class PreparedDomain
     {
+        // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+        // ReSharper disable once ReplaceWithFieldKeyword
         private readonly object _graphOperand;
         private SnapshotHeader? _header;
         private MySqlGraphHostProofStore.CurrentComponent? _incarnation;
@@ -303,14 +310,19 @@ internal sealed partial class MySqlGraphHostDomainProtection
         internal DomainWitness Witness(
             MySqlGraphMutationScope frame,
             object?[] baseline
-        ) => new(
-            frame,
-            Request,
-            Version.Property,
-            Incarnation.Property,
-            baseline,
-            _version ?? throw Invariant("The protected current version is absent."),
-            _incarnation ?? throw Invariant("The protected current incarnation is absent."));
+        )
+        {
+            var versionProperty = Version.Property;
+            var incarnationProperty = Incarnation.Property;
+            var version = _version ?? throw Invariant("The protected current version is absent.");
+
+            if (_incarnation is null)
+            {
+                throw Invariant("The protected current incarnation is absent.");
+            }
+
+            return new DomainWitness(frame, Request, versionProperty, incarnationProperty, baseline, version);
+        }
 
         internal async ValueTask<IReadOnlyList<SnapshotAnchor>> SelectAnchorsAsync(
             MySqlGraphMutationScope frame,
@@ -640,6 +652,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 : MySqlGraphSourceQuery.Addresses(
                     root,
                     address.Locator,
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     [new MySqlGraphCandidate(address.Values.ToArray())]);
@@ -721,9 +734,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
         )
         {
             if (Request.Binding.Descriptor.Sources.All(candidate => !ReferenceEquals(candidate, source))
-                || !(anchors is null
-                    ? Covers(Request.Proof, source)
-                    : anchors.Any(anchor => Covers(anchor.Domain.Request.Proof, source))))
+                || !(anchors?.Any(anchor => Covers(anchor.Domain.Request.Proof, source))
+                    ?? Covers(Request.Proof, source)))
             {
                 throw Invariant("An ordinary source is outside its explicitly protected header union.");
             }

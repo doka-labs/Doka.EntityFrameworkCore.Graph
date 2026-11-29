@@ -266,7 +266,8 @@ public sealed class GraphExecutionObservationsTests
 
         Assert.Null(error);
         Assert.False(later.IsValid);
-        Assert.NotEqual(GraphObservationInvalidity.None,
+        Assert.NotEqual(
+            GraphObservationInvalidity.None,
             later.Invalidity & GraphObservationInvalidity.CollectorReused);
 
         Assert.Equal(0, first.RetainedRecords);
@@ -402,7 +403,8 @@ public sealed class GraphExecutionObservationsTests
         // Assert
         Assert.Null(error);
         Assert.False(snapshot.IsValid);
-        Assert.NotEqual(GraphObservationInvalidity.None,
+        Assert.NotEqual(
+            GraphObservationInvalidity.None,
             snapshot.Invalidity & GraphObservationInvalidity.ArithmeticOverflow);
 
         Assert.Equal(long.MaxValue, snapshot.Work(GraphObservationMetric.LabelCommits));

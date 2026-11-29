@@ -444,13 +444,13 @@ public sealed class ScimMembershipConsumerTests
         var trailing = await service
             .TransitiveGroups(
                 DirectoryId,
-                new ScimResourceKey(UserKey.Kind, UserKey.Id + " "))
+                UserKey with { Id = UserKey.Id + " " })
             .ToListAsync(cancellationToken);
 
         var differentCase = await service
             .TransitiveGroups(
                 DirectoryId,
-                new ScimResourceKey(UserKey.Kind, UserKey.Id.ToUpperInvariant()))
+                UserKey with { Id = UserKey.Id.ToUpperInvariant() })
             .ToListAsync(cancellationToken);
 
         // Assert

@@ -61,6 +61,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 this,
                 _rows
                     .Skip(start)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray(),
@@ -232,7 +233,7 @@ internal sealed partial class MySqlGraphWriteProtection
     /// <summary>
     /// Checks a declared endpoint's full literal/principal family before reading FK values or selecting a source.
     /// </summary>
-    internal async ValueTask<bool> CanAddressEndpointAsync(
+    private async ValueTask<bool> CanAddressEndpointAsync(
         GraphKeyDescriptor endpoint,
         ProtectedRow principal,
         CancellationToken cancellationToken

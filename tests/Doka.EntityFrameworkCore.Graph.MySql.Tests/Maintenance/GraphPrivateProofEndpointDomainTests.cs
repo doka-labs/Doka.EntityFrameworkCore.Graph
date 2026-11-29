@@ -484,10 +484,10 @@ public sealed class GraphPrivateProofEndpointDomainTests
     }
 
     /// <summary>Uses direct native text endpoints with differing capacities.</summary>
-    public sealed class StringGraph : GraphAccess<long, string> { }
+    public sealed class StringGraph : GraphAccess<long, string>;
 
     /// <summary>Uses direct native decimal endpoints with differing scales.</summary>
-    public sealed class DecimalGraph : GraphAccess<long, decimal> { }
+    public sealed class DecimalGraph : GraphAccess<long, decimal>;
 
     /// <summary>Supplies native text graph identities.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

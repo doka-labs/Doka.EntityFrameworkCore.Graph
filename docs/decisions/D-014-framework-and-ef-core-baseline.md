@@ -1,7 +1,7 @@
 ---
 id: D-014
 status: accepted
-date: 2026-10-29
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -201,12 +201,14 @@ package version numbers, and workflows/CI remain deferred as agreed.
 - 2026-10-29: The user specifies .NET 10 exclusively and clarifies that the required Doka provider exists only starting with .NET 10. The older line previously offered was therefore no suitable alternative; no backport or provider switch commissioned.
 
 - 2026-10-29: Added the record to the standalone repository corpus; preserved sources and contract/case identifiers. Inclusion grants no new acceptance or implementation confirmation.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
 [D-017](D-017-project-and-testing-baseline.md) documents the concrete
 build/test baseline. FB acceptance test status remains traceable in the
-[coverage overview](../coverage.md). Package metadata or a core build
+[coverage overview](../evidence/coverage.md). Package metadata or a core build
 does not confirm executed provider qualification.
 
 ### Sources

@@ -1,1 +1,1 @@
-global using Doka.Graph.Experiments;
+global using Doka.Graph.Studies;

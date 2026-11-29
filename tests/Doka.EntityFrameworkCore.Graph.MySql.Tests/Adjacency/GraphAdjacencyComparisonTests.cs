@@ -1024,17 +1024,28 @@ public sealed partial class GraphAdjacencyComparisonTests
         return new CandidatePlan(candidate.Sql, await command.ExecuteScalarAsync(cancellationToken) as string);
     }
 
+    // WHY: The test compares this record by its value equality; its values are not read one by one.
     private sealed record ReadResult(
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         bool Reachable,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         bool ReverseReachable,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         int? Hops
     );
 
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record CandidatePlan(
         string Sql,
         string? Plan
     );
 
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record TableStorage(
         string Table,
         long ExactRows,
@@ -1042,6 +1053,8 @@ public sealed partial class GraphAdjacencyComparisonTests
         long ReportedIndexBytes
     );
 
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record IndexColumn(
         string Table,
         string Index,

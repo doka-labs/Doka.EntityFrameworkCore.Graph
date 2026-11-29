@@ -1,7 +1,7 @@
 ---
 id: D-016
 status: accepted
-date: 2026-10-29
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -83,7 +83,7 @@ independent identities and data.
 The required structural checks are the accepted V033-V045, V058,
 V083-V089, V104, V107, V117 and V126 contracts in
 [D-005](D-005-contract-and-acceptance-case-traceability.md), together with
-the initial [coverage ledger](../coverage.md). They include:
+the initial [coverage ledger](../evidence/coverage.md). They include:
 
 - Construct each graph kind; reject unknown enum values and an edge kind
   that the definition does not permit.
@@ -192,6 +192,8 @@ mandatory public identity or an automatic write-on-read mechanism.
 - 2026-10-29: Decision recorded with status proposed.
 - 2026-10-29: Status changed from proposed to accepted.
 - 2026-10-29: Earlier explicit user choices for graph kinds, reflexive reachability, opt-in self-loops, simple/multigraph behavior, coexistence and full scoped identity recorded together. This is the repository recording date, not an invented earlier approval timestamp.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
@@ -200,7 +202,7 @@ mandatory public identity or an automatic write-on-read mechanism.
 - [Structural rule tests](../../tests/Doka.Graph.Tests/Structure/GraphRulesTests.cs) and [reference tests](../../tests/Doka.Graph.Tests/Identity/GraphReferenceTests.cs) exercise the initial value layer; they do not establish complete graph query or native integrity qualification.
 - [Structural contract and acceptance groups](D-005-contract-and-acceptance-case-traceability.md) retain the detailed accepted behavior and pending native/algorithm checks.
 - [Rule owners and consumers](../architecture.md) identify the shared structural responsibility.
-- [Coverage and evidence](../coverage.md) distinguish implemented values from complete graph runtime qualification.
+- [Coverage and evidence](../evidence/coverage.md) distinguish implemented values from complete graph runtime qualification.
 
 ### Sources
 

@@ -63,7 +63,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             .ConfigureAwait(false);
 
         await store
-            .WriteGenerationAsync(generation,
+            .WriteGenerationAsync(
+                generation,
                 tree.RootOrdinal,
                 tree.Count,
                 new GraphNodeIndexStreams<GraphNodeIndexStoredNode<TNodeKey>>(
@@ -74,7 +75,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
         await PublishAsync(binding, store, before, generation, cancellationToken)
             .ConfigureAwait(false);
 
-        return new GraphKdIndexSnapshot<TGraphKey, TNodeKey>(binding,
+        return new GraphKdIndexSnapshot<TGraphKey, TNodeKey>(
+            binding,
             new GraphNodeIndexStoredGeneration(generation, tree.RootOrdinal, tree.Count),
             order);
     }
@@ -139,7 +141,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             : 0;
 
         await store
-            .WriteGenerationAsync(generation,
+            .WriteGenerationAsync(
+                generation,
                 root,
                 population.Rows.Count,
                 new GraphNodeIndexStreams<GraphNodeIndexStoredNode<TNodeKey>>(
@@ -150,7 +153,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
         await PublishAsync(binding, store, before, generation, cancellationToken)
             .ConfigureAwait(false);
 
-        return new GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>(binding,
+        return new GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>(
+            binding,
             new GraphNodeIndexStoredGeneration(generation, root, population.Rows.Count),
             order);
     }
@@ -167,7 +171,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             .TryPublishAsync(before?.Generation, generation, cancellationToken)
             .ConfigureAwait(false))
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "The protected index generation changed before publication.");
         }
 
@@ -197,7 +202,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
         if (binding.Descriptor.Visibility is GraphNodeIndexVisibility.Synchronous
             && revision is null)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "A synchronous process generation requires its initialized transactional revision owner.");
         }
 
@@ -246,7 +252,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
                 var node = nodes[ordinal];
                 var captured = ranked.Find(node.Node.Key);
 
-                yield return new GraphNodeIndexStoredNode<TNodeKey>(node.Ordinal,
+                yield return new GraphNodeIndexStoredNode<TNodeKey>(
+                    node.Ordinal,
                     node.Node.Key,
                     captured.Row.SourceOrdinal,
                     node.Left,
@@ -306,7 +313,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             execution.AcquireTransition();
             var row = ranked.Rows[rank];
 
-            yield return new GraphNodeIndexStoredNode<TNodeKey>(rank,
+            yield return new GraphNodeIndexStoredNode<TNodeKey>(
+                rank,
                 row.Key,
                 row.SourceOrdinal,
                 null,
@@ -339,7 +347,8 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 Rows = population.Rows.ToArray();
-                GraphKdSort.Sort(Rows.AsSpan(),
+                GraphKdSort.Sort(
+                    Rows.AsSpan(),
                     (left, right) => order.Compare(
                         new NodeReference<TGraphKey, TNodeKey>(binding.Graph, left.Key),
                         new NodeReference<TGraphKey, TNodeKey>(binding.Graph, right.Key)),

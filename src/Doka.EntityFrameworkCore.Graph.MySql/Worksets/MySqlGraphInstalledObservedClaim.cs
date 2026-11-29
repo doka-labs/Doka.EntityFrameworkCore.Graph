@@ -33,10 +33,10 @@ internal sealed class MySqlGraphInstalledObservedClaim : IAsyncDisposable
         _rowOperation = rows.Column(storage.RowOperationId);
     }
 
-    internal MySqlGraphMutationScope Frame { get; }
-    internal GraphBinding Binding { get; }
+    private MySqlGraphMutationScope Frame { get; }
+    private GraphBinding Binding { get; }
     internal GraphInstalledObservedLayout Storage { get; }
-    internal Guid OperationId { get; }
+    private Guid OperationId { get; }
     internal string Address { get; }
 
     /// <summary>
@@ -67,9 +67,11 @@ internal sealed class MySqlGraphInstalledObservedClaim : IAsyncDisposable
             {
                 var unknown = new GraphQueryException(
                     GraphQueryFailureReason.CleanupRequiresHostAbort,
-                    "Installed observed ownership is unknown; the host must roll back the work unit.");
+                    "Installed observed ownership is unknown; the host must roll back the work unit.")
+                {
+                    Data = { ["RequiresHostAbort"] = true },
+                };
 
-                unknown.Data["RequiresHostAbort"] = true;
                 failure = MySqlGraphMutationCleanup.Append(Frame.Boundary, failure, unknown);
             }
 
@@ -206,6 +208,9 @@ internal sealed class MySqlGraphInstalledObservedClaim : IAsyncDisposable
             .ExecuteAsync(
                 $$"""INSERT INTO {{_owner}} ({{_ownerOperation}}) VALUES (@observedOperation)""",
                 [parameter],
+
+                // WHY: The native affected-row count must match the expected effect.
+                // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                 affected =>
                 {
                     if (affected != 1)

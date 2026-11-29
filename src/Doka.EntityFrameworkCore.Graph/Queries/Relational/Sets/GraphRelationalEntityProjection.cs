@@ -6,6 +6,7 @@ internal sealed class GraphRelationalEntityResult<TEntity>
 {
     [UsedImplicitly]
     public Dictionary<string, object> Result { get; init; } = null!;
+
     [UsedImplicitly]
     public TEntity Entity { get; init; } = null!;
 }
@@ -22,6 +23,11 @@ internal sealed class GraphRelationalEntitySource<TSource, TEntity>
 /// <summary>Composes explicit mapped Host entity projections without changing graph admission or tracking.</summary>
 internal static class GraphRelationalEntityProjection
 {
+    private const string ResultEntityMember = nameof(GraphRelationalEntityResult<>.Entity);
+    private const string ResultMember = nameof(GraphRelationalEntityResult<>.Result);
+    private const string SourceOriginalMember = nameof(GraphRelationalEntitySource<,>.Original);
+    private const string SourceEntityMember = nameof(GraphRelationalEntitySource<,>.Entity);
+
     internal static GraphQueryRelation<TEntity> Select<TGraphKey, TNodeKey, TEdgeKey, TEntity>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         GraphQueryRelation<NodeReference<TGraphKey, TNodeKey>> nodes,
@@ -156,22 +162,22 @@ internal static class GraphRelationalEntityProjection
         }
 
         var row = Expression.Parameter(typeof(GraphRelationalEntityResult<TEntity>), "entityResult");
-        var carrier = Expression.Property(row, "Result");
+        var carrier = Expression.Property(row, ResultMember);
 
         GraphQueryOrder[] Rebase(
             IReadOnlyList<GraphQueryOrder> terms
         ) => terms
             .Select(term =>
-                new GraphQueryOrder(
-                    Expression.Lambda(
+                term with
+                {
+                    Key = Expression.Lambda(
                         GraphQueryExpression.Replace(
                             term.Key.Body,
                             term.Key.Parameters[0],
                             carrier),
                         row),
-                    term.Descending,
-                    term.AscendingNullsFirst,
-                    term.PositionConverter))
+                })
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -182,7 +188,7 @@ internal static class GraphRelationalEntityProjection
         return GraphQueryRelation.Create(
             combined,
             Expression.Lambda<Func<GraphRelationalEntityResult<TEntity>, TEntity>>(
-                Expression.Property(row, "Entity"),
+                Expression.Property(row, ResultEntityMember),
                 row),
             order,
             defaults,
@@ -252,7 +258,7 @@ internal static class GraphRelationalEntityProjection
         var first = key.Components[0];
         var anchor = (BinaryExpression)GraphRelationalProjection.Equal(
             GraphKeyExpressionShape.ReadComponent(nodeKey, first.Path),
-            GraphRelationalProjection.Component(first, Expression.Property(candidate, "Original")));
+            GraphRelationalProjection.Component(first, Expression.Property(candidate, SourceOriginalMember)));
 
         var joinedType = typeof(GraphQueryJoinRow<,>).MakeGenericType(result.Type, projectionType);
         var pair = Expression.MemberInit(
@@ -286,7 +292,9 @@ internal static class GraphRelationalEntityProjection
                 complete,
                 GraphRelationalProjection.Equal(
                     GraphKeyExpressionShape.ReadComponent(canonical, component.Path),
-                    GraphRelationalProjection.Component(component, Expression.Property(sourceRow, "Original"))));
+                    GraphRelationalProjection.Component(
+                        component,
+                        Expression.Property(sourceRow, SourceOriginalMember))));
         }
 
         if (key.Components.Count > 1)
@@ -296,7 +304,9 @@ internal static class GraphRelationalEntityProjection
 
         return GraphRelationalSourceQuery.Select<GraphRelationalEntityResult<TEntity>>(
             joined,
-            Expression.Lambda(EntityResult<TEntity>(resultRow, Expression.Property(sourceRow, "Entity")), row));
+            Expression.Lambda(
+                EntityResult<TEntity>(resultRow, Expression.Property(sourceRow, SourceEntityMember)),
+                row));
     }
 
     private static Expression KeyMatch(
@@ -328,8 +338,8 @@ internal static class GraphRelationalEntityProjection
     )
         where TEntity : class => Expression.MemberInit(
         Expression.New(typeof(GraphRelationalEntityResult<TEntity>)),
-        Expression.Bind(typeof(GraphRelationalEntityResult<TEntity>).GetProperty("Result")!, result),
-        Expression.Bind(typeof(GraphRelationalEntityResult<TEntity>).GetProperty("Entity")!, entity));
+        Expression.Bind(typeof(GraphRelationalEntityResult<TEntity>).GetProperty(ResultMember)!, result),
+        Expression.Bind(typeof(GraphRelationalEntityResult<TEntity>).GetProperty(ResultEntityMember)!, entity));
 
     private static MemberInitExpression SourceEntity(
         Type type,
@@ -337,8 +347,8 @@ internal static class GraphRelationalEntityProjection
         Expression entity
     ) => Expression.MemberInit(
         Expression.New(type),
-        Expression.Bind(type.GetProperty("Original")!, original),
-        Expression.Bind(type.GetProperty("Entity")!, entity));
+        Expression.Bind(type.GetProperty(SourceOriginalMember)!, original),
+        Expression.Bind(type.GetProperty(SourceEntityMember)!, entity));
 
     private readonly record struct ProjectionPopulation(
         GraphKeyDescriptor Key,

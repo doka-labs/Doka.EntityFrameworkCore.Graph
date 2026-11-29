@@ -2378,7 +2378,7 @@ public sealed class GraphLocalEdgeMutationTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -2396,15 +2396,15 @@ public sealed class GraphLocalEdgeMutationTests
 
     /// <summary>Defines the real mapped graph used by the original writer controls.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class LocalGraph : GraphAccess<long, long> { }
+    public sealed class LocalGraph : GraphAccess<long, long>;
 
     /// <summary>Declares independently named originals and explicit kinds within one mixed graph.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class LocalNamedGraph : GraphAccess<long, long, long> { }
+    public sealed class LocalNamedGraph : GraphAccess<long, long, long>;
 
     /// <summary>Declares one actual mapped TPH leaf as its original edge source.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class LocalTphGraph : GraphAccess<long, long, long> { }
+    public sealed class LocalTphGraph : GraphAccess<long, long, long>;
 
     /// <summary>Maps one logical named relationship independently of its generated physical row locator.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -2430,11 +2430,11 @@ public sealed class GraphLocalEdgeMutationTests
     }
 
     /// <summary>Selects the actual mapped leaf whose discriminator the native writer must preserve.</summary>
-    public sealed class LocalTphOriginal : LocalOriginal { }
+    public sealed class LocalTphOriginal : LocalOriginal;
 
     /// <summary>Declares nonlocal Rule membership with a selected native Host proof.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class LocalProofGraph : GraphAccess<long, long> { }
+    public sealed class LocalProofGraph : GraphAccess<long, long>;
 
     /// <summary>Owns an opaque Host revision and a native nonreusing lifetime for the protected fixture.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

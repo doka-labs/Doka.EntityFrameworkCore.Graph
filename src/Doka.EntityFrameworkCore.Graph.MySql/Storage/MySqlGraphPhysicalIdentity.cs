@@ -27,6 +27,7 @@ internal static class MySqlGraphPhysicalIdentity
         IEntityType metadata
     ) => MySqlGraphIdentityFacts
         .PhysicalTables(metadata)
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

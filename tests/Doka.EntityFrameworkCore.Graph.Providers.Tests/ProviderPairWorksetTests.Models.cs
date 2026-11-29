@@ -172,7 +172,7 @@ internal sealed class PairProbe
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
     {
         if (!Enabled
@@ -219,7 +219,7 @@ internal sealed class PairProbe
         DbCommand command,
         CommandExecutedEventData eventData,
         DbDataReader result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         if (Enabled

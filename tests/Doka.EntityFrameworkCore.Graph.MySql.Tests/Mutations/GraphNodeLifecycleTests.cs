@@ -1434,15 +1434,15 @@ public sealed class GraphNodeLifecycleTests
 
     /// <summary>Declares explicit participation and graph-owned instance lifecycle for native controls.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class LifecycleGraph : GraphAccess<long, long> { }
+    public sealed class LifecycleGraph : GraphAccess<long, long>;
 
     /// <summary>Declares a constant source context with no separately owned lifecycle authority.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class FixedGraph : GraphAccess<long, long> { }
+    public sealed class FixedGraph : GraphAccess<long, long>;
 
     /// <summary>Declares node participation without selecting any original-edge source.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class NodeOnlyGraph : GraphAccess<long, long> { }
+    public sealed class NodeOnlyGraph : GraphAccess<long, long>;
 
     private sealed class FailIncidentDelete : DbCommandInterceptor
     {
@@ -1461,7 +1461,7 @@ public sealed class GraphNodeLifecycleTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith("DELETE FROM `NativeEdges`", StringComparison.Ordinal))

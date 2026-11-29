@@ -364,7 +364,8 @@ public sealed partial class ProviderVolatileProjectedInputTests
             cancellationToken);
 
         // Act
-        var observations = await Task.WhenAll(CaptureAsync(first, cancellationToken),
+        var observations = await Task.WhenAll(
+            CaptureAsync(first, cancellationToken),
             CaptureAsync(second, cancellationToken));
 
         // Assert

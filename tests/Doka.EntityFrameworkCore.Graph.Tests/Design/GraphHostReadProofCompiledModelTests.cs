@@ -746,7 +746,8 @@ public sealed class GraphHostReadProofCompiledModelTests
         // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var failure = Record.Exception(() => Generate(ordinary,
+        var failure = Record.Exception(() => Generate(
+            ordinary,
 
             // ReSharper disable once AccessToDisposedClosure
             services));
@@ -2449,10 +2450,10 @@ public sealed class GraphHostReadProofCompiledModelTests
     }
 
     /// <summary>Provides an independently selected record for the mixed-v4 omission control.</summary>
-    public sealed class SecondCoverageGraph : GraphAccess<long, long> { }
+    public sealed class SecondCoverageGraph : GraphAccess<long, long>;
 
     /// <summary>Declares only native-trivial sources and independent private proof storage.</summary>
-    public sealed class RetainedPrivateGraph : GraphAccess<RetainedPrivateScope, int, RetainedPrivateOwner> { }
+    public sealed class RetainedPrivateGraph : GraphAccess<RetainedPrivateScope, int, RetainedPrivateOwner>;
 
     /// <summary>Preserves both canonical graph-domain coordinates.</summary>
     public readonly record struct RetainedPrivateScope(

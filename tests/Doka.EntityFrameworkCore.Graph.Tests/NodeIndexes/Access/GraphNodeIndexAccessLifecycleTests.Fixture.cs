@@ -126,7 +126,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (NextCapture is { } cancellation
@@ -144,7 +144,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
 
     /// <summary>Uses one complete graph address for the genuine public-access lifecycle probes.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class AccessGraph : GraphAccess<int, long> { }
+    public sealed class AccessGraph : GraphAccess<int, long>;
 
     /// <summary>Shares fixture roles while keeping each storage/visibility model independently cached.</summary>
     public abstract class AccessContext : DbContext
@@ -163,7 +163,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         /// <inheritdoc />
         public override Task<int> SaveChangesAsync(
             bool acceptAllChangesOnSuccess,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => this.SaveGraphHostChangesAsync(
             innerCancellationToken => base.SaveChangesAsync(acceptAllChangesOnSuccess, innerCancellationToken),
             cancellationToken);
@@ -196,7 +196,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
                         .HasGraphKey(row => row.GraphId)
                         .HasNodeKey(row => row.Id);
 
-                    node.HasKdIndex("spatial",
+                    node.HasKdIndex(
+                        "spatial",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(Visibility)
@@ -204,7 +205,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
                             .Axis(row => row.X)
                             .Axis(row => row.Y));
 
-                    node.HasOrderedIndex<long>("ordered",
+                    node.HasOrderedIndex<long>(
+                        "ordered",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(Visibility)

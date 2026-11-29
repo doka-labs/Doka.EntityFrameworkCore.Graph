@@ -26,6 +26,7 @@ internal abstract partial class GraphRelationalModelPolicy
             .Concat(GraphIndexOwnership.ProofEntities(definition))
             .Concat(definition.Adjacency?.Tables.Values ?? Enumerable.Empty<IConventionEntityType>())
             .Distinct()
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray(),
@@ -80,6 +81,9 @@ internal abstract partial class GraphRelationalModelPolicy
         }
 
         var entities = names
+
+            // WHY: The type pattern binds the checked value directly; an 'as' cast would hide the type test.
+            // ReSharper disable once ReplaceConditionalExpressionWithNullCoalescing
             .Select(name => model.FindEntityType(name) is IConventionEntityType entity
                 ? entity
                 : throw Unsupported("A native fingerprint must inspect the original convention model."))
@@ -230,8 +234,7 @@ internal abstract partial class GraphRelationalModelPolicy
 
         foreach (var entity in entities)
         {
-            conditional |= !PhysicalTables(entity)
-                .Any();
+            conditional |= PhysicalTables(entity) is { Count: 0 };
 
             var candidates = entity
                 .GetIndexes()
@@ -366,11 +369,13 @@ internal abstract partial class GraphRelationalModelPolicy
         Properties = Array.AsReadOnly(
             properties
                 .Select(property => property.Name)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray()),
         Descending = descending is null
             ? null
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             : Array.AsReadOnly(descending.ToArray()),
@@ -410,6 +415,7 @@ internal abstract partial class GraphRelationalModelPolicy
 
         return properties
             .Distinct()
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();

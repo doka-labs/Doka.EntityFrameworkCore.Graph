@@ -303,7 +303,7 @@ public sealed class GraphOwnerImageInputTests
     }
 
     /// <summary>Uses the actual simple-edge auxiliary owner contract.</summary>
-    public sealed class InputGraph : GraphAccess<long, long> { }
+    public sealed class InputGraph : GraphAccess<long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InputNode

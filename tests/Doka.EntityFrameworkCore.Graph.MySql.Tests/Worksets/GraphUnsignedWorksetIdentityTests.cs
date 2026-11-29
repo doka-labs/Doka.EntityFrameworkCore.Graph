@@ -351,7 +351,7 @@ public sealed class GraphUnsignedWorksetIdentityTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             const string prefix = "CREATE TEMPORARY TABLE ";
@@ -408,12 +408,12 @@ public sealed class GraphUnsignedWorksetIdentityTests
             DbConnection connection,
             ConnectionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => throw new InvalidOperationException("The native width metadata control attempted database IO.");
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class UnsignedGraph : GraphAccess<long, byte> { }
+    public sealed class UnsignedGraph : GraphAccess<long, byte>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UnsignedScope : INativeHostEntity

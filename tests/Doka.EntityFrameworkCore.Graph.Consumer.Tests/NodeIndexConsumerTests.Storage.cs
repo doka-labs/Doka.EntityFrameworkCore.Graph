@@ -90,7 +90,8 @@ public sealed partial class NodeIndexConsumerTests
         Assert.Equal(s_originPoint, nearby);
         Assert.Equal(s_initialPriority, persistedOrder);
         Assert.Equal(s_initialPriority, scopedOrder);
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(missingProcess)
                 .Reason);
 

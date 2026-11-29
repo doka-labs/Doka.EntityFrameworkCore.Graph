@@ -122,7 +122,7 @@ internal static class MySqlGraphValueReader
         "The transported native coordinate is outside its declared closed provider representation.");
 
     /// <summary>Reads a mapped model value; DBNull is returned as null for the owning projection to validate.</summary>
-    internal static object? Read(
+    internal static object? ReadValue(
         DbDataReader reader,
         int ordinal,
         RelationalTypeMapping mapping

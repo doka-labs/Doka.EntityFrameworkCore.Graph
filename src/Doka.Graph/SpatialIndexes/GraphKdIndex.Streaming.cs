@@ -142,8 +142,9 @@ public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>
         var cancellationToken = execution.CancellationToken;
         execution.Checkpoint(cancellationToken);
         var frontier = new PriorityQueue<PendingNode, double>();
-        var matches = new PriorityQueue<Candidate, Candidate>(Comparer<Candidate>.Create((left, right) =>
-            CompareCandidate(origin, left, right)));
+        var matches = new PriorityQueue<Candidate, Candidate>(
+            Comparer<Candidate>.Create((left, right) =>
+                CompareCandidate(origin, left, right)));
 
         execution.Retain(1, GraphRetainedRole.Scratch);
         long retained = 1;

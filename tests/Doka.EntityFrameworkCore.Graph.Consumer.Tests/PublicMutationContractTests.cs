@@ -582,7 +582,8 @@ public sealed class PublicMutationContractTests
         // Act
         var receipt = variant == 1
             ? await data.ReplaceWithNewAsync(new EdgeInput<long>(2, 3), new ContractData("new", 0), cancellationToken)
-            : await data.ReplaceWithNamedAsync(named,
+            : await data.ReplaceWithNamedAsync(
+                named,
                 new EdgeInput<long>(2, 3),
                 new ContractData("new", 0),
                 cancellationToken);
@@ -644,7 +645,8 @@ public sealed class PublicMutationContractTests
             {
                 await group
                     .WithData(PublicContractContext.EdgeData)
-                    .CreateEdgeAsync(new EdgeInput<long>(2, 3),
+                    .CreateEdgeAsync(
+                        new EdgeInput<long>(2, 3),
                         new ContractData("provisional", 77),
                         callbackCancellationToken);
 

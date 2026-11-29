@@ -21,6 +21,7 @@ public sealed class GraphPageExploration<T>
 
         Candidates = provenPage is not null && ReferenceEquals(candidates, provenPage.Items)
             ? provenPage.Items
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             : Array.AsReadOnly(candidates.ToArray());

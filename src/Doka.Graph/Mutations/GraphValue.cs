@@ -6,14 +6,12 @@ namespace Doka.Graph;
 [PublicAPI]
 public readonly struct GraphValue<T>
 {
-    private readonly T _value;
-
     /// <summary>Creates an explicitly supplied value without conflating null with omission.</summary>
     internal GraphValue(
         T value
     )
     {
-        _value = value;
+        Value = value;
         IsSpecified = true;
     }
 
@@ -23,7 +21,7 @@ public readonly struct GraphValue<T>
     /// <summary>Gets the explicitly supplied value, preserving an explicitly supplied null.</summary>
     /// <exception cref="InvalidOperationException">This value is omitted.</exception>
     public T Value => IsSpecified
-        ? _value
+        ? field
         : throw new InvalidOperationException("An omitted graph value has no supplied value.");
 }
 

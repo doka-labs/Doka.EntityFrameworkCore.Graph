@@ -65,6 +65,9 @@ internal sealed class MySqlGraphNativeLocator
     /// <summary>Requires the completed certificate for exact source metadata without allocating a table.</summary>
     internal void RequireCurrent(
         MySqlGraphMutationScope scope,
+
+        // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         IEntityType metadata
     )
     {

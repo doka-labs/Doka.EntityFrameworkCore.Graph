@@ -7,15 +7,15 @@ internal static class GraphJourneyFootprintFixtures
     {
         var recorder = new Recorder();
         var nodes = new GraphJourneyNodeFacts<string>[130];
-        nodes[0] = Node("S");
-        nodes[1] = Node("T");
+        nodes[0] = CreateNode("S");
+        nodes[1] = CreateNode("T");
         var edges = new List<JourneyTestEdge<string>>(504);
 
         for (var layer = 0; layer < 32; layer++)
         {
             for (var column = 0; column < 4; column++)
             {
-                nodes[2 + layer * 4 + column] = Node(Layer(layer, column));
+                nodes[2 + layer * 4 + column] = CreateNode(Layer(layer, column));
             }
         }
 
@@ -67,6 +67,7 @@ internal static class GraphJourneyFootprintFixtures
         return new Scene(
             Family.LayeredDag,
             nodes,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             edges.ToArray(),
@@ -86,13 +87,13 @@ internal static class GraphJourneyFootprintFixtures
         var recorder = new Recorder();
         var nodes = new List<GraphJourneyNodeFacts<string>>(145);
         var edges = new List<JourneyTestEdge<string>>(192);
-        nodes.Add(Node(A(0)));
+        nodes.Add(CreateNode(A(0)));
 
         for (var index = 0; index < 48; index++)
         {
-            nodes.Add(Node(X(index)));
-            nodes.Add(Node(B(index)));
-            nodes.Add(Node(A(index + 1)));
+            nodes.Add(CreateNode(X(index)));
+            nodes.Add(CreateNode(B(index)));
+            nodes.Add(CreateNode(A(index + 1)));
             edges.Add(
                 Constant(
                     recorder,
@@ -136,9 +137,11 @@ internal static class GraphJourneyFootprintFixtures
 
         return new Scene(
             Family.DiamondHistory,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             nodes.ToArray(),
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             edges.ToArray(),
@@ -155,15 +158,15 @@ internal static class GraphJourneyFootprintFixtures
     {
         var recorder = new Recorder();
         var nodes = new GraphJourneyNodeFacts<string>[128];
-        nodes[0] = Node("S");
-        nodes[1] = Node("M");
-        nodes[2] = Node("T");
+        nodes[0] = CreateNode("S");
+        nodes[1] = CreateNode("M");
+        nodes[2] = CreateNode("T");
         var edges = new JourneyTestEdge<string>[250];
 
         for (var index = 0; index < 125; index++)
         {
             var spoke = "V" + index.ToString(CultureInfo.InvariantCulture);
-            nodes[3 + index] = Node(spoke);
+            nodes[3 + index] = CreateNode(spoke);
             edges[2 * index] = Constant(
                 recorder,
                 50000 + 2 * index,
@@ -236,7 +239,7 @@ internal static class GraphJourneyFootprintFixtures
 
         return new Scene(
             Family.UtcPhase,
-            [Node("S"), Node("T")],
+            [CreateNode("S"), CreateNode("T")],
             [edge],
             new GraphJourneyRequest(
                 Utc(0),
@@ -317,7 +320,7 @@ internal static class GraphJourneyFootprintFixtures
 
         return new Scene(
             Family.CalendarPartners,
-            [Node("S"), Node("V"), Node("T")],
+            [CreateNode("S"), CreateNode("V"), CreateNode("T")],
             edges,
             new GraphJourneyRequest(
                 first,
@@ -354,7 +357,7 @@ internal static class GraphJourneyFootprintFixtures
             ? 0
             : maximum;
 
-        var target = Node("T");
+        var target = CreateNode("T");
         IGraphDurationContributionSource? durations = null;
 
         if (variant == 0)
@@ -395,7 +398,7 @@ internal static class GraphJourneyFootprintFixtures
                 1 => Family.CertifiedNativeEnd,
                 _ => Family.UnknownTail,
             },
-            [Node("S"), target],
+            [CreateNode("S"), target],
             [
                 new JourneyTestEdge<string>(
                     key,
@@ -449,7 +452,7 @@ internal static class GraphJourneyFootprintFixtures
         {
             return new Scene(
                 Family.Failure,
-                [Node("S"), Node("V"), Node("T")],
+                [CreateNode("S"), CreateNode("V"), CreateNode("T")],
                 [
                     Constant(
                         recorder,
@@ -492,7 +495,7 @@ internal static class GraphJourneyFootprintFixtures
 
         return new Scene(
             Family.Failure,
-            [Node("S"), Node("T")],
+            [CreateNode("S"), CreateNode("T")],
             [
                 new JourneyTestEdge<string>(
                     90000,
@@ -528,7 +531,7 @@ internal static class GraphJourneyFootprintFixtures
         CancellationToken cancellationToken
     )
     {
-        var diagnostics = Diagnostics(mode);
+        var diagnostics = CreateDiagnostics(mode);
         var traversal = new GraphJourneyTraversal<string, string, int>(
             scene.Source,
             reductions: Reduction(mode),
@@ -592,7 +595,7 @@ internal static class GraphJourneyFootprintFixtures
             throw new ArgumentException("The owner protocol requires the declared diamond input.", nameof(scene));
         }
 
-        var diagnostics = Diagnostics(mode);
+        var diagnostics = CreateDiagnostics(mode);
         var execution = new GraphExecutionScope(
             scene.Options,
             observations: diagnostics.Observations,
@@ -622,7 +625,7 @@ internal static class GraphJourneyFootprintFixtures
 
         try
         {
-            parent = state.Initial(Node(A(0)));
+            parent = state.Initial(CreateNode(A(0)));
 
             for (var index = 0; index < 48; index++)
             {
@@ -729,7 +732,7 @@ internal static class GraphJourneyFootprintFixtures
                 true,
                 true,
                 false),
-            Node(original.To),
+            CreateNode(original.To),
             TimeSpan.FromTicks(duration));
 
         var index = state.TryAdd(
@@ -1157,7 +1160,7 @@ internal static class GraphJourneyFootprintFixtures
         }
     }
 
-    private static GraphJourneyDiagnostics Diagnostics(
+    private static GraphJourneyDiagnostics CreateDiagnostics(
         Mode mode
     ) => new()
     {
@@ -1207,7 +1210,7 @@ internal static class GraphJourneyFootprintFixtures
         IGraphDurationContributionSource source
     ) => new RecordingDurations(source, recorder, new Address(SourceKind.Duration, "", edge));
 
-    private static GraphJourneyNodeFacts<string> Node(
+    private static GraphJourneyNodeFacts<string> CreateNode(
         string key
     ) => GraphJourneyReadSourceFixture<string>.Node(key);
 
@@ -1656,6 +1659,7 @@ internal static class GraphJourneyFootprintFixtures
             return new RecorderReport(
                 _valid,
                 _dropped,
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 _calls.ToArray(),
@@ -1759,7 +1763,11 @@ internal static class GraphJourneyFootprintFixtures
     {
         private readonly CancellationTokenSource? _cancellation;
         private readonly TaskCompletionSource? _release;
+
         private readonly TaskCompletionSource? _started;
+
+        // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+        // ReSharper disable once ReplaceWithFieldKeyword
         private readonly CancellationToken _testToken;
         private bool _cleanupClaimed;
 

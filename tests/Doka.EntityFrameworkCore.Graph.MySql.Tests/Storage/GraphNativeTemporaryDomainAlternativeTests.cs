@@ -636,7 +636,8 @@ public sealed class GraphNativeTemporaryDomainAlternativeTests
         }
         finally
         {
-            await ExecuteAsync(connection,
+            await ExecuteAsync(
+                connection,
                 $$"""
                 DROP TEMPORARY TABLE {{copied}}
                 """,
@@ -691,7 +692,7 @@ public sealed class GraphNativeTemporaryDomainAlternativeTests
         private readonly string _account;
         private readonly DbContext _administrator;
 
-        public TemporaryAccount(
+        private TemporaryAccount(
             DbContext administrator,
             string account,
             string connectionString

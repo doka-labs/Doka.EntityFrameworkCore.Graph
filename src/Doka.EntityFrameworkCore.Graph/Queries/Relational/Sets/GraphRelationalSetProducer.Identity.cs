@@ -193,6 +193,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         .Components
         .Select((_, index) =>
             prefix + index.ToString(CultureInfo.InvariantCulture))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -217,6 +218,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             ? columns
                 .Concat(Columns("O"))
                 .Concat(Columns("K"))
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             : columns).ToArray();
@@ -226,6 +228,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     {
         _ when Request.Kind is GraphSetKind.Connections => Columns("O")
             .Concat(Columns("K"))
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray(),
@@ -274,7 +277,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     ) => BuildResultKey(key, prefix, row, RowMetadata);
 
     /// <summary>Reconstructs complete canonical result coordinates, including stored literal components.</summary>
-    internal Expression BuildResultKey(
+    private Expression BuildResultKey(
         GraphKeyDescriptor key,
         string prefix,
         Expression row,
@@ -286,7 +289,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         rowMetadata,
         (value, property) => NativeValue(value, property.GetRelationalTypeMapping()));
 
-    internal Expression BuildGraphReference(
+    private Expression BuildGraphReference(
         GraphReference<TGraphKey> graph,
         Expression row,
         IEntityType rowMetadata,

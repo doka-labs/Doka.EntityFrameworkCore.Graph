@@ -107,10 +107,6 @@ internal sealed class GraphJourneyStateStore<TNodeKey, TEdgeKey> : IDisposable
         Exception? primary
     ) => _arena.CaptureRelease(index, primary);
 
-    internal void NoteCleanupFailure(
-        bool failed
-    ) => _cleanupFailed |= failed;
-
     /// <summary>Creates the distinct not-yet-departed condition without publishing an ordinary arrival key.</summary>
     internal int Initial(
         GraphJourneyNodeFacts<TNodeKey> node

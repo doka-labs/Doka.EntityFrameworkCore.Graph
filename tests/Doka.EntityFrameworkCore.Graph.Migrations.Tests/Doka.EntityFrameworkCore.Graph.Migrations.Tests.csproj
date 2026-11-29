@@ -1,4 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Database test profile">
+    <!-- WHY: Each case receives its own database on the shared server, so the suite runs all cases in
+         parallel, limited to four workers per process by the shared database runner file. -->
+    <DokaDatabaseTestProfile>true</DokaDatabaseTestProfile>
+  </PropertyGroup>
+
   <ItemGroup Label="Existing database and compiler foundations">
     <ProjectReference
       Include="../Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj"

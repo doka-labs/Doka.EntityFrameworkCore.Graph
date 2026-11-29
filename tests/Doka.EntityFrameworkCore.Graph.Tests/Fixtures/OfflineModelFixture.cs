@@ -103,7 +103,7 @@ public sealed class OfflineConnectionGuard : DbConnectionInterceptor
         DbConnection connection,
         ConnectionEventData eventData,
         InterceptionResult result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         OpenAttempts++;

@@ -145,7 +145,7 @@ public sealed partial class GraphCompiledModelTests
             .Properties
             .Select(property => property.Name)
             .Append("K0")
-            .Select(name => (RuntimeProperty)changedRow.FindProperty(name)!)
+            .Select(name => changedRow.FindProperty(name)!)
             .ToArray();
 
         var changedKey = changedRow.AddKey(changedIdentity);
@@ -1689,6 +1689,9 @@ public sealed partial class GraphCompiledModelTests
             .GetValue(null)!;
 
         await using var compiled = fixture.Create(model: model);
+
+        // WHY: Creating each typed reference is the act under test; the assertion only counts them.
+        // ReSharper disable once CollectionNeverQueried.Local
         var references = new object[]
         {
             compiled

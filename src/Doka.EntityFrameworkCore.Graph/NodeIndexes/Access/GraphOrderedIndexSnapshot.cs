@@ -85,7 +85,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                 process,
                 _nodeOrder,
                 _lifetime)
-            : new GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>(binding,
+            : new GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>(
+                binding,
                 _stored ?? throw new InvalidOperationException("The captured index has no generation."),
                 _nodeOrder,
                 _lifetime);
@@ -98,7 +99,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     /// <returns>A deferred streaming query.</returns>
     public GraphNodeIndexQuery<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> Enumerate(
         bool reverse
-    ) => Query(new Selection(reverse),
+    ) => Query(
+        new Selection(reverse),
         (process, execution, cancellationToken) => process.Enumerate(reverse, execution, cancellationToken));
 
     /// <summary>Describes every node whose key compares equal, retaining duplicate sort keys.</summary>
@@ -110,7 +112,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     {
         var captured = Capture(sortKey);
 
-        return Query(new Selection(false, captured, true, captured, true),
+        return Query(
+            new Selection(false, captured, true, captured, true),
             (process, execution, cancellationToken) => process.Find(Compose(captured), execution, cancellationToken));
     }
 
@@ -132,8 +135,10 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         var lower = Capture(lowerKey);
         var upper = Capture(upperKey);
 
-        return Query(new Selection(reverse, lower, lowerInclusive, upper, upperInclusive),
-            (process, execution, cancellationToken) => ProcessRange(process,
+        return Query(
+            new Selection(reverse, lower, lowerInclusive, upper, upperInclusive),
+            (process, execution, cancellationToken) => ProcessRange(
+                process,
                 lower,
                 lowerInclusive,
                 upper,
@@ -146,14 +151,14 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     /// <summary>Finds the first entry in the configured total order.</summary>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The minimum entry, or null for an empty generation.</returns>
-    public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> MinimumAsync(
+    public Task<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> MinimumAsync(
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(false), Navigation.Minimum, default, cancellationToken);
 
     /// <summary>Finds the last entry in the configured total order.</summary>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The maximum entry, or null for an empty generation.</returns>
-    public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> MaximumAsync(
+    public Task<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> MaximumAsync(
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(true), Navigation.Maximum, default, cancellationToken);
 
@@ -162,7 +167,7 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The predecessor, or null when the node is first.</returns>
     /// <exception cref="KeyNotFoundException">The required node is not indexed.</exception>
-    public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> PredecessorAsync(
+    public Task<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> PredecessorAsync(
         NodeReference<TGraphKey, TNodeKey> reference,
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(true), Navigation.Predecessor, reference, cancellationToken);
@@ -172,7 +177,7 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The successor, or null when the node is last.</returns>
     /// <exception cref="KeyNotFoundException">The required node is not indexed.</exception>
-    public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> SuccessorAsync(
+    public Task<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> SuccessorAsync(
         NodeReference<TGraphKey, TNodeKey> reference,
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(false), Navigation.Successor, reference, cancellationToken);
@@ -181,10 +186,11 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     /// <param name="sortKey">The declared boundary key.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The lower-bound entry, or null when no entry qualifies.</returns>
-    public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> LowerBoundAsync(
+    public Task<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> LowerBoundAsync(
         TSortKey sortKey,
         CancellationToken cancellationToken
-    ) => FirstAsync(new Selection(false, Capture(sortKey), true),
+    ) => FirstAsync(
+        new Selection(false, Capture(sortKey), true),
         Navigation.LowerBound,
         default,
         cancellationToken);
@@ -193,10 +199,11 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     /// <param name="sortKey">The declared boundary key.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The upper-bound entry, or null when no entry qualifies.</returns>
-    public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> UpperBoundAsync(
+    public Task<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> UpperBoundAsync(
         TSortKey sortKey,
         CancellationToken cancellationToken
-    ) => FirstAsync(new Selection(false, Capture(sortKey)),
+    ) => FirstAsync(
+        new Selection(false, Capture(sortKey)),
         Navigation.UpperBound,
         default,
         cancellationToken);
@@ -251,7 +258,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                 : mapped.NativeMapping?.Comparer.Snapshot(values[component]);
         }
 
-        GraphNodeIndexKeyOrder.NormalizeInput(descriptor,
+        GraphNodeIndexKeyOrder.NormalizeInput(
+            descriptor,
             values,
             _binding.Execution.Descriptor.ProviderName
             ?? throw new GraphMappingException("The ordered index has no qualified native provider."));
@@ -297,7 +305,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         // WHY: Facade ranges are set intersections, including inverted endpoints, just like native SQL predicates.
         return process.CompareKeys(lowerKey, upperKey, execution, cancellationToken) > 0
             ? Array.Empty<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>()
-            : process.Range(lowerKey,
+            : process.Range(
+                lowerKey,
                 lowerInclusive,
                 upperKey,
                 upperInclusive,

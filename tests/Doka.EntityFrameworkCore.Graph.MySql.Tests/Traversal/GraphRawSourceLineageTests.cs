@@ -522,12 +522,24 @@ public sealed class GraphRawSourceLineageTests
 
         var ownConnection = frame.Lease.NativeConnection;
         var otherConnection = otherFrame.Lease.NativeConnection;
+
+        // WHY: Record.Exception runs this callback synchronously before the captured value is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var foreignFrame = Record.Exception(() => native.RequireCurrent(otherFrame, source));
+
+        // WHY: Record.Exception runs this callback synchronously before the captured value is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var foreignSource = Record.Exception(() => native.RequireCurrent(frame, otherSource));
         var foreignDependency = Record.Exception(() =>
+
+            // WHY: Record.Exception runs this callback synchronously before the captured value is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             relation.RequireCurrent(otherFrame, otherBinding.Descriptor));
 
         var foreignDefinition = Record.Exception(() =>
+
+            // WHY: Record.Exception runs this callback synchronously before the captured value is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             relation.RequireCurrent(frame, foreignBinding.Descriptor));
 
         // WHY: Release the dependent root before exercising its detached dependency under the original frame.
@@ -581,19 +593,23 @@ public sealed class GraphRawSourceLineageTests
         Assert.NotSame(binding.Descriptor, foreignBinding.Descriptor);
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
-            Assert.IsType<GraphMutationRejectedException>(foreignFrame).Reason);
+            Assert.IsType<GraphMutationRejectedException>(foreignFrame)
+                .Reason);
 
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
-            Assert.IsType<GraphMutationRejectedException>(foreignSource).Reason);
+            Assert.IsType<GraphMutationRejectedException>(foreignSource)
+                .Reason);
 
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
-            Assert.IsType<GraphMutationRejectedException>(foreignDependency).Reason);
+            Assert.IsType<GraphMutationRejectedException>(foreignDependency)
+                .Reason);
 
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
-            Assert.IsType<GraphMutationRejectedException>(foreignDefinition).Reason);
+            Assert.IsType<GraphMutationRejectedException>(foreignDefinition)
+                .Reason);
 
         Assert.Equal(101L, Assert.IsType<long>(retainedValue));
         Assert.IsType<ObjectDisposedException>(releasedOperand);
@@ -950,6 +966,7 @@ public sealed class GraphRawSourceLineageTests
                 actual.Add(
                     fields
                         .Select(field => current.Value(row, field))
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray());
@@ -1383,7 +1400,7 @@ public sealed class GraphRawSourceLineageTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Armed
@@ -1418,10 +1435,10 @@ public sealed class GraphRawSourceLineageTests
     }
 
     /// <summary>Keeps original graph identities injective despite an unrelated lossy physical locator.</summary>
-    public sealed class RawLineageGraph : GraphAccess<long, int, long> { }
+    public sealed class RawLineageGraph : GraphAccess<long, int, long>;
 
     /// <summary>Selects only the declared derived source in one physical discriminator table.</summary>
-    public sealed class TphRawLineageGraph : GraphAccess<long, int, long> { }
+    public sealed class TphRawLineageGraph : GraphAccess<long, int, long>;
 
     /// <summary>Supplies actual optional table-sharing ownership with an independently stored shared field.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -1445,7 +1462,7 @@ public sealed class GraphRawSourceLineageTests
 
     /// <summary>Supplies a genuine derived discriminator branch without materializing any Host instance.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class DerivedRawLineageEdge : RawLineageEdge { }
+    public sealed class DerivedRawLineageEdge : RawLineageEdge;
 
     /// <summary>Supplies actual graph population storage.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

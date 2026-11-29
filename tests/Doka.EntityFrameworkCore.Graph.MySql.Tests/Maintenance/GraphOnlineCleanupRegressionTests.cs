@@ -408,7 +408,8 @@ public sealed class GraphOnlineCleanupRegressionTests
             command.CommandText = text;
             command.Parameters.Add(new MySqlParameter("source", from));
 
-            return Convert.ToInt64(await command.ExecuteScalarAsync(operationCancellationToken),
+            return Convert.ToInt64(
+                await command.ExecuteScalarAsync(operationCancellationToken),
                 CultureInfo.InvariantCulture);
         }
     }

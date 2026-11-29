@@ -66,14 +66,6 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
     }
 
     /// <inheritdoc />
-    internal override async ValueTask<bool> AddNextAsync(
-        TNodeKey key,
-        CancellationToken cancellationToken
-    ) => await AddNextBatchAsync(new[] { key }, cancellationToken)
-            .ConfigureAwait(false)
-        != 0;
-
-    /// <inheritdoc />
     internal override async ValueTask<long> AddNextBatchAsync(
         ReadOnlyMemory<TNodeKey> keys,
         CancellationToken cancellationToken

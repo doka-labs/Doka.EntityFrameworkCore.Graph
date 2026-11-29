@@ -150,6 +150,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             {
                 inputs.RequireCurrent(frame, _definition);
                 _inputs = inputs;
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 _inputUses = uses.ToArray();
@@ -181,6 +182,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                 .Where(field => _properties.Contains(field.Origin))
                 .Select(field => field.Origin)
                 .Distinct()
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -224,7 +226,7 @@ internal static partial class MySqlGraphWriterSourceQuery
         }
 
         /// <summary>Borrows the one post-MDL witness acquired for this root's exact finite source columns.</summary>
-        internal MySqlGraphNativeColumnFacts.ProtectedColumns? SourceColumns
+        private MySqlGraphNativeColumnFacts.ProtectedColumns? SourceColumns
         {
             get
             {
@@ -343,6 +345,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             return selected
                 .Concat(locator)
                 .Distinct()
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -564,9 +567,14 @@ internal static partial class MySqlGraphWriterSourceQuery
         /// </summary>
         /// <remarks>This checks internal provenance, not public key equality or arbitrary array authenticity.</remarks>
         internal void ValidateOwner(
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphMutationScope frame,
             GraphSourceDescriptor source,
             object graphOperand,
+
+            // ReSharper restore ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphWriteProtection? owner = null
         )
         {

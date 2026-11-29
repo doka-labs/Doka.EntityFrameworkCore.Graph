@@ -52,7 +52,7 @@ internal sealed class GraphQueryPlan<TResult>
     internal GraphQueryExistential<TResult>? Existential { get; }
     internal GraphQueryOptions Options { get; }
     internal object BindingIdentity { get; }
-    internal IQueryProvider HostProvider { get; }
+    private IQueryProvider HostProvider { get; }
 
     internal string RootPositionBinding => _rootPositionBinding
         + (_mappingFingerprint?.Value ?? "")

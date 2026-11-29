@@ -790,7 +790,7 @@ public sealed class GraphNativeStageDomainTests
 
     /// <summary>Declares an actual principal canonical family for native stage observation.</summary>
     public sealed class StageGraph<TKey> : GraphAccess<long, TKey>
-        where TKey : notnull { }
+        where TKey : notnull;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class StageNode<TKey> : INativeHostEntity
@@ -857,7 +857,7 @@ public sealed class GraphNativeStageDomainTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command)
@@ -877,7 +877,7 @@ public sealed class GraphNativeStageDomainTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Matches(command))

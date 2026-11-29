@@ -4,7 +4,6 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphMutationTable
 {
     private readonly ISqlGenerationHelper _sql;
-    private GraphModelFactSelection.PresenceCondition? _presence;
 
     internal MySqlGraphMutationTable(
         IEntityType metadata,
@@ -21,6 +20,7 @@ internal sealed partial class MySqlGraphMutationTable
         Properties = metadata
             .GetProperties()
             .Where(property => property.GetColumnName(Store) is not null)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -41,7 +41,7 @@ internal sealed partial class MySqlGraphMutationTable
     internal string Address { get; }
 
     /// <summary>Gets the immutable metadata presence plan, independently of native fact authority.</summary>
-    internal GraphModelFactSelection.PresenceCondition Presence => _presence ??= GraphModelFactSelection
+    internal GraphModelFactSelection.PresenceCondition Presence => field ??= GraphModelFactSelection
         .ImplicitPresence(Metadata);
 
     /// <summary>Gets an actual required model component without reconstructing a column mapping.</summary>
@@ -281,7 +281,7 @@ internal sealed partial class MySqlGraphMutationTable
                     property,
                     MySqlGraphProjection.Snapshot(
                         property,
-                        MySqlGraphValueReader.Read(native, index, property.GetRelationalTypeMapping())));
+                        MySqlGraphValueReader.ReadValue(native, index, property.GetRelationalTypeMapping())));
             }
 
             if (await native

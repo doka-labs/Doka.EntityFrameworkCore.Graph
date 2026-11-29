@@ -80,7 +80,7 @@ internal sealed class GraphPropertySelection<TEntity, TValue> : GraphPropertySel
 /// <summary>Retains the explicit ordered key shape, composition and source component expressions.</summary>
 internal sealed class GraphComponentSelection : GraphSelection
 {
-    internal GraphComponentSelection(
+    private GraphComponentSelection(
         Type entityType,
         Type keyType,
         Type partsType,
@@ -98,7 +98,7 @@ internal sealed class GraphComponentSelection : GraphSelection
         Components = components;
     }
 
-    internal Type PartsType { get; }
+    private Type PartsType { get; }
     internal LambdaExpression Split { get; }
     internal LambdaExpression Compose { get; }
     internal LambdaExpression Parts { get; }

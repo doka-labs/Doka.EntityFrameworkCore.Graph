@@ -432,7 +432,7 @@ public sealed class GraphWorksetReaderCleanupTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var selected = _stage switch
@@ -473,7 +473,7 @@ public sealed class GraphWorksetReaderCleanupTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (FailDrops && command.CommandText.StartsWith("DROP TEMPORARY TABLE ", StringComparison.Ordinal))

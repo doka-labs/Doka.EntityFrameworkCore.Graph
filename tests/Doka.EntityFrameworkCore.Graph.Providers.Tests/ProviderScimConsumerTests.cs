@@ -288,13 +288,13 @@ public sealed class ProviderScimConsumerTests
         var trailing = await service
             .TransitiveGroups(
                 DirectoryId,
-                new ScimResourceKey(Subject.Kind, Subject.Id + " "))
+                Subject with { Id = Subject.Id + " " })
             .ToListAsync(cancellationToken);
 
         var upper = await service
             .TransitiveGroups(
                 DirectoryId,
-                new ScimResourceKey(Subject.Kind, Subject.Id.ToUpperInvariant()))
+                Subject with { Id = Subject.Id.ToUpperInvariant() })
             .ToListAsync(cancellationToken);
 
         var foreign = await service
@@ -391,8 +391,8 @@ public sealed class ProviderScimConsumerTests
 
             if (includeIndependentSubjects)
             {
-                AddResource(host, DirectoryId, new ScimResourceKey(Subject.Kind, Subject.Id + " "));
-                AddResource(host, DirectoryId, new ScimResourceKey(Subject.Kind, Subject.Id.ToUpperInvariant()));
+                AddResource(host, DirectoryId, Subject with { Id = Subject.Id + " " });
+                AddResource(host, DirectoryId, Subject with { Id = Subject.Id.ToUpperInvariant() });
                 host.Directories.Add(
                     new ScimDirectory
                     {

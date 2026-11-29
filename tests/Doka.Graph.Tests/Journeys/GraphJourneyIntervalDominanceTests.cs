@@ -20,7 +20,8 @@ public sealed class GraphJourneyIntervalDominanceTests
     )
     {
         // Arrange
-        var ready = new DateTime(2030,
+        var ready = new DateTime(
+            2030,
             1,
             1,
             8,
@@ -44,8 +45,10 @@ public sealed class GraphJourneyIntervalDominanceTests
         {
             edges[1] = edges[1] with
             {
-                Availability = new JourneyLiteralAvailability([
-                    new GraphJourneyTemporalRange(ready.AddMinutes(5)
+                Availability = new JourneyLiteralAvailability(
+                [
+                    new GraphJourneyTemporalRange(
+                        ready.AddMinutes(5)
                             .Ticks,
                         null),
                 ]),
@@ -85,21 +88,25 @@ public sealed class GraphJourneyIntervalDominanceTests
 
         // Assert
         var journey = Assert.IsType<GraphJourney<string, string, int>>(result.Journey);
-        Assert.Equal(ready.AddMinutes(connectionWait
-                ? 7
-                : 4 * scale),
+        Assert.Equal(
+            ready.AddMinutes(
+                connectionWait
+                    ? 7
+                    : 4 * scale),
             journey.ArrivalUtc);
 
         Assert.Equal(ready, journey.FirstDepartureUtc);
-        Assert.Equal(connectionWait
+        Assert.Equal(
+            connectionWait
                 ? TimeSpan.FromMinutes(3)
                 : TimeSpan.Zero,
             journey.TotalWaiting);
 
         Assert.Equal(2, journey.Count);
-        Assert.True(parallel
-            ? journey[0].Edge.Key is 11 or 14
-            : journey[0].Edge.Key == 11);
+        Assert.True(
+            parallel
+                ? journey[0].Edge.Key is 11 or 14
+                : journey[0].Edge.Key == 11);
 
         Assert.Equal(12, journey[1].Edge.Key);
         Assert.False(source.IsTimeTranslationInvariant);
@@ -225,7 +232,8 @@ public sealed class GraphJourneyIntervalDominanceTests
         {
             new(11, "S", "V", [new JourneyOracleWindow(0, 7)], [duration]),
             new(14, "S", "V", [new JourneyOracleWindow(0, 7)], [duration]),
-            new(12,
+            new(
+                12,
                 "V",
                 "T",
                 [new JourneyOracleWindow(6, 10)],
@@ -234,11 +242,13 @@ public sealed class GraphJourneyIntervalDominanceTests
 
         if (control is 0 or 10)
         {
-            edges.Add(new JourneyOracleEdge(13,
-                "S",
-                "T",
-                [new JourneyOracleWindow(0, 2)],
-                [new JourneyOracleSection(new JourneyOracleWindow(0, 2), 7, 0, 1)]));
+            edges.Add(
+                new JourneyOracleEdge(
+                    13,
+                    "S",
+                    "T",
+                    [new JourneyOracleWindow(0, 2)],
+                    [new JourneyOracleSection(new JourneyOracleWindow(0, 2), 7, 0, 1)]));
         }
 
         return new JourneyOracleGraph([new JourneyOracleNode("S"), via, new JourneyOracleNode("T")], edges);
@@ -249,10 +259,12 @@ public sealed class GraphJourneyIntervalDominanceTests
         string source,
         string target,
         TimeSpan duration
-    ) => new(key,
+    ) => new(
+        key,
         source,
         target,
-        DurationSource: new JourneyLiteralDurations([
+        DurationSource: new JourneyLiteralDurations(
+        [
             new GraphDurationContribution(
                 new GraphJourneyTemporalRange(null, null),
                 GraphDurationArithmetic.Constant(duration),

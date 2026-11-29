@@ -1,7 +1,7 @@
 ---
 id: D-057
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -273,9 +273,9 @@ Reproduce the following checks with .NET 10 and the existing provider fixtures:
 The shared-provider extraction trigger has occurred: productive PostgreSQL/SQLite
 adapters and their public consumers exist. The required native confirmation therefore
 cannot be deferred as a future trigger. The current ledger records completed scoped
-Core/common/native/public runs, [known external transport failures](../testing.md#known-external-transport-failures) and pending current
+Core/common/native/public runs, [known external transport failures](../../tests/README.md#known-external-transport-failures) and pending current
 provider/profile checks. Those actual results and their remaining boundaries are in
-[coverage](../coverage.md#step-7-current-qualification); they do not accept this proposal.
+[coverage](../evidence/coverage.md#step-7-current-qualification); they do not accept this proposal.
 
 ## Pros and Cons of the Options
 
@@ -317,8 +317,8 @@ provider/profile checks. Those actual results and their remaining boundaries are
 [D-015](D-015-secondary-sql-server-investment.md) bounds secondary SQL Server
 investment. [D-048](D-048-current-native-upper-bounds-for-physical-pages.md)
 retains the actual MySQL covering-page lock limit. The
-[provider delivery contract](../delivery-providers.md) and
-[current qualification ledger](../coverage.md#step-7-current-qualification)
+[provider delivery contract](../support-and-qualification.md#platform-matrix) and
+[current qualification ledger](../evidence/coverage.md#step-7-current-qualification)
 retain operation/target requirements and actual completed evidence separately.
 
 ### Runtime and allocation confirmation
@@ -374,7 +374,7 @@ it supplies no allocation threshold or complete-suite claim.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-057) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Recorded shared configured-projection and typed uniform-column owners without merging native authority or codec semantics.
 
@@ -389,6 +389,10 @@ it supplies no allocation threshold or complete-suite claim.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
@@ -416,7 +420,7 @@ it supplies no allocation threshold or complete-suite claim.
   [native temporal endpoint masks](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphTemporalAdmissionMaskTests.cs)
   and [direct-edge flags](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphSetDirectFlagTests.cs)
   retain MySQL temporary-table constraints through actual public execution.
-- [Qualification ledger](../coverage.md#step-7-current-qualification) distinguishes
+- [Qualification ledger](../evidence/coverage.md#step-7-current-qualification) distinguishes
   current completed runs, known failures and outstanding provider/profile acceptance.
   SQL Server native x64 qualification remains outstanding in the current environment.
 

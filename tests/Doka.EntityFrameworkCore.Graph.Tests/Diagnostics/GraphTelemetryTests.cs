@@ -47,7 +47,7 @@ public sealed class GraphTelemetryTests
             GraphTelemetryOperation.Reachability,
             "Doka.EntityFrameworkCore.MySql",
             original,
-            static (task, operationCancellationToken) =>
+            static (task, _) =>
                 task,
             null,
             TestContext.Current.CancellationToken);
@@ -90,7 +90,7 @@ public sealed class GraphTelemetryTests
                 GraphTelemetryOperation.EdgeEnsure,
                 secret,
                 original,
-                static (error, operationCancellationToken) =>
+                static (error, _) =>
                     Task.FromException<int>(error),
                 null,
                 TestContext.Current.CancellationToken));
@@ -129,7 +129,7 @@ public sealed class GraphTelemetryTests
             GraphTelemetryOperation.Group,
             "Doka.EntityFrameworkCore.MySql",
             (primary, cleanup),
-            static (state, operationCancellationToken) =>
+            static (state, _) =>
             {
                 GraphFailures.AttachCompletedBoundary(
                     state.primary,
@@ -165,7 +165,7 @@ public sealed class GraphTelemetryTests
             GraphTelemetryOperation.Reachability,
             "Microsoft.EntityFrameworkCore.Sqlite",
             reused,
-            static (error, operationCancellationToken) =>
+            static (error, _) =>
                 Task.FromException<bool>(error),
             null,
             TestContext.Current.CancellationToken));
@@ -243,7 +243,7 @@ public sealed class GraphTelemetryTests
                 GraphTelemetryOperation.Reachability,
                 "Microsoft.EntityFrameworkCore.Sqlite",
                 execution,
-                static (scope, operationCancellationToken) =>
+                static (scope, _) =>
                 {
                     scope.AcquireTransition();
 

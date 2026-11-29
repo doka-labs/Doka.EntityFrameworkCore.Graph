@@ -162,7 +162,7 @@ public sealed partial class ProviderNodeIndexTests
 
     /// <summary>Identifies the independent public index consumer graph.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class IndexGraph : GraphAccess<int, long> { }
+    public sealed class IndexGraph : GraphAccess<int, long>;
 
     /// <summary>Captures a nullable composite sort key independently of Host entity ownership.</summary>
     public readonly record struct SortKey
@@ -201,7 +201,7 @@ public sealed partial class ProviderNodeIndexTests
         /// <inheritdoc />
         public override Task<int> SaveChangesAsync(
             bool acceptAllChangesOnSuccess,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => this.SaveGraphHostChangesAsync(
             innerCancellationToken => base.SaveChangesAsync(acceptAllChangesOnSuccess, innerCancellationToken),
             cancellationToken);
@@ -235,7 +235,8 @@ public sealed partial class ProviderNodeIndexTests
                 .Property(row => row.Id)
                 .ValueGeneratedNever();
 
-            var shape = GraphKey.Components((SortKey key) => new
+            var shape = GraphKey.Components(
+                (SortKey key) => new
                 {
                     key.Rank,
                     key.Group,
@@ -255,7 +256,8 @@ public sealed partial class ProviderNodeIndexTests
                         .HasGraphKey(row => row.GraphId)
                         .HasNodeKey(row => row.Id);
 
-                    node.HasKdIndex("spatial",
+                    node.HasKdIndex(
+                        "spatial",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(Visibility)
@@ -263,12 +265,14 @@ public sealed partial class ProviderNodeIndexTests
                             .Axis(row => row.X)
                             .Axis(row => row.Y));
 
-                    node.HasOrderedIndex<SortKey>("ordered",
+                    node.HasOrderedIndex<SortKey>(
+                        "ordered",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(Visibility)
                             .Where(row => row.Active)
-                            .Key(shape,
+                            .Key(
+                                shape,
                                 row => new
                                 {
                                     row.Rank,
@@ -276,7 +280,8 @@ public sealed partial class ProviderNodeIndexTests
                                 })
                             .Nulls(GraphNodeIndexNullOrder.First));
 
-                    node.HasData(s_values,
+                    node.HasData(
+                        s_values,
                         data => data
                             .Map(value => value.X, row => row.X)
                             .Map(value => value.Y, row => row.Y)

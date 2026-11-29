@@ -55,7 +55,7 @@ internal static class GraphRelationalPagingServices
     ) => services.GetRequiredService<OriginalCompilationDescriptor>()
         .Descriptor;
 
-    internal static Assembly NativeAssembly(
+    internal static Assembly ResolveNativeAssembly(
         IServiceProvider services
     ) => services.GetRequiredService<OriginalCompilationDescriptor>()
         .NativeAssembly;

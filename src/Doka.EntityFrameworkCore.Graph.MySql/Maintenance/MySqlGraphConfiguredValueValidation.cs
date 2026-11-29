@@ -111,7 +111,7 @@ internal static class MySqlGraphConfiguredValueValidation
         try
         {
             result = await pass
-                .AvailabilityRelationAsync(owner, input, covers, cancellationToken)
+                .EvaluateAvailabilityRelationAsync(owner, input, covers, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception primary)
@@ -226,7 +226,7 @@ internal static class MySqlGraphConfiguredValueValidation
                 .ConfigureAwait(false);
         }
 
-        internal async ValueTask<bool> AvailabilityRelationAsync(
+        internal async ValueTask<bool> EvaluateAvailabilityRelationAsync(
             MySqlGraphWriteProtection.CurrentPage owner,
             GraphWindowSet input,
             bool covers,

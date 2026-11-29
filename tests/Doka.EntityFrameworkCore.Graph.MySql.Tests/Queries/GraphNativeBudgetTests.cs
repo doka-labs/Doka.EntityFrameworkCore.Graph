@@ -1414,7 +1414,7 @@ public sealed class GraphNativeBudgetTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Advanced
@@ -1437,7 +1437,7 @@ public sealed class GraphNativeBudgetTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Triggered
@@ -1472,7 +1472,7 @@ public sealed class GraphNativeBudgetTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var selected = _installed
@@ -1497,7 +1497,7 @@ public sealed class GraphNativeBudgetTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (eventData.Exception is MySqlException { Number: 1792 } failure)

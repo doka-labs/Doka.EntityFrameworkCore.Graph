@@ -45,7 +45,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
             var active = await host
                 .Set<MaintenanceNode>()
                 .AsNoTracking()
-                .CountAsync(row => row.Active,
+                .CountAsync(
+                    row => row.Active,
                     cancellationToken);
 
             if (saved != 1
@@ -60,12 +61,14 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
                     if (role.Current != 0
                         || role.Acquired != role.Released)
                     {
-                        Console.WriteLine($"Role {role.Role}: current={role.Current}, "
+                        Console.WriteLine(
+                            $"Role {role.Role}: current={role.Current}, "
                             + $"acquired={role.Acquired}, released={role.Released}");
                     }
                 }
 
-                throw new InvalidOperationException($"""
+                throw new InvalidOperationException(
+                    $"""
                     Native index maintenance did not preserve its exact Host ledger:
                     saved={saved}, active={active}, commands={commands}, invalidity={snapshot.Invalidity},
                     remaining={snapshot.ObservedRetained}, acquired={snapshot.Acquired}, released={snapshot.Released}.
@@ -94,7 +97,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
                 }
             }
 
-            Qualification = new NativeMaintenanceQualification(saved,
+            Qualification = new NativeMaintenanceQualification(
+                saved,
                 active,
                 commands,
                 driverCommands,
@@ -104,7 +108,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
                 snapshot.IsValid);
 
             // WHY: Diagnostic recording runs only during qualification; measured invocations carry no probe/collector.
-            Console.WriteLine($"""
+            Console.WriteLine(
+                $"""
                 Native maintenance: indexed={!IsReference}, storage={Storage}, nodes={Nodes}, saved={saved}
                 Intercepted commands={commands}, peak retained={snapshot.ObservedPeak}
                 Remaining retained={snapshot.ObservedRetained}
@@ -148,6 +153,9 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
 
         if (activeAfterRollback != Nodes
             || !original.Active
+
+            // WHY: Cleanup must restore the exact fixture coordinate; a tolerance would hide a partial restore.
+            // ReSharper disable once CompareOfFloatsByEqualityOperator
             || original.X != original.Id
             || original.Rank != original.Id)
         {

@@ -177,5 +177,5 @@ internal sealed class MySqlGraphTemporaryWorkset<TNodeKey> : MySqlGraphWorkset<T
     private static string Address(
         MySqlGraphSession session,
         string role
-    ) => MySqlGraphTemporaryWorkspace.Address(MySqlGraphWorksetContext.ForQuery(session), role);
+    ) => MySqlGraphTemporaryWorkspace.RoleAddress(MySqlGraphWorksetContext.ForQuery(session), role);
 }

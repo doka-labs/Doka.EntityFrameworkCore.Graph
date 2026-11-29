@@ -105,7 +105,7 @@ public sealed class GraphNativeForeignKeyFactsTests
         // Arrange: The parameterized case supplies the declaration and expected native rule.
 
         // Act
-        var actual = MySqlGraphNativeForeignKeyFacts.DeleteRule(behavior);
+        var actual = MySqlGraphNativeForeignKeyFacts.NativeDeleteRule(behavior);
 
         // Assert
         Assert.Equal(expected, actual);

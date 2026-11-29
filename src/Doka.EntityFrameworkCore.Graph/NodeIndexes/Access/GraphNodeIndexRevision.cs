@@ -21,7 +21,8 @@ internal sealed class GraphNodeIndexRevision<TGraphKey, TNodeKey>
             ?? throw new GraphMappingException("A live process index has no mapped transactional revision owner.");
 
         var context = binding.Host.Context;
-        _table = new GraphRelationalMutationTable(context.Model.FindEntityType(owner.EntityName)
+        _table = new GraphRelationalMutationTable(
+            context.Model.FindEntityType(owner.EntityName)
             ?? throw new GraphMappingException("The process-index revision owner is missing."),
             context.GetService<ISqlGenerationHelper>());
 
@@ -68,8 +69,10 @@ internal sealed class GraphNodeIndexRevision<TGraphKey, TNodeKey>
         foreach (var value in _scope)
         {
             var property = GraphRelationalProjection.Property(row, value.Key);
-            predicate = Expression.AndAlso(predicate,
-                Expression.Equal(property,
+            predicate = Expression.AndAlso(
+                predicate,
+                Expression.Equal(
+                    property,
                     GraphRelationalProjection.Parameter(value.Value, property.Type)));
         }
 
@@ -80,9 +83,7 @@ internal sealed class GraphNodeIndexRevision<TGraphKey, TNodeKey>
 
         Validate(cancellationToken);
 
-        return found is null
-            ? null
-            : (Guid)found["Revision"];
+        return (Guid?)found?["Revision"];
     }
 
     internal async ValueTask<Guid> InitializeAsync(

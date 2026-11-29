@@ -358,6 +358,9 @@ public sealed class GraphReferenceInstanceEqualityTests
     public readonly record struct ReferenceCode(string Value);
 
     /// <summary>Identifies the sole logical instance without introducing a graph column.</summary>
+
+    // WHY: Graph compares graph keys by record value equality, which reads this value.
+    // ReSharper disable once NotAccessedPositionalProperty.Global
     public readonly record struct FixedReferenceKey(int Value);
 
     /// <summary>Maps both case spellings to the same stored instance code.</summary>
@@ -370,11 +373,11 @@ public sealed class GraphReferenceInstanceEqualityTests
 
     /// <summary>Declares the complete mixed-component instance identity.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ComponentReferenceGraph : GraphAccess<ComponentScopeKey, long> { }
+    public sealed class ComponentReferenceGraph : GraphAccess<ComponentScopeKey, long>;
 
     /// <summary>Declares a genuine fixed logical graph instance.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class FixedReferenceGraph : GraphAccess<FixedReferenceKey, long> { }
+    public sealed class FixedReferenceGraph : GraphAccess<FixedReferenceKey, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComponentInstance

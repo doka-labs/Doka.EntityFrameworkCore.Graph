@@ -699,6 +699,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 .Observations
                 .Select(observation => observation.Request.Proof.Name)
                 .Order()
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -797,7 +798,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
             .SingleAsync(cancellationToken);
 
         var originalVersion = await context
-            .Set<Owner>()
+            .Set<OwnerEntity>()
             .Where(row => row.Id == 7)
             .Select(row => row.Version)
             .SingleAsync(cancellationToken);
@@ -1060,7 +1061,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         model.HasGraph<AuxiliaryGraph>(graph =>
         {
             graph.IsDirected();
-            graph.Instances<Owner>(owner => owner
+            graph.Instances<OwnerEntity>(owner => owner
                 .HasGraphKey(row => row.Id)
                 .HasVersion(row => row.Version)
                 .HasIncarnation(row => row.Incarnation));
@@ -1089,13 +1090,13 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 graph.HasHostReadProof<long>(
                     "child",
                     proof => proof
-                        .FromInstance<Owner>()
+                        .FromInstance<OwnerEntity>()
                         .Windows<Window>());
 
                 graph.HasHostReadProof<long>(
                     "parent",
                     proof => proof
-                        .FromInstance<Owner>()
+                        .FromInstance<OwnerEntity>()
                         .HostNodes<Parent>());
             }
             else
@@ -1103,7 +1104,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 graph.HasHostReadProof<long>(
                     "auxiliary-domain",
                     proof => proof
-                        .FromInstance<Owner>()
+                        .FromInstance<OwnerEntity>()
                         .HostNodes<Parent>()
                         .Windows<Window>());
             }
@@ -1115,13 +1116,13 @@ public sealed class GraphHostAuxiliaryParticipationTests
     )
     {
         model
-            .Entity<Owner>()
+            .Entity<OwnerEntity>()
             .ToTable("AuxiliaryOwners")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.Id);
 
         model
-            .Entity<Owner>()
+            .Entity<OwnerEntity>()
             .Property(row => row.Id)
             .ValueGeneratedNever();
 
@@ -1176,7 +1177,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         model.HasGraph<RuleGraph>(graph =>
         {
             graph.IsDirected();
-            graph.Instances<Owner>(owner => owner
+            graph.Instances<OwnerEntity>(owner => owner
                 .HasGraphKey(row => row.Id)
                 .HasVersion(row => row.Version)
                 .HasIncarnation(row => row.Incarnation));
@@ -1204,7 +1205,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
             graph.HasHostReadProof<long>(
                 "rule-domain",
                 proof => proof
-                    .FromInstance<Owner>()
+                    .FromInstance<OwnerEntity>()
                     .HostNodes<Parent>()
                     .Recurrences<Rule>()
                     .Windows<RuleWindow>());
@@ -1249,7 +1250,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 .IsDirected()
                 .IsMultigraph();
 
-            graph.Instances<Owner>(owner => owner
+            graph.Instances<OwnerEntity>(owner => owner
                 .HasGraphKey(row => row.Id)
                 .HasVersion(row => row.Version)
                 .HasIncarnation(row => row.Incarnation));
@@ -1279,7 +1280,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
             graph.HasHostReadProof<long>(
                 "duration-domain",
                 proof => proof
-                    .FromInstance<Owner>()
+                    .FromInstance<OwnerEntity>()
                     .HostNodes<Parent>()
                     .Edges<Edge>()
                     .DurationSections<Duration>());
@@ -1332,7 +1333,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         model.HasGraph<AtomicGraph>(graph =>
         {
             graph.IsMixed();
-            graph.Instances<Owner>(owner => owner
+            graph.Instances<OwnerEntity>(owner => owner
                 .HasGraphKey(row => row.Id)
                 .HasVersion(row => row.Version)
                 .HasIncarnation(row => row.Incarnation));
@@ -1358,7 +1359,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
             graph.HasHostReadProof<long>(
                 "atomic-domain",
                 proof => proof
-                    .FromInstance<Owner>()
+                    .FromInstance<OwnerEntity>()
                     .HostNodes<Parent>()
                     .Edges<SimpleEdge>()
                     .Windows<AtomicWindow>());
@@ -1366,12 +1367,12 @@ public sealed class GraphHostAuxiliaryParticipationTests
     }
 
     /// <summary>Uses separate mapped instance, public node and physical row identities.</summary>
-    public sealed class AuxiliaryGraph : GraphAccess<long, long> { }
+    public sealed class AuxiliaryGraph : GraphAccess<long, long>;
 
     /// <summary>
     /// Uses two inherited auxiliary levels with a physical rule identity distinct from its canonical key.
     /// </summary>
-    public sealed class RuleGraph : GraphAccess<long, long> { }
+    public sealed class RuleGraph : GraphAccess<long, long>;
 
     /// <summary>Uses a named original edge as the independent parent of a duration profile.</summary>
     public sealed class DurationGraph : GraphAccess<long, long, long>
@@ -1413,7 +1414,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
 
     /// <summary>Stores the actual selected mapped proof components.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class Owner
+    public sealed class OwnerEntity
     {
         /// <summary>Gets or sets the complete graph identity.</summary>
         public long Id { get; set; }

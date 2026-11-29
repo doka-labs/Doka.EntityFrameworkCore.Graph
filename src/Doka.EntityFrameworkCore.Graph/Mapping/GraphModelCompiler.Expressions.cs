@@ -116,6 +116,7 @@ internal static partial class GraphModelCompiler
         {
             var position = property is null
                 ? -1
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 : Array.IndexOf(_canonicalProperties.ToArray(), property);
@@ -128,7 +129,8 @@ internal static partial class GraphModelCompiler
             var mapped = _dependentProperties[position];
             Expression read = true switch
             {
-                _ when mapped.PropertyInfo?.GetMethod is not null => Expression.Property(_dependent,
+                _ when mapped.PropertyInfo?.GetMethod is not null => Expression.Property(
+                    _dependent,
                     mapped.PropertyInfo),
                 _ when mapped.FieldInfo is { } field => Expression.Field(_dependent, field),
                 _ => Expression.Call(

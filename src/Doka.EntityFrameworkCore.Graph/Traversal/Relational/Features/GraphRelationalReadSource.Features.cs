@@ -23,7 +23,7 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
     }
 
     /// <summary>Opens selected edge facts through the structural cursor's actual charged original page.</summary>
-    internal async ValueTask<IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>> OpenFeatureEdgesAsync(
+    private async ValueTask<IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>> OpenFeatureEdgesAsync(
         TNodeKey canonicalNode,
         GraphTraversalDirection direction,
         Func<GraphSourceDescriptor, IReadOnlyList<GraphRoleDescriptor>> roles,

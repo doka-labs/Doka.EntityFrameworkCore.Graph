@@ -354,10 +354,10 @@ public sealed class GraphHostAuxiliaryProofTests
     [MemberData(nameof(Families))]
     public async Task
         SaveGraphHostChangesAsync_ExplicitAuxiliary_SavesUseTheParentDomainAndVerifyTheActualSelectedEffect(
-        string target,
-        bool ownScope,
-        string family
-    )
+            string target,
+            bool ownScope,
+            string family
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1011,7 +1011,7 @@ public sealed class GraphHostAuxiliaryProofTests
     }
 
     /// <summary>Retains explicit graph, node and multigraph edge identities.</summary>
-    public sealed class AuxiliaryGraph : GraphAccess<long, long, long> { }
+    public sealed class AuxiliaryGraph : GraphAccess<long, long, long>;
 
     /// <summary>Owns the application's opaque version and nonreusing incarnation.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

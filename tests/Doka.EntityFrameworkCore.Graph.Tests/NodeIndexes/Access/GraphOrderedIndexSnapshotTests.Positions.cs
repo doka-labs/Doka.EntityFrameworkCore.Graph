@@ -26,7 +26,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
 
         // Act
         var position = query.ImportPosition(encoded);
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
+        var next = await query.ToPageAsync(
+            new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
             cancellationToken);
 
         // Assert
@@ -75,15 +76,18 @@ public sealed partial class GraphOrderedIndexSnapshotTests
             .ImportPosition(encoded));
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.InvalidPosition,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidPosition,
             Assert.IsType<GraphQueryException>(predicate)
                 .Reason);
 
-        Assert.Equal(GraphQueryFailureReason.InvalidPosition,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidPosition,
             Assert.IsType<GraphQueryException>(reverse)
                 .Reason);
 
-        Assert.Equal(GraphQueryFailureReason.InvalidPosition,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidPosition,
             Assert.IsType<GraphQueryException>(generation)
                 .Reason);
     }
@@ -112,11 +116,13 @@ public sealed partial class GraphOrderedIndexSnapshotTests
 
         // Act
         var position = query.ImportPosition(encoded);
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(position, SeekDirection.Forward, 1),
+        var next = await query.ToPageAsync(
+            new GraphPageRequest.Seek(position, SeekDirection.Forward, 1),
             cancellationToken);
 
         // Assert
-        Assert.Equal(3,
+        Assert.Equal(
+            3,
             Assert.Single(next.Items)
                 .Reference.Key);
     }

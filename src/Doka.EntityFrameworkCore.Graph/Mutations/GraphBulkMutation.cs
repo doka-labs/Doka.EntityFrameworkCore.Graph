@@ -152,6 +152,9 @@ internal sealed record GraphBulkInput<TNodeKey, TEdgeKey, TData, TCorrelation>(
     GraphValue<TEdgeKey> Key,
     EdgeInput<TNodeKey> Structure,
     GraphValue<TData> Data,
+
+    // WHY: GraphMutationInputLayout reads this member inside the normalizer expression tree.
+    // ReSharper disable once NotAccessedPositionalProperty.Global
     TCorrelation Correlation
 )
     where TNodeKey : notnull

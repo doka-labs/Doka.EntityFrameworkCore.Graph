@@ -132,7 +132,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                     await PutCurrentAsync(
                             envelope,
                             selected.Source,
-                            Address(entry, selected, attempt, original: false),
+                            ReadAddress(entry, selected, attempt, original: false),
                             stored,
                             cancellationToken)
                         .ConfigureAwait(false);

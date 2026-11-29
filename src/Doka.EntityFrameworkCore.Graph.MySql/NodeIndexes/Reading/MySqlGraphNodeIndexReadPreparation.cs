@@ -83,7 +83,8 @@ internal static class MySqlGraphNodeIndexReadPreparation
             || !ReferenceEquals(native.Connection, lease.NativeConnection)
             || !ReferenceEquals(native.Transaction, lease.NativeTransaction))
         {
-            throw new GraphQueryException(GraphQueryFailureReason.SessionChanged,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.SessionChanged,
                 "The index reader command changed its original native lease or transaction.");
         }
 
@@ -100,7 +101,8 @@ internal static class MySqlGraphNodeIndexReadPreparation
 
         if (!command.IsPrepared)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.UnsupportedCombination,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.UnsupportedCombination,
                 "The actual native index reader must permit prepared binary GUID parameters.");
         }
     }

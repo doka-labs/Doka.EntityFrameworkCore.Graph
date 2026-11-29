@@ -237,9 +237,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphPrivateProofIni
                 .ReconcileRollbackAsync(scope, boundary, witness, cleanupCancellationToken)
                 .ConfigureAwait(false);
 
-            return _initialization is null
-                ? protection
-                : _initialization.ReconcileRollback(scope, boundary, witness, protection);
+            return _initialization?.ReconcileRollback(scope, boundary, witness, protection) ?? protection;
         }
     }
 }

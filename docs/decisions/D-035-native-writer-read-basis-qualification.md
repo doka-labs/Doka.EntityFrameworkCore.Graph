@@ -1,7 +1,7 @@
 ---
 id: D-035
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -369,12 +369,16 @@ not complete those contracts or the mutation-schema acceptance cases.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-035) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
@@ -388,9 +392,9 @@ not complete those contracts or the mutation-schema acceptance cases.
 - [Current-source visibility, lock, cursor, unsigned-key and interrupted-reader controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphWriteReadBasisTests.cs).
 - [Existing pinned server and per-database fixture](../../tests/Shared/MySql/GraphDatabaseFixture.cs).
 - [Existing native command/materialization observer](../../tests/Shared/MySql/NativeCommandProbe.cs).
-- [Contract and evidence ledger](../coverage.md).
+- [Contract and evidence ledger](../evidence/coverage.md).
 - [Server-owned diagnostic observation gate](../../tests/Shared/MySql/MariaDbGraphServer.cs).
-- The original October 30 references above describe the pre-writer qualification stage. Productive single/bulk/group/Host writers now exist; their current integration and review-repair evidence is recorded in the [coverage ledger](../coverage.md). Test-only fixture APIs are not product capabilities, and the old probe result is not a substitute for current writer qualification.
+- The original October 30 references above describe the pre-writer qualification stage. Productive single/bulk/group/Host writers now exist; their current integration and review-repair evidence is recorded in the [coverage ledger](../evidence/coverage.md). Test-only fixture APIs are not product capabilities, and the old probe result is not a substitute for current writer qualification.
 
 ### Sources
 

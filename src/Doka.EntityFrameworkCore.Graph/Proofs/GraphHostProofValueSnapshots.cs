@@ -9,6 +9,10 @@ internal static class GraphHostProofValueSnapshots
         object? value
     ) => Snapshot(
         property.GetValueComparer()
+
+        // WHY: IReadOnlyProperty.GetValueComparer documents null when no comparer is set; the non-null
+        // IProperty annotation alone does not prove a comparer at runtime.
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
         ?? property.GetTypeMapping()
             .Comparer,
         value);

@@ -259,9 +259,11 @@ public sealed class GraphWorksetConventionTests
             seedEnd is null,
             added,
             advanced,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             actual.ToArray(),
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             sequences.ToArray(),
@@ -440,7 +442,7 @@ public sealed class GraphWorksetConventionTests
 
     /// <summary>Provides scalar logical long identities through the ordinary typed graph entry point.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ConventionGraph : GraphAccess<long, long> { }
+    public sealed class ConventionGraph : GraphAccess<long, long>;
 
     /// <summary>A physical integer locator with a separately converted logical graph key.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

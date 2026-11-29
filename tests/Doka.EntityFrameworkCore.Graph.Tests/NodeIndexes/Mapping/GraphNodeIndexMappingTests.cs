@@ -19,7 +19,8 @@ public sealed class GraphNodeIndexMappingTests
         using var context = fixture.Create(model =>
         {
             Configure(model, GraphNodeIndexStorage.Process);
-            model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node.HasKdIndex("spatial",
+            model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node.HasKdIndex(
+                "spatial",
                 index =>
                 {
                     index
@@ -55,7 +56,8 @@ public sealed class GraphNodeIndexMappingTests
         else
         {
             Assert.Null(failure);
-            Assert.Equal(2,
+            Assert.Equal(
+                2,
                 GraphModelMapping.Get(context.Model, typeof(BasicGraph))
                     .NodeIndexes.Count);
         }
@@ -92,16 +94,19 @@ public sealed class GraphNodeIndexMappingTests
         Assert.Contains(spatialSource.Properties, property => property.Name == nameof(BasicNode.IsActive));
         if (visibility is GraphNodeIndexVisibility.Synchronous)
         {
-            Assert.All(descriptor.NodeIndexes,
+            Assert.All(
+                descriptor.NodeIndexes,
                 index =>
                 {
                     var owner = Assert.IsType<GraphNodeIndexRevisionOwnerDescriptor>(index.RevisionOwner);
-                    Assert.Equal(typeof(Guid),
+                    Assert.Equal(
+                        typeof(Guid),
                         owner
                             .Entity(context.Model)
                             .FindProperty("Revision")!.ClrType);
 
-                    Assert.DoesNotContain(owner
+                    Assert.DoesNotContain(
+                        owner
                             .Entity(context.Model)
                             .GetProperties(),
                         property => property.Name == "A0");
@@ -109,7 +114,8 @@ public sealed class GraphNodeIndexMappingTests
         }
         else
         {
-            Assert.DoesNotContain(context.Model.GetEntityTypes(),
+            Assert.DoesNotContain(
+                context.Model.GetEntityTypes(),
                 entity =>
                     entity.FindAnnotation(GraphNodeIndexModelConvention.AnnotationName)
                         ?.Value is true);
@@ -145,7 +151,8 @@ public sealed class GraphNodeIndexMappingTests
         // Assert
         Assert.Equal(typeof(int), orderedRows.FindProperty("O0")!.ClrType);
         Assert.Equal(typeof(long), orderedRows.FindProperty("O1")!.ClrType);
-        Assert.Contains(orderedRows.GetIndexes(),
+        Assert.Contains(
+            orderedRows.GetIndexes(),
             index => !index.IsUnique
                 && index
                     .Properties
@@ -159,11 +166,13 @@ public sealed class GraphNodeIndexMappingTests
         Assert.Equal(typeof(double), rows.FindProperty("A1")!.ClrType);
         Assert.Equal(typeof(long), rows.FindProperty("NodeRank")!.ClrType);
         Assert.Equal(s_generationOrdinal, rows.FindPrimaryKey()!.Properties.Select(property => property.Name));
-        Assert.Same(generation,
+        Assert.Same(
+            generation,
             Assert.Single(rows.GetForeignKeys())
                 .PrincipalEntityType);
 
-        Assert.Same(header,
+        Assert.Same(
+            header,
             Assert.Single(generation.GetForeignKeys())
                 .PrincipalEntityType);
 
@@ -235,7 +244,8 @@ public sealed class GraphNodeIndexMappingTests
             {
                 if (missing is "key")
                 {
-                    node.HasOrderedIndex<long>("invalid",
+                    node.HasOrderedIndex<long>(
+                        "invalid",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Process)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed));
@@ -243,7 +253,8 @@ public sealed class GraphNodeIndexMappingTests
                     return;
                 }
 
-                node.HasKdIndex("invalid",
+                node.HasKdIndex(
+                    "invalid",
                     index =>
                     {
                         if (missing is not "storage")
@@ -299,7 +310,8 @@ public sealed class GraphNodeIndexMappingTests
         var files = Generate(ordinary, services);
 
         // Act
-        var compilation = await compiler.CompileAsync(files,
+        var compilation = await compiler.CompileAsync(
+            files,
             additionalReferences: null,
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
@@ -313,7 +325,8 @@ public sealed class GraphNodeIndexMappingTests
         Assert.Equal(expected.NodeIndexes.Select(index => index.Name), actual.NodeIndexes.Select(index => index.Name));
         Assert.Equal(typeof(CompositeSortKey), ordered.SortKeyType);
         Assert.Equal(expected.StorageShape, actual.StorageShape);
-        Assert.All(ordered.Sources[0].SortKey!.Properties,
+        Assert.All(
+            ordered.Sources[0].SortKey!.Properties,
             property =>
                 Assert.Same(restored.Model, property.Metadata.DeclaringType.Model));
 
@@ -345,7 +358,8 @@ public sealed class GraphNodeIndexMappingTests
             .GenerateSnapshot("GraphAcceptance.NodeIndexes", typeof(MappingContext), "IndexSnapshot", design);
 
         // Act
-        var result = await compiler.CompileAsync(new Dictionary<string, string> { ["Snapshot.cs"] = source },
+        var result = await compiler.CompileAsync(
+            new Dictionary<string, string> { ["Snapshot.cs"] = source },
             additionalReferences: null,
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
@@ -366,7 +380,8 @@ public sealed class GraphNodeIndexMappingTests
 
         var keyTypes = restored
             .GetAnnotations()
-            .Where(annotation => annotation.Name.StartsWith(GraphNodeIndexModelAnnotations.TypePrefix,
+            .Where(annotation => annotation.Name.StartsWith(
+                GraphNodeIndexModelAnnotations.TypePrefix,
                 StringComparison.Ordinal))
             .Select(annotation => annotation.Value)
             .ToArray();
@@ -375,10 +390,12 @@ public sealed class GraphNodeIndexMappingTests
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Empty(differences);
         Assert.Equal(typeof(CompositeSortKey), Assert.Single(keyTypes));
-        Assert.Equal(design.FindAnnotation(GraphNodeIndexModelAnnotations.InventoryName(0))!.Value,
+        Assert.Equal(
+            design.FindAnnotation(GraphNodeIndexModelAnnotations.InventoryName(0))!.Value,
             restored.FindAnnotation(GraphNodeIndexModelAnnotations.InventoryName(0))!.Value);
 
-        Assert.Equal(design.FindAnnotation(GraphManifest.AnnotationName)!.Value,
+        Assert.Equal(
+            design.FindAnnotation(GraphManifest.AnnotationName)!.Value,
             restored.FindAnnotation(GraphManifest.AnnotationName)!.Value);
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -407,11 +424,13 @@ public sealed class GraphNodeIndexMappingTests
         var helper = services.GetRequiredService<ICSharpHelper>();
         var before = helper.Literal(manifest);
         var after = helper.Literal(document.ToJsonString());
-        var altered = files.ToDictionary(pair => pair.Key,
+        var altered = files.ToDictionary(
+            pair => pair.Key,
             pair => pair.Value.Replace(before, after, StringComparison.Ordinal));
 
         // Act
-        var compilation = await compiler.CompileAsync(altered,
+        var compilation = await compiler.CompileAsync(
+            altered,
             additionalReferences: null,
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
@@ -438,7 +457,8 @@ public sealed class GraphNodeIndexMappingTests
     )
     {
         MappingDefinitions.ConfigureBasic(model);
-        var shape = GraphKey.Components((CompositeSortKey key) => new
+        var shape = GraphKey.Components(
+            (CompositeSortKey key) => new
             {
                 key.Rank,
                 key.Tenant,
@@ -446,18 +466,21 @@ public sealed class GraphNodeIndexMappingTests
             parts => new CompositeSortKey(parts.Rank, parts.Tenant));
 
         model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node
-            .HasKdIndex("spatial",
+            .HasKdIndex(
+                "spatial",
                 index => index
                     .UseStorage(storage)
                     .WithVisibility(visibility)
                     .Axis(row => row.Rank)
                     .Axis(row => row.TenantId)
                     .Where(row => row.IsActive))
-            .HasOrderedIndex<CompositeSortKey>("ordered",
+            .HasOrderedIndex<CompositeSortKey>(
+                "ordered",
                 index => index
                     .UseStorage(storage)
                     .WithVisibility(visibility)
-                    .Key(shape,
+                    .Key(
+                        shape,
                         row => new
                         {
                             row.Rank,
@@ -481,7 +504,8 @@ public sealed class GraphNodeIndexMappingTests
         return services
             .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
             .Select(options)
-            .GenerateModel(context.GetService<IDesignTimeModel>()
+            .GenerateModel(
+                context.GetService<IDesignTimeModel>()
                     .Model,
                 options)
             .ToDictionary(file => file.Path, file => file.Code);

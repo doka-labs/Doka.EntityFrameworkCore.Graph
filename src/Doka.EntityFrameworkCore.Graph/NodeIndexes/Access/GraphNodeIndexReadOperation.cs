@@ -29,8 +29,9 @@ internal static partial class GraphNodeIndexReadOperation
                 .OpenSessionAsync(host, execution, cancellationToken)
                 .ConfigureAwait(false);
 
-            result = GraphValue.Specified(await operation(session, cancellationToken)
-                .ConfigureAwait(false));
+            result = GraphValue.Specified(
+                await operation(session, cancellationToken)
+                    .ConfigureAwait(false));
 
             execution.Checkpoint(cancellationToken);
         }

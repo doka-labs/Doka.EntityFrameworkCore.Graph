@@ -5,20 +5,19 @@ internal readonly struct GraphContextRental
 {
     private readonly DbContextId _contextId;
     private readonly IModel _model;
-    private readonly DbContext? _context;
 
     private GraphContextRental(
         DbContext context,
         IModel model
     )
     {
-        _context = context;
+        Context = context;
         _contextId = context.ContextId;
         _model = model;
     }
 
     /// <summary>Gets the borrowed host context, without opening it or binding any graph definition.</summary>
-    internal DbContext Context => _context
+    internal DbContext Context => field
         ?? throw new InvalidOperationException("The graph context rental has not been captured.");
 
     /// <summary>Captures an operational rental before typed graph access or native session acquisition.</summary>

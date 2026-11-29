@@ -298,6 +298,7 @@ public sealed class SharedTableReadBasisTests
                 actual.Add(
                     properties
                         .Select(property => page.Root.Value(page[0], property))
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray());
@@ -320,6 +321,7 @@ public sealed class SharedTableReadBasisTests
         Assert.Equal(expectedCalls, counter.Calls);
         actual = actual
             .OrderBy(row => (long)row[0]!)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToList();
@@ -594,7 +596,8 @@ public sealed class SharedTableReadBasisTests
 
         var plan = await graph.PlanRebuildAsync(cancellationToken);
         await graph.RebuildAsync(cancellationToken);
-        var count = await MaintenanceFixture.ScalarAsync(context,
+        var count = await MaintenanceFixture.ScalarAsync(
+            context,
             $$"""
             SELECT COUNT(*)
             FROM {{map.Address}}
@@ -1675,6 +1678,8 @@ public sealed class SharedTableReadBasisTests
             .ReadAsync(1, interrupted.Token)
             .AsTask();
 
+        // WHY: Arrange declares the results that Act assigns, partly inside try blocks or closures, and Assert reads.
+        // ReSharper disable once JoinDeclarationAndInitializer
         Exception? failure;
 
         // Act
@@ -2017,6 +2022,7 @@ public sealed class SharedTableReadBasisTests
                 actual.Add(
                     properties
                         .Select(property => page.Root.Value(page[index], property))
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray());
@@ -2030,6 +2036,7 @@ public sealed class SharedTableReadBasisTests
         Assert.Equal(expected.Count, actual.Count);
         actual = actual
             .OrderBy(row => (long)row[0]!)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToList();
@@ -2527,7 +2534,7 @@ public sealed class SharedTableReadBasisTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -2547,7 +2554,7 @@ public sealed class SharedTableReadBasisTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Armed
@@ -2590,7 +2597,7 @@ public sealed class SharedTableReadBasisTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -2650,7 +2657,7 @@ public sealed class SharedTableReadBasisTests
             : base(options) { }
 
         /// <summary>Gets or sets the actual context-owned filter operand.</summary>
-        public long CurrentGraph { get; set; }
+        public long CurrentGraph { get; init; }
 
         /// <inheritdoc />
         protected override void OnModelCreating(
@@ -2716,10 +2723,10 @@ public sealed class SharedTableReadBasisTests
 
     /// <summary>Selects the actual shared root and native maintenance roles.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SharedGraph : GraphAccess<long, int, long> { }
+    public sealed class SharedGraph : GraphAccess<long, int, long>;
 
     /// <summary>Declares a different actual source over the same native rows.</summary>
-    public sealed class AliasGraph : GraphAccess<long, int, long> { }
+    public sealed class AliasGraph : GraphAccess<long, int, long>;
 
     /// <summary>Owns the declared Host version and incarnation.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

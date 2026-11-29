@@ -144,6 +144,7 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
                                         .Split(admission._nodeKey, facts.Source)
                                         .Concat(MySqlGraphProjection.Split(admission._nodeKey, facts.Target))
                                         .Append(facts.Kind)
+
                                         // WHY: Keep this eager materialization explicit instead of using a spread.
                                         // ReSharper disable once UseCollectionExpression
                                         .ToArray());
@@ -344,6 +345,7 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
         .Components
         .Select((_, index) =>
             prefix + index.ToString(CultureInfo.InvariantCulture))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -353,6 +355,7 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
         : Columns(_nodeKey, "S")
             .Concat(Columns(_nodeKey, "T"))
             .Append("Kind")
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();

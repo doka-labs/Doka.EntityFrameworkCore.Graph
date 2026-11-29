@@ -23,7 +23,7 @@ public sealed class ProviderHostDependencyTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<DependencyContext>(options => new DependencyContext(options));
-        await InitializeAsync(host, database.Target, cancellationToken);
+        await InitializeAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -84,7 +84,7 @@ public sealed class ProviderHostDependencyTests
             .Edge(11)
             .IfVersion(before)
             .WithData(DependencyGraph.EdgeData)
-            .ReplaceAsync(new Label("stale"), cancellationToken));
+            .ReplaceAsync(new LabelValue("stale"), cancellationToken));
 
         var stored = await host
             .Edges
@@ -129,7 +129,7 @@ public sealed class ProviderHostDependencyTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<DependencyContext>(options => new DependencyContext(options));
-        await InitializeAsync(host, database.Target, cancellationToken);
+        await InitializeAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -176,7 +176,7 @@ public sealed class ProviderHostDependencyTests
             .Node(303)
             .IfVersion(before)
             .WithData(DependencyGraph.NodeData)
-            .ReplaceAsync(new Label("stale"), cancellationToken));
+            .ReplaceAsync(new LabelValue("stale"), cancellationToken));
 
         var report = await scope
             .Maintenance()
@@ -200,7 +200,6 @@ public sealed class ProviderHostDependencyTests
 
     private static async Task InitializeAsync(
         DependencyContext host,
-        ProviderTarget target,
         CancellationToken cancellationToken
     )
     {
@@ -500,15 +499,22 @@ public sealed class ProviderHostDependencyTests
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class DependencyGraph : GraphAccess<long, long, long>
     {
-        internal static GraphData<Label> NodeData { get; } = new("dependency.node-label");
-        internal static GraphData<Label> EdgeData { get; } = new("dependency.edge-label");
+        internal static GraphData<LabelValue> NodeData { get; } = new("dependency.node-label");
+        internal static GraphData<LabelValue> EdgeData { get; } = new("dependency.edge-label");
     }
 
-    private sealed record Label(string Value);
+    private sealed record LabelValue(string Value);
 
+    // WHY: The test compares this record by its value equality; its values are not read one by one.
     private sealed record EndpointChange(
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         GraphDirectEdgeChangeKind Kind,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         long Source,
+
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         long Target
     );
 

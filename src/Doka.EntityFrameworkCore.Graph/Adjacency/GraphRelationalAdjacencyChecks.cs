@@ -54,10 +54,12 @@ internal static class GraphRelationalAdjacencyChecks
         if (role is GraphAdjacencyTableRole.Scope)
         {
             Add(checks, entity, "NextGeneration", $"{Named(sql, entity, "NextGeneration")} > 0");
-            Add(checks,
+            Add(
+                checks,
                 entity,
                 "ActiveTuple",
-                Optional(sql,
+                Optional(
+                    sql,
                     entity,
                     ["ActiveGeneration", "ActiveShape", "ActiveProof"],
                     $"""
@@ -65,15 +67,18 @@ internal static class GraphRelationalAdjacencyChecks
                     AND {Named(sql, entity, "ActiveProof")} = 1
                     """));
 
-            Add(checks,
+            Add(
+                checks,
                 entity,
                 "TargetTuple",
-                Optional(sql,
+                Optional(
+                    sql,
                     entity,
                     ["TargetGeneration", "TargetShape"],
                     $"{Named(sql, entity, "TargetGeneration")} > 0"));
 
-            Add(checks,
+            Add(
+                checks,
                 entity,
                 "DistinctTarget",
                 $"""
@@ -89,10 +94,12 @@ internal static class GraphRelationalAdjacencyChecks
                 var previous = Named(sql, entity, "OnlinePreviousGeneration");
                 var active = Named(sql, entity, "ActiveGeneration");
                 var target = Named(sql, entity, "TargetGeneration");
-                Add(checks,
+                Add(
+                    checks,
                     entity,
                     "OnlineTuple",
-                    Optional(sql,
+                    Optional(
+                        sql,
                         entity,
                         [
                             "OnlineToken", "OnlineGeneration", "OnlinePreviousGeneration", "OnlinePhase",
@@ -134,7 +141,8 @@ internal static class GraphRelationalAdjacencyChecks
         if (entity.FindProperty("FromNode") is not null
             || entity.FindProperty("ToNode") is not null)
         {
-            Add(checks,
+            Add(
+                checks,
                 entity,
                 "NodeReference",
                 $"{Named(sql, entity, "FromNode")} > 0 AND {Named(sql, entity, "ToNode")} > 0");
@@ -165,7 +173,8 @@ internal static class GraphRelationalAdjacencyChecks
         if (entity.FindProperty("Kind") is not null)
         {
             var kind = Named(sql, entity, "Kind");
-            Add(checks,
+            Add(
+                checks,
                 entity,
                 "Kind",
                 adjacency.Definition.Kind switch
@@ -180,7 +189,8 @@ internal static class GraphRelationalAdjacencyChecks
         if (role is GraphAdjacencyTableRole.SimpleArc or GraphAdjacencyTableRole.MultiArc)
         {
             var self = Same(sql, Endpoint(adjacency, entity, "From", "F"), Endpoint(adjacency, entity, "To", "T"));
-            Add(checks,
+            Add(
+                checks,
                 entity,
                 "Orientation",
                 $"""
@@ -240,7 +250,8 @@ internal static class GraphRelationalAdjacencyChecks
                 clauses.AddRange(original.Equalities.Select(pair => Equal(sql, pair)));
                 clauses.AddRange(LiteralClauses(mappings, sql, entity, "S", original.Sources[0].GraphKey));
                 clauses.AddRange(
-                    LiteralClauses(mappings,
+                    LiteralClauses(
+                        mappings,
                         sql,
                         entity,
                         "L",
@@ -436,6 +447,7 @@ internal static class GraphRelationalAdjacencyChecks
             Array.AsReadOnly(
                 entity
                     .GetProperties()
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()),

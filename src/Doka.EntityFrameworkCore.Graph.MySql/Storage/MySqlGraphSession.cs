@@ -17,7 +17,7 @@ internal sealed class MySqlGraphSession : IAsyncDisposable
         ReadScope = readScope;
     }
 
-    internal MySqlGraphMutationScope? MutationOwner { get; private set; }
+    internal MySqlGraphMutationScope? MutationOwner { get; private init; }
 
     internal GraphBinding Binding { get; }
     internal DbContext Context => Binding.Context;

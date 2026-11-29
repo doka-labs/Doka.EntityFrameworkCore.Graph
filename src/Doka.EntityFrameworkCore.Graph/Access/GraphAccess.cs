@@ -48,7 +48,7 @@ public abstract class GraphAccess
 public abstract class GraphAccess<TGraphKey, TNodeKey>
     : GraphAccess<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>
     where TGraphKey : notnull
-    where TNodeKey : notnull { }
+    where TNodeKey : notnull;
 
 /// <summary>Preserves the canonical instance, node and edge key types of one graph definition.</summary>
 /// <typeparam name="TGraphKey">The complete mapped graph-instance key type.</typeparam>

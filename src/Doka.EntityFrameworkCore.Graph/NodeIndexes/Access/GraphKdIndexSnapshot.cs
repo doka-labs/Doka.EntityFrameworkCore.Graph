@@ -74,7 +74,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
         GraphNodeIndexBinding<TGraphKey, TNodeKey> binding
     ) => _process is { } process
         ? new GraphKdIndexSnapshot<TGraphKey, TNodeKey>(binding, Generation, process, _nodeOrder, _lifetime)
-        : new GraphKdIndexSnapshot<TGraphKey, TNodeKey>(binding,
+        : new GraphKdIndexSnapshot<TGraphKey, TNodeKey>(
+            binding,
             _stored ?? throw new InvalidOperationException("The snapshot has no generation."),
             _nodeOrder,
             _lifetime);
@@ -95,7 +96,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         var captured = Capture(point);
 
-        return Query($"nearest:{count}:{CoordinateBinding(captured)}",
+        return Query(
+            $"nearest:{count}:{CoordinateBinding(captured)}",
             (execution, cancellationToken) => _process is { } process
                 ? new GraphNodeIndexStreams<GraphKdMatch<TGraphKey, TNodeKey>>(
                     process.Nearest(captured, count, execution))
@@ -123,7 +125,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
 
         var captured = Capture(point);
 
-        return Query($"radius:{radius.ToString("R", CultureInfo.InvariantCulture)}:{CoordinateBinding(captured)}",
+        return Query(
+            $"radius:{radius.ToString("R", CultureInfo.InvariantCulture)}:{CoordinateBinding(captured)}",
             (execution, cancellationToken) => _process is { } process
                 ? new GraphNodeIndexStreams<GraphKdMatch<TGraphKey, TNodeKey>>(
                     process.EnumerateRadius(captured, radius, execution))
@@ -157,7 +160,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
             }
         }
 
-        return Query($"box:{CoordinateBinding(capturedLower)}:{CoordinateBinding(capturedUpper)}",
+        return Query(
+            $"box:{CoordinateBinding(capturedLower)}:{CoordinateBinding(capturedUpper)}",
             (execution, cancellationToken) => _process is { } process
                 ? new GraphNodeIndexStreams<GraphKdMatch<TGraphKey, TNodeKey>>(
                     process.EnumerateRange(capturedLower, capturedUpper, execution))
@@ -199,7 +203,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
     private IAsyncEnumerable<GraphKdNode<TGraphKey, TNodeKey>> InspectStoredAsync(
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) => GraphNodeIndexReadOperation.ReadAsync(_binding.Host,
+    ) => GraphNodeIndexReadOperation.ReadAsync(
+        _binding.Host,
         _binding.Platform,
         execution,
         InspectInSessionAsync,
@@ -217,7 +222,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
             .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
-            yield return new GraphKdNode<TGraphKey, TNodeKey>(checked((int)node.Ordinal),
+            yield return new GraphKdNode<TGraphKey, TNodeKey>(
+                checked((int)node.Ordinal),
                 node.Left is { } left
                     ? checked((int)left)
                     : null,
@@ -262,7 +268,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
 
         if (coordinates.Length != _binding.Descriptor.Dimensions)
         {
-            throw new ArgumentException("Coordinates must match the declared index dimension count.",
+            throw new ArgumentException(
+                "Coordinates must match the declared index dimension count.",
                 nameof(coordinates));
         }
 
@@ -288,7 +295,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
         int count,
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) => GraphNodeIndexReadOperation.ReadAsync(_binding.Host,
+    ) => GraphNodeIndexReadOperation.ReadAsync(
+        _binding.Host,
         _binding.Platform,
         execution,
         (session, operationCancellationToken) => ReadNearestInSessionAsync(
@@ -325,7 +333,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
         double radius,
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) => GraphNodeIndexReadOperation.ReadAsync(_binding.Host,
+    ) => GraphNodeIndexReadOperation.ReadAsync(
+        _binding.Host,
         _binding.Platform,
         execution,
         (session, operationCancellationToken) => Search(session)
@@ -340,7 +349,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
         double[] upper,
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) => GraphNodeIndexReadOperation.ReadAsync(_binding.Host,
+    ) => GraphNodeIndexReadOperation.ReadAsync(
+        _binding.Host,
         _binding.Platform,
         execution,
         (session, operationCancellationToken) => Search(session)
@@ -352,7 +362,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
 
     private GraphNodeIndexKdSearch<TGraphKey, TNodeKey> Search(
         GraphRelationalReadSession session
-    ) => new(new GraphNodeIndexGenerationStore<TNodeKey>(
+    ) => new(
+        new GraphNodeIndexGenerationStore<TNodeKey>(
             _binding.Host,
             _binding.Descriptor,
             _binding.Graph.Key,

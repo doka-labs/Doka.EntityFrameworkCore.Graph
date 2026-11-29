@@ -65,7 +65,7 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
                 "The direct reference requires an exact reachability request.");
         }
 
-        return RunAsync<TGraphKey, TNodeKey, TEdgeKey, bool>(
+        return RunAsync(
             CreateSource(request),
             request,
             static (source, operation, callbackCancellationToken) =>

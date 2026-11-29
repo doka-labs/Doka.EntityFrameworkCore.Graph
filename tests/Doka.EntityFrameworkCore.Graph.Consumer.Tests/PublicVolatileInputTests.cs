@@ -14,7 +14,7 @@ public sealed class PublicVolatileInputTests
     }
 
     /// <summary>Gets volatile and constant inputs, including changed values on cached native queries.</summary>
-    public static TheoryData<string, int> Inputs
+    public static TheoryData<string, int> InputCases
     {
         get
         {
@@ -41,7 +41,7 @@ public sealed class PublicVolatileInputTests
 
     /// <summary>Preserves shared native values, multiplicity, native parameters, and private cleanup.</summary>
     [Theory]
-    [MemberData(nameof(Inputs))]
+    [MemberData(nameof(InputCases))]
     public async Task ToListAsync_PublicNativeInput_PreservesActualSharedValuesAndReleasesPrivateTables(
         string target,
         int kind
@@ -87,7 +87,7 @@ public sealed class PublicVolatileInputTests
             ? 0.125d
             : 0.25d;
 
-        var supplied = GraphValue.Specified<Payload>(new Payload(initialSample, initialSample));
+        var supplied = GraphValue.Specified(new Payload(initialSample, initialSample));
         var inputs = constants
             ? host.Inputs.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, Payload>(
 
@@ -245,7 +245,7 @@ public sealed class PublicVolatileInputTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Capture(command.CommandText);

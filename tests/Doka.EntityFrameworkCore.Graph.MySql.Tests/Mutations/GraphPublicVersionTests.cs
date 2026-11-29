@@ -163,6 +163,7 @@ public sealed class GraphPublicVersionTests
             types = Enumerable
                 .Range(0, reader.FieldCount)
                 .Select(reader.GetFieldType)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
@@ -171,6 +172,7 @@ public sealed class GraphPublicVersionTests
                 ? Enumerable
                     .Range(0, reader.FieldCount)
                     .Select(reader.GetValue)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()
@@ -252,9 +254,7 @@ public sealed class GraphPublicVersionTests
             state.Incarnation,
             state.InstanceIncarnation,
             [
-                new GraphVersionIdentity(
-                    identity.Source,
-                    [new GraphVersionField(identity.Values[0].Property, "\u03A9")]),
+                identity with { Values = [new GraphVersionField(identity.Values[0].Property, "\u03A9")] },
             ],
             state.Kind);
 
@@ -592,7 +592,8 @@ public sealed class GraphPublicVersionTests
             .IfVersion(imported)
             .RemoveUsingHostAsync(
                 callbackCancellationToken =>
-                    host.Database.ExecuteSqlRawAsync("DELETE FROM `VersionNodes` WHERE `Id` = 'Alpha'",
+                    host.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM `VersionNodes` WHERE `Id` = 'Alpha'",
                         callbackCancellationToken),
                 cancellationToken);
 
@@ -605,7 +606,8 @@ public sealed class GraphPublicVersionTests
             .Node("Alpha")
             .AddUsingHostAsync(
                 callbackCancellationToken =>
-                    host.Database.ExecuteSqlRawAsync("INSERT INTO `VersionNodes` (`Id`) VALUES ('Alpha')",
+                    host.Database.ExecuteSqlRawAsync(
+                        "INSERT INTO `VersionNodes` (`Id`) VALUES ('Alpha')",
                         callbackCancellationToken),
                 cancellationToken);
 
@@ -668,7 +670,8 @@ public sealed class GraphPublicVersionTests
             .Maintenance()
             .InitializePrivateProofsAsync(cancellationToken));
 
-        var nodes = await MaintenanceFixture.ScalarAsync(host,
+        var nodes = await MaintenanceFixture.ScalarAsync(
+            host,
             "SELECT COUNT(*) FROM `VersionNodes`",
             cancellationToken);
 
@@ -789,7 +792,8 @@ public sealed class GraphPublicVersionTests
 
         await using var host = database.CreateContext();
         await host.Database.OpenConnectionAsync(cancellationToken);
-        await MaintenanceFixture.ExecuteAsync(host,
+        await MaintenanceFixture.ExecuteAsync(
+            host,
             "INSERT INTO `VersionInstances` (`Id`) VALUES (7)",
             cancellationToken);
 
@@ -820,11 +824,13 @@ public sealed class GraphPublicVersionTests
         var afterEdgeChange = await writer.ReadVersionAsync(cancellationToken);
         await writer.Instance.EndUsingHostAsync(
             async callbackCancellationToken =>
-                await host.Database.ExecuteSqlRawAsync("UPDATE `VersionInstances` SET `Active` = 0 WHERE `Id` = 7",
+                await host.Database.ExecuteSqlRawAsync(
+                    "UPDATE `VersionInstances` SET `Active` = 0 WHERE `Id` = 7",
                     callbackCancellationToken),
             cancellationToken);
 
-        await host.Database.ExecuteSqlRawAsync("UPDATE `VersionInstances` SET `Active` = 1 WHERE `Id` = 7",
+        await host.Database.ExecuteSqlRawAsync(
+            "UPDATE `VersionInstances` SET `Active` = 1 WHERE `Id` = 7",
             cancellationToken);
 
         await graph
@@ -889,7 +895,8 @@ public sealed class GraphPublicVersionTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await MaintenanceFixture.ExecuteAsync(host,
+        await MaintenanceFixture.ExecuteAsync(
+            host,
             "UPDATE `VersionEdges` SET `Revision` = 'REV-A'",
             cancellationToken);
 
@@ -1170,7 +1177,7 @@ public sealed class GraphPublicVersionTests
 
     /// <summary>Uses graph-owned private stamps with actual native case-insensitive string identities.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class VersionGraph : GraphAccess<long, string> { }
+    public sealed class VersionGraph : GraphAccess<long, string>;
 
     /// <summary>Supplies a native canonical principal.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -1234,7 +1241,7 @@ public sealed class GraphPublicVersionTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith("INSERT INTO `VersionNodeProofs`", StringComparison.Ordinal)

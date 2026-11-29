@@ -20,6 +20,7 @@ internal sealed class NativeServiceProviderOwner : IAsyncDisposable
             }
 
             _disposed = true;
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             providers = _providers.Values.ToArray();

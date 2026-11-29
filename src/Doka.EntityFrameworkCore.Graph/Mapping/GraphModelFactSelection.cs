@@ -95,20 +95,19 @@ internal static class GraphModelFactSelection
             if (index.Tables is { } tables)
             {
                 var indexModel = definition.Sources[0].EntityType.Model;
-                properties.UnionWith(new[]
-                    {
-                        tables.HeaderEntityName, tables.GenerationEntityName, tables.NodeEntityName,
-                    }
-                    .SelectMany(name => indexModel.FindEntityType(name)!.GetProperties()));
+                properties.UnionWith(
+                    new[] { tables.HeaderEntityName, tables.GenerationEntityName, tables.NodeEntityName }
+                        .SelectMany(name => indexModel.FindEntityType(name)!.GetProperties()));
             }
             else if (index.RevisionOwner is { } owner)
             {
-                properties.UnionWith(definition
-                    .Sources[0]
-                    .EntityType
-                    .Model
-                    .FindEntityType(owner.EntityName)!
-                    .GetProperties());
+                properties.UnionWith(
+                    definition
+                        .Sources[0]
+                        .EntityType
+                        .Model
+                        .FindEntityType(owner.EntityName)!
+                        .GetProperties());
             }
         }
 
@@ -195,14 +194,16 @@ internal static class GraphModelFactSelection
 
         foreach (var index in descriptor.NodeIndexes)
         {
-            properties.UnionWith(index
-                .Sources
-                .SelectMany(source => source.Properties)
-                .Select(property => property.Metadata));
+            properties.UnionWith(
+                index
+                    .Sources
+                    .SelectMany(source => source.Properties)
+                    .Select(property => property.Metadata));
 
-            properties.UnionWith(index
-                .StorageEntities(descriptor.Sources[0].Metadata.Model)
-                .SelectMany(entity => entity.GetProperties()));
+            properties.UnionWith(
+                index
+                    .StorageEntities(descriptor.Sources[0].Metadata.Model)
+                    .SelectMany(entity => entity.GetProperties()));
         }
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
@@ -358,6 +359,7 @@ internal static class GraphModelFactSelection
                 condition
                     .Required
                     .Concat(condition.AnyNonNull)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray());
@@ -402,7 +404,7 @@ internal static class GraphModelFactSelection
         var unshared = nonKey
             .Where(property => principals.All(principal => principal
                 .GetProperties()
-                .All(candidate => !(candidate.GetColumnName(table) == property.GetColumnName(table)))))
+                .All(candidate => candidate.GetColumnName(table) != property.GetColumnName(table))))
             .ToArray();
 
         var required = nonKey

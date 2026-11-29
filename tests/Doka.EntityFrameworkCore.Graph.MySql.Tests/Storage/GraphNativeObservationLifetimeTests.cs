@@ -321,7 +321,11 @@ public sealed class GraphNativeObservationLifetimeTests
             // WHY: The competing lifecycle actor and pending observation are both awaited before final resource
             // teardown.
             // ReSharper disable once AccessToDisposedClosure
-            .ExceptionAsync(() => ObserveCatalogAsync(frame,
+            .ExceptionAsync(() => ObserveCatalogAsync(
+
+                // WHY: The pending catalog task is joined before this frame is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                frame,
 
                 // WHY: The catalog task is released and joined before this range is disposed.
                 // ReSharper disable once AccessToDisposedClosure
@@ -751,7 +755,11 @@ public sealed class GraphNativeObservationLifetimeTests
             // WHY: The competing lifecycle actor and pending observation are both awaited before final resource
             // teardown.
             // ReSharper disable once AccessToDisposedClosure
-            .ExceptionAsync(() => ObserveCatalogAsync(frame,
+            .ExceptionAsync(() => ObserveCatalogAsync(
+
+                // WHY: The pending catalog task is joined before this frame is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                frame,
 
                 // WHY: The pending catalog task is joined before this range is explicitly disposed.
                 // ReSharper disable once AccessToDisposedClosure
@@ -962,7 +970,7 @@ public sealed class GraphNativeObservationLifetimeTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText == CatalogSql)
@@ -985,7 +993,7 @@ public sealed class GraphNativeObservationLifetimeTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText == CatalogSql)
@@ -1031,7 +1039,7 @@ public sealed class GraphNativeObservationLifetimeTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed && IsActualScalar(command.CommandText))
@@ -1050,7 +1058,7 @@ public sealed class GraphNativeObservationLifetimeTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (IsActualScalar(command.CommandText))

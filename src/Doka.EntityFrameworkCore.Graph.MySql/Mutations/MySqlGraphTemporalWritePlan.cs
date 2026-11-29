@@ -126,7 +126,8 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 .ProjectAsync(owner, roles, cancellationToken)
                 .ConfigureAwait(false);
 
-            PlanInlineAvailability(owner,
+            PlanInlineAvailability(
+                owner,
                 operation,
                 input,
                 policy,
@@ -629,6 +630,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
             var policy = _protection.Descriptor.TimePolicy ?? GraphTimePolicy.Ticks;
             var existing = GraphDurationProfile.Create(
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 sections.ToArray(),
@@ -842,6 +844,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 .SelectMany(role => role.Properties)
                 .Select(property => property.Metadata))
         .Distinct()
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

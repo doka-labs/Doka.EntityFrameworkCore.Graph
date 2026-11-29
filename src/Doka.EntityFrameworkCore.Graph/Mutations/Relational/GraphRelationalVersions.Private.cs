@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Shares optimistic proof ownership and native comparisons across relational providers.</summary>
 internal static partial class GraphRelationalVersions
 {
-    internal static async ValueTask<GraphRelationalMutationRow?> PrivateAsync(
+    private static async ValueTask<GraphRelationalMutationRow?> PrivateAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? owner,
         CancellationToken cancellationToken
@@ -99,7 +99,7 @@ internal static partial class GraphRelationalVersions
             : throw Invalid("The inserted private proof differs from the actual supplied stamps.");
     }
 
-    internal static async ValueTask RequirePrivateInitializedAsync(
+    private static async ValueTask RequirePrivateInitializedAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? owner,
         CancellationToken cancellationToken

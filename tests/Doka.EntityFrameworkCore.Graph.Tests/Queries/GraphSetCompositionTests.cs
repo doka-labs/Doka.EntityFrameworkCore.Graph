@@ -826,7 +826,7 @@ public sealed class GraphSetCompositionTests
         describe: () => relation);
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class BinaryFingerprintGraph : GraphAccess<int, byte[], int> { }
+    public sealed class BinaryFingerprintGraph : GraphAccess<int, byte[], int>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class BinaryFingerprintNode
@@ -846,7 +846,7 @@ public sealed class GraphSetCompositionTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class FingerprintGraph : GraphAccess<FingerprintKey, FingerprintKey, int> { }
+    public sealed class FingerprintGraph : GraphAccess<FingerprintKey, FingerprintKey, int>;
 
     public sealed class FingerprintKey
     {
@@ -869,6 +869,8 @@ public sealed class GraphSetCompositionTests
         public int Id { get; set; }
         public string Unused { get; }
 
+        // WHY: The test asserts that Graph never reads this getter.
+        // ReSharper disable once UnusedMember.Global
         public int Unmapped
         {
             get

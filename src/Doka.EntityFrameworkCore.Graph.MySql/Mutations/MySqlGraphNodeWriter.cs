@@ -24,11 +24,8 @@ internal static partial class MySqlGraphNodeWriter
                 GraphEdgeMutationOperation.Ensure,
                 null,
                 null),
-            MySqlGraphEdgeWriter.Inspect<TGraphKey>(
+            MySqlGraphEdgeWriter.Inspect(
                 binding,
-                GraphEdgeMutationOperation.Ensure,
-                null,
-                null,
                 requireOriginalSource: false));
 
         if (dataName is not null
@@ -184,7 +181,8 @@ internal static partial class MySqlGraphNodeWriter
                     MySqlGraphMutationGroup.MarkChanged(scope);
                 }
 
-                await PublishIndexesAsync(scope,
+                await PublishIndexesAsync(
+                        scope,
                         Binding,
                         OperationBinding.Graph.Key,
                         current.Source,
@@ -307,7 +305,8 @@ internal static partial class MySqlGraphNodeWriter
             await VerifyLifecycleProofsAsync(true, cancellationToken)
                 .ConfigureAwait(false);
 
-            await PublishIndexesAsync(scope,
+            await PublishIndexesAsync(
+                    scope,
                     Binding,
                     OperationBinding.Graph.Key,
                     inserted.Source,
@@ -482,7 +481,8 @@ internal static partial class MySqlGraphNodeWriter
             await VerifyLifecycleProofsAsync(true, cancellationToken)
                 .ConfigureAwait(false);
 
-            await PublishIndexesAsync(scope,
+            await PublishIndexesAsync(
+                    scope,
                     Binding,
                     OperationBinding.Graph.Key,
                     node.Source,

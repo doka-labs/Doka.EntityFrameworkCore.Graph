@@ -89,6 +89,9 @@ internal sealed class MySqlGraphInstalledWorkset<TNodeKey> : MySqlGraphWorkset<T
                 .ExecuteAsync(
                     sql,
                     values,
+
+                    // WHY: The native affected-row count must match the expected effect.
+                    // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                     affected =>
                     {
                         if (affected != 1)

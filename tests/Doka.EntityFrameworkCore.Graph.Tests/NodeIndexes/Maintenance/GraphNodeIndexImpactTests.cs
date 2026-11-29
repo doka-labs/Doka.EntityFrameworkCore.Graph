@@ -16,7 +16,8 @@ public sealed class GraphNodeIndexImpactTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(model,
+        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(
+            model,
             GraphNodeIndexStorage.Process,
             GraphNodeIndexVisibility.Synchronous));
 
@@ -35,7 +36,8 @@ public sealed class GraphNodeIndexImpactTests
             .Property(property)
             .IsModified = true;
 
-        using var plan = GraphHostMutationPlan.Create(context,
+        using var plan = GraphHostMutationPlan.Create(
+            context,
             new GraphExecutionScope(new GraphQueryOptions(), TestContext.Current.CancellationToken));
 
         // Act
@@ -72,7 +74,8 @@ public sealed class GraphNodeIndexImpactTests
             {
                 if (role is "order")
                 {
-                    node.HasOrderedIndex<long>("only",
+                    node.HasOrderedIndex<long>(
+                        "only",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Process)
                             .WithVisibility(GraphNodeIndexVisibility.Synchronous)
@@ -80,7 +83,8 @@ public sealed class GraphNodeIndexImpactTests
                 }
                 else
                 {
-                    node.HasKdIndex("only",
+                    node.HasKdIndex(
+                        "only",
                         index =>
                         {
                             index
@@ -116,7 +120,8 @@ public sealed class GraphNodeIndexImpactTests
             .Property(property)
             .IsModified = true;
 
-        using var plan = GraphHostMutationPlan.Create(context,
+        using var plan = GraphHostMutationPlan.Create(
+            context,
             new GraphExecutionScope(new GraphQueryOptions(), TestContext.Current.CancellationToken));
 
         // Act
@@ -128,7 +133,8 @@ public sealed class GraphNodeIndexImpactTests
             .ToArray();
 
         // Assert
-        Assert.Equal("only",
+        Assert.Equal(
+            "only",
             Assert.Single(changes)
                 .Index.Name);
 
@@ -146,7 +152,8 @@ public sealed class GraphNodeIndexImpactTests
         {
             MappingDefinitions.ConfigureBasic(model);
             model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node
-                .HasKdIndex("only",
+                .HasKdIndex(
+                    "only",
                     index => index
                         .UseStorage(GraphNodeIndexStorage.Process)
                         .WithVisibility(GraphNodeIndexVisibility.Synchronous)
@@ -163,7 +170,8 @@ public sealed class GraphNodeIndexImpactTests
 
         context.Attach(node);
         node.Rank = 3;
-        using var plan = GraphHostMutationPlan.Create(context,
+        using var plan = GraphHostMutationPlan.Create(
+            context,
             new GraphExecutionScope(new GraphQueryOptions(), TestContext.Current.CancellationToken));
 
         // Act
@@ -180,7 +188,8 @@ public sealed class GraphNodeIndexImpactTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(model,
+        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(
+            model,
             GraphNodeIndexStorage.Process,
             GraphNodeIndexVisibility.Synchronous));
 
@@ -195,7 +204,8 @@ public sealed class GraphNodeIndexImpactTests
 
         context.Attach(node);
         node.Rank = 4;
-        using var plan = GraphHostMutationPlan.Create(context,
+        using var plan = GraphHostMutationPlan.Create(
+            context,
             new GraphExecutionScope(new GraphQueryOptions(), TestContext.Current.CancellationToken));
 
         // Act
@@ -209,7 +219,8 @@ public sealed class GraphNodeIndexImpactTests
 
         // Assert
         Assert.Equal(2, changes.Length);
-        Assert.All(changes,
+        Assert.All(
+            changes,
             change =>
             {
                 Assert.Equal(original, Assert.Single(change.ReadDomain(original: true)));
@@ -229,7 +240,8 @@ public sealed class GraphNodeIndexImpactTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(model,
+        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(
+            model,
             GraphNodeIndexStorage.Process,
             GraphNodeIndexVisibility.Synchronous));
 
@@ -238,7 +250,8 @@ public sealed class GraphNodeIndexImpactTests
         context.Entry(scope)
             .State = state;
 
-        using var plan = GraphHostMutationPlan.Create(context,
+        using var plan = GraphHostMutationPlan.Create(
+            context,
             new GraphExecutionScope(new GraphQueryOptions(), TestContext.Current.CancellationToken));
 
         // Act
@@ -251,7 +264,8 @@ public sealed class GraphNodeIndexImpactTests
 
         // Assert
         Assert.Equal(2, changes.Length);
-        Assert.All(changes,
+        Assert.All(
+            changes,
             change =>
             {
                 Assert.Equal(scope.Id, Assert.Single(change.ReadDomain(original: state is EntityState.Deleted)));
@@ -267,7 +281,8 @@ public sealed class GraphNodeIndexImpactTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(model,
+        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(
+            model,
             GraphNodeIndexStorage.Process));
 
         _ = OfflineModelFixture.Descriptor<BasicGraph>(context);
@@ -290,12 +305,14 @@ public sealed class GraphNodeIndexImpactTests
         {
             MappingDefinitions.ConfigureBasic(model);
             model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node
-                .HasKdIndex("spatial",
+                .HasKdIndex(
+                    "spatial",
                     index => index
                         .UseStorage(GraphNodeIndexStorage.Process)
                         .WithVisibility(GraphNodeIndexVisibility.Synchronous)
                         .Axis(row => row.Rank))
-                .HasOrderedIndex<long>("ordered",
+                .HasOrderedIndex<long>(
+                    "ordered",
                     index => index
                         .UseStorage(GraphNodeIndexStorage.Process)
                         .WithVisibility(GraphNodeIndexVisibility.Fixed)
@@ -313,7 +330,8 @@ public sealed class GraphNodeIndexImpactTests
         // Assert
         Assert.Contains(selection.Properties, selected => selected.Metadata.Name == nameof(BasicNode.Rank));
         Assert.DoesNotContain(selection.Properties, selected => selected.Metadata.Name == nameof(BasicNode.TenantId));
-        Assert.DoesNotContain(GraphModelMapping.GetHostSaveIndex(context.Model)
+        Assert.DoesNotContain(
+            GraphModelMapping.GetHostSaveIndex(context.Model)
                 .Entities,
             entity => entity.Metadata.ClrType == typeof(BasicEdge));
 
@@ -326,7 +344,8 @@ public sealed class GraphNodeIndexImpactTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(model,
+        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(
+            model,
             GraphNodeIndexStorage.Process,
             GraphNodeIndexVisibility.Synchronous));
 
@@ -336,13 +355,15 @@ public sealed class GraphNodeIndexImpactTests
         var protectedSources = GraphRelationalMutationPhysicalSources.All(definition);
 
         // Assert
-        Assert.All(definition.NodeIndexes,
+        Assert.All(
+            definition.NodeIndexes,
             index =>
             {
                 Assert.Null(index.Tables);
                 var metadata = index.RevisionOwner!.Entity(context.Model);
                 Assert.Contains(protectedSources, source => ReferenceEquals(source.Metadata, metadata));
-                Assert.DoesNotContain(GraphModelMapping.GetHostSaveIndex(context.Model)
+                Assert.DoesNotContain(
+                    GraphModelMapping.GetHostSaveIndex(context.Model)
                         .Entities,
                     entity => ReferenceEquals(entity.Metadata, metadata));
             });
@@ -360,7 +381,8 @@ public sealed class GraphNodeIndexImpactTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(model,
+        using var context = fixture.Create(model => GraphNodeIndexMappingTests.Configure(
+            model,
             GraphNodeIndexStorage.Database,
             visibility));
 

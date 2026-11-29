@@ -435,7 +435,7 @@ public sealed class GraphNativeInstalledStageOracleTests
         private readonly string _account;
         private readonly MySqlConnection _administrator;
 
-        public RestrictedAccount(
+        private RestrictedAccount(
             MySqlConnection administrator,
             string account,
             string connectionString

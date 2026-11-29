@@ -148,7 +148,8 @@ public sealed class GraphTemporalMutationTests
             .Mutations()
             .Node(1)
             .Availability
-            .WithdrawAsync(GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
+            .WithdrawAsync(
+                GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
                 cancellationToken));
 
         var node = await context
@@ -796,7 +797,8 @@ public sealed class GraphTemporalMutationTests
         await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync("DELETE FROM TemporalMutationWindows", cancellationToken);
-        await context.Database.ExecuteSqlRawAsync("UPDATE TemporalMutationSections SET Start=NULL,End=NULL",
+        await context.Database.ExecuteSqlRawAsync(
+            "UPDATE TemporalMutationSections SET Start=NULL,End=NULL",
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(

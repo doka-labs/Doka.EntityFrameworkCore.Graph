@@ -265,7 +265,7 @@ internal static partial class MySqlGraphWriterSourceQuery
     ) => AfterSqlCore(properties, values, column, parameters, indexed: false);
 
     /// <summary>Formats the same complete native position with EF-composed indexed argument slots.</summary>
-    internal static string AfterSqlRoot(
+    private static string AfterSqlRoot(
         IReadOnlyList<IProperty> properties,
         IReadOnlyList<object?> values,
         Func<IProperty, string> column,

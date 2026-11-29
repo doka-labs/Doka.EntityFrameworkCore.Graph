@@ -376,10 +376,10 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     )
     {
         // Arrange
-        var validate = () => GraphAdjacencyMaintenance.RequireGenerationCounter(next, maximum);
+        void Validate() => GraphAdjacencyMaintenance.RequireGenerationCounter(next, maximum);
 
         // Act
-        var failure = Record.Exception(validate);
+        var failure = Record.Exception(Validate);
 
         // Assert
         Assert.IsType<GraphMutationRejectedException>(failure);

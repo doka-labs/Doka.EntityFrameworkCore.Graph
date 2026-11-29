@@ -139,7 +139,7 @@ public sealed class GraphCleanupHostTimeoutTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Enabled

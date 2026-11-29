@@ -1268,6 +1268,7 @@ public sealed class GraphCanonicalPrincipalProofTests
         .HostReadProofs
         .Select(proof =>
             new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, []))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -1471,7 +1472,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     }
 
     /// <summary>Uses alternate Host references whose canonical keys require actual principal navigation.</summary>
-    public sealed class CanonicalGraph : GraphAccess<long, long> { }
+    public sealed class CanonicalGraph : GraphAccess<long, long>;
 
     /// <summary>Owns genuine Host version and lifetime components for the explicit source proofs.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

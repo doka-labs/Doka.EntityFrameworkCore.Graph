@@ -462,7 +462,6 @@ internal sealed partial class MySqlGraphWriteProtection
             GraphSourceDescriptor source,
             OriginalAddress address,
             IReadOnlyDictionary<IProperty, object?> values,
-            bool reversed,
             EdgeKind kind
         )
         {
@@ -470,13 +469,11 @@ internal sealed partial class MySqlGraphWriteProtection
             _source = source;
             Address = address;
             Values = values;
-            Reversed = reversed;
             Kind = kind;
         }
 
         internal OriginalAddress Address { get; }
         internal IReadOnlyDictionary<IProperty, object?> Values { get; }
-        internal bool Reversed { get; }
         internal EdgeKind Kind { get; }
 
         internal void Require(

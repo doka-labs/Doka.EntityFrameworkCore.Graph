@@ -134,7 +134,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
 
         var inputs = sampled.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, VolatilePayload>(
             new NamedEdgeInput<long, long>(row.Id, new EdgeInput<long>(1, 2)),
-            GraphValue.Specified<VolatilePayload>(new VolatilePayload(row.Sample, row.Sample))));
+            GraphValue.Specified(new VolatilePayload(row.Sample, row.Sample))));
 
         var writer = host
             .Graph<VolatileGraph>()
@@ -219,7 +219,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
 
         return sampled.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, VolatilePayload>(
             new NamedEdgeInput<long, long>(row.Id, new EdgeInput<long>(1, 2)),
-            GraphValue.Specified<VolatilePayload>(new VolatilePayload(row.Sample, row.Sample))));
+            GraphValue.Specified(new VolatilePayload(row.Sample, row.Sample))));
     }
 
     private static double CancellationSample() => throw new InvalidOperationException("Native SQL function only.");

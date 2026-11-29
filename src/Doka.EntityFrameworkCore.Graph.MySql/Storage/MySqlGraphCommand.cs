@@ -270,7 +270,7 @@ internal static partial class MySqlGraphCommand
     }
 
     /// <summary>Preserves original ADO failure evidence independently of the Host's primary exception.</summary>
-    internal static ValueTask<int> ExecuteWorkspaceAsync(
+    private static ValueTask<int> ExecuteWorkspaceAsync(
         MySqlGraphMutationScope frame,
         string sql,
         IReadOnlyList<MySqlGraphParameter>? inputs,
@@ -480,7 +480,8 @@ internal static partial class MySqlGraphCommand
             failure = true switch
             {
                 _ when failure is null => completionFailure,
-                _ when lease.MutationBoundary is { } boundary => MySqlGraphMutationCleanup.Append(boundary,
+                _ when lease.MutationBoundary is { } boundary => MySqlGraphMutationCleanup.Append(
+                    boundary,
                     failure,
                     completionFailure),
                 _ => GraphReadCleanup.Combine(failure, completionFailure),
@@ -497,7 +498,8 @@ internal static partial class MySqlGraphCommand
             failure = true switch
             {
                 _ when failure is null => inputFailure,
-                _ when lease.MutationBoundary is { } boundary => MySqlGraphMutationCleanup.Append(boundary,
+                _ when lease.MutationBoundary is { } boundary => MySqlGraphMutationCleanup.Append(
+                    boundary,
                     failure,
                     inputFailure),
                 _ => GraphReadCleanup.Combine(failure, inputFailure),

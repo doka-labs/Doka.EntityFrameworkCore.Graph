@@ -108,28 +108,6 @@ public sealed class GraphFiniteColumnObservationTests
         }
     }
 
-    /// <summary>Gets the explicitly qualified modern native temporary-inventory profiles.</summary>
-    public static TheoryData<string> ModernCatalogTargets
-    {
-        get
-        {
-            var data = new TheoryData<string>();
-            var targets = MariaDbTarget.Selected();
-
-            // WHY: Preserve the selected native target list order when generating the fixture cases.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < targets.Count; index++)
-            {
-                if (targets[index].ServerVersion >= new Version(11, 4))
-                {
-                    data.Add(targets[index].Alias);
-                }
-            }
-
-            return data;
-        }
-    }
-
     /// <summary>Gets native least-privilege table and column SELECT profiles without extra SHOW grants.</summary>
     public static TheoryData<string, bool> SelectGrantCases
     {
@@ -629,6 +607,7 @@ public sealed class GraphFiniteColumnObservationTests
             owned
                 .Labels
                 .Concat(["appended"])
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray(),
@@ -699,10 +678,10 @@ public sealed class GraphFiniteColumnObservationTests
     [MemberData(nameof(Failures))]
     public async Task
         MutationObservationAsync_HostMemberReader_ControlsCannotOverrideNativeValuesOrOriginalOwnerCleanup(
-        string target,
-        bool mutation,
-        string schedule
-    )
+            string target,
+            bool mutation,
+            string schedule
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -848,7 +827,7 @@ public sealed class GraphFiniteColumnObservationTests
 
         try
         {
-            var labels = Labels(profile);
+            var labels = ProfileLabels(profile);
             var set = profile.StartsWith("set", StringComparison.Ordinal);
             var declaration = Declaration(labels, set, noBackslashEscapes);
             var options = new DbContextOptionsBuilder<NativeContext>();
@@ -951,7 +930,7 @@ public sealed class GraphFiniteColumnObservationTests
         }
     }
 
-    private static string[] Labels(
+    private static string[] ProfileLabels(
         string profile
     )
     {
@@ -1221,7 +1200,7 @@ public sealed class GraphFiniteColumnObservationTests
         private readonly string _account;
         private readonly DbContext _administrator;
 
-        public SelectAccount(
+        private SelectAccount(
             DbContext administrator,
             string account,
             string connectionString
@@ -1358,7 +1337,7 @@ public sealed class GraphFiniteColumnObservationTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed

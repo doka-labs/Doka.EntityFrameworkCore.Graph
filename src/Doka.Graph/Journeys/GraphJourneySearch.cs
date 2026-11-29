@@ -676,7 +676,7 @@ internal sealed class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> : IAsync
     {
         var priority = Priority(index);
 
-        return new GraphJourneyPriority(priority.Primary, Hops(index));
+        return priority with { Hops = Hops(index) };
     }
 
     private long Hops(

@@ -68,7 +68,7 @@ public sealed class GraphNativeFiniteScratchOwnershipTests
         var scratch =
             await owner.WorksetContextAsync("SELECT CAST(0 AS UNSIGNED) AS `n`, 0 AS `v` LIMIT 0", cancellationToken);
 
-        var address = MySqlGraphTemporaryWorkspace.Address(scratch, "finite");
+        var address = MySqlGraphTemporaryWorkspace.RoleAddress(scratch, "finite");
         var sql = mode == 0
             ? "UPDATE `unrelated_original` SET `Id`=1"
             : $$"""INSERT INTO {{address}} (`n`,`v`) VALUES (1,1); UPDATE `unrelated_original` SET `Id`=1""";

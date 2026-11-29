@@ -185,17 +185,6 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         Array.Empty<MySqlGraphHostDomainProtection.OwnerAbsence>(),
         cancellationToken);
 
-    /// <summary>Borrows genuine native owner-domain closures without treating them as captured B or P.</summary>
-    internal ValueTask ProtectAsync(
-        IReadOnlyList<MySqlGraphHostDomainProtection.DomainRequest> requests,
-        IReadOnlyList<MySqlGraphFeatureProtection.DomainResolution> domainResolutions,
-        CancellationToken cancellationToken
-    ) => ProtectAsync(
-        requests,
-        domainResolutions,
-        Array.Empty<MySqlGraphHostDomainProtection.OwnerAbsence>(),
-        cancellationToken);
-
     /// <summary>Borrows protected missing-owner candidates without creating baseline or journal observations.</summary>
     internal async ValueTask ProtectAsync(
         IReadOnlyList<MySqlGraphHostDomainProtection.DomainRequest> requests,
@@ -216,9 +205,11 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         var reserved = checked((long)domainResolutions.Count + ownerAbsences.Count);
         _scope.Execution.Retain(reserved);
         _reservedClosures = reserved;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         _domainResolutions = domainResolutions.ToArray();
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         _ownerAbsences = ownerAbsences.ToArray();
@@ -280,7 +271,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
                         cancellationToken)
                     .ConfigureAwait(false);
 
-            var progress = await ObserveAsync(request, version, incarnation, witness, cancellationToken)
+            var progress = await ObserveAsync(request, version, incarnation, cancellationToken)
                 .ConfigureAwait(false);
 
             _observations.Add(new Observation(request, progress, witness));
@@ -950,7 +941,6 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         MySqlGraphHostDomainProtection.DomainRequest request,
         MySqlGraphHostProofStore.CurrentComparison version,
         MySqlGraphHostProofStore.CurrentComparison incarnation,
-        MySqlGraphHostDomainProtection.DomainWitness baseline,
         CancellationToken cancellationToken
     )
     {
@@ -1066,9 +1056,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
             request.Binding.Descriptor,
             request.Proof,
             currentVersion,
-            currentIncarnation,
-            baseline.SnapshotVersion,
-            baseline.SnapshotIncarnation);
+            currentIncarnation);
     }
 
     private async ValueTask VerifyProgressAsync(
@@ -1364,9 +1352,6 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         /// capability.</summary>
         internal MySqlGraphNativeProofGuard Guard => Headers.Guard;
 
-        /// <summary>Gets the original native operation owner.</summary>
-        internal MySqlGraphWriteProtection Owner => Headers.Owner;
-
         /// <summary>Gets the exact native frame.</summary>
         internal MySqlGraphMutationScope Frame => Headers.Frame;
 
@@ -1374,16 +1359,13 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         internal GraphBinding Binding => Headers.Binding;
 
         /// <summary>Gets the actual dependent source that declares this endpoint.</summary>
-        internal GraphSourceDescriptor Dependent { get; }
+        private GraphSourceDescriptor Dependent { get; }
 
         /// <summary>Gets the exact declared endpoint and complete FK binding.</summary>
-        internal GraphKeyDescriptor Endpoint { get; }
+        private GraphKeyDescriptor Endpoint { get; }
 
         /// <summary>Gets the canonical Host-principal source, independently of its Graph filter.</summary>
         internal GraphSourceDescriptor Source => Headers.Source;
-
-        /// <summary>Gets the one original native graph operand.</summary>
-        internal object GraphOperand => Headers.GraphOperand;
 
         /// <summary>Gets retained original proof observations without exposing writable baseline data.</summary>
         internal IReadOnlyList<Observation> Observations { get; }

@@ -33,7 +33,7 @@ internal static partial class MySqlGraphVersions
                             .Address
                             .Select(property =>
                                 (object?)current
-                                    .ProviderOperand(0, property)
+                                    .ReadProviderOperand(0, property)
                                     .Snapshot(protection.Frame))
                             .ToArray();
 

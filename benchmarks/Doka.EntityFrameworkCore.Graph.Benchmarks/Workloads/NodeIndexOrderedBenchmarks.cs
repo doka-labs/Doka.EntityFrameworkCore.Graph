@@ -90,13 +90,15 @@ public class NodeIndexOrderedBenchmarks
         return Operation switch
         {
             "find" => Keys(tree.Find(42, s_options, CancellationToken.None)),
-            "range" => Keys(tree.Range(20,
-                true,
-                30,
-                true,
-                false,
-                s_options,
-                CancellationToken.None)),
+            "range" => Keys(
+                tree.Range(
+                    20,
+                    true,
+                    30,
+                    true,
+                    false,
+                    s_options,
+                    CancellationToken.None)),
             _ => throw new InvalidOperationException("Construction does not produce a query result."),
         };
     }
@@ -136,7 +138,8 @@ public class NodeIndexOrderedBenchmarks
 
     private GraphOrderedIndex<int, int, long> BuildCandidate()
     {
-        var result = new GraphOrderedIndex<int, int, long>(s_graph,
+        var result = new GraphOrderedIndex<int, int, long>(
+            s_graph,
             Comparer<long>.Default,
             s_order,
             EqualityComparer<NodeReference<int, int>>.Default,
@@ -146,7 +149,8 @@ public class NodeIndexOrderedBenchmarks
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _raw.Length; index++)
         {
-            result.Set(new NodeReference<int, int>(s_graph, _raw[index].Node),
+            result.Set(
+                new NodeReference<int, int>(s_graph, _raw[index].Node),
                 _raw[index].SortKey,
                 CancellationToken.None);
         }

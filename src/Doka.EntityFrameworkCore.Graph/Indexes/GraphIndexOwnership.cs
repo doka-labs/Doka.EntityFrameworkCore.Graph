@@ -47,7 +47,7 @@ internal static class GraphIndexOwnership
             .ToArray();
     }
 
-    internal static string Name(
+    internal static string CreateName(
         string prefix,
         IConventionEntityType entity,
         IReadOnlyList<IConventionProperty> properties,
@@ -115,6 +115,7 @@ internal static class GraphIndexOwnership
                 ? array.Clone()
                 : annotation.Value,
             annotation.GetConfigurationSource()))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -345,6 +346,7 @@ internal static class GraphIndexOwnership
         )
         {
             Index = index;
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             Properties = index.Properties.ToArray();
@@ -355,10 +357,10 @@ internal static class GraphIndexOwnership
         }
 
         internal IConventionIndex Index { get; }
-        internal IConventionProperty[] Properties { get; }
-        internal bool Unique { get; }
-        internal bool[]? Descending { get; }
-        internal AnnotationState[] Annotations { get; }
+        private IConventionProperty[] Properties { get; }
+        private bool Unique { get; }
+        private bool[]? Descending { get; }
+        private AnnotationState[] Annotations { get; }
         internal HashSet<string> Definitions { get; } = new(StringComparer.Ordinal);
 
         internal bool IsUnchanged => Index.IsInModel
@@ -380,6 +382,7 @@ internal static class GraphIndexOwnership
         {
             Key = key;
             Source = key.GetConfigurationSource();
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             Properties = key.Properties.ToArray();
@@ -388,9 +391,9 @@ internal static class GraphIndexOwnership
         }
 
         internal IConventionKey Key { get; }
-        internal ConfigurationSource Source { get; }
-        internal IConventionProperty[] Properties { get; }
-        internal AnnotationState[] Annotations { get; }
+        private ConfigurationSource Source { get; }
+        private IConventionProperty[] Properties { get; }
+        private AnnotationState[] Annotations { get; }
         internal HashSet<string> Definitions { get; } = new(StringComparer.Ordinal);
 
         internal bool IsUnchanged => Key.IsInModel
@@ -408,6 +411,7 @@ internal static class GraphIndexOwnership
         {
             Key = key;
             Source = key.GetConfigurationSource();
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             Properties = key.Properties.ToArray();
@@ -421,14 +425,14 @@ internal static class GraphIndexOwnership
         }
 
         internal IConventionForeignKey Key { get; }
-        internal ConfigurationSource Source { get; }
-        internal IConventionProperty[] Properties { get; }
-        internal IConventionKey PrincipalKey { get; }
-        internal DeleteBehavior DeleteBehavior { get; }
-        internal ConfigurationSource? DeleteSource { get; }
-        internal ConfigurationSource? PropertiesSource { get; }
-        internal ConfigurationSource? PrincipalKeySource { get; }
-        internal AnnotationState[] Annotations { get; }
+        private ConfigurationSource Source { get; }
+        private IConventionProperty[] Properties { get; }
+        private IConventionKey PrincipalKey { get; }
+        private DeleteBehavior DeleteBehavior { get; }
+        private ConfigurationSource? DeleteSource { get; }
+        private ConfigurationSource? PropertiesSource { get; }
+        private ConfigurationSource? PrincipalKeySource { get; }
+        private AnnotationState[] Annotations { get; }
         internal HashSet<string> Definitions { get; } = new(StringComparer.Ordinal);
 
         internal bool IsUnchanged => Key.IsInModel
@@ -448,7 +452,7 @@ internal static class GraphIndexOwnership
         IConventionEntityType Entity
     );
 
-    internal sealed record AnnotationState(
+    private sealed record AnnotationState(
         string Name,
         object? Value,
         ConfigurationSource Source

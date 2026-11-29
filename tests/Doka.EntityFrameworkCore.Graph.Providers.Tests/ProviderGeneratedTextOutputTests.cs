@@ -163,7 +163,7 @@ public sealed class ProviderGeneratedTextOutputTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class GeneratedTextGraph : GraphAccess<long, long, string> { }
+    private sealed class GeneratedTextGraph : GraphAccess<long, long, string>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class GeneratedNode

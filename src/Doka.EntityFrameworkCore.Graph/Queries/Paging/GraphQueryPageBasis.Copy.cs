@@ -209,7 +209,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
                             for (var index = 0; index < values.Length; index++)
                             {
                                 values[index] =
-                                    GraphRelationalMappedReader.Read(reader, index, _layout.Mappings[index]);
+                                    GraphRelationalMappedReader.ReadValue(reader, index, _layout.Mappings[index]);
                             }
 
                             rows.Add(values);

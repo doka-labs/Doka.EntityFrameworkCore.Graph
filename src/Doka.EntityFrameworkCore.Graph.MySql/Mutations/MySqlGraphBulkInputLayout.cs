@@ -145,7 +145,7 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
 
         for (var index = 0; index < result.Length; index++)
         {
-            result[index] = MySqlGraphValueReader.Read(reader, index + 1, Fields[index].Mapping);
+            result[index] = MySqlGraphValueReader.ReadValue(reader, index + 1, Fields[index].Mapping);
         }
 
         return result;

@@ -174,7 +174,8 @@ public sealed class GraphPrivateProofInputStageYearTests
         {
             if (created)
             {
-                await ExecuteAsync(context,
+                await ExecuteAsync(
+                    context,
                     $$"""
                     DROP TEMPORARY TABLE {{stage}}
                     """,
@@ -346,7 +347,7 @@ public sealed class GraphPrivateProofInputStageYearTests
     }
 
     /// <summary>Declares an opaque native YEAR child owner.</summary>
-    public sealed class YearGraph : GraphAccess<long, long> { }
+    public sealed class YearGraph : GraphAccess<long, long>;
 
     /// <summary>Supplies canonical parent endpoint values.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

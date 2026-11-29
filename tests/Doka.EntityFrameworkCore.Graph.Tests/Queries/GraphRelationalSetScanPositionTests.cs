@@ -308,7 +308,7 @@ public sealed class GraphRelationalSetScanPositionTests
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
-    private sealed class IntegerGraph : GraphAccess<long, long, long> { }
+    private sealed class IntegerGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class IntegerScope

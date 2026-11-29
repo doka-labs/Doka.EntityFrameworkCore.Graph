@@ -71,14 +71,16 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
 
                 if (storage is { } selected)
                 {
-                    source.HasKdIndex("spatial",
+                    source.HasKdIndex(
+                        "spatial",
                         index => index
                             .UseStorage(selected)
                             .WithVisibility(GraphNodeIndexVisibility.Synchronous)
                             .Where(row => row.Active)
                             .Axis(row => row.X));
 
-                    source.HasOrderedIndex<long>("ordered",
+                    source.HasOrderedIndex<long>(
+                        "ordered",
                         index => index
                             .UseStorage(selected)
                             .WithVisibility(GraphNodeIndexVisibility.Synchronous)
@@ -131,7 +133,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
 
     /// <summary>Names the graph used by the real EF maintenance comparison.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class MaintenanceGraph : GraphAccess<long, long> { }
+    public sealed class MaintenanceGraph : GraphAccess<long, long>;
 
     /// <summary>Owns one explicit native graph scope.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

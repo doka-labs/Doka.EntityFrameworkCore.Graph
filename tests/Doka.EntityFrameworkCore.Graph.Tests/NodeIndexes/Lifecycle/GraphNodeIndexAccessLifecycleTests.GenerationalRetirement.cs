@@ -36,9 +36,10 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             node.X++;
             node.Rank++;
             await fixture.Context.SaveChangesAsync(cancellationToken);
-            observed.Add((
-                await GenerationCountAsync(fixture, kdTable, cancellationToken),
-                await GenerationCountAsync(fixture, orderedTable, cancellationToken)));
+            observed.Add(
+                (
+                    await GenerationCountAsync(fixture, kdTable, cancellationToken),
+                    await GenerationCountAsync(fixture, orderedTable, cancellationToken)));
         }
 
         var oldKdKeys = await KdKeysAsync(oldKd, cancellationToken);

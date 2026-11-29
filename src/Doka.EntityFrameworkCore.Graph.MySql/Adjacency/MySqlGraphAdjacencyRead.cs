@@ -563,7 +563,8 @@ internal sealed class MySqlGraphAdjacencyRead
                         _generation,
                         false));
 
-                predicates.Add($$"""
+                predicates.Add(
+                    $$"""
                     {{
                         helper.DelimitIdentifier(property.GetColumnName(store)!)
                     }} = @generation

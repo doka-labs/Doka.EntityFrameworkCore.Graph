@@ -15,8 +15,8 @@ public sealed class GraphSimpleTemporalHostSaveTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         SaveGraphHostChangesAsync_Controlled_SaveAddsASimpleOwnerAndConvertedWindowUnderActualEndpointProtection(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

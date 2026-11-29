@@ -10,7 +10,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await Fixture.CreateAsync(cancellationToken);
         var generation = Guid.NewGuid();
-        var root = new GraphNodeIndexStoredNode<long>(0,
+        var root = new GraphNodeIndexStoredNode<long>(
+            0,
             10,
             0,
             1,
@@ -22,7 +23,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             10,
             2);
 
-        await fixture.Store.WriteGenerationAsync(generation,
+        await fixture.Store.WriteGenerationAsync(
+            generation,
             0,
             3,
             Rows(root, Point(1, 2, -1), Point(2, 20, 1)),
@@ -60,7 +62,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             .ToArrayAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(range,
+        Assert.Equal(
+            range,
             sqlRange.Select(row => fixture.Store.CaptureNode(row)
                 .Key));
 
@@ -132,19 +135,23 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             var matches = await search.NearestAsync(new[] { origin }, 5, cancellationToken);
 
             // WHY: Preserve iterator-specific ToArray materialization; spread allocation equivalence is unproved.
-            actual.Add(matches
-                .Select(match => match.Node.Key)
-                // ReSharper disable once UseCollectionExpression
-                .ToArray());
+            actual.Add(
+                matches
+                    .Select(match => match.Node.Key)
+
+                    // ReSharper disable once UseCollectionExpression
+                    .ToArray());
 
             // WHY: The independent oracle keeps its existing materialization rather than an unproved spread rewrite.
-            expected.Add(rows
-                .OrderBy(row => Math.Abs(row.Coordinates.Span[0] - origin))
-                .ThenBy(row => row.Key)
-                .Take(5)
-                .Select(row => row.Key)
-                // ReSharper disable once UseCollectionExpression
-                .ToArray());
+            expected.Add(
+                rows
+                    .OrderBy(row => Math.Abs(row.Coordinates.Span[0] - origin))
+                    .ThenBy(row => row.Key)
+                    .Take(5)
+                    .Select(row => row.Key)
+
+                    // ReSharper disable once UseCollectionExpression
+                    .ToArray());
         }
 
         var beforeBox = fixture.Session.Execution.ExaminedTransitions;
@@ -167,7 +174,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
         // Assert
         Assert.Equal(new long[] { 1 }, box);
-        Assert.Equal(box,
+        Assert.Equal(
+            box,
             sqlBox.Select(row => fixture.Store.CaptureNode(row)
                 .Key));
 
@@ -195,7 +203,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             var middle = (start + end) / 2;
             var left = Build(start, middle);
             var right = Build(middle + 1, end);
-            rows[middle] = new GraphNodeIndexStoredNode<long>(middle,
+            rows[middle] = new GraphNodeIndexStoredNode<long>(
+                middle,
                 middle + 1,
                 0,
                 left,
@@ -217,7 +226,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var fixture = await Fixture.CreateAsync(new GraphQueryOptions
+        await using var fixture = await Fixture.CreateAsync(
+            new GraphQueryOptions
             {
                 MaxRetainedSearchStates = 64,
                 MaxExaminedTransitions = 100,
@@ -225,7 +235,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             cancellationToken);
 
         var generation = Guid.NewGuid();
-        var root = new GraphNodeIndexStoredNode<long>(0,
+        var root = new GraphNodeIndexStoredNode<long>(
+            0,
             2,
             0,
             1,
@@ -237,7 +248,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             2,
             1);
 
-        await fixture.Store.WriteGenerationAsync(generation,
+        await fixture.Store.WriteGenerationAsync(
+            generation,
             0,
             3,
             Rows(root, Point(1, 1, -1), Point(2, 3, 1)),
@@ -267,7 +279,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
     private static GraphNodeIndexKdSearch<int, long> Search(
         Fixture fixture,
         GraphNodeIndexStoredGeneration generation
-    ) => new(fixture.Store,
+    ) => new(
+        fixture.Store,
         generation,
         new GraphReference<int>(1),
         1,

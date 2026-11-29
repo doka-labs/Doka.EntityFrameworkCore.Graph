@@ -20,12 +20,6 @@ internal abstract class GraphWorkset<TNodeKey> : IAsyncDisposable
         CancellationToken cancellationToken
     );
 
-    /// <summary>Reserves and records a previously unvisited identity in both Visited and Next.</summary>
-    internal abstract ValueTask<bool> AddNextAsync(
-        TNodeKey key,
-        CancellationToken cancellationToken
-    );
-
     /// <summary>Records a bounded input using native equality and returns the actual newly visited row count.</summary>
     internal abstract ValueTask<long> AddNextBatchAsync(
         ReadOnlyMemory<TNodeKey> keys,

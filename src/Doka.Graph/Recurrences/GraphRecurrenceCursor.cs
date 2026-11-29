@@ -58,7 +58,7 @@ internal sealed class GraphRecurrenceCursor : IAsyncDisposable
     }
 
     /// <summary>Gets the finite requested coverage; completion never claims mathematical source exhaustion.</summary>
-    internal GraphTickRange RequestedCoverage { get; }
+    private GraphTickRange RequestedCoverage { get; }
 
     /// <summary>Gets coverage committed only when output or complete EOF was successfully handed off.</summary>
     internal GraphRecurrenceCoverage Coverage => new(

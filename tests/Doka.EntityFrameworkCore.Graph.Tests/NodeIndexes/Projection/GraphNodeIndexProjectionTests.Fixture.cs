@@ -48,7 +48,8 @@ public sealed partial class GraphNodeIndexProjectionTests
             var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True;Default Timeout=0");
             var guard = new ReaderGuard();
             var options = new DbContextOptionsBuilder()
-                .UseSqlite(connection,
+                .UseSqlite(
+                    connection,
                     provider => provider
                         .CommandTimeout(0)
                         .UseGraphs())
@@ -72,14 +73,15 @@ public sealed partial class GraphNodeIndexProjectionTests
 
                 for (var index = 1; index <= 65; index++)
                 {
-                    context.Add(new Node
-                    {
-                        GraphId = 1,
-                        Id = index,
-                        Rank = index,
-                        Name = "name" + index,
-                        IsVisible = true,
-                    });
+                    context.Add(
+                        new Node
+                        {
+                            GraphId = 1,
+                            Id = index,
+                            Rank = index,
+                            Name = "name" + index,
+                            IsVisible = true,
+                        });
                 }
 
                 await context.SaveChangesAsync(cancellationToken);
@@ -155,7 +157,7 @@ public sealed partial class GraphNodeIndexProjectionTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -173,7 +175,7 @@ public sealed partial class GraphNodeIndexProjectionTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -222,7 +224,7 @@ public sealed partial class GraphNodeIndexProjectionTests
 
     /// <summary>Preserves complete typed references in projection consumers.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ProjectionGraph : GraphAccess<int, long> { }
+    public sealed class ProjectionGraph : GraphAccess<int, long>;
 
     /// <summary>Maps fixed indexes and an ordinary filtered Host population.</summary>
     public abstract class ProjectionContext : DbContext
@@ -264,13 +266,15 @@ public sealed partial class GraphNodeIndexProjectionTests
                 graph.Nodes<Node>(source => source
                     .HasGraphKey(row => row.GraphId)
                     .HasNodeKey(row => row.Id)
-                    .HasOrderedIndex<long>("rank",
+                    .HasOrderedIndex<long>(
+                        "rank",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.Rank)
                             .Where(row => row.Rank >= 0))
-                    .HasKdIndex("spatial",
+                    .HasKdIndex(
+                        "spatial",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)

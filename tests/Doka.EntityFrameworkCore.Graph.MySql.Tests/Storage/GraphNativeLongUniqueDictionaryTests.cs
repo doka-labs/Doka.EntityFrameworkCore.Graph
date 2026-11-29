@@ -80,6 +80,9 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                 """,
                 [
                     Parameter("id", index + 1L), Parameter("owner", childValues[index]),
+
+                    // WHY: These are binary test values spelled as bytes, not text.
+                    // ReSharper disable once UseUtf8StringLiteral
                     Parameter("bytes", new byte[] { 65, 0, 66 }),
                 ],
                 cancellationToken);
@@ -229,7 +232,13 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                 connection,
                 transaction,
                 "BinaryOwner",
+
+                // WHY: These are binary test values spelled as bytes, not text.
+                // ReSharper disable once UseUtf8StringLiteral
                 new byte[] { 65, 0, 66 },
+
+                // WHY: These are binary test values spelled as bytes, not text.
+                // ReSharper disable once UseUtf8StringLiteral
                 new byte[] { 65, 0, 98 },
                 false,
                 cancellationToken);
@@ -284,7 +293,12 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                     connection,
                     transaction,
                     "BinaryDictionary",
+
+                    // WHY: These are binary test values spelled as bytes, not text.
+                    // ReSharper disable UseUtf8StringLiteral
                     [new Input(1, new byte[] { 65, 0, 66 }), new Input(2, new byte[] { 65, 0, 98 })],
+
+                    // ReSharper restore UseUtf8StringLiteral
                     cancellationToken));
 
             var ordinaryDuplicate = await Record.ExceptionAsync(async () => await ExecuteAsync(
@@ -406,7 +420,8 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                     """;
 
                 var parameters = new[] { Parameter("last", size.LastInput), Parameter("children", size.Children) };
-                var plan = await RowsAsync(connection,
+                var plan = await RowsAsync(
+                    connection,
                     transaction,
                     $$"""
                     EXPLAIN {{sql}}
@@ -1026,12 +1041,16 @@ public sealed class GraphNativeLongUniqueDictionaryTests
         object? Value
     );
 
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record Warning(
         string Level,
         int Code,
         string Message
     );
 
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record Admission(
         IReadOnlyList<long> Sequences,
         int RecordsAffected,

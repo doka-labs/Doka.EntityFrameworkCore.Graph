@@ -51,10 +51,12 @@ public sealed class ProviderNodeIndexClockOperandTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var context = database.CreateContext<ClockContext>(options => new ClockContext(options));
         await context.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction = await context.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        var origin = new DateTime(beforeEpoch
+        var origin = new DateTime(
+            beforeEpoch
                 ? 1999
                 : 2026,
             1,
@@ -69,18 +71,20 @@ public sealed class ProviderNodeIndexClockOperandTests
         // WHY: Stored points are exact microseconds; only the caller's boundary contains one extra CLR tick.
         for (var index = 0; index < 3; index++)
         {
-            context.Add(new Node
-            {
-                GraphId = 1,
-                Id = index + 1,
-                Clock = origin.AddTicks(index * 10),
-                Time = new TimeOnly(12, 0).Add(TimeSpan.FromTicks(index * 10)),
-                Duration = TimeSpan
-                    .FromSeconds(beforeEpoch
-                        ? -1
-                        : 1)
-                    .Add(TimeSpan.FromTicks(index * 10)),
-            });
+            context.Add(
+                new Node
+                {
+                    GraphId = 1,
+                    Id = index + 1,
+                    Clock = origin.AddTicks(index * 10),
+                    Time = new TimeOnly(12, 0).Add(TimeSpan.FromTicks(index * 10)),
+                    Duration = TimeSpan
+                        .FromSeconds(
+                            beforeEpoch
+                                ? -1
+                                : 1)
+                        .Add(TimeSpan.FromTicks(index * 10)),
+                });
         }
 
         await context.SaveChangesAsync(cancellationToken);
@@ -121,9 +125,10 @@ public sealed class ProviderNodeIndexClockOperandTests
 
         var timeBoundary = new TimeOnly(12, 0).Add(TimeSpan.FromTicks(1));
         var durationBoundary = TimeSpan
-            .FromSeconds(beforeEpoch
-                ? -1
-                : 1)
+            .FromSeconds(
+                beforeEpoch
+                    ? -1
+                    : 1)
             .Add(TimeSpan.FromTicks(1));
 
         var boundary = origin.AddTicks(1);
@@ -168,10 +173,12 @@ public sealed class ProviderNodeIndexClockOperandTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var context = database.CreateContext<ClockContext>(options => new ClockContext(options));
         await context.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction = await context.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        var origin = new DateTimeOffset(beforeEpoch
+        var origin = new DateTimeOffset(
+            beforeEpoch
                 ? 1999
                 : 2026,
             1,
@@ -186,12 +193,13 @@ public sealed class ProviderNodeIndexClockOperandTests
         // WHY: Keep the stored population exactly representable while the requested boundary has a finer tick.
         for (var index = 0; index < 3; index++)
         {
-            context.Add(new Node
-            {
-                GraphId = 1,
-                Id = index + 1,
-                OffsetClock = origin.AddTicks(index * 10),
-            });
+            context.Add(
+                new Node
+                {
+                    GraphId = 1,
+                    Id = index + 1,
+                    OffsetClock = origin.AddTicks(index * 10),
+                });
         }
 
         await context.SaveChangesAsync(cancellationToken);
@@ -236,16 +244,18 @@ public sealed class ProviderNodeIndexClockOperandTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var context = database.CreateContext<ClockContext>(options => new ClockContext(options));
         await context.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction = await context.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
             cancellationToken);
 
         context.Add(new Instance { Id = 1 });
-        context.Add(new Node
-        {
-            GraphId = 1,
-            Id = 1,
-            OffsetClock = DateTimeOffset.UnixEpoch,
-        });
+        context.Add(
+            new Node
+            {
+                GraphId = 1,
+                Id = 1,
+                OffsetClock = DateTimeOffset.UnixEpoch,
+            });
 
         await context.SaveChangesAsync(cancellationToken);
         var graph = context
@@ -260,7 +270,8 @@ public sealed class ProviderNodeIndexClockOperandTests
             .OrderedIndex<DateTimeOffset>("offset-database")
             .RefreshAsync(cancellationToken);
 
-        var boundary = new DateTimeOffset(beforeEpoch
+        var boundary = new DateTimeOffset(
+            beforeEpoch
                 ? 1999
                 : 2026,
             1,
@@ -278,18 +289,20 @@ public sealed class ProviderNodeIndexClockOperandTests
             await native.LowerBoundAsync(boundary, cancellationToken));
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(processFailure)
                 .Reason);
 
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(nativeFailure)
                 .Reason);
     }
 
     /// <summary>Binds complete native graph and node keys.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ClockGraph : GraphAccess<int, long> { }
+    public sealed class ClockGraph : GraphAccess<int, long>;
 
     /// <summary>Uses PostgreSQL UTC timestamps with explicit microsecond precision.</summary>
     public sealed class ClockContext : DbContext
@@ -348,49 +361,57 @@ public sealed class ProviderNodeIndexClockOperandTests
                         .HasGraphKey(row => row.GraphId)
                         .HasNodeKey(row => row.Id);
 
-                    source.HasOrderedIndex<DateTime>("clock-process",
+                    source.HasOrderedIndex<DateTime>(
+                        "clock-process",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Process)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.Clock));
 
-                    source.HasOrderedIndex<DateTime>("clock-database",
+                    source.HasOrderedIndex<DateTime>(
+                        "clock-database",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.Clock));
 
-                    source.HasOrderedIndex<DateTimeOffset>("offset-process",
+                    source.HasOrderedIndex<DateTimeOffset>(
+                        "offset-process",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Process)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.OffsetClock));
 
-                    source.HasOrderedIndex<DateTimeOffset>("offset-database",
+                    source.HasOrderedIndex<DateTimeOffset>(
+                        "offset-database",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.OffsetClock));
 
-                    source.HasOrderedIndex<TimeOnly>("time-process",
+                    source.HasOrderedIndex<TimeOnly>(
+                        "time-process",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Process)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.Time));
 
-                    source.HasOrderedIndex<TimeOnly>("time-database",
+                    source.HasOrderedIndex<TimeOnly>(
+                        "time-database",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.Time));
 
-                    source.HasOrderedIndex<TimeSpan>("duration-process",
+                    source.HasOrderedIndex<TimeSpan>(
+                        "duration-process",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Process)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Key(row => row.Duration));
 
-                    source.HasOrderedIndex<TimeSpan>("duration-database",
+                    source.HasOrderedIndex<TimeSpan>(
+                        "duration-database",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Database)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)

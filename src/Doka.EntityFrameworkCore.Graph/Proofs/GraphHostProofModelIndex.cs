@@ -23,6 +23,7 @@ internal sealed class GraphHostProofModelIndex
             entities
                 .Values
                 .OrderBy(entity => entity.Metadata.Name, StringComparer.Ordinal)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray());
@@ -146,6 +147,7 @@ internal sealed class GraphHostProofModelIndex
                     .OrderBy(
                         descriptor => GraphCompiledModelBindings.TypeToken(descriptor.AccessType),
                         StringComparer.Ordinal)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()),
@@ -188,16 +190,18 @@ internal sealed class GraphHostProofModelIndex
         // instead selects only live inputs while retaining all existing proof/workset dependencies.
         var properties = selected.ToHashSet();
         properties.ExceptWith(descriptor.Sources.SelectMany(GraphModelFactSelection.SelectedProperties));
-        properties.ExceptWith(descriptor
-            .NodeIndexes
-            .SelectMany(index => index.Sources)
-            .SelectMany(source => source.Properties)
-            .Select(property => property.Metadata));
+        properties.ExceptWith(
+            descriptor
+                .NodeIndexes
+                .SelectMany(index => index.Sources)
+                .SelectMany(source => source.Properties)
+                .Select(property => property.Metadata));
 
-        properties.ExceptWith(descriptor
-            .NodeIndexes
-            .SelectMany(index => index.StorageEntities(descriptor.Sources[0].Metadata.Model))
-            .SelectMany(entity => entity.GetProperties()));
+        properties.ExceptWith(
+            descriptor
+                .NodeIndexes
+                .SelectMany(index => index.StorageEntities(descriptor.Sources[0].Metadata.Model))
+                .SelectMany(entity => entity.GetProperties()));
 
         // WHY: An explicitly covered Host-read dependency still observes its declared writes even when
         // the same property happens to be an input to a fixed index.
@@ -206,15 +210,17 @@ internal sealed class GraphHostProofModelIndex
             properties.UnionWith(dependency.WriteProperties.Select(property => property.Metadata));
             properties.UnionWith(dependency.PhysicalLocator.Select(property => property.Metadata));
             properties.UnionWith(dependency.DomainKey.Properties.Select(property => property.Metadata));
-            properties.UnionWith(dependency
-                .Metadata
-                .GetForeignKeys()
-                .SelectMany(key => key.Properties));
+            properties.UnionWith(
+                dependency
+                    .Metadata
+                    .GetForeignKeys()
+                    .SelectMany(key => key.Properties));
 
-            properties.UnionWith(dependency
-                .Metadata
-                .GetForeignKeys()
-                .SelectMany(key => key.PrincipalKey.Properties));
+            properties.UnionWith(
+                dependency
+                    .Metadata
+                    .GetForeignKeys()
+                    .SelectMany(key => key.PrincipalKey.Properties));
         }
 
         var indexOnly = IndexOnly(descriptor, capture, includeFeatures);
@@ -224,8 +230,9 @@ internal sealed class GraphHostProofModelIndex
             if (!indexOnly
                 || GraphNodeIndexImpact.Contributes(descriptor, source))
             {
-                properties.UnionWith(GraphModelFactSelection.SelectedProperties(
-                    GraphNodeIndexImpact.LiveSource(descriptor, source, indexOnly)));
+                properties.UnionWith(
+                    GraphModelFactSelection.SelectedProperties(
+                        GraphNodeIndexImpact.LiveSource(descriptor, source, indexOnly)));
             }
         }
 
@@ -324,7 +331,8 @@ internal sealed class GraphHostProofModelIndex
                         .Select(Property)
                         .ToArray());
 
-                AddDomainBinding(entities,
+                AddDomainBinding(
+                    entities,
                     descriptor,
                     proof,
                     projection,
@@ -410,7 +418,8 @@ internal sealed class GraphHostProofModelIndex
             var property = (IProperty)selectedProperty;
             var roles = outputs.GetValueOrDefault(property);
             var generated = roles is not GraphHostProofAddressRole.None && CanReceiveGenerated(property, []);
-            AddProperty(entities,
+            AddProperty(
+                entities,
                 property,
                 descriptor,
                 generated
@@ -428,7 +437,8 @@ internal sealed class GraphHostProofModelIndex
                 {
                     var alias = mapping.Column.PropertyMappings[aliasIndex];
 
-                    AddProperty(entities,
+                    AddProperty(
+                        entities,
                         alias.Property,
                         descriptor,
                         generated
@@ -789,6 +799,7 @@ internal sealed class GraphHostProofModelIndex
                         definition =>
                             GraphCompiledModelBindings.TypeToken(definition.AccessType),
                         StringComparer.Ordinal)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()),
@@ -797,12 +808,15 @@ internal sealed class GraphHostProofModelIndex
                     .OrderBy(pair => pair.Key.DeclaringType.Name, StringComparer.Ordinal)
                     .ThenBy(pair => pair.Key.Name, StringComparer.Ordinal)
                     .Select(pair => new GraphHostProofPropertySelection(pair.Key, pair.Value))
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()),
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             Array.AsReadOnly(DomainBindings.ToArray()),
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             Array.AsReadOnly(AdjacencyBindings.ToArray()));
@@ -842,6 +856,7 @@ internal sealed class GraphHostProofEntitySelection
         GeneratedOutputs = Array.AsReadOnly(
             properties
                 .Where(property => property.OutputRoles is not GraphHostProofAddressRole.None)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray());

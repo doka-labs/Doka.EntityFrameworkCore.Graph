@@ -1,0 +1,248 @@
+name: doka-graph
+
+# Database servers for running the samples against an existing server and for
+# checking results by hand, one profile per stage of database-images.Dockerfile.
+# The tests do not use this file; they start their servers with Testcontainers.
+# Ports listen on 127.0.0.1 only, the credentials are local defaults that an
+# environment variable overrides, and the data stays in a named volume until
+# "docker compose down --volumes". SQL Server is not included: its images run on
+# x64 hosts only.
+
+services:
+  mariadb1011:
+    profiles: [mariadb1011]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: mariadb1011
+    # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
+    # fault in the code.
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
+      MARIADB_USER: "${GRAPH_DEV_USER:-graph}"
+      MARIADB_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+      MARIADB_ROOT_PASSWORD: "${GRAPH_DEV_ROOT_PASSWORD:-graph-local-root}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_MARIADB1011_PORT:-35011}:3306"
+    volumes:
+      - mariadb1011-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mariadb114:
+    profiles: [mariadb114]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: mariadb114
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
+      MARIADB_USER: "${GRAPH_DEV_USER:-graph}"
+      MARIADB_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+      MARIADB_ROOT_PASSWORD: "${GRAPH_DEV_ROOT_PASSWORD:-graph-local-root}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_MARIADB114_PORT:-35014}:3306"
+    volumes:
+      - mariadb114-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mariadb118:
+    profiles: [mariadb118]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: mariadb118
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
+      MARIADB_USER: "${GRAPH_DEV_USER:-graph}"
+      MARIADB_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+      MARIADB_ROOT_PASSWORD: "${GRAPH_DEV_ROOT_PASSWORD:-graph-local-root}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_MARIADB118_PORT:-35018}:3306"
+    volumes:
+      - mariadb118-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mariadb123:
+    profiles: [mariadb123]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: mariadb123
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
+      MARIADB_USER: "${GRAPH_DEV_USER:-graph}"
+      MARIADB_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+      MARIADB_ROOT_PASSWORD: "${GRAPH_DEV_ROOT_PASSWORD:-graph-local-root}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_MARIADB123_PORT:-35023}:3306"
+    volumes:
+      - mariadb123-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mysql84:
+    profiles: [mysql84]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: mysql84
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MYSQL_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
+      MYSQL_USER: "${GRAPH_DEV_USER:-graph}"
+      MYSQL_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+      MYSQL_ROOT_PASSWORD: "${GRAPH_DEV_ROOT_PASSWORD:-graph-local-root}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_MYSQL84_PORT:-35084}:3306"
+    volumes:
+      - mysql84-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping --host=127.0.0.1 --user=root --password="$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mysql97:
+    profiles: [mysql97]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: mysql97
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MYSQL_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
+      MYSQL_USER: "${GRAPH_DEV_USER:-graph}"
+      MYSQL_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+      MYSQL_ROOT_PASSWORD: "${GRAPH_DEV_ROOT_PASSWORD:-graph-local-root}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_MYSQL97_PORT:-35097}:3306"
+    volumes:
+      - mysql97-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping --host=127.0.0.1 --user=root --password="$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  postgres15:
+    profiles: [postgres15]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: postgres15
+    environment:
+      POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
+      POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
+      POSTGRES_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_POSTGRES15_PORT:-55415}:5432"
+    volumes:
+      - postgres15-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  postgres16:
+    profiles: [postgres16]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: postgres16
+    environment:
+      POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
+      POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
+      POSTGRES_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_POSTGRES16_PORT:-55416}:5432"
+    volumes:
+      - postgres16-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  postgres17:
+    profiles: [postgres17]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: postgres17
+    environment:
+      POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
+      POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
+      POSTGRES_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_POSTGRES17_PORT:-55417}:5432"
+    volumes:
+      - postgres17-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  postgres18:
+    profiles: [postgres18]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: postgres18
+    environment:
+      POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
+      POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
+      POSTGRES_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_POSTGRES18_PORT:-55418}:5432"
+    volumes:
+      # WHY: PostgreSQL 18 images keep their data in a versioned directory below /var/lib/postgresql.
+      # https://github.com/docker-library/postgres/pull/1259
+      - postgres18-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  mariadb1011-data:
+  mariadb114-data:
+  mariadb118-data:
+  mariadb123-data:
+  mysql84-data:
+  mysql97-data:
+  postgres15-data:
+  postgres16-data:
+  postgres17-data:
+  postgres18-data:

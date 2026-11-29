@@ -112,7 +112,7 @@ public sealed class GraphExtendedEdgeMutationTests
         {
             new GraphDataInput<EdgeInput<long>, GraphLocalEdgeMutationTests.OptionalValues>(
                 new EdgeInput<long>(1, 2),
-                GraphValue.Specified<GraphLocalEdgeMutationTests.OptionalValues>(values)),
+                GraphValue.Specified(values)),
         };
 
         var operation = host
@@ -397,7 +397,7 @@ public sealed class GraphExtendedEdgeMutationTests
                     "input-" + index,
                     new GraphDataInput<EdgeInput<long>, Values>(
                         new EdgeInput<long>(1, 2),
-                        GraphValue.Specified<Values>(new Values("input-" + index, index)))));
+                        GraphValue.Specified(new Values("input-" + index, index)))));
 
         var operation = host
             .Graph<ExtendedGraph>()
@@ -866,7 +866,7 @@ public sealed class GraphExtendedEdgeMutationTests
                 row.Id,
                 new GraphDataInput<EdgeInput<long>, Values>(
                     new EdgeInput<long>(1, row.Id, null),
-                    GraphValue.Specified<Values>(new Values("sql", row.Id)))));
+                    GraphValue.Specified(new Values("sql", row.Id)))));
 
         var operation = host
             .Graph<ExtendedGraph>()

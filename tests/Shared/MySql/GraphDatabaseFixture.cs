@@ -40,9 +40,7 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
     public ValueTask InitializeAsync()
     {
         MariaDbGraphServer.ConfigureWaitPolicy();
-        var selected = _configuredTargets is { } configured
-            ? configured
-            : MariaDbTarget.Selected();
+        var selected = _configuredTargets ?? MariaDbTarget.Selected();
 
         _targets = selected
             .ToDictionary(target => target.Alias, StringComparer.Ordinal);
@@ -310,6 +308,7 @@ internal sealed class NativeDatabase : IAsyncDisposable
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             contexts = _contexts.ToArray();
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             pools = _pools.ToArray();

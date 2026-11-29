@@ -50,7 +50,6 @@ internal static class ProviderSeed
     ) => GraphWindowSet.Create([new GraphTimeWindow(start, end)]);
 
     internal static async Task InitializeAsync(
-        ProviderDatabase database,
         ProviderContext host,
         CancellationToken cancellationToken,
         params ProviderEdge[] edges

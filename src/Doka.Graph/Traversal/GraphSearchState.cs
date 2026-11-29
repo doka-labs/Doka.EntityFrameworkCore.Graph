@@ -36,7 +36,7 @@ internal sealed class GraphSearchState<TNodeKey, TEdgeKey> : IDisposable
     }
 
     /// <summary>Gets whether this search has the requested predecessor arena.</summary>
-    internal bool HasWitnesses => _witnesses is not null;
+    private bool HasWitnesses => _witnesses is not null;
 
     /// <summary>Clears every search-owned payload and releases outstanding ownership after any failure.</summary>
     public void Dispose()
@@ -224,7 +224,6 @@ internal readonly struct GraphSearchVisit<TNodeKey, TEdgeKey>
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
-    private readonly TNodeKey _seed;
     private readonly GraphEdgeBatch<TNodeKey, TEdgeKey>? _batch;
     private readonly int _row;
 
@@ -234,7 +233,7 @@ internal readonly struct GraphSearchVisit<TNodeKey, TEdgeKey>
         int witnessIndex
     )
     {
-        _seed = seed;
+        NodeKey = seed;
         _batch = null;
         _row = -1;
         CurrentNode = seed;
@@ -251,7 +250,7 @@ internal readonly struct GraphSearchVisit<TNodeKey, TEdgeKey>
         int witnessIndex
     )
     {
-        _seed = default!;
+        NodeKey = default!;
         _batch = batch;
         _row = row;
         CurrentNode = currentNode;
@@ -264,7 +263,7 @@ internal readonly struct GraphSearchVisit<TNodeKey, TEdgeKey>
 
     /// <summary>Gets the borrowed root or canonical row neighbor.</summary>
     internal TNodeKey NodeKey => _batch is null
-        ? _seed
+        ? field
         : _batch[_row].Neighbor;
 
     /// <summary>Gets the currently expanded node whose frontier ownership remains live.</summary>

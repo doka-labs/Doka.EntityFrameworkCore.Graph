@@ -453,6 +453,7 @@ public sealed class GraphWorksetConventionParityTests
 
         return result
             .Order(StringComparer.Ordinal)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();

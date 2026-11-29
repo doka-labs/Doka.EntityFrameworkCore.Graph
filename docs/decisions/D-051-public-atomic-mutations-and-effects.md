@@ -1,7 +1,7 @@
 ---
 id: D-051
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -123,7 +123,7 @@ Verify native CI aliases and complete composite, converted and binary identities
 The SCIM consumer must preserve alternative paths, directness precedence, cycles,
 tenant/source isolation and atomic representation/journal fanout. Run affected
 single-writer, Host-save, maintenance, retained-generation and compiled-model regressions.
-Record actual results in the [coverage ledger](../coverage.md), separately from design intent.
+Record actual results in the [coverage ledger](../evidence/coverage.md), separately from design intent.
 
 ## Pros and Cons of the Options
 
@@ -166,12 +166,16 @@ implicitly choose a temporal view.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-051) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 

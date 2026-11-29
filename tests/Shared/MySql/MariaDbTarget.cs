@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Resolves joint MySQL/MariaDB profiles from the repository's embedded pinned-image catalog.</summary>
-internal sealed partial record MariaDbTarget(
+internal sealed record MariaDbTarget(
     string Alias,
     string Version,
     string Image
@@ -47,6 +47,7 @@ internal sealed partial record MariaDbTarget(
 
             return alias == "all-mysql"
                 ? Array.AsReadOnly(mysql)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 : Array.AsReadOnly(s_catalog.Values.ToArray());
@@ -94,7 +95,9 @@ internal sealed partial record MariaDbTarget(
 
         var version = image[prefix.Length..image.IndexOf('@')];
 
-        if (!System.Version.TryParse(version, out var parsed) || parsed.Build < 0 || parsed.Revision >= 0)
+        if (!System.Version.TryParse(version, out var parsed)
+            || parsed.Build < 0
+            || parsed.Revision >= 0)
         {
             throw new InvalidOperationException("A native image stage requires a three-part server version.");
         }

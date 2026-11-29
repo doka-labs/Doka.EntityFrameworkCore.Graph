@@ -257,7 +257,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                 .Protection
                 .CaptureHostPointAsync(
                     birth.Selected.Source,
-                    Address(birth.Entry, birth.Selected, attempt, original: false),
+                    ReadAddress(birth.Entry, birth.Selected, attempt, original: false),
                     before: false,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -526,6 +526,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
 
             Retain(1);
             reserved = true;
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             var envelope = new Envelope(binding, protection.HostScopeValues.ToArray(), protection)
@@ -853,7 +854,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         return resolution.Domains;
     }
 
-    private static Dictionary<IProperty, object?> Address(
+    private static Dictionary<IProperty, object?> ReadAddress(
         GraphHostMutationPlan.EntrySnapshot entry,
         GraphHostAdjacencyBinding selected,
         GraphHostProofSaveAttempt? attempt,
@@ -997,6 +998,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
     );
 
     /// <summary>Retains the actual Host envelope and decoder occurrence around the shared stored-row key.</summary>
+
+    // WHY: HashSet<RowIdentity> and Dictionary<RowIdentity, ...> compare rows by this value.
+    // ReSharper disable once NotAccessedPositionalProperty.Local
     private sealed record RowIdentity(MySqlGraphStoredRowIdentity Identity)
     {
         internal static RowIdentity Create(

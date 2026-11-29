@@ -114,7 +114,8 @@ internal static class GraphNodeIndexSourceReader
                 domains,
                 identity);
 
-            var rows = GraphNodeIndexReadOperation.ReadInSessionAsync(session,
+            var rows = GraphNodeIndexReadOperation.ReadInSessionAsync(
+                session,
                 execution,
 
                 // WHY: Creating this enumerable performs no IO; its cursor owner forwards demand cancellation.
@@ -245,13 +246,15 @@ internal static class GraphNodeIndexSourceReader
     {
         if (row.NativeClaims > 1)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.SourceIdentityConflict,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.SourceIdentityConflict,
                 "Different original rows claim the same complete graph node identity.");
         }
 
         if (row.NativeClaims is 0)
         {
-            throw new GraphReferenceException(GraphReferenceRole.Node,
+            throw new GraphReferenceException(
+                GraphReferenceRole.Node,
                 "An index participant has no current canonical node identity.");
         }
 

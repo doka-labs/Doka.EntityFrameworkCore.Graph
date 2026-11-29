@@ -312,7 +312,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             {
                 var locator = table.Locator[locatorIndex];
                 var imageIndex = ImagePropertyIndex(image, table, locator);
-                original.Add($$"""
+                original.Add(
+                    $$"""
                     {{table.Column(locator, "live")}} = before_image.{{image.Columns[imageIndex]}}
                     """);
             }
@@ -346,7 +347,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             }
 
             await view
-                .FillDatabaseImageAsync(image,
+                .FillDatabaseImageAsync(
+                    image,
                     image.Current,
                     cleanup: true,
                     cancellationToken: cleanupCancellationToken)
@@ -358,7 +360,8 @@ internal sealed partial class GraphRelationalDbMutationStore
                 .Select(column => $$"""current_image.{{column}} = before_image.{{column}}""")
                 .Concat(
                     image.Columns.Select(column =>
-                        _dialect.ExactImageValueSql($$"""current_image.{{column}}""",
+                        _dialect.ExactImageValueSql(
+                            $$"""current_image.{{column}}""",
                             $$"""
                             before_image.{{column}}
                             """)));

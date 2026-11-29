@@ -158,6 +158,7 @@ public partial class GraphQuery<TResult>
                         .Plan
                         .PositionExpressions
                         .Append(predicate)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray())
@@ -243,7 +244,8 @@ public partial class GraphQuery<TResult>
     /// <returns>The proved existence answer.</returns>
     public Task<bool> AnyAsync(
         CancellationToken cancellationToken
-    ) => ScalarAsync(static (query, callbackCancellationToken) => query.AnyAsync(callbackCancellationToken),
+    ) => ScalarAsync(
+        static (query, callbackCancellationToken) => query.AnyAsync(callbackCancellationToken),
         SetQueryOperation.Any,
         cancellationToken);
 

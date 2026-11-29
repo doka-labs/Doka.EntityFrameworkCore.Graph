@@ -4,13 +4,11 @@ namespace Doka.Graph;
 internal readonly record struct GraphRecurrenceOccurrence
 {
     internal GraphRecurrenceOccurrence(
-        PreparedGraphRecurrence rule,
         Int128 position,
         Int128? start,
         Int128? end
     )
     {
-        PeriodicRule = rule;
         Position = position;
         ValidOccurrenceNumber = position + 1;
         OriginalStart = start;
@@ -18,7 +16,6 @@ internal readonly record struct GraphRecurrenceOccurrence
     }
 
     internal GraphRecurrenceOccurrence(
-        PreparedCalendarRecurrence rule,
         long position,
         long? validOccurrenceNumber,
         int selectedPartner,
@@ -26,17 +23,12 @@ internal readonly record struct GraphRecurrenceOccurrence
         Int128 end
     )
     {
-        CalendarRule = rule;
         Position = position;
         ValidOccurrenceNumber = validOccurrenceNumber;
         SelectedPartner = selectedPartner;
         OriginalStart = start;
         OriginalEnd = end;
     }
-
-    internal PreparedGraphRecurrence? PeriodicRule { get; }
-
-    internal PreparedCalendarRecurrence? CalendarRule { get; }
 
     internal Int128 Position { get; }
 

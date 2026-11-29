@@ -1,0 +1,13 @@
+{
+  "commandLineOptions": {
+    "coverlet-output-format": "cobertura",
+    "coverlet-include": [
+      "[Doka.Graph]*",
+      "[Doka.EntityFrameworkCore.Graph]*",
+      "[Doka.EntityFrameworkCore.Graph.MySql]*",
+      "[Doka.EntityFrameworkCore.Graph.Postgres]*",
+      "[Doka.EntityFrameworkCore.Graph.Sqlite]*",
+      "[Doka.EntityFrameworkCore.Graph.SqlServer]*"
+    ]
+  }
+}

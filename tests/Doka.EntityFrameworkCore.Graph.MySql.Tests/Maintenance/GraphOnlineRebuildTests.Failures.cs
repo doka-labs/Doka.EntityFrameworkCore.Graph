@@ -122,6 +122,7 @@ public sealed partial class GraphOnlineRebuildTests
                 ?.OnlineRebuild,
             expected,
             caught,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             phases.ToArray(),
@@ -154,7 +155,7 @@ public sealed partial class GraphOnlineRebuildTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (eventData.Context is { } context

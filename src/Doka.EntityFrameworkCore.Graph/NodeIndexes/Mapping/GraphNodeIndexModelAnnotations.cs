@@ -44,10 +44,12 @@ internal static class GraphNodeIndexModelAnnotations
                 continue;
             }
 
-            model.SetAnnotation(InventoryName(accessOrdinal),
-                JsonSerializer.Serialize(indexes
-                    .Select(index => index.Name)
-                    .ToArray()));
+            model.SetAnnotation(
+                InventoryName(accessOrdinal),
+                JsonSerializer.Serialize(
+                    indexes
+                        .Select(index => index.Name)
+                        .ToArray()));
 
             // WHY: Match each actual key type to its stable index ordinal within the access inventory.
             // ReSharper disable once ForCanBeConvertedToForeach

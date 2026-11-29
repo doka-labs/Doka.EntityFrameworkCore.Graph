@@ -202,7 +202,7 @@ public sealed class ProviderRegistrationTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using (var seed = database.CreateContext())
         {
-            await ProviderSeed.InitializeAsync(database, seed, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+            await ProviderSeed.InitializeAsync(seed, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         }
 
         await using var restricted = database.CreateContext(graph => graph

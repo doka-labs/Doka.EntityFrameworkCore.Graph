@@ -75,7 +75,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     }
 
     /// <summary>Qualifies the complete private read population once for this borrowed session.</summary>
-    internal async ValueTask PrepareReadAsync(
+    private async ValueTask PrepareReadAsync(
         CancellationToken cancellationToken
     )
     {
@@ -164,7 +164,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             throw Invalid("The native parameter budget cannot carry one complete index node.");
         }
 
-        var capacity = (int)Math.Clamp(_session.Execution.RemainingRetainedRecords ?? nativeCapacity,
+        var capacity = (int)Math.Clamp(
+            _session.Execution.RemainingRetainedRecords ?? nativeCapacity,
             1,
             nativeCapacity);
 
@@ -227,7 +228,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
 
         if (root is { } ordinal
             && !await QueryNodes(generation)
-                .AnyAsync(row => EF.Property<long>(row, "Ordinal") == ordinal,
+                .AnyAsync(
+                    row => EF.Property<long>(row, "Ordinal") == ordinal,
                     cancellationToken)
                 .ConfigureAwait(false))
         {

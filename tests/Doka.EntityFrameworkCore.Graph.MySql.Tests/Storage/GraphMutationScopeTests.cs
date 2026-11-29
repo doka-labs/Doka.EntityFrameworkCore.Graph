@@ -1205,8 +1205,8 @@ public sealed class GraphMutationScopeTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         CompensateAsync_Compensation_KeepsItsPrimaryWhenUntrackedFinalDatabaseIdentityFailsAfterLocalRollback(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1635,7 +1635,8 @@ public sealed class GraphMutationScopeTests
                 writer,
                 async (sql, callbackCancellationToken) =>
                 {
-                    _ = await MySqlGraphCommand.ExecuteAsync(scope.Lease,
+                    _ = await MySqlGraphCommand.ExecuteAsync(
+                        scope.Lease,
                         execution,
                         sql,
                         null,
@@ -2242,7 +2243,7 @@ public sealed class GraphMutationScopeTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Triggered
@@ -2275,7 +2276,7 @@ public sealed class GraphMutationScopeTests
         public override Task ReleasedSavepointAsync(
             DbTransaction transaction,
             TransactionEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Triggered)
@@ -2305,7 +2306,7 @@ public sealed class GraphMutationScopeTests
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -2323,7 +2324,7 @@ public sealed class GraphMutationScopeTests
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -2341,7 +2342,7 @@ public sealed class GraphMutationScopeTests
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -2358,7 +2359,7 @@ public sealed class GraphMutationScopeTests
         public override Task ReleasedSavepointAsync(
             DbTransaction transaction,
             TransactionEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -2386,7 +2387,7 @@ public sealed class GraphMutationScopeTests
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             _reached.TrySetResult();
@@ -2420,7 +2421,7 @@ public sealed class GraphMutationScopeTests
         public override Task ConnectionOpenedAsync(
             DbConnection connection,
             ConnectionEndEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -2469,7 +2470,7 @@ public sealed class GraphMutationScopeTests
         public override async Task ConnectionOpenedAsync(
             DbConnection connection,
             ConnectionEndEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Changed)

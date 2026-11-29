@@ -295,7 +295,7 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
         private readonly string _account;
         private readonly DbContext _administrator;
 
-        public TemporaryAccount(
+        private TemporaryAccount(
             DbContext administrator,
             string account,
             string connectionString

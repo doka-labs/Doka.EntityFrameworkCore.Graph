@@ -57,7 +57,8 @@ internal static class GraphNodeIndexSupport
         if (operation is GraphNodeIndexOperation.Retire
             && descriptor.Storage is GraphNodeIndexStorage.Process)
         {
-            return new GraphSupport(GraphSupportStatus.Unsupported,
+            return new GraphSupport(
+                GraphSupportStatus.Unsupported,
                 [new GraphSupportRequirement("NodeIndexProcessReadersOwnTheirLifetime")]);
         }
 
@@ -67,7 +68,6 @@ internal static class GraphNodeIndexSupport
             var order = GraphNodeIndexKeyOrder.Inspect(
                 descriptor.Sources[0].SortKey
                 ?? throw new GraphMappingException("An ordered index has no captured sort-key mapping."),
-                descriptor.Descending,
                 descriptor.NullOrder,
                 binding.Execution.Descriptor.ProviderName
                 ?? throw new GraphMappingException("The selected node index has no qualified native provider."));
@@ -79,7 +79,8 @@ internal static class GraphNodeIndexSupport
 
             if (order.Status is GraphSupportStatus.Conditional)
             {
-                return new GraphSupport(GraphSupportStatus.Conditional,
+                return new GraphSupport(
+                    GraphSupportStatus.Conditional,
                     [.. order.Requirements, new GraphSupportRequirement("NodeIndexCompatibleHostViewRequired")]);
             }
         }
@@ -89,18 +90,21 @@ internal static class GraphNodeIndexSupport
 
         if (write && mutation.ResolveExecutor() is not IGraphNodeIndexLifecycleExecutor)
         {
-            return new GraphSupport(GraphSupportStatus.Unsupported,
+            return new GraphSupport(
+                GraphSupportStatus.Unsupported,
                 [new GraphSupportRequirement("NodeIndexProtectedLifecycleExecutorRequired")]);
         }
 
         // WHY: Resolving the existing platform checks the actual registered provider, without inspecting any rows.
         _ = binding.Platform;
 
-        return new GraphSupport(GraphSupportStatus.Conditional,
-        [
-            new GraphSupportRequirement(write
-                ? "NodeIndexCompatibleProtectedHostTransactionRequired"
-                : "NodeIndexCompatibleHostViewRequired"),
-        ]);
+        return new GraphSupport(
+            GraphSupportStatus.Conditional,
+            [
+                new GraphSupportRequirement(
+                    write
+                        ? "NodeIndexCompatibleProtectedHostTransactionRequired"
+                        : "NodeIndexCompatibleHostViewRequired"),
+            ]);
     }
 }

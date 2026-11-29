@@ -429,56 +429,6 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
         }
     }
 
-    /// <summary>Captures selected direct origins through the same genuine native page membership.</summary>
-    internal async ValueTask<MySqlGraphOrdinarySourceRead.Page> ProjectNativeAsync(
-        MySqlGraphWriteProtection.CurrentPage page,
-        IReadOnlyList<IProperty> properties,
-        CancellationToken cancellationToken
-    )
-    {
-        var protection = _scope.Protection;
-        await page
-            .EnsureNativeRelationAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        using var query = MySqlGraphDirectQuery.CreateCurrent(page.CurrentView, properties, page.Count);
-
-        var native = await MySqlGraphOrdinarySourceRead
-            .OpenAsync(query, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (native is not null
-            && native.Count == page.Count)
-        {
-            return native;
-        }
-
-        var failure = new GraphMutationRejectedException(
-            GraphMutationRejectionReason.StateInvariantViolation,
-            "A native origin projection lost its actual complete source page correspondence.");
-
-        var cleanup = GraphReadCleanup.Capture(native, null);
-        GraphReadCleanup.Throw(
-            cleanup is null
-                ? failure
-                : MySqlGraphMutationCleanup.Append(protection.Frame.Boundary, failure, cleanup));
-
-        throw failure;
-    }
-
-    /// <summary>Reconstructs stored UTC using the shared raw feature decoder.</summary>
-    internal static DateTime StoredUtc(
-        DateTime value
-    ) => GraphRelationalFeatureDecoding.StoredUtc(value);
-
-    internal static DateTime? StoredUtc(
-        DateTime? value
-    ) => GraphRelationalFeatureDecoding.StoredUtc(value);
-
-    internal static GraphRecurrence StoredUtc(
-        GraphRecurrence rule
-    ) => GraphRelationalFeatureDecoding.StoredUtc(rule);
-
     private LambdaExpression? Participation(
         GraphSourceDescriptor source
     )

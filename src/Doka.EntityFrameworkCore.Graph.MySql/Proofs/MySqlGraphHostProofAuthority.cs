@@ -575,12 +575,9 @@ internal sealed class MySqlGraphHostProofAuthority
         return new ProofOperation(this, frame, execution, existing, retained);
     }
 
-    /// <summary>Retains baseline and verified-progress values; it owns no context, update entry or execution
-    /// lifetime.</summary>
+    /// <summary>Retains verified-progress values; it owns no context, update entry or execution lifetime.</summary>
     internal sealed class ProofProgress
     {
-        private readonly object? _baselineIncarnation;
-        private readonly object? _baselineVersion;
         private readonly List<Coverage> _coverage = [];
         private object? _currentIncarnation;
         private object? _currentVersion;
@@ -588,8 +585,6 @@ internal sealed class MySqlGraphHostProofAuthority
         internal ProofProgress(
             MySqlGraphHostProofStore.CurrentComponent version,
             MySqlGraphHostProofStore.CurrentComponent incarnation,
-            object? baselineVersion,
-            object? baselineIncarnation,
             bool hasBaseline = true
         )
         {
@@ -597,14 +592,6 @@ internal sealed class MySqlGraphHostProofAuthority
             IncarnationOwner = incarnation.Owner;
             VersionProperty = version.Property;
             IncarnationProperty = incarnation.Property;
-            _baselineVersion = hasBaseline
-                ? Snapshot(VersionProperty, baselineVersion)
-                : null;
-
-            _baselineIncarnation = hasBaseline
-                ? Snapshot(IncarnationProperty, baselineIncarnation)
-                : null;
-
             _currentVersion = version.Value;
             _currentIncarnation = incarnation.Value;
             HasBaseline = hasBaseline;
@@ -614,14 +601,6 @@ internal sealed class MySqlGraphHostProofAuthority
         internal MySqlGraphHostProofStore.OwnerAddress IncarnationOwner { get; }
         internal IProperty VersionProperty { get; }
         internal IProperty IncarnationProperty { get; }
-
-        internal object? BaselineVersion => HasBaseline
-            ? Snapshot(VersionProperty, _baselineVersion)
-            : throw Invalid("The created selected owner has no ordinary Host baseline.");
-
-        internal object? BaselineIncarnation => HasBaseline
-            ? Snapshot(IncarnationProperty, _baselineIncarnation)
-            : throw Invalid("The created selected owner has no ordinary Host baseline.");
 
         internal object? CurrentVersion => Snapshot(VersionProperty, _currentVersion);
         internal object? CurrentIncarnation => Snapshot(IncarnationProperty, _currentIncarnation);
@@ -794,19 +773,17 @@ internal sealed class MySqlGraphHostProofAuthority
             _execution.Release(reserved);
         }
 
-        /// <summary>Records baseline and current native proof values after their comparison succeeds.</summary>
+        /// <summary>Records current native proof values after their baseline comparison succeeds.</summary>
         internal ProofProgress Remember(
             GraphModelDescriptor definition,
             GraphHostReadProofDescriptor proof,
             MySqlGraphHostProofStore.CurrentComponent version,
-            MySqlGraphHostProofStore.CurrentComponent incarnation,
-            object? baselineVersion,
-            object? baselineIncarnation
+            MySqlGraphHostProofStore.CurrentComponent incarnation
         )
         {
             Check();
             Reserve(7L + version.Owner.Properties.Count + incarnation.Owner.Properties.Count);
-            var progress = new ProofProgress(version, incarnation, baselineVersion, baselineIncarnation);
+            var progress = new ProofProgress(version, incarnation);
             var before = new ProofProgress.BeforeImage(progress, added: true);
             progress.AddCoverage(definition, proof);
 
@@ -836,7 +813,7 @@ internal sealed class MySqlGraphHostProofAuthority
         {
             Check();
             Reserve(7L + version.Owner.Properties.Count + incarnation.Owner.Properties.Count);
-            var progress = new ProofProgress(version, incarnation, null, null, hasBaseline: false);
+            var progress = new ProofProgress(version, incarnation, hasBaseline: false);
             var before = new ProofProgress.BeforeImage(progress, added: true);
             progress.AddCoverage(definition, proof);
             _before.Add(before);
@@ -914,6 +891,9 @@ internal sealed class MySqlGraphHostProofAuthority
 
         /// <summary>Seals actual progress only after the shared scope validated its native completion.</summary>
         internal void Complete(
+
+            // WHY: Sealing requires this frame's own scope with a validated completion.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphMutationScope scope
         )
         {
@@ -1070,7 +1050,7 @@ internal sealed class MySqlGraphHostProofAuthority
         internal MySqlGraphMutationScope Scope { get; }
         internal Exception? Rejection { get; set; }
         internal int MarkerDepth { get; set; }
-        internal long MarkerVersion { get; set; }
+        internal long MarkerVersion { get; private set; }
         internal int GraphDispatchDepth { get; set; }
         internal long GraphDispatchVersion { get; set; }
         internal bool GraphDispatchCleanup { get; set; }

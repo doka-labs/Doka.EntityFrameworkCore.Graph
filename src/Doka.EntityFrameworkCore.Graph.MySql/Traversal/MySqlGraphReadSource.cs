@@ -33,6 +33,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
                 .Descriptor
                 .Sources
                 .Where(source => source.Kind is GraphSourceKind.Edge)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray());
@@ -46,7 +47,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
             _ when request.Binding.Descriptor.IsMultigraph && edge?.Key is { } edgeKey =>
                 MySqlGraphCanonicalComparer<TEdgeKey>.Get(edgeKey),
             _ when typeof(TEdgeKey) == typeof(SimpleEdgeKey<TNodeKey>) => (IEqualityComparer<TEdgeKey>)SimpleEdgeKey
-                .CreateComparer<TNodeKey>(NodeComparer),
+                .CreateComparer(NodeComparer),
             _ => EqualityComparer<TEdgeKey>.Default,
         };
     }

@@ -715,6 +715,9 @@ internal readonly struct MySqlGraphNativeParameter
         ) => _parameter.CreateParameter(_mapping, name);
 
         internal ReplayValue Snapshot(
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
             RelationalTypeMapping expected
         )
         {
@@ -729,6 +732,9 @@ internal readonly struct MySqlGraphNativeParameter
         }
 
         internal PointReplayValue Point(
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
             RelationalTypeMapping expected
         )
         {

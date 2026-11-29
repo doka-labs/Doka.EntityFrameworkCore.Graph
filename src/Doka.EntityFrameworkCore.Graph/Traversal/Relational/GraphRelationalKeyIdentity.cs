@@ -185,6 +185,7 @@ internal static class GraphRelationalPhysicalIdentity
         .GetTableMappings()
         .Select(mapping => StoreObjectIdentifier.Table(mapping.Table.Name, mapping.Table.Schema))
         .Distinct()
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

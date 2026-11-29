@@ -525,6 +525,9 @@ public sealed class GraphWriterProtectionTests
                 cancellationToken);
 
             statementError = await Record.ExceptionAsync(() => host.Database.ExecuteSqlInterpolatedAsync(
+
+                // WHY: ExecuteSqlInterpolated sends this value as a SQL parameter, which the test exercises.
+                // ReSharper disable once StringLiteralAsInterpolationArgument
                 $"INSERT INTO `WriterSentinels` (`Id`,`Value`) VALUES ({1L},{"duplicate"})",
                 cancellationToken));
 
@@ -1320,6 +1323,9 @@ public sealed class GraphWriterProtectionTests
         await WriterReadBasisFixture.OpenOwnedSessionAsync(writer, WriterSnapshotProfile.Default, cancellationToken);
         await using var holder = await host.Database.BeginTransactionAsync(cancellationToken);
         var primary = await Record.ExceptionAsync(() => host.Database.ExecuteSqlInterpolatedAsync(
+
+            // WHY: ExecuteSqlInterpolated sends this value as a SQL parameter, which the test exercises.
+            // ReSharper disable once StringLiteralAsInterpolationArgument
             $"INSERT INTO `WriterSentinels` (`Id`,`Value`) VALUES ({1L},{"duplicate"})",
             cancellationToken));
 
@@ -1373,6 +1379,9 @@ public sealed class GraphWriterProtectionTests
         await WriterReadBasisFixture.OpenOwnedSessionAsync(writer, WriterSnapshotProfile.Default, cancellationToken);
         await using var holder = await host.Database.BeginTransactionAsync(cancellationToken);
         var pending = writer.Database.ExecuteSqlInterpolatedAsync(
+
+            // WHY: ExecuteSqlInterpolated sends this value as a SQL parameter, which the test exercises.
+            // ReSharper disable once StringLiteralAsInterpolationArgument
             $"INSERT INTO `WriterSentinels` (`Id`,`Value`) VALUES ({1L},{"duplicate"})",
             cancellationToken);
 
@@ -1405,6 +1414,9 @@ public sealed class GraphWriterProtectionTests
         await start.WaitAsync(cancellationToken);
 
         return await writer.Database.ExecuteSqlInterpolatedAsync(
+
+            // WHY: ExecuteSqlInterpolated sends this value as a SQL parameter, which the test exercises.
+            // ReSharper disable once StringLiteralAsInterpolationArgument
             $"INSERT INTO `WriterSentinels` (`Id`,`Value`) VALUES ({1L},{"duplicate"})",
             cancellationToken);
     }

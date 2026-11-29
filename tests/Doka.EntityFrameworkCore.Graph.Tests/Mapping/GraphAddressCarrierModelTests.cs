@@ -638,7 +638,7 @@ public sealed class GraphAddressCarrierModelTests
     }
 
     /// <summary>Selects a separate physical locator and logical node/edge identity.</summary>
-    public sealed class AddressGraph : GraphAccess<long, long, long> { }
+    public sealed class AddressGraph : GraphAccess<long, long, long>;
 
     /// <summary>Provides graph identity and unrelated Host payload.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -672,7 +672,7 @@ public sealed class GraphAddressCarrierModelTests
     }
 
     /// <summary>Selects model-valued proof fields on an optional shared dependent.</summary>
-    public sealed class OptionalGraph : GraphAccess<long, int> { }
+    public sealed class OptionalGraph : GraphAccess<long, int>;
 
     /// <summary>Owns the physical table independently of dependent participation.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -706,7 +706,7 @@ public sealed class GraphAddressCarrierModelTests
     }
 
     /// <summary>Selects one actual TPH leaf.</summary>
-    public sealed class TphGraph : GraphAccess<long, int> { }
+    public sealed class TphGraph : GraphAccess<long, int>;
 
     /// <summary>Defines the shared physical TPH locator.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -733,7 +733,7 @@ public sealed class GraphAddressCarrierModelTests
     );
 
     /// <summary>Selects the virtual component transport.</summary>
-    public sealed class LiteralCodecGraph : GraphAccess<long, LiteralCodecKey> { }
+    public sealed class LiteralCodecGraph : GraphAccess<long, LiteralCodecKey>;
 
     /// <summary>Defines a same-CLR physical locator with a different actual native codec.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

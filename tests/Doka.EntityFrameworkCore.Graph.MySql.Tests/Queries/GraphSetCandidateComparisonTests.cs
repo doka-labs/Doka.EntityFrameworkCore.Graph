@@ -463,14 +463,12 @@ public sealed class GraphSetCandidateComparisonTests
     {
         var platform = context.PageBasisPlatform!;
         var row = Expression.Parameter(relation.Raw.ElementType, "basisDiagnostic");
-        var cells = new List<Expression>
-        {
+        List<Expression> cells =
+        [
             GraphQueryExpression.Replace(relation.Selector.Body, relation.Selector.Parameters[0], row),
-        };
-
-        cells.AddRange(
-            relation.RawOrder.Select(term =>
-                GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], row)));
+            .. relation.RawOrder.Select(term =>
+                GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], row)),
+        ];
 
         var projection = Expression.Lambda(
             Expression.NewArrayInit(
@@ -499,6 +497,8 @@ public sealed class GraphSetCandidateComparisonTests
         }
     }
 
+    // WHY: System.Text.Json reads these properties for the diagnostic report.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record ReadFacts<T>(
         IReadOnlyList<T> Values,
         long Count,

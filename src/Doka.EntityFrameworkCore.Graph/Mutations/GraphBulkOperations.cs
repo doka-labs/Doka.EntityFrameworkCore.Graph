@@ -58,7 +58,7 @@ internal static class GraphBulkOperations
             () => Inspect(request, references: true));
     }
 
-    internal static GraphSupport Inspect<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
+    private static GraphSupport Inspect<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
         GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
         bool references = false
     )

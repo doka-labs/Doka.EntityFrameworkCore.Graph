@@ -185,8 +185,8 @@ public sealed partial class GraphAdjacencyComparisonTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         SaveGraphHostChangesAsync_CanonicalNativeConstraint_RejectsReversedEfOriginalsIndependentlyOfGraphDedup(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -360,7 +360,7 @@ public sealed partial class GraphAdjacencyComparisonTests
 
     /// <summary>Uses one canonical native signature or the maintained pair guard for the same simple graph.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class CanonicalSignatureGraph : GraphAccess<long, NativeCode> { }
+    public sealed class CanonicalSignatureGraph : GraphAccess<long, NativeCode>;
 
     /// <summary>Supplies a real original retaining its stored orientation independently of its signature.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

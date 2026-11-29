@@ -5044,7 +5044,7 @@ public sealed class GraphPairGuardConcurrencyTests
             DbConnection connection,
             ConnectionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => throw Reject();
 
         private InvalidOperationException Reject()
@@ -5080,7 +5080,7 @@ public sealed class GraphPairGuardConcurrencyTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Trigger(command, after: false);
@@ -5093,7 +5093,7 @@ public sealed class GraphPairGuardConcurrencyTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Trigger(command, after: true);
@@ -5145,19 +5145,19 @@ public sealed class GraphPairGuardConcurrencyTests
 
     /// <summary>Provides a simple undirected test graph.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class GuardSimpleGraph : GraphAccess<GuardScopeKey, GuardNodeKey> { }
+    public sealed class GuardSimpleGraph : GraphAccess<GuardScopeKey, GuardNodeKey>;
 
     /// <summary>Provides an independently named undirected test multigraph.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class GuardNamedGraph : GraphAccess<GuardScopeKey, GuardNodeKey, GuardEdgeKey> { }
+    public sealed class GuardNamedGraph : GraphAccess<GuardScopeKey, GuardNodeKey, GuardEdgeKey>;
 
     /// <summary>Uses the same context with an independent definition to detect cross-frame binding mistakes.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class GuardOtherGraph : GraphAccess<GuardScopeKey, GuardNodeKey> { }
+    public sealed class GuardOtherGraph : GraphAccess<GuardScopeKey, GuardNodeKey>;
 
     /// <summary>Uses no physical graph-instance source or mapped physical scope.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class GuardFixedGraph : GraphAccess<long, GuardNodeKey> { }
+    public sealed class GuardFixedGraph : GraphAccess<long, GuardNodeKey>;
 
     /// <summary>Stores the Host's own scope and an independently observable transaction sentinel.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

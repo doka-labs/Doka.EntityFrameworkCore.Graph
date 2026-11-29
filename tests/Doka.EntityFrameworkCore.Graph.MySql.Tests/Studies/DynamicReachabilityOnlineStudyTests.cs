@@ -246,9 +246,14 @@ public sealed class DynamicReachabilityOnlineStudyTests
         start.ArgumentList.Add("-preEnumerateTheories");
         start.Environment["DOKA_GRAPH_TEST_TARGET"] = target;
         start.Environment["DOKA_GRAPH_STUDY_ONLINE_CONNECTION"] = parent.Database.GetConnectionString()!;
+
+        // WHY: Arrange declares the results that Act assigns, partly inside try blocks or closures, and Assert reads.
+        // ReSharper disable JoinDeclarationAndInitializer
         GraphOnlineRebuildStatus before;
         GraphOnlineRebuildStatus after;
         long[] reached;
+
+        // ReSharper restore JoinDeclarationAndInitializer
         using var deadline = TestExecutionPolicy.CreateWatchdog(cancellationToken);
 
         // Act
@@ -342,6 +347,8 @@ public sealed class DynamicReachabilityOnlineStudyTests
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
+        // WHY: The setup context is disposed before the test continues with its own contexts.
+        // ReSharper disable once ConvertToUsingDeclaration
         await using (var setup = database.CreateContext())
         {
             await setup.Database.ExecuteSqlRawAsync("INSERT INTO NativeGraphs (Id) VALUES (7)", cancellationToken);

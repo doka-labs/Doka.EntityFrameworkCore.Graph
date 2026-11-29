@@ -721,7 +721,7 @@ public sealed class GraphObservedProjectionTests
     );
 
     /// <summary>Configures the pure mapper without any private-proof feature.</summary>
-    public sealed class ObservedGraph : GraphAccess<long, CanonicalKey> { }
+    public sealed class ObservedGraph : GraphAccess<long, CanonicalKey>;
 
     /// <summary>Supplies the actual graph domain.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -819,7 +819,7 @@ public sealed class GraphReferenceNativeEqualityTests
 
     /// <summary>Defines one converted-text graph scope without imposing a CLR graph interface on entities.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class TextGraph : GraphAccess<TextKey, long> { }
+    public sealed class TextGraph : GraphAccess<TextKey, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class TextInstance

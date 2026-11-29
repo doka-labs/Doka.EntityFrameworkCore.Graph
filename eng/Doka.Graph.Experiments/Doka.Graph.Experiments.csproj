@@ -1,6 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
-    <Compile Include="../../tests/Shared/GraphTestExecutionPolicy.cs" Link="Infrastructure/GraphTestExecutionPolicy.cs" />
-  </ItemGroup>
-</Project>

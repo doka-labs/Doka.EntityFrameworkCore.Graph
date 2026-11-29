@@ -146,6 +146,9 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics
         }
 
         internal void Ready(
+
+            // WHY: An interceptor must not suppress a selected Host save command.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
             bool suppressed
         )
         {

@@ -1,26 +1,40 @@
-# Graph documentation
+# Documentation
 
-Start with the repository [README](../README.md) for installation and a first
-operation. API contracts are maintained in the public XML documentation;
-the guides below explain complete tasks and relevant execution boundaries.
+Doka.EntityFrameworkCore.Graph adds typed graph operations to existing Entity
+Framework Core models. These documents explain how to set it up and operate
+it, what it supports, and why it is built the way it is; the API reference
+describes every public type and member.
 
-| Task | Guide |
+## How-to guides
+
+| Document | Purpose |
 | --- | --- |
-| Configure an adapter and Host transaction | [Provider setup](provider-quickstart.md) |
-| Apply generated schema changes | [Migrations](migrations.md) |
-| Inspect, rebuild, or recover derived storage | [Online rebuild](online-rebuild.md) |
-| Configure optional spatial or ordered lookup | [Node indexes](node-indexes.md) |
-| Observe actual operations and resource metrics | [Diagnostics](diagnostics.md) |
-| Run selected functional, explicit, or benchmark lanes | [Testing](testing.md) |
-| Understand responsibility and package boundaries | [Architecture](architecture.md) |
-| Review design rationale and actual approval history | [Decisions](decisions/README.md) |
+| [Provider setup](guides/provider-setup.md) | Register an adapter and run graph work in a Host transaction with the isolation, retry, lock and permission requirements of each provider. |
+| [Migrations](guides/migrations.md) | Apply the schema of graph mappings through EF Core migrations and compose them with SafeMigrations. |
+| [Online rebuild](guides/online-rebuild.md) | Inspect, rebuild and recover derived storage while writers continue. |
+| [Node indexes](guides/node-indexes.md) | Configure and query optional k-d and ordered indexes over graph references. |
+| [Diagnostics](guides/diagnostics.md) | Collect the traces and metrics that Graph publishes. |
+| [Errors and failure information](guides/errors.md) | React to error codes and to the state a failed write leaves behind. |
+| [Troubleshooting](troubleshooting.md) | Find the cause and remedy of a symptom. |
 
-The [engineering catalog](engineering-standards.md) and its
-[Graph application record](engineering-standards-application.md) identify
-implementation rules and deliberate project choices. They do not select
-new product scope or approve dependencies.
+## Reference
 
-The [contract corpus](contracts.md), [delivery matrix](delivery-matrix.md),
-and [qualification ledger](coverage.md) retain distinct contract, delivery,
-and execution evidence. A test listed in a ledger is not evidence that
-every provider or option combination has run on the current source.
+| Document | Purpose |
+| --- | --- |
+| [Support and qualification](support-and-qualification.md) | Supported frameworks, engines and dependencies, the tests behind them and their limits. |
+| [Limitations](limitations.md) | Unsupported functions and known boundaries, by responsibility. |
+| [Evidence ledger](evidence/coverage.md) | Dated qualification runs that the decision records cite as evidence. |
+
+## Explanation
+
+| Document | Purpose |
+| --- | --- |
+| [Architecture](architecture.md) | How responsibilities are divided between the packages and shared rules. |
+| [Adjacency layouts](performance/adjacency-layouts.md) | Measurements of maintained adjacency against direct access. |
+| [Dynamic reachability](performance/dynamic-reachability.md) | Measurements and results of the dynamic reachability study. |
+| [Identity layouts](performance/identity-layouts.md) | Measurements of native and compact identity layouts. |
+| [Mutation representations](performance/mutation-representations.md) | Measurements of native mutation representations. |
+| [Scalability](performance/scalability.md) | Scalability workloads and the cost of a SCIM Host save. |
+| [Structural search candidates](performance/structural-search-candidates.md) | Measurements of structural search and journey routes. |
+| [Weighted searches](performance/weighted-searches.md) | Measurements of exact weighted search paths. |
+| [Decisions](decisions/README.md) | The architecture decision records. |

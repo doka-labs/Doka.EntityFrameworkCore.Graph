@@ -49,7 +49,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
     internal MySqlGraphObservedRelation? ObservedRelation { get; }
 
     internal IProperty? StageSequence { get; }
-    internal IQueryable<object?[]> Query => _query ?? throw new ObjectDisposedException(nameof(MySqlGraphDirectQuery));
+    private IQueryable<object?[]> Query => _query ?? throw new ObjectDisposedException(nameof(MySqlGraphDirectQuery));
     internal IReadOnlyList<Origin> Origins { get; }
     internal IReadOnlyList<IProperty> Properties { get; }
     internal IReadOnlyList<int> UseOrdinals { get; }
@@ -68,31 +68,8 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         Frame.Execution.Release(1);
     }
 
-    /// <summary>Combines finite raw origins and the requested model payload in one bounded native statement.</summary>
-    internal static MySqlGraphDirectQuery CreateJoint(
-        MySqlGraphMutationScope frame,
-        GraphModelDescriptor definition,
-        GraphSourceDescriptor source,
-        IQueryable ordinaryRoot,
-        IReadOnlyList<IProperty> modelProperties,
-        IReadOnlyList<IProperty> rawProperties,
-        int maximum,
-        MySqlGraphNativeReadDependency dependency = default,
-        MySqlGraphNativeColumnFacts.ProtectedColumns? sourceColumns = null
-    ) => WithModels(
-        Create(
-            frame,
-            definition,
-            source,
-            ordinaryRoot,
-            rawProperties,
-            maximum,
-            dependency,
-            sourceColumns),
-        modelProperties);
-
     /// <summary>Projects one genuine current cursor or page without introducing an ordinary snapshot read.</summary>
-    internal static MySqlGraphDirectQuery CreateCurrent(
+    private static MySqlGraphDirectQuery CreateCurrent(
         MySqlGraphWriterSourceQuery.BoundRoot.CurrentView view,
         IReadOnlyList<IProperty> selected,
         int maximum
@@ -211,7 +188,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
     {
         try
         {
-            var table = Table(query.Source);
+            var table = SingleTable(query.Source);
             var models = new ModelOrigin[modelProperties.Count];
 
             for (var index = 0; index < models.Length; index++)
@@ -331,7 +308,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
                 .ToArray();
 
             var layout = RawLayout.Create(source, fields, selected);
-            var table = Table(source);
+            var table = SingleTable(source);
             var metadata = (IEntityType)layout.Carriers[0].DeclaringType;
             IQueryable raw;
 
@@ -452,7 +429,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
                     .Append(helper.DelimitIdentifier(stageSequence.Name));
             }
 
-            var table = Table(Source);
+            var table = SingleTable(Source);
 
             // WHY: Append model projections in captured layout order so native scalar columns match their expected
             // names.
@@ -721,7 +698,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         }
     }
 
-    private static StoreObjectIdentifier Table(
+    private static StoreObjectIdentifier SingleTable(
         GraphSourceDescriptor source
     )
     {
@@ -788,26 +765,6 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         return match;
     }
 
-    /// <summary>Validates native points before exposing ordinary typed source correspondence.</summary>
-    internal static async ValueTask<PointRelation> PointsAsync(
-        MySqlGraphMutationScope frame,
-        GraphModelDescriptor definition,
-        GraphSourceDescriptor source,
-        MySqlGraphOrdinarySourceRead.Page page,
-        IQueryable ordinaryRoot,
-        CancellationToken cancellationToken,
-        MySqlGraphNativeReadDependency dependency = default
-    ) => await PointsCoreAsync(
-            frame,
-            definition,
-            source,
-            page,
-            ordinaryRoot,
-            dependency,
-            null,
-            cancellationToken)
-        .ConfigureAwait(false);
-
     /// <summary>Validates actual current page points without consulting an ordinary transaction snapshot.</summary>
     internal static ValueTask<PointRelation> PointsCurrentAsync(
         MySqlGraphWriteProtection.CurrentPage page,
@@ -855,7 +812,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
             var sequence = metadata.FindProperty("Sequence")
                 ?? throw Invalid("A native point carrier lost its operational page sequence.");
 
-            var table = Table(source);
+            var table = SingleTable(source);
             var helper = frame.Lease.Context.GetService<ISqlGenerationHelper>();
             var parameters = new List<MySqlGraphParameter>();
             var currentSql = currentView?.CarrierSql(parameters);
@@ -1056,7 +1013,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
                 .Distinct()
                 .ToArray();
 
-            var table = Table(source);
+            var table = SingleTable(source);
             var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var origins = new List<Origin>();
             var carriers = new List<IProperty>();
@@ -1094,13 +1051,19 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
                 useOrdinals[index] = ordinal;
             }
 
-            return new RawLayout(origins
-                // WHY: Keep this eager materialization explicit instead of using a spread.
-                // ReSharper disable once UseCollectionExpression
-                .ToArray(), properties, useOrdinals, carriers
-                // WHY: Keep this eager materialization explicit instead of using a spread.
-                // ReSharper disable once UseCollectionExpression
-                .ToArray());
+            return new RawLayout(
+                origins
+
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
+                    .ToArray(),
+                properties,
+                useOrdinals,
+                carriers
+
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
+                    .ToArray());
         }
     }
 
@@ -1161,7 +1124,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
 
         internal GraphModelDescriptor Definition { get; }
 
-        internal GraphSourceDescriptor Source { get; }
+        private GraphSourceDescriptor Source { get; }
 
         internal int ExpectedCount => _page.Count;
         internal string SequenceName => _sequence.Name;

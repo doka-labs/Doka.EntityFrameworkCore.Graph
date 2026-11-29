@@ -1511,6 +1511,7 @@ public sealed class GraphGuardCoverageTests
                     index
                         .Properties
                         .Select(property => property.GetColumnName(table.Store)!)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray());
@@ -2261,9 +2262,9 @@ public sealed class GraphGuardCoverageTests
     [MemberData(nameof(CurrentPrimaryPopulations))]
     public async Task
         AcquireMetadataLocatorAsync_MetadataOnlySourceLocator_HoldsRealTransactionMetadataWithoutDataPermission(
-        string target,
-        bool filtered
-    )
+            string target,
+            bool filtered
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -3622,10 +3623,12 @@ public sealed class GraphGuardCoverageTests
                         Value = last.Tenant,
                     });
 
-                command.Parameters.Add(new MySqlParameter($$"""
-                    @upper{{end}}
-                    """,
-                    MySqlDbType.Int64) { Value = last.Id });
+                command.Parameters.Add(
+                    new MySqlParameter(
+                        $$"""
+                        @upper{{end}}
+                        """,
+                        MySqlDbType.Int64) { Value = last.Id });
             }
 
             return command;
@@ -4031,7 +4034,8 @@ public sealed class GraphGuardCoverageTests
                 // WHY: Every call to this local observer is awaited before its captured native resources are
                 // disposed.
                 // ReSharper disable once AccessToDisposedClosure
-                wait = await WriterReadBasisFixture.ReadLockWaitAsync(observer,
+                wait = await WriterReadBasisFixture.ReadLockWaitAsync(
+                    observer,
                     waiterId,
                     holderId,
                     operationCancellationToken);
@@ -5076,10 +5080,10 @@ public sealed class GraphGuardCoverageTests
     [MemberData(nameof(OriginalClaims))]
     public async Task
         ValidateOriginalClaimsAsync_UninitializedStructure_RejectsDistinctPhysicalOriginalsWithOneLogicalIdentity(
-        string target,
-        string mode,
-        bool valid
-    )
+            string target,
+            string mode,
+            bool valid
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -5206,6 +5210,7 @@ public sealed class GraphGuardCoverageTests
         return (report.IsValid, report.ValidatedAreas, report
             .Findings
             .Select(finding => finding.Code)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray());
@@ -6346,7 +6351,7 @@ public sealed class GraphGuardCoverageTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -6423,7 +6428,7 @@ public sealed class GraphGuardCoverageTests
 
     /// <summary>Declares only the actual source roles used by these native controls.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SourceControlGraph : GraphAccess<string, long, long> { }
+    public sealed class SourceControlGraph : GraphAccess<string, long, long>;
 
     private sealed class SourceScopeCodec
     {
@@ -6444,11 +6449,11 @@ public sealed class GraphGuardCoverageTests
 
     /// <summary>Separates logical named identity from the physical primary key.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class NamedOriginalClaimGraph : GraphAccess<long, string, string> { }
+    public sealed class NamedOriginalClaimGraph : GraphAccess<long, string, string>;
 
     /// <summary>Uses complete endpoint/kind simple identities over native Unicode strings.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SimpleOriginalClaimGraph : GraphAccess<long, string> { }
+    public sealed class SimpleOriginalClaimGraph : GraphAccess<long, string>;
 
     /// <summary>Supplies a source with independent one-to-many and skip-navigation read dependencies.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -6502,17 +6507,17 @@ public sealed class GraphGuardCoverageTests
     public sealed class FootprintLink
     {
         /// <summary>Gets or sets the full Host dependency domain.</summary>
-        public long DomainId { get; set; }
+        public long DomainId { get; init; }
 
         /// <summary>Gets or sets the source principal.</summary>
-        public long NodeId { get; set; }
+        public long NodeId { get; init; }
 
         /// <summary>Gets or sets the target principal.</summary>
-        public long TagId { get; set; }
+        public long TagId { get; init; }
     }
 
     /// <summary>Uses the exact source footprint without adding a second property or predicate compiler.</summary>
-    public sealed class FootprintGraph : GraphAccess<long, long> { }
+    public sealed class FootprintGraph : GraphAccess<long, long>;
 
     /// <summary>Uses a separate physical composite principal with the same canonical Unicode node domain.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -6542,11 +6547,11 @@ public sealed class GraphGuardCoverageTests
 
     /// <summary>Uses two physically separate node sources to expose isolated canonical collisions.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class CollisionGraph : GraphAccess<long, string, Guid> { }
+    public sealed class CollisionGraph : GraphAccess<long, string, Guid>;
 
     /// <summary>Uses two real participation aliases of one physical node for native principal comparison.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class AliasGraph : GraphAccess<long, string, Guid> { }
+    public sealed class AliasGraph : GraphAccess<long, string, Guid>;
 
     /// <summary>Uses a virtual Unicode family coordinate with native case/accent comparison.</summary>
     /// <param name="Family">The native family value.</param>
@@ -6558,7 +6563,7 @@ public sealed class GraphGuardCoverageTests
 
     /// <summary>Uses Unicode virtual families without an artificial Host family column.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class UnicodeLiteralGraph : GraphAccess<long, UnicodeNodeKey, Guid> { }
+    public sealed class UnicodeLiteralGraph : GraphAccess<long, UnicodeNodeKey, Guid>;
 
     /// <summary>Uses a virtual family coordinate without inventing a physical Host column.</summary>
     /// <param name="Family">The canonical family discriminator.</param>
@@ -6570,7 +6575,7 @@ public sealed class GraphGuardCoverageTests
 
     /// <summary>Maps one literal family through the actual named-edge local acquisition.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class LiteralGraph : GraphAccess<long, LiteralNodeKey, Guid> { }
+    public sealed class LiteralGraph : GraphAccess<long, LiteralNodeKey, Guid>;
 
     /// <summary>Observes authentic fixed projections or attempts one explicitly tested invalid rewrite.</summary>
     private sealed class DrainProjection : DbCommandInterceptor
@@ -6599,11 +6604,12 @@ public sealed class GraphGuardCoverageTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith("SELECT ", StringComparison.Ordinal)
-                && command.CommandText.Contains($$"""
+                && command.CommandText.Contains(
+                    $$"""
                      FROM `MaintNodes` {{_indexHint}} (
                     """,
                     StringComparison.Ordinal)
@@ -6626,7 +6632,7 @@ public sealed class GraphGuardCoverageTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText == Sql)
@@ -6678,7 +6684,7 @@ public sealed class GraphGuardCoverageTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var sql = command.CommandText;
@@ -6744,7 +6750,7 @@ public sealed class GraphGuardCoverageTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Armed
@@ -6792,7 +6798,7 @@ public sealed class GraphGuardCoverageTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (IsLiteralEquality(command.CommandText))
@@ -6824,7 +6830,7 @@ public sealed class GraphGuardCoverageTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith("(SELECT ", StringComparison.Ordinal)
@@ -6834,9 +6840,7 @@ public sealed class GraphGuardCoverageTests
                 Assert.Equal(4, result.FieldCount);
                 Reader = new MaintenanceReader(
                     result,
-                    booleans: ordinal => _forge && ordinal == 1
-                        ? false
-                        : result.GetBoolean(ordinal));
+                    booleans: ordinal => (!_forge || ordinal != 1) && result.GetBoolean(ordinal));
 
                 return ValueTask.FromResult<DbDataReader>(Reader);
             }
@@ -7117,7 +7121,7 @@ public sealed class GraphGuardCoverageTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Armed

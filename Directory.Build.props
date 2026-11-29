@@ -1,16 +1,18 @@
 <Project>
+
   <PropertyGroup Label="Target framework and build outputs">
     <TargetFramework>net10.0</TargetFramework>
     <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
     <IncludeProjectNameInArtifactsPaths>true</IncludeProjectNameInArtifactsPaths>
     <UseArtifactsIntermediateOutput>true</UseArtifactsIntermediateOutput>
-    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
-    <!-- WHY: Moving outputs must not compile legacy local build caches as project source. -->
+
+    <!-- WHY: With artifacts output, legacy project-local bin/obj folders and BenchmarkDotNet's
+         working-directory artifacts are no longer covered by the default excludes. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);**/bin/**;**/obj/**;**/BenchmarkDotNet.Artifacts/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <PropertyGroup Label="Compiler and analysis">
-    <LangVersion>latestMajor</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -19,34 +21,35 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
-  <PropertyGroup Label="Build reproducibility">
-    <!-- WHY: CI-dependent restore defaults must see this value during their evaluation below. -->
+  <PropertyGroup Label="CI and release isolation">
+    <!-- WHY: MSBuild evaluates properties in file order; the locked-mode condition below must already see this
+         value, or GITHUB_ACTIONS alone would not enable locked restores. -->
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <PropertyGroup Label="Dependency restore and audit">
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <!-- WHY: CI verifies the reviewed portable locks; explicit local locked restores remain available.
-         RID-specific restores have a different dependency graph from the portable lockfiles. -->
+
+    <!-- WHY: Locally, NuGet updates the locks and the change shows up in the diff. CI enforces them.
+         RID-specific restores need packages that the platform-neutral locks do not record. -->
     <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true' and '$(RuntimeIdentifier)' == ''">true</RestoreLockedMode>
+
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
-    <!-- WHY: External advisory changes and source outages stay visible without failing ordinary builds.
-         Only an explicitly selected audit run promotes these diagnostics to errors. -->
+
+    <!-- WHY: Newly published advisories or an unreachable audit source must not fail regular builds
+         without a source change. A dedicated audit run promotes them with -p:DokaAuditPipeline=true. -->
     <DokaNuGetAuditCodes>NU1900;NU1901;NU1902;NU1903;NU1904;NU1905</DokaNuGetAuditCodes>
-    <WarningsNotAsErrors Condition="'$(DokaAuditPipeline)' != 'true'">$(WarningsNotAsErrors);$(DokaNuGetAuditCodes)</WarningsNotAsErrors>
     <WarningsAsErrors Condition="'$(DokaAuditPipeline)' == 'true'">$(WarningsAsErrors);$(DokaNuGetAuditCodes)</WarningsAsErrors>
+    <WarningsNotAsErrors Condition="'$(DokaAuditPipeline)' != 'true'">$(WarningsNotAsErrors);$(DokaNuGetAuditCodes)</WarningsNotAsErrors>
   </PropertyGroup>
 
   <PropertyGroup Label="Project defaults">
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- WHY: Tests, benchmarks and samples are build-only; src/Directory.Build.props enables packages and XML docs. -->
     <IsPackable>false</IsPackable>
+
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
-  <ItemGroup Label="Conditional IDE annotations">
-    <!-- WHY: Conditional attributes describe reflection/API contracts to the IDE without shipping assets.
-         JETBRAINS_ANNOTATIONS is deliberately not defined; emitted assemblies and packages are verified. -->
-    <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" ExcludeAssets="runtime" />
-  </ItemGroup>
 </Project>

@@ -1,6 +1,7 @@
 global using System;
 global using System.Collections.Concurrent;
 global using System.Collections.Generic;
+global using System.Collections.ObjectModel;
 global using System.Data;
 global using System.Data.Common;
 global using System.Globalization;
@@ -47,6 +48,5 @@ global using System.Diagnostics.Metrics;
 global using System.Linq.Expressions;
 global using System.Runtime.CompilerServices;
 global using System.Runtime.ExceptionServices;
-global using Xunit.Sdk;
 global using Xunit.v3;
 global using JetBrains.Annotations;

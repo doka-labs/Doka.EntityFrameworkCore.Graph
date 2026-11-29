@@ -362,6 +362,7 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             .Concat(GraphIndexOwnership.ProofEntities(definition))
             .Concat(definition.Adjacency?.Tables.Values ?? Enumerable.Empty<IConventionEntityType>())
             .Distinct()
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray(),
@@ -527,6 +528,9 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
         }
 
         var entities = names
+
+            // WHY: The type pattern binds the checked value directly; an 'as' cast would hide the type test.
+            // ReSharper disable once ReplaceConditionalExpressionWithNullCoalescing
             .Select(name => model.FindEntityType(name) is IConventionEntityType entity
                 ? entity
                 : throw Unsupported("A native fingerprint must inspect the original convention model."))
@@ -843,6 +847,7 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 
         return columns
             .Distinct()
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -1210,6 +1215,7 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             .SelectMany(owner => CaptureProperty(owner, property)
                 .Select(fact => fact.Collation))
             .Distinct(StringComparer.OrdinalIgnoreCase)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray()

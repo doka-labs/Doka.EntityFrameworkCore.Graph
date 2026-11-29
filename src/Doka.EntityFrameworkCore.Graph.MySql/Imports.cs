@@ -14,7 +14,6 @@ global using System.Text;
 global using System.Threading;
 global using System.Threading.Tasks;
 global using Doka.Graph;
-global using Doka.EntityFrameworkCore.Graph;
 global using Doka.EntityFrameworkCore.MySql;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.Diagnostics;

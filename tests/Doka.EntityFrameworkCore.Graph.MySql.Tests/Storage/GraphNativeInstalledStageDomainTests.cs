@@ -948,7 +948,7 @@ public sealed class GraphNativeInstalledStageDomainTests
 
     /// <summary>Declares an actual installed principal purpose with its original canonical value type.</summary>
     public sealed class InstalledStageGraph<TKey> : GraphAccess<long, TKey>
-        where TKey : notnull { }
+        where TKey : notnull;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InstalledNode<TKey> : INativeHostEntity
@@ -1016,7 +1016,7 @@ public sealed class GraphNativeInstalledStageDomainTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Claim(command)
@@ -1050,7 +1050,7 @@ public sealed class GraphNativeInstalledStageDomainTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Claim(command))

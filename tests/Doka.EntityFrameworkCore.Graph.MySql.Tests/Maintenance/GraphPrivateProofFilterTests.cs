@@ -206,7 +206,7 @@ public sealed class GraphPrivateProofFilterTests
 
     /// <summary>Declares optional source-private storage independently of a complete Host-read proof.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class PairedFilterGraph : GraphAccess<long, int> { }
+    public sealed class PairedFilterGraph : GraphAccess<long, int>;
 
     /// <summary>Offers independent ordinary Host visibility and configured source participation.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

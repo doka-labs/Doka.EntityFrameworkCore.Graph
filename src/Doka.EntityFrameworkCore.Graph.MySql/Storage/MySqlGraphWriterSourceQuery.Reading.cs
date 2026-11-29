@@ -159,6 +159,9 @@ internal static partial class MySqlGraphWriterSourceQuery
         /// <summary>Checks the bounded joint model page before transferring any row or native owner.</summary>
         private void RequireModelPage(
             MySqlGraphRows<object?[]> batch,
+
+            // WHY: The joint native page must match the bounded model page.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
             MySqlGraphOrdinarySourceRead.Page native
         )
         {
@@ -355,6 +358,9 @@ internal static partial class MySqlGraphWriterSourceQuery
 
         /// <summary>Borrows the genuine native owner without transferring its current model page.</summary>
         internal MySqlGraphOrdinarySourceRead.Page BorrowNativePage(
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphRows<object?[]> rows
         )
         {
@@ -373,6 +379,9 @@ internal static partial class MySqlGraphWriterSourceQuery
 
         /// <summary>Transfers only the genuine native owner behind this exact returned joint model view.</summary>
         internal MySqlGraphOrdinarySourceRead.Page TakeNativePage(
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphRows<object?[]> rows
         )
         {
@@ -444,6 +453,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             {
                 _frame = frame;
                 _source = source;
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 _properties = locator.ToArray();
@@ -512,6 +522,9 @@ internal static partial class MySqlGraphWriterSourceQuery
 
             internal void RequireCurrent(
                 MySqlGraphMutationScope frame,
+
+                // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+                // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                 GraphSourceDescriptor source,
                 IReadOnlyList<IProperty> locator
             )

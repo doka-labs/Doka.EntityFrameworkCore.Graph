@@ -140,5 +140,5 @@ public sealed class DynamicReachabilityParallelStudyTests
 
     /// <summary>Retains the native original locator as the public independent multigraph edge identity.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class StudyMultigraph : GraphAccess<long, long, long> { }
+    public sealed class StudyMultigraph : GraphAccess<long, long, long>;
 }

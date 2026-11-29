@@ -177,7 +177,7 @@ internal static partial class GraphConstraintReconciler
                 }
 
                 existing.SetConstraintName(
-                    GraphIndexOwnership.Name(
+                    GraphIndexOwnership.CreateName(
                         "DGFK_",
                         requirement.EntityType,
                         requirement.Properties)
@@ -223,7 +223,7 @@ internal static partial class GraphConstraintReconciler
         {
             var requirement = plan.KindChecks[checkIndex];
 
-            var name = GraphIndexOwnership.Name("DGCK_", requirement.EntityType, [requirement.Property])
+            var name = GraphIndexOwnership.CreateName("DGCK_", requirement.EntityType, [requirement.Property])
                 + "_"
                 + requirement.Kind;
 
@@ -335,7 +335,7 @@ internal static partial class GraphConstraintReconciler
             ?? throw Conflict("Another convention rejected a graph principal key.");
 
         key.SetName(
-            GraphIndexOwnership.Name(
+            GraphIndexOwnership.CreateName(
                 isPrimary
                     ? "DGPK_"
                     : "DGAK_",
@@ -374,7 +374,7 @@ internal static partial class GraphConstraintReconciler
                 throw Conflict("Every required adjacency invariant needs an actual total native predicate.");
             }
 
-            var name = GraphIndexOwnership.Name("DGAC_", requirement.EntityType, requirement.Properties)
+            var name = GraphIndexOwnership.CreateName("DGAC_", requirement.EntityType, requirement.Properties)
                 + "_"
                 + requirement.Purpose;
 
@@ -455,7 +455,7 @@ internal static partial class GraphConstraintReconciler
         IConventionEntityType principal,
         IReadOnlyList<IConventionProperty> properties
     ) => GraphIndexOwnership
-        .Name(string.Empty, principal, properties)[..12];
+        .CreateName(string.Empty, principal, properties)[..12];
 
     private static GraphMappingException Conflict(
         string message
@@ -476,8 +476,8 @@ internal static partial class GraphConstraintReconciler
         }
 
         internal IConventionCheckConstraint Check { get; }
-        internal string Sql { get; }
-        internal string? Name { get; }
+        private string Sql { get; }
+        private string? Name { get; }
         internal HashSet<string> Definitions { get; } = new(StringComparer.Ordinal);
 
         internal bool IsUnchanged => ReferenceEquals(Check.EntityType.FindCheckConstraint(Check.ModelName), Check)

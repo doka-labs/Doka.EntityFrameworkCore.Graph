@@ -229,7 +229,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Enabled
@@ -246,7 +246,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Enabled
@@ -264,7 +264,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Enabled

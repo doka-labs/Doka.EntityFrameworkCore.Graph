@@ -10,9 +10,9 @@ exposed by `--buildTimeout`. The explicit xUnit smoke lane instead removes that
 incidental deadline from the final merged run and case configurations. A slow
 generated build is not a failed Graph operation or a performance threshold. Native readiness uses the shared explicit test policy;
 the Testcontainers internal port-binding limitation remains documented in
-[testing](../../docs/testing.md).
+[testing](../../tests/README.md).
 
-Owned benchmark databases use the shared [server resource profiles](../../docs/testing.md#owned-server-resource-profiles).
+Owned benchmark databases use the shared [server resource profiles](../../tests/README.md#owned-server-resource-profiles).
 MySQL/MariaDB startup includes `MALLOC_ARENA_MAX=2` and a 2-GiB container ceiling.
 Record this allocator condition with comparisons; it can affect contention and
 is not a production Host default or a performance pass/fail threshold.
@@ -151,7 +151,7 @@ Internal candidate choices are bound by the same
 used by structural and weighted correctness tests. The
 [large workload](../../tests/Shared/GraphScalabilityWorkload.cs)
 is shared with native/provider xUnit assertions. V18 consumes the existing
-[algorithm owners](../../eng/Doka.Graph.Experiments/DynamicReachability)
+[algorithm owners](../../tests/Shared/Studies/DynamicReachability)
 and [native freshness owner](../../tests/Shared/ComparisonWorkloads/NativeDynamicReachabilityStudy.cs).
 No xUnit test class or independent copy of a solver is executed by BDN.
 

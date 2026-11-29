@@ -108,9 +108,7 @@ public sealed class GraphRecurrenceOccurrenceTests
         Assert.True(hasNext);
         Assert.Equal(position, row.Position);
         Assert.Equal(
-            countReceipt is { } receipt
-                ? receipt
-                : null,
+            countReceipt,
             row.ValidOccurrenceNumber);
 
         Assert.Equal(

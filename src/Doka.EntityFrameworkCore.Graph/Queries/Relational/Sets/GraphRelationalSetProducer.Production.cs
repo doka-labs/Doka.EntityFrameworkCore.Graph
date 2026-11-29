@@ -197,6 +197,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             var columns = anchors
                 ? Columns("O")
                     .Concat(Columns("K"))
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()
@@ -292,7 +293,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         {
             var source = EdgeSources[sourceIndex];
             var original = Expression.Parameter(source.Metadata.ClrType, "original");
-            var root = EdgeSourceQuery(source,
+            var root = EdgeSourceQuery(
+                source,
                 original,
                 current,
                 adjacency,

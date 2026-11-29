@@ -429,7 +429,11 @@ public sealed class GraphNativeMarkerBoundaryTests
             // WHY: This probe races disposal against a pending read and joins every actor before final resource
             // teardown.
             // ReSharper disable once AccessToDisposedClosure
-            .ExceptionAsync(() => ProtectAsync(scope,
+            .ExceptionAsync(() => ProtectAsync(
+
+                // WHY: The pending protection task is awaited before this scope is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                scope,
 
                 // WHY: The pending protection task is released and awaited before the context is disposed.
                 // ReSharper disable once AccessToDisposedClosure
@@ -902,7 +906,7 @@ public sealed class GraphNativeMarkerBoundaryTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.Contains("FROM `NativeGraphs`", StringComparison.Ordinal))
@@ -933,7 +937,7 @@ public sealed class GraphNativeMarkerBoundaryTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.Contains("FROM `NativeGraphs`", StringComparison.Ordinal)
@@ -975,7 +979,7 @@ public sealed class GraphNativeMarkerBoundaryTests
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!_afterCreated)
@@ -991,7 +995,7 @@ public sealed class GraphNativeMarkerBoundaryTests
         public override async Task CreatedSavepointAsync(
             DbTransaction transaction,
             TransactionEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (_afterCreated)
@@ -1017,7 +1021,7 @@ public sealed class GraphNativeMarkerBoundaryTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed)

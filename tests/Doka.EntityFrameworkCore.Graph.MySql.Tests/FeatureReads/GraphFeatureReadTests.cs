@@ -163,7 +163,6 @@ public sealed class GraphFeatureReadTests
         Assert.All(windowPage.Rows, row => Assert.Equal(new DateTime(2026, 1, 1), row.Values[0]));
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);
-
     }
 
     /// <summary>Rejects a dependent window read after its already-consumed owner page has been released.</summary>
@@ -372,6 +371,7 @@ public sealed class GraphFeatureReadTests
     ) => source
         .Roles
         .Where(role => kinds.Contains(role.Kind))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

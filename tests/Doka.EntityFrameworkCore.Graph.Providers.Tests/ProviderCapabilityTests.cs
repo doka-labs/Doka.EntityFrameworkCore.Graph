@@ -23,7 +23,7 @@ public sealed class ProviderCapabilityTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         var graph = ProviderSeed.Scope(host);
         var pageRequest = new GraphPageRequest.Offset(0, 2, true);
         var cost = graph

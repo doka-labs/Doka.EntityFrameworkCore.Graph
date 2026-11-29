@@ -16,8 +16,8 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         Sql = sql;
     }
 
-    protected IRelationalTypeMappingSource Mappings { get; }
-    protected ISqlGenerationHelper Sql { get; }
+    private IRelationalTypeMappingSource Mappings { get; }
+    private ISqlGenerationHelper Sql { get; }
 
     /// <summary>Uses the provider's existing complete-tuple index capacity authority.</summary>
     protected abstract GraphRelationalWorkspaceDialect WorkspaceDialect { get; }
@@ -262,7 +262,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
             + property.Name
             + ".");
 
-    internal static IEnumerable<StoreObjectIdentifier> PhysicalTables(
+    private static HashSet<StoreObjectIdentifier> PhysicalTables(
         IReadOnlyEntityType entity
     )
     {
@@ -293,7 +293,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         return (RelationalTypeMapping)mapping.WithComposedConverter(s_privateSignedCounterConverter);
     }
 
-    protected static bool ConvertersMatch(
+    private static bool ConvertersMatch(
         ValueConverter? first,
         ValueConverter? second
     ) => (first, second) switch
@@ -389,6 +389,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         ? CaptureProperty(entity, property)
             .Select(fact => fact.Collation)
             .Distinct(StringComparer.Ordinal)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray()

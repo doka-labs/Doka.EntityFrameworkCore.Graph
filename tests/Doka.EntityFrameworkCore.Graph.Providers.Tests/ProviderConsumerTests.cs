@@ -38,7 +38,7 @@ public sealed class ProviderConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<ScimGraphContext>(options => new ScimGraphContext(options));
-        await SeedScimAsync(database, host, cancellationToken);
+        await SeedScimAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -108,7 +108,7 @@ public sealed class ProviderConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<ScimGraphContext>(options => new ScimGraphContext(options));
-        await SeedScimAsync(database, host, cancellationToken);
+        await SeedScimAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -181,7 +181,7 @@ public sealed class ProviderConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
-        await SeedRoutingAsync(database, host, cancellationToken);
+        await SeedRoutingAsync(host, cancellationToken);
         await using var transaction =
             await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
 
@@ -221,7 +221,7 @@ public sealed class ProviderConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
-        await SeedRoutingAsync(database, host, cancellationToken);
+        await SeedRoutingAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -230,7 +230,8 @@ public sealed class ProviderConsumerTests
 
         // Act
         var fare = await service.SetFareAsync(13, 0.2m, cancellationToken);
-        var closure = await service.CloseAsync(11,
+        var closure = await service.CloseAsync(
+            11,
             GraphWindowSet.Create([new GraphTimeWindow(null, null)]),
             cancellationToken);
 
@@ -274,7 +275,6 @@ public sealed class ProviderConsumerTests
     }
 
     private static async Task SeedScimAsync(
-        ProviderDatabase database,
         ScimGraphContext host,
         CancellationToken cancellationToken
     )
@@ -377,7 +377,6 @@ public sealed class ProviderConsumerTests
     }
 
     private static async Task SeedRoutingAsync(
-        ProviderDatabase database,
         RoutingGraphContext host,
         CancellationToken cancellationToken
     )

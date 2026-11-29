@@ -249,6 +249,7 @@ public sealed class GraphHostProofPreparerProtocolTests
         // WHY: Bind the operation once; the second attempt must reject reuse of this single-consumer source.
         // The invocation selects the generic enumerator; the inherited method group has no unambiguous natural type.
         // ReSharper disable once ConvertClosureToMethodGroup
+        // ReSharper disable once ConvertToLocalFunction
         var open = () => batches.GetEnumerator();
         using var iterator = open();
 
@@ -712,14 +713,16 @@ public sealed class GraphHostProofPreparerProtocolTests
         var connection = fixture.Context.GetService<IRelationalConnection>();
         var first = 0;
 
-        // WHY: Invoke the same forwarding operation twice to prove that the carrier rejects its second handoff.
-        var execute = () => executor.Execute(batches, connection);
+        // WHY: Invoke the same forwarding operation twice to prove that the carrier rejects its second handoff;
+        // the second handoff of the same batch sequence is the behavior under test.
+        // ReSharper disable once PossibleMultipleEnumeration
+        int Execute() => executor.Execute(batches, connection);
 
         // Act
         var error = Record.Exception(() =>
         {
-            first = execute();
-            _ = execute();
+            first = Execute();
+            _ = Execute();
         });
 
         // Assert
@@ -918,6 +921,8 @@ public sealed class GraphHostProofPreparerProtocolTests
         private sealed class Iterator
             : IEnumerator<ModificationCommandBatch>
         {
+            // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+            // ReSharper disable once ReplaceWithFieldKeyword
             private readonly ModificationCommandBatch _batch;
             private readonly ObservedSequence _source;
 
@@ -1005,7 +1010,7 @@ public sealed class GraphHostProofPreparerProtocolTests
 
         public override Task ExecuteAsync(
             IRelationalConnection connection,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
     }
 

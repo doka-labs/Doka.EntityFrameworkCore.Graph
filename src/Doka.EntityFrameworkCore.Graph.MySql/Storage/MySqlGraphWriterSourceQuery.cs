@@ -117,37 +117,6 @@ internal static partial class MySqlGraphWriterSourceQuery
         return BoundRoot.Create(frame, source, graphKey, nativeProperties, modelValues, locking);
     }
 
-    /// <summary>Binds a complete address while selecting only required client scalar witnesses.</summary>
-    internal static BoundRoot BindAddress(
-        MySqlGraphMutationScope frame,
-        GraphSourceDescriptor source,
-        object graphKey,
-        IReadOnlyList<IProperty> nativeProperties,
-        IReadOnlyList<object?> modelValues,
-        IReadOnlyList<IProperty> selected,
-        MySqlGraphWriterLock locking
-    )
-    {
-        ArgumentNullException.ThrowIfNull(selected);
-
-        if (nativeProperties.Count == 0
-            || nativeProperties.Count != modelValues.Count)
-        {
-            throw new GraphQueryException(
-                GraphQueryFailureReason.InvalidRequest,
-                "A writer address must supply its complete mapped tuple and values.");
-        }
-
-        return BoundRoot.Create(
-            frame,
-            source,
-            graphKey,
-            nativeProperties,
-            modelValues,
-            locking,
-            selected);
-    }
-
     /// <summary>Borrows the actual operation owner together with a complete current address.</summary>
     internal static BoundRoot BindAddress(
         MySqlGraphWriteProtection owner,
@@ -197,44 +166,11 @@ internal static partial class MySqlGraphWriterSourceQuery
         MySqlGraphWriterLock locking
     ) => BoundRoot.Create(frame, source, graphKey, [], [], locking);
 
-    /// <summary>Reads only selected mapped client scalars while preserving the full EF predicate root.</summary>
-    internal static BoundRoot BindScope(
-        MySqlGraphMutationScope frame,
-        GraphSourceDescriptor source,
-        object graphKey,
-        IReadOnlyList<IProperty> selected,
-        MySqlGraphWriterLock locking
-    )
-    {
-        ArgumentNullException.ThrowIfNull(selected);
-
-        return BoundRoot.Create(
-            frame,
-            source,
-            graphKey,
-            [],
-            [],
-            locking,
-            selected);
-    }
-
     /// <summary>Binds only the actual source/domain owned by the sealed native protection capability.</summary>
     internal static BoundRoot BindScope(
         MySqlGraphNativeProofGuard.SourceRead read,
         MySqlGraphWriterLock locking
     ) => BoundRoot.Create(read, [], [], locking);
-
-    /// <summary>Selects narrow client scalars under the same actual protected source capability.</summary>
-    internal static BoundRoot BindScope(
-        MySqlGraphNativeProofGuard.SourceRead read,
-        IReadOnlyList<IProperty> selected,
-        MySqlGraphWriterLock locking
-    )
-    {
-        ArgumentNullException.ThrowIfNull(selected);
-
-        return BoundRoot.Create(read, [], [], locking, selected);
-    }
 
     /// <summary>Composes feature participation only under the actual preacquired physical closure.</summary>
     internal static BoundRoot BindFeature(
@@ -353,6 +289,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                     source.EdgeKind is { } kind
                         ? [kind.Metadata]
                         : [])
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();

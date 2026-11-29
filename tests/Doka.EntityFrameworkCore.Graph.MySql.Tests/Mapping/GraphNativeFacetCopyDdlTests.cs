@@ -362,6 +362,7 @@ public sealed class GraphNativeFacetCopyDdlTests
                             .Select(annotation => annotation.Name + "=" + annotation.Value)),
                 })))
         .Order(StringComparer.Ordinal)
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -581,14 +582,7 @@ public sealed class GraphNativeFacetCopyDdlTests
 
     /// <summary>Names the copied native identity contract used by generated model bindings.</summary>
     public sealed class FacetGraph<TKey> : GraphAccess<long, TKey>
-        where TKey : notnull
-    {
-        /// <summary>Declares the actual Host node type to the closed generated-model type inventory.</summary>
-        public FacetNode<TKey>? KnownNode => null;
-
-        /// <summary>Declares the actual Host original type to the closed generated-model type inventory.</summary>
-        public FacetEdge<TKey>? KnownOriginal => null;
-    }
+        where TKey : notnull;
 
     private sealed class NoGraph;
 
@@ -693,7 +687,7 @@ public sealed class GraphNativeFacetCopyDdlTests
 
             var alias = GraphWorksetDescriptor
                 .NativeReadLayout(definition, node)
-                .Single(field => field.Origin.Name == nameof(FacetNode<string>.Value))
+                .Single(field => field.Origin.Name == nameof(FacetNode<>.Value))
                 .Alias;
 
             var field = model.FindEntityType(addressName)!.FindProperty(alias)!;

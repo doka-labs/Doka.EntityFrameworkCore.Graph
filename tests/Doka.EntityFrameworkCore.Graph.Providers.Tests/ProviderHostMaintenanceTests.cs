@@ -26,7 +26,6 @@ public sealed class ProviderHostMaintenanceTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -103,7 +102,7 @@ public sealed class ProviderHostMaintenanceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -164,7 +163,7 @@ public sealed class ProviderHostMaintenanceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -215,7 +214,7 @@ public sealed class ProviderHostMaintenanceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -266,7 +265,6 @@ public sealed class ProviderHostMaintenanceTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -401,7 +399,7 @@ public sealed class ProviderHostMaintenanceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -452,8 +450,10 @@ public sealed class ProviderHostMaintenanceTests
                                         .Where(row => row.NodeId == 7)
                                         .ToListAsync(currentCancellationToken));
 
-                                host.Nodes.Remove(await host.Nodes.SingleAsync(row => row.Id == 7,
-                                    currentCancellationToken));
+                                host.Nodes.Remove(
+                                    await host.Nodes.SingleAsync(
+                                        row => row.Id == 7,
+                                        currentCancellationToken));
 
                                 await host.SaveGraphHostChangesAsync(
                                     async saveCancellationToken =>
@@ -512,7 +512,7 @@ public sealed class ProviderHostMaintenanceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -615,7 +615,7 @@ public sealed class ProviderHostMaintenanceTests
         var epoch = ProviderSeed.Epoch;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken);
@@ -691,9 +691,13 @@ public sealed class ProviderHostMaintenanceTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
+    // WHY: Assert.Equal compares the expected and actual effects by record value equality.
+    // ReSharper disable NotAccessedPositionalProperty.Local
     private sealed record HostDirectEffect(
         long Operation,
         GraphDirectEdgeChangeKind Kind,
         long Key
     );
+
+    // ReSharper restore NotAccessedPositionalProperty.Local
 }

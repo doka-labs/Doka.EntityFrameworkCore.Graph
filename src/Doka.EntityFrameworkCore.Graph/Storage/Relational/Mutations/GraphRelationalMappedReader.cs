@@ -7,7 +7,7 @@ internal static class GraphRelationalMappedReader
 
     /// <summary>Preserves native typed getters and mapping customization before taking a detached model
     /// snapshot.</summary>
-    internal static object? Read(
+    internal static object? ReadValue(
         DbDataReader reader,
         int ordinal,
         IProperty property
@@ -31,7 +31,7 @@ internal static class GraphRelationalMappedReader
 
     /// <summary>Reads a selected staging cell through its exact mapping without requiring a Host entity
     /// property.</summary>
-    internal static object? Read(
+    internal static object? ReadValue(
         DbDataReader reader,
         int ordinal,
         RelationalTypeMapping mapping

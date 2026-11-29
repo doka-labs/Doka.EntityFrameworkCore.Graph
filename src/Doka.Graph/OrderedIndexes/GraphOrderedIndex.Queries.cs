@@ -46,7 +46,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         NodeReference<TGraphKey, TNodeKey> reference,
         out GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry,
         CancellationToken cancellationToken
-    ) => TryPredecessor(reference,
+    ) => TryPredecessor(
+        reference,
         new GraphExecutionScope(new GraphQueryOptions(), cancellationToken),
         cancellationToken,
         out entry);
@@ -61,7 +62,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         NodeReference<TGraphKey, TNodeKey> reference,
         out GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry,
         CancellationToken cancellationToken
-    ) => TrySuccessor(reference,
+    ) => TrySuccessor(
+        reference,
         new GraphExecutionScope(new GraphQueryOptions(), cancellationToken),
         cancellationToken,
         out entry);
@@ -75,7 +77,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         TSortKey sortKey,
         out GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry,
         CancellationToken cancellationToken
-    ) => TryLowerBound(sortKey,
+    ) => TryLowerBound(
+        sortKey,
         new GraphExecutionScope(new GraphQueryOptions(), cancellationToken),
         cancellationToken,
         out entry);
@@ -89,7 +92,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         TSortKey sortKey,
         out GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry,
         CancellationToken cancellationToken
-    ) => TryUpperBound(sortKey,
+    ) => TryUpperBound(
+        sortKey,
         new GraphExecutionScope(new GraphQueryOptions(), cancellationToken),
         cancellationToken,
         out entry);
@@ -130,7 +134,9 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         GraphExecutionScope scope,
         CancellationToken cancellationToken,
         out GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry
-    ) => First(ReadRange(Fence(key, -1), new Position(default, 2), false, null, scope, cancellationToken), out entry);
+    ) => First(
+        ReadRange(FencePosition(key, -1), new Position(default, 2), false, null, scope, cancellationToken),
+        out entry);
 
     /// <summary>Seeks an exclusive upper bound under the enclosing operation's execution ledger.</summary>
     internal bool TryUpperBound(
@@ -138,7 +144,9 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         GraphExecutionScope scope,
         CancellationToken cancellationToken,
         out GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry
-    ) => First(ReadRange(Fence(key, 1), new Position(default, 2), false, null, scope, cancellationToken), out entry);
+    ) => First(
+        ReadRange(FencePosition(key, 1), new Position(default, 2), false, null, scope, cancellationToken),
+        out entry);
 
     private bool Neighbor(
         NodeReference<TGraphKey, TNodeKey> reference,
@@ -199,7 +207,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         TSortKey sortKey,
         GraphQueryOptions options,
         CancellationToken cancellationToken
-    ) => Range(sortKey,
+    ) => Range(
+        sortKey,
         true,
         sortKey,
         true,
@@ -229,7 +238,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
 
-        return CreateRange(lowerKey,
+        return CreateRange(
+            lowerKey,
             lowerInclusive,
             upperKey,
             upperInclusive,
@@ -253,7 +263,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
 
-        return ReadRange(new Position(default, -2),
+        return ReadRange(
+            new Position(default, -2),
             new Position(default, 2),
             reverse,
             options,
@@ -270,7 +281,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        return ReadRange(new Position(default, -2),
+        return ReadRange(
+            new Position(default, -2),
             new Position(default, 2),
             reverse,
             null,
@@ -283,7 +295,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         TSortKey sortKey,
         GraphExecutionScope scope,
         CancellationToken cancellationToken
-    ) => Range(sortKey,
+    ) => Range(
+        sortKey,
         true,
         sortKey,
         true,
@@ -304,7 +317,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        return CreateRange(lowerKey,
+        return CreateRange(
+            lowerKey,
             lowerInclusive,
             upperKey,
             upperInclusive,
@@ -339,12 +353,14 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
             return ReadEmpty(options, scope, cancellationToken);
         }
 
-        var lower = Fence(lowerKey,
+        var lower = FencePosition(
+            lowerKey,
             lowerInclusive
                 ? (sbyte)-1
                 : (sbyte)1);
 
-        var upper = Fence(upperKey,
+        var upper = FencePosition(
+            upperKey,
             upperInclusive
                 ? (sbyte)1
                 : (sbyte)-1);
@@ -352,7 +368,7 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         return ReadRange(lower, upper, reverse, options, scope, cancellationToken);
     }
 
-    private static Position Fence(
+    private static Position FencePosition(
         TSortKey key,
         sbyte fence
     ) => new(new GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>(key), fence);

@@ -165,10 +165,11 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
 
         foreach (var entity in definition.NodeIndexes.SelectMany(index => index.StorageEntities(fixture.Context.Model)))
         {
-            counts.Add(await fixture
-                .Context
-                .Set<Dictionary<string, object>>(entity.Name)
-                .LongCountAsync(cancellationToken));
+            counts.Add(
+                await fixture
+                    .Context
+                    .Set<Dictionary<string, object>>(entity.Name)
+                    .LongCountAsync(cancellationToken));
         }
 
         var nodes = await fixture
@@ -335,7 +336,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             modelBuilder.HasGraph<AccessGraph>(graph =>
             {
                 graph.Instances<Instance>(instance => instance.GraphOwned());
-                graph.Nodes<Node>(node => node.HasData(s_directValues,
+                graph.Nodes<Node>(node => node.HasData(
+                    s_directValues,
                     data => data
                         .Map(value => value.X, row => row.X)
                         .Map(value => value.Y, row => row.Y)

@@ -39,7 +39,7 @@ public sealed class ProviderSetCandidateTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction =
             await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
 
@@ -56,7 +56,8 @@ public sealed class ProviderSetCandidateTests
 
         // Act
         var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 2),
+        var next = await query.ToPageAsync(
+            new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 2),
             cancellationToken);
 
         var previous = await query.ToPageAsync(
@@ -90,7 +91,7 @@ public sealed class ProviderSetCandidateTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction =
             await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
 
@@ -120,7 +121,6 @@ public sealed class ProviderSetCandidateTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -185,7 +185,6 @@ public sealed class ProviderSetCandidateTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -243,7 +242,6 @@ public sealed class ProviderSetCandidateTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
-            database,
             host,
             cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
@@ -319,7 +317,7 @@ public sealed class ProviderSetCandidateTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction =
             await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
 
@@ -347,7 +345,8 @@ public sealed class ProviderSetCandidateTests
             : ["node-2", "node-1", "node-4", "node-5"];
 
         // Act
-        var first = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
+        var first = await query.ToPageAsync(
+            new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         var second = await query.ToPageAsync(
@@ -392,7 +391,7 @@ public sealed class ProviderSetCandidateTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await ProviderSeed.InitializeAsync(host, cancellationToken);
         await using var transaction =
             await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
 

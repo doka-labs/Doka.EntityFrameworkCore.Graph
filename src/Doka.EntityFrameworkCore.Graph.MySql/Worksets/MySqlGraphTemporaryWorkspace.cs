@@ -17,7 +17,7 @@ internal sealed class MySqlGraphTemporaryWorkspace
     }
 
     /// <summary>Uses the same definition-owned namespace for query and maintenance workspace roles.</summary>
-    internal static string Address(
+    internal static string RoleAddress(
         MySqlGraphWorksetContext owner,
         string role
     )
@@ -65,7 +65,7 @@ internal sealed class MySqlGraphTemporaryWorkspace
     {
         ObjectDisposedException.ThrowIf(_cleanupStarted, this);
         _context.Validate(cancellationToken);
-        var address = Address(_context, role);
+        var address = RoleAddress(_context, role);
         var created = new Table(this, address, image);
         _created.EnsureCapacity(checked(_created.Count + 1));
         _uncertainCreate = true;

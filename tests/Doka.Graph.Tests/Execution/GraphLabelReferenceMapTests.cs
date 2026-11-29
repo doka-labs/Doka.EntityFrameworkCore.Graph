@@ -6,7 +6,7 @@ public sealed class GraphLabelReferenceMapTests
     public void Put_QualifiedFullKeys_ShareOnlyTheirActualPayloadAliasAndKeepDifferentScopesSeparate()
     {
         // Arrange
-        var execution = Scope(4);
+        var execution = CreateScope(4);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         var comparer = new QualifiedComparer();
         var map = new GraphLabelReferenceMap<Key, Payload>(arena, comparer);
@@ -46,7 +46,7 @@ public sealed class GraphLabelReferenceMapTests
     )
     {
         // Arrange
-        var execution = Scope(4);
+        var execution = CreateScope(4);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         var marker = new IOException("controlled comparer publication");
         var comparer = new PublicationComparer(marker);
@@ -85,7 +85,7 @@ public sealed class GraphLabelReferenceMapTests
     public void Put_Replacement_KeepsOldAndNewVersionsLiveThroughTheActualComparerPublication()
     {
         // Arrange
-        var execution = Scope(3);
+        var execution = CreateScope(3);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         var comparer = new PublicationComparer(new IOException("unused"));
         var map = new GraphLabelReferenceMap<string, Payload>(arena, comparer);
@@ -138,7 +138,7 @@ public sealed class GraphLabelReferenceMapTests
     public void Put_ANewEntryBudgetDenial_LeavesTheExistingLabelAndEmptyMapUnchanged()
     {
         // Arrange
-        var execution = Scope(1);
+        var execution = CreateScope(1);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         var map = new GraphLabelReferenceMap<int, Payload>(arena, EqualityComparer<int>.Default);
         var label = Create(arena, 7);
@@ -167,7 +167,7 @@ public sealed class GraphLabelReferenceMapTests
     public void Put_InvalidLabel_CannotPublishAKeyAfterTheEntryWasReserved()
     {
         // Arrange
-        var execution = Scope(1);
+        var execution = CreateScope(1);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         using var map = new GraphLabelReferenceMap<int, Payload>(arena, EqualityComparer<int>.Default);
 
@@ -186,7 +186,7 @@ public sealed class GraphLabelReferenceMapTests
     public void CaptureClear_Clear_ContinuesAfterAStaleAliasFaultAndPreservesItsIndependentPrimary()
     {
         // Arrange
-        var execution = Scope(4);
+        var execution = CreateScope(4);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         using var map = new GraphLabelReferenceMap<int, Payload>(arena, EqualityComparer<int>.Default);
         var first = Create(arena, 1);
@@ -225,7 +225,7 @@ public sealed class GraphLabelReferenceMapTests
     public void CaptureClear_Clear_CanRepublishWhileDisposeRejectsNewOwnershipBeforeAcquisition()
     {
         // Arrange
-        var execution = Scope(2);
+        var execution = CreateScope(2);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         var map = new GraphLabelReferenceMap<int, Payload>(arena, EqualityComparer<int>.Default);
         var label = Create(arena, 1);
@@ -284,7 +284,7 @@ public sealed class GraphLabelReferenceMapTests
     )
     {
         // Arrange
-        var execution = Scope(3);
+        var execution = CreateScope(3);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         using var map = new GraphLabelReferenceMap<int, Payload>(arena, EqualityComparer<int>.Default);
         var current = Create(arena, 1);
@@ -321,7 +321,7 @@ public sealed class GraphLabelReferenceMapTests
     public void CaptureRemove_OldExpectedIndex_CannotRemoveItsPublishedReplacement()
     {
         // Arrange
-        var execution = Scope(3);
+        var execution = CreateScope(3);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         using var map = new GraphLabelReferenceMap<int, Payload>(arena, EqualityComparer<int>.Default);
         var old = Create(arena, 1);
@@ -358,7 +358,7 @@ public sealed class GraphLabelReferenceMapTests
     )
     {
         // Arrange
-        var execution = Scope(2);
+        var execution = CreateScope(2);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         var marker = new IOException("controlled removal comparer");
         var comparer = new PublicationComparer(marker);
@@ -393,7 +393,7 @@ public sealed class GraphLabelReferenceMapTests
     public void CaptureRemove_SuccessfulRetirement_DropsOnlyItsMapOwnerWhileTheChildKeepsItsOriginalParent()
     {
         // Arrange
-        var execution = Scope(3);
+        var execution = CreateScope(3);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         using var map = new GraphLabelReferenceMap<int, Payload>(arena, EqualityComparer<int>.Default);
         var parent = Create(arena, 1);
@@ -425,7 +425,7 @@ public sealed class GraphLabelReferenceMapTests
     public void CaptureRemove_Removal_StillReleasesItsMapRecordAfterAnIndependentStaleAliasCleanupFailure()
     {
         // Arrange
-        var execution = Scope(2);
+        var execution = CreateScope(2);
         using var arena = new GraphSearchLabelArena<Payload>(execution);
         using var map = new GraphLabelReferenceMap<int, Payload>(arena, EqualityComparer<int>.Default);
         var index = Create(arena, 1);
@@ -641,7 +641,7 @@ public sealed class GraphLabelReferenceMapTests
         Assert.Equal(0, execution.RetainedRecords);
     }
 
-    private static GraphExecutionScope Scope(
+    private static GraphExecutionScope CreateScope(
         long maximum
     ) => new(
         new GraphQueryOptions { MaxRetainedSearchStates = maximum },

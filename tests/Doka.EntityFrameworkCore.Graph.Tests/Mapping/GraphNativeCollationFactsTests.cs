@@ -404,6 +404,7 @@ public sealed class GraphNativeCollationFactsTests
 
             return (Property: property, Expected: expected);
         }))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -576,10 +577,10 @@ public sealed class GraphNativeCollationFactsTests
     }
 
     /// <summary>Declares a simple native-facet graph.</summary>
-    public sealed class SimpleFacetGraph : GraphAccess<long, string> { }
+    public sealed class SimpleFacetGraph : GraphAccess<long, string>;
 
     /// <summary>Declares a named native-facet graph.</summary>
-    public sealed class NamedFacetGraph : GraphAccess<long, string, Guid> { }
+    public sealed class NamedFacetGraph : GraphAccess<long, string, Guid>;
 
     /// <summary>Owns the graph identity.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

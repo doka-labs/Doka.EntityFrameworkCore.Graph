@@ -72,6 +72,7 @@ internal sealed class GraphModelDescriptor
         NodeKeyType = nodeKeyType;
         EdgeKeyType = edgeKeyType;
         FixedInstanceKey = fixedInstanceKey;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Sources = Array.AsReadOnly(sources.ToArray());
@@ -80,12 +81,14 @@ internal sealed class GraphModelDescriptor
         TimePolicy = timePolicy;
         TimeConverter = timeConverter;
         HasOpaqueTimeConverter = hasOpaqueTimeConverter;
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         IntegrityObligations = Array.AsReadOnly(integrityObligations.ToArray());
         Workset = new GraphWorksetDescriptor(identity, Sources[0].Metadata.Model, Sources, nativeFacts, this);
         Adjacency = adjacency;
         NodeIndexes = nodeIndexes is { Count: > 0 }
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             ? Array.AsReadOnly(nodeIndexes.ToArray())
@@ -95,6 +98,7 @@ internal sealed class GraphModelDescriptor
             ? Array.AsReadOnly(
                 hostReadProofs
                     .Select(proof => proof.BindOwner(Sources, PrivateInstanceProofs))
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray())
@@ -116,6 +120,7 @@ internal sealed class GraphModelDescriptor
                 (storageChecks
                     ?? (adjacency?.StorageShape is not null
                         ? adjacency.Checks
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         : GraphManifestCodeGenerator.StorageChecks(this))).ToArray())
@@ -179,7 +184,8 @@ internal sealed class GraphModelDescriptor
     /// <summary>
     /// Uses the existing mapped private instance address as the fixed canonical key comparison authority.
     /// </summary>
-    internal ValueComparer FixedInstanceComparer() => FixedInstanceComparer(Sources[0].Metadata.Model,
+    internal ValueComparer FixedInstanceComparer() => FixedInstanceComparer(
+        Sources[0].Metadata.Model,
         Identity,
         GraphKeyType,
         NativeFacts?.FixedInstanceKey);

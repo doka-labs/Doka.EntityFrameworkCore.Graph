@@ -266,7 +266,7 @@ public sealed class GraphWindowSet
 
             if (!removedRemainder)
             {
-                AppendCanonical(result, ref count, new GraphTimeWindow(start, original.End));
+                AppendCanonical(result, ref count, original with { Start = start });
             }
         }
 
@@ -363,7 +363,7 @@ public sealed class GraphWindowSet
                     ? previous.End
                     : window.End;
 
-                destination[count - 1] = new GraphTimeWindow(previous.Start, end);
+                destination[count - 1] = previous with { End = end };
 
                 return;
             }

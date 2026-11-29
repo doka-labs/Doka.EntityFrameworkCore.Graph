@@ -38,9 +38,9 @@ public sealed class GraphPrivateProofBootstrapTests
     [MemberData(nameof(Cases))]
     public async Task
         InitializePrivateProofsAsync_MissingPrivateDomainBootstrap_UsesCurrentPopulationOrActualNativeHostAbort(
-        string target,
-        bool oldSnapshot
-    )
+            string target,
+            bool oldSnapshot
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -56,7 +56,8 @@ public sealed class GraphPrivateProofBootstrapTests
             "INSERT INTO `BootstrapPolicies` (`Id`, `Enabled`) VALUES (1, 1)",
             cancellationToken);
 
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `BootstrapNodes` (`Id`, `PolicyId`) VALUES (1, 1)",
+        await host.Database.ExecuteSqlRawAsync(
+            "INSERT INTO `BootstrapNodes` (`Id`, `PolicyId`) VALUES (1, 1)",
             cancellationToken);
 
         await host.Database.OpenConnectionAsync(cancellationToken);
@@ -133,8 +134,8 @@ public sealed class GraphPrivateProofBootstrapTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         InitializePrivateProofsAsync_CreatedSelectedOwner_RequiresANewHostTransactionBeforeDependencyReads(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -190,8 +191,8 @@ public sealed class GraphPrivateProofBootstrapTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         InitializePrivateProofsAsync_FailureAfterCreatedOwnerPublication_RestoresTheHostEpochAndPrivatePrefix(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -256,7 +257,8 @@ public sealed class GraphPrivateProofBootstrapTests
             "INSERT INTO `BootstrapPolicies` (`Id`, `Enabled`) VALUES (1, 1)",
             cancellationToken);
 
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `BootstrapNodes` (`Id`, `PolicyId`) VALUES (1, 1)",
+        await host.Database.ExecuteSqlRawAsync(
+            "INSERT INTO `BootstrapNodes` (`Id`, `PolicyId`) VALUES (1, 1)",
             cancellationToken);
     }
 
@@ -321,7 +323,7 @@ public sealed class GraphPrivateProofBootstrapTests
 
     /// <summary>Uses a declared private proof owner for an independent policy dependency.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class BootstrapGraph : GraphAccess<long, long> { }
+    public sealed class BootstrapGraph : GraphAccess<long, long>;
 
     /// <summary>Supplies a separately mapped dependency that can change before protection acquisition.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -367,7 +369,7 @@ public sealed class GraphPrivateProofBootstrapTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             _inserted |= command.CommandText.StartsWith(
@@ -381,7 +383,7 @@ public sealed class GraphPrivateProofBootstrapTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (_inserted

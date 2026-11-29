@@ -576,6 +576,8 @@ public sealed class MutationProbeValues
 {
     public int Reads { get; private set; }
 
+    // WHY: The type mirrors the nullable Note column this value is mapped to.
+    // ReSharper disable once ReturnTypeCanBeNotNullable
     public string? Note
     {
         get
@@ -603,10 +605,7 @@ internal sealed class MutationForwardingExecutor : GraphMutationExecutor
     internal GraphSupport Support { get; set; } = GraphSupport.Supported;
 
     protected override GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(
-        GraphMutationBinding<TGraphKey> binding,
-        GraphEdgeMutationOperation operation,
-        string? dataName,
-        Type? dataType
+        GraphMutationBinding<TGraphKey> binding
     )
     {
         QualificationCalls++;

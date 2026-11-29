@@ -56,24 +56,27 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             model => ConfigureIndexes(model, storage, GraphNodeIndexVisibility.Synchronous),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
             cancellationToken);
 
         context.Add(new NativeGraphInstance { Id = 7 });
-        context.Add(new NativeNode
-        {
-            StorageId = 1,
-            GraphId = 7,
-            Id = 1,
-            Enabled = true,
-        });
+        context.Add(
+            new NativeNode
+            {
+                StorageId = 1,
+                GraphId = 7,
+                Id = 1,
+                Enabled = true,
+            });
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
@@ -114,26 +117,29 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             model => ConfigureIndexes(model, storage, GraphNodeIndexVisibility.Synchronous),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
             cancellationToken);
 
         context.Add(new NativeGraphInstance { Id = 7 });
-        context.Add(new NativeNode
-        {
-            StorageId = 1,
-            GraphId = failureMode is "wrong-domain"
-                ? 8
-                : 7,
-            Id = 1,
-            Enabled = true,
-        });
+        context.Add(
+            new NativeNode
+            {
+                StorageId = 1,
+                GraphId = failureMode is "wrong-domain"
+                    ? 8
+                    : 7,
+                Id = 1,
+                Enabled = true,
+            });
 
         var sentinel = new InvalidOperationException("The genuine Host save failed before coordinated completion.");
 
@@ -176,7 +182,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         }
         else if (failureMode is "fake-save")
         {
-            Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation,
+            Assert.Equal(
+                GraphMutationRejectionReason.StateInvariantViolation,
                 Assert.IsType<GraphMutationRejectedException>(failure)
                     .Reason);
         }

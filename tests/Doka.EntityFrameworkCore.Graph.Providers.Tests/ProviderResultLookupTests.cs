@@ -542,7 +542,7 @@ internal class ResultLookupContext<TKey> : DbContext
             if (typeof(TKey) == typeof(LookupTextKey))
             {
                 nodes
-                    .Property<LookupTextKey>(nameof(ResultLookupNode<TKey>.Key))
+                    .Property<LookupTextKey>(nameof(ResultLookupNode<>.Key))
                     .HasConversion(
                         new ValueConverter<LookupTextKey, string>(
                             value => value.Value,
@@ -680,7 +680,7 @@ internal sealed class ResultLookupProbe
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
     {
         var tablePrefix = _installed

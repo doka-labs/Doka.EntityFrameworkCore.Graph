@@ -241,7 +241,8 @@ internal sealed partial class MySqlGraphWriteProtection
             values[discriminator] = value;
         }
 
-        var address = RetainCreationAddress(source,
+        var address = RetainCreationAddress(
+            source,
             held,
             from,
             to,
@@ -250,7 +251,7 @@ internal sealed partial class MySqlGraphWriteProtection
             backward,
             reversed);
 
-        return new CreationAddress(this, source, address, values, reversed, kind);
+        return new CreationAddress(this, source, address, values, kind);
     }
 
     /// <summary>Forwards mapped discriminator equality without an additional asynchronous state machine.</summary>
@@ -794,7 +795,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
                 for (var index = 0; index < row.Length; index++)
                 {
-                    row[index] = MySqlGraphValueReader.Read(
+                    row[index] = MySqlGraphValueReader.ReadValue(
                         reader.DbDataReader,
                         index,
                         table

@@ -49,9 +49,10 @@ public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>
                 var split = coordinates[node.Axis];
                 var below = _origin[node.Axis] <= split;
 
-                VisitNearest(below
-                    ? node.Left
-                    : node.Right);
+                VisitNearest(
+                    below
+                        ? node.Left
+                        : node.Right);
 
                 // WHY: The worst retained candidate bounds the opposite half-space; equality must retain node ties.
                 if (_candidates.Count < _capacity
@@ -62,9 +63,10 @@ public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>
                         Coordinates(_candidates[0].Point),
                         _candidates[0].Bounds))
                 {
-                    VisitNearest(below
-                        ? node.Right
-                        : node.Left);
+                    VisitNearest(
+                        below
+                            ? node.Right
+                            : node.Left);
                 }
             }
             finally
@@ -99,14 +101,16 @@ public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>
 
                 var split = coordinates[node.Axis];
                 var below = _origin[node.Axis] <= split;
-                VisitRadius(below
+                VisitRadius(
+                    below
                         ? node.Left
                         : node.Right,
                     radius);
 
                 if (GraphKdDistance.PlaneWithinRadius(_origin[node.Axis], split, radius))
                 {
-                    VisitRadius(below
+                    VisitRadius(
+                        below
                             ? node.Right
                             : node.Left,
                         radius);
@@ -174,13 +178,11 @@ public sealed partial class GraphKdIndex<TGraphKey, TNodeKey>
             bool orderByDistance
         )
         {
-            GraphKdSort.Sort(CollectionsMarshal.AsSpan(_candidates),
-                (left, right) =>
-                {
-                    return orderByDistance
-                        ? Compare(left, right)
-                        : _index._nodeOrder.Compare(_index._references[left.Point], _index._references[right.Point]);
-                },
+            GraphKdSort.Sort(
+                CollectionsMarshal.AsSpan(_candidates),
+                (left, right) => orderByDistance
+                    ? Compare(left, right)
+                    : _index._nodeOrder.Compare(_index._references[left.Point], _index._references[right.Point]),
                 _execution);
 
             _execution.Retain(_candidates.Count, GraphRetainedRole.ProjectionRow);

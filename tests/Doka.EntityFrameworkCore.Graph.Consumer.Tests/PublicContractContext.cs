@@ -131,7 +131,7 @@ public sealed class PublicContractContext : DbContext
 
 /// <summary>Uses independent logical edge identities with parallel edges permitted.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class PublicContractGraph : GraphAccess<long, long, Guid> { }
+public sealed class PublicContractGraph : GraphAccess<long, long, Guid>;
 
 /// <summary>Defines the explicit creation and mutation payload independent of Host entity shape.</summary>
 /// <param name="Label">The mapped description.</param>

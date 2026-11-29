@@ -277,7 +277,7 @@ public sealed class GraphWriteReadBasisTests
             .ExecuteUpdateAsync(update => update.SetProperty(row => row.Payload, "after"), cancellationToken);
 
         var source = Source(host);
-        var unchangedRead = await OrdinaryPayload(host, source, Id(1))
+        var unchangedRead = await OrdinaryPayload(host, source, IdFor(1))
             .SingleAsync(cancellationToken);
 
         var execution = new GraphExecutionScope(
@@ -294,7 +294,7 @@ public sealed class GraphWriteReadBasisTests
             facts,
             cancellationToken);
 
-        using var root = Address(frame, source, Id(1));
+        using var root = Address(frame, source, IdFor(1));
         string? current = null;
         var count = 0;
         using var observation = database.Probe.Observe();
@@ -435,14 +435,17 @@ public sealed class GraphWriteReadBasisTests
         root.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
-        // WHY: The Act phase deliberately closes frame before Assert.Equal(new[] { Id(1), Id(2) }, ids); and the
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(new[] { IdFor(1), IdFor(2) }, ids); and the
         // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
         // phase throws.
         // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
-        Assert.Equal(new[] { Id(1), Id(2) }, ids);
+        Assert.Equal(new[] { IdFor(1), IdFor(2) }, ids);
+
+        // WHY: These are binary test values spelled as bytes, not text.
+        // ReSharper disable once UseUtf8StringLiteral
         Assert.Equal(new[] { (byte)0, (byte)0 }, kinds);
         Assert.Equal(s_expectedInt11, pageCounts);
         Assert.Equal(s_expectedStringBeforeSecond, payloads);
@@ -496,7 +499,7 @@ public sealed class GraphWriteReadBasisTests
             cancellationToken);
 
         var source = Source(host);
-        using var root = Address(frame, source, Id(1), updateLock);
+        using var root = Address(frame, source, IdFor(1), updateLock);
         Task<int>? pending = null;
         WriterLockWaitObservation? wait;
         var hostEnded = false;
@@ -861,7 +864,7 @@ public sealed class GraphWriteReadBasisTests
 
         using (database.Probe.Observe())
         {
-            ordinary = await OrdinaryPayload(host, Source(host), Id(1))
+            ordinary = await OrdinaryPayload(host, Source(host), IdFor(1))
                 .ToListAsync(cancellationToken);
 
             ordinaryMaterializations = database.Probe.HostMaterializations;
@@ -973,7 +976,7 @@ public sealed class GraphWriteReadBasisTests
 
         // Assert
         Assert.Equal(1, count);
-        Assert.Equal(Id(2), id);
+        Assert.Equal(IdFor(2), id);
         Assert.Equal("second", payload);
         Assert.Equal(0, database.Probe.HostMaterializations);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -1015,7 +1018,7 @@ public sealed class GraphWriteReadBasisTests
             facts,
             cancellationToken);
 
-        using var root = Address(frame, Source(host), Id(1));
+        using var root = Address(frame, Source(host), IdFor(1));
 
         if (cancel)
         {
@@ -1083,7 +1086,7 @@ public sealed class GraphWriteReadBasisTests
             facts,
             cancellationToken);
 
-        using var root = Address(frame, Source(host), Id(3));
+        using var root = Address(frame, Source(host), IdFor(3));
 
         // Act
         using var rows = await root.ReadAsync(execution, 1, cancellationToken);
@@ -1123,7 +1126,7 @@ public sealed class GraphWriteReadBasisTests
             facts,
             cancellationToken);
 
-        using var root = Address(frame, Source(host), Id(1));
+        using var root = Address(frame, Source(host), IdFor(1));
         var foreign = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         using var observation = database.Probe.Observe();
 
@@ -1165,8 +1168,8 @@ public sealed class GraphWriteReadBasisTests
             cancellationToken);
 
         var source = Source(host);
-        using var first = Address(frame, source, Id(1));
-        using var second = Address(frame, source, Id(2));
+        using var first = Address(frame, source, IdFor(1));
+        using var second = Address(frame, source, IdFor(2));
         int firstCount;
         int secondCount;
         using var observation = database.Probe.Observe();
@@ -1257,7 +1260,7 @@ public sealed class GraphWriteReadBasisTests
             facts,
             cancellationToken);
 
-        using var root = Address(frame, Source(host), Id(1));
+        using var root = Address(frame, Source(host), IdFor(1));
 
         using (var rows = await root.ReadAsync(execution, 1, cancellationToken))
         {
@@ -1409,8 +1412,8 @@ public sealed class GraphWriteReadBasisTests
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task
         EnsureTransactionalAsync_ActualNontransactionalConsumption_IsRejectedWithoutCachingQualificationSuccess(
-        string target
-    )
+            string target
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1547,8 +1550,8 @@ public sealed class GraphWriteReadBasisTests
         // Assert
         Assert.Equal(
             point
-                ? new[] { Id(1) }
-                : [Id(1), Id(2)],
+                ? new[] { IdFor(1) }
+                : [IdFor(1), IdFor(2)],
             ids);
 
         Assert.Equal(first, locators[0]);
@@ -1606,7 +1609,7 @@ public sealed class GraphWriteReadBasisTests
             cancellationToken);
 
         var source = Source(host);
-        var before = await OrdinaryPayload(host, source, Id(1))
+        var before = await OrdinaryPayload(host, source, IdFor(1))
             .ToListAsync(cancellationToken);
 
         await using var writer = database.CreateContext();
@@ -1625,10 +1628,10 @@ public sealed class GraphWriteReadBasisTests
         };
 
         await using var independent = database.CreateContext();
-        var fresh = await OrdinaryPayload(independent, Source(independent), Id(1))
+        var fresh = await OrdinaryPayload(independent, Source(independent), IdFor(1))
             .ToListAsync(cancellationToken);
 
-        var old = await OrdinaryPayload(host, source, Id(1))
+        var old = await OrdinaryPayload(host, source, IdFor(1))
             .ToListAsync(cancellationToken);
 
         var execution = new GraphExecutionScope(
@@ -1645,7 +1648,7 @@ public sealed class GraphWriteReadBasisTests
             facts,
             cancellationToken);
 
-        using var root = Address(frame, source, Id(1));
+        using var root = Address(frame, source, IdFor(1));
         using var observation = database.Probe.Observe();
 
         // Act
@@ -1738,14 +1741,14 @@ public sealed class GraphWriteReadBasisTests
         root.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
-        // WHY: The Act phase deliberately closes frame before Assert.Equal(new[] { Id(1), Id(2) }, ids); and the
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(new[] { IdFor(1), IdFor(2) }, ids); and the
         // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
         // phase throws.
         // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
-        Assert.Equal(new[] { Id(1), Id(2) }, ids);
+        Assert.Equal(new[] { IdFor(1), IdFor(2) }, ids);
         Assert.Equal(new long?[] { 3L, 3L }, during);
         Assert.Equal(new long?[] { 1L, 1L }, after);
         Assert.Equal(0, afterEnd);
@@ -1779,7 +1782,7 @@ public sealed class GraphWriteReadBasisTests
                     Graph = 7,
                 });
 
-            seed.AddRange(Row("flat", 101, Id(1), "before"), Row("flat", 102, Id(2), "second"));
+            seed.AddRange(Row("flat", 101, IdFor(1), "before"), Row("flat", 102, IdFor(2), "second"));
             await seed.SaveChangesAsync(cancellationToken);
         }
 
@@ -2203,7 +2206,7 @@ public sealed class GraphWriteReadBasisTests
 
         // Assert
         Assert.Equal(1, count);
-        Assert.Equal(Id(1), first);
+        Assert.Equal(IdFor(1), first);
         Assert.Equal(3L, Assert.IsType<long>(retainedDuring));
         Assert.Contains("Payload", page.Sql, StringComparison.Ordinal);
         Assert.Contains("LIMIT", page.Sql, StringComparison.OrdinalIgnoreCase);
@@ -2300,12 +2303,12 @@ public sealed class GraphWriteReadBasisTests
 
             var rows = new[]
             {
-                Row(profile, 101, Id(1), "before"),
-                Row(profile, 102, Id(2), "second"),
-                Row(profile, 103, Id(3), "disabled", enabled: false),
-                Row(profile, 104, Id(4), "deleted", deleted: true),
-                Row(profile, 105, Id(5), "other-scope", graph: 8),
-                Row(profile, 106, Id(6), "other-tenant", tenant: 2),
+                Row(profile, 101, IdFor(1), "before"),
+                Row(profile, 102, IdFor(2), "second"),
+                Row(profile, 103, IdFor(3), "disabled", enabled: false),
+                Row(profile, 104, IdFor(4), "deleted", deleted: true),
+                Row(profile, 105, IdFor(5), "other-scope", graph: 8),
+                Row(profile, 106, IdFor(6), "other-tenant", tenant: 2),
             };
 
             if (profile is "shared")
@@ -2316,6 +2319,8 @@ public sealed class GraphWriteReadBasisTests
             }
             else
             {
+                // WHY: The callee only reads this params array; nothing is stored into it.
+                // ReSharper disable once CoVariantArrayConversion
                 seed.AddRange(rows);
             }
 
@@ -2327,7 +2332,7 @@ public sealed class GraphWriteReadBasisTests
                         Tenant = 1,
                         Graph = 7,
                         StorageId = 107,
-                        PublicId = Id(7),
+                        PublicId = IdFor(7),
                         Enabled = true,
                         Payload = "sibling",
                     });
@@ -2464,7 +2469,7 @@ public sealed class GraphWriteReadBasisTests
         return observer;
     }
 
-    private static Guid Id(
+    private static Guid IdFor(
         int value
     ) => new(value, 0, 0, new byte[8]);
 
@@ -2826,7 +2831,7 @@ public sealed class GraphWriteReadBasisTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed && IsProtectedScalar(command))
@@ -2856,7 +2861,7 @@ public sealed class GraphWriteReadBasisTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (eventData.CommandSource is CommandSource.LinqQuery
@@ -2889,7 +2894,7 @@ public sealed class GraphWriteReadBasisTests
 
     /// <summary>Provides the typed facade for the actual local fixture graph.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class CurrentGraph : GraphAccess<CurrentScopeKey, CurrentNodeKey> { }
+    public sealed class CurrentGraph : GraphAccess<CurrentScopeKey, CurrentNodeKey>;
 
     /// <summary>Defines physical scope rows.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -2949,7 +2954,7 @@ public sealed class GraphWriteReadBasisTests
     }
 
     /// <summary>Supplies an excluded sibling discriminator without a source predicate substitute.</summary>
-    public sealed class CurrentSibling : CurrentRow { }
+    public sealed class CurrentSibling : CurrentRow;
 
     /// <summary>Maps actual endpoint roles without imposing graph interfaces on host rows.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

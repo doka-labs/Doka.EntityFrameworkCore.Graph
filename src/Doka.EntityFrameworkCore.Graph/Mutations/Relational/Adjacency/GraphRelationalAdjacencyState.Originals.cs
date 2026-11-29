@@ -30,7 +30,7 @@ internal static partial class GraphRelationalAdjacencyState
     }
 
     /// <summary>Checks exact owner payloads and both orientations without granting a missing row coverage.</summary>
-    internal static async ValueTask RequireOriginalAsync(
+    private static async ValueTask RequireOriginalAsync(
         GraphRelationalMutationStore store,
         ulong generation,
         GraphRelationalMutationRow original,

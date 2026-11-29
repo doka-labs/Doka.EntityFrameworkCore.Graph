@@ -53,7 +53,8 @@ public sealed partial class GraphNodeIndexPublicationTests
 
             if (failingPlatform)
             {
-                GraphProviderRegistration.Register(options,
+                GraphProviderRegistration.Register(
+                    options,
                     typeof(SqliteGraphModelPolicy),
                     typeof(DisposalExecutor),
                     typeof(SqliteGraphWorksetModelPolicy),
@@ -70,7 +71,8 @@ public sealed partial class GraphNodeIndexPublicationTests
             var context = new PublicationContext(options.Options);
             await context.Database.EnsureCreatedAsync(cancellationToken);
             context.Add(new Instance { Id = 1 });
-            context.AddRange(new Node
+            context.AddRange(
+                new Node
                 {
                     GraphId = 1,
                     Id = 1,
@@ -117,7 +119,7 @@ public sealed partial class GraphNodeIndexPublicationTests
 
     /// <summary>Defines one complete node identity for publication probes.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class PublicationGraph : GraphAccess<int, long> { }
+    public sealed class PublicationGraph : GraphAccess<int, long>;
 
     /// <summary>Maps both optional process indexes over the same genuine SQLite source.</summary>
     public sealed class PublicationContext : DbContext
@@ -158,13 +160,15 @@ public sealed partial class GraphNodeIndexPublicationTests
                         .HasGraphKey(row => row.GraphId)
                         .HasNodeKey(row => row.Id);
 
-                    node.HasKdIndex("spatial",
+                    node.HasKdIndex(
+                        "spatial",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Process)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Axis(row => row.X));
 
-                    node.HasOrderedIndex<long>("ordered",
+                    node.HasOrderedIndex<long>(
+                        "ordered",
                         index => index
                             .UseStorage(GraphNodeIndexStorage.Process)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)

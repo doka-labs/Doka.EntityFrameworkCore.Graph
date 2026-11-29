@@ -36,10 +36,6 @@ internal sealed class MySqlGraphMutationGroup
     internal GraphEffectLifetime EffectLifetime => _effectLifetime ??= new GraphEffectLifetime();
     internal IMySqlGraphHostChangePublisher? HostPublisher => _direct as IMySqlGraphHostChangePublisher;
 
-    internal GraphMutationBinding<TGraphKey> BindingFor<TGraphKey>()
-        where TGraphKey : notnull => _graph as GraphMutationBinding<TGraphKey>
-        ?? throw new InvalidOperationException("The requested effect belongs to another typed group binding.");
-
     internal bool IsVersionConsumed(
         GraphVersionState state
     ) => _consumedVersions?.Contains(state) is true;

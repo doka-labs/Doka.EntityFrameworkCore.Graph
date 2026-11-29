@@ -40,7 +40,7 @@ internal static class MySqlGraphNativeForeignKeyFacts
     }
 
     /// <summary>Uses the same physical delete rules as the existing private-schema qualifier.</summary>
-    internal static string? DeleteRule(
+    internal static string? NativeDeleteRule(
         DeleteBehavior rule
     ) => rule switch
     {

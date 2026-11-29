@@ -372,7 +372,7 @@ public sealed class ProviderDatabaseBeforeImageTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class ImageGraph : GraphAccess<long, long, long> { }
+    private sealed class ImageGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ImageNode

@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Marks actual host entities observed by the native materialization controls.</summary>
-public interface INativeHostEntity { }
+public interface INativeHostEntity;
 
 /// <summary>Supplies fresh tenant parameters while reusing the actual configured host model.</summary>
 public sealed class NativeContext : DbContext
@@ -82,7 +82,7 @@ internal sealed class NativeModelCacheKeyFactory : IModelCacheKeyFactory
 }
 
 /// <summary>The native graph definition used by the first real direct-reader control.</summary>
-public sealed class NativeDirectedGraph : GraphAccess<long, long> { }
+public sealed class NativeDirectedGraph : GraphAccess<long, long>;
 
 /// <summary>An existing host row defining a graph population.</summary>
 public sealed class NativeGraphInstance : INativeHostEntity
@@ -181,13 +181,13 @@ public sealed class NativeCodeConverter : ValueConverter<NativeCode, string>
 }
 
 /// <summary>Declares complete composite graph and node identities.</summary>
-public sealed class NativeCompositeGraph : GraphAccess<NativeScopeKey, NativeNodeKey> { }
+public sealed class NativeCompositeGraph : GraphAccess<NativeScopeKey, NativeNodeKey>;
 
 /// <summary>Declares scalar converted node identities.</summary>
-public sealed class NativeConvertedGraph : GraphAccess<long, NativeCode> { }
+public sealed class NativeConvertedGraph : GraphAccess<long, NativeCode>;
 
 /// <summary>Declares public Guid identities behind long host relationship keys.</summary>
-public sealed class NativeJoinedGraph : GraphAccess<long, Guid> { }
+public sealed class NativeJoinedGraph : GraphAccess<long, Guid>;
 
 /// <summary>A mapped composite graph population.</summary>
 public sealed class NativeCompositeInstance : INativeHostEntity
@@ -308,7 +308,7 @@ public sealed class NativeJoinedEdge : INativeHostEntity
 }
 
 /// <summary>Declares actual host-owned node population with mapped traversal data.</summary>
-public sealed class NativeHostGraph : GraphAccess<long, long> { }
+public sealed class NativeHostGraph : GraphAccess<long, long>;
 
 /// <summary>A host node whose identity is mapped from an explicit private backing field.</summary>
 public sealed class NativeFieldNode : INativeHostEntity

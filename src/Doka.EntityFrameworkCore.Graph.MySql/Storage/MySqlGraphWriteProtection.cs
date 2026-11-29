@@ -23,7 +23,11 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     private readonly object _operation;
     private readonly List<ProtectedRow> _originals = [];
     private readonly List<ProtectedRow> _rows = [];
+
     private readonly object?[] _scope;
+
+    // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+    // ReSharper disable once ReplaceWithFieldKeyword
     private readonly GraphRelationalAdjacencyShape? _shape;
     private readonly MySqlGraphNativeProofGuard? _sourceGuard;
     private readonly Dictionary<GraphAdjacencyTableRole, MySqlGraphMutationTable> _tables = [];
@@ -33,7 +37,6 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     private ProtectedRow? _addressTo;
     private GraphArcSet _arcs;
     private List<CanonicalPrincipalRead>? _canonicalPrincipals;
-    private IReadOnlyList<ProtectedRow>? _consumedRows;
     private bool _disposed;
     private MySqlGraphFeatureProtection.Protection? _features;
 
@@ -131,23 +134,6 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     /// <summary>Gets one protected full scalar row for each distinct existing logical original.</summary>
     internal IReadOnlyList<ProtectedRow> Originals => _originals;
 
-    /// <summary>Gets a live read-only view of actual consumed rows while this protection remains active.</summary>
-    /// <remarks>
-    /// This view grants no baseline or write permission. A coordinated Host proof must capture its
-    /// selected before-effect physical addresses under its actual dependency protection. Later inserted
-    /// rows cannot be used to reconstruct an earlier source baseline.
-    /// </remarks>
-    internal IReadOnlyList<ProtectedRow> ConsumedRows
-    {
-        get
-        {
-            Validate();
-
-            // WHY: Ordinary and no-proof mutations allocate no read-only collection wrapper.
-            return _consumedRows ??= _rows.AsReadOnly();
-        }
-    }
-
     /// <summary>Gets protected claimed endpoints, when this operation requires them.</summary>
     internal ProtectedRow? From { get; private set; }
 
@@ -155,10 +141,10 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     internal ProtectedRow? To { get; private set; }
 
     /// <summary>Gets the protected source of the addressed simple identity, separately from a creation claim.</summary>
-    internal ProtectedRow? AddressFrom => _addressFrom ?? From;
+    private ProtectedRow? AddressFrom => _addressFrom ?? From;
 
     /// <summary>Gets the protected target of the addressed identity without reversing the original.</summary>
-    internal ProtectedRow? AddressTo => _addressTo ?? To;
+    private ProtectedRow? AddressTo => _addressTo ?? To;
 
     /// <summary>Gets the shared arc policy derived from complete native endpoint equality.</summary>
     internal GraphArcSet Arcs => _arcs;
@@ -534,27 +520,6 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         return new MaintenanceScope(protection);
     }
 
-    /// <summary>Owns a new target under the complete native recovery barrier without trusting old coverage.</summary>
-    internal static async ValueTask<MaintenanceScope> AcquireRebuildAsync<TGraphKey>(
-        MySqlGraphMutationScope frame,
-        GraphBinding binding,
-        TGraphKey graphKey,
-        CancellationToken cancellationToken
-    )
-        where TGraphKey : notnull
-    {
-        var protection = await CreateAsync(
-                frame,
-                binding,
-                graphKey,
-                binding,
-                AcquisitionKind.Rebuild,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        return new MaintenanceScope(protection);
-    }
-
     /// <summary>Prepares the same declared source closure before allocating an owned rebuild target.</summary>
     internal static async ValueTask<MaintenanceScope> AcquireRebuildAsync<TGraphKey>(
         MySqlGraphMutationScope frame,
@@ -602,6 +567,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     /// Checks the actual source operand without validating rows or recursively entering a source read.
     /// </summary>
     internal void ValidateSourceOperand(
+
+        // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         MySqlGraphMutationScope frame
     )
     {
@@ -630,6 +598,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
     /// <summary>Rejects source authority retrofitted by another guard or after an unguarded acquisition.</summary>
     internal void ValidateSourceGuard(
+
+        // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         MySqlGraphMutationScope frame,
         MySqlGraphNativeProofGuard guard
     )
@@ -656,7 +627,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     ) => SourceWitnesses.EnsureSourceReadBasisAsync(source, cancellationToken);
 
     /// <summary>Requires held post-MDL source facts without issuing another catalog read.</summary>
-    internal void RequireSourceReadBasis(
+    private void RequireSourceReadBasis(
         GraphSourceDescriptor source
     ) => SourceWitnesses.RequireSourceReadBasis(source);
 
@@ -963,7 +934,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         string? alias = null
     ) => table.Match(values, parameters, alias);
 
-    private static string Address(
+    private static string TableAddress(
         MySqlGraphMutationTable table
     ) => table.Address;
 

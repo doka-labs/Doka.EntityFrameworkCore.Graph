@@ -69,7 +69,8 @@ public sealed partial class GraphNodeIndexProjectionTests
         var rows = await CollectAsync(source.ResolveCurrent<Node, string?>(static row => row.Name), cancellationToken);
 
         // Assert
-        Assert.Equal(operation is "nearest"
+        Assert.Equal(
+            operation is "nearest"
                 ? 3
                 : 65,
             rows.Count);
@@ -78,7 +79,8 @@ public sealed partial class GraphNodeIndexProjectionTests
         Assert.True(rows[1].Current.IsSpecified);
         Assert.Null(rows[1].Current.Value);
         Assert.False(rows[2].Current.IsSpecified);
-        Assert.InRange(fixture.Guard.HostBatches,
+        Assert.InRange(
+            fixture.Guard.HostBatches,
             1,
             operation is "nearest"
                 ? 1
@@ -116,7 +118,8 @@ public sealed partial class GraphNodeIndexProjectionTests
             .IsModified = true;
 
         // Act
-        var rows = await CollectAsync(fixture
+        var rows = await CollectAsync(
+            fixture
                 .Ordered
                 .Find(1)
                 .ResolveCurrent<Node>(),
@@ -126,11 +129,13 @@ public sealed partial class GraphNodeIndexProjectionTests
         var row = Assert.Single(rows);
         Assert.Equal("updated", row.Current.Value.Name);
         Assert.NotSame(tracked, row.Current.Value);
-        Assert.Same(tracked,
+        Assert.Same(
+            tracked,
             Assert.Single(fixture.Context.ChangeTracker.Entries())
                 .Entity);
 
-        Assert.Equal(EntityState.Modified,
+        Assert.Equal(
+            EntityState.Modified,
             fixture.Context.Entry(tracked)
                 .State);
 
@@ -237,14 +242,16 @@ public sealed partial class GraphNodeIndexProjectionTests
 
         // Act
         var position = second.ImportPosition(encoded);
-        var next = await second.ToPageAsync(new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
+        var next = await second.ToPageAsync(
+            new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
             cancellationToken);
 
         var failure = Record.Exception(() => changed.ImportPosition(encoded));
 
         // Assert
         Assert.Equal([3, 4], next.Items.Select(static row => row.IndexValue.Reference.Key));
-        Assert.Equal(GraphQueryFailureReason.InvalidPosition,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidPosition,
             Assert.IsType<GraphQueryException>(failure)
                 .Reason);
     }
@@ -282,7 +289,8 @@ public sealed partial class GraphNodeIndexProjectionTests
             .Flatten()
             .InnerExceptions;
 
-        Assert.Equal("Current projection failed.",
+        Assert.Equal(
+            "Current projection failed.",
             Assert.IsType<InvalidOperationException>(errors[0])
                 .Message);
 
@@ -292,9 +300,10 @@ public sealed partial class GraphNodeIndexProjectionTests
 
     private static string ThrowCurrent(
         long node
-    ) => throw new InvalidOperationException(node > 0
-        ? "Current projection failed."
-        : "Unexpected input.");
+    ) => throw new InvalidOperationException(
+        node > 0
+            ? "Current projection failed."
+            : "Unexpected input.");
 
     private static async Task<List<T>> CollectAsync<T>(
         GraphNodeIndexQuery<T> query,

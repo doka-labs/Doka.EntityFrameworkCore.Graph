@@ -30,7 +30,8 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
 
         // Assert
         Assert.Equal(2, callbacks.Length);
-        Assert.All(callbacks,
+        Assert.All(
+            callbacks,
             method =>
             {
                 Assert.Equal(typeof(void), method.ReturnType);
@@ -150,7 +151,8 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
     )
     {
         // Arrange
-        var artifacts = Path.Combine(Path.GetTempPath(),
+        var artifacts = Path.Combine(
+            Path.GetTempPath(),
             "doka-graph-node-index-native-smoke",
             Guid
                 .NewGuid()
@@ -161,7 +163,8 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
             .AddFilter(new NativeInputs(storage))
             .AddJob(Job.Dry.WithRuntime(CoreRuntime.Core10_0));
 
-        var prepared = BenchmarkSmokeSelection.DryBenchmarks(typeof(NativeNodeIndexMaintenanceBenchmarks),
+        var prepared = BenchmarkSmokeSelection.DryBenchmarks(
+            typeof(NativeNodeIndexMaintenanceBenchmarks),
             artifacts,
             config);
 
@@ -175,7 +178,8 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
         Assert.Equal(2, cases);
         Assert.False(summary.HasCriticalValidationErrors);
         Assert.Equal(2, summary.Reports.Length);
-        Assert.All(summary.Reports,
+        Assert.All(
+            summary.Reports,
             report =>
             {
                 Assert.True(report.Success);

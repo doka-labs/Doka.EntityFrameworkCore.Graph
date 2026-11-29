@@ -3,8 +3,6 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Captures declared outputs after the real inner execution, before relational reset and acceptance.</summary>
 internal sealed class GraphHostProofBatchExecutor : IBatchExecutor
 {
-    private IBatchExecutor? _inner;
-
     public GraphHostProofBatchExecutor(
         GraphHostProofScopeState state
     )
@@ -13,7 +11,7 @@ internal sealed class GraphHostProofBatchExecutor : IBatchExecutor
     }
 
     /// <summary>Gets the lazily resolved original from the same actual EF scope.</summary>
-    internal IBatchExecutor Inner => _inner ??=
+    internal IBatchExecutor Inner => field ??=
         GraphHostProofServiceRegistration.Original<IBatchExecutor>(State.Services);
 
     /// <summary>Gets the actual shared rental state for final topology verification.</summary>

@@ -10,20 +10,23 @@ public sealed class GraphNodeIndexLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await Fixture.CreateAsync(cancellationToken);
-        fixture.Context.Add(new GraphNodeIndexGenerationStoreTests.Node
-        {
-            GraphId = 1,
-            Id = 99,
-        });
+        fixture.Context.Add(
+            new GraphNodeIndexGenerationStoreTests.Node
+            {
+                GraphId = 1,
+                Id = 99,
+            });
 
         var generation = Guid.NewGuid();
 
         // Act
-        var published = await GraphNodeIndexLifecycle.RunAsync(fixture.Binding,
+        var published = await GraphNodeIndexLifecycle.RunAsync(
+            fixture.Binding,
             fixture.Index,
             async (session, boundary, currentCancellationToken) =>
             {
-                var store = new GraphNodeIndexGenerationStore<long>(fixture.Binding.HostBinding,
+                var store = new GraphNodeIndexGenerationStore<long>(
+                    fixture.Binding.HostBinding,
                     fixture.Index,
                     1,
                     session);
@@ -62,13 +65,15 @@ public sealed class GraphNodeIndexLifecycleTests
         var failure = new InvalidOperationException("publication probe");
 
         // Act
-        var observed = await Record.ExceptionAsync(() => GraphNodeIndexLifecycle.RunAsync<int, bool>(fixture.Binding,
+        var observed = await Record.ExceptionAsync(() => GraphNodeIndexLifecycle.RunAsync<int, bool>(
+            fixture.Binding,
             fixture.Index,
             async (session, _, currentCancellationToken) =>
             {
                 // WHY: RunAsync awaits this callback before the fixture's outer await-using disposes its context.
                 // ReSharper disable once AccessToDisposedClosure
-                var store = new GraphNodeIndexGenerationStore<long>(fixture.Binding.HostBinding,
+                var store = new GraphNodeIndexGenerationStore<long>(
+                    fixture.Binding.HostBinding,
 
                     // ReSharper disable once AccessToDisposedClosure
                     fixture.Index,
@@ -107,7 +112,8 @@ public sealed class GraphNodeIndexLifecycleTests
         var called = false;
 
         // Act
-        var failure = await Record.ExceptionAsync(() => GraphNodeIndexLifecycle.RunAsync(fixture.Binding,
+        var failure = await Record.ExceptionAsync(() => GraphNodeIndexLifecycle.RunAsync(
+            fixture.Binding,
             foreign,
             (_, _, _) =>
             {
@@ -174,11 +180,13 @@ public sealed class GraphNodeIndexLifecycleTests
             context.ChangeTracker.Clear();
             var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
             var host = GraphBinding.Create(context, typeof(GraphNodeIndexGenerationStoreTests.StorageGraph));
-            var identity = new GraphReferenceBinding<int>(host.ReferenceDomain,
+            var identity = new GraphReferenceBinding<int>(
+                host.ReferenceDomain,
                 1,
                 host.ReferenceProvider.GetGraphReferenceComparison<int>(host.Descriptor));
 
-            return new Fixture(connection,
+            return new Fixture(
+                connection,
                 context,
                 transaction,
                 new GraphMutationBinding<int>(host, identity, null, explicitStructural: true, restricted: false));

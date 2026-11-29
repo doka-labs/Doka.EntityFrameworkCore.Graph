@@ -1288,7 +1288,7 @@ public sealed class GraphNativeColumnDomainTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Selected is { } selected
@@ -1306,7 +1306,7 @@ public sealed class GraphNativeColumnDomainTests
     }
 
     /// <summary>Supplies one copied private proof address.</summary>
-    public sealed class DomainGraph : GraphAccess<long, DomainKey> { }
+    public sealed class DomainGraph : GraphAccess<long, DomainKey>;
 
     /// <summary>Declares every observed drift field as an actual canonical coordinate.</summary>
     public readonly record struct DomainKey(
@@ -1317,7 +1317,7 @@ public sealed class GraphNativeColumnDomainTests
     );
 
     /// <summary>Supplies actual FK-backed simple endpoint addresses.</summary>
-    public sealed class ForeignDomainGraph : GraphAccess<long, string> { }
+    public sealed class ForeignDomainGraph : GraphAccess<long, string>;
 
     /// <summary>Supplies source columns with independently installed native facets.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

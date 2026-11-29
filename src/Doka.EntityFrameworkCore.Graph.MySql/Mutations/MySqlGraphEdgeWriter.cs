@@ -6,9 +6,6 @@ internal static partial class MySqlGraphEdgeWriter
     /// <summary>Inspects source shape only; current presence never chooses a hypothetical insertion owner.</summary>
     internal static GraphSupport Inspect<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding,
-        GraphEdgeMutationOperation operation,
-        string? dataName,
-        Type? dataType,
         bool requireOriginalSource = true
     )
         where TGraphKey : notnull

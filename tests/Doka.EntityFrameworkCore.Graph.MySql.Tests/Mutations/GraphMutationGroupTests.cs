@@ -149,7 +149,8 @@ public sealed class GraphMutationGroupTests
         await GraphLocalEdgeMutationTests.SeedAsync(setup, cancellationToken);
         await using var host = database.CreateContext();
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        await host.Database.ExecuteSqlRawAsync("UPDATE `NativeNodes` SET `Payload`='host-before' WHERE `Id`=3",
+        await host.Database.ExecuteSqlRawAsync(
+            "UPDATE `NativeNodes` SET `Payload`='host-before' WHERE `Id`=3",
             cancellationToken);
 
         var writer = host

@@ -24,7 +24,6 @@ internal sealed partial class MySqlGraphSessionLease : IAsyncDisposable
     private MySqlGraphCommandDiagnostics? _commandDiagnostics;
     private bool _disposed;
     private MySqlGraphCommandExecutionObservation? _executionObservation;
-    private string? _nativeHealthSavepoint;
 
     private MySqlGraphSessionLease(
         GraphContextRental rental,
@@ -59,7 +58,7 @@ internal sealed partial class MySqlGraphSessionLease : IAsyncDisposable
     internal DbTransaction? NativeTransaction { get; }
 
     /// <summary>Gets one collision-resistant private savepoint name belonging to this native rental.</summary>
-    internal string NativeHealthSavepoint => _nativeHealthSavepoint
+    internal string NativeHealthSavepoint => field
         ??= "doka_g_health_"
         + Guid
             .NewGuid()
@@ -299,7 +298,7 @@ internal sealed partial class MySqlGraphSessionLease : IAsyncDisposable
     }
 
     /// <summary>Publishes an observed native epoch on the same entry that owns physical-operation exclusion.</summary>
-    internal static MySqlGraphHostProofAuthority ObserveAuthority(
+    internal static void ObserveAuthority(
         MySqlConnection connection,
         DbTransaction transaction,
         bool observedEfBirth
@@ -313,9 +312,9 @@ internal sealed partial class MySqlGraphSessionLease : IAsyncDisposable
                 "Native epoch observation requires its actual open connection and transaction.");
         }
 
-        return s_connectionLeases
+        s_connectionLeases
             .GetValue(connection, static _ => new Lease())
-            .ObserveAuthority(connection, transaction, observedEfBirth);
+            .PublishObservedAuthority(connection, transaction, observedEfBirth);
     }
 
     /// <summary>Acquires a different admitted child's context gate while retaining this physical gate.</summary>
@@ -584,6 +583,9 @@ internal sealed partial class MySqlGraphSessionLease : IAsyncDisposable
     /// <summary>Qualifies the existing native provider connection without opening it.</summary>
     internal static MySqlConnection NativeConnectionFor(
         IRelationalConnection connection
+
+        // WHY: The type pattern binds the checked value directly; an 'as' cast would hide the type test.
+        // ReSharper disable once ReplaceConditionalExpressionWithNullCoalescing
     ) => connection.DbConnection is MySqlConnection native
         ? native
         : throw new GraphQueryException(
@@ -646,14 +648,13 @@ internal sealed partial class MySqlGraphSessionLease : IAsyncDisposable
             MySqlGraphSessionLease session
         ) => Interlocked.CompareExchange(ref _activeSession, null, session);
 
-        internal MySqlGraphHostProofAuthority ObserveAuthority(
+        internal void PublishObservedAuthority(
             MySqlConnection connection,
             DbTransaction transaction,
             bool observedEfBirth
         )
         {
             MySqlGraphHostProofAuthority? previous;
-            MySqlGraphHostProofAuthority current;
 
             // WHY: Authority publication shares one private gate; consumers of the lease cannot
             // acquire it and accidentally participate in native transaction lock ordering.
@@ -664,16 +665,15 @@ internal sealed partial class MySqlGraphSessionLease : IAsyncDisposable
                 if (previous is not null
                     && ReferenceEquals(previous.Transaction, transaction))
                 {
-                    return previous;
+                    return;
                 }
 
-                current = new MySqlGraphHostProofAuthority(connection, transaction, observedEfBirth);
-                Volatile.Write(ref _authority, current);
+                Volatile.Write(
+                    ref _authority,
+                    new MySqlGraphHostProofAuthority(connection, transaction, observedEfBirth));
             }
 
             previous?.Retire();
-
-            return current;
         }
 
         internal void Acquire()

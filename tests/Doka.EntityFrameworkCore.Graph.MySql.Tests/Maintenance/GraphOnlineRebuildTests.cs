@@ -22,7 +22,7 @@ public sealed partial class GraphOnlineRebuildTests
     public static TheoryData<string, string, bool> Layouts => MaintenanceFixture.Layouts();
 
     /// <summary>Uses representative actual compact storage for independent failure families.</summary>
-    public static TheoryData<string, bool, string> Failures
+    public static TheoryData<string, bool, string> FailureCases
     {
         get
         {
@@ -113,7 +113,7 @@ public sealed partial class GraphOnlineRebuildTests
 
     /// <summary>Preserves independent phase, activation and recovery outcomes for real native failures.</summary>
     [Theory]
-    [MemberData(nameof(Failures))]
+    [MemberData(nameof(FailureCases))]
     public async Task FailureAsync_NativeFailureFamilies_KeepCommitActivationAndRecoverySeparate(
         string target,
         bool named,
@@ -359,11 +359,13 @@ public sealed partial class GraphOnlineRebuildTests
                                 Enabled = true,
                             });
 
-                        hostSaved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync,
+                        hostSaved = await writer.SaveGraphHostChangesAsync(
+                            writer.SaveChangesAsync,
                             callbackCancellationToken);
 
                         await transaction.CommitAsync(callbackCancellationToken);
-                        readAfterHostChange = await ReadPairAsync(database,
+                        readAfterHostChange = await ReadPairAsync(
+                            database,
                             scope,
                             "first",
                             "isolate",
@@ -410,6 +412,7 @@ public sealed partial class GraphOnlineRebuildTests
 
         return new SuccessResult(
             receipt.Mode,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             phases.ToArray(),

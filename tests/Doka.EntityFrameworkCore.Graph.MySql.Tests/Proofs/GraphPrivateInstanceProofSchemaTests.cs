@@ -638,12 +638,12 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             context
                 .Model
                 .FindEntityType(typeof(RangeA<string>))
-                ?.FindProperty(nameof(RangeA<string>.Id))
+                ?.FindProperty(nameof(RangeA<>.Id))
             ?? throw new InvalidOperationException("The actual first source identity is absent."),
             context
                 .Model
                 .FindEntityType(typeof(RangeB<string>))
-                ?.FindProperty(nameof(RangeB<string>.Id))
+                ?.FindProperty(nameof(RangeB<>.Id))
             ?? throw new InvalidOperationException("The actual second source identity is absent."),
             privateOwner.FindProperty("GraphAddress1")
             ?? throw new InvalidOperationException("The actual selected family address is absent."),
@@ -769,7 +769,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             ?? throw new InvalidOperationException("The actual finite source table is absent."),
             metadata.GetSchema());
 
-        var property = metadata.FindProperty(nameof(RangeA<string>.Id))
+        var property = metadata.FindProperty(nameof(RangeA<>.Id))
             ?? throw new InvalidOperationException("The actual finite source identity is absent.");
 
         var addresses = new[]
@@ -843,9 +843,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     [MemberData(nameof(CatalogModeCases))]
     public async Task
         ValidateInstalledSchemaAsync_NonBmpFiniteSourcesAndTheirVarcharFamily_PassActualOwnColumnAdmission(
-        string target,
-        bool ddlNoEscapes
-    )
+            string target,
+            bool ddlNoEscapes
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1067,7 +1067,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var installed = context.Model.FindEntityType(binding.Descriptor.Workset.OwnerEntityName)
             ?? throw new InvalidOperationException("The installed operation owner is absent.");
 
-        var sourceProperty = source.FindProperty(nameof(RangeA<string>.Id))
+        var sourceProperty = source.FindProperty(nameof(RangeA<>.Id))
             ?? throw new InvalidOperationException("The actual finite source identity is absent.");
 
         var installedProperty = installed.FindProperty("G1")
@@ -1105,6 +1105,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                 .Contains("NO_BACKSLASH_ESCAPES", StringComparer.OrdinalIgnoreCase));
 
         Assert.Equal(actualMembers, members);
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         Assert.NotEqual(declaredMembers, members.ToArray());
@@ -1365,14 +1366,14 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     [MemberData(nameof(FiniteDomainCases))]
     public async Task
         ExecuteSqlInterpolatedAsync_ClosedNative_UnionCandidateExposesCaseAndSetOrderLossAgainstOrdinarySources(
-        string target,
-        string profile,
-        string first,
-        string second,
-        string candidate,
-        string left,
-        string right
-    )
+            string target,
+            string profile,
+            string first,
+            string second,
+            string candidate,
+            string left,
+            string right
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1892,7 +1893,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         // Act
         await InsertRangeAsync(context, 0, 12345L, operationCancellationToken: TestContext.Current.CancellationToken);
-        await InsertRangeAsync(context,
+        await InsertRangeAsync(
+            context,
             1,
             long.MaxValue,
             operationCancellationToken: TestContext.Current.CancellationToken);
@@ -2183,12 +2185,14 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await context.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
 
         // Act
-        await InsertRangeAsync(context,
+        await InsertRangeAsync(
+            context,
             0,
             values[0],
             operationCancellationToken: TestContext.Current.CancellationToken);
 
-        await InsertRangeAsync(context,
+        await InsertRangeAsync(
+            context,
             1,
             values[1],
             operationCancellationToken: TestContext.Current.CancellationToken);
@@ -2323,7 +2327,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await query.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
 
         // Act
-        await InsertRangeAsync(context,
+        await InsertRangeAsync(
+            context,
             0,
             "shared ",
             operationCancellationToken: TestContext.Current.CancellationToken);
@@ -2504,6 +2509,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         return new FiniteProofObservation(
             first,
             second,
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             values.ToArray(),
@@ -2813,9 +2819,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         long Id
     );
 
-    public sealed class FamilyGraph : GraphAccess<FamilyKey, long> { }
+    public sealed class FamilyGraph : GraphAccess<FamilyKey, long>;
 
-    public sealed class FixedGraph : GraphAccess<long, long> { }
+    public sealed class FixedGraph : GraphAccess<long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class FixedNode
@@ -2862,7 +2868,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeGraph<T> : GraphAccess<RangeKey<T>, long>
-        where T : notnull { }
+        where T : notnull;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeA<T>

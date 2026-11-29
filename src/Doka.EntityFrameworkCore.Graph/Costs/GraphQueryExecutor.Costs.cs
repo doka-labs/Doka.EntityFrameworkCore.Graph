@@ -58,7 +58,8 @@ internal abstract partial class GraphQueryExecutor
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TCost : struct => new(GraphSupportStatus.Unsupported,
+        where TCost : struct => new(
+        GraphSupportStatus.Unsupported,
         [new GraphSupportRequirement("NativeCostExecutorRequired")]);
 
     protected virtual Task<TResult> ExecuteCostCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TCost, TResult>(

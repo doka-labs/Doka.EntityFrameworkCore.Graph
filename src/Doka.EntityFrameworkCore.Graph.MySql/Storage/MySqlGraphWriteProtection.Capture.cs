@@ -591,7 +591,7 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         var sql = $$"""
-            SELECT 1 FROM {{Address(table)}} WHERE {{Match(table, left, parameters)}} AND
+            SELECT 1 FROM {{TableAddress(table)}} WHERE {{Match(table, left, parameters)}} AND
              {{Match(table, right, parameters)}} LOCK IN SHARE MODE
             """;
 
@@ -633,7 +633,7 @@ internal sealed partial class MySqlGraphWriteProtection
     }
 
     /// <summary>Compares complete protected canonical nodes using actual current native column semantics.</summary>
-    internal async ValueTask<bool> SameNodeAsync(
+    private async ValueTask<bool> SameNodeAsync(
         ProtectedRow first,
         ProtectedRow second,
         CancellationToken cancellationToken
@@ -682,8 +682,8 @@ internal sealed partial class MySqlGraphWriteProtection
             second.Value);
 
         var sql = $$"""
-            SELECT {{string.Join(" AND ", predicates)}} FROM {{Address(left)}} AS {{Quote("first")}} CROSS
-             JOIN {{Address(right)}} AS {{Quote("second")}} WHERE {{
+            SELECT {{string.Join(" AND ", predicates)}} FROM {{TableAddress(left)}} AS {{Quote("first")}} CROSS
+             JOIN {{TableAddress(right)}} AS {{Quote("second")}} WHERE {{
                  Match(left, firstLocator, parameters, "first")
              }} AND {{
                  Match(right, secondLocator, parameters, "second")

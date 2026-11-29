@@ -28,7 +28,8 @@ public sealed class GraphNodeIndexCursorFailureTests
     {
         // Arrange
         var rows = new Rows(failureAt);
-        var query = new GraphNodeIndexQuery<int>("private-position",
+        var query = new GraphNodeIndexQuery<int>(
+            "private-position",
             new GraphQueryOptions(),
             () =>
             {
@@ -45,13 +46,13 @@ public sealed class GraphNodeIndexCursorFailureTests
         {
             await foreach (var _ in query
                 .ReadAsync(TestContext.Current.CancellationToken)
-                .WithCancellation(TestContext.Current.CancellationToken)
                 .ConfigureAwait(false)) { }
         });
 
         // Assert
         var aggregate = Assert.IsType<AggregateException>(failure);
-        Assert.Collection(aggregate.InnerExceptions,
+        Assert.Collection(
+            aggregate.InnerExceptions,
             primary => Assert.Same(rows.Primary, primary),
             cleanup => Assert.Same(rows.Cleanup, cleanup));
 

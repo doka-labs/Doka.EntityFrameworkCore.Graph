@@ -43,7 +43,7 @@ public sealed class UtcDateTimeConverter : ValueConverter<DateTime, DateTime>
 }
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class FamilyGraph : GraphAccess<FamilyId, PersonId> { }
+public sealed class FamilyGraph : GraphAccess<FamilyId, PersonId>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimGraph : GraphAccess<ScopeKey, ResourceKey, MembershipId>
@@ -68,20 +68,20 @@ public sealed class RouteGraph : GraphAccess<Guid, Guid, Guid>
 }
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class MixedGraph : GraphAccess<Guid, long> { }
+public sealed class MixedGraph : GraphAccess<Guid, long>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class ShadowGraph : GraphAccess<Guid, long> { }
+public sealed class ShadowGraph : GraphAccess<Guid, long>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class FixedGraph : GraphAccess<FamilyId, long> { }
+public sealed class FixedGraph : GraphAccess<FamilyId, long>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class BasicGraph : GraphAccess<Guid, long> { }
+public sealed class BasicGraph : GraphAccess<Guid, long>;
 
-public sealed class WrongKeyGraph : GraphAccess<Guid, Guid> { }
+public sealed class WrongKeyGraph : GraphAccess<Guid, Guid>;
 
-public sealed class ComponentOwnerGraph : GraphAccess<ScopeKey, ResourceKey, ResourceKey> { }
+public sealed class ComponentOwnerGraph : GraphAccess<ScopeKey, ResourceKey, ResourceKey>;
 
 public sealed record RelationValues(
     string Origin,
@@ -403,7 +403,7 @@ public sealed class ComponentDuration
     public long ElapsedTicks { get; set; }
 }
 
-public sealed class TextGraph : GraphAccess<Guid, string> { }
+public sealed class TextGraph : GraphAccess<Guid, string>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class TextNode
@@ -420,7 +420,7 @@ public sealed class TextEdge
     public string ToId { get; set; } = string.Empty;
 }
 
-public sealed class ShadowComponentGraph : GraphAccess<ScopeKey, ResourceKey, MembershipId> { }
+public sealed class ShadowComponentGraph : GraphAccess<ScopeKey, ResourceKey, MembershipId>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ShadowComponentWindow
@@ -430,7 +430,7 @@ public sealed class ShadowComponentWindow
     public DateTime? UntilUtc { get; set; }
 }
 
-public sealed class ProjectionGraph : GraphAccess<Guid, long> { }
+public sealed class ProjectionGraph : GraphAccess<Guid, long>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ProjectionParticipation
@@ -462,10 +462,10 @@ public sealed class GlobalEndpointEdge
 }
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class JoinedSimpleGraph : GraphAccess<ScopeKey, Guid> { }
+public sealed class JoinedSimpleGraph : GraphAccess<ScopeKey, Guid>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class JoinedMultiGraph : GraphAccess<ScopeKey, Guid, Guid> { }
+public sealed class JoinedMultiGraph : GraphAccess<ScopeKey, Guid, Guid>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class JoinedNode
@@ -521,13 +521,13 @@ public sealed class JoinedDuration
 }
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class OwnerDirectedGraph : GraphAccess<ScopeKey, ResourceKey> { }
+public sealed class OwnerDirectedGraph : GraphAccess<ScopeKey, ResourceKey>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class OwnerUndirectedGraph : GraphAccess<ScopeKey, ResourceKey> { }
+public sealed class OwnerUndirectedGraph : GraphAccess<ScopeKey, ResourceKey>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class OwnerMixedGraph : GraphAccess<ScopeKey, ResourceKey> { }
+public sealed class OwnerMixedGraph : GraphAccess<ScopeKey, ResourceKey>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerNode
@@ -588,7 +588,7 @@ public readonly record struct OwnerAliasNodeKey(
     public EdgeKind ExtraKind => Kind;
 }
 
-public sealed class OwnerMalformedGraph : GraphAccess<ScopeKey, OwnerAliasNodeKey> { }
+public sealed class OwnerMalformedGraph : GraphAccess<ScopeKey, OwnerAliasNodeKey>;
 
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class OwnerAliasNode
@@ -629,6 +629,8 @@ public sealed class OwnerAliasWindow
 
 public sealed class MappingCaptureProbe
 {
+    // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
+    // ReSharper disable once ReplaceWithFieldKeyword
     private readonly MappingContext _context;
 
     public MappingCaptureProbe(
@@ -677,6 +679,8 @@ public static class CapturingConverterProbe
 
 public sealed class CapturingFamilyIdConverter : ValueConverter<FamilyId, Guid>
 {
+    // WHY: EF Core creates this converter through HaveConversion<CapturingFamilyIdConverter>().
+    // ReSharper disable once UnusedMember.Global
     public CapturingFamilyIdConverter() : this(
         CapturingConverterProbe.Current.Value
         ?? throw new InvalidOperationException("The capture probe was not configured.")) { }
@@ -716,6 +720,8 @@ public static class AmbiguousKnownTypeProbe
 {
     public static readonly AsyncLocal<Type?> Current = new();
 
+    // WHY: GraphCompiledModelTests substitutes this member into generated model source.
+    // ReSharper disable once UnusedMember.Global
     public static Type ClrType => Current.Value
         ?? throw new InvalidOperationException("The duplicate CLR identity probe was not configured.");
 }

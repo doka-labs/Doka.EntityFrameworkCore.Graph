@@ -11,7 +11,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         binding.Validate();
         delta?.RequireBinding(binding);
 
-        return QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(binding, GraphEdgeMutationOperation.Ensure, null, null);
+        return QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(binding);
     }
 
     internal override Task<GraphGroupReceipt> ExecuteGroupAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -52,7 +52,8 @@ internal abstract partial class GraphRelationalMutationExecutor
                 {
                     directEffects = await OwnAsync(
                             await GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>
-                                .OpenAsync(writer.Binding,
+                                .OpenAsync(
+                                    writer.Binding,
                                     store.ReadSession,
                                     store.ReadPlatform,
                                     callbackCancellationToken)

@@ -43,17 +43,20 @@ public sealed class GraphNodeIndexClockOperandTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        var origin = new DateTime(beforeEpoch
+        var origin = new DateTime(
+            beforeEpoch
                 ? 1999
                 : 2026,
             1,
@@ -99,9 +102,10 @@ public sealed class GraphNodeIndexClockOperandTests
                     .Property<TimeSpan>("Duration")
                     .CurrentValue =
                 TimeSpan
-                    .FromSeconds(beforeEpoch
-                        ? -1
-                        : 1)
+                    .FromSeconds(
+                        beforeEpoch
+                            ? -1
+                            : 1)
                     .Add(TimeSpan.FromTicks(index * 10));
         }
 
@@ -154,9 +158,10 @@ public sealed class GraphNodeIndexClockOperandTests
 
         var timeBoundary = new TimeOnly(12, 0).Add(TimeSpan.FromTicks(1));
         var durationBoundary = TimeSpan
-            .FromSeconds(beforeEpoch
-                ? -1
-                : 1)
+            .FromSeconds(
+                beforeEpoch
+                    ? -1
+                    : 1)
             .Add(TimeSpan.FromTicks(1));
 
         var boundary = origin.AddTicks(1);
@@ -223,49 +228,57 @@ public sealed class GraphNodeIndexClockOperandTests
 
         model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(source =>
         {
-            source.HasOrderedIndex<DateTime>("clock-process",
+            source.HasOrderedIndex<DateTime>(
+                "clock-process",
                 index => index
                     .UseStorage(GraphNodeIndexStorage.Process)
                     .WithVisibility(GraphNodeIndexVisibility.Fixed)
                     .Key(row => EF.Property<DateTime>(row, "SortClock")));
 
-            source.HasOrderedIndex<DateTime>("clock-database",
+            source.HasOrderedIndex<DateTime>(
+                "clock-database",
                 index => index
                     .UseStorage(GraphNodeIndexStorage.Database)
                     .WithVisibility(GraphNodeIndexVisibility.Fixed)
                     .Key(row => EF.Property<DateTime>(row, "SortClock")));
 
-            source.HasOrderedIndex<long>("converted-process",
+            source.HasOrderedIndex<long>(
+                "converted-process",
                 index => index
                     .UseStorage(GraphNodeIndexStorage.Process)
                     .WithVisibility(GraphNodeIndexVisibility.Fixed)
                     .Key(row => EF.Property<long>(row, "ConvertedClock")));
 
-            source.HasOrderedIndex<long>("converted-database",
+            source.HasOrderedIndex<long>(
+                "converted-database",
                 index => index
                     .UseStorage(GraphNodeIndexStorage.Database)
                     .WithVisibility(GraphNodeIndexVisibility.Fixed)
                     .Key(row => EF.Property<long>(row, "ConvertedClock")));
 
-            source.HasOrderedIndex<TimeOnly>("time-process",
+            source.HasOrderedIndex<TimeOnly>(
+                "time-process",
                 index => index
                     .UseStorage(GraphNodeIndexStorage.Process)
                     .WithVisibility(GraphNodeIndexVisibility.Fixed)
                     .Key(row => EF.Property<TimeOnly>(row, "Time")));
 
-            source.HasOrderedIndex<TimeOnly>("time-database",
+            source.HasOrderedIndex<TimeOnly>(
+                "time-database",
                 index => index
                     .UseStorage(GraphNodeIndexStorage.Database)
                     .WithVisibility(GraphNodeIndexVisibility.Fixed)
                     .Key(row => EF.Property<TimeOnly>(row, "Time")));
 
-            source.HasOrderedIndex<TimeSpan>("duration-process",
+            source.HasOrderedIndex<TimeSpan>(
+                "duration-process",
                 index => index
                     .UseStorage(GraphNodeIndexStorage.Process)
                     .WithVisibility(GraphNodeIndexVisibility.Fixed)
                     .Key(row => EF.Property<TimeSpan>(row, "Duration")));
 
-            source.HasOrderedIndex<TimeSpan>("duration-database",
+            source.HasOrderedIndex<TimeSpan>(
+                "duration-database",
                 index => index
                     .UseStorage(GraphNodeIndexStorage.Database)
                     .WithVisibility(GraphNodeIndexVisibility.Fixed)

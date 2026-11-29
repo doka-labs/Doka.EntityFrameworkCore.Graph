@@ -316,9 +316,9 @@ public sealed class GraphVirtualEndpointIndexTests
         });
     }
 
-    public sealed class EndpointGraph : GraphAccess<long, ResourceKey, long> { }
+    public sealed class EndpointGraph : GraphAccess<long, ResourceKey, long>;
 
-    public sealed class ScopedEndpointGraph : GraphAccess<ResourceKey, long, long> { }
+    public sealed class ScopedEndpointGraph : GraphAccess<ResourceKey, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class Instance

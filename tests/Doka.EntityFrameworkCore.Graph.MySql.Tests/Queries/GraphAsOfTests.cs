@@ -347,13 +347,15 @@ public sealed class GraphAsOfTests
                 ? "K0"
                 : "E0";
 
-            catalogs.Add(await GraphSetLookupTests.RowsAsync(context,
-                $$"""
-                SHOW INDEX
-                FROM {{address}}
-                """,
-                [],
-                cancellationToken));
+            catalogs.Add(
+                await GraphSetLookupTests.RowsAsync(
+                    context,
+                    $$"""
+                    SHOW INDEX
+                    FROM {{address}}
+                    """,
+                    [],
+                    cancellationToken));
 
             plans.Add(
                 await GraphSetLookupTests.RowsAsync(

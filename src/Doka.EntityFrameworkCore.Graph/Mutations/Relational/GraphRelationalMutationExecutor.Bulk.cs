@@ -120,7 +120,8 @@ internal abstract partial class GraphRelationalMutationExecutor
 
                 outputs = await OwnAsync(
                         await GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>
-                            .OpenAsync(request.Binding,
+                            .OpenAsync(
+                                request.Binding,
                                 store.ReadSession,
                                 store.ReadPlatform,
                                 callbackCancellationToken)

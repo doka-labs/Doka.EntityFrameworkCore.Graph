@@ -428,6 +428,7 @@ public sealed class GraphReadScopeTests
 
                 committedEdges = rows
                     .Select(edge => (edge.FromId, edge.ToId))
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray();
@@ -1147,7 +1148,7 @@ public sealed class GraphReadScopeTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var match = Regex.Match(
@@ -1170,7 +1171,7 @@ public sealed class GraphReadScopeTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (_discovered
@@ -1219,7 +1220,7 @@ internal sealed class NativeReadBoundaryInterceptor : DbCommandInterceptor
         DbCommand command,
         CommandExecutedEventData eventData,
         DbDataReader result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         if (_selected(command.CommandText)

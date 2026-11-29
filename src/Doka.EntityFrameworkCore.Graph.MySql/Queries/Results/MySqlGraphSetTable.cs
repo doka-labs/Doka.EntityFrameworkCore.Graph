@@ -55,7 +55,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
     internal override IReadOnlySet<Expression> KnownRoots => _knownRoots;
     internal override IEntityType Metadata { get; }
 
-    internal MySqlGraphSession Session { get; }
+    private MySqlGraphSession Session { get; }
 
     internal override void Publish() => _published = true;
 
@@ -635,6 +635,9 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
         await ExecuteExactAsync(
                 $$"""DELETE FROM {{table}} WHERE {{ScopePredicate()}}""",
                 ScopeParameters(),
+
+                // WHY: The native affected-row count must match the expected effect.
+                // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                 affected =>
                 {
                     if (affected != count
@@ -692,6 +695,9 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                  ({{string.Join(", ", values)}})
                 """,
                 ScopeParameters(),
+
+                // WHY: The native affected-row count must match the expected effect.
+                // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                 affected =>
                 {
                     if (affected != 1)
@@ -711,6 +717,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
     ) => selected
         .Concat(
             s_completeColumns.Where(column => !selected.Contains(column)))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -948,11 +955,15 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
         {
             var state = new GraphQueryException(
                 GraphQueryFailureReason.CleanupRequiresHostAbort,
-                "Operation-result cleanup failed; the Host must abort the current work unit.");
-
-            state.Data["RequiresHostAbort"] = true;
-            state.Data["RequiresSessionDiscard"] = !_installed
-                || Session.Connection.DbConnection.State is not ConnectionState.Open;
+                "Operation-result cleanup failed; the Host must abort the current work unit.")
+            {
+                Data =
+                {
+                    ["RequiresHostAbort"] = true,
+                    ["RequiresSessionDiscard"] = !_installed
+                        || Session.Connection.DbConnection.State is not ConnectionState.Open,
+                },
+            };
 
             throw new AggregateException(state, failure);
         }

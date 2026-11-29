@@ -1301,13 +1301,13 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     }
 
     /// <summary>Declares the independently protected A population.</summary>
-    public sealed class GraphA : GraphAccess<long, long, long> { }
+    public sealed class GraphA : GraphAccess<long, long, long>;
 
     /// <summary>Declares the independently protected B population.</summary>
-    public sealed class GraphB : GraphAccess<long, long, long> { }
+    public sealed class GraphB : GraphAccess<long, long, long>;
 
     /// <summary>Declares the real table-split metadata control.</summary>
-    public sealed class SplitGraph : GraphAccess<long, long, long> { }
+    public sealed class SplitGraph : GraphAccess<long, long, long>;
 
     /// <summary>Owns only A's opaque Host proof and stable lifetime.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -1355,10 +1355,10 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     }
 
     /// <summary>Selects actual A discriminator rows.</summary>
-    public sealed class SourceA : SourceBase { }
+    public sealed class SourceA : SourceBase;
 
     /// <summary>Selects actual B discriminator rows.</summary>
-    public sealed class SourceB : SourceBase { }
+    public sealed class SourceB : SourceBase;
 
     /// <summary>Supplies A's independently mapped flat edge source.</summary>
     public sealed class EdgeA

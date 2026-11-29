@@ -37,7 +37,8 @@ public sealed partial class GraphNodeIndexReadOperationTests
 
         internal IAsyncEnumerable<int> Read(
             CancellationToken cancellationToken
-        ) => GraphNodeIndexReadOperation.ReadAsync(Binding,
+        ) => GraphNodeIndexReadOperation.ReadAsync(
+            Binding,
             Platform,
             Execution,
             (_, _) => Cursor,

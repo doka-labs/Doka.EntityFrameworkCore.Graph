@@ -54,23 +54,25 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
 
             await context.Database.EnsureCreatedAsync(cancellationToken);
             context.Add(new Instance { Id = 1 });
-            context.Add(new FirstNode
-            {
-                GraphId = 1,
-                Id = "A",
-                X = 1,
-                Rank = 10,
-            });
+            context.Add(
+                new FirstNode
+                {
+                    GraphId = 1,
+                    Id = "A",
+                    X = 1,
+                    Rank = 10,
+                });
 
-            context.Add(new SecondNode
-            {
-                GraphId = 1,
-                Id = otherKey,
-                X = 99,
-                Rank = 90,
-                Member = member,
-                Indexed = indexed,
-            });
+            context.Add(
+                new SecondNode
+                {
+                    GraphId = 1,
+                    Id = otherKey,
+                    X = 99,
+                    Rank = 90,
+                    Member = member,
+                    Indexed = indexed,
+                });
 
             await context.SaveChangesAsync(cancellationToken);
             context.ChangeTracker.Clear();
@@ -89,7 +91,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Enabled
@@ -106,7 +108,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
 
     /// <summary>Preserves the shared complete node-key type across independent node populations.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class PopulationGraph : GraphAccess<int, string> { }
+    public sealed class PopulationGraph : GraphAccess<int, string>;
 
     /// <summary>Maps independent native NOCASE identities and deliberately incompatible index claims.</summary>
     public abstract class PopulationContext : DbContext
@@ -164,13 +166,15 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
                         .HasGraphKey(row => row.GraphId)
                         .HasNodeKey(row => row.Id);
 
-                    source.HasKdIndex("spatial",
+                    source.HasKdIndex(
+                        "spatial",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Axis(row => row.X));
 
-                    source.HasOrderedIndex<long>("ordered",
+                    source.HasOrderedIndex<long>(
+                        "ordered",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
@@ -184,14 +188,16 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
                         .HasNodeKey(row => row.Id)
                         .WhereSource(row => row.Member);
 
-                    source.HasKdIndex("spatial",
+                    source.HasKdIndex(
+                        "spatial",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)
                             .Where(row => row.Indexed)
                             .Axis(row => row.X));
 
-                    source.HasOrderedIndex<long>("ordered",
+                    source.HasOrderedIndex<long>(
+                        "ordered",
                         index => index
                             .UseStorage(Storage)
                             .WithVisibility(GraphNodeIndexVisibility.Fixed)

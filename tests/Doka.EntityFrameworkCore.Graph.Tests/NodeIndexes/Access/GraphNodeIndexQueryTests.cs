@@ -11,7 +11,8 @@ public sealed class GraphNodeIndexQueryTests
         var query = Create(new GraphQueryOptions { MaxExaminedTransitions = 8 });
 
         // Act
-        var page = await query.ToPageAsync(new GraphPageRequest.Offset(2, 2, true),
+        var page = await query.ToPageAsync(
+            new GraphPageRequest.Offset(2, 2, true),
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -29,7 +30,8 @@ public sealed class GraphNodeIndexQueryTests
         var query = Create(new GraphQueryOptions { MaxRetainedSearchStates = 6 });
 
         // Act
-        var page = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Backward, 3, true),
+        var page = await query.ToPageAsync(
+            new GraphPageRequest.Seek(null, SeekDirection.Backward, 3, true),
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -53,7 +55,8 @@ public sealed class GraphNodeIndexQueryTests
         var position = query.ImportPosition(new GraphPagePosition("fixed-query", [boundary]).Export());
 
         // Act
-        var page = await query.ToPageAsync(new GraphPageRequest.Seek(position, direction, 2),
+        var page = await query.ToPageAsync(
+            new GraphPageRequest.Seek(position, direction, 2),
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -69,7 +72,8 @@ public sealed class GraphNodeIndexQueryTests
         var query = Create(new GraphQueryOptions());
 
         // Act
-        var page = await query.ToPageAsync(new GraphPageRequest.Offset(100, 0, true),
+        var page = await query.ToPageAsync(
+            new GraphPageRequest.Offset(100, 0, true),
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -91,7 +95,8 @@ public sealed class GraphNodeIndexQueryTests
         var exception = Record.Exception(() => query.ImportPosition(bytes));
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.InvalidPosition,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidPosition,
             Assert.IsType<GraphQueryException>(exception)
                 .Reason);
     }

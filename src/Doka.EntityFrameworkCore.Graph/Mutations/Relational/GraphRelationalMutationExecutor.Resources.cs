@@ -4,7 +4,7 @@ internal abstract partial class GraphRelationalMutationExecutor
 {
     /// <summary>Adopts the acquired resource or completes mandatory failure disposal without forward
     /// cancellation.</summary>
-    internal async ValueTask<T> OwnAsync<T>(
+    private async ValueTask<T> OwnAsync<T>(
         T resource
     )
         where T : IAsyncDisposable

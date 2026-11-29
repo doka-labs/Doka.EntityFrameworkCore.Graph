@@ -28,7 +28,6 @@ global using Microsoft.EntityFrameworkCore.Migrations.Operations;
 global using Microsoft.EntityFrameworkCore.Storage;
 global using Microsoft.Extensions.DependencyInjection;
 global using Xunit;
-global using Xunit.Sdk;
 global using Xunit.v3;
 
 // WHY: Import only the fixture/catalog owners; aliased test assemblies do not publish their linked helpers here.

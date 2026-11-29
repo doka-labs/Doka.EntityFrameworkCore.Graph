@@ -189,7 +189,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -316,7 +316,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -417,7 +417,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -496,7 +496,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -561,7 +561,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -627,7 +627,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -1035,7 +1035,7 @@ public sealed class GraphCompactReferenceTests
         await using var database = await CreateAsync(target, "both", named, cancellationToken);
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var role = Role(original);
         var generated = original
             ? "Original"
@@ -1109,7 +1109,7 @@ public sealed class GraphCompactReferenceTests
         await using var database = await CreateAsync(target, "both", named, cancellationToken);
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var role = Role(original);
         await ExecuteAsync(
             host,
@@ -1191,7 +1191,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -1263,6 +1263,7 @@ public sealed class GraphCompactReferenceTests
                 cancellationToken);
 
             afterMode = await StringAsync(host, "SELECT @@SESSION.sql_mode", cancellationToken);
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             commands = database.Probe.Commands.ToArray();
@@ -1328,7 +1329,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -1464,7 +1465,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext(interceptor: fault);
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -1659,7 +1660,7 @@ public sealed class GraphCompactReferenceTests
         var fault = new ReaderFault(reread, cleanup) { OnlyAfterDuplicate = true };
         await using var host = database.CreateContext(interceptor: fault);
         await OpenAsync(host, cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var role = Role(original);
         var table = binding.Descriptor.Adjacency!.Tables.Single(table => table.Role == role);
 
@@ -1785,7 +1786,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext(interceptor: fault);
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -1918,7 +1919,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -2030,7 +2031,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -2104,10 +2105,10 @@ public sealed class GraphCompactReferenceTests
     [MemberData(nameof(OriginalLayouts))]
     public async Task
         ResolveOriginalAsync_MissingMapsOfAnExistingOriginal_AreNotSilentlyRecreatedUnderCoveredGenerations(
-        string target,
-        string layout,
-        bool named
-    )
+            string target,
+            string layout,
+            bool named
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -2184,7 +2185,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var source = Source(binding.Descriptor, original);
         var firstExecution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
@@ -2293,7 +2294,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 256 },
             cancellationToken);
@@ -2604,7 +2605,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -2710,7 +2711,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -2782,7 +2783,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -2847,7 +2848,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -2919,8 +2920,8 @@ public sealed class GraphCompactReferenceTests
         await OpenAsync(otherHost, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         await using var otherTransaction = await otherHost.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
-        var otherBinding = Binding(otherHost, named);
+        var binding = CreateBinding(host, named);
+        var otherBinding = CreateBinding(otherHost, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var otherExecution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
@@ -3002,7 +3003,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext();
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named: true);
+        var binding = CreateBinding(host, named: true);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -3102,7 +3103,7 @@ public sealed class GraphCompactReferenceTests
         await using var host = database.CreateContext(interceptor: interference);
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -3198,7 +3199,7 @@ public sealed class GraphCompactReferenceTests
         await OpenAsync(host, cancellationToken);
         ulong otherId;
         ulong otherGeneration;
-        var otherBinding = Binding(host, named, new ScopeKey(2, 11, 8));
+        var otherBinding = CreateBinding(host, named, new ScopeKey(2, 11, 8));
 
         await using (var otherTransaction = await host.Database.BeginTransactionAsync(cancellationToken))
         {
@@ -3247,7 +3248,7 @@ public sealed class GraphCompactReferenceTests
         }
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var binding = Binding(host, named);
+        var binding = CreateBinding(host, named);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -3934,7 +3935,7 @@ public sealed class GraphCompactReferenceTests
         return result;
     }
 
-    private static GraphBinding Binding(
+    private static GraphBinding CreateBinding(
         NativeContext host,
         bool named,
         ScopeKey? scope = null
@@ -4404,7 +4405,7 @@ public sealed class GraphCompactReferenceTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Injected
@@ -4422,7 +4423,7 @@ public sealed class GraphCompactReferenceTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith(InsertPrefix, StringComparison.Ordinal)
@@ -4439,7 +4440,7 @@ public sealed class GraphCompactReferenceTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Enabled
@@ -4659,15 +4660,15 @@ public sealed class GraphCompactReferenceTests
 
     /// <summary>Declares a simple graph with no extra host inheritance.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SimpleMapGraph : GraphAccess<ScopeKey, NodeKey> { }
+    public sealed class SimpleMapGraph : GraphAccess<ScopeKey, NodeKey>;
 
     /// <summary>Declares independently named original edges.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class NamedMapGraph : GraphAccess<ScopeKey, NodeKey, OriginalKey> { }
+    public sealed class NamedMapGraph : GraphAccess<ScopeKey, NodeKey, OriginalKey>;
 
     /// <summary>Declares an explicit fixed instance without a Host instance mapping.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class FixedMapGraph : GraphAccess<long, NodeKey> { }
+    public sealed class FixedMapGraph : GraphAccess<long, NodeKey>;
 
     /// <summary>Supplies the real host graph instance.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -4704,49 +4705,49 @@ public sealed class GraphCompactReferenceTests
     public sealed class OriginalA : INativeHostEntity
     {
         /// <summary>Gets or sets the physical graph coordinate.</summary>
-        public long Graph { get; set; }
+        public long Graph { get; init; }
 
         /// <summary>Gets or sets the physical tenant coordinate.</summary>
-        public long Tenant { get; set; }
+        public long Tenant { get; init; }
 
         /// <summary>Gets or sets the converted physical locator.</summary>
-        public Guid Physical { get; set; }
+        public Guid Physical { get; init; }
 
         /// <summary>Gets or sets logical original identity.</summary>
-        public string Name { get; set; } = "";
+        public string Name { get; init; } = "";
 
         /// <summary>Gets or sets the source component.</summary>
-        public string From { get; set; } = "";
+        public string From { get; init; } = "";
 
         /// <summary>Gets or sets the target component.</summary>
-        public string To { get; set; } = "";
+        public string To { get; init; } = "";
 
         /// <summary>Gets or sets participation.</summary>
-        public bool Enabled { get; set; }
+        public bool Enabled { get; init; }
     }
 
     /// <summary>Supplies the second independent physical original population.</summary>
     public sealed class OriginalB : INativeHostEntity
     {
         /// <summary>Gets or sets the physical graph coordinate.</summary>
-        public long Graph { get; set; }
+        public long Graph { get; init; }
 
         /// <summary>Gets or sets the physical tenant coordinate.</summary>
-        public long Tenant { get; set; }
+        public long Tenant { get; init; }
 
         /// <summary>Gets or sets the converted physical locator.</summary>
-        public Guid Physical { get; set; }
+        public Guid Physical { get; init; }
 
         /// <summary>Gets or sets logical original identity.</summary>
-        public string Name { get; set; } = "";
+        public string Name { get; init; } = "";
 
         /// <summary>Gets or sets the source component.</summary>
-        public string From { get; set; } = "";
+        public string From { get; init; } = "";
 
         /// <summary>Gets or sets the target component.</summary>
-        public string To { get; set; } = "";
+        public string To { get; init; } = "";
 
         /// <summary>Gets or sets participation.</summary>
-        public bool Enabled { get; set; }
+        public bool Enabled { get; init; }
     }
 }

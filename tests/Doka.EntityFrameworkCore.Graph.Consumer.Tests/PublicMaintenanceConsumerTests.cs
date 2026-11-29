@@ -210,7 +210,8 @@ public sealed class PublicMaintenanceConsumerTests
                     // WHY: The awaited rebuild completes its phase callbacks and failure cleanup before the database is
                     // disposed.
                     // ReSharper disable once AccessToDisposedClosure
-                    await RunHostPhaseAsync(database,
+                    await RunHostPhaseAsync(
+                        database,
                         phase,
                         committed,
                         retainedTransactions,
@@ -361,6 +362,7 @@ public sealed class PublicMaintenanceConsumerTests
 
         return nodes
             .Order()
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -368,7 +370,7 @@ public sealed class PublicMaintenanceConsumerTests
 
     /// <summary>Declares a public consumer graph with named long identities and online adjacency.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class MaintenanceGraph : GraphAccess<long, long, long> { }
+    public sealed class MaintenanceGraph : GraphAccess<long, long, long>;
 
     /// <summary>Maps Host rows through public graph declarations without internal metadata access.</summary>
     public sealed class MaintenanceContext : DbContext

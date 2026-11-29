@@ -22,7 +22,8 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
         var binding = GraphBinding.Create(fixture.Context, typeof(PopulationGraph));
         var descriptor = binding.Descriptor.NodeIndexes.Single(index => index.Name == "spatial");
         var observations = new GraphExecutionObservations();
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 16 },
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 16 },
             null,
             observations,
             cancellationToken);
@@ -35,7 +36,8 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
         var failure = await Record.ExceptionAsync(async () =>
         {
             await foreach (var _ in GraphNodeIndexSourceReader
-                .ReadAsync<string>(binding,
+                .ReadAsync<string>(
+                    binding,
                     1,
                     descriptor,
                     platform,
@@ -56,7 +58,8 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
         // Assert
         if (otherKey is "a")
         {
-            Assert.Equal(GraphQueryFailureReason.SourceIdentityConflict,
+            Assert.Equal(
+                GraphQueryFailureReason.SourceIdentityConflict,
                 Assert.IsType<GraphQueryException>(failure)
                     .Reason);
 
@@ -70,16 +73,19 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
 
         Assert.Equal(GraphObservationInvalidity.None, ledger.Invalidity);
         Assert.Equal(0, ledger.ObservedRetained);
-        Assert.Equal(0,
+        Assert.Equal(
+            0,
             ledger.Role(GraphRetainedRole.SourceCursor)
                 .Current);
 
-        Assert.Equal(0,
+        Assert.Equal(
+            0,
             ledger.Role(GraphRetainedRole.ProjectionRow)
                 .Current);
 
         Assert.Equal(ledger.Acquired, ledger.Released);
-        Assert.True(ledger.Role(GraphRetainedRole.ProjectionRow)
+        Assert.True(
+            ledger.Role(GraphRetainedRole.ProjectionRow)
                 .Acquired
             > 0);
     }
@@ -102,23 +108,25 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
         // WHY: Distinct native keys enlarge each real source without changing the fixed number of source cursors.
         for (var index = 0; index < 8; index++)
         {
-            fixture.Context.Add(new FirstNode
-            {
-                GraphId = 1,
-                Id = $"first-{index}",
-                X = index,
-                Rank = index,
-            });
+            fixture.Context.Add(
+                new FirstNode
+                {
+                    GraphId = 1,
+                    Id = $"first-{index}",
+                    X = index,
+                    Rank = index,
+                });
 
-            fixture.Context.Add(new SecondNode
-            {
-                GraphId = 1,
-                Id = $"second-{index}",
-                X = index,
-                Rank = index,
-                Member = true,
-                Indexed = true,
-            });
+            fixture.Context.Add(
+                new SecondNode
+                {
+                    GraphId = 1,
+                    Id = $"second-{index}",
+                    X = index,
+                    Rank = index,
+                    Member = true,
+                    Indexed = true,
+                });
         }
 
         await fixture.Context.SaveChangesAsync(cancellationToken);
@@ -190,7 +198,8 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
                 .RefreshAsync(cancellationToken));
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.SourceIdentityConflict,
+        Assert.Equal(
+            GraphQueryFailureReason.SourceIdentityConflict,
             Assert.IsType<GraphQueryException>(failure)
                 .Reason);
     }

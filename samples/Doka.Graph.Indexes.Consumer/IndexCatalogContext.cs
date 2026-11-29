@@ -18,7 +18,7 @@ public sealed class IndexCatalogContext : DbContext
     /// <inheritdoc />
     public override Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     ) => this.SaveGraphHostChangesAsync(
         operationCancellationToken => base.SaveChangesAsync(acceptAllChangesOnSuccess, operationCancellationToken),
         cancellationToken);
@@ -63,7 +63,8 @@ public sealed class IndexCatalogContext : DbContext
                     .HasNodeKey(row => row.Id)
                     .HasEntity(row => row);
 
-                node.HasKdIndex("nearby-fixed",
+                node.HasKdIndex(
+                    "nearby-fixed",
                     index => index
                         .UseStorage(GraphNodeIndexStorage.Process)
                         .WithVisibility(GraphNodeIndexVisibility.Fixed)
@@ -71,7 +72,8 @@ public sealed class IndexCatalogContext : DbContext
                         .Axis(row => row.X)
                         .Axis(row => row.Y));
 
-                node.HasKdIndex("nearby-live",
+                node.HasKdIndex(
+                    "nearby-live",
                     index => index
                         .UseStorage(GraphNodeIndexStorage.Database)
                         .WithVisibility(GraphNodeIndexVisibility.Synchronous)
@@ -80,7 +82,8 @@ public sealed class IndexCatalogContext : DbContext
                         .Axis(row => row.Y)
                         .ToTables("CatalogNearby", null));
 
-                node.HasOrderedIndex<long?>("priority-fixed",
+                node.HasOrderedIndex<long?>(
+                    "priority-fixed",
                     index => index
                         .UseStorage(GraphNodeIndexStorage.Database)
                         .WithVisibility(GraphNodeIndexVisibility.Fixed)
@@ -89,7 +92,8 @@ public sealed class IndexCatalogContext : DbContext
                         .Nulls(GraphNodeIndexNullOrder.First)
                         .ToTables("CatalogPriority", null));
 
-                node.HasOrderedIndex<long?>("priority-live",
+                node.HasOrderedIndex<long?>(
+                    "priority-live",
                     index => index
                         .UseStorage(GraphNodeIndexStorage.Process)
                         .WithVisibility(GraphNodeIndexVisibility.Synchronous)

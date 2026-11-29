@@ -25,6 +25,8 @@ internal sealed class GraphRecurrenceCutCursor : IAsyncDisposable
         Coverage = new GraphJourneyTemporalCoverage(demand, demand.StartInclusive, false);
     }
 
+    // WHY: Each assignment constructs a validated GraphJourneyTemporalCoverage; the retained value has no reader yet.
+    // ReSharper disable once UnusedAutoPropertyAccessor.Global
     internal GraphJourneyTemporalCoverage Coverage { get; private set; }
 
     /// <summary>Gets canonical true cuts only after complete demanded input has been normalized.</summary>

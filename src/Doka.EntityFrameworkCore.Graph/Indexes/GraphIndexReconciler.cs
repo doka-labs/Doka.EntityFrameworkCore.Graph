@@ -63,7 +63,7 @@ internal static class GraphIndexReconciler
             if (existing is null)
             {
                 EnsurePhysicalTuple(requirement.EntityType, requirement.Properties);
-                var stem = GraphIndexOwnership.Name(
+                var stem = GraphIndexOwnership.CreateName(
                         "DGIX_",
                         requirement.EntityType,
                         requirement.Properties,

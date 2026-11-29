@@ -46,27 +46,6 @@ internal static class MySqlGraphFiniteTextFacetReader
         return true;
     }
 
-    /// <summary>Compares full ordered finite members using the same closed declaration grammar.</summary>
-    /// <remarks>Fixed native catalog spelling is compared against each admitted model-DDL interpretation.</remarks>
-    internal static bool EquivalentDeclarations(
-        string expected,
-        string actual
-    )
-    {
-        var nativeMembers = new List<string>();
-        var catalog = new Reader(actual.AsSpan(), true, nativeMembers, catalog: true);
-
-        if (!catalog.TryRead(out _))
-        {
-            return false;
-        }
-
-        // WHY: The fixed catalog renderer is independent of current SQL mode. Its complete
-        // ordered labels can identify either already admitted model-DDL interpretation;
-        // no historical DDL mode, capacity equality or case-folded label match is invented.
-        return EquivalentMembers(expected, catalog.IsSet, nativeMembers);
-    }
-
     /// <summary>Compares a model declaration with complete native values, independent of catalog rendering.</summary>
     internal static bool EquivalentMembers(
         string expected,

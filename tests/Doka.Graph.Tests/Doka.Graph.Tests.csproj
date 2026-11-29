@@ -4,7 +4,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- WHY: Both pure and native studies execute the same paper-derived candidate implementations. -->
-    <Compile Include="../../eng/Doka.Graph.Experiments/DynamicReachability/*.cs"
+    <Compile Include="../Shared/Studies/DynamicReachability/*.cs"
              Link="Studies/DynamicReachability/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

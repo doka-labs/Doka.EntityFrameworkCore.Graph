@@ -20,14 +20,16 @@ public sealed class GraphNodeIndexClockInputTests
         // Arrange
         using var context = new ClockContext();
         var property = context.Model.FindEntityType(typeof(ClockRow))!.FindProperty(nameof(ClockRow.Ticks))!;
-        var descriptor = new GraphKeyDescriptor(typeof(long),
+        var descriptor = new GraphKeyDescriptor(
+            typeof(long),
             [new GraphPropertyDescriptor(property, [])],
             null,
             null,
             null,
             canonicalPaths: [[]]);
 
-        var value = new DateTime(beforeEpoch
+        var value = new DateTime(
+            beforeEpoch
                 ? 1999
                 : 2026,
             1,
@@ -64,14 +66,16 @@ public sealed class GraphNodeIndexClockInputTests
         var entity = context.Model.FindEntityType(typeof(ClockRow))!;
         var time = entity.FindProperty(nameof(ClockRow.Time))!;
         var duration = entity.FindProperty(nameof(ClockRow.Duration))!;
-        var timeKey = new GraphKeyDescriptor(typeof(TimeOnly),
+        var timeKey = new GraphKeyDescriptor(
+            typeof(TimeOnly),
             [new GraphPropertyDescriptor(time, [])],
             null,
             null,
             null,
             canonicalPaths: [[]]);
 
-        var durationKey = new GraphKeyDescriptor(typeof(TimeSpan),
+        var durationKey = new GraphKeyDescriptor(
+            typeof(TimeSpan),
             [new GraphPropertyDescriptor(duration, [])],
             null,
             null,
@@ -81,9 +85,10 @@ public sealed class GraphNodeIndexClockInputTests
         object?[] timeValues = [new TimeOnly(123456789)];
         object?[] durationValues =
         [
-            TimeSpan.FromTicks(negative
-                ? -123456789
-                : 123456789),
+            TimeSpan.FromTicks(
+                negative
+                    ? -123456789
+                    : 123456789),
         ];
 
         var fineTicks = providerName is "Microsoft.EntityFrameworkCore.Sqlite"
@@ -95,11 +100,13 @@ public sealed class GraphNodeIndexClockInputTests
         GraphNodeIndexKeyOrder.NormalizeInput(durationKey, durationValues, providerName);
 
         // Assert
-        Assert.Equal(fineTicks,
+        Assert.Equal(
+            fineTicks,
             Assert.IsType<TimeOnly>(timeValues[0])
                 .Ticks);
 
-        Assert.Equal(negative
+        Assert.Equal(
+            negative
                 ? -fineTicks
                 : fineTicks,
             Assert.IsType<TimeSpan>(durationValues[0])

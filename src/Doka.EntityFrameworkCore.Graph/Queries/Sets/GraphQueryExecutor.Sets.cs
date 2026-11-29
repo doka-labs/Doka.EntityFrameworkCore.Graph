@@ -33,7 +33,8 @@ internal abstract partial class GraphQueryExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull => new(GraphSupportStatus.Unsupported,
+        where TEdgeKey : notnull => new(
+        GraphSupportStatus.Unsupported,
         [new GraphSupportRequirement("NativeSetExecutorRequired")]);
 
     protected virtual ValueTask<GraphQueryRelation<TResult>> OpenSetCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TResult>(
@@ -70,7 +71,8 @@ internal abstract partial class GraphQueryExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull => new(GraphSupportStatus.Unsupported,
+        where TEdgeKey : notnull => new(
+        GraphSupportStatus.Unsupported,
         [new GraphSupportRequirement("NativeHostCompositionRequired")]);
 
     internal virtual ValueTask PrepareHostAsync<TGraphKey, TNodeKey, TEdgeKey>(

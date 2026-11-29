@@ -706,9 +706,9 @@ public sealed partial class GraphReachabilityBackendTests
     [MemberData(nameof(IntegrityCases))]
     public async Task
         ReferenceReachabilityAsync_RealDanglingAndWrongScopeOriginals_FailIntegrityDespiteIntactFkMetadata(
-        string target,
-        bool wrongScope
-    )
+            string target,
+            bool wrongScope
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1671,7 +1671,7 @@ public sealed partial class GraphReachabilityBackendTests
     }
 
     /// <summary>Supplies an actual second discriminator value in the shared TPH table.</summary>
-    public sealed class DerivedHierarchyNode : HierarchyNode { }
+    public sealed class DerivedHierarchyNode : HierarchyNode;
 
     /// <summary>A node whose physical table is shared with an ordinary one-to-one host detail.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -1715,15 +1715,15 @@ public sealed partial class GraphReachabilityBackendTests
 
     /// <summary>The actual inherited node mapping used by the exclusion control.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class InheritanceRouteGraph : GraphAccess<long, long> { }
+    public sealed class InheritanceRouteGraph : GraphAccess<long, long>;
 
     /// <summary>The actual table-split node mapping used by the exclusion control.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SharedTableRouteGraph : GraphAccess<long, long> { }
+    public sealed class SharedTableRouteGraph : GraphAccess<long, long>;
 
     /// <summary>A mapping that intentionally retains the default prohibition of stored self edges.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class SelfRuleRouteGraph : GraphAccess<long, long> { }
+    public sealed class SelfRuleRouteGraph : GraphAccess<long, long>;
 
     private readonly record struct Pair<TNodeKey>(
         TNodeKey From,

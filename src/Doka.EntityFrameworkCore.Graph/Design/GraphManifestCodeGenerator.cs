@@ -126,6 +126,7 @@ internal static partial class GraphManifestCodeGenerator
             .OrderBy(entity => entity.GetSchema(), StringComparer.Ordinal)
             .ThenBy(entity => entity.GetTableName(), StringComparer.Ordinal)
             .ThenBy(entity => entity.Name, StringComparer.Ordinal)
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -137,6 +138,7 @@ internal static partial class GraphManifestCodeGenerator
         .SelectedProperties(descriptor)
         .Concat(descriptor.Workset.LiteralCarriers.SelectMany(entity => entity.GetProperties()))
         .Distinct()
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -159,10 +161,11 @@ internal static partial class GraphManifestCodeGenerator
         privateEntities.UnionWith(descriptor.Workset.InstalledObservedEntities.Select(entity => entity.Name));
         privateEntities.UnionWith(descriptor.Workset.InstalledResultStorageEntities.Select(entity => entity.Name));
         privateEntities.UnionWith(descriptor.Workset.NodeStorageEntities.Select(entity => entity.Name));
-        privateEntities.UnionWith(descriptor
-            .NodeIndexes
-            .SelectMany(index => index.StorageEntities(descriptor.Sources[0].Metadata.Model))
-            .Select(entity => entity.Name));
+        privateEntities.UnionWith(
+            descriptor
+                .NodeIndexes
+                .SelectMany(index => index.StorageEntities(descriptor.Sources[0].Metadata.Model))
+                .Select(entity => entity.Name));
 
         // WHY: A declared private table is qualified as a complete installed object, including
         // accepted Host CHECKs. Ordinary Host source checks remain outside Graph's schema authority.
@@ -179,6 +182,7 @@ internal static partial class GraphManifestCodeGenerator
                         .Select(check => check.Sql)
                         .Order(StringComparer.Ordinal)
                         .ToArray()))
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray());
@@ -289,6 +293,7 @@ internal static partial class GraphManifestCodeGenerator
                 ? complete
                 : complete
                     .Append(NodeIndexes())
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray();
@@ -493,6 +498,7 @@ internal static partial class GraphManifestCodeGenerator
                                 Expr(comparison.HashExpression),
                             }
                             : null)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray();
@@ -851,6 +857,7 @@ internal static partial class GraphManifestCodeGenerator
 
             return result
                 .Append(Coverage(false))
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();

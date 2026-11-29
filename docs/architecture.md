@@ -1,9 +1,7 @@
 # Responsibilities and shared rules
 
 This document assigns ownership of graph behavior. The
-[contracts](contracts.md) define that behavior; the
-[engineering standards](engineering-standards.md) define implementation
-and review discipline. These responsibilities do not require an object,
+[decision records](decisions/README.md) define that behavior. These responsibilities do not require an object,
 service, interface, runtime pipeline or allocation for every row.
 
 ## Internal responsibility boundaries
@@ -137,7 +135,7 @@ independent gate registries. `MySqlGraphReadScope` is a readonly adapter over
 that owner, while `MySqlGraphSession` still owns read/runtime facts and workset
 lifetime. There is no new context registry, AsyncLocal or operation queue.
 
-The [provider setup contract](provider-quickstart.md#read-and-write-isolation)
+The [provider setup contract](guides/provider-setup.md#read-and-write-isolation)
 defines read/write isolation, retry ownership and temporary-workspace privileges.
 A compatible instance anchor narrows lifecycle admission; an absent anchor can
 require graph-wide ranges or source-table locks until Host completion.
@@ -166,7 +164,7 @@ heap increase is claimed. Native readers, bootstrap, mutations and coordinated
 Host saves consume this same authority. The shared relational provider seam
 retains separate native session and comparison evidence; see
 [D-057](decisions/D-057-shared-relational-provider-execution.md) and the
-[current provider qualification](delivery-providers.md).
+[current provider qualification](support-and-qualification.md#platform-matrix).
 
 ### Read operation
 
@@ -286,7 +284,7 @@ operations, atomic groups and online maintenance consume this completed-boundary
 publication. Online activation and recovery remain independent committed facts;
 a completed phase rollback does not undo earlier Host commits. Read cleanup
 retains its own resource lifetime and primary/cleanup composition. See the
-[failure contract](contracts.md#common-failures-and-completed-boundary-information)
+[failure contract](guides/errors.md)
 and proposed [D-037](decisions/D-037-common-failures-and-boundary-metadata.md).
 
 ### Journey execution and temporal ownership
@@ -327,11 +325,11 @@ not an operation-wide maximum. Observation scans/copies have their own cost;
 no observation field is added to each label. Residual metadata loops call the
 original cancellation/time checkpoint without adding graph transitions.
 
-The [executed core profiles](coverage.md#core-journey-qualification) and
+The [executed core profiles](evidence/coverage.md#core-journey-qualification) and
 proposed [D-036](decisions/D-036-exact-journey-search-and-source-proofs.md)
 state their limits. Native journey source/view adapters and atomic feature writers
 now consume these authorities. Complete provider qualification remains separate. The
-[bounded comparison assessment](coverage.md#current-core-journey-comparison)
+[bounded comparison assessment](evidence/coverage.md#current-core-journey-comparison)
 reconciles actual resource and maintenance costs for its declared core inputs.
 
 A visit/transfer change belongs to GraphJourneyAdmission and its departure
@@ -449,7 +447,7 @@ requested initial/final relation; removing an unrelated adjacency audit does
 not make a requested transitive delta constant-cost.
 
 The source repair and its qualification are separate. The
-[repair register](review-remediation.md) requires increasing-population native
+qualification requires increasing-population native
 work checks plus affected corruption, rollback, generated outputs, dependency
 changes and complete/capturing/retiring generation coverage. A bounded result
 batch does not prove bounded database scans, index ranges or locks.
@@ -462,7 +460,7 @@ the protected mutation store and require its mutation-qualified Host isolation.
 PostgreSQL therefore requires Serializable even for these non-repairing
 inspections; its ordinary graph-read RepeatableRead route is distinct. Online
 committed-state inspection instead runs outside the phase transaction. See the
-[provider inspection contract](provider-quickstart.md#protected-inspection-versus-ordinary-reads).
+[provider inspection contract](guides/provider-setup.md#protected-inspection-versus-ordinary-reads).
 Execution rechecks the current
 state, uses qualified protection and preserves pair-guard coverage.
 Explicit online rebuild uses the shared capture/activation/recovery protocol
@@ -473,7 +471,7 @@ coverage can be larger, and concurrent writers maintain the captured target.
 Durable revisions distinguish committed consecutive batches. Recovery inspects
 the current ownership tuple and either aborts an inactive capture or continues
 cleanup after proved activation; it does not replay activation. See the
-[online guide](online-rebuild.md) and
+[online guide](guides/online-rebuild.md) and
 [D-059](decisions/D-059-online-rebuild-capture-set.md).
 
 Qualified population/rebuild can use one shared
@@ -497,7 +495,7 @@ relations or mutation staging. This runtime DDL requires the selected native
 privileges and is distinct from automatic schema installation. A graph without
 a configured derived structure does not acquire a mandatory durable maintenance
 store solely to make an API uniform. See the
-[provider permission and read-only contract](provider-quickstart.md#temporary-workspaces-and-permissions).
+[provider permission and read-only contract](guides/provider-setup.md#temporary-workspaces-and-permissions).
 
 ### Logical-operation diagnostics
 
@@ -510,7 +508,7 @@ execution ledger that aggregates actual Core work/ownership and is frozen after
 cleanup; trace-only execution does not select that ledger. Fixed work, role,
 capacity and numeric-magnitude categories retain no application data. Graph
 publishes through `ActivitySource` and `Meter`; the Host owns listeners and export.
-See the [diagnostic contract](diagnostics.md) and
+See the [diagnostic contract](guides/diagnostics.md) and
 [D-058](decisions/D-058-native-logical-operation-telemetry.md).
 
 ## Footprint boundaries

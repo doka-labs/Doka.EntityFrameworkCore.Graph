@@ -98,7 +98,7 @@ internal sealed class GraphRelationalNativeGraphDomains
     }
 
     /// <summary>Builds native scope using only comparisons prepared by this current logical request.</summary>
-    internal Expression Predicate(
+    private Expression Predicate(
         GraphSourceDescriptor source,
         Expression row,
         object graphKey

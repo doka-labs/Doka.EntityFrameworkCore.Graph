@@ -1,7 +1,7 @@
 ---
 id: D-029
 status: proposed
-date: 2026-11-21
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -66,8 +66,8 @@ Central transitive pinning belongs only to the nonshipping consumer project tree
 the former per-project list. Shipping libraries use explicit dependency bounds
 and retained lock files instead of transitive promotion into package metadata.
 Locked production restore must reject unexpected resolution drift; the current
-pack/restore repair and its execution proof are tracked in the
-[review register](../review-remediation.md#review-04-follow-up).
+pack/restore repair and its execution proof were tracked in a review
+register outside the repository.
 
 The original selection updated the existing dependency within its declared
 major range. The November 21, 2026 request explicitly authorizes the subsequent
@@ -125,13 +125,13 @@ active transactions, cancellation and failure/rollback behavior.
 
 At that checkpoint native compatibility remained pending; successful restore
 or product compilation was not that proof. Later dated qualification belongs
-to the [coverage ledger](../coverage.md), not to this initial restore result.
+to the [coverage ledger](../evidence/coverage.md), not to this initial restore result.
 
 ## Pros and Cons of the Options
 
 ### Direct native driver minimum with package lock files and nonshipping-consumer transitive pinning
 
-- Good, because the patched version fits the published `[2.5.0, 3.0.0)`
+- Good, because the patched version fits the published `2.5.0, 3.0.0)`
   dependency contract and does not require a provider fork.
 - Good, because direct native ownership and executable-only pinning leave the EF-free core and common facade
   without a MySqlConnector package dependency.
@@ -207,7 +207,7 @@ part of that application's qualification.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-029) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the [decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 - 2026-11-04: Updated the current outcome to the approved Doka 10.6.3 baseline, direct shipping driver floor and nonshipping consumer-tree transitive-pinning policy. The original five-project restore observations remain historical. This documentation correction does not accept the proposal or establish current pack/restore execution.
@@ -221,14 +221,19 @@ part of that application's qualification.
   all earlier restore and failure observations as historical evidence. This
   implementation authorization does not accept the proposed record or establish
   new restore, package or native execution results.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: The engineering tools project moved to the tests, which share
+  their transitive pinning; the decision is unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
 - [Central dependency versions and shipping bounds](../../Directory.Packages.props)
   and [shared lock-file settings](../../Directory.Build.props).
 - Nonshipping transitive pinning: [tests](../../tests/Directory.Build.props),
-  [samples](../../samples/Directory.Build.props), [benchmarks](../../benchmarks/Directory.Build.props)
-  and [engineering tools](../../eng/Directory.Build.props).
+  [samples](../../samples/Directory.Build.props) and [benchmarks](../../benchmarks/Directory.Build.props).
 - [Shipping package policy](../../src/Directory.Build.props); current locked
   restore and pack execution remain separate confirmation requirements.
 - [Native integration project](../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj)

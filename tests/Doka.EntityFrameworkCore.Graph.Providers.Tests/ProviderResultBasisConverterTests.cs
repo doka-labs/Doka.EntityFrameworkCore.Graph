@@ -90,10 +90,12 @@ public sealed class ProviderResultBasisConverterTests
             .ToArrayAsync(cancellationToken);
 
         var direct = await reference.ToPageAsync(new GraphPageRequest.Offset(0, 3, true), cancellationToken);
-        var first = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 1, true),
+        var first = await query.ToPageAsync(
+            new GraphPageRequest.Seek(null, SeekDirection.Forward, 1, true),
             cancellationToken);
 
-        var second = await query.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 1),
+        var second = await query.ToPageAsync(
+            new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 1),
             cancellationToken);
 
         var previous = await query.ToPageAsync(
@@ -213,7 +215,7 @@ public sealed class ProviderResultBasisConverterTests
                 DbCommand command,
                 CommandEventData data,
                 InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken
+                CancellationToken cancellationToken = default
             )
         {
             Commands.Add(command.CommandText);
@@ -344,11 +346,11 @@ public sealed class ProviderResultBasisConverterTests
 
     /// <summary>Uses a native text default order independently of its numeric graph key.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class NonkeyBasisGraph : GraphAccess<long, long> { }
+    public sealed class NonkeyBasisGraph : GraphAccess<long, long>;
 
     /// <summary>Declares numeric public keys over native textual source coordinates.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ConvertedBasisGraph : GraphAccess<long, int> { }
+    public sealed class ConvertedBasisGraph : GraphAccess<long, int>;
 
     /// <summary>Keeps a narrow physical locator separately from the converted logical key.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

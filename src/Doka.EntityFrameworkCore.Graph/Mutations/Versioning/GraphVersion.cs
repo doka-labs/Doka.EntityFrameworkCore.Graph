@@ -36,6 +36,7 @@ internal sealed class GraphVersionState
             {
                 Values = Copy(identity.Values),
             })
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray());
@@ -62,6 +63,7 @@ internal sealed class GraphVersionState
             {
                 Value = GraphScalarValueCodec.Clone(value.Value),
             })
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray());

@@ -81,21 +81,20 @@ internal static class MySqlGraphPhysicalReadBasis
 
         try
         {
-            using (var observation = frame.BeginNativeScalarObservation(cancellationToken))
-            {
-                // WHY: Metadata preflight cannot authorize a later read. This existing factory reads
-                // fresh native columns after retained MDL and owns the exact source/locator epoch.
-                columns = await MySqlGraphNativeColumnFacts
-                    .ReadProtectedAsync(
-                        frame,
-                        observation,
-                        binding,
-                        source,
-                        locator,
-                        properties,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            using var observation = frame.BeginNativeScalarObservation(cancellationToken);
+
+            // WHY: Metadata preflight cannot authorize a later read. This existing factory reads
+            // fresh native columns after retained MDL and owns the exact source/locator epoch.
+            columns = await MySqlGraphNativeColumnFacts
+                .ReadProtectedAsync(
+                    frame,
+                    observation,
+                    binding,
+                    source,
+                    locator,
+                    properties,
+                    cancellationToken)
+                .ConfigureAwait(false);
 
             return columns;
         }

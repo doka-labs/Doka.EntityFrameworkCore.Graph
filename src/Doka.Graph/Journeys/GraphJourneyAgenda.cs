@@ -429,7 +429,6 @@ internal abstract class GraphJourneyWork<TNodeKey, TEdgeKey> : IAsyncDisposable
     protected readonly GraphJourneyStateStore<TNodeKey, TEdgeKey> State;
     private readonly GraphRetainedRole _role;
     private bool _disposed;
-    private GraphJourneyPriority _priority;
 
     protected GraphJourneyWork(
         GraphExecutionScope execution,
@@ -464,10 +463,10 @@ internal abstract class GraphJourneyWork<TNodeKey, TEdgeKey> : IAsyncDisposable
     /// <summary>Gets or updates the queued mathematical key; explicit collection observes its width.</summary>
     internal GraphJourneyPriority Priority
     {
-        get => _priority;
+        get;
         set
         {
-            _priority = value;
+            field = value;
             Execution.Observations?.ObserveMagnitude(GraphObservationNumeric.PriorityPrimary, value.Primary);
         }
     }

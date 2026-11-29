@@ -318,6 +318,9 @@ public sealed class GraphHostProofRegistrationTests
     {
         // Arrange
         IServiceCollection services = new ServiceCollection();
+
+        // WHY: The factory must be a delegate value so the cast below can erase its nullable annotation.
+        // ReSharper disable once ConvertToLocalFunction
         Func<IServiceProvider, object?> invalidFactory = _ => returnsNull
             ? null
             : new object();
@@ -694,6 +697,9 @@ public sealed class GraphHostProofRegistrationTests
 
         // Assert
         Assert.Single(interceptors, item => ReferenceEquals(item, connection));
+
+        // WHY: The assertion proves that the diagnostics logger is not also registered as an EF interceptor.
+        // ReSharper disable once SuspiciousTypeConversion.Global
         Assert.DoesNotContain(interceptors, item => ReferenceEquals(item, command));
         Assert.DoesNotContain(interceptors, item => ReferenceEquals(item, transaction));
         Assert.Single(resets, item => ReferenceEquals(item, transaction));
@@ -729,7 +735,7 @@ public sealed class GraphHostProofRegistrationTests
         Assert.Empty(operationalRequests);
     }
 
-    private sealed class HostInterceptor : DbConnectionInterceptor { }
+    private sealed class HostInterceptor : DbConnectionInterceptor;
 
     private sealed class Participation : IDisposable
     {
@@ -756,6 +762,8 @@ public sealed class GraphHostProofRegistrationTests
         ) => GraphHostProofServiceRegistration.WrapServices(services, GetType(), ProviderName);
     }
 
+    // WHY: The test needs an open generic type to prove that it is rejected.
+    // ReSharper disable once UnusedTypeParameter
     private sealed class OpenRegistration<T> : IGraphHostProofRegistration
     {
         public string ProviderName => "Test.Provider";
@@ -1053,8 +1061,8 @@ internal sealed class HostProofTestOwner : GraphHostProofSaveOwner
     internal int Ends { get; private set; }
     internal Exception? Primary { get; private set; }
     internal List<Exception> Cleanup { get; } = [];
-    internal Exception? ValidationFailure { get; set; }
-    internal Exception? EndFailure { get; set; }
+    internal Exception? ValidationFailure { get; init; }
+    internal Exception? EndFailure { get; init; }
 
     internal override void ValidateFrame(
         GraphContextRental rental,

@@ -54,7 +54,7 @@ internal static class GraphRelationalOriginalIdentity
     }
 
     /// <summary>Matches complete named or structural identities through the caller's actual current roots.</summary>
-    internal static Expression Same(
+    private static Expression Same(
         GraphModelDescriptor descriptor,
         GraphSourceDescriptor first,
         Expression left,
@@ -111,7 +111,7 @@ internal static class GraphRelationalOriginalIdentity
             throw Unqualified("Correlated simple owners require complete First, Second and Kind coordinates.");
         }
 
-        var kind = GraphRelationalCanonicalIdentity.Component(childKey, [nameof(SimpleEdgeKey<int>.Kind)]);
+        var kind = GraphRelationalCanonicalIdentity.Component(childKey, [nameof(SimpleEdgeKey<>.Kind)]);
         var featureKind = GraphRelationalProjection.Component(kind, featureRow);
         var directed = FeatureKind(EdgeKind.Directed);
         var undirected = FeatureKind(EdgeKind.Undirected);
@@ -124,7 +124,7 @@ internal static class GraphRelationalOriginalIdentity
                 ownerRow,
                 childKey,
                 featureRow,
-                nameof(SimpleEdgeKey<int>.First),
+                nameof(SimpleEdgeKey<>.First),
                 join),
             EqualEndpointFeature(
                 descriptor,
@@ -133,7 +133,7 @@ internal static class GraphRelationalOriginalIdentity
                 ownerRow,
                 childKey,
                 featureRow,
-                nameof(SimpleEdgeKey<int>.Second),
+                nameof(SimpleEdgeKey<>.Second),
                 join));
 
         var reverse = Expression.AndAlso(
@@ -144,7 +144,7 @@ internal static class GraphRelationalOriginalIdentity
                 ownerRow,
                 childKey,
                 featureRow,
-                nameof(SimpleEdgeKey<int>.Second),
+                nameof(SimpleEdgeKey<>.Second),
                 join),
             EqualEndpointFeature(
                 descriptor,
@@ -153,7 +153,7 @@ internal static class GraphRelationalOriginalIdentity
                 ownerRow,
                 childKey,
                 featureRow,
-                nameof(SimpleEdgeKey<int>.First),
+                nameof(SimpleEdgeKey<>.First),
                 join));
 
         return Expression.AndAlso(

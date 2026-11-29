@@ -35,7 +35,8 @@ public sealed class PublicGraphKindConsumerTests
         var writer = graph.Mutations();
 
         // Act
-        var added = await writer.AddNamedEdgeAsync(11L,
+        var added = await writer.AddNamedEdgeAsync(
+            11L,
             new EdgeInput<long>(1, 2, EdgeKind.Undirected),
             cancellationToken);
 
@@ -200,11 +201,11 @@ public sealed class PublicGraphKindConsumerTests
 
     /// <summary>Declares named undirected originals through an independent graph access type.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class UndirectedGraph : GraphAccess<long, long, long> { }
+    public sealed class UndirectedGraph : GraphAccess<long, long, long>;
 
     /// <summary>Declares independent directed and undirected named originals in one mixed graph.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class MixedGraph : GraphAccess<long, long, long> { }
+    public sealed class MixedGraph : GraphAccess<long, long, long>;
 
     /// <summary>Maps separate authoritative edge tables to distinct graph-kind definitions.</summary>
     public sealed class KindContext : DbContext

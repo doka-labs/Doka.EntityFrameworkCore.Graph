@@ -343,8 +343,10 @@ public sealed class GraphFailureContractTests
     public void Inspect_MissingMetadata_ProvidesNoDisposition()
     {
         // Arrange
-        var primary = new GraphException(GraphErrorCode.InvalidData, "Unannotated graph failure.");
-        primary.Data[nameof(GraphFailureInfo)] = new object();
+        var primary = new GraphException(GraphErrorCode.InvalidData, "Unannotated graph failure.")
+        {
+            Data = { [nameof(GraphFailureInfo)] = new object() },
+        };
 
         // Act
         var info = GraphFailures.Inspect(primary);

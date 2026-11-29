@@ -1,7 +1,7 @@
 ---
 id: D-005
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -32,7 +32,7 @@ these contracts. GX cases test specific interactions and identify
 additional proposed integration details. GC cases preserve the narrow
 compiler contract. The assigned functional acceptance checks remain
 pending until their respective executed evidence is available. The
-[coverage overview](../coverage.md) tracks the status of each case;
+[coverage overview](../evidence/coverage.md) tracks the status of each case;
 the presence of individual core components does not confirm the entire
 graph contract.
 
@@ -166,7 +166,7 @@ the normalization case tests precisely this boundary.
 | --- | --- |
 | O-S | For the deliberately small finite fixtures with at most 8 nodes and 12 original edges, directly list the full directed edge multiset; expand undirected edges into both permitted traversal directions and preserve original identity. Enumerate all simple node paths up to n-1 edges, including the empty self path separately. Determine direct neighbors directly from the direct edge multiset under the requested self-output rule; this also applies to self-loops and n=1. Derive the reflexive pair relation, unique node sets, and minimum hops from the paths. Structural cycles do not change reachability; parallel edges remain distinguishable as originals. The oracle is not a production solver. |
 | O-C | Calculate costs outside the candidate using BigInteger or exact decimal coefficients and powers of ten. Examine all simple directed cycles for source reachability and target co-reachability. A relevant cycle with a negative sum yields no finite minimum. Otherwise compare all simple paths, including the empty self path: exact costs first, then hops. Zero/positive cycles do not improve this lexicographic ordering. Check representability of the public winning result only afterward. No reuse of the Bellman-Ford/worklist code and no floating-point epsilon. |
-| O-I | Treat intervals as exact tick boundaries with separate unbounded markers. Derive [x,y), sorted union, and difference directly from set membership. UTC interpretation is separate from storage; floor to 10 ticks only after UTC. Strict checks remainder !=0. Calculate AsOf membership directly against the effective boundaries; a native parameter mapping must preserve exactly this predicate. No BETWEEN with two included boundaries. |
+| O-I | Treat intervals as exact tick boundaries with separate unbounded markers. Derive x,y), sorted union, and difference directly from set membership. UTC interpretation is separate from storage; floor to 10 ticks only after UTC. Strict checks remainder !=0. Calculate AsOf membership directly against the effective boundaries; a native parameter mapping must preserve exactly this predicate. No BETWEEN with two included boundaries. |
 | O-J | For fixtures with an explicitly finite arrival deadline, exhaustively iterate the discrete possible .NET departure ticks. Evaluate raw durations of affine segments using exact rational arithmetic and round up to whole ticks exactly once per edge. The full state contains the node, current time, whether departure has already occurred, first actual departure, current visit arrival/stay waiting time, total waiting consumption, and all declared local eligibility data. Independently generate the resulting finite expanded state relation and enumerate simple full-state paths. Repetition of the same full state can be removed for the hop minimum; repetition of the same node alone cannot. Foremost compares arrival/hops, Fastest arrival minus first departure/hops; handle the zero-edge case separately. Zero for a duration means numeric value 0; a missing nullable value is not an implicit zero duration. Initial delay is not intermediate waiting. No arbitrary hop cutoff. |
 | O-JC | For individually named fixtures without a finite arrival deadline, use a self-contained proof: a single edge with constant duration and an allowed start, or an edgeless self proof. Finite enumeration does not prove an arbitrarily unbounded journey optimum. New nontrivial unbounded cases require their own sound proof before acceptance. |
 | O-H | List exact expected before/after relations of host originals, derivations, and proofs. Test commit/rollback and protection duration using the native host transaction and explicit barriers/failure injections. No sleep/timing races. Already committed online preliminary phases and external callback effects are not claimed to disappear through graph rollback. |
@@ -2824,16 +2824,20 @@ requalify diagnostics without silently removing the type contract.
 - 2026-11-03: An invalid status change from proposed to accepted was recorded without decision-maker approval.
 - 2026-11-03: An acceptance without decision-maker approval was recorded after source and design review.
   Implementation and review-remediation authorization was incorrectly treated as acceptance authority;
-  the [decision audit](decision-audit.md#d-005) records the source basis. Runtime qualification and personal source review/commit selection remain separate.
+  the [decision audit records the source basis. Runtime qualification and personal source review/commit selection remain separate.
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Removed links to working files that are no longer part of the
+  repository; the decision and the earlier history are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
-- The complete product implementation and the associated GA/GX runtime acceptance checks have not yet been confirmed. Individual existing core components do not replace that confirmation; the [coverage overview](../coverage.md) tracks the case-specific status.
+- The complete product implementation and the associated GA/GX runtime acceptance checks have not yet been confirmed. Individual existing core components do not replace that confirmation; the [coverage overview](../evidence/coverage.md) tracks the case-specific status.
 - [Mapping metadata and lifetimes](D-001-mapping-metadata-ownership-and-lifetimes.md): metadata/binding contract.
 - [Shared search resource accounting](D-002-shared-search-resource-accounting.md): concrete counting rules and checkpoints.
 - [Bounded input and command batches](D-003-bounded-input-and-command-batches.md): capture, payload limits, and correlation.

@@ -125,7 +125,7 @@ internal static partial class MySqlGraphVersions
                         var actual = new MySqlGraphPhysicalSource.PointGroup(
                             binding
                                 .Address
-                                .Select(property => (object?)existing.ProviderOperand(0, property))
+                                .Select(property => (object?)existing.ReadProviderOperand(0, property))
                                 .ToArray());
 
                         await DeletePrivateAsync(protection, binding, table, actual, operationCancellationToken)
@@ -152,6 +152,9 @@ internal static partial class MySqlGraphVersions
         await UsePrivateAsync(
                 protection,
                 null,
+
+                // WHY: Ending an instance requires its initialized private owner.
+                // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                 async (binding, table, point, existing, operationCancellationToken) =>
                 {
                     if (existing is null)
@@ -466,7 +469,7 @@ internal static partial class MySqlGraphVersions
             ? point.Forward
             : binding
                 .Address
-                .Select(property => (object?)existing.ProviderOperand(0, property))
+                .Select(property => (object?)existing.ReadProviderOperand(0, property))
                 .ToArray();
 
         var parameters = PointParameters(binding, selected);

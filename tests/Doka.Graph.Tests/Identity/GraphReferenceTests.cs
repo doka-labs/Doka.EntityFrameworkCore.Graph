@@ -673,6 +673,9 @@ public sealed class GraphReferenceTests
         Assert.Equal(first.GetHashCode(), second.GetHashCode());
         Assert.Equal(firstDomain, (object)secondDomain);
         Assert.False(firstDomain.Equals(null));
+
+        // WHY: The assertion proves that a domain never equals an unrelated value.
+        // ReSharper disable once SuspiciousTypeConversion.Global
         Assert.False(firstDomain.Equals("memberships"));
     }
 

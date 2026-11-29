@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
+// WHY: These projections are expression trees, which cannot contain tuple literals (CS8143).
+// ReSharper disable SimplifyTupleCreation
 /// <summary>Checks wide tuple input preparation through the actual native query compilation pipeline.</summary>
 public sealed class GraphRelationalInputProjectionTests
 {
@@ -105,7 +107,8 @@ public sealed class GraphRelationalInputProjectionTests
         using var command = Prepare(context, query, out var layout);
 
         // Assert
-        Assert.Equal([0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        Assert.Equal(
+            [0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
             layout.Ordinals);
 
         Assert.Empty(command.Parameters);
@@ -145,13 +148,16 @@ public sealed class GraphRelationalInputProjectionTests
 
         // Assert
         Assert.Same(firstLayout, secondLayout);
-        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+        Assert.Equal(
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
             firstValues);
 
-        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 9022],
+        Assert.Equal(
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 9022],
             secondValues);
 
-        Assert.Equal(22,
+        Assert.Equal(
+            22,
             firstLayout
                 .Ordinals
                 .Distinct()

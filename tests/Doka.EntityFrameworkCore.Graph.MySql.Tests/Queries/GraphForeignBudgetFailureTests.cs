@@ -130,7 +130,7 @@ public sealed class GraphForeignBudgetFailureTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             var error = Interlocked.Exchange(ref _armed, null);

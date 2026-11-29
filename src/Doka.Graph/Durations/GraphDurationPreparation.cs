@@ -141,9 +141,7 @@ internal static class GraphDurationPreparation
             return;
         }
 
-        var trimmed = new GraphTimeWindow(
-            previous.Window.Start,
-            new DateTime(next.Range.StartInclusive, DateTimeKind.Utc));
+        var trimmed = previous.Window with { End = new DateTime(next.Range.StartInclusive, DateTimeKind.Utc) };
 
         sections[count - 1] = new GraphPreparedDurationSection(
             trimmed,

@@ -5,7 +5,7 @@ internal abstract partial class GraphMutationExecutor
 {
     internal abstract string ProviderName { get; }
 
-    internal GraphSupport Qualify<TGraphKey, TNodeKey, TEdgeKey>(
+    private GraphSupport Qualify<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphEdgeMutationOperation operation,
         string? dataName = null,
@@ -26,7 +26,7 @@ internal abstract partial class GraphMutationExecutor
 
         return GraphQueryQualification.Combine(
             common,
-            QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(binding, operation, dataName, dataType));
+            QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(binding));
     }
 
     internal Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAddAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -109,10 +109,7 @@ internal abstract partial class GraphMutationExecutor
 
     /// <summary>Inspects declarations; the native terminal rechecks current host and store prerequisites.</summary>
     protected abstract GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(
-        GraphMutationBinding<TGraphKey> binding,
-        GraphEdgeMutationOperation operation,
-        string? dataName,
-        Type? dataType
+        GraphMutationBinding<TGraphKey> binding
     )
         where TGraphKey : notnull
         where TNodeKey : notnull

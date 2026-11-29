@@ -253,5 +253,5 @@ public sealed class GraphFixtureServiceOwnershipTests
     }
 
     /// <summary>Supplies one ordinary callback whose placement remains controlled by the caller.</summary>
-    private sealed class ScopedObserver : DbCommandInterceptor { }
+    private sealed class ScopedObserver : DbCommandInterceptor;
 }

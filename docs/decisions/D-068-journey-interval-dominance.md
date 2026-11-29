@@ -1,7 +1,7 @@
 ---
 id: D-068
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -169,6 +169,8 @@ this proof. All original R2 eligibility conditions remain in its single predicat
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
@@ -179,7 +181,7 @@ this proof. All original R2 eligibility conditions remain in its single predicat
 - [Deterministic core and oracle controls](../../tests/Doka.Graph.Tests/Journeys/GraphJourneyIntervalDominanceTests.cs).
 - [Public native regression](../../tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/RoutingJourneyConsumerTests.Waiting.cs).
 - [Unrestricted executable demonstration](../../samples/Doka.Graph.Routing.Consumer/RoutingDemo.cs).
-- [Current executed qualification and its boundaries](../coverage.md).
+- [Current executed qualification and its boundaries](../evidence/coverage.md).
 
 ### Sources
 

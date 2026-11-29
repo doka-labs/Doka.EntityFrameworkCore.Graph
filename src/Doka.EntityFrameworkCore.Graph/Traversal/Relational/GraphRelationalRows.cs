@@ -19,7 +19,7 @@ internal sealed class GraphRelationalRows<T> : IDisposable
         Capacity = capacity;
     }
 
-    internal IReadOnlyList<T> Rows => _rows ?? throw new ObjectDisposedException(nameof(GraphRelationalRows<T>));
+    internal IReadOnlyList<T> Rows => _rows ?? throw new ObjectDisposedException(nameof(GraphRelationalRows<>));
     internal int Count => Rows.Count;
     internal int Capacity { get; }
 

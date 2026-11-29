@@ -173,6 +173,7 @@ internal static class GraphAdjacencyOnlineState
             (ulong?)active,
             (ulong?)target,
             snapshotToken
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 ? token.ToArray()

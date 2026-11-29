@@ -7,7 +7,7 @@ global using System.Threading;
 global using System.Threading.Tasks;
 global using Xunit;
 global using System.Linq;
-global using Doka.Graph.Experiments;
+global using Doka.Graph.Studies;
 global using System.Collections;
 global using System.Collections.ObjectModel;
 global using System.Data.Common;

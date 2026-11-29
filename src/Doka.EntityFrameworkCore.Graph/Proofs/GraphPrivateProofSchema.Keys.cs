@@ -90,7 +90,7 @@ internal static partial class GraphPrivateProofSchema
         }
 
         /// <summary>Attaches only captured native facts belonging to the actual private property.</summary>
-        internal GraphPropertyDescriptor Property(
+        private GraphPropertyDescriptor Property(
             IProperty property
         )
         {
@@ -114,7 +114,7 @@ internal static partial class GraphPrivateProofSchema
             : throw Invalid("A private proof projection lost an actual physical owner coordinate.");
 
         /// <summary>Preserves canonical key shape and joined endpoint metadata through private storage.</summary>
-        internal GraphKeyDescriptor Remap(
+        private GraphKeyDescriptor Remap(
             GraphKeyDescriptor declaredKey,
             int slot
         )
@@ -149,8 +149,8 @@ internal static partial class GraphPrivateProofSchema
                     && _owner?.Key is { } simpleKey)
                 {
                     var prefix = slot == 2
-                        ? nameof(SimpleEdgeKey<int>.First)
-                        : nameof(SimpleEdgeKey<int>.Second);
+                        ? nameof(SimpleEdgeKey<>.First)
+                        : nameof(SimpleEdgeKey<>.Second);
 
                     var original = simpleKey.Components.Single(candidate =>
                         candidate.Path.Count == component.Path.Count + 1
@@ -187,6 +187,7 @@ internal static partial class GraphPrivateProofSchema
                     ? ProjectProperties(declaredKey.Properties)
                     : components
                         .Select(component => component.Property!)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray(),

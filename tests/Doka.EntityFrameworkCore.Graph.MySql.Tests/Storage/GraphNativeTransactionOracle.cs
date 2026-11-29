@@ -36,9 +36,7 @@ internal static class GraphNativeTransactionOracle
         // WHY: MySQL has no in_transaction variable. An actual successful private release under
         // autocommit=1 verifies the Host transaction without trusting its unchanged EF wrapper.
         var marker = $$"""
-            `doka_test_activity_{{Guid
-                .NewGuid()
-                .ToString("N")}}`
+            `doka_test_activity_{{Guid.NewGuid():N}}`
             """;
 
         return $$"""

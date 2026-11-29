@@ -304,7 +304,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
             var body = GraphQueryExpression.Replace(
                 predicate.Body,
                 predicate.Parameters[0],
-                Expression.Property(change, nameof(GraphReachabilityChange<TGraphKey, TNodeKey>.Target)));
+                Expression.Property(change, nameof(GraphReachabilityChange<,>.Target)));
 
             relation = relation.Where(
                 Expression.Lambda<Func<GraphReachabilityChange<TGraphKey, TNodeKey>, bool>>(

@@ -703,6 +703,9 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                 $$"""DELETE FROM {{address}} WHERE {{predicate}}""",
                 ScopeParameters(),
                 new GraphRelationalWorkspacePopulation(address, predicate, count, role.Count, false),
+
+                // WHY: The native affected-row count must match the expected effect.
+                // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                 affected =>
                 {
                     if (affected != count
@@ -749,6 +752,9 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                 VALUES ({{string.Join(", ", values)}})
                 """,
                 ScopeParameters(),
+
+                // WHY: The native affected-row count must match the expected effect.
+                // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
                 affected =>
                 {
                     if (affected != 1)
@@ -769,6 +775,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
     ) => columns
         .Concat(
             s_resultColumns.Where(column => !columns.Contains(column)))
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();

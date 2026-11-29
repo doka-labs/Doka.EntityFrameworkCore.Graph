@@ -1009,8 +1009,10 @@ public sealed class GraphReferenceBindingTests
             .UseCollation(null);
     }
 
-    private static ValueComparer<string> ExactTextComparer()
-        => new((left, right) => left == right, value => value.GetHashCode(), value => value);
+    private static ValueComparer<string> ExactTextComparer() => new(
+        (left, right) => left == right,
+        value => value.GetHashCode(),
+        value => value);
 
     private static GraphKeyDescriptor CaptureReferenceKey(
         IConventionProperty property
@@ -1025,17 +1027,22 @@ public sealed class GraphReferenceBindingTests
 
     /// <summary>Declares a separate definition over the same host source types.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class ForeignReferenceGraph : GraphAccess<Guid, long> { }
+    public sealed class ForeignReferenceGraph : GraphAccess<Guid, long>;
 
     private sealed class ReferenceConversionSource
     {
         /// <summary>Supplies an actual user-defined conversion node for the proof-only negative control.</summary>
+
+        // WHY: A conversion operator takes its source; the test needs only the conversion node.
+        // ReSharper disable UnusedParameter.Local
         public static implicit operator ReferenceConversionTarget(
             ReferenceConversionSource value
         ) => new();
+
+        // ReSharper restore UnusedParameter.Local
     }
 
-    private sealed class ReferenceConversionTarget { }
+    private sealed class ReferenceConversionTarget;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ComparisonFirstPrincipal

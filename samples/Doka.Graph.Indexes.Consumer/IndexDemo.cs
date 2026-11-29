@@ -62,17 +62,23 @@ public static class IndexDemo
             .OrderedIndex<long?>("priority-live")
             .RefreshAsync(cancellationToken);
 
-        await PrintAsync(output, "Nearest to origin",
+        await PrintAsync(
+            output,
+            "Nearest to origin",
             fixedSpatial.Nearest(s_origin, 1),
             static match => match.Node.Key,
             cancellationToken);
 
-        await PrintAsync(output, "Inclusive box [0,0]..[1,1]",
+        await PrintAsync(
+            output,
+            "Inclusive box [0,0]..[1,1]",
             liveSpatial.WithinRange(s_origin, s_boxUpper),
             static match => match.Node.Key,
             cancellationToken);
 
-        await PrintAsync(output, "Priority: null first, duplicate priorities retained",
+        await PrintAsync(
+            output,
+            "Priority: null first, duplicate priorities retained",
             fixedPriority.Enumerate(false),
             static entry => entry.Reference.Key,
             cancellationToken);
@@ -97,18 +103,24 @@ public static class IndexDemo
             .OrderedIndex<long?>("priority-live")
             .OpenAsync(cancellationToken))
         {
-            await PrintAsync(output, "Live nearest after moving point 1",
+            await PrintAsync(
+                output,
+                "Live nearest after moving point 1",
                 currentSpatial.Nearest(s_origin, 1),
                 static match => match.Node.Key,
                 cancellationToken);
 
-            await PrintAsync(output, "Live priority after excluding point 2",
+            await PrintAsync(
+                output,
+                "Live priority after excluding point 2",
                 currentPriority.Enumerate(false),
                 static entry => entry.Reference.Key,
                 cancellationToken);
         }
 
-        await PrintAsync(output, "Fixed priority still contains the original points",
+        await PrintAsync(
+            output,
+            "Fixed priority still contains the original points",
             fixedPriority.Enumerate(false),
             static entry => entry.Reference.Key,
             cancellationToken);
@@ -123,12 +135,16 @@ public static class IndexDemo
             .OrderedIndex<long?>("priority-live")
             .OpenAsync(cancellationToken);
 
-        await PrintAsync(output, "Live nearest after Host rollback",
+        await PrintAsync(
+            output,
+            "Live nearest after Host rollback",
             restoredSpatial.Nearest(s_origin, 1),
             static match => match.Node.Key,
             cancellationToken);
 
-        await PrintAsync(output, "Live priority after Host rollback",
+        await PrintAsync(
+            output,
+            "Live priority after Host rollback",
             restoredPriority.Enumerate(false),
             static entry => entry.Reference.Key,
             cancellationToken);

@@ -31,6 +31,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
             .Origins
             .Select(coordinate =>
                 new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -39,6 +40,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
             .Origins
             .Select(coordinate =>
                 new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -47,6 +49,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
             .Origins
             .Select(coordinate =>
                 new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -55,6 +58,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
             .Origins
             .Select(coordinate =>
                 new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -186,7 +190,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
     }
 
     /// <summary>Requires the actual fresh domains for a mapped source occurrence in this layout.</summary>
-    internal MySqlGraphNativeColumnFacts.ProtectedColumns SourceColumns(
+    private MySqlGraphNativeColumnFacts.ProtectedColumns SourceColumns(
         GraphPrivateProofSchema.AddressProjection projection
     )
     {
@@ -321,7 +325,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
         }
     }
 
-    internal Exception? Release(
+    private Exception? Release(
         Exception? failure
     )
     {

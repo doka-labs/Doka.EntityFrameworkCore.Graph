@@ -51,9 +51,9 @@ public sealed class ProviderHostNodeTransitionTests
     [MemberData(nameof(Cases))]
     public async Task
         SaveGraphHostChangesAsync_CanonicalNodeMovement_UpdatesRetainedCompactGenerationsAndPreservesRollback(
-        string target,
-        string scenario
-    )
+            string target,
+            string scenario
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -507,11 +507,11 @@ public sealed class ProviderHostNodeTransitionTests
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class MoveGraph : GraphAccess<long, long, long>
     {
-        internal static GraphData<Label> NodeData { get; } = new("move.node");
-        internal static GraphData<Label> EdgeData { get; } = new("move.edge");
+        internal static GraphData<LabelValue> NodeData { get; } = new("move.node");
+        internal static GraphData<LabelValue> EdgeData { get; } = new("move.edge");
     }
 
-    private sealed record Label(string Value);
+    private sealed record LabelValue(string Value);
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node

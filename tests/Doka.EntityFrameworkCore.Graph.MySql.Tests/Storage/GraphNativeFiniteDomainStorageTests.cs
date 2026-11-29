@@ -206,7 +206,7 @@ public sealed class GraphNativeFiniteDomainStorageTests
     }
 
     /// <summary>Declares one actual finite source domain and its ordinary graph key.</summary>
-    public sealed class FiniteGraph : GraphAccess<long, string> { }
+    public sealed class FiniteGraph : GraphAccess<long, string>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class FiniteRow : INativeHostEntity

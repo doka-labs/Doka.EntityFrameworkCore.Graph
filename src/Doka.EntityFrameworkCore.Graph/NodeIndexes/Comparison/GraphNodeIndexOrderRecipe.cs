@@ -18,12 +18,8 @@ internal enum GraphNodeIndexOrderKind
     CanonicalText,
 }
 
-/// <summary>Retains the native facts needed to select SQL ordering or a proven managed scalar comparison.</summary>
+/// <summary>Retains the selected SQL ordering or proven managed scalar comparison of one component.</summary>
 internal sealed record GraphNodeIndexOrderComponent(
-    int Index,
-    Type ProviderType,
-    string? StoreType,
-    string? Collation,
     GraphNodeIndexOrderKind Kind,
     GraphSupport Support
 );
@@ -34,7 +30,6 @@ internal static partial class GraphNodeIndexKeyOrder
     /// <summary>Reports whether every native component has a matching managed order implementation.</summary>
     internal static GraphSupport Inspect(
         GraphKeyDescriptor key,
-        bool descending,
         GraphNodeIndexNullOrder nullOrder,
         string providerName,
         string? sqliteEncoding = null
@@ -62,7 +57,8 @@ internal static partial class GraphNodeIndexKeyOrder
             && key.Components.Any(component => component.Property?.IsNullable is true
                 || Nullable.GetUnderlyingType(component.ClrType) is not null))
         {
-            return new GraphSupport(GraphSupportStatus.Unsupported,
+            return new GraphSupport(
+                GraphSupportStatus.Unsupported,
                 [new GraphSupportRequirement("NodeIndexNullOrderRequired")]);
         }
 
@@ -80,7 +76,7 @@ internal static partial class GraphNodeIndexKeyOrder
     }
 
     /// <summary>Captures converter-selected provider types and native metadata for each ordered component.</summary>
-    internal static IReadOnlyList<GraphNodeIndexOrderComponent> Describe(
+    private static ReadOnlyCollection<GraphNodeIndexOrderComponent> Describe(
         GraphKeyDescriptor key,
         string providerName,
         string? sqliteEncoding = null
@@ -266,7 +262,7 @@ internal static partial class GraphNodeIndexKeyOrder
             ? new GraphSupport(status, [new GraphSupportRequirement(reason ?? "NodeIndexNativeScalarOrderUnsupported")])
             : GraphSupport.Supported;
 
-        return new GraphNodeIndexOrderComponent(component.Index, type, mapping?.StoreType, collation, kind, support);
+        return new GraphNodeIndexOrderComponent(kind, support);
     }
 
     private static bool IsNumeric(

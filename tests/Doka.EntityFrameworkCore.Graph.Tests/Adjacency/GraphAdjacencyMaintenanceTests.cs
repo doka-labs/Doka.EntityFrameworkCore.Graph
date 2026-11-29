@@ -441,9 +441,7 @@ public sealed class GraphAdjacencyMaintenanceTests
         // Assert
         Assert.Equal(entered, probe.Calls.Count);
         Assert.Equal(
-            failureAt is null
-                ? "node-map"
-                : failureAt,
+            failureAt ?? "node-map",
             probe.Calls[^1]);
 
         Assert.Same(

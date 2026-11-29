@@ -11,14 +11,14 @@ paths, relational projections, paging and explicit atomic mutations. Optional
 layers add exact `long`/`decimal` costs, UTC validity, calendar recurrence and
 time-dependent journeys. Structural operations do not initialize those layers.
 
-Optional [node indexes](docs/node-indexes.md) add exact Cartesian k-d search and
+Optional [node indexes](docs/guides/node-indexes.md) add exact Cartesian k-d search and
 ordered lookup over graph references. Storage and fixed/synchronous visibility
 are explicit. The [runnable index consumer](samples/Doka.Graph.Indexes.Consumer/README.md)
 demonstrates activation, changes, captured readers, and Host rollback.
 
-This is an unpublished .NET 10 / EF Core 10 development repository. See the
-[review repair register](docs/review-remediation.md) for outstanding work and the
-[qualification ledger](docs/coverage.md) for executed scopes. Passing tests do not
+Graph targets .NET 10 and EF Core 10. [Support and qualification](docs/support-and-qualification.md)
+lists the supported engines and the tests behind them, and the
+[qualification ledger](docs/evidence/coverage.md) records executed scopes. Passing tests do not
 establish an efficient deployment footprint or arbitrary provider parity.
 
 Every controlled operation requires an explicit `CancellationToken`. Forward the
@@ -49,7 +49,7 @@ var options = new DbContextOptionsBuilder<FamilyTreeContext>()
 `serverVersion` is the Host's configured Doka server version. PostgreSQL uses
 `UseNpgsql(..., provider => provider.UseGraphs())`; SQLite uses
 `UseSqlite(..., provider => provider.UseGraphs())`. The
-[provider quickstart](docs/provider-quickstart.md) contains the exact transaction,
+[provider quickstart](docs/guides/provider-setup.md) contains the exact transaction,
 retry, permission and locking requirements for each adapter.
 
 ## Map a graph and use it
@@ -88,10 +88,10 @@ Use ordinary EF migrations for Graph's declared indexes and optional private
 storage. When integrating over existing data, initialize configured private
 proofs and explicitly rebuild derived storage through `Maintenance()`. Normal
 operations can use temporary database workspaces; the
-[permission contract](docs/provider-quickstart.md#temporary-workspaces-and-permissions)
+[permission contract](docs/guides/provider-setup.md#temporary-workspaces-and-permissions)
 is separate from migration ownership.
 
-See [schema migrations](docs/migrations.md) for snapshot and schema ownership,
+See [schema migrations](docs/guides/migrations.md) for snapshot and schema ownership,
 complete migration-chain qualification, and optional SafeMigrations composition.
 
 ## Examples and operational guides
@@ -114,14 +114,14 @@ server options.
 - [Optional k-d and ordered indexes](samples/Doka.Graph.Indexes.Consumer/README.md):
   both storage forms, fixed/live views, coordinated changes and rollback.
 - [Costs, validity and journeys](samples/Doka.Graph.Routing.Consumer/README.md).
-- [Provider setup and transaction requirements](docs/provider-quickstart.md).
-- [Online rebuild and recovery](docs/online-rebuild.md).
-- [ActivitySource and Meter diagnostics](docs/diagnostics.md).
-- [Contracts](docs/contracts.md), [public API inventory](docs/delivery-api.md)
-  and [architecture](docs/architecture.md).
-- [Delivery matrix](docs/delivery-matrix.md), [provider/comparison boundaries](docs/delivery-providers.md)
-  and [executed evidence](docs/coverage.md).
-- [Engineering standards](docs/engineering-standards.md) and
+- [Provider setup and transaction requirements](docs/guides/provider-setup.md).
+- [Online rebuild and recovery](docs/guides/online-rebuild.md).
+- [ActivitySource and Meter diagnostics](docs/guides/diagnostics.md).
+- [Errors and failure information](docs/guides/errors.md) and
+  [limitations](docs/limitations.md).
+- [Architecture](docs/architecture.md), [support and qualification](docs/support-and-qualification.md)
+  and [executed evidence](docs/evidence/coverage.md).
+- [Documentation overview](docs/README.md) and
   [MADR decision records](docs/decisions/README.md).
 
 <a id="host-physical-mappings"></a>
@@ -148,17 +148,17 @@ processes to isolate EF's process-wide automatic service cache.
 
 The ordinary run excludes explicitly selected load tests, implementation
 comparisons and experimental studies. They remain available through the `Lane`
-trait and xUnit's explicit-test selection. See [test execution](docs/testing.md)
+trait and xUnit's explicit-test selection. See [test execution](tests/README.md)
 for complete matrix commands, lane selection, cancellation and timeout ownership.
 The [image manifest](docker/database-images.Dockerfile) pins server images.
 
 A default-target result does not qualify another profile. The selected
-[Connector transport contract](docs/testing.md#known-external-transport-failures)
+[Connector transport contract](tests/README.md#known-external-transport-failures)
 requires exact-byte GUID success on prepared and unprepared commands with
 MySqlConnector 3.0.0. Doka 10.7.0 retains the earlier fixed-binary byte-array
 mapping repair; host/proof and Graph integration controls require successful reads.
 Historical counts and current repair results belong in the
-[coverage ledger](docs/coverage.md), rather than this introduction.
+[coverage ledger](docs/evidence/coverage.md), rather than this introduction.
 
 Performance and memory efficiency are design and acceptance requirements.
 Measurements include native commands, transport, indexes, retained state and

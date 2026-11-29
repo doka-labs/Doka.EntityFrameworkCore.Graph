@@ -1,7 +1,7 @@
 ---
 id: D-070
 status: proposed
-date: 2026-11-19
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -152,16 +152,18 @@ resolution remains in source SQL; it does not add a query per node.
 
 - 2026-11-19: Aligned exact option names and consequence/option rationale phrasing with the profile.
   Implementation authorization does not formally accept this proposal.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
-- [Public contract and usage](../node-indexes.md).
+- [Public contract and usage](../guides/node-indexes.md).
 - [Core k-d implementation](../../src/Doka.Graph/SpatialIndexes/GraphKdIndex.cs).
 - [Core ordered implementation](../../src/Doka.Graph/OrderedIndexes/GraphOrderedIndex.cs).
 - [Generation construction](../../src/Doka.EntityFrameworkCore.Graph/NodeIndexes/Access/GraphNodeIndexGenerationBuilder.cs).
 - [Shared mutation publication](../../src/Doka.EntityFrameworkCore.Graph/NodeIndexes/Maintenance/GraphNodeIndexMaintenance.cs).
 - [Parameterized generation store](../../src/Doka.EntityFrameworkCore.Graph/NodeIndexes/Storage/GraphNodeIndexGenerationStore.cs).
-- [Executed qualification](../coverage.md).
+- [Executed qualification](../evidence/coverage.md).
 
 ### Sources
 

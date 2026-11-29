@@ -197,6 +197,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                     .Properties
                     .Select(property =>
                         property.GetColumnName(store)!)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()),
@@ -214,6 +215,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                     index
                         .Properties
                         .Select(property => property.GetColumnName(store)!)
+
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
                         .ToArray()));
@@ -300,7 +302,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                     .Properties
                     .Select(property => property.GetColumnName(owner.Store)!)
                     .ToArray(),
-                MySqlGraphNativeForeignKeyFacts.DeleteRule(foreign.DeleteBehavior)
+                MySqlGraphNativeForeignKeyFacts.NativeDeleteRule(foreign.DeleteBehavior)
                 ?? throw Unsupported("The installed owner has an unsupported delete rule.")),
         };
 
@@ -558,6 +560,7 @@ internal static partial class MySqlGraphNativeColumnFacts
             Fields = observed
                 .Skip(2)
                 .Take(layout.Fields.Count)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();

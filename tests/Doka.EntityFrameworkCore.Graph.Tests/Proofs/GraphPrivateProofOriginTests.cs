@@ -188,10 +188,10 @@ public sealed class GraphPrivateProofOriginTests
     }
 
     /// <summary>Uses a plain canonical node family.</summary>
-    public sealed class PlainGraph : GraphAccess<long, int> { }
+    public sealed class PlainGraph : GraphAccess<long, int>;
 
     /// <summary>Uses a virtual literal before the canonical mapped identity.</summary>
-    public sealed class TaggedGraph : GraphAccess<long, TaggedKey> { }
+    public sealed class TaggedGraph : GraphAccess<long, TaggedKey>;
 
     /// <summary>Preserves the virtual family and mapped identity as separate coordinates.</summary>
     public sealed record TaggedKey(

@@ -377,9 +377,14 @@ internal static partial class MySqlGraphWriterSourceQuery
             }
 
             internal void RequireCurrent(
+
+                // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+                // ReSharper disable ParameterOnlyUsedForPreconditionCheck.Global
                 MySqlGraphMutationScope frame,
                 GraphModelDescriptor definition,
                 GraphSourceDescriptor source
+
+                // ReSharper restore ParameterOnlyUsedForPreconditionCheck.Global
             )
             {
                 if (!ReferenceEquals(frame, Frame)

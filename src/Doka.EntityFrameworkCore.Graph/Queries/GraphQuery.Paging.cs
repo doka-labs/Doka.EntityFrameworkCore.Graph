@@ -151,6 +151,7 @@ public partial class GraphQuery<TResult>
                 ? typeof(Nullable<>).MakeGenericType(type)
                 : type;
         })
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -286,9 +287,8 @@ public partial class GraphQuery<TResult>
 
             if (request.IncludeCount)
             {
-                count = basis is not null
-                    ? basis.Count
-                    : await relation
+                count = basis?.Count
+                    ?? await relation
                         .Query
                         .LongCountAsync(cancellationToken)
                         .ConfigureAwait(false);
@@ -346,6 +346,7 @@ public partial class GraphQuery<TResult>
             page = new GraphPage<TResult>(
                 rows
                     .Select(row => row.Item)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray(),

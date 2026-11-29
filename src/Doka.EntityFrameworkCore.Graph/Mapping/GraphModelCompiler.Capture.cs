@@ -253,6 +253,7 @@ internal static partial class GraphModelCompiler
         ) => Array.AsReadOnly(
             tuple
                 .Select(Property)
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray());
@@ -455,6 +456,6 @@ internal static partial class GraphModelCompiler
 
         GraphModelValidator.ValidateCapture(value);
 
-        return new GraphConstantValue(constant.ValueType, value);
+        return constant with { Value = value };
     }
 }

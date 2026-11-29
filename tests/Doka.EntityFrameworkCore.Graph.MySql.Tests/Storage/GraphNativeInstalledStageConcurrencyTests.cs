@@ -285,7 +285,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
     }
 
     /// <summary>Declares the actual migrated principal purpose used by both independent operations.</summary>
-    public sealed class ConcurrentStageGraph : GraphAccess<long, string> { }
+    public sealed class ConcurrentStageGraph : GraphAccess<long, string>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ConcurrentNode : INativeHostEntity
@@ -324,7 +324,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText.StartsWith($$"""INSERT INTO {{_ownerAddress}} """, StringComparison.Ordinal))

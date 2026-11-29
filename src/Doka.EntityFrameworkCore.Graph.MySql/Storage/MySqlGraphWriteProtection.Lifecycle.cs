@@ -87,13 +87,6 @@ internal sealed partial class MySqlGraphWriteProtection
         }
     }
 
-    /// <summary>Compares two actual captured lifecycle principals through native physical identity.</summary>
-    internal ValueTask<bool> SameLifecyclePhysicalAsync(
-        ProtectedRow first,
-        ProtectedRow second,
-        CancellationToken cancellationToken
-    ) => SamePhysicalAsync(first, second, cancellationToken);
-
     /// <summary>Finds a node through every actual mapped population using complete native identity.</summary>
     internal async ValueTask<ProtectedRow?> LifecycleNodeAsync(
         object key,

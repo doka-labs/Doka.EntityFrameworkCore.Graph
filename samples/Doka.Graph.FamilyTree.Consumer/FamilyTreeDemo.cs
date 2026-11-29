@@ -46,11 +46,12 @@ public static class FamilyTreeDemo
                 IsolationLevel.RepeatableRead,
                 cancellationToken);
 
-            host.Families.Add(new Family
-            {
-                Id = family,
-                Name = "Example family",
-            });
+            host.Families.Add(
+                new Family
+                {
+                    Id = family,
+                    Name = "Example family",
+                });
 
             host.People.AddRange(
                 PersonRow(family, grandparent, "Grandparent"),
@@ -80,8 +81,10 @@ public static class FamilyTreeDemo
                 .OrderBy(person => person.DisplayName)
                 .ToListAsync(cancellationToken);
 
-            await output.WriteLineAsync(("Shared child's ancestors: "
-                + string.Join(", ", ancestors.Select(person => person.DisplayName))).AsMemory(), cancellationToken);
+            await output.WriteLineAsync(
+                ("Shared child's ancestors: "
+                    + string.Join(", ", ancestors.Select(person => person.DisplayName))).AsMemory(),
+                cancellationToken);
 
             var descendants = await service
                 .DescendantsOf(family, grandparent)
@@ -90,11 +93,13 @@ public static class FamilyTreeDemo
             await output.WriteLineAsync(
                 $"Grandparent's distinct descendants: {descendants.Count} (shared child counted once).".AsMemory(),
                 cancellationToken);
+
             var isolatedAncestors = await service
                 .AncestorsOf(family, isolated)
                 .ToListAsync(cancellationToken);
 
-            await output.WriteLineAsync($"Isolated person's ancestors: {isolatedAncestors.Count}.".AsMemory(),
+            await output.WriteLineAsync(
+                $"Isolated person's ancestors: {isolatedAncestors.Count}.".AsMemory(),
                 cancellationToken);
 
             await service.RemoveParentageAsync(family, firstParent, child, cancellationToken);
@@ -102,7 +107,8 @@ public static class FamilyTreeDemo
                 .ParentsOf(family, child)
                 .ToListAsync(cancellationToken);
 
-            await output.WriteLineAsync($"Parents after removing one relation: {remaining.Count}.".AsMemory(),
+            await output.WriteLineAsync(
+                $"Parents after removing one relation: {remaining.Count}.".AsMemory(),
                 cancellationToken);
 
             // WHY: Rollback belongs to the Host; a fresh context below observes the restored relation.

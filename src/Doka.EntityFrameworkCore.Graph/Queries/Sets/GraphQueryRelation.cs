@@ -248,6 +248,7 @@ internal static class GraphQueryRelation
                 ascendingNullsFirst,
                 property.GetRelationalTypeMapping()
                     .Converter))
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -554,12 +555,12 @@ internal static class GraphQueryRelation
             var leftKey = GraphQueryExpression.Replace(
                 outer.Body,
                 outer.Parameters[0],
-                Expression.Property(parameter, nameof(GraphQueryJoinRow<TRaw, TInnerRaw>.Outer)));
+                Expression.Property(parameter, nameof(GraphQueryJoinRow<,>.Outer)));
 
             var rightKey = GraphQueryExpression.Replace(
                 innerNativeKey.Body,
                 innerNativeKey.Parameters[0],
-                Expression.Property(parameter, nameof(GraphQueryJoinRow<TRaw, TInnerRaw>.Inner)));
+                Expression.Property(parameter, nameof(GraphQueryJoinRow<,>.Inner)));
 
             IQueryable<GraphQueryJoinRow<TRaw, TInnerRaw>> joined;
 
@@ -583,27 +584,26 @@ internal static class GraphQueryRelation
             var outerBody = GraphQueryExpression.Replace(
                 _selector.Body,
                 _selector.Parameters[0],
-                Expression.Property(parameter, nameof(GraphQueryJoinRow<TRaw, TInnerRaw>.Outer)));
+                Expression.Property(parameter, nameof(GraphQueryJoinRow<,>.Outer)));
 
             var innerBody = GraphQueryExpression.Replace(
                 inner.Selector.Body,
                 inner.Selector.Parameters[0],
-                Expression.Property(parameter, nameof(GraphQueryJoinRow<TRaw, TInnerRaw>.Inner)));
+                Expression.Property(parameter, nameof(GraphQueryJoinRow<,>.Inner)));
 
             var body = GraphQueryExpression.Replace(selector.Body, selector.Parameters[0], outerBody);
             body = GraphQueryExpression.Replace(body, selector.Parameters[1], innerBody);
             var innerIdentities = inner
                 .IdentityOrder
-                .Select(term => new GraphQueryOrder(
-                    Expression.Lambda(
+                .Select(term => term with
+                {
+                    Key = Expression.Lambda(
                         GraphQueryExpression.Replace(
                             term.Key.Body,
                             term.Key.Parameters[0],
-                            Expression.Property(parameter, nameof(GraphQueryJoinRow<TRaw, TInnerRaw>.Inner))),
+                            Expression.Property(parameter, nameof(GraphQueryJoinRow<,>.Inner))),
                         parameter),
-                    term.Descending,
-                    term.AscendingNullsFirst,
-                    term.PositionConverter))
+                })
                 .ToArray();
 
             var identities = Rebase(IdentityOrder, parameter)
@@ -673,16 +673,16 @@ internal static class GraphQueryRelation
             IReadOnlyList<GraphQueryOrder> terms,
             ParameterExpression parameter
         ) => terms
-            .Select(term => new GraphQueryOrder(
-                Expression.Lambda(
+            .Select(term => term with
+            {
+                Key = Expression.Lambda(
                     GraphQueryExpression.Replace(
                         term.Key.Body,
                         term.Key.Parameters[0],
-                        Expression.Property(parameter, nameof(GraphQueryJoinRow<TRaw, object>.Outer))),
+                        Expression.Property(parameter, nameof(GraphQueryJoinRow<,>.Outer))),
                     parameter),
-                term.Descending,
-                term.AscendingNullsFirst,
-                term.PositionConverter))
+            })
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -754,6 +754,7 @@ internal sealed class GraphQueryJoinRow<TOuter, TInner>
 {
     [UsedImplicitly]
     public TOuter Outer { get; init; } = default!;
+
     [UsedImplicitly]
     public TInner Inner { get; init; } = default!;
 }
@@ -819,6 +820,7 @@ internal sealed class GraphQueryExpression : ExpressionVisitor
                     .Type
                     .GetGenericArguments()
                     .Take(2)
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray());

@@ -1160,8 +1160,12 @@ public sealed class GraphHostProofEpochTests
             }
         };
 
+        // WHY: Arrange declares the results that Act assigns, partly inside try blocks or closures, and Assert reads.
+        // ReSharper disable JoinDeclarationAndInitializer
         Exception? completion;
         Exception? loanFailure;
+
+        // ReSharper restore JoinDeclarationAndInitializer
 
         // Act
         var pending = Task.Run(
@@ -1541,6 +1545,9 @@ public sealed class GraphHostProofEpochTests
         services.AddScoped<IRelationalCommandDiagnosticsLogger>(scope =>
         {
             var proxy = DispatchProxy.Create<IRelationalCommandDiagnosticsLogger, CommandLoggerGate>();
+
+            // WHY: DispatchProxy.Create returns a generated subtype of CommandLoggerGate.
+            // ReSharper disable once SuspiciousTypeConversion.Global
             var gate = (CommandLoggerGate)proxy;
             gate.Inner = scope.GetRequiredKeyedService<IRelationalCommandDiagnosticsLogger>(key);
             gate.Creation = creation;
@@ -1929,7 +1936,8 @@ public sealed class GraphHostProofEpochTests
                 writer,
                 async (sql, callbackCancellationToken) =>
                 {
-                    _ = await MySqlGraphCommand.ExecuteAsync(frame.Lease,
+                    _ = await MySqlGraphCommand.ExecuteAsync(
+                        frame.Lease,
                         execution,
                         sql,
                         null,
@@ -2102,12 +2110,10 @@ public sealed class GraphHostProofEpochTests
     /// <summary>Overrides only native logger gates while forwarding its actual interface calls in tests.</summary>
     public class CommandLoggerGate : DispatchProxy
     {
-        private IRelationalCommandDiagnosticsLogger? _inner;
-
         internal IRelationalCommandDiagnosticsLogger Inner
         {
-            get => _inner ?? throw new InvalidOperationException("The native logger proxy has not been initialized.");
-            set => _inner = value;
+            get => field ?? throw new InvalidOperationException("The native logger proxy has not been initialized.");
+            set;
         }
 
         internal bool Creation { get; set; }
@@ -2155,7 +2161,7 @@ public sealed class GraphHostProofEpochTests
     {
         private bool _entered;
         internal DbContext? Other { get; set; }
-        internal string Trigger { get; set; } = ReenteringHostFault.GraphInsert;
+        internal string Trigger { get; init; } = ReenteringHostFault.GraphInsert;
         internal Exception? Swallowed { get; private set; }
 
         public override DbCommand CommandInitialized(
@@ -2216,7 +2222,7 @@ public sealed class GraphHostProofEpochTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (command.CommandText != Trigger || _entered)
@@ -2459,7 +2465,7 @@ public sealed class GraphHostProofEpochTests
             DbConnection connection,
             TransactionStartingEventData eventData,
             InterceptionResult<DbTransaction> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Starts++;
@@ -2474,7 +2480,7 @@ public sealed class GraphHostProofEpochTests
             DbConnection connection,
             TransactionEndEventData eventData,
             DbTransaction result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Started++;
@@ -2512,7 +2518,7 @@ public sealed class GraphHostProofEpochTests
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => ValueTask.FromResult(RollingBackToSavepoint(transaction, eventData, result));
 
         public override InterceptionResult ReleasingSavepoint(
@@ -2535,7 +2541,7 @@ public sealed class GraphHostProofEpochTests
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => ValueTask.FromResult(ReleasingSavepoint(transaction, eventData, result));
     }
 
@@ -2592,7 +2598,7 @@ public sealed class GraphHostProofEpochTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!_entered

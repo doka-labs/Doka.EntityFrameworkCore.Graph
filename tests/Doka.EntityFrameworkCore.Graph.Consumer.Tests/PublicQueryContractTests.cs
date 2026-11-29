@@ -234,13 +234,15 @@ public sealed class PublicQueryContractTests
             .OrderBy(row => row.Value);
 
         // Act
-        var first = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
+        var first = await query.ToPageAsync(
+            new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         var bytes = first.After!.Export();
         var position = query.ImportPosition(bytes);
         Array.Clear(bytes);
-        var second = await query.ToPageAsync(new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
+        var second = await query.ToPageAsync(
+            new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
             cancellationToken);
 
         var backward = await query.ToPageAsync(

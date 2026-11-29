@@ -44,7 +44,8 @@ public static class ScimMembershipDemo
 
             var service = new ScimMembershipService(host);
             await PrintGroupsAsync(service, directory, user, output, cancellationToken);
-            await service.ChangeAsync(directory,
+            await service.ChangeAsync(
+                directory,
                 user,
                 "team:a",
                 false,
@@ -55,10 +56,13 @@ public static class ScimMembershipDemo
             await output.WriteLineAsync(
                 "Removed Alice -> Team A; Engineering remains reachable through Team B.".AsMemory(),
                 cancellationToken);
+
             await PrintGroupsAsync(service, directory, user, output, cancellationToken);
             var events = await host.Journal.CountAsync(cancellationToken);
-            await output.WriteLineAsync($"Journal entries in the same transaction: {events}.".AsMemory(),
+            await output.WriteLineAsync(
+                $"Journal entries in the same transaction: {events}.".AsMemory(),
                 cancellationToken);
+
             await transaction.RollbackAsync(CancellationToken.None);
         }
 
@@ -72,6 +76,7 @@ public static class ScimMembershipDemo
         await output.WriteLineAsync(
             $"Persisted journal entries: {await fresh.Journal.CountAsync(cancellationToken)}.".AsMemory(),
             cancellationToken);
+
         await read.CommitAsync(cancellationToken);
     }
 
@@ -90,12 +95,13 @@ public static class ScimMembershipDemo
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        host.Directories.Add(new ScimDirectory
-        {
-            Id = directory,
-            Tenant = "example",
-            Source = "demo",
-        });
+        host.Directories.Add(
+            new ScimDirectory
+            {
+                Id = directory,
+                Tenant = "example",
+                Source = "demo",
+            });
 
         // WHY: Publish the new instance before populating its maintained adjacency domain.
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
@@ -150,13 +156,15 @@ public static class ScimMembershipDemo
             ("Direct groups: " + string.Join(", ", direct.Select(group => group.Display))).AsMemory(),
             cancellationToken);
 
-        await output.WriteLineAsync(("All groups: "
-            + string.Join(", ",
-                inherited.Select(group =>
-                    group.Display
-                    + (group.IsDirect
-                        ? " (direct)"
-                        : " (inherited)")))).AsMemory(),
+        await output.WriteLineAsync(
+            ("All groups: "
+                + string.Join(
+                    ", ",
+                    inherited.Select(group =>
+                        group.Display
+                        + (group.IsDirect
+                            ? " (direct)"
+                            : " (inherited)")))).AsMemory(),
             cancellationToken);
     }
 

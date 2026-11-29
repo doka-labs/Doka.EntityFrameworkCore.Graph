@@ -118,7 +118,7 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    internal sealed class TelemetryGraph : GraphAccess<long, long, long> { }
+    internal sealed class TelemetryGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     internal sealed class TelemetryNode
@@ -144,7 +144,7 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Sql.Add(command.CommandText);
@@ -157,7 +157,7 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Sql.Add(command.CommandText);
@@ -170,7 +170,7 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<object> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Sql.Add(command.CommandText);

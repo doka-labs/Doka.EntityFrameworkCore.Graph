@@ -51,6 +51,7 @@ public class CoreWeightedBenchmarks
                 Nodes,
                 FanEdges()
                     .Select(edge => new CoreCostEdge<decimal>(edge.Id, edge.Source, edge.Target, edge.Cost / 10m))
+
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray());
@@ -286,12 +287,14 @@ internal sealed class CoreCostSource<TCost> : IGraphCostReadSource<string, int, 
 
         _outgoing = outgoing
             .Select(rows => rows.ToArray())
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         _incoming = incoming
             .Select(rows => rows.ToArray())
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -317,9 +320,6 @@ internal sealed class CoreCostSource<TCost> : IGraphCostReadSource<string, int, 
     }
 
     public ValueTask EnsureCostContractAsync(
-        int source,
-        int target,
-        GraphTraversalDirection direction,
         GraphCostQualification qualification,
         GraphExecutionScope execution,
         CancellationToken cancellationToken

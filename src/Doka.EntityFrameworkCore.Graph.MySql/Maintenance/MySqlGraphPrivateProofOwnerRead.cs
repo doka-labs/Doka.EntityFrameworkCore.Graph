@@ -186,7 +186,7 @@ internal sealed class MySqlGraphPrivateProofOwnerRead : IDisposable
         }
     }
 
-    internal Exception? Release(
+    private Exception? Release(
         Exception? failure
     )
     {

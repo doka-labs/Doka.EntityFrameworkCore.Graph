@@ -461,7 +461,7 @@ internal static class MySqlGraphPrivateProofStorage
                                 ?? throw Unqualified(
                                     "A private owner relationship lost a complete physical principal coordinate."))
                             .ToArray(),
-                        MySqlGraphNativeForeignKeyFacts.DeleteRule(foreign.DeleteBehavior)
+                        MySqlGraphNativeForeignKeyFacts.NativeDeleteRule(foreign.DeleteBehavior)
                         ?? throw Unsupported("The private relationship has no qualified native delete rule.")));
             }
 
@@ -651,6 +651,9 @@ internal static class MySqlGraphPrivateProofStorage
         private void AddConstraint(
             HashSet<string> inventory,
             string name,
+
+            // WHY: The installed constraint inventory must not exceed its declared count.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
             int expectedCount
         )
         {

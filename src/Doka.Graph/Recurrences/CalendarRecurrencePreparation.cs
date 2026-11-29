@@ -71,7 +71,7 @@ internal static class CalendarRecurrencePreparation
     }
 
     /// <summary>Rejects malformed pattern parameters independently of missing-day replacement.</summary>
-    internal static void ValidatePattern(
+    private static void ValidatePattern(
         GraphCalendarPattern pattern
     )
     {
@@ -98,7 +98,7 @@ internal static class CalendarRecurrencePreparation
     }
 
     /// <summary>Validates both required clock choices before any occurrence could be omitted.</summary>
-    internal static void ValidateResolution(
+    private static void ValidateResolution(
         GraphClockResolution resolution
     ) => resolution.Validate();
 

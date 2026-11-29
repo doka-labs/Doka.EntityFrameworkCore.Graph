@@ -80,7 +80,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Selects one node operand through its complete actual native canonical binding.</summary>
-    internal Cursor OpenNode(
+    private Cursor OpenNode(
         TNodeKey key,
         GraphSourceDescriptor nodes,
         IReadOnlyList<GraphRoleDescriptor> roles
@@ -109,7 +109,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Reads declared children for all rows of one actual parent page in one native relation.</summary>
-    internal Cursor OpenOwned(
+    private Cursor OpenOwned(
         GraphSourceDescriptor child,
         Page parents,
         IReadOnlyList<GraphRoleDescriptor> roles
@@ -121,7 +121,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Projects an actual recurrence and its shared native clear-assignment test for bounded owners.</summary>
-    internal Cursor OpenOwnedRecurrences(
+    private Cursor OpenOwnedRecurrences(
         GraphSourceDescriptor child,
         Page parents
     )
@@ -162,7 +162,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Reads actual target-node facts for every original edge occurrence in a bounded page.</summary>
-    internal Cursor OpenTargets(
+    private Cursor OpenTargets(
         Page edges,
         GraphSourceDescriptor nodes,
         IReadOnlyList<GraphRoleDescriptor> roles,
@@ -254,8 +254,8 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
             Expression.New(
                 constructor,
                 [parent, childRow],
-                pairType.GetProperty(nameof(MySqlGraphFeaturePair<object, object>.Parent))!,
-                pairType.GetProperty(nameof(MySqlGraphFeaturePair<object, object>.Child))!),
+                pairType.GetProperty(nameof(MySqlGraphFeaturePair<,>.Parent))!,
+                pairType.GetProperty(nameof(MySqlGraphFeaturePair<,>.Child))!),
             parent,
             childRow);
 
@@ -287,8 +287,8 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
                 Expression.Quote(result)));
 
         var pair = Expression.Parameter(pairType, "ownedFeaturePair");
-        var actual = Expression.Property(pair, nameof(MySqlGraphFeaturePair<object, object>.Child));
-        var owner = Expression.Property(pair, nameof(MySqlGraphFeaturePair<object, object>.Parent));
+        var actual = Expression.Property(pair, nameof(MySqlGraphFeaturePair<,>.Child));
+        var owner = Expression.Property(pair, nameof(MySqlGraphFeaturePair<,>.Parent));
         var ownerOrdinal = parents.Ordinal(owner);
 
         return new Cursor(
@@ -525,6 +525,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
                 parameter,
                 row,
                 ownerOrdinal,
+
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 candidates.ToArray(),
@@ -763,7 +764,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
         }
 
         internal IQueryable Query { get; }
-        internal bool IsDisposed => _rows is null;
+        private bool IsDisposed => _rows is null;
 
         public GraphSourceDescriptor Source { get; }
         public int Count => Rows.Count;

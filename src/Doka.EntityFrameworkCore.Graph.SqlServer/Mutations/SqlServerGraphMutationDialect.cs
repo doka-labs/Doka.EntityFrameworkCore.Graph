@@ -11,7 +11,6 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
 
     internal override async ValueTask RequireTransactionAsync(
         GraphRelationalSessionLease lease,
-        GraphModelDescriptor descriptor,
         CancellationToken cancellationToken
     )
     {
@@ -50,8 +49,7 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
         object graphKey,
-        CancellationToken cancellationToken,
-        GraphRelationalNativeGraphDomains? domains = null
+        CancellationToken cancellationToken
     )
     {
         var table = new GraphRelationalMutationTable(

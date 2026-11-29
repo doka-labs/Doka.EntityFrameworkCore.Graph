@@ -36,7 +36,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
         }
     }
 
-    internal GraphWindowSet Windows => GraphWindowSet.Create(_windows.Span, _policy);
+    private GraphWindowSet Windows => GraphWindowSet.Create(_windows.Span, _policy);
 
     /// <inheritdoc />
     public void Dispose()

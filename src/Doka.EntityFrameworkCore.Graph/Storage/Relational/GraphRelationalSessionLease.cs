@@ -47,7 +47,7 @@ internal sealed class GraphRelationalSessionLease : IAsyncDisposable
     }
 
     internal DbContext Context => Binding.Context;
-    internal GraphBinding Binding { get; }
+    private GraphBinding Binding { get; }
 
     internal GraphExecutionScope Execution => _execution.Current;
     internal IRelationalConnection Connection { get; }

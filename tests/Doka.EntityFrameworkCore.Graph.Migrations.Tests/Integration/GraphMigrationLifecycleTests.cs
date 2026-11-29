@@ -326,7 +326,8 @@ public sealed partial class GraphMigrationLifecycleTests
 
         foreach (var table in model.Tables)
         {
-            Assert.Contains(catalog,
+            Assert.Contains(
+                catalog,
                 row => row == $"table|{table.Name}"
                     || row.StartsWith($"table|{table.Name}|", StringComparison.Ordinal));
 

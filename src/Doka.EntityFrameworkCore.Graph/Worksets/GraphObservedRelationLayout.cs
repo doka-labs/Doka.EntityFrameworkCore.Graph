@@ -241,6 +241,9 @@ internal sealed class GraphObservedRelationLayout
     }
 
     internal void RequireWorkset(
+
+        // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
         GraphWorksetDescriptor workset
     )
     {

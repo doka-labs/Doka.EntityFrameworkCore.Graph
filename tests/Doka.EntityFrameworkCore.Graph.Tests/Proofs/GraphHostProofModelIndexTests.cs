@@ -46,7 +46,8 @@ public sealed class GraphHostProofModelIndexTests
 
             // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
             // ReSharper disable once AccessToDisposedClosure
-            GraphContextRental.Capture(second,
+            GraphContextRental.Capture(
+                second,
 
                 // ReSharper disable once AccessToDisposedClosure
                 second.Model),
@@ -136,7 +137,7 @@ public sealed class GraphHostProofModelIndexTests
         // Arrange
         using var fixture = new OfflineModelFixture();
         using var plain = fixture.Create(model => model
-            .Entity<Unrelated>()
+            .Entity<UnrelatedEntity>()
             .HasKey(row => row.Id));
 
         using var unselected = fixture.Create(model => Configure(model, "none"));
@@ -167,8 +168,10 @@ public sealed class GraphHostProofModelIndexTests
 
         // Assert
         Assert.Equal(
-            new[] { typeof(SelectedGraph), typeof(UnselectedGraph) }.OrderBy(type => type.FullName),
-            types.OrderBy(type => type.FullName));
+            new[] { typeof(SelectedGraph), typeof(UnselectedGraph) }.OrderBy(
+                type => type.FullName,
+                StringComparer.Ordinal),
+            types.OrderBy(type => type.FullName, StringComparer.Ordinal));
 
         Assert.Throws<NotSupportedException>(() => ((IList<Type>)types)[0] = typeof(ForeignGraph));
         Assert.Throws<NotSupportedException>(() => ((IList<GraphModelDescriptor>)index.Definitions).Clear());
@@ -1081,12 +1084,14 @@ public sealed class GraphHostProofModelIndexTests
                         key
                             .Properties
                             .Select(property => property.Name)
+
                             // WHY: Keep this eager materialization explicit instead of using a spread.
                             // ReSharper disable once UseCollectionExpression
                             .ToArray(),
                         key
                             .Properties
                             .Select(property => property.ClrType)
+
                             // WHY: Keep this eager materialization explicit instead of using a spread.
                             // ReSharper disable once UseCollectionExpression
                             .ToArray(),
@@ -1292,6 +1297,7 @@ public sealed class GraphHostProofModelIndexTests
                     .Converter?.ProviderClrType,
                 property.GetRelationalTypeMapping()
                     .StoreType))
+
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
@@ -1307,6 +1313,7 @@ public sealed class GraphHostProofModelIndexTests
         .GetCheckConstraints()
         .Select(check => check.Sql)
         .Order(StringComparer.Ordinal)
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -1647,13 +1654,18 @@ public sealed class GraphHostProofModelIndexTests
             Assert.IsType<GraphMappingException>(failure)
                 .Reason);
 
-        Assert.NotEqual(sources.Values
-            // WHY: Keep this eager materialization explicit instead of using a spread.
-            // ReSharper disable once UseCollectionExpression
-            .ToArray(), changed.Values
-            // WHY: Keep this eager materialization explicit instead of using a spread.
-            // ReSharper disable once UseCollectionExpression
-            .ToArray());
+        Assert.NotEqual(
+            sources.Values
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray(),
+            changed.Values
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray());
+
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
@@ -1709,6 +1721,7 @@ public sealed class GraphHostProofModelIndexTests
                 + property.SnapshotComparer.Type))
         .Prepend(string.Join(",", index.Definitions.Select(definition => definition.AccessType.FullName)))
         .Order(StringComparer.Ordinal)
+
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
@@ -2457,7 +2470,7 @@ public sealed class GraphHostProofModelIndexTests
         long Id
     );
 
-    public sealed class CorrelatedGraph : GraphAccess<CorrelatedKey, long> { }
+    public sealed class CorrelatedGraph : GraphAccess<CorrelatedKey, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class CorrelatedA
@@ -2489,7 +2502,7 @@ public sealed class GraphHostProofModelIndexTests
         where T : notnull;
 
     public sealed class RangeGraph<T> : GraphAccess<RangeKey<T>, long>
-        where T : notnull { }
+        where T : notnull;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class RangeA<T>
@@ -2519,7 +2532,7 @@ public sealed class GraphHostProofModelIndexTests
         long Id
     );
 
-    public sealed class SplitGraph : GraphAccess<SplitScopeKey, long> { }
+    public sealed class SplitGraph : GraphAccess<SplitScopeKey, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class SplitScopeA
@@ -2557,9 +2570,9 @@ public sealed class GraphHostProofModelIndexTests
         ) => StructuralComparisons.StructuralEqualityComparer.GetHashCode(value);
     }
 
-    public sealed class UnselectedGraph : GraphAccess<Guid, Guid, Guid> { }
+    public sealed class UnselectedGraph : GraphAccess<Guid, Guid, Guid>;
 
-    public sealed class ForeignGraph : GraphAccess<Guid, Guid, Guid> { }
+    public sealed class ForeignGraph : GraphAccess<Guid, Guid, Guid>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class ProofScope
@@ -2601,7 +2614,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class Unrelated
+    public sealed class UnrelatedEntity
     {
         public long Id { get; set; }
     }

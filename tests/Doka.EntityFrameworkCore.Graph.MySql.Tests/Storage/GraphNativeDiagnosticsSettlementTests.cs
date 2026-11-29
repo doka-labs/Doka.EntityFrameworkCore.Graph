@@ -653,7 +653,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Armed)

@@ -277,9 +277,9 @@ public sealed class GraphHostProofNormalPathTests
     [MemberData(nameof(Selections))]
     public async Task
         ExecuteNonQueryAsync_ExplicitHostNullAggregate_ObservesActualForeignConnectionFaultsWithoutAModelArgument(
-        string target,
-        bool canceled
-    )
+            string target,
+            bool canceled
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -1161,11 +1161,10 @@ public sealed class GraphHostProofNormalPathTests
             CommandSource commandSource,
             CancellationToken cancellationToken
         ) => CaptureFault(
-            [
-                connection, command, logCommandText, context, executeMethod, commandId, connectionId, exception,
-                startTime, duration, commandSource, cancellationToken,
-            ],
-            operationCancellationToken: cancellationToken);
+        [
+            connection, command, logCommandText, context, executeMethod, commandId, connectionId, exception,
+            startTime, duration, commandSource, cancellationToken,
+        ]);
 
         public override Task CommandCanceledAsync(
             IRelationalConnection connection,
@@ -1180,15 +1179,13 @@ public sealed class GraphHostProofNormalPathTests
             CommandSource commandSource,
             CancellationToken cancellationToken
         ) => CaptureFault(
-            [
-                connection, command, logCommandText, context, executeMethod, commandId, connectionId, null,
-                startTime, duration, commandSource, cancellationToken,
-            ],
-            operationCancellationToken: cancellationToken);
+        [
+            connection, command, logCommandText, context, executeMethod, commandId, connectionId, null,
+            startTime, duration, commandSource, cancellationToken,
+        ]);
 
         private Task CaptureFault(
-            object?[] arguments,
-            CancellationToken operationCancellationToken
+            object?[] arguments
         )
         {
             // WHY: This oracle transfers an already-issued fault Task unchanged; observing cancellation would replace
@@ -1240,7 +1237,7 @@ public sealed class GraphHostProofNormalPathTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => throw Capture(eventData.Exception, cancellationToken);
 
         public override void CommandCanceled(
@@ -1251,7 +1248,7 @@ public sealed class GraphHostProofNormalPathTests
         public override Task CommandCanceledAsync(
             DbCommand command,
             CommandEndEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => throw Capture(null, cancellationToken);
 
         private Exception Capture(
@@ -1287,7 +1284,7 @@ public sealed class GraphHostProofNormalPathTests
             DbConnection connection,
             ConnectionEventData eventData,
             InterceptionResult result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => ValueTask.FromResult(ConnectionOpening(connection, eventData, result));
     }
 
@@ -1325,9 +1322,11 @@ public sealed class GraphHostProofNormalPathTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<object> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => ValueTask.FromResult(Executing(result, cancellationToken));
 
+        // WHY: The member keeps the nullable signature of the contract it implements.
+        // ReSharper disable once ReturnTypeCanBeNotNullable
         public override object? ScalarExecuted(
             DbCommand command,
             CommandExecutedEventData eventData,
@@ -1338,7 +1337,7 @@ public sealed class GraphHostProofNormalPathTests
             DbCommand command,
             CommandExecutedEventData eventData,
             object? result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => ValueTask.FromResult<object?>(Executed(result, cancellationToken));
 
         private InterceptionResult<object> Executing(

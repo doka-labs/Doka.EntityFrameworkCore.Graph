@@ -45,15 +45,14 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
                 .Key
             : null;
 
-        var columns = new List<string>
-        {
+        List<string> columns =
+        [
             "EffectOperation",
             "EffectKind",
             "Kind",
-        };
-
-        columns.AddRange(Columns("S"));
-        columns.AddRange(Columns("T"));
+            .. Columns("S"),
+            .. Columns("T"),
+        ];
 
         if (_edges is { } edges)
         {
@@ -66,8 +65,6 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
         // ReSharper disable once UseCollectionExpression
         _directColumns = columns.ToArray();
     }
-
-    internal IReadOnlySet<Expression> KnownRoots => _table.KnownRoots;
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

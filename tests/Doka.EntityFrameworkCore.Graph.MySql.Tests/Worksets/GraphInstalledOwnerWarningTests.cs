@@ -279,7 +279,7 @@ public sealed class GraphInstalledOwnerWarningTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<int> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Armed = Prefix is not null && command.CommandText.StartsWith(Prefix, StringComparison.Ordinal);
@@ -291,7 +291,7 @@ public sealed class GraphInstalledOwnerWarningTests
             DbCommand command,
             CommandExecutedEventData eventData,
             int result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed)
@@ -305,7 +305,7 @@ public sealed class GraphInstalledOwnerWarningTests
 
     /// <summary>Defines the existing explicitly installed operation-owner contract.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class WarningGraph : GraphAccess<string, long, long> { }
+    public sealed class WarningGraph : GraphAccess<string, long, long>;
 
     /// <summary>Declares a finite graph identity.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

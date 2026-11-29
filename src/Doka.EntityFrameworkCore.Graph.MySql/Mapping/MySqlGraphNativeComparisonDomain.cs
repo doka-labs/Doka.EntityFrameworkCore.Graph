@@ -170,6 +170,9 @@ internal static partial class MySqlGraphNativeColumnFacts
             MySqlGraphMutationScope frame,
             GraphBinding binding,
             GraphSourceDescriptor source,
+
+            // WHY: The caller presents its owner; the check rejects one that is not this instance's own.
+            // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Global
             GraphRoleDescriptor role
         )
         {

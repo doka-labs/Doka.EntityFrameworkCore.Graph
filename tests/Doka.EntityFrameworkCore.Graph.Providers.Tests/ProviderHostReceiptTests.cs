@@ -56,7 +56,7 @@ public sealed class ProviderHostReceiptTests
 
         await using (var seed = database.CreateContext())
         {
-            await ProviderSeed.InitializeAsync(database, seed, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+            await ProviderSeed.InitializeAsync(seed, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         }
 
         using var interceptor = new ReceiptInterceptor(fault);
@@ -220,7 +220,7 @@ public sealed class ProviderHostReceiptTests
                 DbCommand command,
                 CommandEventData eventData,
                 InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken
+                CancellationToken cancellationToken = default
             ) => new(Executing(command, eventData, result));
 
         public override DbDataReader ReaderExecuted(
@@ -233,7 +233,7 @@ public sealed class ProviderHostReceiptTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         ) => new(Executed(command, result));
 
         private InterceptionResult<DbDataReader> Executing(

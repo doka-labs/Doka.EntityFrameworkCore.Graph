@@ -214,5 +214,5 @@ internal static class MySqlGraphSqlStringLexical
     };
 
     /// <summary>Identifies lexical rejection without converting cancellation or budget failures into syntax.</summary>
-    internal sealed class SyntaxException : Exception { }
+    internal sealed class SyntaxException : Exception;
 }

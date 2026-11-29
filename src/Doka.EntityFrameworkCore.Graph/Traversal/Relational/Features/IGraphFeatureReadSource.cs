@@ -103,7 +103,7 @@ internal interface IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey> : IGraphEdgeCurso
 }
 
 /// <summary>Shares projected integrity facts while native adapters retain their actual original-row types.</summary>
-internal interface IGraphFeatureEdgeFacts<TNodeKey>
+internal interface IGraphFeatureEdgeFacts<out TNodeKey>
     where TNodeKey : notnull
 {
     TNodeKey Source { get; }

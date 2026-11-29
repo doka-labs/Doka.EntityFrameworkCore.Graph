@@ -97,8 +97,13 @@ public sealed class DynamicReachabilityProcessStudyTests
         await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         using var child = Start(context, "crash-before-commit");
+
+        // WHY: Arrange declares the results that Act assigns, partly inside try blocks or closures, and Assert reads.
+        // ReSharper disable JoinDeclarationAndInitializer
         string? ready;
         bool reached;
+
+        // ReSharper restore JoinDeclarationAndInitializer
 
         // Act
         try
@@ -146,7 +151,10 @@ public sealed class DynamicReachabilityProcessStudyTests
         string mode
     )
     {
-        var binary = Path.Combine(AppContext.BaseDirectory, "StudyWriter", "Doka.Graph.Experiments.dll");
+        var binary = Path.Combine(
+            AppContext.BaseDirectory,
+            "StudyWriter",
+            "Doka.EntityFrameworkCore.Graph.MySql.StudyWriter.dll");
 
         if (!File.Exists(binary))
         {

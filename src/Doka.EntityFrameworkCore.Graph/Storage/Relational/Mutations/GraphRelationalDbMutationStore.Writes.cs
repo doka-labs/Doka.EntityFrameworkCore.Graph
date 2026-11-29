@@ -129,7 +129,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
             for (var index = 0; index < returning.Length; index++)
             {
-                output.Add(returning[index], GraphRelationalMappedReader.Read(reader, index, returning[index]));
+                output.Add(returning[index], GraphRelationalMappedReader.ReadValue(reader, index, returning[index]));
             }
 
             if (await reader
@@ -191,7 +191,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var pair in values)
         {
-            assignments.Add($$"""
+            assignments.Add(
+                $$"""
                 {{table.Column(pair.Key)}} = {{table.Bind(command, pair.Key, pair.Value)}}
                 """);
         }

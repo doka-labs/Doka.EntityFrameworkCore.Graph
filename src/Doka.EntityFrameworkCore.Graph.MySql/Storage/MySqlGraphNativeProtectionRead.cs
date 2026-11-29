@@ -371,51 +371,6 @@ internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
         }
     }
 
-    /// <summary>Opens one bounded actual-table page without treating its limit as full-range protection.</summary>
-    internal static async ValueTask<MySqlGraphNativeProtectionRead> OpenPageAsync(
-        MySqlGraphMutationScope scope,
-        MySqlGraphMutationTable table,
-        IReadOnlyList<IProperty> projection,
-        IReadOnlyDictionary<IProperty, object?> values,
-        string forcedIndex,
-        IReadOnlyList<IProperty> locator,
-        IReadOnlyList<object?>? after,
-        int maximum,
-        CancellationToken cancellationToken,
-        IReadOnlyDictionary<IProperty, object?>? alternativeValues = null,
-        IReadOnlyList<Comparison>? comparisons = null
-    )
-    {
-        var read = BeginRead(scope, table, cancellationToken);
-
-        try
-        {
-            var statement = BuildPage(
-                scope,
-                table,
-                projection,
-                values,
-                forcedIndex,
-                locator,
-                after,
-                maximum,
-                alternativeValues,
-                comparisons);
-
-            return await read
-                .DispatchAsync(statement.Sql, statement.Parameters, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (Exception primary)
-        {
-            await read
-                .AbortAsync(primary)
-                .ConfigureAwait(false);
-
-            throw;
-        }
-    }
-
     /// <summary>Replays an acquired native prefix while opening one bounded actual-table page.</summary>
     internal static async ValueTask<MySqlGraphNativeProtectionRead> OpenPageAsync(
         MySqlGraphMutationScope scope,

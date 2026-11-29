@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Describes only unused internal scratch defaults; source business generation remains unchanged.</summary>
 internal static class MySqlGraphStageColumnPolicy
 {
-    internal const string FixedTimestampDefaultSql = "'2000-01-01 00:00:00'";
+    private const string FixedTimestampDefaultSql = "'2000-01-01 00:00:00'";
     private const string FixedTimestamp = "2000-01-01 00:00:00";
 
     /// <summary>Uses one native metadata policy for model declarations and runtime scratch SQL.</summary>

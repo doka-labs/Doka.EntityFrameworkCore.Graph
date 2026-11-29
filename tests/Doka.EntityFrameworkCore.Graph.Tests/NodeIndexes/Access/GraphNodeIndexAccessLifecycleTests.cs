@@ -40,12 +40,14 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         var oldOrderedKeys = await OrderedKeysAsync(oldOrdered, cancellationToken);
 
         // Assert
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? s_changedKd
                 : s_initialKd,
             currentKdKeys);
 
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? s_changedOrdered
                 : s_initialOrdered,
             currentOrderedKeys);
@@ -178,12 +180,14 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         var capturedOrdered = await OrderedKeysAsync(initialOrdered, cancellationToken);
 
         // Assert
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? s_changedKd
                 : s_initialKd,
             duringKd);
 
-        Assert.Equal(synchronous
+        Assert.Equal(
+            synchronous
                 ? s_changedOrdered
                 : s_initialOrdered,
             duringOrdered);
@@ -229,11 +233,13 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             .CountAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(kdFailure)
                 .Reason);
 
-        Assert.Equal(GraphQueryFailureReason.InvalidRequest,
+        Assert.Equal(
+            GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(orderedFailure)
                 .Reason);
 
@@ -267,10 +273,12 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         current.Dispose();
 
         // Act
-        var activeFailure = await Record.ExceptionAsync(() => fixture.Kd.RetireAsync(current.Generation,
+        var activeFailure = await Record.ExceptionAsync(() => fixture.Kd.RetireAsync(
+            current.Generation,
             cancellationToken));
 
-        var previousFailure = await Record.ExceptionAsync(() => fixture.Kd.RetireAsync(previous.Generation,
+        var previousFailure = await Record.ExceptionAsync(() => fixture.Kd.RetireAsync(
+            previous.Generation,
             cancellationToken));
 
         using var active = await fixture.Kd.OpenAsync(cancellationToken);

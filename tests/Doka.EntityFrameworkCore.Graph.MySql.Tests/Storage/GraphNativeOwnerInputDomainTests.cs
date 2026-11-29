@@ -827,6 +827,8 @@ public sealed class GraphNativeOwnerInputDomainTests
         string profile
     ) => profile switch
     {
+        // WHY: These are binary test values spelled as bytes, not text.
+        // ReSharper disable once UseUtf8StringLiteral
         "binary" => new byte[] { 65, 0, 66 },
         "decimal" => 1.12m,
         "integer" => 2L,
@@ -1002,14 +1004,20 @@ public sealed class GraphNativeOwnerInputDomainTests
             : "alpha";
     }
 
+    // WHY: The converter expression passes its input here; this test encoder deliberately returns a fixed value.
+    // ReSharper disable UnusedParameter.Local
     private static byte[] EncodeBytes(
         SimpleEdgeKey<long> value
     )
     {
         Encoded();
 
+        // WHY: These are binary test values spelled as bytes, not text.
+        // ReSharper disable once UseUtf8StringLiteral
         return [65, 0, 66];
     }
+
+    // ReSharper restore UnusedParameter.Local
 
     private static decimal EncodeDecimal(
         SimpleEdgeKey<long> value
@@ -1042,6 +1050,8 @@ public sealed class GraphNativeOwnerInputDomainTests
             : 2UL;
     }
 
+    // WHY: The converter expression passes its input here; this test encoder deliberately returns a fixed value.
+    // ReSharper disable UnusedParameter.Local
     private static bool EncodeBoolean(
         SimpleEdgeKey<long> value
     )
@@ -1050,6 +1060,8 @@ public sealed class GraphNativeOwnerInputDomainTests
 
         return true;
     }
+
+    // ReSharper restore UnusedParameter.Local
 
     private static short EncodeYear(
         SimpleEdgeKey<long> value
@@ -1060,6 +1072,8 @@ public sealed class GraphNativeOwnerInputDomainTests
         return checked((short)value.First);
     }
 
+    // WHY: The converter expression passes its input here; this test encoder deliberately returns a fixed value.
+    // ReSharper disable UnusedParameter.Local
     private static float EncodeFloat(
         SimpleEdgeKey<long> value
     )
@@ -1069,6 +1083,10 @@ public sealed class GraphNativeOwnerInputDomainTests
         return 0.1f;
     }
 
+    // ReSharper restore UnusedParameter.Local
+
+    // WHY: The converter expression passes its input here; this test encoder deliberately returns a fixed value.
+    // ReSharper disable UnusedParameter.Local
     private static string? EncodeNull(
         SimpleEdgeKey<long> value
     )
@@ -1078,6 +1096,8 @@ public sealed class GraphNativeOwnerInputDomainTests
         return null;
     }
 
+    // ReSharper restore UnusedParameter.Local
+
     private static SimpleEdgeKey<long> Decode() => new(1, 2, EdgeKind.Undirected);
 
     private sealed class EncodingCalls
@@ -1086,7 +1106,7 @@ public sealed class GraphNativeOwnerInputDomainTests
     }
 
     /// <summary>Declares a real whole-key child owner with the actual mapped native scalar profile.</summary>
-    public sealed class InputDomainGraph : GraphAccess<long, long> { }
+    public sealed class InputDomainGraph : GraphAccess<long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class InputNode : INativeHostEntity
@@ -1161,7 +1181,7 @@ public sealed class GraphNativeOwnerInputDomainTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Matches(command)
@@ -1181,7 +1201,7 @@ public sealed class GraphNativeOwnerInputDomainTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (!Matches(command))

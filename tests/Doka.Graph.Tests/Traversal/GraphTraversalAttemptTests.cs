@@ -105,7 +105,8 @@ public sealed class GraphTraversalAttemptTests
     }
 
     /// <summary>Declares one original; this fixture does not implement or qualify optimized query prefetch.</summary>
-    private static GraphReadSourceFixture<int> Source() => new([0, 1],
+    private static GraphReadSourceFixture<int> Source() => new(
+        [0, 1],
         [new TestEdge<int>(11, 0, 1, EdgeKind.Undirected)],
         new GraphRules(GraphKind.Undirected))
     {

@@ -296,7 +296,7 @@ public sealed partial class ProviderStructuralComparisonTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Enabled
@@ -326,7 +326,7 @@ public sealed partial class ProviderStructuralComparisonTests
                 DbCommand command,
                 CommandEventData eventData,
                 InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken
+                CancellationToken cancellationToken = default
             )
         {
             Record(command);
@@ -339,7 +339,7 @@ public sealed partial class ProviderStructuralComparisonTests
                 DbCommand command,
                 CommandEventData eventData,
                 InterceptionResult<int> result,
-                CancellationToken cancellationToken
+                CancellationToken cancellationToken = default
             )
         {
             Record(command);
@@ -361,6 +361,7 @@ public sealed partial class ProviderStructuralComparisonTests
                             .Cast<DbParameter>()
                             .Select(parameter => parameter.Value)
                             .OfType<string>()
+
                             // WHY: Keep this eager materialization explicit instead of using a spread.
                             // ReSharper disable once UseCollectionExpression
                             .ToArray()));

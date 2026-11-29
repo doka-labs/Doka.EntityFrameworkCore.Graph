@@ -109,49 +109,13 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         return (sql, parameters);
     }
 
-    private static (string Sql, IReadOnlyList<MySqlGraphParameter> Parameters) BuildPage(
-        MySqlGraphMutationScope scope,
-        MySqlGraphMutationTable table,
-        IReadOnlyList<IProperty> projection,
-        IReadOnlyDictionary<IProperty, object?> values,
-        string forcedIndex,
-        IReadOnlyList<IProperty> locator,
-        IReadOnlyList<object?>? after,
-        int maximum,
-        IReadOnlyDictionary<IProperty, object?>? alternativeValues,
-        IReadOnlyList<Comparison>? comparisons
-    )
-    {
-        ValidatePage(table, projection, locator, maximum);
-        var parameters = new List<MySqlGraphParameter>();
-        var predicate = table.Match(Snapshot(values), parameters, "p");
-
-        if (alternativeValues is not null)
-        {
-            predicate = $$"""
-                ({{predicate}}) OR ({{
-                    table.Match(Snapshot(alternativeValues), parameters, "p")
-                }})
-                """;
-        }
-
-        return BuildPageSql(
-            scope,
-            table,
-            projection,
-            predicate,
-            parameters,
-            forcedIndex,
-            locator,
-            after,
-            maximum,
-            comparisons);
-    }
-
     private static void ValidatePage(
         MySqlGraphMutationTable table,
         IReadOnlyList<IProperty> projection,
         IReadOnlyList<IProperty> locator,
+
+        // WHY: A native page requires a positive row bound.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
         int maximum
     )
     {
@@ -236,7 +200,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead
 
         if (upper is not null)
         {
-            return BuildBoundedPageSql(scope,
+            return BuildBoundedPageSql(
+                scope,
                 table,
                 sql,
                 parameters,
@@ -300,7 +265,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
             var name = "upper" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             parameters.Add(
                 upper
-                    .ProviderOperand(0, property)
+                    .ReadProviderOperand(0, property)
                     .Parameter(property, name));
 
             names[position] = $$"""@{{name}}""";

@@ -56,7 +56,6 @@ internal struct UtcPeriodOccurrenceCursor : IDisposable
         _execution?.Observations?.RecordWork(GraphObservationMetric.UtcPositionsSelected);
 
         return new GraphRecurrenceOccurrence(
-            _rule,
             position,
             _rule.FirstWindow.Start is { } start
                 ? start.Ticks + offset

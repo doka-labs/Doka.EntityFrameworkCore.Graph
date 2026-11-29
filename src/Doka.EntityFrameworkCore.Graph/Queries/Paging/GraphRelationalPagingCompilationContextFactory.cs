@@ -8,6 +8,9 @@ internal class GraphRelationalPagingCompilationContextFactory
     private readonly IServiceProvider _services;
     private IQueryCompilationContextFactory? _inner;
 
+    // WHY: The paging services register this type by Type, and dependency injection activates it
+    // only through a public constructor.
+    // ReSharper disable once MemberCanBeProtected.Global
     public GraphRelationalPagingCompilationContextFactory(
         IServiceProvider services
     )
@@ -30,7 +33,7 @@ internal class GraphRelationalPagingCompilationContextFactory
         }
 
         IsQualified = _original.ImplementationType is { } type
-            && type.Assembly == GraphRelationalPagingServices.NativeAssembly(services)
+            && type.Assembly == GraphRelationalPagingServices.ResolveNativeAssembly(services)
             && type
                 .GetConstructors()
                 .Any(constructor => constructor

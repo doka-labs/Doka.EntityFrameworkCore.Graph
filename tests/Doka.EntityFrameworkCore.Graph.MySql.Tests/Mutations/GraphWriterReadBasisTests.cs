@@ -408,10 +408,10 @@ public sealed class GraphWriterReadBasisTests
     [MemberData(nameof(PhysicalLocks))]
     public async Task
         CommitPayloadChangeAsync_Rv02Rv03DirectPhysicalLock_ReportsCurrentValuesOrTheExactSnapshotConflict(
-        string target,
-        string profile,
-        bool update
-    )
+            string target,
+            string profile,
+            bool update
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -2076,10 +2076,10 @@ public sealed class GraphWriterReadBasisTests
     [MemberData(nameof(RootKinds))]
     public async Task
         SingleOrDefaultAsync_Rv09ReusedTypedAndNamedCurrentQueries_ApplyNewCaptureAndContextValuesBetweenCalls(
-        string target,
-        string profile,
-        bool named
-    )
+            string target,
+            string profile,
+            bool named
+        )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

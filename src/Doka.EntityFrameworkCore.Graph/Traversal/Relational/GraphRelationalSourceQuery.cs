@@ -32,7 +32,8 @@ internal static class GraphRelationalSourceQuery
                 row,
                 graphKey,
                 domains),
-            _ when source.GraphKey is { } key => GraphRelationalProjection.EqualComponents(key,
+            _ when source.GraphKey is { } key => GraphRelationalProjection.EqualComponents(
+                key,
                 row,
                 GraphRelationalProjection.Split(key, graphKey)),
             _ => Expression.Constant(true),

@@ -159,7 +159,8 @@ public sealed class GraphCostExecutionTests
             .PathsBetween(1, 1)
             .MinimumAsync(cancellationToken));
 
-        await host.Database.ExecuteSqlRawAsync("UPDATE `CostEdges` SET `LongCost` = NULL WHERE `Id` = 2",
+        await host.Database.ExecuteSqlRawAsync(
+            "UPDATE `CostEdges` SET `LongCost` = NULL WHERE `Id` = 2",
             cancellationToken);
 
         var missing = await Assert.ThrowsAsync<GraphCostContractException>(() => scope
@@ -259,7 +260,8 @@ public sealed class GraphCostExecutionTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+        await host.Database.ExecuteSqlRawAsync(
+            "INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
             cancellationToken);
 
         await using var transaction =
@@ -311,7 +313,8 @@ public sealed class GraphCostExecutionTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+        await host.Database.ExecuteSqlRawAsync(
+            "INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
             cancellationToken);
 
         await using var transaction =
@@ -516,7 +519,8 @@ public sealed class GraphCostExecutionTests
         var interceptor = new CancelCostProjection(canceled);
         await using var host = database.CreateContext(interceptor: interceptor);
         await SeedAsync(host, cancellationToken);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+        await host.Database.ExecuteSqlRawAsync(
+            "INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
             cancellationToken);
 
         await using var transaction =
@@ -560,7 +564,8 @@ public sealed class GraphCostExecutionTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+        await host.Database.ExecuteSqlRawAsync(
+            "INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
             cancellationToken);
 
         await using var transaction =
@@ -652,7 +657,8 @@ public sealed class GraphCostExecutionTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+        await host.Database.ExecuteSqlRawAsync(
+            "INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
             cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync(
@@ -708,7 +714,8 @@ public sealed class GraphCostExecutionTests
     private static async Task SeedAsync(
         NativeContext host,
         CancellationToken cancellationToken
-    ) => await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostNodes` (`Id`) VALUES (1),(2),(3),(4)",
+    ) => await host.Database.ExecuteSqlRawAsync(
+        "INSERT INTO `CostNodes` (`Id`) VALUES (1),(2),(3),(4)",
         cancellationToken);
 
     private static void AssertOwnership(
@@ -867,7 +874,7 @@ public sealed class GraphCostExecutionTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (Armed
@@ -885,7 +892,7 @@ public sealed class GraphCostExecutionTests
 
     /// <summary>Provides exact mapped costs with independent logical edge identities.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    public sealed class CostGraph : GraphAccess<long, long, long> { }
+    public sealed class CostGraph : GraphAccess<long, long, long>;
 
     /// <summary>Provides the real node population without materializing entities in graph queries.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

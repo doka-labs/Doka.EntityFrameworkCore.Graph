@@ -19,7 +19,7 @@ internal static partial class GraphNodeIndexKeyOrder
                 "The index comparer requires its complete declared canonical key type.");
         }
 
-        var support = Inspect(key, descending, nullOrder, providerName, sqliteEncoding);
+        var support = Inspect(key, nullOrder, providerName, sqliteEncoding);
 
         if (support.Status is not GraphSupportStatus.Supported)
         {
@@ -38,7 +38,8 @@ internal static partial class GraphNodeIndexKeyOrder
     {
         if (key.CanonicalType != typeof(TKey))
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "Canonical identity ordering requires its declared complete key type.");
         }
 
@@ -56,7 +57,8 @@ internal static partial class GraphNodeIndexKeyOrder
             if (type is null
                 || !IsIdentityScalar(type))
             {
-                throw new GraphQueryException(GraphQueryFailureReason.UnsupportedCombination,
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.UnsupportedCombination,
                     "NodeIndexCanonicalIdentityOrderUnsupported");
             }
 
@@ -69,7 +71,7 @@ internal static partial class GraphNodeIndexKeyOrder
                 _ => GraphNodeIndexOrderKind.Scalar,
             };
 
-            recipe[index] = new GraphNodeIndexOrderComponent(index, type, null, null, kind, GraphSupport.Supported);
+            recipe[index] = new GraphNodeIndexOrderComponent(kind, GraphSupport.Supported);
         }
 
         return Compile<TKey>(key, false, GraphNodeIndexNullOrder.Unspecified, recipe, false);
@@ -95,17 +97,20 @@ internal static partial class GraphNodeIndexKeyOrder
         {
             var component = key.Components[index];
             var convert = nativeOrder || !IsIdentityScalar(component.ClrType);
-            body.Add(Expression.Assign(
-                result,
-                CompareComponent(Read(left, component, convert),
-                    Read(right, component, convert),
-                    recipe[index].Kind,
-                    descending,
-                    nullOrder)));
+            body.Add(
+                Expression.Assign(
+                    result,
+                    CompareComponent(
+                        Read(left, component, convert),
+                        Read(right, component, convert),
+                        recipe[index].Kind,
+                        descending,
+                        nullOrder)));
 
-            body.Add(Expression.IfThen(
-                Expression.NotEqual(result, Expression.Constant(0)),
-                Expression.Return(done, result)));
+            body.Add(
+                Expression.IfThen(
+                    Expression.NotEqual(result, Expression.Constant(0)),
+                    Expression.Return(done, result)));
         }
 
         body.Add(Expression.Label(done, Expression.Constant(0)));
@@ -231,7 +236,8 @@ internal static partial class GraphNodeIndexKeyOrder
             scalar = Nulls(first, second, scalar, nullOrder);
         }
 
-        return Expression.Block([first, second],
+        return Expression.Block(
+            [first, second],
             Expression.Assign(first, left),
             Expression.Assign(second, right),
             scalar);
@@ -254,7 +260,9 @@ internal static partial class GraphNodeIndexKeyOrder
         {
             return Expression.Condition(
                 Expression.OrElse(leftNull, rightNull),
-                Expression.Throw(Expression.New(typeof(GraphQueryException)
+                Expression.Throw(
+                    Expression.New(
+                        typeof(GraphQueryException)
                             .GetConstructor([typeof(GraphQueryFailureReason), typeof(string)])!,
                         Expression.Constant(GraphQueryFailureReason.InvalidRequest),
                         Expression.Constant("An index key has no declared null order.")),
@@ -263,7 +271,8 @@ internal static partial class GraphNodeIndexKeyOrder
         }
 
         // WHY: Explicit null placement stays independent of direction, matching SQL NULLS FIRST/LAST semantics.
-        return Expression.Condition(leftNull,
+        return Expression.Condition(
+            leftNull,
             Expression.Condition(rightNull, Expression.Constant(0), Expression.Constant(nullResult)),
             Expression.Condition(rightNull, Expression.Constant(-nullResult), comparison));
     }

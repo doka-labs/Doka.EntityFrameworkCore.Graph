@@ -615,7 +615,7 @@ public sealed class GraphCurrentPointVisibilityTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Capture(command, "executing", eventData.CommandId, eventData.CommandSource);
@@ -628,7 +628,7 @@ public sealed class GraphCurrentPointVisibilityTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Capture(command, "executed", eventData.CommandId, eventData.CommandSource);
@@ -640,7 +640,7 @@ public sealed class GraphCurrentPointVisibilityTests
         public override Task CommandFailedAsync(
             DbCommand command,
             CommandErrorEventData eventData,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             Capture(command, "failed", eventData.CommandId, eventData.CommandSource);

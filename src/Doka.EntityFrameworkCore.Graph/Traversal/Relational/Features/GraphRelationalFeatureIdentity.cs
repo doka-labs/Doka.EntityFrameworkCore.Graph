@@ -237,7 +237,7 @@ internal static partial class GraphRelationalCanonicalIdentity
         .Read(value);
 
     /// <summary>Requires a feature reference to select its actual parent and complete canonical key.</summary>
-    internal static GraphKeyDescriptor RequireOwner(
+    private static GraphKeyDescriptor RequireOwner(
         GraphSourceDescriptor owner,
         GraphRoleDescriptor role
     )
@@ -317,14 +317,14 @@ internal static partial class GraphRelationalCanonicalIdentity
             var body = Expression.Block(
                 [typed],
                 Expression.Assign(typed, Expression.Convert(value, key)),
-                Expression.Call(typed, nameof(SimpleEdgeKey<int>.EnsureValid), Type.EmptyTypes),
+                Expression.Call(typed, nameof(SimpleEdgeKey<>.EnsureValid), Type.EmptyTypes),
                 Expression.New(
                     parts,
-                    Expression.Convert(Expression.Property(typed, nameof(SimpleEdgeKey<int>.First)), typeof(object)),
+                    Expression.Convert(Expression.Property(typed, nameof(SimpleEdgeKey<>.First)), typeof(object)),
                     Expression.Convert(
-                        Expression.Property(typed, nameof(SimpleEdgeKey<int>.Second)),
+                        Expression.Property(typed, nameof(SimpleEdgeKey<>.Second)),
                         typeof(object)),
-                    Expression.Property(typed, nameof(SimpleEdgeKey<int>.Kind))));
+                    Expression.Property(typed, nameof(SimpleEdgeKey<>.Kind))));
 
             Read = Expression
                 .Lambda<Func<object, SimpleParts>>(body, value)

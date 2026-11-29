@@ -297,7 +297,7 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
             }
         }
 
-        internal int Count => _prepared.Length;
+        private int Count => _prepared.Length;
 
         internal IGraphJourneyAvailabilitySource this[
             int index

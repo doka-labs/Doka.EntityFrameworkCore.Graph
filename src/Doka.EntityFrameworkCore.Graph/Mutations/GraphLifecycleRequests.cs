@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: TEdgeKey binds the request to its graph's key types; the executors take it with all three key types.
+// ReSharper disable UnusedTypeParameter
 internal sealed record GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey>(
     GraphMutationBinding<TGraphKey> Binding,
     TNodeKey Key,
@@ -10,6 +12,11 @@ internal sealed record GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey>(
     where TNodeKey : notnull
     where TEdgeKey : notnull;
 
+// ReSharper restore UnusedTypeParameter
+
+// WHY: TNodeKey and TEdgeKey bind the request to its graph's key types; the executors take it with all three
+// key types.
+// ReSharper disable UnusedTypeParameter
 internal sealed record GraphInstanceRequest<TGraphKey, TNodeKey, TEdgeKey>(
     GraphMutationBinding<TGraphKey> Binding,
     GraphInstanceMutationOperation Operation,
@@ -18,6 +25,8 @@ internal sealed record GraphInstanceRequest<TGraphKey, TNodeKey, TEdgeKey>(
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull;
+
+// ReSharper restore UnusedTypeParameter
 
 internal interface IGraphLifecycleExecutor
 {

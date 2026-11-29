@@ -28,8 +28,8 @@ internal sealed class MySqlGraphOwnerImageInput : IDisposable
         _input = input;
     }
 
-    internal MySqlGraphMutationScope Frame { get; }
-    internal GraphBinding Binding { get; }
+    private MySqlGraphMutationScope Frame { get; }
+    private GraphBinding Binding { get; }
     internal GraphSourceDescriptor Source { get; }
     internal GraphRoleDescriptor OwnerRole { get; }
     internal IProperty Property { get; }

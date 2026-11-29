@@ -81,10 +81,15 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
         {
             var state = new GraphQueryException(
                 GraphQueryFailureReason.CleanupRequiresHostAbort,
-                "Result-basis ownership or cleanup is uncertain; abort the Host work unit and discard its session.");
+                "Result-basis ownership or cleanup is uncertain; abort the Host work unit and discard its session.")
+            {
+                Data =
+                {
+                    ["RequiresHostAbort"] = true,
+                    ["RequiresSessionDiscard"] = true,
+                },
+            };
 
-            state.Data["RequiresHostAbort"] = true;
-            state.Data["RequiresSessionDiscard"] = true;
             GraphReadCleanup.Throw(
                 failure is null
                     ? state
@@ -114,14 +119,12 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
 
         var copyDirect = platform.CanCopyDirect?.Invoke(relation.Raw) ?? true;
         var row = Expression.Parameter(relation.Raw.ElementType, "basisRow");
-        var cells = new List<Expression>
-        {
+        List<Expression> cells =
+        [
             GraphQueryExpression.Replace(relation.Selector.Body, relation.Selector.Parameters[0], row),
-        };
-
-        cells.AddRange(
-            relation.RawOrder.Select(term =>
-                GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], row)));
+            .. relation.RawOrder.Select(term =>
+                GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], row)),
+        ];
 
         var projection = Expression.Lambda(
             Expression.NewArrayInit(
@@ -431,12 +434,12 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
         DbDataReader reader
     )
     {
-        var value = GraphRelationalMappedReader.Read(reader, 0, _layout.Mappings[_layout.Ordinals[0]]);
+        var value = GraphRelationalMappedReader.ReadValue(reader, 0, _layout.Mappings[_layout.Ordinals[0]]);
         var keys = new object?[_order.Count];
 
         for (var index = 0; index < keys.Length; index++)
         {
-            keys[index] = GraphRelationalMappedReader.Read(
+            keys[index] = GraphRelationalMappedReader.ReadValue(
                 reader,
                 index + 1,
                 _layout.Mappings[_layout.Ordinals[index + 1]]);

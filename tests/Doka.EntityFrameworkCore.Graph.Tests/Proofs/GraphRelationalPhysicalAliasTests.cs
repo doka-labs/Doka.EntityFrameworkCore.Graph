@@ -136,7 +136,7 @@ public sealed class GraphRelationalPhysicalAliasTests
         });
     }
 
-    private sealed class AliasGraph : GraphAccess<long, long, long> { }
+    private sealed class AliasGraph : GraphAccess<long, long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Node

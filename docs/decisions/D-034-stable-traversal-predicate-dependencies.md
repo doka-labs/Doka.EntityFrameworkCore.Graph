@@ -1,7 +1,7 @@
 ---
 id: D-034
 status: accepted
-date: 2026-10-29
+date: 2026-11-28
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -214,6 +214,8 @@ delegate/expression representation alone does not change that semantic role.
 - 2026-10-29: Reconfirmed that control in the test-only 227-case-per-engine
   native expansion. Retained earlier EF/core evidence separately; the
   caller-stability policy and accepted status are unchanged.
+- 2026-11-28: Updated links to documents that moved or were merged within the
+  repository; the decision is unchanged.
 
 ### Implementation References
 
@@ -229,7 +231,7 @@ delegate/expression representation alone does not change that semantic role.
   its native parameter assertions on the four selected engines.
 - [Core structural traversal](../../src/Doka.Graph/Traversal/GraphTraversal.cs)
   keeps its `Func` output predicates separate from source admission.
-- [Contract guide](../contracts.md) states the caller rule;
+- [Contract guide](../limitations.md) states the caller rule;
   [D-030](D-030-native-structural-reads-and-host-view-ownership.md) retains the
   ordinary EF and host-view boundary, and D-001 above explains ownership.
 

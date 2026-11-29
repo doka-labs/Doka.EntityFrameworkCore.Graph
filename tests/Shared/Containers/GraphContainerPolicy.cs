@@ -77,6 +77,10 @@ internal static class GraphContainerPolicy
         // WHY: A memory ceiling without a matching swap ceiling can trade OOM for unbounded host thrashing.
         parameters.HostConfig.Memory = memoryBytes;
         parameters.HostConfig.MemorySwap = memoryBytes;
+
+        // WHY: Testcontainers fills these parameters outside this code; the annotation alone does not prove
+        // that labels exist.
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
         parameters.Labels ??= new ContainerLabels();
         parameters.Labels["io.doka.graph.server-policy"] = "bounded-v1";
     }

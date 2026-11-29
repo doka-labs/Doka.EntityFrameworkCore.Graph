@@ -34,7 +34,8 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
             || _edgeDataPredicates.Count != 0
             || _asOfUtc is not null)
         {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidRequest,
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
                 "Select a named index on an unrestricted graph scope; its population belongs to its declared mapping.");
         }
 
