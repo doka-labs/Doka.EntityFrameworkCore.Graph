@@ -114,13 +114,14 @@ then invokes the configured canonical converter once.
 
 Compile and execute the external consumer assembly without friend access. Verify
 all set families, both directions, multiple origins, direct precedence, cycles,
-literal/composite/converted/binary keys, native Host joins and both existence forms.
-Verify exact versus exploratory terminals, required-reference checks for empty
-output, closed positions, both navigation directions, null/collation order and
-`long.MaxValue` offsets. Exercise Host postprocessor registration orders and actual
-distinct EF models. Run both temporary and explicitly installed result storage and
-prove scoped cleanup without a new Host transaction. Execution results belong in
-the [coverage ledger](../evidence/coverage.md); this record alone is not passing evidence.
+literal/composite/converted/binary keys, native Host joins and both existence
+forms. Verify exact versus exploratory terminals, required-reference checks for
+empty output, closed positions, both navigation directions, null/collation order
+and `long.MaxValue` offsets. Exercise Host postprocessor registration orders and
+actual distinct EF models. Run both temporary and explicitly installed result
+storage and prove scoped cleanup without a new Host transaction. Execution
+results are the TRX results of the CI and release runs; this record alone is not
+passing evidence.
 
 ## Pros and Cons of the Options
 
@@ -186,6 +187,9 @@ has already been bound. Those remain separately recorded delivery families.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 

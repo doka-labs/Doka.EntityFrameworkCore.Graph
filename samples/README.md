@@ -1,60 +1,33 @@
-# Run the Graph samples
+# Samples
 
-All four projects are .NET 10 console applications with their own `Program.cs`.
-In Rider, select any sample project and choose **Run**. From the repository root:
+## Prerequisites
 
-```sh
-dotnet run --project samples/Doka.Graph.FamilyTree.Consumer
-dotnet run --project samples/Doka.Graph.Scim.Consumer
-dotnet run --project samples/Doka.Graph.Routing.Consumer
-dotnet run --project samples/Doka.Graph.Indexes.Consumer
-```
+- The .NET SDK that `global.json` pins.
+- Docker. Each sample starts its own MariaDB 12.3 container with
+  Testcontainers, from the digest-pinned entry of
+  `docker/database-images.Dockerfile`, and removes it at the end. The first
+  run may download the image.
+- Or an existing server: set `DOKA_GRAPH_SAMPLE_CONNECTION` to a MySqlConnector
+  connection string of a supported MariaDB server and an account that may
+  create and drop databases; Docker is then not needed. The sample ignores the
+  database name of the string, creates a new `doka_graph_sample_<random>`
+  database with `utf8mb4_unicode_ci` and removes only that database on exit.
 
-Prerequisites: the .NET SDK selected by `global.json` and a running Docker-compatible
-engine. Testcontainers starts one private MariaDB 12.3.3 container per invocation,
-using the same digest-pinned catalog entry as native qualification. Dependency
-updates retain the .NET 10 SDK and provider line; the selected exact versions
-are owned by central package management. The first run may download
-the image. No manually created database, credentials or migration command is needed.
-Rider and `dotnet run` use the same executable entry points.
+Each sample is a .NET 10 console program with its own `Program.cs`. It creates
+its schema with `EnsureCreatedAsync`, seeds a small graph, calls the public API,
+prints the actual results and exits; connection strings and generated passwords
+are not printed. Ctrl+C cancels startup or demonstration work, cleanup runs to
+the end without that token, and a failure ends the program with a nonzero exit
+code; a forcibly killed process cannot clean up, so its database on an existing
+server then remains. `-- --help` shows the usage without starting a database.
+Services borrow the Host context and transaction; [Shared](Shared) owns only the
+console and database lifetime.
 
-Each program creates its schema, seeds a small graph, performs public API calls,
-prints the actual results and exits. It removes its container and database when
-finished. Repeated or concurrent runs have independent data and random local ports.
-Connection strings and generated passwords are not printed.
+## Example catalog
 
-| Sample | Demonstration | Expected observations |
-| --- | --- | --- |
-| [Family tree](Doka.Graph.FamilyTree.Consumer/README.md) | Shared ancestors, distinct descendants, isolated person, relation removal and rollback | Three ancestors, three descendants, zero isolated ancestors; parent count changes from two to one and returns to two after rollback |
-| [SCIM membership](Doka.Graph.Scim.Consumer/README.md) | Direct/inherited groups, alternative path, representation journal and rollback | Engineering remains inherited after removing Team A; rollback restores both direct groups and removes the journal changes |
-| [Routing](Doka.Graph.Routing.Consumer/README.md) | Exact decimal fares, earliest arrival, temporal closure and fare mutation | Initial fare 0.30 and arrival 08:04 UTC; closure selects fare 0.40 and arrival 08:10; explicit fare update produces 0.25 |
-| [Node indexes](Doka.Graph.Indexes.Consumer/README.md) | Spatial and ordered queries with process/database storage, fixed/live views and rollback | Fixed results retain their captured values; live results follow coordinated changes and return after rollback |
-
-## Use an existing server
-
-Optionally set `DOKA_GRAPH_SAMPLE_CONNECTION` to a valid MySqlConnector connection
-string before running a project. Use a supported MariaDB server, preferably the
-default MariaDB 12.3 line, and an account allowed to create and drop databases.
-Keep credentials in your local environment or Rider run configuration.
-
-The program detects the server version. It ignores the supplied database name and
-creates a new `doka_graph_sample_<random>` database with `utf8mb4_unicode_ci`.
-Only that successfully created database is removed on exit. Existing databases
-are neither migrated, seeded nor deleted. External mode does not require Docker.
-
-## Cancellation and failures
-
-Press Ctrl+C to cancel startup or demonstration work. Cleanup deliberately finishes
-without that cancellation token. Sample database commands have no implicit time
-limit; failure remains visible as a nonzero exit code. A forcibly killed process
-cannot run its cleanup; Testcontainers also enables its resource reaper for owned
-containers. External databases from a forcibly killed run may need manual removal.
-
-Append `-- --help` to any command to show usage without starting a database.
-Unknown arguments fail before database startup.
-
-Schema creation with `EnsureCreatedAsync` is intentional for these disposable
-demonstrations. Production applications own their normal EF migration workflow.
-Services continue to borrow their Host context and transaction; executable startup
-in [Shared](Shared) owns only console and database lifetime. The family mapping
-remains provider-neutral, while its demonstration selects the MariaDB adapter.
+| Sample | Shows | Needs | Run |
+| --- | --- | --- | --- |
+| [`Doka.Graph.FamilyTree.Consumer`](Doka.Graph.FamilyTree.Consumer/README.md) | shared ancestors, distinct descendants, an isolated person, relation removal and rollback; prints three ancestors and three descendants, and a parent count that changes from two to one and returns to two after rollback | Docker | `dotnet run --project samples/Doka.Graph.FamilyTree.Consumer` |
+| [`Doka.Graph.Scim.Consumer`](Doka.Graph.Scim.Consumer/README.md) | direct and inherited groups, an alternative path, a representation journal and rollback; Engineering stays inherited after Team A is removed | Docker | `dotnet run --project samples/Doka.Graph.Scim.Consumer` |
+| [`Doka.Graph.Routing.Consumer`](Doka.Graph.Routing.Consumer/README.md) | exact decimal fares, earliest arrival, a temporal closure and a fare mutation; prints fare 0.30 and arrival 08:04 UTC, then 0.40 and 08:10 after the closure, and 0.25 after the update | Docker | `dotnet run --project samples/Doka.Graph.Routing.Consumer` |
+| [`Doka.Graph.Indexes.Consumer`](Doka.Graph.Indexes.Consumer/README.md) | spatial and ordered queries with process and database storage, fixed and live views and rollback | Docker | `dotnet run --project samples/Doka.Graph.Indexes.Consumer` |

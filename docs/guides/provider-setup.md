@@ -5,17 +5,15 @@ All examples target .NET 10 and EF Core 10. The Host owns connection settings,
 entity mapping, migrations, transaction lifetime and retry policy.
 
 The joint MySQL/MariaDB adapter requires Doka 10.7.0 within its declared
-`[10.7.0,10.8.0-0)` compatibility range and MySqlConnector 3.0.0 within
-`[3.0.0,4.0.0-0)`. The shared EF dependency floor is 10.0.15; .NET 11 provider
-and framework lines are excluded. These are package requirements; completed
-execution scopes remain separately recorded in the qualification ledger.
-Doka 10.6.4 repairs accepted `byte[]` properties stored in fixed `BINARY(16)`;
-this reader correction does not require a database schema rewrite. Regenerate
-existing compiled EF models with `dotnet ef dbcontext optimize`: older generated
-models embed the old mapping and cannot acquire the corrected reader solely
-through a package update. See Doka's
-[fixed-binary mapping guidance](https://github.com/doka-labs/Doka.EntityFrameworkCore.MySql/blob/581047a524d25163818fd144146440ea4440a838/docs/provider-configuration.md#fixed-binary-byte-arrays)
-and Graph's [focused integration evidence](../evidence/coverage.md#doka-1064-integration-2026-11-05).
+`[10.7.0,10.8.0)` compatibility range and MySqlConnector 3.0.0 within
+`[3.0.0,4.0.0)`. The shared EF dependency floor is 10.0.15; .NET 11 provider and
+framework lines are excluded. These are package requirements. Doka 10.6.4
+repairs accepted `byte[]` properties stored in fixed `BINARY(16)`; this reader
+correction does not require a database schema rewrite. Regenerate existing
+compiled EF models with `dotnet ef dbcontext optimize`: older generated models
+embed the old mapping and cannot acquire the corrected reader solely through a
+package update. See Doka's [fixed-binary mapping
+guidance](https://github.com/doka-labs/Doka.EntityFrameworkCore.MySql/blob/581047a524d25163818fd144146440ea4440a838/docs/provider-configuration.md#fixed-binary-byte-arrays).
 
 MySqlConnector 3.0.0 fixes binary GUID escaping with `NO_BACKSLASH_ESCAPES`.
 It also reads `VARBINARY(16)` as `byte[]` rather than `Guid` under `Binary16`
@@ -191,6 +189,7 @@ Graph preserves the original native error when the selected route cannot create
 or use its workspace. An explicit capability inquiry describes the configured
 operation combination; it is not a no-IO proof of the current login's privileges.
 
+<a id="host-physical-mappings"></a>
 The Host preserves physical tables, session routing, transaction state and
 native comparison throughout the operation. It prevents same-name temporary
 shadows of mapped objects. [D-046](../decisions/D-046-host-physical-mapping-stability.md)
@@ -198,10 +197,11 @@ records why the MariaDB 10.11 boundary does not add a SHOW privilege requirement
 
 ## Operational boundaries
 
-Use [query defaults and hard limits](../limitations.md) appropriate
-to the Host workload; an optional unlimited budget is not a scalability claim.
-Keep transactions short enough for the application's contention model. Normal
-cleanup batches bound owned private rows, not every database scan or lock range.
-Use the [online guide](online-rebuild.md) for separately committed rebuild phases,
-the [diagnostic guide](diagnostics.md) for collection, and the
-[qualification ledger](../evidence/coverage.md) for actual tested combinations.
+Use [query defaults and hard limits](../limitations.md) appropriate to the Host
+workload; an optional unlimited budget is not a scalability claim. Keep
+transactions short enough for the application's contention model. Normal cleanup
+batches bound owned private rows, not every database scan or lock range. Use the
+[online guide](online-rebuild.md) for separately committed rebuild phases, the
+[diagnostic guide](diagnostics.md) for collection, and [Support and
+qualification](../support-and-qualification.md#platform-matrix) for the tested
+combinations.

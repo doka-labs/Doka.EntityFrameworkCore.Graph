@@ -2,7 +2,7 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+The [BDN measurement contract](../../benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
 current repair status. xUnit retains structural and

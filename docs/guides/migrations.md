@@ -143,9 +143,7 @@ The positive optional tests require successful Down, reapplication and forward
 retirement over populated Graph adjacency, preservation of host data and keys,
 catalog/history correspondence and both registration orders. The stronger
 optional migration executor stays owned by SafeMigrations rather than being
-copied into Graph or becoming a shipping dependency. The historical 10.7.0
-failures remain in the [coverage ledger](../evidence/coverage.md); they do not describe the
-recorded 10.7.1 results. Check that ledger for the exact executed combinations.
+copied into Graph or becoming a shipping dependency.
 
 The complete primary-target run exposed a separate 10.7.1 MySQL limitation:
 MySQL 8.4 and 9.7 flatten associative `AND` chains inside nested `CHECK`
@@ -170,9 +168,7 @@ an arbitrary exception to make the updated baseline pass.
 
 The new adapters remain test-only dependencies. A native result qualifies only
 its selected engine, generated schema and operation scope; old successful
-MariaDB/PostgreSQL/SQLite runs do not qualify changed adapter binaries. The
-[coverage ledger](../evidence/coverage.md) owns the newly completed results separately
-from the retained 10.7.1 history above.
+MariaDB/PostgreSQL/SQLite runs do not qualify changed adapter binaries.
 
 ### Complete-chain checks
 
@@ -199,7 +195,7 @@ remains useful for ordered native indexes and constraints. Generating operations
 from an empty model and executing their SQL alone does not establish migration
 history, snapshot-to-next-scaffold, or downgrade compatibility.
 
-See [test execution](../../tests/README.md#migration-qualification) for target selection and
-reproducible commands. A test's existence is not evidence that every provider
-version has run successfully. Recorded execution and remaining platform limits
-belong in the [coverage ledger](../evidence/coverage.md).
+See [test execution](../../tests/README.md#migration-qualification) for target
+selection and reproducible commands. A test's existence is not evidence that
+every provider version has run successfully. Remaining platform limits are in
+[Limitations](../limitations.md).

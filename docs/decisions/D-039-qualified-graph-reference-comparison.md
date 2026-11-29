@@ -96,11 +96,11 @@ for the Testcontainers database cases:
 ```sh
 dotnet build Doka.Graph.slnx --configuration Release
 dotnet test \
-  tests/Doka.EntityFrameworkCore.Graph.Tests/Doka.EntityFrameworkCore.Graph.Tests.csproj \
+  --project tests/Doka.EntityFrameworkCore.Graph.Tests \
   --configuration Release
 DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test \
-  tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj \
-  --configuration Release --filter FullyQualifiedName~GraphReference
+  --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests \
+  --configuration Release -- --filter-class "*GraphReference*"
 ```
 
 Expect zero build warnings/errors and passing common/reference tests. Verify
@@ -332,6 +332,8 @@ execution address checks remain independent of this configured projection.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
+  the decision is unchanged.
 
 ### Implementation References
 

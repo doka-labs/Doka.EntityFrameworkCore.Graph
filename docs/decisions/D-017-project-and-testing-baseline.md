@@ -101,9 +101,9 @@ Required checks are:
 6. Confirm no CI/workflow/release files, Python verification framework or
    machine-dependent pass/fail performance thresholds were added.
 
-These checks are required acceptance work. Their executed results are
-recorded in [coverage](../evidence/coverage.md), rather than inferred from this
-record's accepted status.
+These checks are required acceptance work. Their executed results are the TRX
+results of the CI and release runs, rather than inferred from this record's
+status.
 
 ## Pros and Cons of the Options
 
@@ -215,13 +215,15 @@ test payloads keep their original form.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
 - [SDK selection](../../global.json), [shared build policy](../../Directory.Build.props) and [central package versions](../../Directory.Packages.props) are the concrete initial build inputs.
 - [Solution](../../Doka.EntityFrameworkCore.Graph.slnx), [EF-free core project](../../src/Doka.Graph/Doka.Graph.csproj) and [core test project](../../tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj) are present. Use `dotnet build Doka.EntityFrameworkCore.Graph.slnx --configuration Release` and `dotnet test Doka.EntityFrameworkCore.Graph.slnx --configuration Release` from the repository root; actual results remain separate evidence.
 - [Framework-major contract](D-014-framework-and-ef-core-baseline.md) contains FB-001-FB-006 acceptance requirements.
-- [Coverage and evidence](../evidence/coverage.md) records build, test and provider qualification separately.
 
 These present metadata/project files do not establish that the complete
 provider surface exists or that its native contracts are qualified.

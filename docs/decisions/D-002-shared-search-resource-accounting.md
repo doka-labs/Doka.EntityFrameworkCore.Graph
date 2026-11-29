@@ -358,11 +358,14 @@ or new persistent snapshot or resume component.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
 - [Shared execution scope](../../src/Doka.Graph/Execution/GraphExecutionScope.cs), [budget counter](../../src/Doka.Graph/Execution/GraphBudgetCounter.cs) and [query options](../../src/Doka.Graph/Execution/GraphQueryOptions.cs) own independently optional dimensions and actual execution accounting.
-- [Scope tests](../../tests/Doka.Graph.Tests/Execution/GraphExecutionScopeTests.cs) and [ownership observations](../../tests/Doka.Graph.Tests/Execution/GraphExecutionObservationsTests.cs) exercise accounting boundaries. Their execution is separately scoped in [coverage](../evidence/coverage.md).
+- [Scope tests](../../tests/Doka.Graph.Tests/Execution/GraphExecutionScopeTests.cs) and [ownership observations](../../tests/Doka.Graph.Tests/Execution/GraphExecutionObservationsTests.cs) exercise accounting boundaries. Their results are the TRX results of the CI and release runs.
 - [Bounded input/command preparation](D-003-bounded-input-and-command-batches.md) has its own payload/transport responsibilities; internal batch sizing is not another public query budget.
 
 ### Sources

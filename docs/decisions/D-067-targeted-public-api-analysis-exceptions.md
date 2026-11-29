@@ -110,9 +110,9 @@ including rejection of missing tokens and the distinct dependency/duration
 forms. Functional controls must retain equality, omission versus explicit null,
 UTC interpretation, mutation identity, persistence and ownership semantics.
 
-These are confirmation requirements for the amended API. Historical results
-for the former signatures do not qualify the new signatures. Current execution
-evidence belongs in the [coverage ledger](../evidence/coverage.md).
+These are confirmation requirements for the amended API. Historical results for
+the former signatures do not qualify the new signatures. Current execution
+evidence is the TRX results of the CI and release runs.
 
 ## Pros and Cons of the Options
 
@@ -208,6 +208,9 @@ review; this record is not advance approval for another exception.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -217,7 +220,6 @@ review; this record is not advance approval for another exception.
 - [Required cancellation compiler controls](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Compiler/GraphRequiredCancellationCompilationTests.cs).
 - [Input-layout regression controls](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputBatchTests.cs).
 - [Project and testing baseline](D-017-project-and-testing-baseline.md).
-- [Current qualification evidence](../evidence/coverage.md); build and runtime scope must identify the amended source.
 
 ### Sources
 

@@ -94,7 +94,7 @@ is then cached for that actual model.
 ### Confirmation
 
 The focused confirmation command is
-`dotnet test tests/Doka.EntityFrameworkCore.Graph.Tests/Doka.EntityFrameworkCore.Graph.Tests.csproj --configuration Release --filter "FullyQualifiedName~GraphModelParityTests|FullyQualifiedName~GraphCompiledModelTests"`.
+`dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Tests --configuration Release -- --filter-class "*GraphModelParityTests" --filter-class "*GraphCompiledModelTests"`.
 First compare ordinary runtime metadata, design metadata and a generated
 snapshot/property-bag roundtrip: definition identity, all active roles,
 canonical keys and endpoint bindings, converters, table/column/native facets,
@@ -257,6 +257,8 @@ mutation qualification.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
+  the decision is unchanged.
 
 ### Implementation References
 

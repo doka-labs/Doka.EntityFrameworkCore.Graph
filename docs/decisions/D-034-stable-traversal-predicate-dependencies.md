@@ -110,11 +110,11 @@ and the same host transaction. This confirms current captured scalar values
 between those two completed executions without constructing a new query.
 
 Run the control through the actual native admission test project:
-`dotnet test tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj --configuration Release --filter FullyQualifiedName~GraphTraversalAdmissionTests`.
+`dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests --configuration Release -- --filter-class "*GraphTraversalAdmissionTests"`.
 Repeat with `DOKA_GRAPH_TEST_TARGET=all-mariadb` to reproduce the control on
-each pinned MariaDB version. Expect the independently stated false/true
-results and native parameter values. The executed scalar control does not
-establish every captured object, contextual getter or native function profile.
+each pinned MariaDB version. Expect the independently stated false/true results
+and native parameter values. The executed scalar control does not establish
+every captured object, contextual getter or native function profile.
 
 Review the request/list ownership separately: copying an expression list
 must not be described as copying its closure. An intentional mid-call
@@ -225,6 +225,8 @@ delegate/expression representation alone does not change that semantic role.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
+  the decision is unchanged.
 
 ### Implementation References
 

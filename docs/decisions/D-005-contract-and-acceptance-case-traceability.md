@@ -25,16 +25,13 @@ deltas, maintenance, and qualified execution paths. A thematic test list
 would make neither every commitment nor the interactions or the various
 reference/optimization paths verifiable.
 
-This ADR proposes the concrete acceptance mapping. V001 through V127
-reproduce the existing decisions in full as the contract basis; this
-neither accepts them anew nor weakens them. The GA cases operationalize
-these contracts. GX cases test specific interactions and identify
-additional proposed integration details. GC cases preserve the narrow
-compiler contract. The assigned functional acceptance checks remain
-pending until their respective executed evidence is available. The
-[coverage overview](../evidence/coverage.md) tracks the status of each case;
-the presence of individual core components does not confirm the entire
-graph contract.
+This ADR proposes the concrete acceptance mapping. V001 through V127 reproduce
+the existing decisions in full as the contract basis; this neither accepts them
+anew nor weakens them. The GA cases operationalize these contracts. GX cases
+test specific interactions and identify additional proposed integration details.
+GC cases preserve the narrow compiler contract. Each group is confirmed by the
+tests of its functional area in the CI and release runs; the presence of
+individual core components alone does not confirm the entire graph contract.
 
 ## Decision Drivers
 
@@ -81,9 +78,9 @@ production for them. Candidate comparisons always include the independent
 oracle. A case passes only when the concrete executed run is evidenced
 with its binding, versions, route, and result.
 
-The GA/GX acceptance checks below define the cases; the coverage ledger links
-each group to its current family proof. Historical compiler and offline model
-observations remain limited to their named subject. This creates neither
+The GA/GX acceptance checks below define the cases; the tests of each functional
+area confirm them in the CI and release runs. Historical compiler and offline
+model observations remain limited to their named subject. This creates neither
 CI/workflow requirements nor a new test or benchmark framework, nor CPU,
 runtime, allocation, or RAM thresholds as success criteria.
 
@@ -2843,10 +2840,13 @@ requalify diagnostics without silently removing the type contract.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
-- The complete product implementation and the associated GA/GX runtime acceptance checks have not yet been confirmed. Individual existing core components do not replace that confirmation; the [coverage overview](../evidence/coverage.md) tracks the case-specific status.
+- The test projects listed in [Support and qualification](../support-and-qualification.md#test-ownership) confirm the groups in the CI and release runs.
 - [Mapping metadata and lifetimes](D-001-mapping-metadata-ownership-and-lifetimes.md): metadata/binding contract.
 - [Shared search resource accounting](D-002-shared-search-resource-accounting.md): concrete counting rules and checkpoints.
 - [Bounded input and command batches](D-003-bounded-input-and-command-batches.md): capture, payload limits, and correlation.

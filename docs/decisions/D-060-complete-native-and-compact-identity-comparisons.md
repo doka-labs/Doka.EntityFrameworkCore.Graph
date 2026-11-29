@@ -138,7 +138,7 @@ bounded successful run.
 
 ### Runtime and allocation confirmation
 
-Use the [BenchmarkDotNet measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+Use the [BenchmarkDotNet measurement contract](../../benchmarks/README.md)
 for repeated .NET 10 runtime and managed-allocation evidence. xUnit supplies
 structural/correctness evidence. Superseded one-shot timings and shared-process
 GC/RSS samples are not authority for this choice. Existing status and user
@@ -185,6 +185,11 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
+- 2026-11-29: Updated the link to the benchmark guide, which moved to
+  `benchmarks/README.md`; the decision is unchanged.
 
 ### Implementation References
 
@@ -195,7 +200,6 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [Portable native operation comparisons](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderContract/ProviderAdjacencyComparisonTests.cs).
 - [Measurement ownership and reproduction](../performance/identity-layouts.md).
 - [Existing matched adjacency comparison](../performance/adjacency-layouts.md).
-- [Current qualification ledger](../evidence/coverage.md).
 
 Evidence basis: Repository contracts, implementations and native tests only.
 

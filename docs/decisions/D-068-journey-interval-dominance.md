@@ -89,9 +89,9 @@ The Core controls must agree with the finite unreduced oracle and stay within
 their deterministic examination budgets. The public controls must retain the
 four-minute earliest arrival with unrestricted waiting, with and without the
 optional arrival deadline. Boundary cases must preserve fastest first-departure
-clocks, negative/fractional slopes, gaps, wait budgets and hop ties.
-These are required checks, not a claim that this documentation maintenance reran
-them. Current executed qualification belongs in the repository coverage ledger.
+clocks, negative/fractional slopes, gaps, wait budgets and hop ties. These are
+required checks, not a claim that this documentation maintenance reran them.
+Current executed qualification is the TRX results of the CI and release runs.
 
 ## Pros and Cons of the Options
 
@@ -182,6 +182,9 @@ this proof. All original R2 eligibility conditions remain in its single predicat
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -192,7 +195,6 @@ this proof. All original R2 eligibility conditions remain in its single predicat
 - [Deterministic core and oracle controls](../../tests/Doka.Graph.Tests/Journeys/GraphJourneyIntervalDominanceTests.cs).
 - [Public native regression](../../tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/RoutingJourneyConsumerTests.Waiting.cs).
 - [Unrestricted executable demonstration](../../samples/Doka.Graph.Routing.Consumer/RoutingDemo.cs).
-- [Current executed qualification and its boundaries](../evidence/coverage.md).
 
 ### Sources
 

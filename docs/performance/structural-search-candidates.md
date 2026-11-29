@@ -2,7 +2,7 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+The [BDN measurement contract](../../benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
 current repair status. xUnit retains structural and
@@ -124,11 +124,11 @@ A change to a dominance rule belongs to the existing Core journey authority and
 its independent temporal oracle. Native tests supply actual stored windows,
 profiles, Host views and IO. They do not reimplement that rule in each adapter.
 
-R2 now also proves complete rounded-affine departure families at their endpoints,
-so already dominated labels need not be generated one tick at a time.
-[D-068](../decisions/D-068-journey-interval-dominance.md) records the exact proof.
-The [targeted qualification](../evidence/coverage.md#unrestricted-journey-interval-qualification-2026-11-06)
-retains the unreduced comparison, independent oracle and request-specific guards.
+R2 now also proves complete rounded-affine departure families at their
+endpoints, so already dominated labels need not be generated one tick at a time.
+[D-068](../decisions/D-068-journey-interval-dominance.md) records the exact
+proof. The interval dominance tests retain the unreduced comparison, independent
+oracle and request-specific guards.
 
 ## Database work and measurement coverage
 

@@ -1,23 +1,12 @@
-# Graph benchmarks
+# Benchmarks
 
-This .NET 10 executable delegates runtime and managed-allocation measurement to
-BenchmarkDotNet 0.15.8. It measures the actual retained Graph candidates through
-complete operations. The normal entry point lists cases without starting Docker.
-No benchmark value or relative change is a test, build or CI threshold.
+The .NET 10 executable `Doka.EntityFrameworkCore.Graph.Benchmarks` delegates
+runtime and managed-allocation measurement to BenchmarkDotNet 0.15.8. It
+measures the actual retained Graph candidates through complete operations. The
+normal entry point lists cases without starting Docker. No benchmark value or
+relative change is a test, build or CI threshold.
 
-The ordinary measurement CLI retains BDN's generated-project build timeout,
-exposed by `--buildTimeout`. The explicit xUnit smoke lane instead removes that
-incidental deadline from the final merged run and case configurations. A slow
-generated build is not a failed Graph operation or a performance threshold. Native readiness uses the shared explicit test policy;
-the Testcontainers internal port-binding limitation remains documented in
-[testing](../../tests/README.md).
-
-Owned benchmark databases use the shared [server resource profiles](../../tests/README.md#owned-server-resource-profiles).
-MySQL/MariaDB startup includes `MALLOC_ARENA_MAX=2` and a 2-GiB container ceiling.
-Record this allocator condition with comparisons; it can affect contention and
-is not a production Host default or a performance pass/fail threshold.
-
-## Run
+## Run settings
 
 ```sh
 dotnet build Doka.EntityFrameworkCore.Graph.slnx -c Release
@@ -27,40 +16,8 @@ DOKA_GRAPH_BENCHMARK_PROVIDER=mariadb123 dotnet run --project benchmarks/Doka.En
 ```
 
 `--job dry` verifies that selected cases execute; its output is not a steady-state
-comparison. Normal/short jobs let BDN perform warmup and repeated measurement.
-Keep its raw measurements, distribution/error columns, GC/allocation output,
-reported runtime/OS/CPU, selected parameters and full invocation. Record the
-source revision or source-archive digest with the run. A passing build or Dry run
-is not an executed representative performance result.
-
-Native profiles use `DOKA_GRAPH_BENCHMARK_PROVIDER`, a comma-separated explicit
-selection with MariaDB 12.3 as default. MariaDB/MySQL use the same pinned image
-catalog and xUnit-free server owner as native tests. PostgreSQL 15-18 and SQLite
-file/memory reuse the existing provider target catalog. Canonical-signature and
-native dynamic-study cases retain their MySQL/MariaDB-only qualification; large
-server-side 10k/100k seeding retains MySQL/MariaDB and PostgreSQL qualification.
-Select matching classes for the requested provider. SQL Server remains secondary
-and has no native benchmark claim in the ARM environment.
-
-## Reference groups and bounded execution
-
-Sixteen comparison classes expose actual `Reference` and `Candidate` benchmark
-methods. `Reference` is the method baseline; both methods share the same input
-parameters and logical BDN group, so BDN can report their ratio. Candidate
-parameters name the requested optimization. The reference method selects the
-retained reference strategy independently of that label. Identity's native
-adjacency candidate compares with direct originals; compact-node/original/both
-candidates compare with uncompacted native adjacency. Weighted pairs retain
-the same prefetch input on both sides; Structural's `prefetch` family isolates
-the prefetch comparison. Ratios therefore describe their labeled complete
-configurations and should not be generalized to another parameter combination.
-For representation
-comparisons, targeted GlobalSetup selects the schema before creating any EF
-model. Each process owns only the representation it measures.
-
-The SCIM class measures consumer operations, with one labeled consumer baseline.
-Its local-save and service-delta operations have different semantics; no ratio
-pretends that one is an equivalent optimization of the other.
+comparison. Normal and short jobs let BDN perform warmup and repeated measurement.
+A passing build or Dry run is not an executed representative performance result.
 
 `--smoke` adds a pure BDN filter retaining the first declared value of each input
 axis and the first explicitly selected engine. It retains both methods, not just
@@ -78,14 +35,19 @@ dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Rel
 dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Release --no-build -- --smoke --anyCategories Structural --job short --exporters json --artifacts /tmp/doka-graph-native
 ```
 
+The ordinary measurement CLI retains BDN's generated-project build timeout,
+exposed by `--buildTimeout`. The explicit xUnit smoke lane instead removes that
+incidental deadline from the final merged run and case configurations. A slow
+generated build is not a failed Graph operation or a performance threshold.
+
 The default benchmark-test lane checks real BDN validators, baseline grouping,
 all seventeen unsealed declarations and generated native command timeouts without
 starting Docker. A separate explicit lane executes real generated-process Dry
 methods for every workload class:
 
 ```sh
-dotnet test tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests.csproj -c Release --no-build
-dotnet test tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests.csproj -c Release --no-build --filter 'Lane=BenchmarkSmoke' -- xUnit.Explicit=only
+dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests -c Release --no-build
+dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests -c Release --no-build -- --explicit only --filter-trait "Lane=BenchmarkSmoke"
 ```
 
 Run the explicit lane from Release binaries with Docker available. Its smoke
@@ -100,18 +62,11 @@ the runner ownership of its discovered parameter instances. Caller/operator
 process cancellation remains available; no performance deadline is introduced.
 
 The lane verifies nonempty actual workload results and exact selected report
-counts, without runtime/allocation pass-fail thresholds. Raw artifacts remain in the printed
-temporary directory. These checks do not claim that a full parameter matrix or
-another provider has been measured.
+counts, without runtime/allocation pass-fail thresholds. Raw artifacts remain in
+the printed temporary directory. These checks do not claim that a full parameter
+matrix or another provider has been measured.
 
-Native setup applies the shared explicit command policy using EF's public
-`Database.SetCommandTimeout`. Zero means unlimited; a positive provider builder
-option is used only for an explicitly positive policy. This preserves unlimited
-commands even though Doka's integer options builder rejects zero. Administrative
-and seed commands use the same policy. Setup does not silently inherit a
-thirty-second command default.
-
-## Comparison coverage
+## Feature families
 
 | Contract | Actual BDN consumer | Measured operation and retained boundary |
 | --- | --- | --- |
@@ -134,6 +89,7 @@ thirty-second command default.
 | V17 | `SetBenchmarks` | Direct/shared/indexed result bases, requested exact counts, forward/backward seek and owned positions. |
 | V18 | `DynamicReachabilityBenchmarks`, `NativeDynamicReachabilityBenchmarks` | Existing on-demand, targeted, SV/SVA/SVC algorithms; pure 160-update stream and actual native current-view/Host-write integration remain distinct profiles. |
 | Scale | `ScalabilityBenchmarks`, `ScimBenchmarks` | Shared public 10k/100k workload and the actual published SCIM mapping at 8/40 background memberships. |
+| Node indexes | `NodeIndexKdBenchmarks`, `NodeIndexOrderedBenchmarks`, `NativeNodeIndexMaintenanceBenchmarks` | Compact k-d and ordered indexes against independent flat and sorted references at 256 and 100,000 entries; a coordinated EF Host save with two active synchronous indexes against the same save without indexes. |
 
 `CoreWeightedBenchmarks` additionally isolates V07-V10 CPU/managed-allocation
 behavior from native IO, while retaining the actual Core solvers. Sparse/dense
@@ -146,21 +102,60 @@ required, relevance/relaxation, arithmetic/frontier state and final witness.
 Setup checks an independently specified exact optimum; no solver is copied
 into the benchmark project.
 
+`NativeNodeIndexMaintenanceBenchmarks` selects process or database ownership
+with an explicit storage parameter. Setup and activation occur outside the
+measured save; correctness preflight and separate scale tests include
+activation, rollback, retained-state balance, and result verification.
+Full-generation maintenance reads and rebuilds the affected population. These
+are not incremental logarithmic update measurements.
+
+```sh
+dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Release --no-build -- --anyCategories NodeIndex --job short --exporters json --artifacts /tmp/doka-graph-node-indexes
+```
+
 Internal candidate choices are bound by the same
-[shared choice owner](../../tests/Shared/ComparisonWorkloads/GraphComparisonChoices.cs)
+[shared choice owner](../tests/Shared/ComparisonWorkloads/GraphComparisonChoices.cs)
 used by structural and weighted correctness tests. The
-[large workload](../../tests/Shared/GraphScalabilityWorkload.cs)
+[large workload](../tests/Shared/GraphScalabilityWorkload.cs)
 is shared with native/provider xUnit assertions. V18 consumes the existing
-[algorithm owners](../../tests/Shared/Studies/DynamicReachability)
-and [native freshness owner](../../tests/Shared/ComparisonWorkloads/NativeDynamicReachabilityStudy.cs).
+[algorithm owners](../tests/Shared/Studies/DynamicReachability)
+and [native freshness owner](../tests/Shared/ComparisonWorkloads/NativeDynamicReachabilityStudy.cs).
 No xUnit test class or independent copy of a solver is executed by BDN.
 
-## Measurement boundaries
+## Providers and resource ownership
+
+Native profiles use `DOKA_GRAPH_BENCHMARK_PROVIDER`, a comma-separated explicit
+selection with MariaDB 12.3 as default. MariaDB/MySQL use the same pinned image
+catalog and xUnit-free server owner as native tests. PostgreSQL 15-19 and SQLite
+file/memory reuse the existing provider target catalog. Canonical-signature and
+native dynamic-study cases retain their MySQL/MariaDB-only qualification; large
+server-side 10k/100k seeding retains MySQL/MariaDB and PostgreSQL qualification.
+Select matching classes for the requested provider. SQL Server is secondary and
+has no benchmark profile.
+
+Owned benchmark databases use the shared
+[server resource profiles](../tests/README.md#owned-server-resource-profiles).
+MySQL/MariaDB startup includes `MALLOC_ARENA_MAX=2` and a 2-GiB container ceiling.
+Record this allocator condition with comparisons; it can affect contention and
+is not a production Host default or a performance pass/fail threshold. Native
+readiness uses the shared explicit test policy; the Testcontainers internal
+port-binding limitation is documented in [testing](../tests/README.md).
 
 Each selected BDN case owns its native container/database and fixed authoritative
 seed in GlobalSetup. Setup/startup/schema/seed are outside operation timing.
 GlobalSetup also verifies the workload's semantic result outside measurement.
 Setup failures release acquired resources and retain independent cleanup errors.
+GlobalCleanup releases the owned engine.
+
+Native setup applies the shared explicit command policy using EF's public
+`Database.SetCommandTimeout`. Zero means unlimited; a positive provider builder
+option is used only for an explicitly positive policy. This preserves unlimited
+commands even though Doka's integer options builder rejects zero. Administrative
+and seed commands use the same policy. Setup does not silently inherit a
+thirty-second command default.
+
+## Measurement boundaries
+
 The executable returns nonzero for failed or empty requested measurements.
 Invocations create ordinary Host contexts without test command interceptors or
 optional Graph diagnostic collectors. Actual Graph qualification, native IO,
@@ -169,7 +164,7 @@ the measured method. Mutable invocations restore authoritative input by rollback
 native identity allocators may legitimately advance without retaining rows.
 Rebuild cases include real derived population and final original-count validation.
 The direct representation has no derived rebuild; its reference performs only
-that original-count validation. GlobalCleanup releases the owned engine.
+that original-count validation.
 
 Warmup also warms EF/native/server caches. These are warmed workload measurements,
 not cold-process, cold-model or cold-buffer-pool claims. Layout, source form,
@@ -184,18 +179,16 @@ RAM, isolated Graph-only retained bytes, process peak RSS, server pages, held-ro
 locks or physical network traffic. Existing xUnit explicit lanes own correctness,
 actual native command/row/index/transport observations and recovery controls.
 Those structural facts complement BDN; they are not a second runtime sampler.
-
-Earlier one-pass Stopwatch/GC/process samples are superseded as performance
-evidence. Native table/index allocation estimates and exact logical counters
-retain their labeled structural scope. ADRs state ownership and qualification
-consequences; a single machine's timings or allocations never make an option
-binding. Proposed ADRs remain proposed until the accountable user accepts them.
+Native command activities count driver executions, not network packets or server
+round trips.
 
 Benchmark build/discovery, Dry execution and representative measured runs are
-separate evidence. This README does not claim an unexecuted case passed or
-that the new measurement method selects a universal winner.
+separate evidence. A single machine's timings or allocations never make an
+option binding, and this README does not claim that an unexecuted case passed
+or that the measurement method selects a universal winner.
 
-## Primary measurement sources
+The behavior above follows the pinned BenchmarkDotNet and EF Core sources,
+verified on 2026-11-04 and, for the smoke build ownership, on 2026-11-06:
 
 - [BDN compilation validation](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Validators/CompilationValidator.cs): measured declaring types must be unsealed.
 - [BDN logical grouping](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Order/DefaultOrderer.cs): method baselines group by parameters and job.
@@ -204,35 +197,29 @@ that the new measurement method selects a universal winner.
 - [BDN run strategies](https://benchmarkdotnet.org/articles/guides/choosing-run-strategy.html): pilot/warmup/repetition behavior belongs to the selected BDN job.
 - [BDN setup and cleanup](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html): case resources are initialized outside measured invocations.
 - [BDN console arguments](https://benchmarkdotnet.org/articles/guides/console-args.html): ordinary filters, listings, jobs and exporters remain available.
+- [BDN config merge](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Running/BenchmarkConverter.cs), [build partitioning](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Running/BenchmarkPartitioner.cs) and [process wait](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Toolchains/DotNetCli/DotNetCliCommandExecutor.cs): smoke build ownership.
 
-Verified 2026-11-04; the pinned source is authoritative for version-specific
-behavior when older narrative examples describe a different runtime.
+## Exports and comparisons
 
-Smoke build ownership is verified against the pinned [BDN config merge](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Running/BenchmarkConverter.cs),
-[build partitioning](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Running/BenchmarkPartitioner.cs)
-and [process wait](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Toolchains/DotNetCli/DotNetCliCommandExecutor.cs)
-implementations (retrieved 2026-11-06).
+`--exporters json` with `--artifacts <directory>` writes the BDN reports of a
+run. Keep its raw measurements, distribution/error columns, GC/allocation output,
+reported runtime/OS/CPU, selected parameters and full invocation, and record the
+source revision or source-archive digest with the run.
 
-## Optional node indexes
+Sixteen comparison classes expose actual `Reference` and `Candidate` benchmark
+methods. `Reference` is the method baseline; both methods share the same input
+parameters and logical BDN group, so BDN can report their ratio. Candidate
+parameters name the requested optimization. The reference method selects the
+retained reference strategy independently of that label. Identity's native
+adjacency candidate compares with direct originals; compact-node/original/both
+candidates compare with uncompacted native adjacency. Weighted pairs retain
+the same prefetch input on both sides; Structural's `prefetch` family isolates
+the prefetch comparison. Ratios therefore describe their labeled complete
+configurations and should not be generalized to another parameter combination.
+For representation comparisons, targeted GlobalSetup selects the schema before
+creating any EF model. Each process owns only the representation it measures.
 
-`NodeIndexKdBenchmarks` compares compact tree construction and nearest, radius,
-and box queries with independent flat storage and linear scans.
-`NodeIndexOrderedBenchmarks` compares the ordered index with independent sorted
-references. Both include 256-entry and explicitly requested 100,000-entry inputs.
-
-`NativeNodeIndexMaintenanceBenchmarks` measures an actual coordinated EF Host
-save with two active synchronous indexes against the same save without indexes.
-Its explicit storage parameter selects process or database ownership. Setup and
-activation occur outside the measured save; correctness preflight and separate
-scale tests include activation, rollback, retained-state balance, and result
-verification. Full-generation maintenance reads and rebuilds the affected
-population. These are not incremental logarithmic update measurements.
-
-```sh
-dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Release --no-build -- --anyCategories NodeIndex --job short --exporters json --artifacts /tmp/doka-graph-node-indexes
-```
-
-Use `--smoke --job dry` for executable small-case verification. A Dry report
-does not establish steady-state speed or allocation rankings. Native command
-activities count driver executions, not network packets or server round trips.
-Record both construction and maintenance costs alongside query measurements.
+The SCIM class measures consumer operations, with one labeled consumer baseline.
+Its local-save and service-delta operations have different semantics; no ratio
+pretends that one is an equivalent optimization of the other. The measured
+results and their interpretation are in [docs/performance](../docs/performance/).

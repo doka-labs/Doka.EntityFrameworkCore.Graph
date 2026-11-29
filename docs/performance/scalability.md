@@ -2,7 +2,7 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+The [BDN measurement contract](../../benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
 current repair status. xUnit retains structural and
@@ -167,10 +167,7 @@ removed after the complete MySQL 9.7 process exposed EF's service-profile limit
 before workload execution. No additional native DI root or different fixture
 options are needed. The portable scale fixture instead owns its compatible
 native/Graph service root so its intentional engine-specific model profiles do
-not accumulate in EF's automatic process-global provider cache. The
-[qualification ledger](../evidence/coverage.md#review-remediation-qualification) preserves
-the failed complete-process attempts, completed native and portable reruns separately
-from the selected passing measurements below.
+not accumulate in EF's automatic process-global provider cache.
 
 Existing native command timeouts are retained. There are no CPU/wallclock,
 latency, throughput, allocation or RAM pass/fail thresholds. Correct results,
@@ -435,14 +432,14 @@ Build the actual solution before selecting cases:
 
 ```sh
 dotnet build Doka.EntityFrameworkCore.Graph.slnx --configuration Release
-DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~GraphScalabilityTests.Large_graph_reports_native_read_local_mutation_and_host_save"
-DOKA_GRAPH_TEST_TARGET=mysql97 dotnet test tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~GraphScalabilityTests.Large_graph_reports_native_read_local_mutation_and_host_save"
-DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Doka.EntityFrameworkCore.Graph.Providers.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~ProviderScalabilityTests.Large_graph_reports_native_read_local_mutation_and_host_save"
-DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Doka.EntityFrameworkCore.Graph.Providers.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~ProviderScimHostSaveFootprintTests"
-DOKA_GRAPH_PROVIDER_TARGET=sqlite-memory dotnet test tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Doka.EntityFrameworkCore.Graph.Providers.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~ProviderScimHostSaveFootprintTests"
+DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-method "*GraphScalabilityTests.SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave"
+DOKA_GRAPH_TEST_TARGET=mysql97 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-method "*GraphScalabilityTests.SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave"
+DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-method "*ProviderScalabilityTests.SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave"
+DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-class "*ProviderScimHostSaveFootprintTests"
+DOKA_GRAPH_PROVIDER_TARGET=sqlite-memory dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-class "*ProviderScimHostSaveFootprintTests"
 ```
 
 Use separate processes for retained native target profiles. The focused selectors
 reproduce these declared workloads; they do not replace the complete suites.
 SQL Server remains secondary and has no native large-input result in this ARM
-environment. [Coverage](../evidence/coverage.md) owns the complete execution ledger.
+environment.

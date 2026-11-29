@@ -100,7 +100,8 @@ target and revisit cases. Verify that missing or conflicting durations remain
 observable at applicable departures. Verify incomplete and malformed coverage,
 budgets, cancellation and cleanup. Deterministic source/state work observations
 can establish the demonstrated reduction; CPU and elapsed-time thresholds are
-not acceptance gates. Record actual results separately in the coverage ledger.
+not acceptance gates. Actual results are the TRX results of the CI and release
+runs.
 
 ## Pros and Cons of the Options
 
@@ -163,6 +164,9 @@ node-only visited rule or general bound in terms of the number of time windows.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 

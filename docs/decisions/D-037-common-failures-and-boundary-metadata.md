@@ -106,13 +106,11 @@ origin ineligibility. The
 [common hierarchy tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Failures/GraphExceptionHierarchyTests.cs)
 cover every current mapping/query reason and unchanged diagnostic strings.
 
-On 2026-10-30 the Core-only foundation run passed 58,041 cases, including
-60 failure-contract cases, with zero warnings/errors, failures or skips.
-The later separately composed foundation run repeated Core 58,041 and common
-EF 187 successfully. Its previous qualified model baseline excludes the
-active adjacency/model work. Exact scope and native results are in the
-[foundation ledger](../evidence/coverage.md#failure-and-native-session-foundation).
-Those counts do not qualify the current whole product.
+On 2026-10-30 the Core-only foundation run passed 58,041 cases, including 60
+failure-contract cases, with zero warnings/errors, failures or skips. The later
+separately composed foundation run repeated Core 58,041 and common EF 187
+successfully. Its previous qualified model baseline excludes the active
+adjacency/model work. Those counts do not qualify the current whole product.
 
 Before claiming productive mutation support, execute actual native/Host/
 cancellation primary-plus-cleanup schedules. Independently establish every
@@ -258,6 +256,9 @@ Host aggregates or silently replace that read contract.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -267,7 +268,7 @@ Host aggregates or silently replace that read contract.
 - [Mapping](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphMappingException.cs) and [query](../../src/Doka.EntityFrameworkCore.Graph/Queries/GraphQueryException.cs) subtype classifications.
 - [Unchanged read cleanup policy](../../src/Doka.Graph/Traversal/GraphReadCleanup.cs).
 - [Core failure controls](../../tests/Doka.Graph.Tests/Failures/GraphFailureContractTests.cs), [scope controls](../../tests/Doka.Graph.Tests/Execution/GraphExecutionScopeTests.cs) and [common hierarchy controls](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Failures/GraphExceptionHierarchyTests.cs).
-- [Contracts](../guides/errors.md) and [qualification limits](../evidence/coverage.md#failure-and-native-session-foundation).
+- [Contracts](../guides/errors.md).
 - Actual productive writer/bootstrap/Host-proof publication remains pending;
   there is no implemented outer mutation consumer to cite.
 

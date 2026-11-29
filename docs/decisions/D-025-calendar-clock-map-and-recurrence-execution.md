@@ -375,16 +375,16 @@ adapter duplicates source union/lookahead arithmetic.
 
 ### Accepted case and integration boundaries
 
-The 107 accepted IDs comprise 8 GAP, 14 CW, 13 GW, 10 CF, 13 CP, 11 MD, 18 RC and 20 RB.
-At the original Core checkpoint, the eight structural-isolation cases still
-required actual provider projection and role integration. Current integration
-evidence belongs to the coverage ledger; a passing Core run alone does not
-establish every native case. Constructing an unused calendar rule beside
-a structural traversal does not prove these obligations. The raw-construction
-test checks only that construction itself does not activate zone preparation.
-GW-009 retains its later atomic-mutation obligation. RB-019 retains its
-journey availability-mode obligation. EF translation and reader qualification
-also need their own actual execution.
+The 107 accepted IDs comprise 8 GAP, 14 CW, 13 GW, 10 CF, 13 CP, 11 MD, 18 RC
+and 20 RB. At the original Core checkpoint, the eight structural-isolation cases
+still required actual provider projection and role integration. Current
+integration evidence comes from the native and provider tests; a passing Core
+run alone does not establish every native case. Constructing an unused calendar
+rule beside a structural traversal does not prove these obligations. The
+raw-construction test checks only that construction itself does not activate
+zone preparation. GW-009 retains its later atomic-mutation obligation. RB-019
+retains its journey availability-mode obligation. EF translation and reader
+qualification also need their own actual execution.
 
 ### Re-evaluation Triggers
 
@@ -432,28 +432,38 @@ also need their own actual execution.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
-The implemented core uses [calendar preparation](../../src/Doka.Graph/Recurrences/CalendarRecurrencePreparation.cs),
-[owned zone capture](../../src/Doka.Graph/Recurrences/CalendarZonePreparation.cs),
-[closed .NET 10 metadata adapter](../../src/Doka.Graph/Recurrences/Net10CalendarZoneMetadata.cs),
-[nested snapshot writer](../../src/Doka.Graph/Recurrences/Net10CalendarZoneMetadata.SnapshotWriter.cs),
-[isolated native rule comparison](../../src/Doka.Graph/Recurrences/Net10CalendarZoneMetadata.RuleMath.cs),
-[the exact UTC partition](../../src/Doka.Graph/Recurrences/CalendarZonePartition.cs),
-[clock inversion](../../src/Doka.Graph/Recurrences/CalendarClockMap.cs) and
-[the shared ordered source](../../src/Doka.Graph/Recurrences/CalendarRecurrenceRangeSource.cs).
-Independent expectations and counterexamples are in
-[partition tests](../../tests/Doka.Graph.Tests/Recurrences/CalendarZonePartitionTests.cs),
-[bounds tests](../../tests/Doka.Graph.Tests/Recurrences/CalendarBoundsTests.cs) and
-[ownership tests](../../tests/Doka.Graph.Tests/Recurrences/CalendarOwnershipTests.cs).
-The [coverage ledger](../evidence/coverage.md) preserves all 107 accepted rows and
-their separately qualified integration scopes. The complete Core command is
-`dotnet test tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj --configuration Release`.
-Accepted policies remain in D-006 through D-013. Shared UTC contributions
-are in [D-023](D-023-utc-recurrence-and-coverage.md). Current native, atomic
-mutation and journey qualification is separately scoped in the coverage ledger;
-this adapter record does not infer it from Core tests.
+The implemented core uses [calendar
+preparation](../../src/Doka.Graph/Recurrences/CalendarRecurrencePreparation.cs),
+[owned zone
+capture](../../src/Doka.Graph/Recurrences/CalendarZonePreparation.cs), [closed
+.NET 10 metadata
+adapter](../../src/Doka.Graph/Recurrences/Net10CalendarZoneMetadata.cs), [nested
+snapshot
+writer](../../src/Doka.Graph/Recurrences/Net10CalendarZoneMetadata.SnapshotWriter.cs),
+[isolated native rule
+comparison](../../src/Doka.Graph/Recurrences/Net10CalendarZoneMetadata.RuleMath.cs),
+[the exact UTC
+partition](../../src/Doka.Graph/Recurrences/CalendarZonePartition.cs), [clock
+inversion](../../src/Doka.Graph/Recurrences/CalendarClockMap.cs) and [the shared
+ordered
+source](../../src/Doka.Graph/Recurrences/CalendarRecurrenceRangeSource.cs).
+Independent expectations and counterexamples are in [partition
+tests](../../tests/Doka.Graph.Tests/Recurrences/CalendarZonePartitionTests.cs),
+[bounds tests](../../tests/Doka.Graph.Tests/Recurrences/CalendarBoundsTests.cs)
+and [ownership
+tests](../../tests/Doka.Graph.Tests/Recurrences/CalendarOwnershipTests.cs). The
+107 accepted rows keep their identifiers in D-006 through D-013. The complete
+Core command is `dotnet test tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj
+--configuration Release`. Accepted policies remain in D-006 through D-013.
+Shared UTC contributions are in [D-023](D-023-utc-recurrence-and-coverage.md).
+Native, atomic mutation and journey behavior is tested in the native and
+provider tests; this adapter record does not infer it from Core tests.
 
 ### Sources
 

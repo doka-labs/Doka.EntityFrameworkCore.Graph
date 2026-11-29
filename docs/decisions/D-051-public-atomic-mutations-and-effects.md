@@ -114,16 +114,18 @@ attempting another initial observation.
 
 ### Confirmation
 
-Execute the public consumer assembly without friend access for plain/typed operations,
-all three input source forms, named/generated creation, correlation, replacements,
-data omission/null, source failures, stale/no-op/ABA tokens and node/instance ownership.
-Verify native direct-effect predicates and exact net delta filters/projections, expired
-handing scopes, abandoned readers, caught child failures and actual Host-save rollback.
-Verify native CI aliases and complete composite, converted and binary identities.
-The SCIM consumer must preserve alternative paths, directness precedence, cycles,
-tenant/source isolation and atomic representation/journal fanout. Run affected
-single-writer, Host-save, maintenance, retained-generation and compiled-model regressions.
-Record actual results in the [coverage ledger](../evidence/coverage.md), separately from design intent.
+Execute the public consumer assembly without friend access for plain/typed
+operations, all three input source forms, named/generated creation, correlation,
+replacements, data omission/null, source failures, stale/no-op/ABA tokens and
+node/instance ownership. Verify native direct-effect predicates and exact net
+delta filters/projections, expired handing scopes, abandoned readers, caught
+child failures and actual Host-save rollback. Verify native CI aliases and
+complete composite, converted and binary identities. The SCIM consumer must
+preserve alternative paths, directness precedence, cycles, tenant/source
+isolation and atomic representation/journal fanout. Run affected single-writer,
+Host-save, maintenance, retained-generation and compiled-model regressions.
+Actual results are the TRX results of the CI and release runs, separate from
+design intent.
 
 ## Pros and Cons of the Options
 
@@ -187,6 +189,9 @@ implicitly choose a temporal view.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 

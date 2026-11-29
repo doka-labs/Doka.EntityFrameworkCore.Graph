@@ -361,12 +361,15 @@ Graph memory leak.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
 - [Immutable model descriptor](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelDescriptor.cs) and [actual-model compiler](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelCompiler.cs) own reusable mapping meaning.
 - [Context rental](../../src/Doka.EntityFrameworkCore.Graph/Access/GraphContextRental.cs), [binding](../../src/Doka.EntityFrameworkCore.Graph/Access/GraphBinding.cs) and [execution binding](../../src/Doka.EntityFrameworkCore.Graph/Queries/GraphExecutionBinding.cs) keep model, rental, instance and request lifetimes distinct.
-- [Binding acceptance cases](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Access/GraphBindingAcceptanceTests.cs) exercise the existing public access and invalid lifetime boundaries. Current executed scope is recorded in the [coverage ledger](../evidence/coverage.md), not inferred from this list.
+- [Binding acceptance cases](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Access/GraphBindingAcceptanceTests.cs) exercise the existing public access and invalid lifetime boundaries. Their results are the TRX results of the CI and release runs.
 - The OWN matrix above remains the behavior/confirmation inventory; source-design acceptance does not claim every case independently executed on every provider.
 
 ### Sources

@@ -172,11 +172,10 @@ observed live payloads.
 Reproduce the comparison and source-transfer controls after the build:
 
 ```sh
-dotnet test tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj \
-  --configuration Release --no-build \
-  --filter "FullyQualifiedName~GraphJourneyFootprintTests|FullyQualifiedName~GraphJourneyComparisonTests"
-dotnet test tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj \
-  --configuration Release --no-build --filter FullyQualifiedName~GraphJourneySourceTransferTests
+dotnet test --project tests/Doka.Graph.Tests --configuration Release --no-build -- \
+  --filter-class "*GraphJourneyFootprintTests" --filter-class "*GraphJourneyComparisonTests"
+dotnet test --project tests/Doka.Graph.Tests --configuration Release --no-build -- \
+  --filter-class "*GraphJourneySourceTransferTests"
 ```
 
 Native journey integration is qualified by the native journey and public routing
@@ -562,15 +561,14 @@ plus cleanup errors. Only an eligible budget failure from the same execution
 can become an exploratory stop; known cleanup origin remains attached to the
 original exception even when a source relays it as a later read error.
 
-**Bounded complete-cost observations and maintenance.** The
-[complete bounded data](../evidence/coverage.md#current-core-journey-comparison) retain
+**Bounded complete-cost observations and maintenance.** The bounded data retain
 gains, neutral results and losses for the declared literal inputs. On the
 layered DAG, combined reductions lower attempts from 1,956 to 504 and logical
-peak from 1,359 to 617. The NoWait antichain instead keeps 250 attempts,
-makes 15,500 dominance comparisons, prunes nothing and raises peak from
-1,007 to 1,259. Calendar partners keep the same schedule and raise peak from
-19 to 21. These are actual logical work/ownership contrasts, not CPU or heap
-measurements, and they do not establish one minimum-resource choice.
+peak from 1,359 to 617. The NoWait antichain instead keeps 250 attempts, makes
+15,500 dominance comparisons, prunes nothing and raises peak from 1,007 to
+1,259. Calendar partners keep the same schedule and raise peak from 19 to 21.
+These are actual logical work/ownership contrasts, not CPU or heap measurements,
+and they do not establish one minimum-resource choice.
 
 The forced-history component retains 193 payloads, including 48 noncurrent
 parents, while 144 output steps overlap; its peak rises from 577 to 865.
@@ -700,6 +698,11 @@ their own project proofs and independent tests.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
+  the decision is unchanged.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 

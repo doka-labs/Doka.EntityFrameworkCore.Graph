@@ -358,7 +358,7 @@ or withdrawing a promise requires its own explicit decision.
 
 ### Runtime and allocation confirmation
 
-Use the [BenchmarkDotNet measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+Use the [BenchmarkDotNet measurement contract](../../benchmarks/README.md)
 for repeated .NET 10 runtime and managed-allocation evidence. xUnit supplies
 structural/correctness evidence. Superseded one-shot timings and shared-process
 GC/RSS samples are not authority for this choice. Existing status and user
@@ -408,13 +408,18 @@ layout or procedure.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
+- 2026-11-29: Updated the link to the benchmark guide, which moved to
+  `benchmarks/README.md`; the decision is unchanged.
 
 ### Implementation References
 
 - [Comparison inventory](#complete-comparison-inventory) retains the eighteen required reference/candidate/study families.
 - [Adjacency/layout rubric application](../performance/adjacency-layouts.md), [identity costs](../performance/identity-layouts.md), [structural candidates](../performance/structural-search-candidates.md), [weighted candidates](../performance/weighted-searches.md), [mutation representations](../performance/mutation-representations.md) and [dynamic study](../performance/dynamic-reachability.md) record real owners, change scenarios, native work and limitations.
 - This is a decision about a concrete review/evidence method. It requires no product class, public configuration, new dependency, benchmark framework or automatic performance threshold.
-- Final repaired source/runtime measurements remain separately scoped in the [coverage ledger](../evidence/coverage.md); older results are not relabeled as qualification of changed binaries.
+- The measurement reports above state the binaries and inputs they measured; older results are not relabeled as qualification of changed binaries.
 
 ### Sources
 

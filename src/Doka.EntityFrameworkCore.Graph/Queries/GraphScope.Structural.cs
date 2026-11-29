@@ -74,7 +74,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     /// <summary>Restricts traversable original edges independently of result filtering.</summary>
     /// <param name="predicate">The typed edge-reference predicate consumed before traversal admission.</param>
     /// <returns>A new scope accumulating this traversal condition.</returns>
-    /// <inheritdoc cref="WhereTraversalNodes" />
+    /// <inheritdoc cref="WhereTraversalNodes" path="/remarks" />
     public GraphScope<TGraphKey, TNodeKey, TEdgeKey> WhereTraversalEdges(
         Expression<Func<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>, bool>> predicate
     )
@@ -91,7 +91,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     /// <typeparam name="TEntity">The explicitly mapped host-data type, distinct from graph membership.</typeparam>
     /// <param name="predicate">The host expression retained for ordinary EF translation.</param>
     /// <returns>A new scope accumulating this data admission condition.</returns>
-    /// <inheritdoc cref="WhereTraversalNodes" />
+    /// <inheritdoc cref="WhereTraversalNodes" path="/remarks" />
     public GraphScope<TGraphKey, TNodeKey, TEdgeKey> WhereTraversalNodeData<TEntity>(
         Expression<Func<TEntity, bool>> predicate
     )
@@ -110,7 +110,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     /// <typeparam name="TEntity">The mapped edge host-data type.</typeparam>
     /// <param name="predicate">The host expression retained for ordinary EF translation.</param>
     /// <returns>A new scope accumulating this data admission condition.</returns>
-    /// <inheritdoc cref="WhereTraversalNodes" />
+    /// <inheritdoc cref="WhereTraversalNodes" path="/remarks" />
     public GraphScope<TGraphKey, TNodeKey, TEdgeKey> WhereTraversalEdgeData<TEntity>(
         Expression<Func<TEntity, bool>> predicate
     )

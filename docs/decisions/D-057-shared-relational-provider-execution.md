@@ -270,12 +270,12 @@ Reproduce the following checks with .NET 10 and the existing provider fixtures:
    bytes/round trips, and BDN managed-allocation observations separate from Graph ownership.
    No time, CPU, allocation or RAM value becomes a machine-dependent gate.
 
-The shared-provider extraction trigger has occurred: productive PostgreSQL/SQLite
-adapters and their public consumers exist. The required native confirmation therefore
-cannot be deferred as a future trigger. The current ledger records completed scoped
-Core/common/native/public runs, [known external transport failures](../../tests/README.md#known-external-transport-failures) and pending current
-provider/profile checks. Those actual results and their remaining boundaries are in
-[coverage](../evidence/coverage.md#step-7-current-qualification); they do not accept this proposal.
+The shared-provider extraction trigger has occurred: productive
+PostgreSQL/SQLite adapters and their public consumers exist. The required native
+confirmation therefore cannot be deferred as a future trigger. The CI and
+release runs execute these checks; [known external transport
+failures](../../tests/README.md#known-external-transport-failures) are
+documented with the tests.
 
 ## Pros and Cons of the Options
 
@@ -316,14 +316,13 @@ provider/profile checks. Those actual results and their remaining boundaries are
 
 [D-015](D-015-secondary-sql-server-investment.md) bounds secondary SQL Server
 investment. [D-048](D-048-current-native-upper-bounds-for-physical-pages.md)
-retains the actual MySQL covering-page lock limit. The
-[provider delivery contract](../support-and-qualification.md#platform-matrix) and
-[current qualification ledger](../evidence/coverage.md#step-7-current-qualification)
-retain operation/target requirements and actual completed evidence separately.
+retains the actual MySQL covering-page lock limit. The [provider delivery
+contract](../support-and-qualification.md#platform-matrix) retains the operation
+and target requirements.
 
 ### Runtime and allocation confirmation
 
-Use the [BenchmarkDotNet measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+Use the [BenchmarkDotNet measurement contract](../../benchmarks/README.md)
 for repeated .NET 10 runtime and managed-allocation evidence. xUnit supplies
 structural/correctness evidence. Superseded one-shot timings and shared-process
 GC/RSS samples are not authority for this choice. Existing status and user
@@ -404,6 +403,11 @@ it supplies no allocation threshold or complete-suite claim.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
+- 2026-11-29: Updated the link to the benchmark guide, which moved to
+  `benchmarks/README.md`; the decision is unchanged.
 
 ### Implementation References
 
@@ -431,9 +435,7 @@ it supplies no allocation threshold or complete-suite claim.
   [native temporal endpoint masks](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphTemporalAdmissionMaskTests.cs)
   and [direct-edge flags](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphSetDirectFlagTests.cs)
   retain MySQL temporary-table constraints through actual public execution.
-- [Qualification ledger](../evidence/coverage.md#step-7-current-qualification) distinguishes
-  current completed runs, known failures and outstanding provider/profile acceptance.
-  SQL Server native x64 qualification remains outstanding in the current environment.
+- [Support and qualification](../support-and-qualification.md#platform-matrix) states which provider profiles the CI runs.
 
 ### Sources
 

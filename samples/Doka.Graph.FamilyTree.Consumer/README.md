@@ -53,7 +53,7 @@ The example uses authoritative Host relations directly. The Host applies its
 normal EF migration workflow, including the Graph mapping's native index
 conventions. Domain validation and authorization remain Host responsibilities.
 
-## Creating Host data and direct parentage
+## Create Host data and direct parentage
 
 Configure the chosen provider's `UseGraphs()` adapter when constructing
 `options`. The code below uses a Host RepeatableRead transaction appropriate
@@ -95,7 +95,7 @@ The save is explicit. Each Graph mutation maintains its own database effects
 inside the supplied Host transaction. Returning a mutation receipt does not
 commit that transaction or synchronize tracked objects.
 
-## Reading and removing one relation
+## Read and remove one relation
 
 ```csharp
 await using var context = new FamilyTreeContext(options);
@@ -141,11 +141,11 @@ also call exact and exploratory reachability/path terminals, check full original
 witnesses, reverse absence, zero-edge reflexive paths, required missing targets
 and explicit undecided budget stops.
 
-The [portable family tests](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderFamilyTreeConsumerTests.cs)
+The [portable family
+tests](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderFamilyTreeConsumerTests.cs)
 reuse the same Host seed on selected PostgreSQL and SQLite profiles, with the
 existing bounded SQL Server qualification policy. Tests and source availability
-remain distinct from the executed native results recorded in the repository's
-qualification ledger.
+remain distinct from executed native results.
 
 ## Verify the actual demonstration
 
