@@ -1,6 +1,6 @@
 ---
 id: D-003
-status: accepted
+status: implemented
 date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
@@ -69,10 +69,9 @@ accepted under the documented delegated implementation authority.
 
 ### Confirmation
 
-The following evidence is planned for later implementation; it was not executed
-here. Each test has a single Arrange/Act/Assert sequence. Domain equivalence
-is also checked against independently derived expectations, rather than only
-by comparing two implementations.
+The following evidence is required. Each test has a single Arrange/Act/Assert
+sequence. Domain equivalence is also checked against independently derived
+expectations, rather than only by comparing two implementations.
 
 - Process the same input in different valid chunk divisions. Expect identical domain results, conflicts, adjacency effects, and requested net deltas.
 - Verify the row/byte/parameter boundaries below with an unknown source length. Expect early flushing or staging without a second read or lost lookahead.
@@ -436,6 +435,13 @@ optimization, not a new bulk input semantics or public batch option.
   repository; the decision is unchanged.
 - 2026-11-29: The decision-maker accepted the decision.
 - 2026-11-29: Status changed from proposed to accepted.
+- 2026-11-29: Confirmed by the family proofs F01 through F30 of the coverage
+  ledger and the Release runs of this date with SDK 10.0.404 and runtime
+  10.0.15: all ten test projects in default selection, every explicit lane
+  including packaging and benchmark smoke, the native suite on MariaDB 10.11,
+  11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
+  with no failures. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

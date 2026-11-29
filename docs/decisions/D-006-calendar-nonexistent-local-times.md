@@ -79,11 +79,10 @@ examined edge.
 ### Confirmation
 
 The documentation review checks the MADR profile, sources, exact examples,
-selection status, and unchanged existing decisions. No functional Graph
-calendar evaluation exists yet.
+selection status, and unchanged existing decisions.
 
-Separate tests, each with one Arrange/Act/Assert sequence, are planned
-for the later implementation:
+Separate tests, each with one Arrange/Act/Assert sequence, cover the
+implementation:
 
 | Case | Arrange | Act | Assert |
 | --- | --- | --- | --- |
@@ -99,8 +98,8 @@ for the later implementation:
 The fixtures are explicit synthetic rules and make no claim about a
 particular current local calendar. They require neither a machine time
 zone change nor a real daylight saving time transition during the test
-run. These cases are planned and have not been executed. Boundary cases
-for window composition will be added after that composition is defined.
+run. Boundary cases for window composition will be added after that
+composition is defined.
 
 ## Pros and Cons of the Options
 

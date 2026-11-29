@@ -1,7 +1,7 @@
 ---
 id: D-008
-status: accepted
-date: 2026-11-19
+status: implemented
+date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -78,10 +78,9 @@ policy are introduced.
 
 ### Confirmation
 
-The documentation review checks acceptance of D-007 and this record,
-sources, and the distinction from stored input intervals. The following
-cases are planned and have not been executed against a Graph
-implementation. Each row or parameter assignment is a separate test
+The documentation review checks acceptance of D-007 and this record, sources,
+and the distinction from stored input intervals. The following cases apply to
+the Graph implementation. Each row or parameter assignment is a separate test
 with one AAA sequence.
 
 On the day considered, the synthetic test zone changes at 01:00 UTC
@@ -216,6 +215,13 @@ compatibility nor a new Noda Time dependency is promised.
 
 - 2026-11-19: MADR date now tracks the latest actual update; original recording and approval history
   are retained.
+- 2026-11-29: Confirmed by the family proofs F01 through F30 of the coverage
+  ledger and the Release runs of this date with SDK 10.0.404 and runtime
+  10.0.15: all ten test projects in default selection, every explicit lane
+  including packaging and benchmark smoke, the native suite on MariaDB 10.11,
+  11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
+  with no failures. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

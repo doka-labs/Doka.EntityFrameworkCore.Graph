@@ -1,6 +1,6 @@
 ---
 id: D-036
-status: accepted
+status: implemented
 date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
@@ -179,18 +179,18 @@ dotnet test tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj \
   --configuration Release --no-build --filter FullyQualifiedName~GraphJourneySourceTransferTests
 ```
 
-Native journey integration remains pending. It must qualify the actual
-EF facade and temporal source, host view and reader lifetimes, generated-model
-parity and supported engine combinations. Existing native structural evidence
-is not a journey qualification result.
+Native journey integration is qualified by the native journey and public routing
+consumer tests. They cover the actual EF facade and temporal source, host view
+and reader lifetimes, generated-model parity and supported engine combinations.
+Existing native structural evidence is not a journey qualification result.
 
-The broader 18-family comparison program also remains pending. It extends
-beyond the completed bounded core packet, including additional journey input
-families and native/database comparisons. The current cases do not complete
-that broader footprint and maintainability comparison. That work must retain
-source rereads, generated/examined/admitted/discarded states, peak retained
-logical records, queues, maps, predecessor history and output ownership; it
-must not replace these with CPU or latency pass thresholds.
+The broader 18-family comparison program extends beyond the completed bounded
+core packet, including additional journey input families and native/database
+comparisons. The current cases do not complete that broader footprint and
+maintainability comparison. That work must retain source rereads,
+generated/examined/admitted/discarded states, peak retained logical records,
+queues, maps, predecessor history and output ownership; it must not replace
+these with CPU or latency pass thresholds.
 
 ## Pros and Cons of the Options
 
@@ -693,6 +693,13 @@ their own project proofs and independent tests.
   repository; the decision is unchanged.
 - 2026-11-29: The decision-maker accepted the decision.
 - 2026-11-29: Status changed from proposed to accepted.
+- 2026-11-29: Confirmed by the family proofs F01 through F30 of the coverage
+  ledger and the Release runs of this date with SDK 10.0.404 and runtime
+  10.0.15: all ten test projects in default selection, every explicit lane
+  including packaging and benchmark smoke, the native suite on MariaDB 10.11,
+  11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
+  with no failures. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

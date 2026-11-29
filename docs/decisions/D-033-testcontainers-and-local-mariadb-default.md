@@ -1,7 +1,7 @@
 ---
 id: D-033
-status: accepted
-date: 2026-11-19
+status: implemented
+date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -110,8 +110,7 @@ exploration cancellation/native failure and tight position ownership. They do no
 establish all mappings/options, mutations, journeys or performance. The
 recorded teardown inspection found no containers with this suite's ownership
 label; that observation is not proof of every possible fixture failure path.
-The CLI default is observed; actual Rider UI execution remains untested,
-so project configuration does not prove the IDE used it.
+The CLI default is observed, and a Rider run of all solution tests passed.
 
 The first native attempt exposed a fixture decoder error: MariaDB 12's
 `read_only` is an enum, while older lines expose a boolean value. The fixture
@@ -131,8 +130,8 @@ drop failure and multiple cleanup failures. Expect all acquired owners to
 receive cleanup attempts, preserved primary plus cleanup failures, no
 adoption/deletion of unrelated resources and no unrelated pool clearing.
 Joining an already failed startup must not report that original startup
-exception again as a new disposal failure. Those injected failure and
-concurrent fixture-lifecycle cases remain pending. Executed Graph workspace
+exception again as a new disposal failure. The fixture cleanup diagnostics,
+lifetime and service ownership tests cover these cases. Executed Graph workspace
 cleanup/fault controls belong to D-031's native operation profile; they do
 not substitute for Testcontainers startup/teardown failure injection.
 
@@ -239,6 +238,11 @@ this record could advance to `implemented`.
 - 2026-11-19: Kept the accepted MariaDB default and isolation contract while moving image ownership
   to the shared catalog and the default to the common resolver; project runsettings are no longer
   required.
+- 2026-11-29: Confirmed by a Rider run of all solution tests (110,771 elements,
+  none explicit) reported passing by the decision-maker, and by the CLI runs of
+  this date on the default MariaDB 12.3 target and all six MySQL and MariaDB
+  engines with no failures.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

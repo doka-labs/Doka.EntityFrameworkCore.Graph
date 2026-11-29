@@ -1,6 +1,6 @@
 ---
 id: D-005
-status: accepted
+status: implemented
 date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
@@ -81,11 +81,11 @@ production for them. Candidate comparisons always include the independent
 oracle. A case passes only when the concrete executed run is evidenced
 with its binding, versions, route, and result.
 
-The GA/GX acceptance checks below are specified only, not executed.
-Historical compiler and offline model observations remain limited to
-their named subject. This creates neither CI/workflow requirements nor
-a new test or benchmark framework, nor CPU, runtime, allocation, or RAM
-thresholds as success criteria.
+The GA/GX acceptance checks below define the cases; the coverage ledger links
+each group to its current family proof. Historical compiler and offline model
+observations remain limited to their named subject. This creates neither
+CI/workflow requirements nor a new test or benchmark framework, nor CPU,
+runtime, allocation, or RAM thresholds as success criteria.
 
 ## Pros and Cons of the Options
 
@@ -2836,6 +2836,13 @@ requalify diagnostics without silently removing the type contract.
   repository; the decision is unchanged.
 - 2026-11-29: The decision-maker accepted the decision.
 - 2026-11-29: Status changed from proposed to accepted.
+- 2026-11-29: Confirmed by the family proofs F01 through F30 of the coverage
+  ledger and the Release runs of this date with SDK 10.0.404 and runtime
+  10.0.15: all ten test projects in default selection, every explicit lane
+  including packaging and benchmark smoke, the native suite on MariaDB 10.11,
+  11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
+  with no failures. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

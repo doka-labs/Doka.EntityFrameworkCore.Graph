@@ -79,12 +79,11 @@ excluded still consumed one unit; it is not replaced by a later date.
 
 ### Confirmation
 
-Documentation checks cover acceptance of D-011, this record's accepted
-status, primary sources, worked examples, and consistent references.
-The following domain acceptance tests are planned; no Graph
-implementation or production recurrence source has been executed with
-them. Each row or parameter assignment identifies a separate test with
-exactly one Arrange/Act/Assert sequence.
+Documentation checks cover acceptance of D-011, this record's accepted status,
+primary sources, worked examples, and consistent references. The following
+domain acceptance tests apply to the Graph implementation. Each row or parameter
+assignment identifies a separate test with exactly one Arrange/Act/Assert
+sequence.
 
 The month examples use UTC, positive windows from 09:00 to 10:00, and
 a rule start before the first named January date. UntilUtc is not set

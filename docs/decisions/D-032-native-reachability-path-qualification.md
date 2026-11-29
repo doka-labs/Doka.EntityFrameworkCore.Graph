@@ -145,13 +145,11 @@ exercise the shared result/resource boundary. Thirteen physical continuation
 cases exercise exact native order, position ownership and tight caps,
 including the unqualified-codec OFFSET fallback.
 
-All 227 cases in the recorded native profile were exercised. Additional mappings,
-native representations, engine configurations and failure sequences still
-require their own controls and must never turn incomplete work into an exact
-false or NoRoute. The technical design remains proposed; implementation
-authorization does not constitute formal user acceptance. Whole-footprint
-comparisons and other-provider/contract qualification retain their exact current
-evidence in the coverage ledger.
+All 227 cases in the recorded native profile were exercised. Additional
+mappings, native representations, engine configurations and failure sequences
+still require their own controls and must never turn incomplete work into an
+exact false or NoRoute. Whole-footprint comparisons and other-provider/contract
+qualification retain their exact current evidence in the coverage ledger.
 
 Two added controls pause and resume the same running temporary/installed
 search after actual Visited insertion, while a separate writer commits

@@ -209,8 +209,7 @@ regressions at that checkpoint. Productive original/adjacency writers, protected
 absence, bootstrap/coverage, retained-generation Host transitions, failure
 publication and Host-proof/save coordination now have source consumers and
 separate qualification in the coverage ledger. The old probe results do not
-replace current operation-level acceptance. Source-design review of this
-proposed read-basis decision does not infer runtime qualification or user acceptance.
+replace current operation-level acceptance.
 
 ## Pros and Cons of the Options
 

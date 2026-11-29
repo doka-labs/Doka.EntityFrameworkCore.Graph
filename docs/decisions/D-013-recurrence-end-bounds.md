@@ -1,7 +1,7 @@
 ---
 id: D-013
-status: accepted
-date: 2026-10-29
+status: implemented
+date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -88,12 +88,11 @@ C# signatures or mandatory host columns:
 
 ### Confirmation
 
-Documentation checks cover acceptance of D-012, this record's accepted
-status, primary sources, finite examples, and consistent references.
-The following domain acceptance tests are planned and have not been
-executed against a Graph implementation. Each table row or parameter
-assignment identifies a separate test with exactly one Arrange/Act/Assert
-sequence.
+Documentation checks cover acceptance of D-012, this record's accepted status,
+primary sources, finite examples, and consistent references. The following
+domain acceptance tests apply to the Graph implementation. Each table row or
+parameter assignment identifies a separate test with exactly one
+Arrange/Act/Assert sequence.
 
 All table times are UTC; date examples use 2026. Where no date is named,
 values lie on the same synthetic day. Unmentioned bounds are unset.
@@ -265,6 +264,13 @@ is introduced.
 - 2026-10-29: The user agrees with recommendation C: offer an inclusive last-window-start bound and exclusive availability end separately and independently optionally; set bounds, including Count, jointly restrict.
 
 - 2026-10-29: Added the record to the standalone repository corpus; preserved sources and contract/case identifiers. Inclusion grants no new acceptance or implementation confirmation.
+- 2026-11-29: Confirmed by the family proofs F01 through F30 of the coverage
+  ledger and the Release runs of this date with SDK 10.0.404 and runtime
+  10.0.15: all ten test projects in default selection, every explicit lane
+  including packaging and benchmark smoke, the native suite on MariaDB 10.11,
+  11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
+  with no failures. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

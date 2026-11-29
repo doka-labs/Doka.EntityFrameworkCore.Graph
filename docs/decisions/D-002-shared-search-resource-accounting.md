@@ -1,6 +1,6 @@
 ---
 id: D-002
-status: accepted
+status: implemented
 date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
@@ -33,7 +33,7 @@ differently or unintentionally reset it.
 
 This ADR proposes the concrete attribution and lifetime of these consumption
 values. Existing domain decisions are treated as binding inputs. The technical
-elaboration is proposed; it does not constitute an implementation, provider
+elaboration does not by itself constitute an implementation, provider
 qualification, or measurement.
 
 ## Decision Drivers
@@ -53,11 +53,10 @@ qualification, or measurement.
 
 ## Decision Outcome
 
-Chosen option: "Shared logical accounting with qualified execution routes", because
-a shared operation scope can preserve the limits already agreed across all
-subphases while concrete data storage remains the responsibility of the
-respective algorithm or provider. This technical choice remains proposed until
-its documented acceptance.
+Chosen option: "Shared logical accounting with qualified execution routes",
+because a shared operation scope can preserve the limits already agreed across
+all subphases while concrete data storage remains the responsibility of the
+respective algorithm or provider.
 
 ### Consequences
 
@@ -68,9 +67,9 @@ its documented acceptance.
 
 ### Confirmation
 
-The following evidence constitutes acceptance criteria for later implementation
-and was not executed here. Each deterministic test separates Arrange, Act, and
-Assert once; counterexamples have their own tests.
+The following evidence constitutes the acceptance criteria. Each deterministic
+test separates Arrange, Act, and Assert once; counterexamples have their own
+tests.
 
 - Verify an instrumented small search using the counting steps below. Expect the same numbers for reservation, acquisition, transfer, and release; a hidden subphase reset must be detectable.
 - Verify a zero limit, an exactly reached limit, and the next required consumption separately. Expect no overrun, silent default, or reinterpretation as a negative domain result.
@@ -352,6 +351,13 @@ or new persistent snapshot or resume component.
   repository; the decision is unchanged.
 - 2026-11-29: The decision-maker accepted the decision.
 - 2026-11-29: Status changed from proposed to accepted.
+- 2026-11-29: Confirmed by the family proofs F01 through F30 of the coverage
+  ledger and the Release runs of this date with SDK 10.0.404 and runtime
+  10.0.15: all ten test projects in default selection, every explicit lane
+  including packaging and benchmark smoke, the native suite on MariaDB 10.11,
+  11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
+  with no failures. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

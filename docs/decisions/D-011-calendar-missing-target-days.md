@@ -73,10 +73,9 @@ default.
 ### Confirmation
 
 Documentation checks cover the accepted status of D-010 and this record,
-sources, and examples. The following acceptance tests are planned and
-have not been executed against a Graph implementation. Each table row
-or parameter assignment is a separate test with one Arrange/Act/Assert
-sequence.
+sources, and examples. The following acceptance tests apply to the Graph
+implementation. Each table row or parameter assignment is a separate test with
+one Arrange/Act/Assert sequence.
 
 Fixtures use the Gregorian calendar and an explicit UTC calendar time
 zone with an unambiguous positive time window from 09:00 to 10:00.

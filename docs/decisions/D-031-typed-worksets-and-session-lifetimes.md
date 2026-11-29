@@ -150,11 +150,10 @@ order, exact EOF/charges, tight-cap boundaries and released ownership. Plan diag
 residual filters/extra lookups for some profiles, so no universal scan-cost
 or full-footprint advantage follows.
 
-These controls cover the defined native profiles, not every permission,
-codec, collision or failure combination. No autocommit installed path, hidden
+These controls cover the defined native profiles, not every permission, codec,
+collision or failure combination. No autocommit installed path, hidden
 transaction restart or host commit substitutes for the unchanged host unit.
-The proposed technical design still requires human architecture review;
-other contracts and full footprint comparisons remain separately qualified.
+Other contracts and full footprint comparisons remain separately qualified.
 
 Two added cases pause the same running temporary/installed search after an
 actual B admission/Visited insertion and closed reader/warning boundary,

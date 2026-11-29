@@ -135,14 +135,12 @@ spans three rentals with the same model/query shape and current tenant/flag
 values. The positive two-database observer remains a separate control.
 
 Thirteen continuation cases exercise complete native physical-key positions,
-frontier Sequence ordering, the explicit arbitrary-codec OFFSET fallback and
-the exact tight-cap ownership boundaries below.
-Native charset/collation and installed-column drift regressions also pass
-on the four versions. These results establish the defined tested profiles;
-untested mappings, conversions, engine configurations and failure sequences
-still need their own qualification. Isolation metadata or EXPLAIN alone
-provides no general view/performance proof. This technical proposal remains
-proposed pending human architecture review.
+frontier Sequence ordering, the explicit arbitrary-codec OFFSET fallback and the
+exact tight-cap ownership boundaries below. Native charset/collation and
+installed-column drift regressions also pass on the four versions. These results
+establish the defined tested profiles; untested mappings, conversions, engine
+configurations and failure sequences still need their own qualification.
+Isolation metadata or EXPLAIN alone provides no general view/performance proof.
 
 Two added view controls pause one actual running temporary/installed search
 after B is in Visited with the native reader/warning boundary closed. Another

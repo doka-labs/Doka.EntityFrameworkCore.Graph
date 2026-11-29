@@ -1,6 +1,6 @@
 ---
 id: D-001
-status: accepted
+status: implemented
 date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
@@ -114,12 +114,11 @@ traceable ownership evidence. A single GC call, a waiting period, or an
 unchanged process RAM value does not count as proof.
 
 The trigger for implementation confirmation is the first production
-implementation or a change to these ownership paths. It has not occurred
-here yet: no such Graph implementation exists. When it occurs, the relevant
-OWN cases must be executed, their EF/provider combination logged, and the
-results and relevant reference chains recorded. Review agreement or compiler
-success does not replace this. These verification steps establish neither a
-new automatic performance gate nor a new testing framework.
+implementation or a change to these ownership paths. When it occurs, the
+relevant OWN cases must be executed, their EF/provider combination logged, and
+the results and relevant reference chains recorded. Review agreement or compiler
+success does not replace this. These verification steps establish neither a new
+automatic performance gate nor a new testing framework.
 
 ## Pros and Cons of the Options
 
@@ -355,6 +354,13 @@ Graph memory leak.
   repository; the decision is unchanged.
 - 2026-11-29: The decision-maker accepted the decision.
 - 2026-11-29: Status changed from proposed to accepted.
+- 2026-11-29: Confirmed by the family proofs F01 through F30 of the coverage
+  ledger and the Release runs of this date with SDK 10.0.404 and runtime
+  10.0.15: all ten test projects in default selection, every explicit lane
+  including packaging and benchmark smoke, the native suite on MariaDB 10.11,
+  11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
+  with no failures. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

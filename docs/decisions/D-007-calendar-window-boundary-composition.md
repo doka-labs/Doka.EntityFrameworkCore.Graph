@@ -77,10 +77,9 @@ duration if the boundary pair becomes invalid.
 
 ### Confirmation
 
-Documentation checks must cover the accepted statuses of D-006 and this
-record, sources, and exact example calculations. The following acceptance
-tests are planned and have not been executed against a Graph
-implementation. Each row or parameter assignment produces a separate
+Documentation checks must cover the accepted statuses of D-006 and this record,
+sources, and exact example calculations. The following acceptance tests apply to
+the Graph implementation. Each row or parameter assignment produces a separate
 test with one Arrange/Act/Assert sequence.
 
 On the date considered, the synthetic test zone jumps at 01:00 UTC from

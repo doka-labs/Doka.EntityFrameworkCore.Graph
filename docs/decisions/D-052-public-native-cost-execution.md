@@ -149,12 +149,11 @@ fallbacks, heterogeneous sources, qualification, budgets, cancellation, setters,
 versions, no-ops and rollback. The native cases additionally check cancellation
 after actual cost projection, original incarnation reuse and direct group effects.
 
-These slices do not establish complete temporal/journey integration or acceptance
-of other provider profiles. Broader source, view, mutation, adjacency and full
-regression results remain separate evidence in the [coverage ledger](../evidence/coverage.md).
-The invalid acceptance is explicitly retracted in Decision History; this
-technical proposal awaits user acceptance. Implementation and passing slices do
-not establish broader runtime qualification or replace personal source review.
+These slices do not establish complete temporal/journey integration or
+acceptance of other provider profiles. Broader source, view, mutation, adjacency
+and full regression results remain separate evidence in the [coverage
+ledger](../evidence/coverage.md). Implementation and passing slices do not
+establish broader runtime qualification or replace personal source review.
 
 ## Pros and Cons of the Options
 

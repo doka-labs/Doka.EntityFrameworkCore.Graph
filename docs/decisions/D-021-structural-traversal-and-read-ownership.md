@@ -32,9 +32,8 @@ alone do not prevent premature release, an unaccounted projection or an
 exception during disposal from hiding the original failure.
 
 This decision defines the concrete bridge and structural reference engine.
-The source design realizes the accepted behavioral contract; this technical
-proposal remains subject to explicit user acceptance. Runtime evidence is separate. Native recursion, database worksets
-and relational composition retain their separately qualified routes.
+Runtime evidence is separate. Native recursion, database worksets and relational
+composition retain their separately qualified routes.
 
 ## Decision Drivers
 

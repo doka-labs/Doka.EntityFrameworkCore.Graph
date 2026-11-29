@@ -60,8 +60,8 @@ The maximum is borrowed only while the dependent statement needs it. It supplies
 operands rather than decoded and re-encoded model keys. Existing frame, range, locator, input,
 reader and cleanup ownership remain required. The maximum is not cached across demands.
 
-This record is proposed for final review. Code and focused passing tests do not constitute an
-operator acceptance or complete qualification of every supported database profile.
+Code and focused passing tests do not constitute an operator acceptance or
+complete qualification of every supported database profile.
 
 ### Consequences
 

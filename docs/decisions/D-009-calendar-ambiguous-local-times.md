@@ -73,11 +73,10 @@ this ambiguous local value.
 
 ### Confirmation
 
-Documentation checks cover acceptance of D-008 and this record, sources,
-and the distinction between UTC candidates and complete windows. The
-following acceptance tests are planned and have not been executed against
-a Graph implementation. Each row and parameter assignment forms a
-separate test with one AAA sequence.
+Documentation checks cover acceptance of D-008 and this record, sources, and the
+distinction between UTC candidates and complete windows. The following
+acceptance tests apply to the Graph implementation. Each row and parameter
+assignment forms a separate test with one AAA sequence.
 
 The synthetic test zone changes at 01:00 UTC from +02:00 to +01:00.
 Locally, the clock moves back from 03:00 to 02:00; [02:00,03:00) occurs
@@ -97,10 +96,9 @@ a specific location nor a machine time zone transition.
 | CF-009 | Test setup offers both possible offsets in reversed orders; earlier/later as separate strategy parameters. | Determine both actual UTC candidates and select according to the strategy. | Earlier remains 00:30, later remains 01:30 UTC regardless of array order. |
 | CF-010 | Structural request without calendar evaluation. | Execute the request. | No fold resolution, offset list, or candidate pairing consumed. |
 
-The offsets provide independent integer calculations for the examples.
-No production .NET/provider/Graph runtime evidence exists. The subsequent
-pairing decision receives its own acceptance tests rather than claiming
-arbitrary complete windows from two sets of boundary candidates here.
+The offsets provide independent integer calculations for the examples. The
+subsequent pairing decision receives its own acceptance tests rather than
+claiming arbitrary complete windows from two sets of boundary candidates here.
 
 ## Pros and Cons of the Options
 

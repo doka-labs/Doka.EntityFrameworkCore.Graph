@@ -84,8 +84,8 @@ states, arithmetic, dominance or reconstruction.
 
 ### Confirmation
 
-Runtime acceptance for this integration remains pending. The following
-checks define the required outcomes rather than assert completed runs.
+The following checks define the required outcomes rather than assert completed
+runs.
 
 - Run the Core journey contract, independent oracle, witness, source-transfer
   and ownership tests. Require all objectives, repeats, zero duration,

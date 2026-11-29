@@ -60,12 +60,11 @@ and validation", because it preserves the positive usable-ID contract at
 the private-storage boundary while retaining native allocation and legal
 reference constraints without installing another coordination mechanism.
 
-This technical refinement distinguishes the native guarantees; it does not
-claim equivalence to a database-wide positive allocator-PK constraint against
+This technical refinement distinguishes the native guarantees; it does not claim
+equivalence to a database-wide positive allocator-PK constraint against
 arbitrary SQL. Graph producers, consumers and explicit maintenance checks retain
-their obligations and native regression qualification. This technical choice
-remains proposed after retraction of the invalid acceptance; implementation does not
-prove that every native input has been executed.
+their obligations and native regression qualification. Implementation alone does
+not prove that every native input has been executed.
 
 ### Consequences
 
@@ -99,10 +98,10 @@ A zero map row must be reported by validation and cannot become a usable
 identity or pass complete rebuild activation, including when unreferenced.
 Distinguish this later detection from preventing the direct allocator write.
 
-Current qualification is incomplete. Native compact creation failed before
-this refinement; the corrective schema, producers and validators must pass
-their actual gates before support is claimed. The existing noncompact
-native baseline is not evidence for these additional paths.
+Native compact creation failed before this refinement; the corrective schema,
+producers and validators must pass their actual gates before support is claimed.
+The existing noncompact native baseline is not evidence for these additional
+paths.
 
 ## Pros and Cons of the Options
 

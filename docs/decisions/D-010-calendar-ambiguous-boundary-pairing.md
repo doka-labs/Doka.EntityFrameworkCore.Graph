@@ -78,11 +78,10 @@ An unknown selection does not become the supposedly safer variant.
 
 ### Confirmation
 
-Documentation checks cover acceptance of D-009 and this record, sources,
-and exact examples. The following acceptance tests are planned and have
-not been executed against a Graph implementation. Each table row or
-parameter assignment is a separate test with exactly one
-Arrange/Act/Assert sequence.
+Documentation checks cover acceptance of D-009 and this record, sources, and
+exact examples. The following acceptance tests apply to the Graph
+implementation. Each table row or parameter assignment is a separate test with
+exactly one Arrange/Act/Assert sequence.
 
 The synthetic zone changes at 01:00 UTC from +02:00 to +01:00.
 Locally, [02:00,03:00) occurs twice. Clock times refer to the same test

@@ -1,7 +1,7 @@
 ---
 id: D-014
-status: accepted
-date: 2026-11-28
+status: implemented
+date: 2026-11-29
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -85,11 +85,10 @@ the only eligible foundation. The product baseline specifies:
 ### Confirmation
 
 The current primary-source review confirms vendor status and framework
-prerequisites; it is no Graph runtime evidence. Documentation checks
-cover acceptance of D-013, this record's accepted status, independent
-target selection, and the limits of claims stated below. The following
-implementation acceptance tests are planned and have not yet been
-executed. Each row identifies a separate test with exactly one
+prerequisites; it is no Graph runtime evidence. Documentation checks cover
+acceptance of D-013, this record's accepted status, independent target
+selection, and the limits of claims stated below. The following implementation
+acceptance tests apply. Each row identifies a separate test with exactly one
 Arrange/Act/Assert sequence.
 
 | Case | Arrange | Act | Assert |
@@ -203,6 +202,13 @@ package version numbers, and workflows/CI remain deferred as agreed.
 - 2026-10-29: Added the record to the standalone repository corpus; preserved sources and contract/case identifiers. Inclusion grants no new acceptance or implementation confirmation.
 - 2026-11-28: Updated links to documents that moved or were merged within the
   repository; the decision is unchanged.
+- 2026-11-29: Confirmed by the family proofs F01 through F30 of the coverage
+  ledger and the Release runs of this date with SDK 10.0.404 and runtime
+  10.0.15: all ten test projects in default selection, every explicit lane
+  including packaging and benchmark smoke, the native suite on MariaDB 10.11,
+  11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
+  with no failures. SQL Server native execution is not claimed.
+- 2026-11-29: Status changed from accepted to implemented.
 
 ### Implementation References
 

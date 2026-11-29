@@ -92,9 +92,8 @@ compiles user predicates or filters a materialized Host result.
 
 ### Confirmation
 
-The following checks are required; runtime acceptance for this record is
-pending integration verification. Source links and successful compilation
-alone do not establish the outcomes.
+The following checks are required. Source links and successful compilation alone
+do not establish the outcomes.
 
 - Run `GraphAvailabilitySourceTests`: require canonical finite/composite
   results, true bounds, distinct demand/global-tail evidence, cancellation

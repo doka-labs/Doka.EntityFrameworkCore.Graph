@@ -1171,8 +1171,7 @@ group to its current family proof without manufacturing individual passes.
 
 The authoritative text, independent oracles and detailed GA/GX/GC cases are
 in [D-005](../decisions/D-005-contract-and-acceptance-case-traceability.md).
-Its 127 V groups preserve the accepted contract; its proposed technical
-refinements retain their proposal status. There are 254 GA cases, 124 GX
+Its 127 V groups preserve the accepted contract. There are 254 GA cases, 124 GX
 interaction cases and 56 GC compiler controls: 434 distinct base cases.
 Parameterizations create separate executions, not extra claimed passes.
 
@@ -1627,13 +1626,13 @@ one original owner; a reverse arc alone cannot claim another owner.
 | MS-011 | Incomplete guard during interruption/rebuild. | Attempt a concurrent creation. | No unprotected write admission; an invalid derivation is not an exact answer source. | Pending. |
 | MS-012 | Timeless mapping without compaction, private proofs or online rebuild. | Inspect the final schema. | No tables/columns invented solely for these optional paths and no time/profile indexes. | Pending. |
 
-## Proposed technical acceptance details
+## Technical acceptance details
 
 [D-001](../decisions/D-001-mapping-metadata-ownership-and-lifetimes.md)
-contains OWN-001 through OWN-016. These 16 ownership cases are preserved
-as proposed technical qualification alongside D-002's resource-counting
-examples and D-003's input/command cases. They are not silently counted
-as accepted user additions or as executed tests.
+contains OWN-001 through OWN-016. These 16 ownership cases, D-002's
+resource-counting examples and D-003's input/command cases are covered by
+the family proofs F02, F03, F18 and F26 and the dated runs recorded in the
+decisions' history.
 
 ## Required productive optional paths
 
