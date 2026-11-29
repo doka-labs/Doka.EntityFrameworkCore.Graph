@@ -874,7 +874,7 @@
         "type": "Project",
         "dependencies": {
           "Doka.Graph": "[10.0.0-dev, )",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0-0)"
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0)"
         }
       },
       "doka.entityframeworkcore.graph.migrations.tests": {
@@ -890,8 +890,8 @@
         "type": "Project",
         "dependencies": {
           "Doka.EntityFrameworkCore.Graph": "[10.0.0-dev, )",
-          "Doka.EntityFrameworkCore.MySql": "[10.7.0, 10.8.0-0)",
-          "MySqlConnector": "[3.0.0, 4.0.0-0)"
+          "Doka.EntityFrameworkCore.MySql": "[10.7.0, 10.8.0)",
+          "MySqlConnector": "[3.0.0, 4.0.0)"
         }
       },
       "doka.entityframeworkcore.graph.mysql.tests": {
@@ -907,7 +907,7 @@
         "type": "Project",
         "dependencies": {
           "Doka.EntityFrameworkCore.Graph": "[10.0.0-dev, )",
-          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 11.0.0-0)"
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 11.0.0)"
         }
       },
       "doka.entityframeworkcore.graph.providers.tests": {
@@ -930,15 +930,15 @@
         "type": "Project",
         "dependencies": {
           "Doka.EntityFrameworkCore.Graph": "[10.0.0-dev, )",
-          "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.15, 11.0.0-0)"
+          "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.15, 11.0.0)"
         }
       },
       "doka.entityframeworkcore.graph.sqlserver": {
         "type": "Project",
         "dependencies": {
           "Doka.EntityFrameworkCore.Graph": "[10.0.0-dev, )",
-          "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.15, 11.0.0-0)",
-          "System.Security.Cryptography.Pkcs": "[10.0.15, 11.0.0-0)"
+          "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.15, 11.0.0)",
+          "System.Security.Cryptography.Pkcs": "[10.0.15, 11.0.0)"
         }
       },
       "doka.graph": {

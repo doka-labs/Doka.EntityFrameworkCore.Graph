@@ -1,7 +1,1 @@
 #nullable enable
-Doka.EntityFrameworkCore.Graph.SqliteGraphOptionsBuilderExtensions
-Doka.EntityFrameworkCore.Graph.SqliteGraphOptionsBuilderExtensions.extension(Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!)
-Doka.EntityFrameworkCore.Graph.SqliteGraphOptionsBuilderExtensions.extension(Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!).UseGraphs() -> Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!
-Doka.EntityFrameworkCore.Graph.SqliteGraphOptionsBuilderExtensions.extension(Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!).UseGraphs(System.Action<Doka.EntityFrameworkCore.Graph.GraphOptionsBuilder!>! configure) -> Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!
-static Doka.EntityFrameworkCore.Graph.SqliteGraphOptionsBuilderExtensions.UseGraphs(this Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder! optionsBuilder) -> Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!
-static Doka.EntityFrameworkCore.Graph.SqliteGraphOptionsBuilderExtensions.UseGraphs(this Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder! optionsBuilder, System.Action<Doka.EntityFrameworkCore.Graph.GraphOptionsBuilder!>! configure) -> Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!

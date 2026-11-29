@@ -54,8 +54,8 @@ dependency range and makes the resolved graph reviewable and reproducible.
 
 The selected dependency baseline now uses Doka.EntityFrameworkCore.MySql
 10.7.0 and MySqlConnector 3.0.0. The shipping MySql adapter directly references
-the driver APIs it consumes and declares `[3.0.0,4.0.0-0)` compatibility; its
-Doka provider range is `[10.7.0,10.8.0-0)`. The new floor consumes the published
+the driver APIs it consumes and declares `[3.0.0,4.0.0)` compatibility; its
+Doka provider range is `[10.7.0,10.8.0)`. The new floor consumes the published
 binary-GUID escaping correction, so native controls must require success for
 prepared and unprepared commands. Core and common EF do not acquire a native
 driver dependency. Actual execution and package evidence remain separately
@@ -123,9 +123,9 @@ qualification must still execute supported MySQL/MariaDB operations with
 the resolved 2.6.2 binary, including binary Guid representation, parameters,
 active transactions, cancellation and failure/rollback behavior.
 
-At that checkpoint native compatibility remained pending; successful restore
-or product compilation was not that proof. Later dated qualification belongs
-to the [coverage ledger](../evidence/coverage.md), not to this initial restore result.
+At that checkpoint native compatibility remained pending; successful restore or
+product compilation was not that proof. Later qualification is recorded in the
+decision history below, not in this initial restore result.
 
 ## Pros and Cons of the Options
 
@@ -238,6 +238,12 @@ part of that application's qualification.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Wrote the exclusive upper bounds of the compatibility ranges without
+  a prerelease suffix, as the shared release tooling requires; the decision is
+  unchanged.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 

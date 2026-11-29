@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the rules in [Versioning](VERSIONING.md).
+
+## [Unreleased]
+
+## [10.0.0-rc.1] - 2026-11-29
+
+### Added
+
+- `Doka.Graph`: graph identities, rules and values without EF Core, with directed, undirected and mixed graphs, simple graphs and multigraphs, reachability, fewest-hop paths, exact `long` and `decimal` cost paths, UTC validity, calendar recurrence and time-dependent journeys.
+- `Doka.Graph`: one execution scope per search with optional limits for elapsed time, examined transitions and retained states, exact and exploratory results, and stable error codes in `GraphErrorCode`.
+- `Doka.EntityFrameworkCore.Graph`: graph definitions over existing EF Core entities with typed access through `Graph<TAccess>()` and `InGraph(...)`, keeping the keys, converters, filters and unit of work of the application.
+- `Doka.EntityFrameworkCore.Graph`: direct neighbors, reachability, paths, relational set results with paging, counts and exported positions, and costs, validity and journeys on the database.
+- `Doka.EntityFrameworkCore.Graph`: single and bulk edge mutations, atomic groups with net reachability effects, version proofs, node and instance lifecycle, and coordinated Host saves inside the transaction of the application.
+- `Doka.EntityFrameworkCore.Graph`: validation, write-paused and online rebuilding of derived storage with recovery, optional k-d and ordered node indexes, schema through EF Core migrations, and activities and metrics of the `Doka.EntityFrameworkCore.Graph` source.
+- `Doka.EntityFrameworkCore.Graph.MySql`, `.Postgres`, `.Sqlite` and `.SqlServer`: native execution for MariaDB and MySQL, PostgreSQL, SQLite and, as a secondary target, SQL Server.
+
+[Unreleased]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.1...HEAD
+[10.0.0-rc.1]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/releases/tag/v10.0.0-rc.1

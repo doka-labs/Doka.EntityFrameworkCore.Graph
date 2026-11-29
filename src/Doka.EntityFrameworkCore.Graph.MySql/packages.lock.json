@@ -4,7 +4,7 @@
     "net10.0": {
       "Doka.EntityFrameworkCore.MySql": {
         "type": "Direct",
-        "requested": "[10.7.0, 10.8.0-0)",
+        "requested": "[10.7.0, 10.8.0)",
         "resolved": "10.7.0",
         "contentHash": "g3tBEhmwc+w28+8Gv4loQoRWBf5AHWja26ss7a+WAOlj/PgiPwC8U64ARCr0+Q2ljhflh8LmgxjAH/GNW0GB7A==",
         "dependencies": {
@@ -27,7 +27,7 @@
       },
       "MySqlConnector": {
         "type": "Direct",
-        "requested": "[3.0.0, 4.0.0-0)",
+        "requested": "[3.0.0, 4.0.0)",
         "resolved": "3.0.0",
         "contentHash": "ioYpdWl4xa9iVNsnWzIsYUuSr5MJ3KRZJ69QvzQdfDd1ax6s6GDXs65gCTt/eY/fzG4IiYxCgiu5urWUfk3AwQ==",
         "dependencies": {
@@ -137,8 +137,8 @@
       "doka.entityframeworkcore.graph": {
         "type": "Project",
         "dependencies": {
-          "Doka.Graph": "[10.0.0-rc.1, )",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0-0)"
+          "Doka.Graph": "[10.0.0-dev, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0)"
         }
       },
       "doka.graph": {
