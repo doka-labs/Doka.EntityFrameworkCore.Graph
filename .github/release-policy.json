@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-11-29.1",
+  "repository": "doka-labs/Doka.EntityFrameworkCore.Graph",
+  "authorityRef": "refs/heads/main",
+  "release": {
+    "workflowPath": ".github/workflows/release-candidate.yml",
+    "environment": "nuget",
+    "packages": [
+      "Doka.Graph",
+      "Doka.EntityFrameworkCore.Graph",
+      "Doka.EntityFrameworkCore.Graph.MySql",
+      "Doka.EntityFrameworkCore.Graph.Postgres",
+      "Doka.EntityFrameworkCore.Graph.Sqlite",
+      "Doka.EntityFrameworkCore.Graph.SqlServer"
+    ]
+  },
+  "toolchain": {
+    "frameworkPackages": [
+      "Microsoft.EntityFrameworkCore",
+      "Microsoft.EntityFrameworkCore.*",
+      "Microsoft.Extensions.*",
+      "Npgsql",
+      "Npgsql.EntityFrameworkCore.PostgreSQL",
+      "System.Security.Cryptography.Pkcs",
+      "Doka.EntityFrameworkCore.*"
+    ],
+    "majorCeilingPackages": [],
+    "coherentGroups": [
+      [
+        "Microsoft.EntityFrameworkCore",
+        "Microsoft.EntityFrameworkCore.*"
+      ]
+    ],
+    "lockfiles": [
+      "src/*/packages.lock.json",
+      "tests/*/packages.lock.json",
+      "samples/*/packages.lock.json",
+      "benchmarks/*/packages.lock.json"
+    ],
+    "expectedLockfiles": 22,
+    "versionPrefix": "src/Directory.Build.props",
+    "coupling": "coupled"
+  },
+  "lines": [
+    {
+      "sourceRef": "refs/heads/main",
+      "role": "main",
+      "packageMajor": 10,
+      "channel": "stable-and-prerelease",
+      "upstreamStage": "ga",
+      "state": "active"
+    }
+  ],
+  "workloads": [
+    {
+      "id": "audit",
+      "workflow": ".github/workflows/dependency-audit.yml",
+      "requiredJobs": [
+        "dependency-audit / Audit"
+      ],
+      "timeoutMinutes": 60
+    }
+  ],
+  "qualification": {
+    "gates": [
+      {
+        "name": "required / Required",
+        "kind": "protected-check",
+        "workflow": ".github/workflows/ci.yml"
+      }
+    ],
+    "testResults": {
+      "skips": [
+        {
+          "project": "Doka.EntityFrameworkCore.Graph.MySql.Tests"
+        },
+        {
+          "project": "Doka.EntityFrameworkCore.Graph.Providers.Tests"
+        },
+        {
+          "project": "Doka.EntityFrameworkCore.Graph.Benchmarks.Tests"
+        },
+        {
+          "project": "Doka.EntityFrameworkCore.Graph.Packaging.Tests"
+        }
+      ]
+    }
+  }
+}
