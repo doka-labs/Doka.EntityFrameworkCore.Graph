@@ -52,34 +52,55 @@ public sealed class ProviderTimestampContractTests
     /// <summary>Round-trips UTC instants without changing Host converters or unrelated timestamp fields.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(TimestampCases))]
-    public Task VerifyAsync_TimestampWithoutTimeZone_PreservesGraphUtcAndExistingHostContracts(
+    public async Task ReplaceAsync_TimestampWithoutTimeZone_PreservesGraphUtcAndExistingHostContracts(
         string target,
         bool hostConverter,
         bool unspecified
-    ) => hostConverter
-        ? VerifyAsync<NormalUtcCodec>(target, unspecified, TestContext.Current.CancellationToken)
-        : VerifyAsync<NoCodec>(
-            target,
-            unspecified,
-            TestContext.Current.CancellationToken
-        );
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var timestamp = hostConverter
+            ? await ArrangeAsync<NormalUtcCodec>(resources, target, unspecified, cancellationToken)
+            : await ArrangeAsync<NoCodec>(resources, target, unspecified, cancellationToken);
 
-    private async Task VerifyAsync<TCodec>(
+        // Act
+        // WHY: A window set is already canonical when passed to Graph; interpret raw input at
+        // its creation boundary with the same policy rather than the local-machine default.
+        var receipt = await timestamp
+            .Scope
+            .Mutations()
+            .Edge(10)
+            .Availability
+            .ReplaceAsync(
+                GraphWindowSet.Create([new GraphTimeWindow(timestamp.Start, timestamp.End)], s_inputPolicy),
+                cancellationToken);
+
+        var observed = await ObserveAsync(timestamp, cancellationToken);
+
+        // Assert
+        AssertTimestamps(timestamp, hostConverter, receipt, observed);
+    }
+
+    private async Task<TimestampCase> ArrangeAsync<TCodec>(
+        GraphTestResources resources,
         string target,
         bool unspecified,
         CancellationToken cancellationToken
     )
     {
-        // Arrange
-        var localCancellationToken = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
-        await using var host =
-            database.CreateContext<TimestampContext<TCodec>>(options => new TimestampContext<TCodec>(options));
+        var database = resources.Own(
+            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
 
-        await host.Database.EnsureCreatedAsync(localCancellationToken);
-        await using var transaction = await host.Database.BeginTransactionAsync(
-            ProviderTarget.MutationIsolation,
-            localCancellationToken);
+        var host = resources.Own(
+            database.CreateContext<TimestampContext<TCodec>>(options => new TimestampContext<TCodec>(options)));
+
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        var transaction = resources.Own(
+            await host.Database.BeginTransactionAsync(
+                ProviderTarget.MutationIsolation,
+                cancellationToken));
 
         var expected = s_epoch.AddTicks(1_234_560);
         var hostClock = DateTime.SpecifyKind(s_epoch.AddDays(2), DateTimeKind.Unspecified);
@@ -94,7 +115,7 @@ public sealed class ProviderTimestampContractTests
                 HostClock = hostClock,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var start = unspecified
             ? DateTime.SpecifyKind(expected.AddHours(2), DateTimeKind.Unspecified)
@@ -109,85 +130,111 @@ public sealed class ProviderTimestampContractTests
             .InGraph(1L)
             .Structural();
 
-        // Act
-        // WHY: A window set is already canonical when passed to Graph; interpret raw input at
-        // its creation boundary with the same policy rather than the local-machine default.
-        var receipt = await scope
-            .Mutations()
-            .Edge(10)
-            .Availability
-            .ReplaceAsync(
-                GraphWindowSet.Create([new GraphTimeWindow(start, end)], s_inputPolicy),
-                localCancellationToken);
+        return new TimestampCase(
+            host,
+            transaction,
+            scope,
+            expected,
+            hostClock,
+            start,
+            end);
+    }
 
-        var stored = await host
+    /// <summary>Reads the stored window back through EF, Graph instants and the native oracle.</summary>
+    private static async Task<TimestampObservation> ObserveAsync(
+        TimestampCase timestamp,
+        CancellationToken cancellationToken
+    )
+    {
+        var stored = await timestamp
+            .Host
             .Set<TimestampEdge>()
             .AsNoTracking()
-            .SingleAsync(cancellationToken: localCancellationToken);
+            .SingleAsync(cancellationToken: cancellationToken);
 
-        var included = await scope
-            .AsOf(expected)
+        var included = await timestamp
+            .Scope
+            .AsOf(timestamp.Expected)
             .Edges
-            .LongCountAsync(localCancellationToken);
+            .LongCountAsync(cancellationToken);
 
-        var rawIncluded = await scope
-            .AsOf(DateTime.SpecifyKind(expected.AddHours(2), DateTimeKind.Unspecified))
+        var rawIncluded = await timestamp
+            .Scope
+            .AsOf(DateTime.SpecifyKind(timestamp.Expected.AddHours(2), DateTimeKind.Unspecified))
             .Edges
-            .LongCountAsync(localCancellationToken);
+            .LongCountAsync(cancellationToken);
 
-        var excluded = await scope
-            .AsOf(expected.AddHours(1))
+        var excluded = await timestamp
+            .Scope
+            .AsOf(timestamp.Expected.AddHours(1))
             .Edges
-            .LongCountAsync(localCancellationToken);
+            .LongCountAsync(cancellationToken);
 
-        var oracle = await ReadNativeAsync(host, localCancellationToken);
-        var model = host
+        var oracle = await ReadNativeAsync(timestamp.Host, cancellationToken);
+        var model = timestamp
+            .Host
             .GetService<IDesignTimeModel>()
             .Model
             .FindEntityType(typeof(TimestampEdge))!;
 
         var declared = model.FindProperty(nameof(TimestampEdge.StartUtc))!.GetValueConverter();
 
-        // Assert
+        return new TimestampObservation(
+            stored,
+            included,
+            rawIncluded,
+            excluded,
+            oracle,
+            model,
+            declared);
+    }
+
+    private static void AssertTimestamps(
+        TimestampCase timestamp,
+        bool hostConverter,
+        GraphChangeReceipt receipt,
+        TimestampObservation observed
+    )
+    {
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
-        Assert.Equal(expected.Ticks, stored.StartUtc!.Value.Ticks);
+        Assert.Equal(timestamp.Expected.Ticks, observed.Stored.StartUtc!.Value.Ticks);
         Assert.Equal(
-            expected.AddHours(1)
+            timestamp.Expected.AddHours(1)
                 .Ticks,
-            stored.EndUtc!.Value.Ticks);
+            observed.Stored.EndUtc!.Value.Ticks);
 
-        Assert.Equal(DateTimeKind.Utc, stored.StartUtc.Value.Kind);
-        Assert.Equal(DateTimeKind.Utc, stored.EndUtc.Value.Kind);
-        Assert.Equal(1L, included);
-        Assert.Equal(1L, rawIncluded);
-        Assert.Equal(0L, excluded);
-        Assert.Equal(expected.Ticks, oracle.Start.Ticks);
+        Assert.Equal(DateTimeKind.Utc, observed.Stored.StartUtc.Value.Kind);
+        Assert.Equal(DateTimeKind.Utc, observed.Stored.EndUtc.Value.Kind);
+        Assert.Equal(1L, observed.Included);
+        Assert.Equal(1L, observed.RawIncluded);
+        Assert.Equal(0L, observed.Excluded);
+        Assert.Equal(timestamp.Expected.Ticks, observed.Oracle.Start.Ticks);
         Assert.Equal(
-            expected.AddHours(1)
+            timestamp.Expected.AddHours(1)
                 .Ticks,
-            oracle.End.Ticks);
+            observed.Oracle.End.Ticks);
 
-        Assert.Equal(DateTimeKind.Unspecified, oracle.Start.Kind);
-        Assert.Equal(hostClock.Ticks, oracle.Host.Ticks);
-        Assert.Equal(hostClock.Ticks, stored.HostClock.Ticks);
-        Assert.Equal(DateTimeKind.Unspecified, stored.HostClock.Kind);
-        Assert.Null(model.FindProperty(nameof(TimestampEdge.HostClock))!.GetValueConverter());
+        Assert.Equal(DateTimeKind.Unspecified, observed.Oracle.Start.Kind);
+        Assert.Equal(timestamp.HostClock.Ticks, observed.Oracle.Host.Ticks);
+        Assert.Equal(timestamp.HostClock.Ticks, observed.Stored.HostClock.Ticks);
+        Assert.Equal(DateTimeKind.Unspecified, observed.Stored.HostClock.Kind);
+        Assert.Null(observed.Model.FindProperty(nameof(TimestampEdge.HostClock))!.GetValueConverter());
 
-        if (typeof(TCodec) == typeof(NormalUtcCodec))
+        if (hostConverter)
         {
-            Assert.Same(NormalUtcCodec.Converter, declared);
+            Assert.Same(NormalUtcCodec.Converter, observed.Declared);
             Assert.Equal(
                 DateTimeKind.Utc,
-                Assert.IsType<DateTime>(declared!.ConvertToProvider(expected))
+                Assert.IsType<DateTime>(observed.Declared!.ConvertToProvider(timestamp.Expected))
                     .Kind);
         }
         else
         {
-            Assert.Null(declared);
+            Assert.Null(observed.Declared);
         }
 
-        Assert.Empty(host.ChangeTracker.Entries());
-        Assert.Same(transaction, host.Database.CurrentTransaction);
+        Assert.Empty(timestamp.Host.ChangeTracker.Entries());
+        Assert.Same(timestamp.Transaction, timestamp.Host.Database.CurrentTransaction);
     }
 
     private static DateTime InterpretInput(
@@ -213,6 +260,28 @@ public sealed class ProviderTimestampContractTests
 
         return (reader.GetDateTime(0), reader.GetDateTime(1), reader.GetDateTime(2));
     }
+
+    /// <summary>Holds one seeded timestamp edge, its explicit structural view and the arranged window.</summary>
+    private sealed record TimestampCase(
+        DbContext Host,
+        IDbContextTransaction Transaction,
+        GraphScope<long, long, long> Scope,
+        DateTime Expected,
+        DateTime HostClock,
+        DateTime Start,
+        DateTime End
+    );
+
+    /// <summary>Holds what EF, Graph and the native oracle read back after the replacement.</summary>
+    private sealed record TimestampObservation(
+        TimestampEdge Stored,
+        long Included,
+        long RawIncluded,
+        long Excluded,
+        (DateTime Start, DateTime End, DateTime Host) Oracle,
+        IEntityType Model,
+        ValueConverter? Declared
+    );
 
     private sealed class TimestampContext<TCodec>
         : DbContext

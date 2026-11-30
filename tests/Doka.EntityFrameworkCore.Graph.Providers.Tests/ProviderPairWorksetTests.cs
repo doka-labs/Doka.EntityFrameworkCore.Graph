@@ -39,62 +39,206 @@ public sealed class ProviderPairWorksetTests
     /// <summary>Proves native frontier use, duplicate/cycle handling, scope isolation and own Host writes.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task ExerciseAsync_NativeFrontiers_PreservePairAnswersAndTheExistingHostView(
+    public async Task CanReachAsync_NativeFrontiers_PreservePairAnswersAndTheExistingHostView(
         string target,
         bool installed
-    ) => installed
-        ? ExerciseAsync<PairInstalledContext>(
-            target,
-            PairMode.Answers,
-            TestContext.Current.CancellationToken
-        )
-        : ExerciseAsync<PairTemporaryContext>(target, PairMode.Answers, TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var workset = installed
+            ? await ArrangeAsync<PairInstalledContext>(resources, target, false, cancellationToken)
+            : await ArrangeAsync<PairTemporaryContext>(resources, target, false, cancellationToken);
+
+        // Act
+        var first = await workset.Graph.CanReachAsync("alpha", "omega", cancellationToken);
+        var second = await workset.Graph.CanReachAsync("alpha", "delta", cancellationToken);
+        var third = await workset
+            .Host
+            .Graph<PairGraph>()
+            .InGraph(2L)
+            .CanReachAsync("alpha", "delta", cancellationToken);
+
+        workset.Host.Add(Edge(18, "delta", "omega"));
+        await workset.Host.SaveGraphHostChangesAsync(workset.Host.SaveChangesAsync, cancellationToken);
+        workset.Host.ChangeTracker.Clear();
+        var exploration = await workset
+            .Graph
+            .ReachabilityBetween("alpha", "omega")
+            .ExploreAsync(cancellationToken);
+
+        workset.Probe.Enabled = false;
+        var remaining = await workset.RemainingAsync(cancellationToken);
+        var recovered = await workset.RecoveredAsync(cancellationToken);
+
+        // Assert
+        Assert.False(first);
+        Assert.True(second);
+        Assert.False(third);
+        Assert.True(exploration.IsComplete);
+        Assert.True(exploration.IsReachable);
+        AssertNativeFrontier(workset.Probe);
+        AssertReleased(workset, remaining, recovered);
+    }
+
+    /// <summary>Resolves a case-variant endpoint exactly as the native key collation compares it.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task CanReachAsync_CaseVariantEndpoint_FollowsTheNativeKeyCollation(
+        string target,
+        bool installed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var workset = installed
+            ? await ArrangeAsync<PairInstalledContext>(resources, target, false, cancellationToken)
+            : await ArrangeAsync<PairTemporaryContext>(resources, target, false, cancellationToken);
+
+        // Act
+        var aliasAnswer = false;
+        var aliasFailure = await Record.ExceptionAsync(async () =>
+        {
+            aliasAnswer = await workset.Graph.CanReachAsync("ALPHA", "delta", cancellationToken);
+        });
+
+        workset.Probe.Enabled = false;
+        var remaining = await workset.RemainingAsync(cancellationToken);
+        var recovered = await workset.RecoveredAsync(cancellationToken);
+
+        // Assert
+        // WHY: The native comparison is the oracle: a key collation that matches the case variant must let Graph
+        // answer through the native frontier, and one that distinguishes it must reject the endpoint as an unknown
+        // node before any frontier read.
+        if (workset.AliasExists)
+        {
+            Assert.Null(aliasFailure);
+            Assert.True(aliasAnswer);
+            AssertNativeFrontier(workset.Probe);
+        }
+        else
+        {
+            Assert.Equal(
+                GraphReferenceRole.Node,
+                Assert.IsType<GraphReferenceException>(aliasFailure)
+                    .Role);
+
+            Assert.Equal(0, workset.Probe.CurrentReads);
+        }
+
+        AssertReleased(workset, remaining, recovered);
+    }
 
     /// <summary>Separates exact rejection from an undecided bounded proof and releases actual workspace rows.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task ExerciseAsync_Transition_StopsReleaseTheNativeFrontierWithoutFabricatingANegativeAnswer(
+    public async Task CanReachAsync_Transition_StopsReleaseTheNativeFrontierWithoutFabricatingANegativeAnswer(
         string target,
         bool installed
-    ) => installed
-        ? ExerciseAsync<PairInstalledContext>(
-            target,
-            PairMode.Budget,
-            TestContext.Current.CancellationToken
-        )
-        : ExerciseAsync<PairTemporaryContext>(target, PairMode.Budget, TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var workset = installed
+            ? await ArrangeAsync<PairInstalledContext>(resources, target, false, cancellationToken)
+            : await ArrangeAsync<PairTemporaryContext>(resources, target, false, cancellationToken);
+
+        // Act
+        var bounded = workset.Graph.WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1 });
+        var failure = await Record.ExceptionAsync(() =>
+            bounded.CanReachAsync("alpha", "omega", cancellationToken));
+
+        var exploration = await bounded
+            .ReachabilityBetween("alpha", "omega")
+            .ExploreAsync(cancellationToken);
+
+        workset.Probe.Enabled = false;
+        var remaining = await workset.RemainingAsync(cancellationToken);
+        var recovered = await workset.RecoveredAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(
+            GraphBudgetKind.ExaminedTransitions,
+            Assert.IsType<GraphBudgetExceededException>(failure)
+                .Budget);
+
+        Assert.Equal(GraphStopReason.TransitionLimit, exploration.StopReason);
+        Assert.Null(exploration.IsReachable);
+        Assert.False(exploration.IsComplete);
+        AssertNativeFrontier(workset.Probe);
+        AssertReleased(workset, remaining, recovered);
+    }
 
     /// <summary>Preserves cancellation after a real Current read and leaves no native workspace residue.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task ExerciseAsync_CancellationAfterNativeCurrentExecution_ReleasesTheOwnedRoles(
+    public async Task CanReachAsync_CancellationAfterNativeCurrentExecution_ReleasesTheOwnedRoles(
         string target,
         bool installed
-    ) => installed
-        ? ExerciseAsync<PairInstalledContext>(
-            target,
-            PairMode.Cancellation,
-            TestContext.Current.CancellationToken
-        )
-        : ExerciseAsync<PairTemporaryContext>(
-            target,
-            PairMode.Cancellation,
-            TestContext.Current.CancellationToken
-        );
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var workset = installed
+            ? await ArrangeAsync<PairInstalledContext>(resources, target, true, cancellationToken)
+            : await ArrangeAsync<PairTemporaryContext>(resources, target, true, cancellationToken);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => workset.Graph.CanReachAsync(
+            "alpha",
+            "omega",
+            workset.Cancellation.Token));
+
+        workset.Probe.Enabled = false;
+        var remaining = await workset.RemainingAsync(cancellationToken);
+        var recovered = await workset.RecoveredAsync(cancellationToken);
+
+        // Assert
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
+        Assert.True(workset.Cancellation.IsCancellationRequested);
+        Assert.True(workset.Probe.CanceledAfterExecution);
+        AssertNativeFrontier(workset.Probe);
+        AssertReleased(workset, remaining, recovered);
+    }
 
     /// <summary>Required references and the zero-edge proof do not create unnecessary workspace tables.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task ExerciseAsync_SelfAndReferenceBoundaries_DoNotAllocateADatabaseFrontier(
+    public async Task CanReachAsync_SelfAndReferenceBoundaries_DoNotAllocateADatabaseFrontier(
         string target,
         bool installed
-    ) => installed
-        ? ExerciseAsync<PairInstalledContext>(
-            target,
-            PairMode.Early,
-            TestContext.Current.CancellationToken
-        )
-        : ExerciseAsync<PairTemporaryContext>(target, PairMode.Early, TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var workset = installed
+            ? await ArrangeAsync<PairInstalledContext>(resources, target, false, cancellationToken)
+            : await ArrangeAsync<PairTemporaryContext>(resources, target, false, cancellationToken);
+
+        // Act
+        var self = await workset.Graph.CanReachAsync("alpha", "alpha", cancellationToken);
+        var failure = await Record.ExceptionAsync(() =>
+            workset.Graph.CanReachAsync("missing", "delta", cancellationToken));
+
+        workset.Probe.Enabled = false;
+        var remaining = await workset.RemainingAsync(cancellationToken);
+        var recovered = await workset.RecoveredAsync(cancellationToken);
+
+        // Assert
+        Assert.True(self);
+        Assert.Equal(
+            GraphReferenceRole.Node,
+            Assert.IsType<GraphReferenceException>(failure)
+                .Role);
+
+        Assert.Equal(0, workset.Probe.CurrentReads);
+        AssertReleased(workset, remaining, recovered);
+    }
 
     /// <summary>
     /// Retains converted component keys and principal-join endpoint identity in native pair worksets.
@@ -190,19 +334,20 @@ public sealed class ProviderPairWorksetTests
         Assert.Empty(host.ChangeTracker.Entries());
     }
 
-    private async Task ExerciseAsync<TContext>(
+    private async Task<PairWorkset> ArrangeAsync<TContext>(
+        GraphTestResources resources,
         string target,
-        PairMode mode,
+        bool cancelAfterCurrent,
         CancellationToken cancellationToken
     )
         where TContext : PairContext
     {
-        // Arrange
-        var localCancellationToken = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
+        var database = resources.Own(
+            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+
         var installed = typeof(TContext) == typeof(PairInstalledContext);
         var probe = new PairProbe(database.Target, installed);
-        await using var host = database.CreateContext<TContext>(options =>
+        var host = database.CreateContext<TContext>(options =>
         {
             PairContext context = installed
                 ? new PairInstalledContext(options, probe)
@@ -211,7 +356,8 @@ public sealed class ProviderPairWorksetTests
             return (TContext)context;
         });
 
-        await host.Database.EnsureCreatedAsync(localCancellationToken);
+        resources.Own(host);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         host.AddRange(new PairInstance { Id = 1 }, new PairInstance { Id = 2 });
 
         foreach (var scope in new[] { 1L, 2L })
@@ -237,11 +383,12 @@ public sealed class ProviderPairWorksetTests
             Edge(16, "delta", "alpha"),
             Edge(17, "beta", "beta"));
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(
-            ProviderTarget.MutationIsolation,
-            localCancellationToken);
+        var transaction = resources.Own(
+            await host.Database.BeginTransactionAsync(
+                ProviderTarget.MutationIsolation,
+                cancellationToken));
 
         var graph = host
             .Graph<PairGraph>()
@@ -249,150 +396,37 @@ public sealed class ProviderPairWorksetTests
 
         var aliasExists = await host
             .Set<PairNode>()
-            .AnyAsync(row => row.Graph == 1 && row.Key == "ALPHA", localCancellationToken);
+            .AnyAsync(row => row.Graph == 1 && row.Key == "ALPHA", cancellationToken);
 
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(localCancellationToken);
-        probe.CancelAfterCurrent = mode is PairMode.Cancellation
+        var cancellation = resources.OwnSynchronous(CancellationTokenSource.CreateLinkedTokenSource(cancellationToken));
+        probe.CancelAfterCurrent = cancelAfterCurrent
             ? cancellation
             : null;
 
         probe.Enabled = true;
-        bool? first = null;
-        bool? second = null;
-        bool? third = null;
-        bool? aliasAnswer = null;
-        Exception? failure = null;
-        Exception? aliasFailure = null;
-        GraphReachabilityExploration? exploration = null;
 
-        // Act
-        switch (mode)
-        {
-            case PairMode.Answers:
-                first = await graph.CanReachAsync("alpha", "omega", localCancellationToken);
-                second = await graph.CanReachAsync("alpha", "delta", localCancellationToken);
-                third = await host
-                    .Graph<PairGraph>()
-                    .InGraph(2L)
-                    .CanReachAsync("alpha", "delta", localCancellationToken);
+        return new PairWorkset(host, probe, transaction, graph, aliasExists, cancellation);
+    }
 
-                aliasFailure = await Record.ExceptionAsync(async () =>
-                {
-                    aliasAnswer = await graph.CanReachAsync("ALPHA", "delta", localCancellationToken);
-                });
+    private static void AssertNativeFrontier(
+        PairProbe probe
+    )
+    {
+        Assert.True(probe.CurrentReads > 0);
+        Assert.True(probe.ObservedAllRoles);
+        Assert.True(probe.ObservedSeed);
+    }
 
-                host.Add(Edge(18, "delta", "omega"));
-                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
-                host.ChangeTracker.Clear();
-                exploration = await graph
-                    .ReachabilityBetween("alpha", "omega")
-                    .ExploreAsync(localCancellationToken);
-
-                break;
-            case PairMode.Budget:
-                var bounded = graph.WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1 });
-                failure = await Record.ExceptionAsync(() =>
-                    bounded.CanReachAsync("alpha", "omega", localCancellationToken));
-
-                exploration = await bounded
-                    .ReachabilityBetween("alpha", "omega")
-                    .ExploreAsync(localCancellationToken);
-
-                break;
-            case PairMode.Cancellation:
-                failure = await Record.ExceptionAsync(() => graph.CanReachAsync(
-                    "alpha",
-                    "omega",
-                    cancellation.Token));
-
-                break;
-            case PairMode.Early:
-                first = await graph.CanReachAsync("alpha", "alpha", localCancellationToken);
-                failure = await Record.ExceptionAsync(() =>
-                    graph.CanReachAsync("missing", "delta", localCancellationToken));
-
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(mode));
-        }
-
-        probe.Enabled = false;
-        var remaining = await probe.CountRemainingAsync(
-            host.Database.GetDbConnection(),
-            transaction.GetDbTransaction(),
-            localCancellationToken);
-
-        var recovered = await host
-            .Set<PairNode>()
-            .AsNoTracking()
-            .LongCountAsync(cancellationToken: localCancellationToken);
-
-        // Assert
+    private static void AssertReleased(
+        PairWorkset workset,
+        long remaining,
+        long recovered
+    )
+    {
         Assert.Equal(0L, remaining);
         Assert.Equal(10L, recovered);
-        Assert.Empty(host.ChangeTracker.Entries());
-        Assert.Same(transaction, host.Database.CurrentTransaction);
-
-        if (mode is PairMode.Early)
-        {
-            Assert.True(first);
-            Assert.Equal(
-                GraphReferenceRole.Node,
-                Assert.IsType<GraphReferenceException>(failure)
-                    .Role);
-
-            Assert.Equal(0, probe.CurrentReads);
-        }
-        else
-        {
-            Assert.True(probe.CurrentReads > 0);
-            Assert.True(probe.ObservedAllRoles);
-            Assert.True(probe.ObservedSeed);
-        }
-
-        switch (mode)
-        {
-            case PairMode.Answers:
-                Assert.False(first);
-                Assert.True(second);
-                Assert.False(third);
-                Assert.True(exploration!.IsComplete);
-                Assert.True(exploration.IsReachable);
-
-                if (aliasExists)
-                {
-                    Assert.Null(aliasFailure);
-                    Assert.True(aliasAnswer);
-                }
-                else
-                {
-                    Assert.Equal(
-                        GraphReferenceRole.Node,
-                        Assert.IsType<GraphReferenceException>(aliasFailure)
-                            .Role);
-                }
-
-                break;
-            case PairMode.Budget:
-                Assert.Equal(
-                    GraphBudgetKind.ExaminedTransitions,
-                    Assert.IsType<GraphBudgetExceededException>(failure)
-                        .Budget);
-
-                Assert.Equal(GraphStopReason.TransitionLimit, exploration!.StopReason);
-                Assert.Null(exploration.IsReachable);
-                Assert.False(exploration.IsComplete);
-                break;
-            case PairMode.Cancellation:
-                Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
-                Assert.True(cancellation.IsCancellationRequested);
-                Assert.True(probe.CanceledAfterExecution);
-                break;
-            case PairMode.Early:
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(mode));
-        }
+        Assert.Empty(workset.Host.ChangeTracker.Entries());
+        Assert.Same(workset.Transaction, workset.Host.Database.CurrentTransaction);
     }
 
     private static PairEdge Edge(
@@ -407,5 +441,28 @@ public sealed class ProviderPairWorksetTests
         To = to,
     };
 
-    private enum PairMode { Answers, Budget, Cancellation, Early }
+    /// <summary>Holds one seeded pair graph whose native frontier the test is about to exercise.</summary>
+    private sealed record PairWorkset(
+        PairContext Host,
+        PairProbe Probe,
+        IDbContextTransaction Transaction,
+        GraphScope<long, string, long> Graph,
+        bool AliasExists,
+        CancellationTokenSource Cancellation
+    )
+    {
+        internal Task<long> RemainingAsync(
+            CancellationToken cancellationToken
+        ) => Probe.CountRemainingAsync(
+            Host.Database.GetDbConnection(),
+            Transaction.GetDbTransaction(),
+            cancellationToken);
+
+        internal Task<long> RecoveredAsync(
+            CancellationToken cancellationToken
+        ) => Host
+            .Set<PairNode>()
+            .AsNoTracking()
+            .LongCountAsync(cancellationToken: cancellationToken);
+    }
 }

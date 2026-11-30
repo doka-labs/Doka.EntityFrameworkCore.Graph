@@ -20,89 +20,285 @@ public sealed class GraphTemporalStructuralIsolationTests
         _fixture = fixture;
     }
 
-    /// <summary>Gets each real terminal for every explicitly selected MariaDB target.</summary>
-    public static TheoryData<string, string> Cases
+    /// <summary>Gets every explicitly selected MariaDB target.</summary>
+    public static TheoryData<string> Targets
     {
         get
         {
-            var cases = new TheoryData<string, string>();
+            var cases = new TheoryData<string>();
             var targets = MariaDbTarget.Selected();
 
             // WHY: Preserve the selected native target list order when generating the fixture cases.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
-                cases.Add(targets[index].Alias, "contains");
-                cases.Add(targets[index].Alias, "reachability");
-                cases.Add(targets[index].Alias, "shortest");
+                cases.Add(targets[index].Alias);
             }
 
             return cases;
         }
     }
 
-    /// <summary>Exercises GAP-008 and CW-014 without adding a calendar source or its configuration duties.</summary>
+    /// <summary>Answers node membership structurally without adding a calendar source or its configuration duties
+    /// (GAP-008, CW-014).</summary>
     /// <param name="target">The selected native server profile.</param>
-    /// <param name="terminal">The public structural operation to execute.</param>
     [Theory]
-    [MemberData(nameof(Cases))]
+    [MemberData(nameof(Targets))]
     [Trait("CalendarAcceptance", "GAP-008")]
     [Trait("CalendarAcceptance", "CW-014")]
-    public Task RunCaseAsync_StructuralTerminals_IgnoreTemporalRowsWithoutACalendarSource(
-        string target,
-        string terminal
-    ) => RunCaseAsync(
-        target,
-        terminal,
-        calendar: false,
-        operationCancellationToken: TestContext.Current.CancellationToken);
+    public async Task ContainsNodeAsync_StructuralViewWithoutCalendarSource_IgnoresTemporalRows(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var activation = new ActivationObservation();
+        await using var resources = new GraphTestResources();
+        var arranged = await ArrangeCaseAsync(resources, target, false, cancellationToken);
+        using var observation = arranged.Database.Probe.Observe();
+        var support = InspectSupport(arranged);
 
-    /// <summary>Exercises GW-013, CF-010, CP-013, MD-011, RC-018 and RB-020 with actual calendar roles.</summary>
+        // Act
+        var positive = await arranged.Scope.ContainsNodeAsync(1, cancellationToken);
+        var negative = await arranged.Scope.ContainsNodeAsync(99, cancellationToken);
+
+        // Assert
+        Assert.True(positive);
+        Assert.False(negative);
+        AssertIsolated(arranged, support, activation);
+    }
+
+    /// <summary>Answers reachability structurally without adding a calendar source or its configuration duties
+    /// (GAP-008, CW-014).</summary>
     /// <param name="target">The selected native server profile.</param>
-    /// <param name="terminal">The public structural operation to execute.</param>
     [Theory]
-    [MemberData(nameof(Cases))]
+    [MemberData(nameof(Targets))]
+    [Trait("CalendarAcceptance", "GAP-008")]
+    [Trait("CalendarAcceptance", "CW-014")]
+    public async Task ExecuteAsync_StructuralViewWithoutCalendarSource_IgnoresTemporalRows(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var activation = new ActivationObservation();
+        await using var resources = new GraphTestResources();
+        var arranged = await ArrangeCaseAsync(resources, target, false, cancellationToken);
+        using var observation = arranged.Database.Probe.Observe();
+        var support = InspectSupport(arranged);
+
+        // Act
+        var positive = await arranged
+            .Scope
+            .ReachabilityBetween(1, 3)
+            .ExecuteAsync(cancellationToken);
+
+        var negative = await arranged
+            .Scope
+            .ReachabilityBetween(3, 1)
+            .ExecuteAsync(cancellationToken);
+
+        // Assert
+        Assert.True(positive);
+        Assert.False(negative);
+        AssertIsolated(arranged, support, activation);
+    }
+
+    /// <summary>Answers the shortest path structurally without adding a calendar source or its configuration duties
+    /// (GAP-008, CW-014).</summary>
+    /// <param name="target">The selected native server profile.</param>
+    [Theory]
+    [MemberData(nameof(Targets))]
+    [Trait("CalendarAcceptance", "GAP-008")]
+    [Trait("CalendarAcceptance", "CW-014")]
+    public async Task ShortestAsync_StructuralViewWithoutCalendarSource_IgnoresTemporalRows(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var activation = new ActivationObservation();
+        await using var resources = new GraphTestResources();
+        var arranged = await ArrangeCaseAsync(resources, target, false, cancellationToken);
+        using var observation = arranged.Database.Probe.Observe();
+        var support = InspectSupport(arranged);
+
+        // Act
+        var path = await arranged
+            .Scope
+            .PathsBetween(1, 3)
+            .ShortestAsync(cancellationToken);
+
+        var absentPath = await arranged
+            .Scope
+            .PathsBetween(3, 1)
+            .ShortestAsync(cancellationToken);
+
+        // Assert
+        var result = Assert.IsType<GraphPathResult<long, long, long>>(path);
+        var missing = Assert.IsType<GraphPathResult<long, long, long>>(absentPath);
+
+        Assert.Equal(GraphPathOutcome.Found, result.Outcome);
+        var witness = Assert.IsType<GraphPath<long, long, long>>(result.Path);
+
+        Assert.Equal(2, witness.Count);
+        Assert.Equal(new long[] { 1, 2 }, witness.Select(step => step.From.Key));
+        Assert.Equal(new long[] { 2, 3 }, witness.Select(step => step.To.Key));
+        Assert.Equal(new long[] { 101, 102 }, witness.Select(step => step.Edge.Key));
+        Assert.Equal(GraphPathOutcome.NoRoute, missing.Outcome);
+        Assert.Null(missing.Path);
+        AssertIsolated(arranged, support, activation);
+    }
+
+    /// <summary>Answers node membership structurally with actual calendar roles (GW-013, CF-010, CP-013, MD-011,
+    /// RC-018, RB-020).</summary>
+    /// <param name="target">The selected native server profile.</param>
+    [Theory]
+    [MemberData(nameof(Targets))]
     [Trait("CalendarAcceptance", "GW-013")]
     [Trait("CalendarAcceptance", "CF-010")]
     [Trait("CalendarAcceptance", "CP-013")]
     [Trait("CalendarAcceptance", "MD-011")]
     [Trait("CalendarAcceptance", "RC-018")]
     [Trait("CalendarAcceptance", "RB-020")]
-    public Task RunCaseAsync_StructuralTerminals_LeaveUnusableCalendarProfilesAndExceptionsUnread(
-        string target,
-        string terminal
-    ) => RunCaseAsync(
-        target,
-        terminal,
-        calendar: true,
-        operationCancellationToken: TestContext.Current.CancellationToken);
+    public async Task
+        ContainsNodeAsync_StructuralViewWithCalendarRoles_LeavesUnusableCalendarProfilesAndExceptionsUnread(
+            string target
+        )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var activation = new ActivationObservation();
+        await using var resources = new GraphTestResources();
+        var arranged = await ArrangeCaseAsync(resources, target, true, cancellationToken);
+        using var observation = arranged.Database.Probe.Observe();
+        var support = InspectSupport(arranged);
 
-    private async Task RunCaseAsync(
-        string target,
-        string terminal,
-        bool calendar,
-        CancellationToken operationCancellationToken
+        // Act
+        var positive = await arranged.Scope.ContainsNodeAsync(1, cancellationToken);
+        var negative = await arranged.Scope.ContainsNodeAsync(99, cancellationToken);
+
+        // Assert
+        Assert.True(positive);
+        Assert.False(negative);
+        AssertIsolated(arranged, support, activation);
+    }
+
+    /// <summary>Answers reachability structurally with actual calendar roles (GW-013, CF-010, CP-013, MD-011, RC-018,
+    /// RB-020).</summary>
+    /// <param name="target">The selected native server profile.</param>
+    [Theory]
+    [MemberData(nameof(Targets))]
+    [Trait("CalendarAcceptance", "GW-013")]
+    [Trait("CalendarAcceptance", "CF-010")]
+    [Trait("CalendarAcceptance", "CP-013")]
+    [Trait("CalendarAcceptance", "MD-011")]
+    [Trait("CalendarAcceptance", "RC-018")]
+    [Trait("CalendarAcceptance", "RB-020")]
+    public async Task ExecuteAsync_StructuralViewWithCalendarRoles_LeavesUnusableCalendarProfilesAndExceptionsUnread(
+        string target
     )
     {
         // Arrange
-        var cancellationToken = operationCancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         using var activation = new ActivationObservation();
+        await using var resources = new GraphTestResources();
+        var arranged = await ArrangeCaseAsync(resources, target, true, cancellationToken);
+        using var observation = arranged.Database.Probe.Observe();
+        var support = InspectSupport(arranged);
+
+        // Act
+        var positive = await arranged
+            .Scope
+            .ReachabilityBetween(1, 3)
+            .ExecuteAsync(cancellationToken);
+
+        var negative = await arranged
+            .Scope
+            .ReachabilityBetween(3, 1)
+            .ExecuteAsync(cancellationToken);
+
+        // Assert
+        Assert.True(positive);
+        Assert.False(negative);
+        AssertIsolated(arranged, support, activation);
+    }
+
+    /// <summary>Answers the shortest path structurally with actual calendar roles (GW-013, CF-010, CP-013, MD-011,
+    /// RC-018, RB-020).</summary>
+    /// <param name="target">The selected native server profile.</param>
+    [Theory]
+    [MemberData(nameof(Targets))]
+    [Trait("CalendarAcceptance", "GW-013")]
+    [Trait("CalendarAcceptance", "CF-010")]
+    [Trait("CalendarAcceptance", "CP-013")]
+    [Trait("CalendarAcceptance", "MD-011")]
+    [Trait("CalendarAcceptance", "RC-018")]
+    [Trait("CalendarAcceptance", "RB-020")]
+    public async Task ShortestAsync_StructuralViewWithCalendarRoles_LeavesUnusableCalendarProfilesAndExceptionsUnread(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var activation = new ActivationObservation();
+        await using var resources = new GraphTestResources();
+        var arranged = await ArrangeCaseAsync(resources, target, true, cancellationToken);
+        using var observation = arranged.Database.Probe.Observe();
+        var support = InspectSupport(arranged);
+
+        // Act
+        var path = await arranged
+            .Scope
+            .PathsBetween(1, 3)
+            .ShortestAsync(cancellationToken);
+
+        var absentPath = await arranged
+            .Scope
+            .PathsBetween(3, 1)
+            .ShortestAsync(cancellationToken);
+
+        // Assert
+        var result = Assert.IsType<GraphPathResult<long, long, long>>(path);
+        var missing = Assert.IsType<GraphPathResult<long, long, long>>(absentPath);
+
+        Assert.Equal(GraphPathOutcome.Found, result.Outcome);
+        var witness = Assert.IsType<GraphPath<long, long, long>>(result.Path);
+
+        Assert.Equal(2, witness.Count);
+        Assert.Equal(new long[] { 1, 2 }, witness.Select(step => step.From.Key));
+        Assert.Equal(new long[] { 2, 3 }, witness.Select(step => step.To.Key));
+        Assert.Equal(new long[] { 101, 102 }, witness.Select(step => step.Edge.Key));
+        Assert.Equal(GraphPathOutcome.NoRoute, missing.Outcome);
+        Assert.Null(missing.Path);
+        AssertIsolated(arranged, support, activation);
+    }
+
+    private async Task<TemporalCase> ArrangeCaseAsync(
+        GraphTestResources resources,
+        string target,
+        bool calendar,
+        CancellationToken cancellationToken
+    )
+    {
         Action<ModelBuilder> configure = calendar
             ? ConfigureCalendar
             : ConfigureWithoutCalendar;
 
-        await using var database = await _fixture.CreateDatabaseAsync(
+        var database = await _fixture.CreateDatabaseAsync(
             target,
             configure,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
+        resources.Own(database);
         await SeedAsync(database, calendar, cancellationToken);
-        await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
-            cancellationToken);
+        var context = resources.Own(database.CreateContext());
+        var transaction = resources.Own(
+            await context.Database.BeginTransactionAsync(
+                IsolationLevel.RepeatableRead,
+                cancellationToken));
 
         var ordinary = context
             .Graph<TemporalGraph>()
@@ -110,108 +306,78 @@ public sealed class GraphTemporalStructuralIsolationTests
 
         var scope = ordinary.Structural();
         var descriptor = GraphModelMapping.Get(context.Model, typeof(TemporalGraph));
-        using var observation = database.Probe.Observe();
-        var implicitView = ordinary
+
+        return new TemporalCase(
+            calendar,
+            database,
+            context,
+            transaction,
+            ordinary,
+            scope,
+            descriptor);
+    }
+
+    private static Support InspectSupport(
+        TemporalCase arranged
+    )
+    {
+        var implicitView = arranged
+            .Ordinary
             .ReachabilityBetween(1, 3)
             .InspectSupport();
 
-        var support = scope
+        var support = arranged
+            .Scope
             .ReachabilityBetween(1, 3)
             .InspectSupport();
 
-        var pathSupport = scope
+        var pathSupport = arranged
+            .Scope
             .PathsBetween(1, 3)
             .InspectSupport(PathQueryOperation.Shortest);
 
-        bool? positive = null;
-        bool? negative = null;
-        GraphPathResult<long, long, long>? path = null;
-        GraphPathResult<long, long, long>? absentPath = null;
+        return new Support(implicitView, support, pathSupport, arranged.Database.Probe.Commands.Count);
+    }
 
-        Assert.Empty(database.Probe.Commands);
-
-        // Act
-        switch (terminal)
-        {
-            case "contains":
-                positive = await scope.ContainsNodeAsync(1, cancellationToken);
-                negative = await scope.ContainsNodeAsync(99, cancellationToken);
-                break;
-            case "reachability":
-                positive = await scope
-                    .ReachabilityBetween(1, 3)
-                    .ExecuteAsync(cancellationToken);
-
-                negative = await scope
-                    .ReachabilityBetween(3, 1)
-                    .ExecuteAsync(cancellationToken);
-
-                break;
-            case "shortest":
-                path = await scope
-                    .PathsBetween(1, 3)
-                    .ShortestAsync(cancellationToken);
-
-                absentPath = await scope
-                    .PathsBetween(3, 1)
-                    .ShortestAsync(cancellationToken);
-
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(terminal));
-        }
-
-        // Assert
-        Assert.Equal(GraphSupportStatus.Unsupported, implicitView.Status);
-        Assert.Contains(implicitView.Requirements, requirement => requirement.Code == "ExplicitStructuralViewRequired");
-        Assert.Equal(GraphSupportStatus.Conditional, support.Status);
-        Assert.Equal(GraphSupportStatus.Conditional, pathSupport.Status);
-        Assert.NotNull(descriptor.TimePolicy);
-        Assert.True(descriptor.HasOpaqueTimeConverter);
-        Assert.Contains(descriptor.Sources, source => source.Kind is GraphSourceKind.Window);
-        Assert.Contains(descriptor.Sources, source => source.Kind is GraphSourceKind.DurationSection);
+    private static void AssertIsolated(
+        TemporalCase arranged,
+        Support support,
+        ActivationObservation activation
+    )
+    {
+        Assert.Equal(0, support.CommandsAfterInspection);
+        Assert.Equal(GraphSupportStatus.Unsupported, support.ImplicitView.Status);
         Assert.Contains(
-            descriptor.Sources,
+            support.ImplicitView.Requirements,
+            requirement => requirement.Code == "ExplicitStructuralViewRequired");
+
+        Assert.Equal(GraphSupportStatus.Conditional, support.Structural.Status);
+        Assert.Equal(GraphSupportStatus.Conditional, support.Path.Status);
+        Assert.NotNull(arranged.Descriptor.TimePolicy);
+        Assert.True(arranged.Descriptor.HasOpaqueTimeConverter);
+        Assert.Contains(arranged.Descriptor.Sources, source => source.Kind is GraphSourceKind.Window);
+        Assert.Contains(arranged.Descriptor.Sources, source => source.Kind is GraphSourceKind.DurationSection);
+        Assert.Contains(
+            arranged.Descriptor.Sources,
             source => source.Metadata.ClrType == typeof(PeriodicRow)
                 && source.Kind is GraphSourceKind.Recurrence);
 
         Assert.Contains(
-            descriptor.Sources,
+            arranged.Descriptor.Sources,
             source => source.Metadata.ClrType == typeof(PeriodicExclusion)
                 && source.Roles.Any(role => role.Kind is GraphRoleKind.WindowRuleOwner));
 
         Assert.Equal(
-            calendar,
-            descriptor.Sources.Any(source => source.Metadata.ClrType == typeof(CalendarRow)
+            arranged.Calendar,
+            arranged.Descriptor.Sources.Any(source => source.Metadata.ClrType == typeof(CalendarRow)
                 && source.Kind is GraphSourceKind.Recurrence));
 
         Assert.Equal(
-            calendar,
-            descriptor.Sources.Any(source => source.Metadata.ClrType == typeof(CalendarExclusion)
+            arranged.Calendar,
+            arranged.Descriptor.Sources.Any(source => source.Metadata.ClrType == typeof(CalendarExclusion)
                 && source.Roles.Any(role => role.Kind is GraphRoleKind.WindowRuleOwner)));
 
-        if (terminal == "shortest")
-        {
-            var result = Assert.IsType<GraphPathResult<long, long, long>>(path);
-            var missing = Assert.IsType<GraphPathResult<long, long, long>>(absentPath);
-
-            Assert.Equal(GraphPathOutcome.Found, result.Outcome);
-            var witness = Assert.IsType<GraphPath<long, long, long>>(result.Path);
-
-            Assert.Equal(2, witness.Count);
-            Assert.Equal(new long[] { 1, 2 }, witness.Select(step => step.From.Key));
-            Assert.Equal(new long[] { 2, 3 }, witness.Select(step => step.To.Key));
-            Assert.Equal(new long[] { 101, 102 }, witness.Select(step => step.Edge.Key));
-            Assert.Equal(GraphPathOutcome.NoRoute, missing.Outcome);
-            Assert.Null(missing.Path);
-        }
-        else
-        {
-            Assert.True(positive);
-            Assert.False(negative);
-        }
-
-        var commands = database.Probe.Commands;
+        var commands = arranged.Database.Probe.Commands;
         Assert.NotEmpty(commands);
         Assert.Contains(commands, command => command.Sql.Contains("`IsolationNodes`", StringComparison.Ordinal));
         Assert.DoesNotContain(commands, command => command.Sql.Contains("`Temporal", StringComparison.Ordinal));
@@ -251,14 +417,14 @@ public sealed class GraphTemporalStructuralIsolationTests
         Assert.All(commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Equal(0, activation.TimeCalls);
         Assert.Equal(0, activation.CalendarCalls);
-        Assert.Equal(0, database.Probe.HostConstructions);
-        Assert.Equal(0, database.Probe.HostMaterializations);
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Empty(context.ChangeTracker.Entries());
-        Assert.Same(transaction, context.Database.CurrentTransaction);
+        Assert.Equal(0, arranged.Database.Probe.HostConstructions);
+        Assert.Equal(0, arranged.Database.Probe.HostMaterializations);
+        Assert.Equal(0, arranged.Database.Probe.OpenReaders);
+        Assert.Empty(arranged.Context.ChangeTracker.Entries());
+        Assert.Same(arranged.Transaction, arranged.Context.Database.CurrentTransaction);
         Assert.Equal(
             ConnectionState.Open,
-            context.Database.GetDbConnection()
+            arranged.Context.Database.GetDbConnection()
                 .State);
     }
 
@@ -668,6 +834,25 @@ public sealed class GraphTemporalStructuralIsolationTests
     }
 
     // ReSharper restore UnusedParameter.Local
+
+    /// <summary>Holds one arranged graph with or without calendar roles and its explicit structural view.</summary>
+    private sealed record TemporalCase(
+        bool Calendar,
+        NativeDatabase Database,
+        NativeContext Context,
+        IDbContextTransaction Transaction,
+        GraphScope<long, long, long> Ordinary,
+        GraphScope<long, long, long> Scope,
+        GraphModelDescriptor Descriptor
+    );
+
+    /// <summary>Holds the support answers inspected before any structural terminal runs.</summary>
+    private sealed record Support(
+        GraphSupport ImplicitView,
+        GraphSupport Structural,
+        GraphSupport Path,
+        int CommandsAfterInspection
+    );
 
     private sealed class ActivationObservation : IDisposable
     {

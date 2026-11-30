@@ -1,8 +1,43 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks the native metadata authority used for installed private proof storage.</summary>
-public sealed class GraphPrivateProofStorageTests
+public sealed partial class GraphPrivateProofStorageTests
 {
+    /// <summary>Pairs Host syntax with genuine native constraints and deliberate representation drift.</summary>
+    private static readonly (string Expected, string Installed, bool Equivalent)[] s_hostCheckRepresentations =
+    [
+        (" ( `HostNumber`\t >\n0 ) ", "`HostNumber` > 0", true),
+        ("`hostnumber` > 0", "`HostNumber` > 0", true),
+        ("`HostNumber` /* ordinary trivia */ > 0", "`HostNumber` > 0", true),
+        ("`HostNumber` > 0", "`HostNumber` >= 0", false),
+        ("`HostNumber` > 0", "`HostNumber` > 1", false),
+        ("`OwnerAddress0` = 1", "`OwnerAddress0` = '1'", false),
+        ("`HostNumber` = 1", "`HostNumber` = '1'", true),
+        ("`HostNumber` > 0", "`TRUE` > 0", false),
+        ("`TRUE` > 0", "TRUE > 0", false),
+        ("`NULL` IS NOT NULL", "NULL IS NOT NULL", false),
+        ("`OwnerAddress0` <> 'a b'", "`OwnerAddress0` <> 'ab'", false),
+        ("`OwnerAddress0` <> 'A'", "`OwnerAddress0` <> 'a'", false),
+        ("`OwnerAddress0` <> 'a\\\\b'", "`OwnerAddress0` <> 'ab'", false),
+        ("`OwnerAddress0` <> 'a''b'", "`OwnerAddress0` <> 'ab'", false),
+        ("`HostNumber` /*!100000 + 1 */ > 0", "`HostNumber` > 0", false),
+        ("`HostNumber` > 0 AND (`TRUE` > 0 OR `NULL` > 0)",
+            "(`HostNumber` > 0 AND `TRUE` > 0) OR `NULL` > 0", false),
+        ("`OwnerAddress0` = CONVERT(X'6163636570746564' USING utf8mb4) COLLATE utf8mb4_unicode_ci",
+            "`OwnerAddress0` = CONVERT(0x6163636570746564 USING utf8mb4) COLLATE utf8mb4_unicode_ci",
+            true),
+        ("`OwnerAddress0` = CONVERT(X'6163636570746564' USING utf8mb4) COLLATE utf8mb4_unicode_ci",
+            "`OwnerAddress0` = CONVERT(0x6163636570746564 USING utf8mb4) COLLATE utf8mb4_bin", false),
+        ("""
+            `OwnerAddress0` = CONVERT(CONVERT(X'6163636570746564' USING utf8mb3) USING utf8mb4)
+            COLLATE utf8mb4_unicode_ci
+            """,
+            """
+            `OwnerAddress0` = CONVERT(CONVERT(0x6163636570746564 USING utf8mb3) USING
+            utf8mb4) COLLATE utf8mb4_unicode_ci
+            """, true),
+    ];
+
     private readonly GraphDatabaseFixture _servers;
 
     public GraphPrivateProofStorageTests(
@@ -124,61 +159,12 @@ public sealed class GraphPrivateProofStorageTests
         }
     }
 
-    /// <summary>Pairs Host syntax with genuine native constraints and deliberate representation drift.</summary>
-    public static TheoryData<string, string, string, bool> HostCheckRepresentations
-    {
-        get
-        {
-            var result = new TheoryData<string, string, string, bool>();
+    /// <summary>Pairs actual profiles with Host CHECK spellings that keep the declared semantics.</summary>
+    public static TheoryData<string, string, string> EquivalentHostCheckRepresentations
+        => HostCheckRepresentations(true);
 
-            var selectedTargets = MariaDbTarget.Selected();
-
-            // WHY: Preserve catalog order when generating each selected native target's test cases.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
-            {
-                var target = selectedTargets[targetIndex];
-                foreach (var (expected, installed, accepted) in new[]
-                    {
-                        (" ( `HostNumber`\t >\n0 ) ", "`HostNumber` > 0", true),
-                        ("`hostnumber` > 0", "`HostNumber` > 0", true),
-                        ("`HostNumber` /* ordinary trivia */ > 0", "`HostNumber` > 0", true),
-                        ("`HostNumber` > 0", "`HostNumber` >= 0", false),
-                        ("`HostNumber` > 0", "`HostNumber` > 1", false),
-                        ("`OwnerAddress0` = 1", "`OwnerAddress0` = '1'", false),
-                        ("`HostNumber` = 1", "`HostNumber` = '1'", true),
-                        ("`HostNumber` > 0", "`TRUE` > 0", false),
-                        ("`TRUE` > 0", "TRUE > 0", false),
-                        ("`NULL` IS NOT NULL", "NULL IS NOT NULL", false),
-                        ("`OwnerAddress0` <> 'a b'", "`OwnerAddress0` <> 'ab'", false),
-                        ("`OwnerAddress0` <> 'A'", "`OwnerAddress0` <> 'a'", false),
-                        ("`OwnerAddress0` <> 'a\\\\b'", "`OwnerAddress0` <> 'ab'", false),
-                        ("`OwnerAddress0` <> 'a''b'", "`OwnerAddress0` <> 'ab'", false),
-                        ("`HostNumber` /*!100000 + 1 */ > 0", "`HostNumber` > 0", false),
-                        ("`HostNumber` > 0 AND (`TRUE` > 0 OR `NULL` > 0)",
-                            "(`HostNumber` > 0 AND `TRUE` > 0) OR `NULL` > 0", false),
-                        ("`OwnerAddress0` = CONVERT(X'6163636570746564' USING utf8mb4) COLLATE utf8mb4_unicode_ci",
-                            "`OwnerAddress0` = CONVERT(0x6163636570746564 USING utf8mb4) COLLATE utf8mb4_unicode_ci",
-                            true),
-                        ("`OwnerAddress0` = CONVERT(X'6163636570746564' USING utf8mb4) COLLATE utf8mb4_unicode_ci",
-                            "`OwnerAddress0` = CONVERT(0x6163636570746564 USING utf8mb4) COLLATE utf8mb4_bin", false),
-                        ("""
-                            `OwnerAddress0` = CONVERT(CONVERT(X'6163636570746564' USING utf8mb3) USING utf8mb4)
-                            COLLATE utf8mb4_unicode_ci
-                            """,
-                            """
-                            `OwnerAddress0` = CONVERT(CONVERT(0x6163636570746564 USING utf8mb3) USING
-                            utf8mb4) COLLATE utf8mb4_unicode_ci
-                            """, true),
-                    })
-                {
-                    result.Add(target.Alias, expected, installed, accepted);
-                }
-            }
-
-            return result;
-        }
-    }
+    /// <summary>Pairs actual profiles with Host CHECK spellings that drift from the declared semantics.</summary>
+    public static TheoryData<string, string, string> ChangedHostCheckRepresentations => HostCheckRepresentations(false);
 
     /// <summary>Exercises ordinary Host literals under the actual caller modes and native catalog printer.</summary>
     public static TheoryData<string, string, string> HostCheckModes
@@ -425,11 +411,11 @@ public sealed class GraphPrivateProofStorageTests
         {
             "\t",
             "\\x09",
-            "a'\u0001\\z",
+            "a'" + (char)0x0001 + "\\z",
             "plain'quote",
             "caf\u00e9",
-            "\u0001caf\u00e9",
-            "\u0001" + new string('\u00e9', 300),
+            (char)0x0001 + "café",
+            (char)0x0001 + new string('é', 300),
         };
 
         // Act
@@ -542,8 +528,8 @@ public sealed class GraphPrivateProofStorageTests
             context.GetService<IRelationalTypeMappingSource>(),
             context.GetService<ISqlGenerationHelper>());
 
-        const string actual = "\u0001caf\u00e9";
-        const string candidate = "\u0001CAF\u00c9";
+        var actual = (char)0x0001 + "café";
+        var candidate = (char)0x0001 + "CAFÉ";
         var check = policy.ComponentLiteralCheckSql(
             (IConventionEntityType)entity,
             (IConventionProperty)property,
@@ -841,67 +827,120 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Reads all declared native facets without inventing future private writer requirements.</summary>
     [Theory]
     [MemberData(nameof(HostProducers))]
-    public Task InspectHostAsync_ReadQualification_PreservesUnrelatedDeclaredHostFields(
+    public async Task InspectHostAsync_ReadQualification_PreservesUnrelatedDeclaredHostFields(
         string target,
         string producer
-    ) => InspectHostAsync(
-        target,
-        producer,
-        expectedCheck: null,
-        installedCheck: null,
-        accepted: true,
-        sqlMode: null,
-        rejectedValue: null,
-        installationSqlMode: null,
-        disableChecks: false,
-        operationCancellationToken: TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var inspection = await ArrangeHostInspectionAsync(
+            resources,
+            new HostInspectionCase(target, producer),
+            cancellationToken);
+
+        using var observation = inspection.Database.Probe.Observe();
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => inspection.RequireAsync(cancellationToken));
+
+        // Assert
+        AssertHostInspectionAccepted(inspection, failure);
+    }
 
     /// <summary>Includes an admitted Host CHECK outside the Graph literal predicate grammar.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public Task InspectHostAsync_DeclaredPrivateHost_CheckRetainsItsActualConstraintRepresentation(
+    public async Task InspectHostAsync_DeclaredPrivateHost_CheckRetainsItsActualConstraintRepresentation(
         string target
-    ) => InspectHostAsync(
-        target,
-        "check",
-        expectedCheck: null,
-        installedCheck: null,
-        accepted: true,
-        sqlMode: null,
-        rejectedValue: null,
-        installationSqlMode: null,
-        disableChecks: false,
-        operationCancellationToken: TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var inspection = await ArrangeHostInspectionAsync(
+            resources,
+            new HostInspectionCase(target, "check"),
+            cancellationToken);
 
-    /// <summary>Preserves actual token, literal, field and executable-comment distinctions.</summary>
+        using var observation = inspection.Database.Probe.Observe();
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => inspection.RequireAsync(cancellationToken));
+
+        // Assert
+        AssertHostInspectionAccepted(inspection, failure);
+    }
+
+    /// <summary>Accepts installed Host CHECK spellings whose tokens, literals and fields keep the declared
+    /// semantics.</summary>
     [Theory]
-    [MemberData(nameof(HostCheckRepresentations))]
-    public Task InspectHostAsync_Host_CheckRepresentationPreservesLexicalSemantics(
+    [MemberData(nameof(EquivalentHostCheckRepresentations))]
+    public async Task InspectHostAsync_EquivalentHostCheckRepresentation_AcceptsTheInstalledCheck(
         string target,
         string expected,
-        string installed,
-        bool accepted
-    ) => InspectHostAsync(
-        target,
-        "check",
-        expected,
-        installed,
-        accepted,
-        sqlMode: null,
-        rejectedValue: null,
-        installationSqlMode: null,
-        disableChecks: false,
-        operationCancellationToken: TestContext.Current.CancellationToken);
+        string installed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var inspection = await ArrangeHostInspectionAsync(
+            resources,
+            new HostInspectionCase(target, "check", expected, installed),
+            cancellationToken);
+
+        using var observation = inspection.Database.Probe.Observe();
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => inspection.RequireAsync(cancellationToken));
+
+        // Assert
+        AssertHostInspectionAccepted(inspection, failure);
+    }
+
+    /// <summary>Rejects installed Host CHECK spellings that change a token, literal, field or executable
+    /// comment.</summary>
+    [Theory]
+    [MemberData(nameof(ChangedHostCheckRepresentations))]
+    public async Task InspectHostAsync_ChangedHostCheckRepresentation_RejectsTheInstalledCheck(
+        string target,
+        string expected,
+        string installed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var inspection = await ArrangeHostInspectionAsync(
+            resources,
+            new HostInspectionCase(target, "check", expected, installed),
+            cancellationToken);
+
+        using var observation = inspection.Database.Probe.Observe();
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => inspection.RequireAsync(cancellationToken));
+
+        // Assert
+        AssertHostInspectionRejected(
+            inspection,
+            failure,
+            [GraphQueryFailureReason.UnsupportedCombination, GraphQueryFailureReason.QualificationUndetermined]);
+    }
 
     /// <summary>Confirms installed enforcement and preserves ordinary string bytes during qualification.</summary>
     [Theory]
     [MemberData(nameof(HostCheckModes))]
-    public Task Contains_Host_CheckModesPreserveStringContentsAndIdentifierKind(
+    public async Task Contains_Host_CheckModesPreserveStringContentsAndIdentifierKind(
         string target,
         string mode,
         string rejectedValue
     )
     {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         var identifier = mode.Contains("ANSI_QUOTES", StringComparison.Ordinal)
             ? "\"OwnerAddress0\""
             : "`OwnerAddress0`";
@@ -935,467 +974,26 @@ public sealed class GraphPrivateProofStorageTests
 
         // WHY: MySQL bugs #111892 and #112179 reparse CHECK DDL with different escaping rules.
         // Install equivalent Host semantics under the DDL-safe mode, then qualify under the requested mode.
-        return InspectHostAsync(
-            target,
-            "check",
-            sql,
-            installed,
-            sqlMode: mode,
-            rejectedValue: rejectedValue,
-            installationSqlMode: installationMode,
-            accepted: true,
-            disableChecks: false,
-            operationCancellationToken: TestContext.Current.CancellationToken);
-    }
-
-    private async Task InspectHostAsync(
-        string target,
-        string producer,
-        string? expectedCheck,
-        string? installedCheck,
-        bool accepted,
-        string? sqlMode,
-        string? rejectedValue,
-        string? installationSqlMode,
-        bool disableChecks,
-        CancellationToken operationCancellationToken
-    )
-    {
-        // Arrange
-        var cancellationToken = operationCancellationToken;
-        expectedCheck ??= "`HostNumber` > 0";
-        installedCheck ??= expectedCheck;
-        var keywordFields = expectedCheck.Contains("`TRUE`", StringComparison.Ordinal)
-            || expectedCheck.Contains("`NULL`", StringComparison.Ordinal)
-            || installedCheck.Contains("`TRUE`", StringComparison.Ordinal)
-            || installedCheck.Contains("`NULL`", StringComparison.Ordinal);
-
-        await using var database = await _servers.CreateDatabaseAsync(
-            target,
-            ConfigureStorage,
-            hostFilters: false,
-            accessRuleFilter: false,
-            cancellationToken: cancellationToken);
-
-        await using var bootstrap = database.CreateContext();
-        var original = GraphBinding.Create(bootstrap, typeof(StorageGraph))
-            .Descriptor;
-
-        var privateEntity = GraphPrivateProofSchema.Bind(original, original.Sources.Single())
-            .Source.Metadata.Name;
-
-        var policy = bootstrap
-            .GetService<IEnumerable<IGraphProviderModelPolicy>>()
-            .Single();
-
-        var mappings = bootstrap.GetService<ITypeMappingSource>();
-        var modelStages = new List<string>();
-        var options = new DbContextOptionsBuilder<NativeContext>();
-        database.ConfigureOptions(options, false, true);
-        await using var context = new NativeContext(options.Options)
-        {
-            Configuration = model =>
-            {
-                ConfigureStorage(model);
-                GraphModelCompiler.Reconcile((IConventionModel)model.Model, [policy], mappings);
-                var reconciled = model.Model.FindEntityType(privateEntity)!;
-                modelStages.Add(
-                    "after-reconcile:"
-                    + reconciled
-                        .GetForeignKeys()
-                        .Count()
-                        .ToString(CultureInfo.InvariantCulture));
-
-                var entity = model.SharedTypeEntity<Dictionary<string, object>>(privateEntity);
-                modelStages.Add(
-                    "after-adoption:"
-                    + entity
-                        .Metadata
-                        .GetForeignKeys()
-                        .Count()
-                        .ToString(CultureInfo.InvariantCulture));
-
-                modelStages.Add("same-entity:" + ReferenceEquals(reconciled, entity.Metadata));
-
-                if (producer is "default")
-                {
-                    entity
-                        .Property<string>("HostDefault")
-                        .HasMaxLength(64)
-                        .IsRequired()
-                        .HasDefaultValue("kept");
-                }
-                else if (producer is "computed")
-                {
-                    entity
-                        .Property<string>("HostComputed")
-                        .HasMaxLength(64)
-                        .IsRequired(false)
-                        .HasComputedColumnSql("'kept'", stored: true);
-                }
-                else if (producer is "check")
-                {
-                    entity
-                        .Property<long>("HostNumber")
-                        .HasDefaultValue(1L);
-
-                    if (keywordFields)
-                    {
-                        entity
-                            .Property<long>("TRUE")
-                            .HasDefaultValue(1L);
-
-                        entity
-                            .Property<long>("NULL")
-                            .HasDefaultValue(1L);
-                    }
-
-                    entity.ToTable(
-                        "NativePrivateStorage",
-                        table => table.HasCheckConstraint(
-                            "HostPositive",
-                            expectedCheck));
-                }
-                else
-                {
-                    entity
-                        .Property<long?>("HostNullable")
-                        .ValueGeneratedNever();
-                }
-
-                modelStages.Add(
-                    "after-field:"
-                    + entity
-                        .Metadata
-                        .GetForeignKeys()
-                        .Count()
-                        .ToString(CultureInfo.InvariantCulture));
-            },
-            EngineVersion = database.Target.ServerVersion,
-        };
-
-        database.TrackContext(context);
-        await context.Database.OpenConnectionAsync(cancellationToken);
-
-        if (sqlMode is not null)
-        {
-            await context.Database.ExecuteSqlRawAsync(
-                "SET SESSION sql_mode={0}",
-                [installationSqlMode ?? sqlMode],
-                cancellationToken);
-        }
-
-        var addition = producer switch
-        {
-            "default" => "`HostDefault` varchar(64) NOT NULL DEFAULT 'kept'",
-            "computed" => "`HostComputed` varchar(64) GENERATED ALWAYS AS ('kept') STORED",
-            "check" => $$"""
-                `HostNumber` bigint NOT NULL DEFAULT 1, {{(keywordFields
-                    ? "ADD `TRUE` bigint NOT NULL DEFAULT 1, ADD `NULL` bigint NOT NULL DEFAULT 1, "
-                    : "")}}ADD CONSTRAINT `HostPositive` CHECK ({{installedCheck}})
-                """,
-            _ => "`HostNullable` bigint NULL",
-        };
-
-        await MaintenanceFixture.ExecuteAsync(
-            context,
-            $$"""ALTER TABLE `NativePrivateStorage` ADD {{addition}}""",
+        await using var resources = new GraphTestResources();
+        var inspection = await ArrangeHostInspectionAsync(
+            resources,
+            new HostInspectionCase(
+                target,
+                "check",
+                sql,
+                installed,
+                mode,
+                rejectedValue,
+                installationMode),
             cancellationToken);
 
-        if (sqlMode is not null
-            && installationSqlMode != sqlMode)
-        {
-            await context.Database.ExecuteSqlRawAsync("SET SESSION sql_mode={0}", [sqlMode], cancellationToken);
-        }
-
-        var definition = GraphBinding.Create(context, typeof(StorageGraph));
-        var binding = GraphPrivateProofSchema.Bind(definition.Descriptor, definition.Descriptor.Sources.Single());
-
-        if (rejectedValue is not null)
-        {
-            await AssertHostCheckEnforcementAsync(context, binding, rejectedValue, cancellationToken);
-        }
-
-        if (producer is "check")
-        {
-            Assert.Contains(
-                expectedCheck,
-                definition.Descriptor.StorageChecks.Single(check =>
-                        check.EntityName == binding.Source.Metadata.Name)
-                    .Sql);
-        }
-
-        var originalForeignCount = GraphPrivateProofSchema
-            .Bind(original, original.Sources.Single())
-            .Source
-            .Metadata
-            .GetForeignKeys()
-            .Count();
-
-        var expectedForeign = binding
-            .Source
-            .Metadata
-            .GetForeignKeys()
-            .Select(foreign => new
-            {
-                dependent = foreign
-                    .Properties
-                    .Select(property => property.Name)
-                    .ToArray(),
-                principal = foreign.PrincipalEntityType.Name,
-                key = foreign
-                    .PrincipalKey
-                    .Properties
-                    .Select(property => property.Name)
-                    .ToArray(),
-            })
-            .ToArray();
-
-        var installedConstraints = await ConstraintInventoryAsync(
-            context,
-            binding.Source.Metadata,
-            cancellationToken);
-
-        var installedClause = producer is "check"
-            ? await ReadCheckClauseAsync(
-                context,
-                "NativePrivateStorage",
-                "HostPositive",
-                false,
-                cancellationToken)
-            : null;
-
-        var installedClauseHex = producer is "check"
-            ? await ReadCheckClauseAsync(
-                context,
-                "NativePrivateStorage",
-                "HostPositive",
-                true,
-                cancellationToken)
-            : null;
-
-        if (disableChecks)
-        {
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                MySqlTestSessionFacts.IsMariaDb(context)
-                    ? "SET SESSION check_constraint_checks=OFF"
-                    : "ALTER TABLE `NativePrivateStorage` ALTER CHECK `HostPositive` NOT ENFORCED",
-                cancellationToken);
-        }
-
-        await using var transaction = await context.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
-            cancellationToken);
-
-        var execution = new GraphExecutionScope(definition.QueryOptions, cancellationToken);
-        var facts = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(
-            definition,
-            execution,
-            facts,
-            cancellationToken);
-
-        using var range = await MySqlGraphPhysicalSource.AcquireAsync(
-            frame,
-            binding.Source.Metadata,
-            new Dictionary<IProperty, object?> { [binding.Address[0]] = 7L },
-            cancellationToken);
-
-        using var observation = database.Probe.Observe();
+        using var observation = inspection.Database.Probe.Observe();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-        {
-            using var columns = await MySqlGraphPrivateProofStorage.RequireAsync(
-                frame,
-                definition,
-                binding,
-                range,
-                cancellationToken);
-        });
+        var failure = await Record.ExceptionAsync(() => inspection.RequireAsync(cancellationToken));
 
         // Assert
-        var evidence = JsonSerializer.Serialize(
-            new
-            {
-                producer,
-                expectedCheck,
-                installedCheck,
-                accepted,
-                sqlMode,
-                rejectedValue,
-                disableChecks,
-                modelStages,
-                originalForeignCount,
-                expectedForeign,
-                installedConstraints,
-                installedClause,
-                installedClauseHex,
-                failure = failure?.ToString(),
-            });
-
-        if (accepted)
-        {
-            Assert.True(failure is null, evidence);
-            await frame.CompleteAsync(cancellationToken);
-        }
-        else
-        {
-            if (disableChecks)
-            {
-                Assert.Equal(
-                    GraphQueryFailureReason.QualificationUndetermined,
-                    Assert.IsType<GraphQueryException>(failure)
-                        .Reason);
-            }
-            else
-            {
-                Assert.True(
-                    failure is GraphQueryException
-                    {
-                        Reason: GraphQueryFailureReason.UnsupportedCombination
-                        or GraphQueryFailureReason.QualificationUndetermined,
-                    },
-                    evidence);
-            }
-        }
-
-        Assert.DoesNotContain(
-            database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
-                || command.Sql.StartsWith("UPDATE ", StringComparison.Ordinal)
-                || command.Sql.StartsWith("DELETE ", StringComparison.Ordinal));
-
-        Assert.Empty(context.ChangeTracker.Entries());
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Equal(0, database.Probe.HostConstructions);
-        Assert.Equal(0, database.Probe.HostMaterializations);
-    }
-
-    private static async Task AssertHostCheckEnforcementAsync(
-        NativeContext context,
-        GraphPrivateProofSchema.Binding binding,
-        string rejectedValue,
-        CancellationToken cancellationToken
-    )
-    {
-        const string acceptedValue = "accepted";
-        await InsertOwnerAsync(context, 1, acceptedValue, cancellationToken);
-        await InsertOwnerAsync(context, 2, rejectedValue, cancellationToken);
-        var accepted = await Record.ExceptionAsync(() =>
-            InsertProofAsync(acceptedValue, operationCancellationToken: TestContext.Current.CancellationToken));
-
-        var rejected = await Record.ExceptionAsync(() =>
-            InsertProofAsync(rejectedValue, operationCancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Null(accepted);
-        Assert.Equal(
-            MySqlTestSessionFacts.IsMariaDb(context)
-                ? 4025
-                : 3819,
-            Assert.IsType<MySqlException>(rejected)
-                .Number);
-
-        Assert.Equal(
-            Convert.ToHexString(Encoding.UTF8.GetBytes(rejectedValue)),
-            await ScalarTextAsync(
-                context,
-                "SELECT HEX(`Code`) FROM `PrivateStorageOwners` WHERE `Id`=2",
-                cancellationToken));
-
-        Assert.Equal(
-            1L,
-            await MaintenanceFixture.ScalarAsync(
-                context,
-                "SELECT COUNT(*) FROM `NativePrivateStorage`",
-                cancellationToken));
-
-        async Task InsertProofAsync(
-            string code,
-            CancellationToken operationCancellationToken
-        )
-        {
-            Assert.Equal(2, binding.Address.Count);
-            var properties = binding
-                .Address
-                .Concat(binding.Components)
-                .ToArray();
-
-            var values = new object?[] { 7L, code }
-                .Concat(binding.Components.Select(_ => (object?)Guid.Empty))
-                .ToArray();
-
-            var table = StoreObjectIdentifier.Table(
-                binding.Source.Metadata.GetTableName()!,
-                binding.Source.Metadata.GetSchema());
-
-            var helper = context.GetService<ISqlGenerationHelper>();
-            await using var command = context
-                .Database
-                .GetDbConnection()
-                .CreateCommand();
-
-            var names = new string[properties.Length];
-            var parameters = new string[properties.Length];
-
-            for (var index = 0; index < properties.Length; index++)
-            {
-                var property = properties[index];
-                names[index] = helper.DelimitIdentifier(property.GetColumnName(table)!);
-                parameters[index] = $$"""@value{{index.ToString(CultureInfo.InvariantCulture)}}""";
-                command.Parameters.Add(
-                    property
-                        .GetRelationalTypeMapping()
-                        .CreateParameter(
-                            command,
-                            parameters[index],
-                            values[index],
-                            property.IsNullable));
-            }
-
-            command.CommandText = $$"""
-                INSERT INTO {{helper.DelimitIdentifier(table.Name, table.Schema)}} ({{string.Join(',', names)}})
-                VALUES ({{string.Join(',', parameters)}})
-                """;
-
-            await command.PrepareAsync(operationCancellationToken);
-            Assert.True(
-                Assert.IsType<MySqlCommand>(command)
-                    .IsPrepared);
-
-            await command.ExecuteNonQueryAsync(operationCancellationToken);
-        }
-    }
-
-    private static async Task InsertOwnerAsync(
-        NativeContext context,
-        int id,
-        string code,
-        CancellationToken cancellationToken
-    )
-    {
-        await using var command = context
-            .Database
-            .GetDbConnection()
-            .CreateCommand();
-
-        command.CommandText = "INSERT INTO `PrivateStorageOwners` (`Id`,`Code`) VALUES (@id,@code)";
-        var identity = command.CreateParameter();
-        identity.ParameterName = "@id";
-        identity.Value = id;
-        command.Parameters.Add(identity);
-        var value = command.CreateParameter();
-        value.ParameterName = "@code";
-        value.Value = code;
-        command.Parameters.Add(value);
-        await command.PrepareAsync(cancellationToken);
-        Assert.True(
-            Assert.IsType<MySqlCommand>(command)
-                .IsPrepared);
-
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        AssertHostInspectionAccepted(inspection, failure);
     }
 
     /// <summary>Transfers qualified domains and releases them when a subsequent schema check fails.</summary>
@@ -1516,19 +1114,57 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Rejects disabled native checks even when their declared expressions remain installed.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public Task InspectHostAsync_InstalledPrivate_ChecksRequireActualNativeEnforcement(
+    public async Task InspectHostAsync_InstalledPrivate_ChecksRequireActualNativeEnforcement(
         string target
-    ) => InspectHostAsync(
-        target,
-        "check",
-        "`OwnerAddress0` <> 'blocked'",
-        accepted: false,
-        rejectedValue: "blocked",
-        disableChecks: true,
-        installedCheck: null,
-        sqlMode: null,
-        installationSqlMode: null,
-        operationCancellationToken: TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var inspection = await ArrangeHostInspectionAsync(
+            resources,
+            new HostInspectionCase(
+                target,
+                "check",
+                "`OwnerAddress0` <> 'blocked'",
+                RejectedValue: "blocked",
+                DisableChecks: true),
+            cancellationToken);
+
+        using var observation = inspection.Database.Probe.Observe();
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => inspection.RequireAsync(cancellationToken));
+
+        // Assert
+        AssertHostInspectionRejected(inspection, failure, [GraphQueryFailureReason.QualificationUndetermined]);
+    }
+
+    private static TheoryData<string, string, string> HostCheckRepresentations(
+        bool equivalent
+    )
+    {
+        var result = new TheoryData<string, string, string>();
+
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
+        {
+            var target = selectedTargets[targetIndex];
+
+            foreach (var (expected, installed, kept) in s_hostCheckRepresentations)
+            {
+                if (kept == equivalent)
+                {
+                    result.Add(target.Alias, expected, installed);
+                }
+            }
+        }
+
+        return result;
+    }
 
     private static void ConfigureStorage(
         ModelBuilder model
@@ -1711,7 +1347,7 @@ public sealed class GraphPrivateProofStorageTests
         table.ParameterName = "@table";
         table.Value = metadata.GetTableName();
         command.Parameters.Add(table);
-        var rows = new List<string>();
+        List<string> rows = [];
         await using var owner = await command.ExecuteReaderAsync(cancellationToken);
         var native = Assert.IsType<MySqlDataReader>(owner);
         Assert.Equal(2, native.FieldCount);

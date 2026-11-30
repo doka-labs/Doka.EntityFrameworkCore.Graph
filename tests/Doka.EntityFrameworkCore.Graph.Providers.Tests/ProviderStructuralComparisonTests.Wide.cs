@@ -6,15 +6,29 @@ public sealed partial class ProviderStructuralComparisonTests
     [Theory(Explicit = true)]
     [Trait("Lane", "Comparison")]
     [MemberData(nameof(Cases))]
-    public Task ExerciseWideAsync_NativeWideFrontiersAndDeepRounds_PreserveCompleteResults(
+    public async Task CanReachAsync_NativeWideFrontiersAndDeepRounds_PreserveCompleteResults(
         string target,
         bool installed,
         string strategy
-    ) => installed
-        ? ExerciseWideAsync<PairInstalledContext>(target, true, strategy, TestContext.Current.CancellationToken)
-        : ExerciseWideAsync<PairTemporaryContext>(target, false, strategy, TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var comparison = installed
+            ? await ArrangeWideAsync<PairInstalledContext>(resources, target, true, strategy, cancellationToken)
+            : await ArrangeWideAsync<PairTemporaryContext>(resources, target, false, strategy, cancellationToken);
 
-    private async Task ExerciseWideAsync<TContext>(
+        // Act
+        var observed = await CompareWideAsync(comparison, cancellationToken);
+        _output.WriteLine(Report(comparison, observed));
+
+        // Assert
+        AssertWide(comparison, observed);
+    }
+
+    private async Task<WideComparison> ArrangeWideAsync<TContext>(
+        GraphTestResources resources,
         string target,
         bool installed,
         string strategy,
@@ -22,13 +36,13 @@ public sealed partial class ProviderStructuralComparisonTests
     )
         where TContext : PairContext
     {
-        // Arrange
-        var localCancellationToken = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
+        var database = resources.Own(
+            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+
         var cleanup = new PairProbe(database.Target, installed);
-        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, localCancellationToken);
+        var native = resources.Own(await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken));
         var commands = new CandidateCommands();
-        await using var host = database.CreateContext<TContext>(
+        var host = database.CreateContext<TContext>(
             options =>
             {
                 var observed = new DbContextOptionsBuilder(options).AddInterceptors(commands)
@@ -42,7 +56,8 @@ public sealed partial class ProviderStructuralComparisonTests
             },
             sharedConnection: native.Connection);
 
-        await host.Database.EnsureCreatedAsync(localCancellationToken);
+        resources.Own(host);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         host.Add(new PairInstance { Id = 1 });
 
         for (var node = 1; node <= 161; node++)
@@ -72,10 +87,10 @@ public sealed partial class ProviderStructuralComparisonTests
         }
 
         host.Add(Edge(edgeId, Key(520), Key(500)));
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, localCancellationToken);
+        var transaction = resources.Own(
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken));
 
         var graph = host
             .Graph<PairGraph>()
@@ -87,106 +102,152 @@ public sealed partial class ProviderStructuralComparisonTests
         var algorithms = GraphComparisonChoices.Structural(strategy, candidate);
         commands.Enabled = true;
 
-        // Act
-        var referenceNativeStart = native.Capture();
-        var before = await graph
+        return new WideComparison(
+            target,
+            installed,
+            strategy,
+            host,
+            cleanup,
+            native,
+            commands,
+            transaction,
+            graph,
+            reference,
+            candidate,
+            algorithms);
+    }
+
+    /// <summary>Runs the reference and the candidate proof across the wide frontier and the deep cyclic tail.</summary>
+    private static async Task<WideObservation> CompareWideAsync(
+        WideComparison comparison,
+        CancellationToken cancellationToken
+    )
+    {
+        var referenceNativeStart = comparison.Native.Capture();
+        var before = await comparison
+            .Graph
             .WithQueryOptions(
                 Options(
                     new GraphAlgorithmOptions
                     {
-                        StructuralObservations = reference,
+                        StructuralObservations = comparison.Reference,
                     }))
-            .CanReachAsync(Key(1), Key(520), localCancellationToken);
+            .CanReachAsync(Key(1), Key(520), cancellationToken);
 
-        var referenceNative = native
+        var referenceNative = comparison
+            .Native
             .Capture()
             .Since(referenceNativeStart);
 
-        var referenceCommands = commands.Drain();
-        var candidateNativeStart = native.Capture();
-        var after = await graph
-            .WithQueryOptions(Options(algorithms))
-            .CanReachAsync(Key(1), Key(520), localCancellationToken);
+        var referenceCommands = comparison.Commands.Drain();
+        var candidateNativeStart = comparison.Native.Capture();
+        var after = await comparison
+            .Graph
+            .WithQueryOptions(Options(comparison.Algorithms))
+            .CanReachAsync(Key(1), Key(520), cancellationToken);
 
-        var candidateNative = native
+        var candidateNative = comparison
+            .Native
             .Capture()
             .Since(candidateNativeStart);
 
-        var candidateCommands = commands.Drain();
-        var absence = await graph
-            .WithQueryOptions(Options(algorithms with { StructuralObservations = null }))
-            .CanReachAsync(Key(1), Key(9999), localCancellationToken);
+        var candidateCommands = comparison.Commands.Drain();
+        var absence = await comparison
+            .Graph
+            .WithQueryOptions(Options(comparison.Algorithms with { StructuralObservations = null }))
+            .CanReachAsync(Key(1), Key(9999), cancellationToken);
 
-        var hops = strategy == "bidirectional"
-            ? (await graph
-                .WithQueryOptions(Options(algorithms with { StructuralObservations = null }))
+        var hops = comparison.Strategy == "bidirectional"
+            ? (await comparison
+                .Graph
+                .WithQueryOptions(Options(comparison.Algorithms with { StructuralObservations = null }))
                 .PathsBetween(Key(1), Key(520))
-                .ShortestAsync(localCancellationToken)).Path!.Count
+                .ShortestAsync(cancellationToken)).Path!.Count
             : -1;
 
-        commands.Enabled = false;
-        var residue = await cleanup.CountRemainingAsync(
-            host.Database.GetDbConnection(),
-            transaction.GetDbTransaction(),
-            localCancellationToken);
+        comparison.Commands.Enabled = false;
+        var residue = await comparison.Cleanup.CountRemainingAsync(
+            comparison.Host.Database.GetDbConnection(),
+            comparison.Transaction.GetDbTransaction(),
+            cancellationToken);
 
-        var first = reference.Capture();
-        var second = candidate.Capture();
+        var first = comparison.Reference.Capture();
+        var second = comparison.Candidate.Capture();
 
-        // Assert
-        Assert.True(before);
-        Assert.True(after);
-        Assert.False(absence);
-        Assert.True(first.IsValid);
-        Assert.True(second.IsValid);
-        Assert.Equal(0, first.ObservedRetained);
-        Assert.Equal(0, second.ObservedRetained);
-        Assert.Equal(0, residue);
-        Assert.Same(transaction, host.Database.CurrentTransaction);
-        Assert.Empty(host.ChangeTracker.Entries());
+        return new WideObservation(
+            before,
+            after,
+            absence,
+            hops,
+            residue,
+            first,
+            second,
+            referenceCommands,
+            candidateCommands,
+            referenceNative,
+            candidateNative);
+    }
 
-        if (strategy == "bidirectional")
+    private static void AssertWide(
+        WideComparison comparison,
+        WideObservation observed
+    )
+    {
+        Assert.True(observed.Before);
+        Assert.True(observed.After);
+        Assert.False(observed.Absence);
+        Assert.True(observed.First.IsValid);
+        Assert.True(observed.Second.IsValid);
+        Assert.Equal(0, observed.First.ObservedRetained);
+        Assert.Equal(0, observed.Second.ObservedRetained);
+        Assert.Equal(0, observed.Residue);
+        Assert.Same(comparison.Transaction, comparison.Host.Database.CurrentTransaction);
+        Assert.Empty(comparison.Host.ChangeTracker.Entries());
+
+        if (comparison.Strategy == "bidirectional")
         {
-            Assert.Equal(22, hops);
+            Assert.Equal(22, observed.Hops);
         }
 
-        if (strategy == "prefetch")
+        if (comparison.Strategy == "prefetch")
         {
             Assert.True(
-                second.Capacity(GraphObservationStorage.StructuralPrefetchRows)
+                observed.Second.Capacity(GraphObservationStorage.StructuralPrefetchRows)
                     .Peak
                 > 0);
         }
-
-        _output.WriteLine(
-            JsonSerializer.Serialize(
-                new
-                {
-                    Comparison = strategy,
-                    Profile = "wide-deep",
-                    Target = target,
-                    Installed = installed,
-                    Nodes = 183,
-                    Originals = 183,
-                    MinimumHops = 22,
-                    Reference = new
-                    {
-                        Commands = referenceCommands.Length,
-                        first.ObservedPeak,
-                        first.Acquired,
-                        first.Released,
-                        Native = referenceNative,
-                    },
-                    Candidate = new
-                    {
-                        Commands = candidateCommands.Length,
-                        second.ObservedPeak,
-                        second.Acquired,
-                        second.Released,
-                        Native = candidateNative,
-                    },
-                }));
     }
+
+    private static string Report(
+        WideComparison comparison,
+        WideObservation observed
+    ) => JsonSerializer.Serialize(
+        new
+        {
+            Comparison = comparison.Strategy,
+            Profile = "wide-deep",
+            comparison.Target,
+            comparison.Installed,
+            Nodes = 183,
+            Originals = 183,
+            MinimumHops = 22,
+            Reference = new
+            {
+                Commands = observed.ReferenceTrace.Length,
+                observed.First.ObservedPeak,
+                observed.First.Acquired,
+                observed.First.Released,
+                Native = observed.ReferenceNative,
+            },
+            Candidate = new
+            {
+                Commands = observed.CandidateTrace.Length,
+                observed.Second.ObservedPeak,
+                observed.Second.Acquired,
+                observed.Second.Released,
+                Native = observed.CandidateNative,
+            },
+        });
 
     private static string Key(
         int node
@@ -200,4 +261,35 @@ public sealed partial class ProviderStructuralComparisonTests
         StorageId = node,
         Key = Key(node),
     };
+
+    /// <summary>Holds one seeded wide pair graph with its reference and candidate proof configurations.</summary>
+    private sealed record WideComparison(
+        string Target,
+        bool Installed,
+        string Strategy,
+        PairContext Host,
+        PairProbe Cleanup,
+        ProviderNativeCommandProbe Native,
+        CandidateCommands Commands,
+        IDbContextTransaction Transaction,
+        GraphScope<long, string, long> Graph,
+        GraphExecutionObservations Reference,
+        GraphExecutionObservations Candidate,
+        GraphAlgorithmOptions Algorithms
+    );
+
+    /// <summary>Holds the answers, counters and command traces of one wide comparison run.</summary>
+    private sealed record WideObservation(
+        bool Before,
+        bool After,
+        bool Absence,
+        int Hops,
+        long Residue,
+        GraphExecutionObservations.Snapshot First,
+        GraphExecutionObservations.Snapshot Second,
+        Command[] ReferenceTrace,
+        Command[] CandidateTrace,
+        ProviderNativeCommandProbe.Sample ReferenceNative,
+        ProviderNativeCommandProbe.Sample CandidateNative
+    );
 }

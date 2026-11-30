@@ -17,45 +17,31 @@ public sealed class ProviderResultLookupTests
         _fixture = fixture;
     }
 
-    /// <summary>Pairs selected primary native targets with fixed and deliberately wide canonical domains.</summary>
-    public static TheoryData<string, string, bool> Cases
+    /// <summary>Pairs selected primary native targets with temporary and installed result storage.</summary>
+    public static TheoryData<string, bool> Cases
     {
         get
         {
-            var cases = new TheoryData<string, string, bool>();
+            var cases = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget
-                .Selected()
-                .Where(target => !target.IsSqlServer))
+            foreach (var target in PrimaryTargets())
             {
-                foreach (var shape in new[]
-                    {
-                        "long",
-                        "guid",
-                        "varchar",
-                        "composite",
-                        "wide",
-                    })
-                {
-                    cases.Add(target.Alias, shape, false);
-                    cases.Add(target.Alias, shape, true);
-                }
+                cases.Add(target.Alias, false);
+                cases.Add(target.Alias, true);
             }
 
             return cases;
         }
     }
 
-    /// <summary>Combines actual native providers with independently malformed private installed access paths.</summary>
+    /// <summary>Combines actual native providers with independently malformed text-key access paths.</summary>
     public static TheoryData<string, string> DriftCases
     {
         get
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in ProviderTarget
-                .Selected()
-                .Where(target => !target.IsSqlServer))
+            foreach (var target in PrimaryTargets())
             {
                 foreach (var drift in new[]
                     {
@@ -65,7 +51,6 @@ public sealed class ProviderResultLookupTests
                         "descending",
                         "collation",
                         "extra",
-                        "order",
                     })
                 {
                     cases.Add(target.Alias, drift);
@@ -76,83 +61,211 @@ public sealed class ProviderResultLookupTests
         }
     }
 
-    /// <summary>Finds fixed-key access paths and preserves wide identities with long common prefixes.</summary>
+    /// <summary>Gets the selected primary native targets for the composite-key column-order drift.</summary>
+    public static TheoryData<string> OrderDriftCases
+    {
+        get
+        {
+            var cases = new TheoryData<string>();
+
+            foreach (var target in PrimaryTargets())
+            {
+                cases.Add(target.Alias);
+            }
+
+            return cases;
+        }
+    }
+
+    /// <summary>Finds the fixed-key access path of a scalar integer key.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task ExerciseAsync_OwnedLookupInventoryAndNativeExplain_PreserveCompleteKeys(
+    public async Task ReachableFrom_LongKey_FindsTheOwnedLookupAndPreservesCompleteKeys(
         string target,
-        string shape,
         bool installed
-    ) => shape switch
+    )
     {
-        "long" => ExerciseAsync(
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var lookup = await ArrangeAsync(
+            resources,
             target,
-            index => (long)index,
+            static index => (long)index,
             1,
             installed,
             null,
-            TestContext.Current.CancellationToken
-        ),
-        "guid" => ExerciseAsync(
+            cancellationToken);
+
+        // Act
+        var reached = await lookup.ReachAsync(cancellationToken);
+
+        // Assert
+        AssertReached(lookup, reached);
+    }
+
+    /// <summary>Finds the fixed-key access path of a GUID key.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task ReachableFrom_GuidKey_FindsTheOwnedLookupAndPreservesCompleteKeys(
+        string target,
+        bool installed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var lookup = await ArrangeAsync(
+            resources,
             target,
-            index => new Guid(index, 0, 0, new byte[8]),
+            static index => new Guid(index, 0, 0, new byte[8]),
             1,
             installed,
             null,
-            TestContext.Current.CancellationToken
-        ),
-        "varchar" => ExerciseAsync(
+            cancellationToken);
+
+        // Act
+        var reached = await lookup.ReachAsync(cancellationToken);
+
+        // Assert
+        AssertReached(lookup, reached);
+    }
+
+    /// <summary>Finds the fixed-key access path of a converted text key.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task ReachableFrom_TextKey_FindsTheOwnedLookupAndPreservesCompleteKeys(
+        string target,
+        bool installed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var lookup = await ArrangeAsync(
+            resources,
             target,
-            index => new LookupTextKey("key-" + index),
+            static index => new LookupTextKey("key-" + index),
             1,
             installed,
             null,
-            TestContext.Current.CancellationToken
-        ),
-        "composite" => ExerciseAsync(
+            cancellationToken);
+
+        // Act
+        var reached = await lookup.ReachAsync(cancellationToken);
+
+        // Assert
+        AssertReached(lookup, reached);
+    }
+
+    /// <summary>Finds the fixed-key access path of a two-component key.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task ReachableFrom_CompositeKey_FindsTheOwnedLookupAndPreservesCompleteKeys(
+        string target,
+        bool installed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var lookup = await ArrangeAsync(
+            resources,
             target,
-            index => new LookupCompositeKey(17L, new Guid(index, 0, 0, new byte[8])),
+            static index => new LookupCompositeKey(17L, new Guid(index, 0, 0, new byte[8])),
             2,
             installed,
             null,
-            TestContext.Current.CancellationToken
-        ),
-        "wide" => ExerciseAsync(
+            cancellationToken);
+
+        // Act
+        var reached = await lookup.ReachAsync(cancellationToken);
+
+        // Assert
+        AssertReached(lookup, reached);
+    }
+
+    /// <summary>Preserves wide identities with long common prefixes without a lookup index.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task ReachableFrom_WideKey_PreservesWideIdentitiesWithLongCommonPrefixes(
+        string target,
+        bool installed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var lookup = await ArrangeAsync(
+            resources,
             target,
-            index => new string('x', 5000) + index,
+            static index => new string('x', 5000) + index,
             0,
             installed,
             null,
-            TestContext.Current.CancellationToken
-        ),
-        _ => throw new ArgumentOutOfRangeException(nameof(shape)),
-    };
+            cancellationToken);
 
-    /// <summary>Rejects native index drift before publishing a result root and releases operation rows.</summary>
+        // Act
+        var reached = await lookup.ReachAsync(cancellationToken);
+
+        // Assert
+        AssertReached(lookup, reached);
+    }
+
+    /// <summary>Rejects native text-key index drift before publishing a result root and releases operation rows.</summary>
     [Theory]
     [MemberData(nameof(DriftCases))]
-    public Task ExerciseAsync_InstalledNativeIndexDrift_IsRejectedBeforePublication(
+    public async Task ReachableFrom_InstalledTextKeyIndexDrift_IsRejectedBeforePublication(
         string target,
         string drift
-    ) => drift == "order"
-        ? ExerciseAsync(
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var lookup = await ArrangeAsync(
+            resources,
             target,
-            index => new LookupCompositeKey(
-                17L,
-                new Guid(index, 0, 0, new byte[8])),
-            2,
-            true,
-            drift,
-            TestContext.Current.CancellationToken
-        )
-        : ExerciseAsync(
-            target,
-            index => new LookupTextKey("key-" + index),
+            static index => new LookupTextKey("key-" + index),
             1,
             true,
             drift,
-            TestContext.Current.CancellationToken
-        );
+            cancellationToken);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => lookup.ReachAsync(cancellationToken));
+        var installedRows = await InstalledRowsAsync(lookup.Host, cancellationToken);
+
+        // Assert
+        AssertDriftRejected(lookup, failure, installedRows);
+    }
+
+    /// <summary>Rejects a reordered composite-key index before publishing a result root and releases operation rows.</summary>
+    [Theory]
+    [MemberData(nameof(OrderDriftCases))]
+    public async Task ReachableFrom_InstalledCompositeKeyOrderDrift_IsRejectedBeforePublication(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var lookup = await ArrangeAsync(
+            resources,
+            target,
+            static index => new LookupCompositeKey(17L, new Guid(index, 0, 0, new byte[8])),
+            2,
+            true,
+            "order",
+            cancellationToken);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => lookup.ReachAsync(cancellationToken));
+        var installedRows = await InstalledRowsAsync(lookup.Host, cancellationToken);
+
+        // Assert
+        AssertDriftRejected(lookup, failure, installedRows);
+    }
 
     /// <summary>Qualifies secondary SQL Server schema generation without claiming a native engine execution.</summary>
     [Fact]
@@ -219,7 +332,8 @@ public sealed class ProviderResultLookupTests
         Assert.Contains("[K0] uniqueidentifier", script, StringComparison.Ordinal);
     }
 
-    private async Task ExerciseAsync<TKey>(
+    private async Task<Lookup<TKey>> ArrangeAsync<TKey>(
+        GraphTestResources resources,
         string target,
         Func<int, TKey> key,
         int indexedComponents,
@@ -229,20 +343,22 @@ public sealed class ProviderResultLookupTests
     )
         where TKey : notnull
     {
-        // Arrange
-        var localCancellationToken = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
-        var probe = new ResultLookupProbe(database.Target, indexedComponents, installed);
-        await using var host = installed
-            ? database.CreateContext<InstalledResultLookupContext<TKey>>(options =>
-                new InstalledResultLookupContext<TKey>(options, probe))
-            : database.CreateContext<ResultLookupContext<TKey>>(options =>
-                new ResultLookupContext<TKey>(options, probe));
+        var database = resources.Own(
+            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
 
-        await host.Database.EnsureCreatedAsync(localCancellationToken);
-        await using var transaction = await host.Database.BeginTransactionAsync(
-            ProviderTarget.MutationIsolation,
-            localCancellationToken);
+        var probe = new ResultLookupProbe(database.Target, indexedComponents, installed);
+        var host = resources.Own(
+            installed
+                ? database.CreateContext<InstalledResultLookupContext<TKey>>(options =>
+                    new InstalledResultLookupContext<TKey>(options, probe))
+                : database.CreateContext<ResultLookupContext<TKey>>(options =>
+                    new ResultLookupContext<TKey>(options, probe)));
+
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        resources.Own(
+            await host.Database.BeginTransactionAsync(
+                ProviderTarget.MutationIsolation,
+                cancellationToken));
 
         host.AddRange(
             Enumerable
@@ -275,60 +391,70 @@ public sealed class ProviderResultLookupTests
                 ToId = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
 
         if (drift is not null)
         {
-            await AlterLookupAsync(host, database.Target, drift, localCancellationToken);
-            await RejectResultInsertsAsync(host, database.Target, localCancellationToken);
+            await AlterLookupAsync(host, database.Target, drift, cancellationToken);
+            await RejectResultInsertsAsync(host, database.Target, cancellationToken);
         }
 
         probe.Enabled = true;
-        var reached = new List<TKey>();
 
-        // Act
-        var failure = await Record.ExceptionAsync(async () => reached.AddRange(
-            (await host
+        return new Lookup<TKey>(
+            host,
+            probe,
+            key,
+            indexedComponents,
+            host
                 .Graph<ResultLookupGraph<TKey>>()
-                .InGraph(1L)
-                .ReachableFrom(key(1))
-                .ToListAsync(localCancellationToken))
-            .Select(node => node.Key)));
+                .InGraph(1L));
+    }
 
-        // Assert
-        if (drift is not null)
-        {
-            var rejection = Assert.IsType<GraphQueryException>(failure);
-            Assert.Equal(
-                GraphQueryFailureReason.UnsupportedCombination,
-                rejection.Reason);
-
-            Assert.Contains("lookup index inventory", rejection.Message, StringComparison.Ordinal);
-            Assert.False(probe.ObservedResult);
-            Assert.Equal(0L, await InstalledRowsAsync(host, localCancellationToken));
-
-            return;
-        }
-
-        Assert.Null(failure);
+    private static void AssertReached<TKey>(
+        Lookup<TKey> lookup,
+        IReadOnlyList<TKey> reached
+    )
+        where TKey : notnull
+    {
         Assert.Equal(2, reached.Count);
-        Assert.Contains(key(2), reached);
-        Assert.Contains(key(3), reached);
-        Assert.True(probe.ObservedResult, "No genuine owned result table reached the public native consumer.");
+        Assert.Contains(lookup.Key(2), reached);
+        Assert.Contains(lookup.Key(3), reached);
+        Assert.True(lookup.Probe.ObservedResult, "No genuine owned result table reached the public native consumer.");
 
-        if (indexedComponents == 0)
+        if (lookup.IndexedComponents == 0)
         {
-            Assert.False(probe.ObservedLookup);
-            Assert.True(probe.ObservedReference);
+            Assert.False(lookup.Probe.ObservedLookup);
+            Assert.True(lookup.Probe.ObservedReference);
         }
         else
         {
-            Assert.True(probe.ObservedLookup, "No full canonical K tuple exists in the actual native inventory.");
-            Assert.True(probe.ObservedIndexPlan, "EXPLAIN did not establish native lookup eligibility.");
+            Assert.True(
+                lookup.Probe.ObservedLookup,
+                "No full canonical K tuple exists in the actual native inventory.");
+
+            Assert.True(lookup.Probe.ObservedIndexPlan, "EXPLAIN did not establish native lookup eligibility.");
         }
 
-        Assert.Empty(host.ChangeTracker.Entries());
+        Assert.Empty(lookup.Host.ChangeTracker.Entries());
+    }
+
+    private static void AssertDriftRejected<TKey>(
+        Lookup<TKey> lookup,
+        Exception? failure,
+        long installedRows
+    )
+        where TKey : notnull
+    {
+        var rejection = Assert.IsType<GraphQueryException>(failure);
+        Assert.Equal(
+            GraphQueryFailureReason.UnsupportedCombination,
+            rejection.Reason);
+
+        Assert.Contains("lookup index inventory", rejection.Message, StringComparison.Ordinal);
+        Assert.False(lookup.Probe.ObservedResult);
+        Assert.Equal(0L, installedRows);
     }
 
     private static async Task AlterLookupAsync(
@@ -482,6 +608,32 @@ public sealed class ProviderResultLookupTests
 
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
+    }
+
+    private static IEnumerable<ProviderTarget> PrimaryTargets() => ProviderTarget
+        .Selected()
+        .Where(target => !target.IsSqlServer);
+
+    /// <summary>Holds one seeded result-lookup graph and the probe that observes its native consumption.</summary>
+    private sealed record Lookup<TKey>(
+        ResultLookupContext<TKey> Host,
+        ResultLookupProbe Probe,
+        Func<int, TKey> Key,
+        int IndexedComponents,
+        GraphScope<long, TKey, long> Graph
+    )
+        where TKey : notnull
+    {
+        internal async Task<IReadOnlyList<TKey>> ReachAsync(
+            CancellationToken cancellationToken
+        ) => (await Graph
+                .ReachableFrom(Key(1))
+                .ToListAsync(cancellationToken))
+            .Select(node => node.Key)
+
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
+            .ToArray();
     }
 }
 

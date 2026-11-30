@@ -22,45 +22,63 @@ public sealed class GraphNativeEndpointColumnDomainTests
     /// <summary>Compares complete raw values without narrowing to the opposite private field's capacity.</summary>
     [Theory]
     [MemberData(nameof(Domains))]
-    public Task InspectAsync_ReverseEndpointRelation_KeepsSourceFacetsAndNativeNonmatch(
+    public async Task InspectAsync_ReverseEndpointRelation_KeepsSourceFacetsAndNativeNonmatch(
         string target,
         string domain
-    ) => domain is "varchar"
-        ? InspectAsync<GraphPrivateProofEndpointDomainTests.StringGraph>(
-            target,
-            domain,
-            "short",
-            new string('x', 40),
-            new string('x', 32),
-            operationCancellationToken: TestContext.Current.CancellationToken)
-        : InspectAsync<GraphPrivateProofEndpointDomainTests.DecimalGraph>(
-            target,
-            domain,
-            1.12m,
-            1.123m,
-            1.12m,
-            operationCancellationToken: TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var relation = domain is "varchar"
+            ? await ArrangeRelationAsync<GraphPrivateProofEndpointDomainTests.StringGraph>(
+                resources,
+                target,
+                domain,
+                "short",
+                new string('x', 40),
+                new string('x', 32),
+                cancellationToken)
+            : await ArrangeRelationAsync<GraphPrivateProofEndpointDomainTests.DecimalGraph>(
+                resources,
+                target,
+                domain,
+                1.12m,
+                1.123m,
+                1.12m,
+                cancellationToken);
 
-    private async Task InspectAsync<TGraph>(
+        using var observation = relation.Database.Probe.Observe();
+
+        // Act
+        var observed = await ReadReverseRelationAsync(relation, cancellationToken);
+
+        // Assert
+        AssertReverseRelation(relation, observed);
+    }
+
+    // WHY: Mapped column values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+    // object.
+    private async Task<EndpointRelation> ArrangeRelationAsync<TGraph>(
+        GraphTestResources resources,
         string target,
         string domain,
         object first,
         object second,
         object narrowed,
-        CancellationToken operationCancellationToken
+        CancellationToken cancellationToken
     )
         where TGraph : GraphAccess
     {
-        // Arrange
-        var cancellationToken = operationCancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(
+        var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, domain),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
-        await using var context = database.CreateContext();
+        resources.Own(database);
+        var context = resources.Own(database.CreateContext());
         var definition = GraphBinding.Create(context, typeof(TGraph));
         var owner = definition.Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
         var binding = GraphPrivateProofSchema.Bind(definition.Descriptor, owner);
@@ -87,101 +105,134 @@ public sealed class GraphNativeEndpointColumnDomainTests
             second,
             cancellationToken);
 
-        await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
+        var host = resources.Own(await context.Database.BeginTransactionAsync(cancellationToken));
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 256 },
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+        var frame = resources.Own(
+            await MySqlGraphMutationScope.OpenAsync(
+                definition,
+                execution,
+                boundary,
+                cancellationToken));
+
+        return new EndpointRelation(
+            domain,
+            database,
+            context,
             definition,
+            owner,
+            binding,
+            from,
+            to,
+            fromCoordinate,
+            fromUse,
+            toCoordinate,
+            toUse,
+            storedFrom,
+            storedTo,
+            forwardValues,
+            originalTo,
+            host,
             execution,
             boundary,
-            cancellationToken);
+            frame,
+            first,
+            second,
+            narrowed);
+    }
 
+    /// <summary>Reads the forward, reversed and control points through one native endpoint relation.</summary>
+    private static async Task<ReverseRelationObservation> ReadReverseRelationAsync(
+        EndpointRelation relation,
+        CancellationToken cancellationToken
+    )
+    {
         bool[] matches = [false, false, false];
         int rows;
         object? inverseValue;
         int? inverseSize;
         int? inverseScale;
         NativeParameterObservation? inverseParameter;
-        using var observation = database.Probe.Observe();
+        bool trailingRow;
 
-        // Act
         using (var ownerRange = await MySqlGraphPhysicalSource.AcquireAsync(
-            frame,
-            owner.Metadata,
+            relation.Frame,
+            relation.Owner.Metadata,
             new Dictionary<IProperty, object?>(),
             cancellationToken))
         using (var privateRange = await MySqlGraphPhysicalSource.AcquireAsync(
-            frame,
-            binding.Source.Metadata,
-            new Dictionary<IProperty, object?> { [binding.Address[0]] = 7L },
+            relation.Frame,
+            relation.Binding.Source.Metadata,
+            new Dictionary<IProperty, object?> { [relation.Binding.Address[0]] = 7L },
             cancellationToken))
         using (var sourceColumns = await ReadSourceAsync(
-            frame,
-            definition,
-            owner,
+            relation.Frame,
+            relation.Definition,
+            relation.Owner,
             ownerRange,
-            [from, to],
+            [relation.From, relation.To],
             cancellationToken))
         using (var privateColumns = await ReadPrivateAsync(
-            frame,
-            definition,
-            binding,
+            relation.Frame,
+            relation.Definition,
+            relation.Binding,
             privateRange,
-            binding.Address,
+            relation.Binding.Address,
             cancellationToken))
         using (var forwardFrom = MySqlGraphNativeColumnFacts.Relation.ForPrivateUse(
-            frame,
-            definition,
-            binding,
-            fromCoordinate,
-            fromUse,
+            relation.Frame,
+            relation.Definition,
+            relation.Binding,
+            relation.FromCoordinate,
+            relation.FromUse,
             sourceColumns,
             privateColumns))
         using (var forwardTo = MySqlGraphNativeColumnFacts.Relation.ForPrivateUse(
-            frame,
-            definition,
-            binding,
-            toCoordinate,
-            toUse,
+            relation.Frame,
+            relation.Definition,
+            relation.Binding,
+            relation.ToCoordinate,
+            relation.ToUse,
             sourceColumns,
             privateColumns))
         using (var reverseFrom = MySqlGraphNativeColumnFacts.Relation.ForReversedPrivateUse(
-            frame,
-            definition,
-            binding,
-            fromCoordinate,
-            fromUse,
+            relation.Frame,
+            relation.Definition,
+            relation.Binding,
+            relation.FromCoordinate,
+            relation.FromUse,
             sourceColumns,
             sourceColumns,
             privateColumns))
         using (var reverseTo = MySqlGraphNativeColumnFacts.Relation.ForReversedPrivateUse(
-            frame,
-            definition,
-            binding,
-            toCoordinate,
-            toUse,
+            relation.Frame,
+            relation.Definition,
+            relation.Binding,
+            relation.ToCoordinate,
+            relation.ToUse,
             sourceColumns,
             sourceColumns,
             privateColumns))
         using (var inverse = reverseFrom.Reverse())
-        using (var cursor = ownerRange.OpenCursor([from, to]))
+        using (var cursor = ownerRange.OpenCursor([relation.From, relation.To]))
         using (var source = await cursor.ReadAsync(1, cancellationToken)
             ?? throw new InvalidOperationException("The actual endpoint source row is absent."))
         {
-            var rawFrom = source.ReadProviderOperand(0, from);
-            var rawTo = source.ReadProviderOperand(0, to);
-            await using var inverseCommand = context
+            var rawFrom = source.ReadProviderOperand(0, relation.From);
+            var rawTo = source.ReadProviderOperand(0, relation.To);
+            await using var inverseCommand = relation
+                .Context
                 .Database
                 .GetDbConnection()
                 .CreateCommand();
 
             var input = rawTo
-                .Relate(frame, reverseFrom)
-                .Relate(frame, inverse)
-                .Parameter(to, "inverse");
+                .Relate(relation.Frame, reverseFrom)
+                .Relate(relation.Frame, inverse)
+                .Parameter(relation.To, "inverse");
 
             var restored = MySqlGraphCommand.BindNativeParameter(inverseCommand, input);
             inverseValue = restored.Value;
@@ -189,17 +240,17 @@ public sealed class GraphNativeEndpointColumnDomainTests
             inverseScale = input.Mapping.Scale;
             inverseParameter = ObserveParameter(restored);
             using var page = await privateRange.ReadGroupsAsync(
-                    binding.Address,
+                    relation.Binding.Address,
                     [
                         new MySqlGraphPhysicalSource.PointGroup(
                             Tuple(
-                                rawFrom.Relate(frame, forwardFrom),
-                                rawTo.Relate(frame, forwardTo))),
+                                rawFrom.Relate(relation.Frame, forwardFrom),
+                                rawTo.Relate(relation.Frame, forwardTo))),
                         new MySqlGraphPhysicalSource.PointGroup(
                             Tuple(
-                                rawTo.Relate(frame, reverseFrom),
-                                rawFrom.Relate(frame, reverseTo))),
-                        new MySqlGraphPhysicalSource.PointGroup(Tuple(narrowed, first)),
+                                rawTo.Relate(relation.Frame, reverseFrom),
+                                rawFrom.Relate(relation.Frame, reverseTo))),
+                        new MySqlGraphPhysicalSource.PointGroup(Tuple(relation.Narrowed, relation.First)),
                     ],
                     cancellationToken)
                 ?? throw new InvalidOperationException("The genuine forward/control private rows are absent.");
@@ -214,18 +265,19 @@ public sealed class GraphNativeEndpointColumnDomainTests
                 }
             }
 
-            Assert.Null(await cursor.ReadAsync(1, cancellationToken));
+            using var trailingPage = await cursor.ReadAsync(1, cancellationToken);
+            trailingRow = trailingPage is not null;
 
             object?[] Tuple(
                 object a,
                 object b
-            ) => binding.Source.Metadata.FindPrimaryKey()!
+            ) => relation.Binding.Source.Metadata.FindPrimaryKey()!
                 .Properties
                 .Select(property => true switch
                 {
-                    _ when ReferenceEquals(property, storedFrom) => a,
-                    _ when ReferenceEquals(property, storedTo) => b,
-                    _ => forwardValues[property],
+                    _ when ReferenceEquals(property, relation.StoredFrom) => a,
+                    _ when ReferenceEquals(property, relation.StoredTo) => b,
+                    _ => relation.ForwardValues[property],
                 })
 
                 // WHY: Keep this eager materialization explicit instead of using a spread.
@@ -233,43 +285,60 @@ public sealed class GraphNativeEndpointColumnDomainTests
                 .ToArray();
         }
 
-        await frame.CompleteAsync(cancellationToken);
+        await relation.Frame.CompleteAsync(cancellationToken);
 
-        // Assert
-        Assert.Equal(s_expectedBoolTrueFalseTrue, matches);
-        Assert.Equal(2, rows);
-        Assert.Equal(second, inverseValue);
-        Assert.True(SameParameter(originalTo, Assert.IsType<NativeParameterObservation>(inverseParameter)));
-        if (domain is "varchar")
+        return new ReverseRelationObservation(
+            matches,
+            rows,
+            inverseValue,
+            inverseSize,
+            inverseScale,
+            inverseParameter,
+            trailingRow);
+    }
+
+    private static void AssertReverseRelation(
+        EndpointRelation relation,
+        ReverseRelationObservation observed
+    )
+    {
+        Assert.False(observed.TrailingRow);
+        Assert.Equal(s_expectedBoolTrueFalseTrue, observed.Matches);
+        Assert.Equal(2, observed.Rows);
+        Assert.Equal(relation.Second, observed.InverseValue);
+        Assert.True(
+            SameParameter(relation.OriginalTo, Assert.IsType<NativeParameterObservation>(observed.InverseParameter)));
+
+        if (relation.Domain is "varchar")
         {
-            Assert.Equal(64, inverseSize);
+            Assert.Equal(64, observed.InverseSize);
         }
         else
         {
-            Assert.Equal(3, inverseScale);
+            Assert.Equal(3, observed.InverseScale);
         }
 
-        Assert.Empty(owner.Metadata.GetForeignKeys());
+        Assert.Empty(relation.Owner.Metadata.GetForeignKeys());
         Assert.DoesNotContain(
-            binding.Origins.SelectMany(coordinate => coordinate.Uses),
+            relation.Binding.Origins.SelectMany(coordinate => coordinate.Uses),
             origin => origin is GraphPrivateProofSchema.ForeignKeyOrigin);
 
-        Assert.Equal(2, database.Probe.Commands.Count(command => IsColumns(command.Sql)));
+        Assert.Equal(2, relation.Database.Probe.Commands.Count(command => IsColumns(command.Sql)));
         var point = Assert.Single(
-            database.Probe.Commands,
+            relation.Database.Probe.Commands,
             command => command.Sql.Contains(
                 "__doka_matches",
                 StringComparison.Ordinal));
 
-        Assert.Contains(point.Parameters, parameter => SameParameter(originalTo, parameter));
-        Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
-        Assert.Equal(0L, execution.RetainedRecords);
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Equal(0, database.Probe.HostConstructions);
-        Assert.Equal(0, database.Probe.HostMaterializations);
-        Assert.False(boundary.EffectsMayHaveDispatched);
-        Assert.Empty(boundary.CleanupFailures);
-        Assert.Same(host, context.Database.CurrentTransaction);
+        Assert.Contains(point.Parameters, parameter => SameParameter(relation.OriginalTo, parameter));
+        Assert.All(relation.Database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
+        Assert.Equal(0L, relation.Execution.RetainedRecords);
+        Assert.Equal(0, relation.Database.Probe.OpenReaders);
+        Assert.Equal(0, relation.Database.Probe.HostConstructions);
+        Assert.Equal(0, relation.Database.Probe.HostMaterializations);
+        Assert.False(relation.Boundary.EffectsMayHaveDispatched);
+        Assert.Empty(relation.Boundary.CleanupFailures);
+        Assert.Same(relation.Host, relation.Context.Database.CurrentTransaction);
     }
 
     /// <summary>Cannot substitute another genuinely observed property for a required domain witness.</summary>
@@ -545,8 +614,8 @@ public sealed class GraphNativeEndpointColumnDomainTests
             .GetDbConnection()
             .CreateCommand();
 
-        var columns = new List<string>();
-        var names = new List<string>();
+        List<string> columns = [];
+        List<string> names = [];
         DbParameter? original = null;
         foreach (var (property, value) in values)
         {
@@ -779,4 +848,46 @@ public sealed class GraphNativeEndpointColumnDomainTests
             });
         }
     }
+
+    // WHY: Mapped column values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+    // object.
+    /// <summary>Holds one arranged endpoint relation, its seeded rows and the native frame it reads through.</summary>
+    private sealed record EndpointRelation(
+        string Domain,
+        NativeDatabase Database,
+        NativeContext Context,
+        GraphBinding Definition,
+        GraphSourceDescriptor Owner,
+        GraphPrivateProofSchema.Binding Binding,
+        IProperty From,
+        IProperty To,
+        int FromCoordinate,
+        int FromUse,
+        int ToCoordinate,
+        int ToUse,
+        IProperty StoredFrom,
+        IProperty StoredTo,
+        Dictionary<IProperty, object?> ForwardValues,
+        NativeParameterObservation OriginalTo,
+        IDbContextTransaction Host,
+        GraphExecutionScope Execution,
+        MySqlGraphMutationBoundary Boundary,
+        MySqlGraphMutationScope Frame,
+        object First,
+        object Second,
+        object Narrowed
+    );
+
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
+    /// <summary>Holds what one native endpoint relation read observed.</summary>
+    private sealed record ReverseRelationObservation(
+        bool[] Matches,
+        int Rows,
+        object? InverseValue,
+        int? InverseSize,
+        int? InverseScale,
+        NativeParameterObservation? InverseParameter,
+        bool TrailingRow
+    );
 }

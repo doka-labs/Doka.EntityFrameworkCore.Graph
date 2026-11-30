@@ -19,47 +19,74 @@ public sealed class GraphPrivateProofLiteralDomainTests
     /// <summary>Uses native column equality as the oracle for accepted and rejected spelling classes.</summary>
     [Theory]
     [MemberData(nameof(Domains))]
-    public Task InspectAsync_SelectedConstant_CheckPreservesActualColumnComparisonDomain(
+    public async Task InspectAsync_SelectedConstant_CheckPreservesActualColumnComparisonDomain(
         string target,
         string charset,
         string collation,
         string sqlMode
-    ) => InspectAsync(
-        target,
-        charset,
-        collation,
-        sqlMode,
-        false,
-        operationCancellationToken: TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var domain = await ArrangeDomainAsync(resources, target, charset, collation, sqlMode, cancellationToken);
+
+        // Act
+        var observations = await ObserveSpellingsAsync(domain, false, cancellationToken);
+
+        // Assert
+        AssertSpellings(domain, false, observations);
+    }
 
     /// <summary>Preserves MariaDB's CHAR behavior and proves MySQL's persisted charset-loss counterexample.</summary>
     [Theory]
     [MemberData(nameof(Domains))]
-    public Task InspectAsync_ByteCharacterCandidate_ExposesActualNativeSerializationBehavior(
+    public async Task InspectAsync_ByteCharacterCandidate_ExposesActualNativeSerializationBehavior(
         string target,
         string charset,
         string collation,
         string sqlMode
-    ) => InspectAsync(
-        target,
-        charset,
-        collation,
-        sqlMode,
-        true,
-        operationCancellationToken: TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var domain = await ArrangeDomainAsync(resources, target, charset, collation, sqlMode, cancellationToken);
 
-    private async Task InspectAsync(
+        // Act
+        var observations = await ObserveSpellingsAsync(domain, true, cancellationToken);
+
+        // Assert
+        AssertSpellings(domain, true, observations);
+
+        if (!domain.MariaDb
+            && charset is "latin1")
+        {
+            Assert.Contains(
+                observations,
+                observed => observed.Value == (char)0x0001 + "caf\u00e9"
+                    && observed.Spelling == observed.Value
+                    && observed is
+                    {
+                        Character: true,
+                        Expected: true,
+                        NativeCandidate: false,
+                        Failure: MySqlException { Number: 3819 },
+                        ProductFailure: null,
+                    });
+        }
+    }
+
+    private async Task<LiteralDomain> ArrangeDomainAsync(
+        GraphTestResources resources,
         string target,
         string charset,
         string collation,
         string sqlMode,
-        bool character,
-        CancellationToken operationCancellationToken
+        CancellationToken cancellationToken
     )
     {
-        // Arrange
-        var cancellationToken = operationCancellationToken;
-        await using var database = await _servers.CreateDatabaseAsync(
+        var database = await _servers.CreateDatabaseAsync(
             target,
             model => Configure(
                 model,
@@ -69,7 +96,8 @@ public sealed class GraphPrivateProofLiteralDomainTests
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
-        await using var context = database.CreateContext();
+        resources.Own(database);
+        var context = resources.Own(database.CreateContext());
         await context.Database.OpenConnectionAsync(cancellationToken);
         await context.Database.ExecuteSqlRawAsync("SET SESSION sql_mode={0}", [sqlMode], cancellationToken);
         var entity = context
@@ -82,51 +110,69 @@ public sealed class GraphPrivateProofLiteralDomainTests
             context.GetService<IRelationalTypeMappingSource>(),
             context.GetService<ISqlGenerationHelper>());
 
-        var facts = Assert.Single(
-            policy.CaptureProperty(
+        var facts = policy
+            .CaptureProperty(
                 (IConventionEntityType)entity,
-                (IConventionProperty)property));
+                (IConventionProperty)property)
+            .Single();
 
-        Assert.Equal(charset, facts.CharacterSet?.Value);
-        Assert.Equal(collation, facts.Collation);
         var mapping = property.GetRelationalTypeMapping();
         var helper = context.GetService<ISqlGenerationHelper>();
         var mariaDb = MySqlTestSessionFacts.IsMariaDb(context);
-        var rejectedCode = mariaDb
-            ? 4025
-            : 3819;
 
         var values = new[]
         {
             "\t",
             "\\x09",
-            "a'\u0001\\z",
+            "a'" + (char)0x0001 + "\\z",
             "plain'quote",
             "caf\u00e9",
-            "\u0001caf\u00e9",
-            "\u0001" + new string('\u00e9', 300),
+            (char)0x0001 + "café",
+            (char)0x0001 + new string('é', 300),
             "\\\u00e5",
         };
 
-        var observations = new List<Observation>();
+        return new LiteralDomain(
+            charset,
+            collation,
+            sqlMode,
+            database,
+            context,
+            entity,
+            property,
+            policy,
+            facts,
+            mapping,
+            helper,
+            mariaDb,
+            values);
+    }
 
-        // Act
-        for (var index = 0; index < values.Length; index++)
+    /// <summary>Installs each candidate CHECK and records how the native engine treats every spelling.</summary>
+    private static async Task<List<Observation>> ObserveSpellingsAsync(
+        LiteralDomain domain,
+        bool character,
+        CancellationToken cancellationToken
+    )
+    {
+        List<Observation> observations = [];
+
+        for (var index = 0; index < domain.Values.Length; index++)
         {
-            var expectedTable = helper.DelimitIdentifier($$"""ExpectedDomain{{index}}""");
-            var checkedTable = helper.DelimitIdentifier($$"""CheckedDomain{{index}}""");
-            var selectedTable = helper.DelimitIdentifier($$"""SelectedDomain{{index}}""");
+            var expectedTable = domain.Helper.DelimitIdentifier($$"""ExpectedDomain{{index}}""");
+            var checkedTable = domain.Helper.DelimitIdentifier($$"""CheckedDomain{{index}}""");
+            var selectedTable = domain.Helper.DelimitIdentifier($$"""SelectedDomain{{index}}""");
             var checkName = $$"""CandidateCheck{{index}}""";
             var definition = $$"""
-                 (`Id` int NOT NULL PRIMARY KEY, `Value` {{mapping.StoreType}} CHARACTER SET
-                {{facts.CharacterSet!.Value}} COLLATE {{facts.Collation}} NOT NULL
+                 (`Id` int NOT NULL PRIMARY KEY, `Value` {{domain.Mapping.StoreType}} CHARACTER SET
+                {{domain.Facts.CharacterSet!.Value}} COLLATE {{domain.Facts.Collation}} NOT NULL
                 """;
 
-            var literal = mapping.GenerateSqlLiteral(values[index]);
-            var selected = policy.ComponentLiteralCheckSql(
-                (IConventionEntityType)entity,
-                (IConventionProperty)property,
-                new GraphConstantValue(typeof(string), values[index]));
+            var literal = domain.Mapping.GenerateSqlLiteral(domain.Values[index]);
+            var selected = domain.Policy.ComponentLiteralCheckSql(
+                (IConventionEntityType)domain.Entity,
+                (IConventionProperty)domain.Property,
+                new GraphConstantValue(typeof(string), domain.Values[index]));
 
             var selectedCharacter = character && literal.StartsWith('_');
             var candidate = selectedCharacter
@@ -138,52 +184,58 @@ public sealed class GraphPrivateProofLiteralDomainTests
                 : $$"""`Value` IS NOT NULL AND `Value` = {{candidate}}""";
 
             await MaintenanceFixture.ExecuteAsync(
-                context,
+                domain.Context,
                 $$"""CREATE TABLE {{expectedTable}}{{definition}}) ENGINE=InnoDB""",
                 cancellationToken);
 
             await MaintenanceFixture.ExecuteAsync(
-                context,
+                domain.Context,
                 $$"""
                 CREATE TABLE {{checkedTable}}{{definition}}, CONSTRAINT
-                {{helper.DelimitIdentifier(checkName)}} CHECK ({{candidateCheck}})) ENGINE=InnoDB
+                {{domain.Helper.DelimitIdentifier(checkName)}} CHECK ({{candidateCheck}})) ENGINE=InnoDB
                 """,
                 cancellationToken);
 
             if (selectedCharacter)
             {
                 await MaintenanceFixture.ExecuteAsync(
-                    context,
+                    domain.Context,
                     $$"""CREATE TABLE {{selectedTable}}{{definition}}, CHECK ({{selected}})) ENGINE=InnoDB""",
                     cancellationToken);
             }
 
             var catalog = await GraphPrivateProofStorageTests.ReadCheckClauseAsync(
-                context,
+                domain.Context,
                 $$"""CheckedDomain{{index}}""",
                 checkName,
                 false,
                 cancellationToken);
 
-            var spellings = index == values.Length - 1
+            var spellings = index == domain.Values.Length - 1
                 ? new[]
                 {
-                    values[index],
+                    domain.Values[index],
                     "\\a",
                     "\\A",
                     "\\\u00c5",
                     "\\\u00e4",
-                    values[index] + "!",
+                    domain.Values[index] + "!",
                 }
-                : new[] { values[index], values[index] + "!" };
+                : new[] { domain.Values[index], domain.Values[index] + "!" };
 
             for (var row = 0; row < spellings.Length; row++)
             {
-                await InsertAsync(context, expectedTable, row, spellings[row], cancellationToken);
-                var expected = await EqualAsync(context, expectedTable, row, values[index], cancellationToken);
-                var nativeCandidate = selectedCharacter && !mariaDb
+                await InsertAsync(domain.Context, expectedTable, row, spellings[row], cancellationToken);
+                var expected = await EqualAsync(
+                    domain.Context,
+                    expectedTable,
+                    row,
+                    domain.Values[index],
+                    cancellationToken);
+
+                var nativeCandidate = selectedCharacter && !domain.MariaDb
                     ? await EvaluateAsync(
-                        context,
+                        domain.Context,
                         expectedTable,
                         row,
                         CharacterLiteral(literal, false),
@@ -191,7 +243,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
                     : expected;
 
                 var failure = await Record.ExceptionAsync(() => InsertAsync(
-                    context,
+                    domain.Context,
                     checkedTable,
                     row,
                     spellings[row],
@@ -199,7 +251,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
 
                 var productFailure = selectedCharacter
                     ? await Record.ExceptionAsync(() => InsertAsync(
-                        context,
+                        domain.Context,
                         selectedTable,
                         row,
                         spellings[row],
@@ -208,7 +260,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
 
                 observations.Add(
                     new Observation(
-                        values[index],
+                        domain.Values[index],
                         spellings[row],
                         literal,
                         candidateCheck,
@@ -221,7 +273,18 @@ public sealed class GraphPrivateProofLiteralDomainTests
             }
         }
 
-        // Assert
+        return observations;
+    }
+
+    private static void AssertSpellings(
+        LiteralDomain domain,
+        bool character,
+        List<Observation> observations
+    )
+    {
+        Assert.Equal(domain.Charset, domain.Facts.CharacterSet?.Value);
+        Assert.Equal(domain.Collation, domain.Facts.Collation);
+
         // WHY: Inspect the captured native observations in their recorded order.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < observations.Count; index++)
@@ -230,9 +293,9 @@ public sealed class GraphPrivateProofLiteralDomainTests
             var evidence = JsonSerializer.Serialize(
                 new
                 {
-                    charset,
-                    collation,
-                    sqlMode,
+                    domain.Charset,
+                    domain.Collation,
+                    domain.SqlMode,
                     character,
                     observed.Value,
                     observed.Spelling,
@@ -248,19 +311,19 @@ public sealed class GraphPrivateProofLiteralDomainTests
             Assert.True(
                 observed.Expected
                     ? observed.ProductFailure is null
-                    : observed.ProductFailure is MySqlException product && product.Number == rejectedCode,
+                    : observed.ProductFailure is MySqlException product && product.Number == domain.RejectedCode,
                 evidence);
 
             Assert.True(
                 observed.NativeCandidate
                     ? observed.Failure is null
-                    : observed.Failure is MySqlException candidate && candidate.Number == rejectedCode,
+                    : observed.Failure is MySqlException candidate && candidate.Number == domain.RejectedCode,
                 evidence);
 
             if (observed.Character)
             {
                 var installed = observed.Catalog.Replace(" ", string.Empty, StringComparison.Ordinal);
-                var printed = CharacterLiteral(observed.Literal, mariaDb)
+                var printed = CharacterLiteral(observed.Literal, domain.MariaDb)
                     .Replace(
                         " ",
                         string.Empty,
@@ -268,7 +331,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
 
                 Assert.Contains(printed, installed, StringComparison.OrdinalIgnoreCase);
 
-                if (!mariaDb)
+                if (!domain.MariaDb)
                 {
                     // WHY: The actual MySQL CHECK printer drops USING; its native binary CHAR
                     // evaluation is the rejected candidate's behavior, not the selected product contract.
@@ -277,26 +340,8 @@ public sealed class GraphPrivateProofLiteralDomainTests
             }
         }
 
-        if (character
-            && !mariaDb
-            && charset is "latin1")
-        {
-            Assert.Contains(
-                observations,
-                observed => observed.Value == "\u0001caf\u00e9"
-                    && observed.Spelling == observed.Value
-                    && observed is
-                    {
-                        Character: true,
-                        Expected: true,
-                        NativeCandidate: false,
-                        Failure: MySqlException { Number: 3819 },
-                        ProductFailure: null,
-                    });
-        }
-
-        Assert.Empty(context.ChangeTracker.Entries());
-        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(domain.Context.ChangeTracker.Entries());
+        Assert.Equal(0, domain.Database.Probe.OpenReaders);
     }
 
     private static string CharacterLiteral(
@@ -310,10 +355,15 @@ public sealed class GraphPrivateProofLiteralDomainTests
         }
 
         var separator = literal.IndexOf(' ');
-        Assert.True(separator > 1);
         var hex = literal[(separator + 1)..];
-        Assert.StartsWith("X'", hex);
-        Assert.EndsWith("'", hex);
+
+        if (separator <= 1
+            || !hex.StartsWith("X'", StringComparison.Ordinal)
+            || !hex.EndsWith('\''))
+        {
+            throw new InvalidOperationException("A charset-introduced literal must carry one hexadecimal payload.");
+        }
+
         var bytes = Convert.FromHexString(hex[2..^1]);
         var arguments = bytes.Length == 0
             ? "NULL"
@@ -445,6 +495,28 @@ public sealed class GraphPrivateProofLiteralDomainTests
             .Property(row => row.Value)
             .HasMaxLength(512)
             .IsRequired();
+    }
+
+    /// <summary>Holds one arranged declared column domain and the native session that inspects it.</summary>
+    private sealed record LiteralDomain(
+        string Charset,
+        string Collation,
+        string SqlMode,
+        NativeDatabase Database,
+        NativeContext Context,
+        IEntityType Entity,
+        IProperty Property,
+        MySqlGraphModelPolicy Policy,
+        GraphNativePropertyFacts Facts,
+        RelationalTypeMapping Mapping,
+        ISqlGenerationHelper Helper,
+        bool MariaDb,
+        string[] Values
+    )
+    {
+        internal int RejectedCode => MariaDb
+            ? 4025
+            : 3819;
     }
 
     private sealed record Observation(

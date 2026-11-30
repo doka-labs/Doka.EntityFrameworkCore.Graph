@@ -37,45 +37,95 @@ public sealed class GraphPrivateProofEndpointDomainTests
     /// <summary>Preserves full source values when a reverse point cannot fit the opposite stored field.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task InspectAsync_DirectUEndpointNativeEquality_PreservesObservedSourceFacets(
+    public async Task InspectAsync_DirectUEndpointNativeEquality_PreservesObservedSourceFacets(
         string target,
         string domain
-    ) => domain is "varchar"
-        ? InspectAsync<StringGraph>(
-            target,
-            ConfigureString,
-            "short",
-            new string('x', 40),
-            new string('x', 32),
-            operationCancellationToken: TestContext.Current.CancellationToken)
-        : InspectAsync<DecimalGraph>(
-            target,
-            ConfigureDecimal,
-            1.12m,
-            1.123m,
-            1.12m,
-            operationCancellationToken: TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var endpoint = domain is "varchar"
+            ? await ArrangeEndpointAsync<StringGraph>(
+                resources,
+                target,
+                ConfigureString,
+                "short",
+                new string('x', 40),
+                new string('x', 32),
+                cancellationToken)
+            : await ArrangeEndpointAsync<DecimalGraph>(
+                resources,
+                target,
+                ConfigureDecimal,
+                1.12m,
+                1.123m,
+                1.12m,
+                cancellationToken);
 
-    private async Task InspectAsync<TGraph>(
+        // Act
+        var forward = await CountAsync(
+            endpoint.Context,
+            endpoint.Binding,
+            endpoint.ForwardValues,
+            endpoint.From,
+            endpoint.First,
+            endpoint.To,
+            endpoint.Second,
+            endpoint.StoredFrom,
+            endpoint.StoredTo,
+            cancellationToken);
+
+        var reverse = await CountAsync(
+            endpoint.Context,
+            endpoint.Binding,
+            endpoint.ForwardValues,
+            endpoint.To,
+            endpoint.Second,
+            endpoint.From,
+            endpoint.First,
+            endpoint.StoredFrom,
+            endpoint.StoredTo,
+            cancellationToken);
+
+        var control = await CountAsync(
+            endpoint.Context,
+            endpoint.Binding,
+            endpoint.ForwardValues,
+            endpoint.From,
+            endpoint.NarrowedControl,
+            endpoint.From,
+            endpoint.First,
+            endpoint.StoredFrom,
+            endpoint.StoredTo,
+            cancellationToken);
+
+        // Assert
+        AssertEndpointCounts(endpoint, forward, reverse, control);
+    }
+
+    // WHY: Mapped column values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+    // object.
+    private async Task<Endpoint> ArrangeEndpointAsync<TGraph>(
+        GraphTestResources resources,
         string target,
         Action<ModelBuilder> configure,
         object first,
         object second,
         object narrowedControl,
-        CancellationToken operationCancellationToken
+        CancellationToken cancellationToken
     )
         where TGraph : GraphAccess
     {
-        // Arrange
-        var cancellationToken = operationCancellationToken;
-        await using var database = await _servers.CreateDatabaseAsync(
+        var database = await _servers.CreateDatabaseAsync(
             target,
             configure,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
-        await using var context = database.CreateContext();
+        resources.Own(database);
+        var context = resources.Own(database.CreateContext());
         await context.Database.OpenConnectionAsync(cancellationToken);
         var definition = GraphBinding.Create(context, typeof(TGraph))
             .Descriptor;
@@ -94,15 +144,6 @@ public sealed class GraphPrivateProofEndpointDomainTests
 
         var storedTo = binding.Source.TargetKey!.Components.Single()
             .Property!.Metadata;
-
-        Assert.Equal(GraphEndpointBindingKind.Direct, source.SourceKey.BindingKind);
-        Assert.Equal(GraphEndpointBindingKind.Direct, source.TargetKey.BindingKind);
-        Assert.Empty(source.Metadata.GetForeignKeys());
-        Assert.NotEqual(
-            from.GetRelationalTypeMapping()
-                .StoreType,
-            to.GetRelationalTypeMapping()
-                .StoreType);
 
         foreach (var value in new[] { first, second, narrowedControl }.Distinct())
         {
@@ -132,71 +173,19 @@ public sealed class GraphPrivateProofEndpointDomainTests
         await InsertAsync(context, binding.Source.Metadata, forwardValues, cancellationToken);
         await InsertAsync(context, binding.Source.Metadata, ProofValues(narrowedControl, first), cancellationToken);
 
-        // Act
-        var forward = await CountAsync(
+        return new Endpoint(
+            database,
             context,
+            source,
             binding,
-            forwardValues,
             from,
-            first,
             to,
-            second,
             storedFrom,
             storedTo,
-            cancellationToken);
-
-        var reverse = await CountAsync(
-            context,
-            binding,
-            forwardValues,
-            to,
-            second,
-            from,
             first,
-            storedFrom,
-            storedTo,
-            cancellationToken);
-
-        var control = await CountAsync(
-            context,
-            binding,
-            forwardValues,
-            from,
+            second,
             narrowedControl,
-            from,
-            first,
-            storedFrom,
-            storedTo,
-            cancellationToken);
-
-        // Assert
-        var evidence = JsonSerializer.Serialize(
-            new
-            {
-                sourceFrom = from.GetRelationalTypeMapping()
-                    .StoreType,
-                sourceTo = to.GetRelationalTypeMapping()
-                    .StoreType,
-                storedFrom = storedFrom.GetRelationalTypeMapping()
-                    .StoreType,
-                storedTo = storedTo.GetRelationalTypeMapping()
-                    .StoreType,
-                forward,
-                reverse,
-                control,
-            });
-
-        Assert.True(forward.Count == 1 && reverse.Count == 0 && control.Count == 1, evidence);
-        var expected = second is string text
-            ? Convert.ToHexString(Encoding.UTF8.GetBytes(text))
-            : "1.123";
-
-        Assert.Equal(expected, reverse.SourceValue);
-        Assert.NotEqual(reverse.SourceValue, control.SourceValue);
-        Assert.Empty(context.ChangeTracker.Entries());
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Equal(0, database.Probe.HostConstructions);
-        Assert.Equal(0, database.Probe.HostMaterializations);
+            forwardValues);
 
         Dictionary<IProperty, object?> ProofValues(
             object a,
@@ -230,10 +219,58 @@ public sealed class GraphPrivateProofEndpointDomainTests
                 values[component] = Guid.Empty;
             }
 
-            Assert.All(binding.Address, property => Assert.True(values.ContainsKey(property)));
+            if (!binding.Address.All(values.ContainsKey))
+            {
+                throw new InvalidOperationException("The arranged proof row must fill every address column.");
+            }
 
             return values;
         }
+    }
+
+    private static void AssertEndpointCounts(
+        Endpoint endpoint,
+        (long Count, string SourceValue) forward,
+        (long Count, string SourceValue) reverse,
+        (long Count, string SourceValue) control
+    )
+    {
+        Assert.Equal(GraphEndpointBindingKind.Direct, endpoint.Source.SourceKey!.BindingKind);
+        Assert.Equal(GraphEndpointBindingKind.Direct, endpoint.Source.TargetKey!.BindingKind);
+        Assert.Empty(endpoint.Source.Metadata.GetForeignKeys());
+        Assert.NotEqual(
+            endpoint.From.GetRelationalTypeMapping()
+                .StoreType,
+            endpoint.To.GetRelationalTypeMapping()
+                .StoreType);
+
+        var evidence = JsonSerializer.Serialize(
+            new
+            {
+                sourceFrom = endpoint.From.GetRelationalTypeMapping()
+                    .StoreType,
+                sourceTo = endpoint.To.GetRelationalTypeMapping()
+                    .StoreType,
+                storedFrom = endpoint.StoredFrom.GetRelationalTypeMapping()
+                    .StoreType,
+                storedTo = endpoint.StoredTo.GetRelationalTypeMapping()
+                    .StoreType,
+                forward,
+                reverse,
+                control,
+            });
+
+        Assert.True(forward.Count == 1 && reverse.Count == 0 && control.Count == 1, evidence);
+        var expected = endpoint.Second is string text
+            ? Convert.ToHexString(Encoding.UTF8.GetBytes(text))
+            : "1.123";
+
+        Assert.Equal(expected, reverse.SourceValue);
+        Assert.NotEqual(reverse.SourceValue, control.SourceValue);
+        Assert.Empty(endpoint.Context.ChangeTracker.Entries());
+        Assert.Equal(0, endpoint.Database.Probe.OpenReaders);
+        Assert.Equal(0, endpoint.Database.Probe.HostConstructions);
+        Assert.Equal(0, endpoint.Database.Probe.HostMaterializations);
     }
 
     private static async Task InsertAsync(
@@ -245,8 +282,8 @@ public sealed class GraphPrivateProofEndpointDomainTests
     {
         var store = StoreObjectIdentifier.Table(metadata.GetTableName()!, metadata.GetSchema());
         var helper = context.GetService<ISqlGenerationHelper>();
-        var columns = new List<string>();
-        var parameters = new List<string>();
+        List<string> columns = [];
+        List<string> parameters = [];
         await using var command = context
             .Database
             .GetDbConnection()
@@ -298,7 +335,7 @@ public sealed class GraphPrivateProofEndpointDomainTests
             binding.Source.Metadata.GetSchema());
 
         var helper = context.GetService<ISqlGenerationHelper>();
-        var predicates = new List<string>();
+        List<string> predicates = [];
         string? echo = null;
         await using var command = context
             .Database
@@ -482,6 +519,24 @@ public sealed class GraphPrivateProofEndpointDomainTests
                     .ToTable("DomainDecimalProofs")));
         });
     }
+
+    // WHY: Mapped column values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+    // object.
+    /// <summary>Holds one arranged endpoint pair, its stored proof row and the native resources it reads.</summary>
+    private sealed record Endpoint(
+        NativeDatabase Database,
+        NativeContext Context,
+        GraphSourceDescriptor Source,
+        GraphPrivateProofSchema.Binding Binding,
+        IProperty From,
+        IProperty To,
+        IProperty StoredFrom,
+        IProperty StoredTo,
+        object First,
+        object Second,
+        object NarrowedControl,
+        Dictionary<IProperty, object?> ForwardValues
+    );
 
     /// <summary>Uses direct native text endpoints with differing capacities.</summary>
     public sealed class StringGraph : GraphAccess<long, string>;

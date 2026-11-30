@@ -9,6 +9,9 @@
   <ItemGroup Label="Actual Docker client observation">
     <Compile Include="../Shared/ContainerChecks/GraphDockerClientObservation.cs" Link="Fixtures/GraphDockerClientObservation.cs" />
   </ItemGroup>
+  <ItemGroup Label="Shared Arrange resource ownership">
+    <Compile Include="../Shared/GraphTestResources.cs" Link="Infrastructure/GraphTestResources.cs" />
+  </ItemGroup>
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>

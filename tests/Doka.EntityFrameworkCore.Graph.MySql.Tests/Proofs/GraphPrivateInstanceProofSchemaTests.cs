@@ -5,9 +5,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Exercises generated proof-address DDL, independently of mutation permits or proof freshness.</summary>
 public sealed partial class GraphPrivateInstanceProofSchemaTests
 {
+    private const int CompleteKeyLabelLength = 767;
     private static readonly string[] s_expectedStringU0001F600Z = ["\U0001F600", "z"];
     private static readonly string[] s_expectedStringZu0001F600 = ["z", "\U0001F600"];
-
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 
@@ -388,6 +388,32 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         }
     }
 
+    /// <summary>Pairs MySQL targets with an ENUM label at the complete-key boundary, beyond MySQL's label limit.</summary>
+    public static TheoryData<string, bool> OversizedFiniteLabelCases
+    {
+        get
+        {
+            var cases = new TheoryData<string, bool>();
+
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
+            {
+                var target = selectedTargets[targetIndex];
+
+                if (!target.IsMariaDb)
+                {
+                    cases.Add(target.Alias, false);
+                    cases.Add(target.Alias, true);
+                }
+            }
+
+            return cases;
+        }
+    }
+
     public static TheoryData<string, bool, string, string, string, string, string, int> FiniteModeCases
     {
         get
@@ -525,21 +551,23 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                         "A",
                         1);
 
-                    var wide = new string('a', 767);
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "complete-key-boundary",
-                        $$"""enum('{{wide}}')""",
-                        "enum('b')",
-                        wide,
-                        "b",
-                        767);
-
-                    if (!target.IsMariaDb)
+                    if (target.IsMariaDb)
                     {
-                        // WHY: MySQL limits each ENUM label to 255 characters. Keep the wider
-                        // MariaDB boundary as a native negative, and exercise MySQL's actual maximum too.
+                        var wide = new string('a', CompleteKeyLabelLength);
+                        cases.Add(
+                            target.Alias,
+                            noEscapes,
+                            "complete-key-boundary",
+                            $$"""enum('{{wide}}')""",
+                            "enum('b')",
+                            wide,
+                            "b",
+                            CompleteKeyLabelLength);
+                    }
+                    else
+                    {
+                        // WHY: MySQL limits each ENUM label to 255 characters. The wider MariaDB boundary is a
+                        // native negative there, and the actual MySQL maximum is exercised too.
                         var nativeMaximum = new string('a', 255);
                         cases.Add(
                             target.Alias,
@@ -1041,7 +1069,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         command.Parameters.Clear();
         command.CommandText = "SELECT `Id` FROM `RangeA` ORDER BY `Id` + 0";
         await PrepareFixtureCommandAsync(command, operationCancellationToken: cancellationToken);
-        var members = new List<string>();
+        List<string> members = [];
 
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
@@ -1269,56 +1297,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
-        var options = new DbContextOptionsBuilder<NativeContext>();
-        database.ConfigureOptions(options, pooling: false, reset: true);
-        await using var context = new NativeContext(options.Options)
-        {
-            Configuration = model => ConfigureRange<string>(model, first, second, first),
-            EngineVersion = database.Target.ServerVersion,
-        };
-
-        database.TrackContext(context);
-        var transport = new MySqlConnectionStringBuilder(
-            context.Database.GetDbConnection()
-                .ConnectionString)
-        {
-            NoBackslashEscapes = noEscapes,
-            IgnorePrepare = false,
-        };
-
-        // WHY: The connector's text lexer uses its connection option, not a later SET command.
-        // Keep that option aligned while deliberately exercising both actual native SQL modes.
-        context.Database.SetConnectionString(transport.ConnectionString);
-        await context.Database.OpenConnectionAsync(cancellationToken);
+        await using var context = await OpenFiniteContextAsync(database, noEscapes, first, second, cancellationToken);
+        await context.Database.EnsureCreatedAsync(cancellationToken);
         await using var mode = context
             .Database
             .GetDbConnection()
             .CreateCommand();
 
-        mode.CommandText = "SET SESSION sql_mode = REPLACE(@@sql_mode, 'ANSI_QUOTES', '')";
-        await mode.ExecuteNonQueryAsync(cancellationToken);
-        mode.CommandText = noEscapes
-            ? "SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_BACKSLASH_ESCAPES')"
-            : "SET SESSION sql_mode = REPLACE(@@sql_mode, 'NO_BACKSLASH_ESCAPES', '')";
-
-        await mode.ExecuteNonQueryAsync(cancellationToken);
-
-        if (!database.Target.IsMariaDb
-            && profile is "complete-key-boundary")
-        {
-            // Act
-            var unsupported = await Record.ExceptionAsync(async () =>
-                await context.Database.EnsureCreatedAsync(cancellationToken));
-
-            // Assert
-            var native = Assert.IsType<MySqlException>(unsupported);
-            Assert.Contains("Too long enumeration/set value", native.Message, StringComparison.Ordinal);
-            Assert.Equal(0, database.Probe.OpenReaders);
-
-            return;
-        }
-
-        await context.Database.EnsureCreatedAsync(cancellationToken);
         mode.CommandText = "SELECT @@SESSION.sql_mode";
         var activeModes = await mode.ExecuteScalarAsync(cancellationToken) as string
             ?? throw new InvalidOperationException("The native session did not return its SQL mode.");
@@ -1360,6 +1345,90 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                 _ => "utf8mb4_unicode_ci",
             },
             observed.Collation);
+    }
+
+    /// <summary>Rejects an ENUM label beyond MySQL's native label limit before any schema row is written.</summary>
+
+    // WHY: A MariaDB-only target selection has no MySQL case; xUnit then skips the theory instead of failing it.
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(OversizedFiniteLabelCases))]
+    public async Task EnsureCreatedAsync_OversizedFiniteLabel_RejectsTheSchema(
+        string target,
+        bool noEscapes
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
+        await using var context = await OpenFiniteContextAsync(
+            database,
+            noEscapes,
+            $$"""enum('{{new string('a', CompleteKeyLabelLength)}}')""",
+            "enum('b')",
+            cancellationToken);
+
+        // Act
+        var unsupported = await Record.ExceptionAsync(async () =>
+            await context.Database.EnsureCreatedAsync(cancellationToken));
+
+        // Assert
+        var native = Assert.IsType<MySqlException>(unsupported);
+        Assert.Contains("Too long enumeration/set value", native.Message, StringComparison.Ordinal);
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static async Task<NativeContext> OpenFiniteContextAsync(
+        NativeDatabase database,
+        bool noEscapes,
+        string first,
+        string second,
+        CancellationToken cancellationToken
+    )
+    {
+        var options = new DbContextOptionsBuilder<NativeContext>();
+        database.ConfigureOptions(options, pooling: false, reset: true);
+        var context = new NativeContext(options.Options)
+        {
+            Configuration = model => ConfigureRange<string>(model, first, second, first),
+            EngineVersion = database.Target.ServerVersion,
+        };
+
+        try
+        {
+            database.TrackContext(context);
+            var transport = new MySqlConnectionStringBuilder(
+                context.Database.GetDbConnection()
+                    .ConnectionString)
+            {
+                NoBackslashEscapes = noEscapes,
+                IgnorePrepare = false,
+            };
+
+            // WHY: The connector's text lexer uses its connection option, not a later SET command.
+            // Keep that option aligned while deliberately exercising both actual native SQL modes.
+            context.Database.SetConnectionString(transport.ConnectionString);
+            await context.Database.OpenConnectionAsync(cancellationToken);
+            await using var mode = context
+                .Database
+                .GetDbConnection()
+                .CreateCommand();
+
+            mode.CommandText = "SET SESSION sql_mode = REPLACE(@@sql_mode, 'ANSI_QUOTES', '')";
+            await mode.ExecuteNonQueryAsync(cancellationToken);
+            mode.CommandText = noEscapes
+                ? "SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_BACKSLASH_ESCAPES')"
+                : "SET SESSION sql_mode = REPLACE(@@sql_mode, 'NO_BACKSLASH_ESCAPES', '')";
+
+            await mode.ExecuteNonQueryAsync(cancellationToken);
+
+            return context;
+        }
+        catch
+        {
+            await context.DisposeAsync();
+
+            throw;
+        }
     }
 
     [Theory]
@@ -1420,7 +1489,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var secondSource = await query.ExecuteScalarAsync(cancellationToken);
         query.CommandText = "SELECT `GraphId` FROM `RangeNodes` ORDER BY `Id`";
         await using var candidateReader = await query.ExecuteReaderAsync(cancellationToken);
-        var values = new List<string>();
+        List<string> values = [];
 
         while (await candidateReader.ReadAsync(cancellationToken))
         {
@@ -1498,7 +1567,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var secondSource = await query.ExecuteScalarAsync(cancellationToken);
         query.CommandText = "SELECT `GraphAddress1` FROM `RangeProofs` ORDER BY `GraphAddress0`";
         await using var valuesReader = await query.ExecuteReaderAsync(cancellationToken);
-        var values = new List<string>();
+        List<string> values = [];
 
         while (await valuesReader.ReadAsync(cancellationToken))
         {
@@ -2204,7 +2273,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         query.CommandText = "SELECT `GraphAddress1` FROM `RangeProofs` ORDER BY `GraphAddress0`";
         await using var reader = await query.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-        var actual = new List<object>();
+        List<object> actual = [];
         var modelType = context
             .Model
             .GetEntityTypes()
@@ -2468,7 +2537,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         query.CommandText = "SELECT `GraphAddress1` FROM `RangeProofs` ORDER BY `GraphAddress0`";
         await using var valuesReader = await query.ExecuteReaderAsync(cancellationToken);
-        var values = new List<string>();
+        List<string> values = [];
 
         while (await valuesReader.ReadAsync(cancellationToken))
         {

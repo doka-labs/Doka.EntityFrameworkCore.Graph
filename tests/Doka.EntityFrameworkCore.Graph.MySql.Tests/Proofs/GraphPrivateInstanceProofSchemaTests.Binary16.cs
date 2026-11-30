@@ -5,28 +5,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     /// <summary>Combines direct and retry-buffered reads with tracked and untracked host materialization.</summary>
     public static TheoryData<string, bool, bool> BinaryReadModes => BinaryModes();
 
-    /// <summary>Combines ordinary/generated models with opaque-byte and converted-GUID graph identities.</summary>
-    public static TheoryData<string, bool, bool> BinaryGraphModes => BinaryModes();
+    /// <summary>Pairs ordinary and generated models with an opaque-byte graph identity.</summary>
+    public static TheoryData<string, bool, byte[]> BinaryGraphByteIdentities
+        => BinaryGraphIdentities(Convert.FromHexString("00112233445566778899AABBCCDDEEFF"));
 
-    /// <summary>Exercises fixed binary graph-instance identities through public queries and coordinated Host
-    /// saves.</summary>
-    [Theory]
-    [MemberData(nameof(BinaryGraphModes))]
-    public Task VerifyFixedBinaryGraphAsync_FixedBinaryGraphIdentity_SurvivesHostSaveAndGeneratedModels(
-        string target,
-        bool compiled,
-        bool converted
-    ) => converted
-        ? VerifyFixedBinaryGraphAsync(
-            target,
-            compiled,
-            Guid.Parse("00112233-4455-6677-8899-aabbccddeeff"),
-            TestContext.Current.CancellationToken)
-        : VerifyFixedBinaryGraphAsync(
-            target,
-            compiled,
-            Convert.FromHexString("00112233445566778899AABBCCDDEEFF"),
-            TestContext.Current.CancellationToken);
+    /// <summary>Pairs ordinary and generated models with a converted-GUID graph identity.</summary>
+    public static TheoryData<string, bool, Guid> BinaryGraphGuidIdentities
+        => BinaryGraphIdentities(Guid.Parse("00112233-4455-6677-8899-aabbccddeeff"));
 
     /// <summary>Keeps the two independent boolean dimensions finite for each selected native engine.</summary>
     private static TheoryData<string, bool, bool> BinaryModes()
@@ -49,16 +34,41 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         return cases;
     }
 
-    /// <summary>Preserves provider bytes before user conversion across the real Graph Host-save boundary.</summary>
-    private async Task VerifyFixedBinaryGraphAsync<T>(
+    /// <summary>Pairs each selected native engine with ordinary and generated models for one graph identity.</summary>
+    private static TheoryData<string, bool, T> BinaryGraphIdentities<T>(
+        T value
+    )
+    {
+        var cases = new TheoryData<string, bool, T>();
+
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
+        {
+            var target = selectedTargets[targetIndex];
+            cases.Add(target.Alias, false, value);
+            cases.Add(target.Alias, true, value);
+        }
+
+        return cases;
+    }
+
+    /// <summary>Preserves provider bytes before user conversion across the real Graph Host-save boundary, for
+    /// public queries and generated models.</summary>
+    [Theory]
+    [MemberData(nameof(BinaryGraphByteIdentities))]
+    [MemberData(nameof(BinaryGraphGuidIdentities))]
+    public async Task SaveGraphHostChangesAsync_FixedBinaryGraphIdentity_SurvivesHostSaveAndGeneratedModels<T>(
         string target,
         bool compiled,
-        T value,
-        CancellationToken cancellationToken
+        T value
     )
         where T : notnull
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
