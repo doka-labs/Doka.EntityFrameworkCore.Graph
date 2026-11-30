@@ -14,7 +14,7 @@ internal static class GraphQueryQualification
     {
         request.Binding.Validate();
         var descriptor = request.Binding.Descriptor;
-        var requirements = new List<GraphSupportRequirement>();
+        List<GraphSupportRequirement> requirements = [];
 
         if (!temporalJourney
             && request is { ExplicitStructural: false, AsOfUtc: null }
@@ -64,7 +64,7 @@ internal static class GraphQueryQualification
             ? common.Status
             : native.Status;
 
-        var requirements = new List<GraphSupportRequirement>();
+        List<GraphSupportRequirement> requirements = [];
         var codes = new HashSet<string>(StringComparer.Ordinal);
 
         // WHY: De-duplicate requirements in first-seen order while updating the shared code set.

@@ -3,13 +3,15 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Binds complete typed feature-domain inputs through their captured native comparison rules.</summary>
 internal static partial class MySqlGraphFeatureProtection
 {
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     private sealed partial class Builder
     {
         private async ValueTask<Dictionary<IProperty, object?>?> KeyValuesAsync(
             GraphSourceDescriptor source,
             GraphKeyDescriptor key,
-            object value,
-            object? graph,
+            GraphSourceKey value,
+            GraphInstanceKey? graph,
             CancellationToken cancellationToken
         )
         {
@@ -38,8 +40,8 @@ internal static partial class MySqlGraphFeatureProtection
         private async ValueTask<Dictionary<IProperty, object?>?> AlternativeAsync(
             GraphSourceDescriptor source,
             GraphKeyDescriptor key,
-            object value,
-            object? graph,
+            GraphSourceKey value,
+            GraphInstanceKey? graph,
             CancellationToken cancellationToken
         )
         {
@@ -68,7 +70,7 @@ internal static partial class MySqlGraphFeatureProtection
 
         private async ValueTask<Dictionary<IProperty, object?>> ScopeAsync(
             GraphSourceDescriptor source,
-            object graph,
+            GraphInstanceKey graph,
             CancellationToken cancellationToken
         )
         {
@@ -81,7 +83,7 @@ internal static partial class MySqlGraphFeatureProtection
 
         private async ValueTask AddScopeAsync(
             GraphSourceDescriptor source,
-            object? graph,
+            GraphInstanceKey? graph,
             Dictionary<IProperty, object?> values,
             CancellationToken cancellationToken
         )

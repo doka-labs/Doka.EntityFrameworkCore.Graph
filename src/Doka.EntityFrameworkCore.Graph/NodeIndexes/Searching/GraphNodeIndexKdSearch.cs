@@ -38,7 +38,7 @@ internal sealed class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         var origin = Capture(point);
-        var result = new List<GraphKdMatch<TGraphKey, TNodeKey>>();
+        List<GraphKdMatch<TGraphKey, TNodeKey>> result = [];
         long retained = 0;
 
         try

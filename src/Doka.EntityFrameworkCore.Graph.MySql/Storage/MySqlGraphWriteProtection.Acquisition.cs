@@ -3,10 +3,11 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Admits and acquires this operation's native protection phases under its existing frame.</summary>
 internal sealed partial class MySqlGraphWriteProtection
 {
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private static async ValueTask<MySqlGraphWriteProtection> CreateAsync(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         object operation,
         bool bootstrap,
         CancellationToken cancellationToken
@@ -21,10 +22,11 @@ internal sealed partial class MySqlGraphWriteProtection
             cancellationToken)
         .ConfigureAwait(false);
 
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private static async ValueTask<MySqlGraphWriteProtection> CreateAsync(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         object operation,
         AcquisitionKind acquisitionKind,
         CancellationToken cancellationToken,
@@ -186,7 +188,7 @@ internal sealed partial class MySqlGraphWriteProtection
     private static void ValidateAcquisition(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         AcquisitionKind acquisitionKind,
         MySqlGraphNativeProofGuard? sourceGuard,
         IReadOnlyList<GraphSourceDescriptor>? selected,
@@ -208,7 +210,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 && acquisitionKind is not AcquisitionKind.Host
                 && !ReferenceEquals(binding, frame.Binding))
             || !ReferenceEquals(binding.Context, frame.Lease.Context)
-            || !binding.Descriptor.GraphKeyType.IsInstanceOfType(graphKey))
+            || !binding.Descriptor.GraphKeyType.IsInstanceOfType(graphKey.UntypedValue))
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.InvalidRequest,

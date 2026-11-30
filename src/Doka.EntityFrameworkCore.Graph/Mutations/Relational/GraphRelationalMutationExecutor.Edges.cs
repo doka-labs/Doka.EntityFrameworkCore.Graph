@@ -70,10 +70,10 @@ internal abstract partial class GraphRelationalMutationExecutor
     {
         var binding = request.Binding;
         var kind = binding.ResolveKind(request.Structure);
-        using var from = await RequiredNodeAsync(store, binding.Graph.Key, request.Structure.Source, cancellationToken)
+        using var from = await RequiredNodeAsync(store, binding.GraphInstance, request.SourceCarrier, cancellationToken)
             .ConfigureAwait(false);
 
-        using var to = await RequiredNodeAsync(store, binding.Graph.Key, request.Structure.Target, cancellationToken)
+        using var to = await RequiredNodeAsync(store, binding.GraphInstance, request.TargetCarrier, cancellationToken)
             .ConfigureAwait(false);
 
         var first = await store
@@ -90,11 +90,15 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         binding.Descriptor.Rules.ValidateEdge(kind, self);
         await store
-            .RequireVersionsAsync(binding.VersionPreconditions, GraphVersionRole.Edge, request.Key, cancellationToken)
+            .RequireVersionsAsync(
+                binding.VersionPreconditions,
+                GraphVersionRole.Edge,
+                request.KeyCarrier,
+                cancellationToken)
             .ConfigureAwait(false);
 
         using var original = await GraphRelationalMutationRows
-            .FindAsync(store, binding.Graph.Key, GraphSourceKind.Edge, request.Key, cancellationToken)
+            .FindAsync(store, binding.GraphInstance, GraphSourceKind.Edge, request.KeyCarrier, cancellationToken)
             .ConfigureAwait(false);
 
         if (original is not null)
@@ -123,9 +127,9 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         using var inserted = await InsertEdgeAsync(
                 store,
-                binding.Graph.Key,
+                binding.GraphInstance,
                 binding.Descriptor.IsMultigraph
-                    ? request.Key
+                    ? request.KeyCarrier
                     : null,
                 first,
                 second,
@@ -143,7 +147,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, cancellationToken)
+            .RecordChangedAsync<TEdgeKey>(GraphSourceKind.Edge, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();
@@ -166,15 +170,15 @@ internal abstract partial class GraphRelationalMutationExecutor
         var kind = request.Binding.ResolveKind(request.Structure);
         using var from = await RequiredNodeAsync(
                 store,
-                request.Binding.Graph.Key,
-                request.Structure.Source,
+                request.Binding.GraphInstance,
+                request.SourceCarrier,
                 cancellationToken)
             .ConfigureAwait(false);
 
         using var to = await RequiredNodeAsync(
                 store,
-                request.Binding.Graph.Key,
-                request.Structure.Target,
+                request.Binding.GraphInstance,
+                request.TargetCarrier,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -201,7 +205,7 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         using var inserted = await InsertEdgeAsync(
                 store,
-                request.Binding.Graph.Key,
+                request.Binding.GraphInstance,
                 null,
                 first,
                 second,
@@ -219,7 +223,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, cancellationToken)
+            .RecordChangedAsync<TEdgeKey>(GraphSourceKind.Edge, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();
@@ -243,12 +247,17 @@ internal abstract partial class GraphRelationalMutationExecutor
             .RequireVersionsAsync(
                 request.Binding.VersionPreconditions,
                 GraphVersionRole.Edge,
-                request.Key,
+                request.KeyCarrier,
                 cancellationToken)
             .ConfigureAwait(false);
 
         using var row = await GraphRelationalMutationRows
-            .FindAsync(store, request.Binding.Graph.Key, GraphSourceKind.Edge, request.Key, cancellationToken)
+            .FindAsync(
+                store,
+                request.Binding.GraphInstance,
+                GraphSourceKind.Edge,
+                request.KeyCarrier,
+                cancellationToken)
             .ConfigureAwait(false);
 
         if (row is null)
@@ -262,7 +271,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, request.Binding, row, cancellationToken)
             .ConfigureAwait(false);
 
-        await DeleteOwnerFeaturesAsync(store, row, reference.Key, cancellationToken)
+        await DeleteOwnerFeaturesAsync(store, row, GraphSourceKey.Of(reference.Key), cancellationToken)
             .ConfigureAwait(false);
 
         await GraphRelationalMutationRows
@@ -282,7 +291,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, cancellationToken)
+            .RecordChangedAsync<TEdgeKey>(GraphSourceKind.Edge, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();
@@ -294,8 +303,8 @@ internal abstract partial class GraphRelationalMutationExecutor
 
     internal static async ValueTask<GraphRelationalMutationRow> RequiredNodeAsync(
         GraphRelationalMutationStore store,
-        object graphKey,
-        object key,
+        GraphInstanceKey graphKey,
+        GraphSourceKey key,
         CancellationToken cancellationToken
     ) => await GraphRelationalMutationRows
             .FindNodeAsync(store, graphKey, key, cancellationToken)
@@ -305,8 +314,8 @@ internal abstract partial class GraphRelationalMutationExecutor
     private static async ValueTask RequireStructureAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow original,
-        object first,
-        object second,
+        GraphSourceKey first,
+        GraphSourceKey second,
         EdgeKind kind,
         CancellationToken cancellationToken
     )
@@ -340,8 +349,8 @@ internal abstract partial class GraphRelationalMutationExecutor
         return;
 
         async ValueTask<bool> Match(
-            object from,
-            object to,
+            GraphSourceKey from,
+            GraphSourceKey to,
             CancellationToken operationCancellationToken
         ) => await GraphRelationalMutationRows
                 .KeyMatchesAsync(store, original, original.Source.SourceKey!, from, operationCancellationToken)
@@ -353,10 +362,10 @@ internal abstract partial class GraphRelationalMutationExecutor
 
     private static async ValueTask<GraphRelationalMutationRow> InsertEdgeAsync(
         GraphRelationalMutationStore store,
-        object graphKey,
-        object? key,
-        object first,
-        object second,
+        GraphInstanceKey graphKey,
+        GraphSourceKey? key,
+        GraphSourceKey first,
+        GraphSourceKey second,
         EdgeKind kind,
         GraphMutationValues.IInput? input,
         CancellationToken cancellationToken
@@ -383,17 +392,17 @@ internal abstract partial class GraphRelationalMutationExecutor
             .InsertAsync(selected, prepared.Values, locator, cancellationToken)
             .ConfigureAwait(false);
 
-        return await ReadInsertedEdgeAsync(store, graphKey, selected, claims, output, cancellationToken)
+        return await ReadInsertedEdgeAsync(store, selected, claims, output, cancellationToken)
             .ConfigureAwait(false);
     }
 
     /// <summary>Closes one common creation plan before either rowwise or bundled generated readback.</summary>
     private static async ValueTask<PreparedEdge> PrepareEdgeAsync(
         GraphRelationalMutationStore store,
-        object graphKey,
-        object? key,
-        object first,
-        object second,
+        GraphInstanceKey graphKey,
+        GraphSourceKey? key,
+        GraphSourceKey first,
+        GraphSourceKey second,
         EdgeKind kind,
         GraphMutationValues.IInput? input,
         CancellationToken cancellationToken
@@ -422,13 +431,15 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private static async ValueTask<(GraphSourceDescriptor Source, IReadOnlyDictionary<IProperty, object?> Values,
         GraphMutationValues.Claims? Claims)> PrepareEdgeValuesAsync(
         GraphRelationalMutationStore store,
-        object graphKey,
-        object? key,
-        object first,
-        object second,
+        GraphInstanceKey graphKey,
+        GraphSourceKey? key,
+        GraphSourceKey first,
+        GraphSourceKey second,
         EdgeKind kind,
         GraphMutationValues.IInput? input,
         CancellationToken cancellationToken
@@ -499,9 +510,10 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private static async ValueTask<GraphRelationalMutationRow> ReadInsertedEdgeAsync(
         GraphRelationalMutationStore store,
-        object graphKey,
         GraphSourceDescriptor selected,
         GraphMutationValues.Claims? claims,
         IReadOnlyDictionary<IProperty, object?> output,
@@ -515,7 +527,6 @@ internal abstract partial class GraphRelationalMutationExecutor
             await foreach (var row in store
                 .ReadRowsAsync(
                     selected,
-                    graphKey,
                     null,
                     null,
                     output,
@@ -564,6 +575,8 @@ internal abstract partial class GraphRelationalMutationExecutor
         private readonly long _reserved;
         private bool _disposed;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         internal PreparedEdge(
             GraphSourceDescriptor source,
             IReadOnlyDictionary<IProperty, object?> values,
@@ -583,7 +596,11 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
 
         internal GraphSourceDescriptor Source { get; }
+
         internal GraphMutationValues.Claims? Claims { get; }
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal IReadOnlyDictionary<IProperty, object?> Values { get; }
 
         public void Dispose()

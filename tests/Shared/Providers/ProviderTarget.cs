@@ -121,7 +121,7 @@ internal sealed record ProviderTarget(
             return s_primary;
         }
 
-        var selected = new List<ProviderTarget>();
+        List<ProviderTarget> selected = [];
 
         foreach (var alias in value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {

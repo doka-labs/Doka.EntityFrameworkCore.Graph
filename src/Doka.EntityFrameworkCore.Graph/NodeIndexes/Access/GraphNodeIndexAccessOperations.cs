@@ -143,7 +143,7 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
                             var store = new GraphNodeIndexGenerationStore<TNodeKey>(
                                 binding.Host,
                                 binding.Descriptor,
-                                binding.Graph.Key,
+                                binding.GraphInstance,
                                 session);
 
                             var generation = await store
@@ -240,7 +240,7 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
                     var store = new GraphNodeIndexGenerationStore<TNodeKey>(
                         binding.Host,
                         binding.Descriptor,
-                        binding.Graph.Key,
+                        binding.GraphInstance,
                         session);
 
                     await store
@@ -283,7 +283,7 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
                         var store = new GraphNodeIndexGenerationStore<TNodeKey>(
                             binding.Host,
                             binding.Descriptor,
-                            binding.Graph.Key,
+                            binding.GraphInstance,
                             session);
 
                         await store

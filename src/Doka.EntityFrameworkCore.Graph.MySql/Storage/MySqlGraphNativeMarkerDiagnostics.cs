@@ -94,6 +94,8 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
 
         // WHY: EF has already aggregated every injected and Host interceptor here. Wrapping this
         // final result preserves later Host registrations and observes their final suppression.
+        // TInterceptor is IDbTransactionInterceptor here, checked above; a generic type parameter converts
+        // only through object.
         interceptor = (TInterceptor)(object)new Forwarder(interceptor as IDbTransactionInterceptor, call);
 
         return true;

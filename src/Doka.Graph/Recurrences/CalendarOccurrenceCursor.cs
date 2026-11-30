@@ -250,8 +250,8 @@ internal class CalendarOccurrenceCursor : IDisposable
                 {
                     _execution.Observations?.RecordWork(GraphObservationMetric.CalendarOccurrencesAccepted);
 
-                    // ReSharper disable once ForCanBeConvertedToForeach
                     // WHY: Read scalar boundaries from the inline owner without a window array or iterator.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var index = 0; index < occurrence.Count; index++)
                     {
                         Enqueue(

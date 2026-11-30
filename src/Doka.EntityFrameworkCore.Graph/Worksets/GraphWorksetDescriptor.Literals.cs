@@ -108,7 +108,7 @@ internal sealed partial class GraphWorksetDescriptor
     )
     {
         if (component.Literal is null
-            || !key.Components.Any(candidate => ReferenceEquals(candidate, component)))
+            || key.Components.All(candidate => !ReferenceEquals(candidate, component)))
         {
             return null;
         }

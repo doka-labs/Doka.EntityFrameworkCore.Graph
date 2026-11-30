@@ -59,6 +59,9 @@ internal static class MySqlGraphOrdinarySourceRead
                 loan.RequireScalarCurrent(frame, cancellationToken);
                 frame.Execution.AcquireTransition();
 
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 if (count >= relation.ExpectedCount
                     || native.IsDBNull(0)
                     || native.GetInt64(0) != count)
@@ -380,6 +383,8 @@ internal static class MySqlGraphOrdinarySourceRead
         string message
     ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     /// <summary>Owns a completed native sidecar independently of its consumed query and reader buffers.</summary>
     internal sealed class Page : IDisposable
     {

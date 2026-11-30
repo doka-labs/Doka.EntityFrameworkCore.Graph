@@ -227,8 +227,8 @@ internal abstract partial class GraphRelationalModelPolicy
         IReadOnlyList<GraphNativePropertyFacts>? projectionFacts = null
     )
     {
-        var properties = new List<GraphNativePropertyFacts>();
-        var indexes = new List<GraphNativeIndexFacts>();
+        List<GraphNativePropertyFacts> properties = [];
+        List<GraphNativeIndexFacts> indexes = [];
         var selected = selectedProperties.ToHashSet();
         var conditional = false;
 
@@ -386,7 +386,7 @@ internal abstract partial class GraphRelationalModelPolicy
         IEnumerable<IConventionNavigation> navigations
     )
     {
-        var properties = new List<GraphNativePropertyFacts>();
+        List<GraphNativePropertyFacts> properties = [];
 
         foreach (var foreign in navigations
             .Select(navigation => navigation.ForeignKey)

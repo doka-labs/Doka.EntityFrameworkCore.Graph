@@ -14,6 +14,7 @@ internal sealed class GraphQueryPlan<TResult>
     private readonly string _rootPositionBinding;
     private readonly Action _validate;
 
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     internal GraphQueryPlan(
         GraphQueryOptions options,
         object bindingIdentity,
@@ -50,7 +51,10 @@ internal sealed class GraphQueryPlan<TResult>
     }
 
     internal GraphQueryExistential<TResult>? Existential { get; }
+
     internal GraphQueryOptions Options { get; }
+
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     internal object BindingIdentity { get; }
     private IQueryProvider HostProvider { get; }
 

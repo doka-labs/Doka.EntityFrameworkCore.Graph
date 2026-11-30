@@ -71,17 +71,17 @@ public sealed class GraphInstalledWorksetTests
             new NativeScopeKey(1, 7), new NativeScopeKey(2, 7), new NativeScopeKey(1, 8), new NativeScopeKey(1, 7),
         };
 
-        var worksets = new List<GraphWorkset<NativeNodeKey>>();
-        var operationIds = new List<Guid>();
-        var added = new List<long>();
-        var current = new List<NativeNodeKey[]>();
+        List<GraphWorkset<NativeNodeKey>> worksets = [];
+        List<Guid> operationIds = [];
+        List<long> added = [];
+        List<NativeNodeKey[]> current = [];
 
         // Act
         foreach (var scope in scopes)
         {
             var workset = await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
                 session,
-                scope,
+                GraphInstanceKey.Of(scope),
                 cancellationToken);
 
             worksets.Add(workset);
@@ -167,7 +167,7 @@ public sealed class GraphInstalledWorksetTests
         var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         var workset = await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
             session,
-            new NativeScopeKey(1, 7),
+            GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
             cancellationToken);
 
         await workset.SeedAsync(new NativeNodeKey(2, "a"), cancellationToken);
@@ -255,14 +255,14 @@ public sealed class GraphInstalledWorksetTests
         // Act
         var error = await Record.ExceptionAsync(async () => await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
             session,
-            new NativeScopeKey(1, 7),
+            GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
             cancellationToken));
 
         var failedCommands = database.Probe.Commands;
         var rowsAfterFailure = await TotalRowsAsync(context, cancellationToken);
         var next = await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
             session,
-            new NativeScopeKey(1, 7),
+            GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
             cancellationToken);
 
         var nextNative = (MySqlGraphWorkset<NativeNodeKey>)next;
@@ -345,7 +345,7 @@ public sealed class GraphInstalledWorksetTests
         // Act
         var error = await Record.ExceptionAsync(async () => await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
             session,
-            new NativeScopeKey(1, 7),
+            GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
             cancellationToken));
 
         var rows = await TotalRowsAsync(context, cancellationToken);
@@ -400,7 +400,7 @@ public sealed class GraphInstalledWorksetTests
         // Act
         var error = await Record.ExceptionAsync(async () => await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
             session,
-            new NativeScopeKey(1, 7),
+            GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
             cancellationToken));
 
         var rows = await TotalRowsAsync(context, cancellationToken);
@@ -467,7 +467,7 @@ public sealed class GraphInstalledWorksetTests
         var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         var workset = await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
             session,
-            new NativeScopeKey(1, 7),
+            GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
             cancellationToken);
 
         var native = (MySqlGraphWorkset<NativeNodeKey>)workset;
@@ -574,7 +574,7 @@ public sealed class GraphInstalledWorksetTests
         """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var values = new List<string>();
+        List<string> values = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {

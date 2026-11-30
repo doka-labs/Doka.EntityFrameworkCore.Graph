@@ -296,7 +296,7 @@ internal sealed class GraphObservedRelationLayout
             IEnumerable<IProperty> properties
         )
         {
-            var result = new List<int>();
+            List<int> result = [];
 
             foreach (var property in properties)
             {

@@ -3,9 +3,11 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Routes protected direct node and lifetime writes through the shared live-index publication owner.</summary>
 internal static class GraphNodeIndexDirectMutation
 {
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal static async ValueTask PublishAsync(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalReadSession session,
         GraphSourceDescriptor source,
         IReadOnlyDictionary<IProperty, object?>? values,
@@ -25,7 +27,7 @@ internal static class GraphNodeIndexDirectMutation
     /// <summary>Consumes the captured input selection after a provider lends its protected native session.</summary>
     internal static async ValueTask PublishAsync(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalReadSession session,
         IReadOnlyList<GraphNodeIndexDescriptor> indexes,
         CancellationToken cancellationToken
@@ -48,7 +50,7 @@ internal static class GraphNodeIndexDirectMutation
 
     internal static async ValueTask EndAsync(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalReadSession session,
         CancellationToken cancellationToken
     )

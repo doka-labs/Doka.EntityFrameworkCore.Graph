@@ -397,11 +397,16 @@ public sealed class GraphWriteReadBasisTests
             cancellationToken);
 
         var source = Source(host);
-        using var root = MySqlGraphWriterSourceQuery.BindScope(frame, source, s_scope, MySqlGraphWriterLock.Share);
-        var ids = new List<Guid>();
-        var kinds = new List<byte>();
-        var pageCounts = new List<int>();
-        var payloads = new List<string?>();
+        using var root = MySqlGraphWriterSourceQuery.BindScope(
+            frame,
+            source,
+            GraphInstanceKey.Of(s_scope),
+            MySqlGraphWriterLock.Share);
+
+        List<Guid> ids = [];
+        List<byte> kinds = [];
+        List<int> pageCounts = [];
+        List<string?> payloads = [];
         using var observation = database.Probe.Observe();
 
         // Act
@@ -682,7 +687,7 @@ public sealed class GraphWriteReadBasisTests
         await using var first = database.CreateContext(tenant: 1);
         await using var second = database.CreateContext(tenant: 2);
         var contexts = new[] { first, second };
-        var results = new List<long[]>();
+        List<long[]> results = [];
         using var observation = database.Probe.Observe();
 
         // Act
@@ -706,8 +711,13 @@ public sealed class GraphWriteReadBasisTests
                 .Single(item =>
                     item.Kind is GraphSourceKind.Node);
 
-            using var root = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share);
-            var ids = new List<long>();
+            using var root = MySqlGraphWriterSourceQuery.BindScope(
+                frame,
+                source,
+                GraphInstanceKey.Of(7L),
+                MySqlGraphWriterLock.Share);
+
+            List<long> ids = [];
 
             using (var rows = await root.ReadAsync(execution, 8, cancellationToken))
             {
@@ -829,7 +839,7 @@ public sealed class GraphWriteReadBasisTests
             // ReSharper disable once AccessToDisposedClosure
             frame,
             source,
-            7L,
+            GraphInstanceKey.Of(7L),
             MySqlGraphWriterLock.Share));
 
         // Assert
@@ -896,7 +906,7 @@ public sealed class GraphWriteReadBasisTests
             // ReSharper disable once AccessToDisposedClosure
             frame,
             source,
-            s_scope,
+            GraphInstanceKey.Of(s_scope),
             MySqlGraphWriterLock.Share));
 
         // Assert
@@ -945,7 +955,12 @@ public sealed class GraphWriteReadBasisTests
         using var observation = database.Probe.Observe();
 
         // Act
-        using var root = MySqlGraphWriterSourceQuery.BindScope(frame, source, s_scope, MySqlGraphWriterLock.Share);
+        using var root = MySqlGraphWriterSourceQuery.BindScope(
+            frame,
+            source,
+            GraphInstanceKey.Of(s_scope),
+            MySqlGraphWriterLock.Share);
+
         Guid? id = null;
         string? payload = null;
         int? count;
@@ -1346,7 +1361,7 @@ public sealed class GraphWriteReadBasisTests
                 // ReSharper disable once AccessToDisposedClosure
                 frame,
                 source,
-                s_scope,
+                GraphInstanceKey.Of(s_scope),
                 [property],
                 values,
                 MySqlGraphWriterLock.Share);
@@ -1511,14 +1526,18 @@ public sealed class GraphWriteReadBasisTests
             ? MySqlGraphWriterSourceQuery.BindAddress(
                 frame,
                 source,
-                s_scope,
+                GraphInstanceKey.Of(s_scope),
                 physical,
                 values,
                 MySqlGraphWriterLock.Share)
-            : MySqlGraphWriterSourceQuery.BindScope(frame, source, s_scope, MySqlGraphWriterLock.Share);
+            : MySqlGraphWriterSourceQuery.BindScope(
+                frame,
+                source,
+                GraphInstanceKey.Of(s_scope),
+                MySqlGraphWriterLock.Share);
 
-        var locators = new List<object?>();
-        var ids = new List<Guid>();
+        List<object?> locators = [];
+        List<Guid> ids = [];
         using var observation = database.Probe.Observe();
 
         // Act
@@ -1710,10 +1729,15 @@ public sealed class GraphWriteReadBasisTests
             cancellationToken);
 
         var source = Source(host);
-        using var root = MySqlGraphWriterSourceQuery.BindScope(frame, source, s_scope, MySqlGraphWriterLock.Share);
-        var during = new List<long?>();
-        var after = new List<long?>();
-        var ids = new List<Guid>();
+        using var root = MySqlGraphWriterSourceQuery.BindScope(
+            frame,
+            source,
+            GraphInstanceKey.Of(s_scope),
+            MySqlGraphWriterLock.Share);
+
+        List<long?> during = [];
+        List<long?> after = [];
+        List<Guid> ids = [];
 
         // Act
         while (true)
@@ -1803,7 +1827,11 @@ public sealed class GraphWriteReadBasisTests
             cancellationToken);
 
         using var root =
-            MySqlGraphWriterSourceQuery.BindScope(frame, Source(host), s_scope, MySqlGraphWriterLock.Share);
+            MySqlGraphWriterSourceQuery.BindScope(
+                frame,
+                Source(host),
+                GraphInstanceKey.Of(s_scope),
+                MySqlGraphWriterLock.Share);
 
         int? first;
 
@@ -1881,7 +1909,11 @@ public sealed class GraphWriteReadBasisTests
             cancellationToken);
 
         using var root =
-            MySqlGraphWriterSourceQuery.BindScope(frame, Source(host), s_scope, MySqlGraphWriterLock.Share);
+            MySqlGraphWriterSourceQuery.BindScope(
+                frame,
+                Source(host),
+                GraphInstanceKey.Of(s_scope),
+                MySqlGraphWriterLock.Share);
 
         int? first;
 
@@ -1953,7 +1985,11 @@ public sealed class GraphWriteReadBasisTests
             cancellationToken);
 
         using var root =
-            MySqlGraphWriterSourceQuery.BindScope(frame, Source(host), s_scope, MySqlGraphWriterLock.Share);
+            MySqlGraphWriterSourceQuery.BindScope(
+                frame,
+                Source(host),
+                GraphInstanceKey.Of(s_scope),
+                MySqlGraphWriterLock.Share);
 
         MySqlGraphRows<object?[]>? published = null;
         Exception? error;
@@ -2060,7 +2096,12 @@ public sealed class GraphWriteReadBasisTests
             cancellationToken);
 
         var source = Source(host);
-        using var root = MySqlGraphWriterSourceQuery.BindScope(frame, source, s_scope, MySqlGraphWriterLock.Share);
+        using var root = MySqlGraphWriterSourceQuery.BindScope(
+            frame,
+            source,
+            GraphInstanceKey.Of(s_scope),
+            MySqlGraphWriterLock.Share);
+
         using var observation = database.Probe.Observe();
         using var watchdog = TestExecutionPolicy.CreateWatchdog(cancellationToken);
         Task<int>? pending = null;
@@ -2404,7 +2445,7 @@ public sealed class GraphWriteReadBasisTests
         Guid id
     )
     {
-        var root = MySqlGraphSourceQuery.Root(context, source, s_scope);
+        var root = MySqlGraphSourceQuery.Root(context, source, GraphInstanceKey.Of(s_scope));
         var row = Expression.Parameter(source.Metadata.ClrType, "ordinary");
         var identity = GraphRelationalProjection.Property(row, source.Metadata.FindProperty("PublicId")!);
         root = MySqlGraphSourceQuery.Where(
@@ -2428,7 +2469,7 @@ public sealed class GraphWriteReadBasisTests
     ) => MySqlGraphWriterSourceQuery.BindAddress(
         frame,
         source,
-        s_scope,
+        GraphInstanceKey.Of(s_scope),
         [source.Metadata.FindProperty("PublicId")!],
         [id],
         updateLock

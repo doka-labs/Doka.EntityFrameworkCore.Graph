@@ -646,7 +646,7 @@ internal static class DurationContributionFixture
 
         execution.Retain(1);
         IGraphDurationContributionCursor? cursor = null;
-        var rows = new List<GraphDurationContribution>();
+        List<GraphDurationContribution> rows = [];
 
         Exception? failure = null;
 
@@ -717,7 +717,7 @@ internal static class DurationContributionFixture
 
         execution.Retain(1);
         var cursor = await source.OpenAsync(demand, execution, cancellationToken);
-        var rows = new List<GraphJourneyTemporalRange>();
+        List<GraphJourneyTemporalRange> rows = [];
 
         try
         {

@@ -16,7 +16,11 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
     private readonly GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> _request;
     private readonly GraphRelationalReadSession _session;
     private readonly GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> _source;
+
     private bool _disposed;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private object?[]? _last;
     private GraphRelationalRows<GraphRelationalCandidate>? _prefetched;
     private bool _preparing;

@@ -16,6 +16,8 @@ internal static partial class MySqlGraphEdgeWriter
             cancellationToken),
         cancellationToken);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Shares native source/structural binding between rowwise and bundled original readback.</summary>
     private static async ValueTask<(GraphSourceDescriptor Source, IReadOnlyDictionary<IProperty, object?> Values)>
         SelectGeneratedSourceAsync(
@@ -160,7 +162,7 @@ internal static partial class MySqlGraphEdgeWriter
                     Protection,
                     OperationBinding,
                     GraphVersionRole.Instance,
-                    OperationBinding.Graph.Key,
+                    OperationBinding.GraphInstance,
                     cancellationToken)
                 .ConfigureAwait(false);
 

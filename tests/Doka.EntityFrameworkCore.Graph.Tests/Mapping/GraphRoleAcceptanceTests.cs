@@ -743,7 +743,7 @@ public sealed class GraphRoleAcceptanceTests
         Assert.Equal(typeof(MembershipId), scim.EdgeKeyType);
         Assert.Equal(GraphKind.Mixed, mixed.Kind);
         Assert.True(mixed.AllowSelfEdges);
-        Assert.Equal(new FamilyId(Guid.Empty), fixedDescriptor.FixedInstanceKey);
+        Assert.Equal(new FamilyId(Guid.Empty), fixedDescriptor.FixedInstanceKey?.UntypedValue);
         Assert.Equal(
             new FamilyId(Guid.Empty),
             fixedReference.Key);

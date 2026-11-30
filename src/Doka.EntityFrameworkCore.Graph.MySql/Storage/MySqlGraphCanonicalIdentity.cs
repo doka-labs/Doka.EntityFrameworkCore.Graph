@@ -34,7 +34,7 @@ internal static class MySqlGraphCanonicalIdentity
         GraphSourceDescriptor owner,
         Expression ownerRow,
         GraphRoleDescriptor ownerRole,
-        object typedOwnerModel,
+        GraphSourceKey typedOwnerModel,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
     ) => GraphRelationalCanonicalIdentity.FeatureOwnerValueCore(
         descriptor,

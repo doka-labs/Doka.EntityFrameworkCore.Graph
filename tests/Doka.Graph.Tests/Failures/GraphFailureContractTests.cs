@@ -271,12 +271,12 @@ public sealed class GraphFailureContractTests
         var primary = new InvalidOperationException("Primary.");
         var first = new InvalidOperationException("First cleanup.");
         var nested = new AggregateException(new InvalidOperationException("Host-owned nested failure."));
-        var failures = new List<Exception>
-        {
+        List<Exception> failures =
+        [
             first,
             nested,
             first,
-        };
+        ];
 
         // Act
         GraphFailures.AttachCompletedBoundary(primary, GraphRollbackDisposition.HostRollbackRequired, failures);

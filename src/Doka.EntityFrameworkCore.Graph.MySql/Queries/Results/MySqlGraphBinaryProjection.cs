@@ -155,6 +155,8 @@ internal static class MySqlGraphBinaryProjection
             RelationalTypeMappingParameters parameters
         ) => new BinaryReadMapping(_source, parameters);
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         public override DbParameter CreateParameter(
             DbCommand command,
             string name,
@@ -163,6 +165,8 @@ internal static class MySqlGraphBinaryProjection
             ParameterDirection direction = ParameterDirection.Input
         ) => _source.CreateParameter(command, name, value, nullable, direction);
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         public override string GenerateProviderValueSqlLiteral(
             object? value
         ) => _source.GenerateProviderValueSqlLiteral(value);

@@ -85,7 +85,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var predicate = table.Match(values, parameters);
             parameters.Add(
                 new MySqlGraphParameter(

@@ -2,17 +2,19 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalDbMutationStore
 {
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal override async ValueTask<IReadOnlyDictionary<IProperty, object?>?> BindKeyAsync(
         GraphSourceDescriptor source,
         GraphKeyDescriptor key,
-        object canonicalValue,
+        GraphKeyValue canonicalValue,
         CancellationToken cancellationToken
     )
     {
         Validate(cancellationToken);
         RequireSource(source);
 
-        if (!key.CanonicalType.IsInstanceOfType(canonicalValue))
+        if (!key.CanonicalType.IsInstanceOfType(canonicalValue.UntypedValue))
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.InvalidRequest,
@@ -28,7 +30,6 @@ internal sealed partial class GraphRelationalDbMutationStore
             {
                 await foreach (var candidate in ReadRowsAsync(
                         principal,
-                        GraphKey,
                         principal.Key,
                         canonicalValue,
                         null,
@@ -96,7 +97,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         return mapped;
     }
 
-    internal override async ValueTask<object> ReadKeyAsync(
+    private protected override async ValueTask<object> ReadCanonicalKeyAsync(
         GraphRelationalMutationRow row,
         GraphKeyDescriptor key,
         CancellationToken cancellationToken
@@ -116,6 +117,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         return row.CaptureKey(key, value);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask<object> ReadKeyCoreAsync(
         GraphRelationalMutationRow row,
         GraphKeyDescriptor key,
@@ -138,7 +141,6 @@ internal sealed partial class GraphRelationalDbMutationStore
             {
                 await foreach (var candidate in ReadRowsAsync(
                         principal,
-                        GraphKey,
                         null,
                         null,
                         claims,
@@ -167,7 +169,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                         "A stored endpoint has no participating scoped native principal.");
                 }
 
-                return await ReadKeyAsync(found, principal.Key!, cancellationToken)
+                return await ReadCanonicalKeyAsync(found, principal.Key!, cancellationToken)
                     .ConfigureAwait(false);
             }
             finally
@@ -193,7 +195,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         GraphKeyDescriptor key
     ) => Binding.Descriptor.Sources.Single(source => source.Path == key.PrincipalSourcePath);
 
-    private async ValueTask<object> OwnerKeyAsync(
+    private async ValueTask<GraphSourceKey> OwnerKeyAsync(
         GraphRelationalMutationRow row,
         CancellationToken cancellationToken
     )
@@ -221,6 +223,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             kind);
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private async ValueTask<bool> LiteralMatchesAsync(
         GraphKeyComponentDescriptor component,
         object? value,
@@ -235,7 +239,8 @@ internal sealed partial class GraphRelationalDbMutationStore
                 cancellationToken)
             .ConfigureAwait(false);
 
-        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var actual = mapping.CreateParameter(command, "actual", value, false);
         var expected = mapping.CreateParameter(command, "expected", component.Literal!.Value, false);
         command.Parameters.Add(actual);

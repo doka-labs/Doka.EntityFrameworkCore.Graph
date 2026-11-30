@@ -21,6 +21,9 @@ internal static class MySqlGraphWorksetQuery
         portion,
         direction);
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private static IQueryable<Dictionary<string, object>> CurrentRoot<TNodeKey>(
         MySqlGraphSession session,
         GraphWorkset<TNodeKey> workset,
@@ -364,6 +367,9 @@ internal static class MySqlGraphWorksetQuery
             }
         }
 
+        // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+        // that type.
+        // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
         private IQueryable Join(
             GraphSourceDescriptor edge,
             MySqlGraphAdjacencyRead? adjacency
@@ -518,6 +524,8 @@ internal static class MySqlGraphWorksetQuery
             return match;
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private NewExpression Projection(
             GraphSourceDescriptor source,
             Expression edge,

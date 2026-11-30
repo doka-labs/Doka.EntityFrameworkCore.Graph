@@ -237,6 +237,8 @@ internal static partial class GraphRelationalAdjacencyState
             return found is not null;
         }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         private Dictionary<IProperty, object?> Address(
             ulong? compact,
             GraphAdjacencyTableRole role

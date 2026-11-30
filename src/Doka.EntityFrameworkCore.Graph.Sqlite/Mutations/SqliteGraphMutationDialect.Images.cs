@@ -5,7 +5,7 @@ internal sealed partial class SqliteGraphMutationDialect
     internal override ValueTask ProtectDatabaseImagesAsync(
         GraphRelationalSessionLease lease,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken,
         GraphRelationalNativeGraphDomains? domains = null
     )

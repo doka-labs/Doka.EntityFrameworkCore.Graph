@@ -85,7 +85,7 @@ public sealed class GraphCleanupHostTimeoutTests
             true,
             forward.Token);
 
-        await using var tables = new MySqlGraphSetTable(session, 7L);
+        await using var tables = new MySqlGraphSetTable(session, GraphInstanceKey.Of(7L));
         capture.Address = await tables.CreateAsync(forward.Token);
         int nativeDefault;
 

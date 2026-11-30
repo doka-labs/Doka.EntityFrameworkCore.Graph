@@ -423,6 +423,8 @@ internal static partial class GraphCompiledModelBindings
         return false;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static Dictionary<string, Type> CreateKnownTypes(
         IModel model,
         Type accessType

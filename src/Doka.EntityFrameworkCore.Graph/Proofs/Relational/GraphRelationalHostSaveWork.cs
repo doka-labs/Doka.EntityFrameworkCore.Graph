@@ -1,5 +1,10 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Owns selected native before/after images until the original coordinated Host boundary completes.</summary>
 internal sealed partial class GraphRelationalHostSaveWork : IAsyncDisposable, IGraphHostAdjacencyPreparation,
     IGraphHostAdjacencyPublication
@@ -561,7 +566,7 @@ internal sealed partial class GraphRelationalHostSaveWork : IAsyncDisposable, IG
             {
                 await view
                     .Store
-                    .RecordChangedAsync(GraphSourceKind.Instance, view.Store.GraphKey, cancellationToken)
+                    .RecordInstanceChangedAsync(cancellationToken)
                     .ConfigureAwait(false);
 
                 _executor.Changed();
@@ -935,7 +940,6 @@ internal sealed partial class GraphRelationalHostSaveWork : IAsyncDisposable, IG
             await foreach (var row in store
                 .ReadRowsAsync(
                     source,
-                    store.GraphKey,
                     null,
                     null,
                     locator,
@@ -1145,7 +1149,7 @@ internal sealed partial class GraphRelationalHostSaveWork : IAsyncDisposable, IG
         internal IReadOnlyDictionary<IProperty, IProperty> Aliases { get; }
         internal GraphRelationalMutationRow? Before { get; set; }
         internal GraphRelationalMutationRow? After { get; set; }
-        internal object? BeforeReference { get; set; }
+        internal GraphRelationalHostEdgeEffects.Reference? BeforeReference { get; set; }
         internal List<AuxiliaryParent> AuxiliaryParents { get; }
         internal bool Incident { get; set; }
         internal bool AdjacencyWithdrawn { get; set; }

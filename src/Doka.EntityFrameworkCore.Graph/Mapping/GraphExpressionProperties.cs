@@ -19,6 +19,8 @@ internal sealed class GraphExpressionProperties : ExpressionVisitor
     /// <summary>Gets the transient unique property inputs without compiling or invoking the expression.</summary>
     internal List<IReadOnlyProperty> Properties { get; }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Allows EF.Property's object argument without accepting a different source parameter.</summary>
     internal static bool IsSourceParameter(
         Expression expression,

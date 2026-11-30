@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Requires genuine input dictionary metadata and preserves unproved original comparison contexts.</summary>
 public sealed class GraphNativeOwnerInputDomainTests
 {
+    // WHY: The static model callback that reads this probe is shared by every test in the process and receives no test
+    // context; AsyncLocal scopes the probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<EncodingCalls?> s_calls = new();
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
@@ -136,7 +138,14 @@ public sealed class GraphNativeOwnerInputDomainTests
             999,
             EdgeKind.Undirected);
 
-        using var first = MySqlGraphOwnerImageInput.Bind(frame, binding, source, role, firstKey, cancellationToken);
+        using var first = MySqlGraphOwnerImageInput.Bind(
+            frame,
+            binding,
+            source,
+            role,
+            GraphSourceKey.Of(firstKey),
+            cancellationToken);
+
         MySqlGraphNativeColumnFacts.ComparisonDomain? domain = null;
         using var observed = database.Probe.Observe();
 
@@ -158,7 +167,7 @@ public sealed class GraphNativeOwnerInputDomainTests
                 binding,
                 source,
                 role,
-                secondKey,
+                GraphSourceKey.Of(secondKey),
                 cancellationToken);
 
             Assert.Equal(2, calls.Count);
@@ -387,7 +396,7 @@ public sealed class GraphNativeOwnerInputDomainTests
             binding,
             source,
             role,
-            new SimpleEdgeKey<long>(1, 2, EdgeKind.Undirected),
+            GraphSourceKey.Of(new SimpleEdgeKey<long>(1, 2, EdgeKind.Undirected)),
             cancellationToken);
 
         fault.DisposeInput = input.Dispose;
@@ -517,7 +526,7 @@ public sealed class GraphNativeOwnerInputDomainTests
             binding,
             source,
             role,
-            new SimpleEdgeKey<long>(1, 2, EdgeKind.Undirected),
+            GraphSourceKey.Of(new SimpleEdgeKey<long>(1, 2, EdgeKind.Undirected)),
             cancellationToken);
 
         using var domain = await MySqlGraphNativeColumnFacts.ComparisonDomain.CreateTemporaryAsync(
@@ -712,7 +721,7 @@ public sealed class GraphNativeOwnerInputDomainTests
             binding,
             source,
             role,
-            new SimpleEdgeKey<long>(1, 2, EdgeKind.Undirected),
+            GraphSourceKey.Of(new SimpleEdgeKey<long>(1, 2, EdgeKind.Undirected)),
             cancellationToken);
 
         var filler = 4096L - execution.RetainedRecords!.Value;

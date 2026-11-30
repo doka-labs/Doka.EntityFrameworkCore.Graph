@@ -209,7 +209,7 @@ public sealed class GraphFeatureOwnerIndexTests
                 : ["Owner"]),
         ];
 
-        var qualified = new List<string>();
+        List<string> qualified = [];
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>

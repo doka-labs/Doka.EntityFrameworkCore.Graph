@@ -17,7 +17,7 @@ internal sealed partial class MySqlGraphWriteProtection
         var protection = await CreateAsync(
                 frame,
                 binding,
-                graphKey,
+                GraphInstanceKey.Of(graphKey),
                 binding,
                 AcquisitionKind.Online,
                 cancellationToken,

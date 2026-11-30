@@ -5,6 +5,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Reconstructs initial pairs from captured admitted nodes and oriented one-hop facts.</summary>
     /// <remarks>
     /// The old facts retain native complete key domains and admission at the group beginning. No live
@@ -175,6 +178,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         Tables.Publish();
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Reads captured facts in bounded closed-reader batches under the original native owner.</summary>
     private async ValueTask<long> AppendSnapshotAsync(
         IQueryable<object?[]> query,

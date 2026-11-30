@@ -3,7 +3,12 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Qualifies read admission separately from shared-row mutation permission.</summary>
 public sealed class SharedTableReadBasisTests
 {
+    // WHY: The static model callback that reads this probe is shared by every test in the process and receives no test
+    // context; AsyncLocal scopes the probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<Exception?> s_conversionFailure = new();
+
+    // WHY: The static model callback that reads this probe is shared by every test in the process and receives no test
+    // context; AsyncLocal scopes the probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<PayloadCounter?> s_payloadReads = new();
     private readonly GraphDatabaseFixture _servers;
 
@@ -127,7 +132,7 @@ public sealed class SharedTableReadBasisTests
         CancellationToken cancellationToken
     )
     {
-        var references = new List<(string Table, string Constraint)>();
+        List<(string Table, string Constraint)> references = [];
 
         await using (var command = context
             .Database
@@ -261,11 +266,11 @@ public sealed class SharedTableReadBasisTests
         {
             var proof = Assert.Single(binding.Descriptor.HostReadProofs);
             await guard.ProtectAsync(
-                [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, [])],
+                [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, GraphInstanceKey.Of(7L), [])],
                 cancellationToken);
         }
 
-        var actual = new List<object?[]>();
+        List<object?[]> actual = [];
         var properties = new[]
         {
             source.Metadata.FindProperty(nameof(Detail.Id))!,
@@ -729,7 +734,12 @@ public sealed class SharedTableReadBasisTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share);
+            using var current = MySqlGraphWriterSourceQuery.BindScope(
+                frame,
+                source,
+                GraphInstanceKey.Of(7L),
+                MySqlGraphWriterLock.Share);
+
             using var rows = await current.ReadAsync(execution, 1, cancellationToken);
             consumed += rows?.Count ?? 0;
         });
@@ -795,7 +805,12 @@ public sealed class SharedTableReadBasisTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share);
+            using var current = MySqlGraphWriterSourceQuery.BindScope(
+                frame,
+                source,
+                GraphInstanceKey.Of(7L),
+                MySqlGraphWriterLock.Share);
+
             using var rows = await current.ReadAsync(execution, 1, cancellationToken);
             consumed += rows?.Count ?? 0;
         });
@@ -926,7 +941,7 @@ public sealed class SharedTableReadBasisTests
                 new MySqlGraphHostDomainProtection.DomainRequest(
                     binding,
                     Assert.Single(binding.Descriptor.HostReadProofs),
-                    7L,
+                    GraphInstanceKey.Of(7L),
                     []),
             ],
             cancellationToken);
@@ -964,7 +979,7 @@ public sealed class SharedTableReadBasisTests
             // ReSharper disable once AccessToDisposedClosure
             frame,
             aliasSource,
-            7L,
+            GraphInstanceKey.Of(7L),
 
             // ReSharper disable once AccessToDisposedClosure
             scope.Protection));
@@ -1164,7 +1179,7 @@ public sealed class SharedTableReadBasisTests
         await using var frame =
             await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
 
-        var ids = new List<long>();
+        List<long> ids = [];
         using var guard = new MySqlGraphNativeProofGuard(frame);
 
         // Act
@@ -1176,7 +1191,7 @@ public sealed class SharedTableReadBasisTests
                     new MySqlGraphHostDomainProtection.DomainRequest(
                         binding,
                         Assert.Single(binding.Descriptor.HostReadProofs),
-                        7L,
+                        GraphInstanceKey.Of(7L),
                         []),
                 ],
                 cancellationToken);
@@ -1459,10 +1474,14 @@ public sealed class SharedTableReadBasisTests
         await using var frame =
             await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
 
-        var actual = new List<long>();
+        List<long> actual = [];
 
         // Act
-        using (var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share))
+        using (var current = MySqlGraphWriterSourceQuery.BindScope(
+            frame,
+            source,
+            GraphInstanceKey.Of(7L),
+            MySqlGraphWriterLock.Share))
         {
             using var rows = await current.ReadAsync(execution, 8, cancellationToken);
 
@@ -1513,7 +1532,7 @@ public sealed class SharedTableReadBasisTests
             await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
 
         var locator = MySqlGraphSourceQuery.Locator(source);
-        var ids = new List<long>();
+        List<long> ids = [];
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
@@ -1521,7 +1540,7 @@ public sealed class SharedTableReadBasisTests
             using var current = MySqlGraphWriterSourceQuery.BindAddress(
                 frame,
                 source,
-                7L,
+                GraphInstanceKey.Of(7L),
                 point is "partial"
                     ? [locator[0]]
                     : locator,
@@ -1604,12 +1623,12 @@ public sealed class SharedTableReadBasisTests
                 new MySqlGraphHostDomainProtection.DomainRequest(
                     binding,
                     Assert.Single(binding.Descriptor.HostReadProofs),
-                    7L,
+                    GraphInstanceKey.Of(7L),
                     []),
             ],
             cancellationToken);
 
-        var root = MySqlGraphSourceQuery.Root(context, source, 7L);
+        var root = MySqlGraphSourceQuery.Root(context, source, GraphInstanceKey.Of(7L));
         var range = new MySqlGraphHostProofStore.Range(
             binding,
             source.Metadata,
@@ -1759,7 +1778,7 @@ public sealed class SharedTableReadBasisTests
         await using var frame =
             await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
 
-        var admitted = new List<int>();
+        List<int> admitted = [];
         var composed = false;
 
         // Act
@@ -1856,7 +1875,7 @@ public sealed class SharedTableReadBasisTests
                 new MySqlGraphHostDomainProtection.DomainRequest(
                     binding,
                     Assert.Single(binding.Descriptor.HostReadProofs),
-                    7L,
+                    GraphInstanceKey.Of(7L),
                     []),
             ],
             cancellationToken);
@@ -1869,7 +1888,7 @@ public sealed class SharedTableReadBasisTests
             ?? throw new InvalidOperationException("The genuine native address page is absent.");
 
         var first = MySqlGraphHostDomainProtection.SourceAddress.FromNative(frame, binding, page.NativePage, 0);
-        var addresses = new List<MySqlGraphHostDomainProtection.SourceAddress> { first };
+        List<MySqlGraphHostDomainProtection.SourceAddress> addresses = [first];
         using var next = otherPage
             ? scope.OpenSource(source)
             : null;
@@ -1996,7 +2015,7 @@ public sealed class SharedTableReadBasisTests
                     new MySqlGraphHostDomainProtection.DomainRequest(
                         binding,
                         Assert.Single(binding.Descriptor.HostReadProofs),
-                        7L,
+                        GraphInstanceKey.Of(7L),
                         []),
                 ],
                 cancellationToken);
@@ -2007,7 +2026,7 @@ public sealed class SharedTableReadBasisTests
             source.Metadata.FindProperty(nameof(Detail.Id))!, source.Metadata.FindProperty(nameof(Detail.Payload))!,
         };
 
-        var actual = new List<object?[]>();
+        List<object?[]> actual = [];
 
         // Act
         using (var scope =

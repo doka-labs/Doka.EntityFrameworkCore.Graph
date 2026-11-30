@@ -5,7 +5,7 @@ internal sealed partial class SqlServerGraphMutationDialect
     internal override ValueTask ProtectDatabaseImagesAsync(
         GraphRelationalSessionLease lease,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken,
         GraphRelationalNativeGraphDomains? domains = null
     )

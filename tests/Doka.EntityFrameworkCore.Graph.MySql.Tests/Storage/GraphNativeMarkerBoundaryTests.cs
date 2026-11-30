@@ -447,9 +447,9 @@ public sealed class GraphNativeMarkerBoundaryTests
 
             // WHY: This probe races disposal against a pending read and joins every actor before final resource
             // teardown.
-            // ReSharper disable once AccessToDisposedClosure
             // WHY: Scope is explicitly released at the selected test transition and again on the final
             // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once AccessToDisposedClosure
             // ReSharper disable once DisposeOnUsingVariable
             .ExceptionAsync(async () => await scope.DisposeAsync())
             .AsTask();
@@ -676,9 +676,9 @@ public sealed class GraphNativeMarkerBoundaryTests
 
             // WHY: This probe races disposal against a pending read and joins every actor before final resource
             // teardown.
-            // ReSharper disable once AccessToDisposedClosure
             // WHY: The Act phase deliberately closes scope before .AsTask(); and the subsequent native-state/cleanup
             // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+            // ReSharper disable once AccessToDisposedClosure
             // ReSharper disable once DisposeOnUsingVariable
             .ExceptionAsync(async () => await scope.DisposeAsync())
             .AsTask();

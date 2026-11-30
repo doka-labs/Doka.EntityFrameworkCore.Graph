@@ -34,6 +34,7 @@ internal sealed partial class GraphNodeIndexBinding<TGraphKey, TNodeKey>
     internal GraphNodeIndexDescriptor Descriptor { get; }
     internal GraphBinding Host => Execution.HostBinding;
     internal GraphReference<TGraphKey> Graph => Execution.Graph;
+    internal GraphInstanceKey<TGraphKey> GraphInstance => Execution.GraphInstance;
 
     /// <summary>
     /// Uses the exact selected executor's existing provider platform, not independent provider detection.

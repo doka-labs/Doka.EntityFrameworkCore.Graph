@@ -1,5 +1,10 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Owns one actual locking-table reader and its one-use native participation receipt.</summary>
 /// <remarks>Only successful native dispatch, consumption and reader cleanup can establish the marker.</remarks>
 internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
@@ -391,7 +396,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
         try
         {
             ValidatePage(table, projection, locator, maximum);
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var predicate = prefix.Match(scope, table, parameters, "p");
 
             if (upper is not null
@@ -447,7 +452,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
         try
         {
             ValidatePage(table, locator, locator, 1);
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var predicate = prefix.Match(scope, table, parameters, "p");
             var index = scope
                 .Lease
@@ -669,7 +674,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
                 throw Invariant("A native point result requires its actual mapped scalar projection.");
             }
 
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var predicate = prefix.Match(scope, table, parameters, "p");
 
             var index = scope

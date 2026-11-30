@@ -18,7 +18,7 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
         MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey> source,
         MySqlGraphSession session
     )
-        : base(request, new MySqlGraphSetTable(session, request.Binding.Graph.Key))
+        : base(request, new MySqlGraphSetTable(session, request.Binding.GraphInstance))
     {
         _source = source;
         _session = session;
@@ -160,7 +160,7 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             .RequireCurrentAsync(
                 frame,
                 request.Binding.HostBinding,
-                request.Binding.Graph.Key,
+                request.Binding.GraphInstance,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -252,6 +252,8 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
         }
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     protected override async ValueTask ScanAsync(
         GraphSourceDescriptor source,
         IQueryable original,

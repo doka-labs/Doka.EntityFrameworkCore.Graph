@@ -53,6 +53,10 @@ internal static partial class MySqlGraphNativeColumnFacts
                 .ConfigureAwait(false))
             {
                 owner.Validate(cancellationToken);
+
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 if (count >= result.Length
                     || !StringComparer.Ordinal.Equals(data.GetString(0), plan.Names[count])
                     || data.GetString(3) is not ("YES" or "NO")
@@ -213,6 +217,10 @@ internal static partial class MySqlGraphNativeColumnFacts
                 }
 
                 var expected = plan.Indexes[index];
+
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 if (position < 0
                     || position >= expected.Columns.Length
                     || position >= 32

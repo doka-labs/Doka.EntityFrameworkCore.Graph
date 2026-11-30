@@ -7,7 +7,7 @@ internal static partial class MySqlGraphVersions
         GraphModelDescriptor definition
     )
     {
-        var result = new List<GraphPrivateProofSchema.Binding>();
+        List<GraphPrivateProofSchema.Binding> result = [];
 
         // WHY: PrivateStorage appends definition.Sources entries directly in their existing traversal order.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -115,6 +115,9 @@ internal static partial class MySqlGraphVersions
             await UsePrivateAsync(
                     protection,
                     row,
+
+                    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF
+                    // Core and ADO.NET exchange them as object.
                     async (binding, table, _, existing, operationCancellationToken) =>
                     {
                         if (existing is null)
@@ -215,6 +218,8 @@ internal static partial class MySqlGraphVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Executes only while actual ordinary owner pages and native private operands remain alive.</summary>
     private static async ValueTask UsePrivateAsync(
         MySqlGraphWriteProtection protection,
@@ -259,7 +264,8 @@ internal static partial class MySqlGraphVersions
             .ConfigureAwait(false);
 
         using var features = new MySqlGraphFeatureSource(scope);
-        await using var populations = new MySqlGraphObservedRelations(scope);
+        var populations = new MySqlGraphObservedRelations(scope);
+        await using var populationsDisposal = populations.ConfigureAwait(false);
 
         var row = Expression.Parameter(owner.Source.Metadata.ClrType, "versionOwner");
         Expression match = Expression.Constant(true);
@@ -433,6 +439,8 @@ internal static partial class MySqlGraphVersions
         }
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static List<MySqlGraphParameter> PointParameters(
         GraphPrivateProofSchema.Binding binding,
         IReadOnlyList<object?> point
@@ -455,6 +463,8 @@ internal static partial class MySqlGraphVersions
         return parameters;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask WritePrivateAsync(
         MySqlGraphWriteProtection protection,
         GraphPrivateProofSchema.Binding binding,
@@ -474,8 +484,8 @@ internal static partial class MySqlGraphVersions
 
         var parameters = PointParameters(binding, selected);
         var stamps = new Dictionary<IProperty, Guid>();
-        var values = new List<string>();
-        var columns = new List<string>();
+        List<string> values = [];
+        List<string> columns = [];
         for (var index = 0; index < binding.Components.Count; index++)
         {
             var property = binding.Components[index];

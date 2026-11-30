@@ -9,7 +9,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
         CancellationToken cancellationToken
     )
     {
-        var requested = new List<(string? Schema, string Table)>();
+        List<(string? Schema, string Table)> requested = [];
         var distinct = new HashSet<(string? Schema, string Table)>();
 
         // WHY: HasMaterializedHostColumnsAsync keeps the existing first-match or first-failure exit while walking
@@ -132,6 +132,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
                             "Native result-basis column qualification lost a requested table.");
                     }
 
+                    // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter
+                    // does not block; the async overload would only add a state machine per cell.
+                    // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                     qualified &= data.GetInt64(1) > 0 && !data.IsDBNull(2) && data.GetInt32(2) == 0;
                     observed++;
                 }

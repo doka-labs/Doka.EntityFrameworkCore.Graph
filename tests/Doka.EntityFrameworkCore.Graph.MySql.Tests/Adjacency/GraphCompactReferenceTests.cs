@@ -5,7 +5,7 @@ public sealed class GraphCompactReferenceTests
 {
     private const string FirstName = "r\u00e9sum\u00e9 ";
     private const string IsolateName = "isolate";
-    private const string OriginalName = "e\u0301dge ";
+    private static readonly string s_originalName = "e" + (char)0x0301 + "dge ";
     private static readonly ScopeKey s_scope = new(2, 11, 7);
     private static readonly Guid s_first = new("11111111-1111-1111-1111-111111111111");
     private static readonly Guid s_isolate = new("22222222-2222-2222-2222-222222222222");
@@ -205,7 +205,7 @@ public sealed class GraphCompactReferenceTests
 
         using var rows = await root.ReadAsync(execution, 8, cancellationToken);
         var batch = Assert.IsType<MySqlGraphRows<object?[]>>(rows);
-        var generated = new List<ulong>();
+        List<ulong> generated = [];
         using var observation = database.Probe.Observe();
 
         // Act
@@ -431,7 +431,7 @@ public sealed class GraphCompactReferenceTests
                 is GraphSourceKind.Node or GraphSourceKind.HostNode)
             .ToArray();
 
-        var ids = new List<ulong>();
+        List<ulong> ids = [];
         using var observation = database.Probe.Observe();
 
         // Act
@@ -575,7 +575,7 @@ public sealed class GraphCompactReferenceTests
         using var root = MySqlGraphWriterSourceQuery.BindScope(
             frame,
             source,
-            s_scope,
+            GraphInstanceKey.Of(s_scope),
             MySqlGraphWriterLock.Share);
 
         using var rows = await root.ReadAsync(execution, 8, cancellationToken);
@@ -874,7 +874,7 @@ public sealed class GraphCompactReferenceTests
 
         // Act
         protection.BeforeEffect();
-        await PutOriginalAsync(host, OriginalName, cancellationToken);
+        await PutOriginalAsync(host, s_originalName, cancellationToken);
         using var root = MySqlGraphWriterSourceQuery.BindScope(
             frame,
             source,
@@ -956,7 +956,7 @@ public sealed class GraphCompactReferenceTests
             host,
             named
                 ? "OTHER"
-                : OriginalName,
+                : s_originalName,
             cancellationToken,
             target: named
                 ? FirstName
@@ -1578,7 +1578,7 @@ public sealed class GraphCompactReferenceTests
 
         using var protection = await operation.Protect(frame, cancellationToken);
         protection.BeforeEffect();
-        await PutOriginalAsync(host, OriginalName, cancellationToken);
+        await PutOriginalAsync(host, s_originalName, cancellationToken);
         var source = Source(operation.Binding.Descriptor, original: true);
         using var root = MySqlGraphWriterSourceQuery.BindScope(
             frame,
@@ -2120,7 +2120,7 @@ public sealed class GraphCompactReferenceTests
 
         // WHY: This deliberate uncoordinated Host insertion corrupts prior complete coverage.
         // A local graph request must detect the missing existing-original map, not implicitly rebuild it.
-        await PutOriginalAsync(host, OriginalName, cancellationToken);
+        await PutOriginalAsync(host, s_originalName, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
@@ -2526,7 +2526,7 @@ public sealed class GraphCompactReferenceTests
                 Graph = 7,
                 Tenant = 11,
                 Physical = s_original,
-                Name = OriginalName,
+                Name = s_originalName,
                 From = FirstName,
                 To = FirstName,
                 Enabled = true,
@@ -2725,8 +2725,8 @@ public sealed class GraphCompactReferenceTests
                 is GraphSourceKind.Node or GraphSourceKind.HostNode)
             .ToArray();
 
-        var ids = new List<ulong>();
-        var physical = new List<object?>();
+        List<ulong> ids = [];
+        List<object?> physical = [];
 
         // Act
         foreach (var source in sources)
@@ -2938,7 +2938,7 @@ public sealed class GraphCompactReferenceTests
         using var otherRoot = MySqlGraphWriterSourceQuery.BindScope(
             otherFrame,
             otherSource,
-            new ScopeKey(2, 11, 8),
+            GraphInstanceKey.Of(new ScopeKey(2, 11, 8)),
             MySqlGraphWriterLock.Share);
 
         using var otherRows = await otherRoot.ReadAsync(otherExecution, 8, cancellationToken);
@@ -3082,7 +3082,7 @@ public sealed class GraphCompactReferenceTests
         // Assert
         Assert.Equal(first, repeated);
         Assert.Equal("EDGE", actual);
-        Assert.NotEqual(OriginalName, actual);
+        Assert.NotEqual(s_originalName, actual);
         Assert.DoesNotContain(commands, command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
         Assert.DoesNotContain(commands, command => command.Sql.StartsWith("UPDATE ", StringComparison.Ordinal));
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -3377,7 +3377,7 @@ public sealed class GraphCompactReferenceTests
                             Graph = graph,
                             Tenant = 11,
                             Physical = s_original,
-                            Name = OriginalName,
+                            Name = s_originalName,
                             From = FirstName,
                             To = FirstName,
                             Enabled = true,
@@ -3794,9 +3794,9 @@ public sealed class GraphCompactReferenceTests
         var metadata = host.Model.FindEntityType(table.EntityName)!;
         var store = StoreObjectIdentifier.Table(table.TableName, table.Schema);
         var sql = host.GetService<ISqlGenerationHelper>();
-        var columns = new List<string>();
-        var slots = new List<string>();
-        var parameters = new List<MySqlGraphParameter>();
+        List<string> columns = [];
+        List<string> slots = [];
+        List<MySqlGraphParameter> parameters = [];
 
         foreach (var property in metadata.GetProperties())
         {
@@ -3898,7 +3898,7 @@ public sealed class GraphCompactReferenceTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
-        var predicates = new List<string>();
+        List<string> predicates = [];
 
         foreach (var (propertyName, value) in expected)
         {

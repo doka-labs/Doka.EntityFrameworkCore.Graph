@@ -23,7 +23,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
     internal ValueTask<MySqlGraphNativeProtectionRead.Prefix> AcquireFeatureOwnerRangeAsync(
         GraphSourceDescriptor child,
-        object owner,
+        GraphSourceKey owner,
         CancellationToken cancellationToken
     ) => (_features ?? throw Invariant("The actual affected feature closure was not selected."))
         .AcquireOwnerRangeAsync(child, owner, cancellationToken);
@@ -69,6 +69,8 @@ internal sealed partial class MySqlGraphWriteProtection
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal async ValueTask PreparePotentialOwnerFeaturesAsync(
         GraphSourceDescriptor source,
         Func<IProperty, object?> value,
@@ -80,7 +82,7 @@ internal sealed partial class MySqlGraphWriteProtection
             return;
         }
 
-        object owner;
+        GraphSourceKey owner;
 
         if (source.Kind is GraphSourceKind.Edge
             && !Descriptor.IsMultigraph)
@@ -99,15 +101,17 @@ internal sealed partial class MySqlGraphWriteProtection
         else
         {
             var identity = source.Key ?? throw Invariant("The potential owner has no complete canonical key.");
-            owner = MySqlGraphProjection.Compose(
-                identity,
-                identity
-                    .Components
-                    .Select(component =>
-                        component.Property is { } property
-                            ? value(property.Metadata)
-                            : component.Literal!.Value)
-                    .ToArray());
+            owner = GraphSourceKey.FromTracked(
+                identity.CanonicalType,
+                MySqlGraphProjection.Compose(
+                    identity,
+                    identity
+                        .Components
+                        .Select(component =>
+                            component.Property is { } property
+                                ? value(property.Metadata)
+                                : component.Literal!.Value)
+                        .ToArray()));
         }
 
         // WHY: PreparePotentialOwnerFeaturesAsync walks Descriptor.Sources in stored order, completing each native
@@ -178,7 +182,7 @@ internal sealed partial class MySqlGraphWriteProtection
     internal async ValueTask<CurrentSource?> OpenFeatureParentsAsync(
         MaintenanceScope borrowed,
         GraphSourceDescriptor child,
-        object owner,
+        GraphSourceKey owner,
         CancellationToken cancellationToken
     )
     {

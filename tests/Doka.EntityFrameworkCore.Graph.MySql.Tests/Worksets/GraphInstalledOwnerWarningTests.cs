@@ -46,7 +46,7 @@ public sealed class GraphInstalledOwnerWarningTests
         var old = await PriorDuplicateAsync(context, cancellationToken);
         var parameters = new MySqlParameter("mode", comparisonMode);
         await SetModeAsync(context, parameters, cancellationToken);
-        var warnings = new List<MySqlErrorCode>();
+        List<MySqlErrorCode> warnings = [];
         MySqlInfoMessageEventHandler callback = (_, args) =>
         {
             if (gate.Armed)
@@ -83,7 +83,7 @@ public sealed class GraphInstalledOwnerWarningTests
             // Act
             var error = await Record.ExceptionAsync(async () => await MySqlGraphInstalledWorkset<long>.CreateAsync(
                 session,
-                "abcdefghijklmnop",
+                GraphInstanceKey.Of("abcdefghijklmnop"),
                 cancellationToken));
 
             gate.Armed = false;

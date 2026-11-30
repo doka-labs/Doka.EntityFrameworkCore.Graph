@@ -672,6 +672,8 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private string? KindLiteral(
         IConventionProperty property,
         EdgeKind kind
@@ -723,9 +725,9 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
         HashSet<IReadOnlyProperty>? stagedProperties = null
     )
     {
-        var properties = new List<GraphNativePropertyFacts>();
+        List<GraphNativePropertyFacts> properties = [];
 
-        var indexes = new List<GraphNativeIndexFacts>();
+        List<GraphNativeIndexFacts> indexes = [];
         var requiresQualification = false;
         var selected = selectedProperties.ToHashSet();
 
@@ -819,7 +821,7 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
         IEnumerable<IConventionNavigation> navigations
     )
     {
-        var columns = new List<GraphNativePropertyFacts>();
+        List<GraphNativePropertyFacts> columns = [];
 
         foreach (var foreignKey in navigations
             .Select(navigation => navigation.ForeignKey)

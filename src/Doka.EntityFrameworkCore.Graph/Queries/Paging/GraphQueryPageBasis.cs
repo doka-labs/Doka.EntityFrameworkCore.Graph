@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Stores one complete composed native scalar projection for count and ordered page reuse.</summary>
 /// <remarks>
 /// Unsupported output carriers retain the direct reference; no CLR ordering or filtering is substituted.
@@ -455,7 +458,7 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
     )
     {
         var backward = request is GraphPageRequest.Seek { Direction: SeekDirection.Backward };
-        var conditions = new List<string>();
+        List<string> conditions = [];
         var prefix = "1 = 1";
 
         if (position is not null)

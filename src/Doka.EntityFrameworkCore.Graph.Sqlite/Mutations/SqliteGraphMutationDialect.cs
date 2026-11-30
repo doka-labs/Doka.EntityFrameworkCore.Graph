@@ -5,6 +5,7 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
 {
     internal static readonly SqliteGraphMutationDialect Instance = new();
 
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private readonly ConditionalWeakTable<GraphRelationalSessionLease, object>
         _writeOwners = new();
 
@@ -25,10 +26,11 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
             throw Incompatible();
         }
 
-        await using (var command = lease.CreateCommand("PRAGMA read_uncommitted", cancellationToken))
+        var uncommittedCommand = lease.CreateCommand("PRAGMA read_uncommitted", cancellationToken);
+        await using (uncommittedCommand.ConfigureAwait(false))
         {
             if (Convert.ToInt64(
-                    await command
+                    await uncommittedCommand
                         .ExecuteScalarAsync(cancellationToken)
                         .ConfigureAwait(false),
                     CultureInfo.InvariantCulture)
@@ -38,10 +40,11 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
             }
         }
 
-        await using (var command = lease.CreateCommand("PRAGMA query_only", cancellationToken))
+        var queryOnlyCommand = lease.CreateCommand("PRAGMA query_only", cancellationToken);
+        await using (queryOnlyCommand.ConfigureAwait(false))
         {
             if (Convert.ToInt64(
-                    await command
+                    await queryOnlyCommand
                         .ExecuteScalarAsync(cancellationToken)
                         .ConfigureAwait(false),
                     CultureInfo.InvariantCulture)
@@ -57,7 +60,7 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
     internal override async ValueTask ProtectAsync(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     )
     {
@@ -80,9 +83,11 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
 
         // WHY: An UPDATE with no matches upgrades an existing deferred transaction to SQLite's
         // native writer without changing a row or firing a row trigger. It never starts or commits Host work.
-        await using var command = lease.CreateCommand(
+        var command = lease.CreateCommand(
             $$"""UPDATE {{table.Address}} SET {{column}} = {{column}} WHERE 0 = 1""",
             cancellationToken);
+
+        await using var commandDisposal = command.ConfigureAwait(false);
 
         await command
             .ExecuteNonQueryAsync(cancellationToken)

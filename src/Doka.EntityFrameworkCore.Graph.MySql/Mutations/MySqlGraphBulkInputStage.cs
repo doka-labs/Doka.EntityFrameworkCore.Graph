@@ -9,6 +9,9 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
     where TCorrelation : notnull
 {
     private const int DirectInputLimit = 128;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly List<object?[]> _direct = [];
     private readonly bool _references;
     private readonly GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> _request;
@@ -442,6 +445,8 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
             .ConfigureAwait(false);
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private async ValueTask InsertAsync(
         object?[] values,
         CancellationToken cancellationToken
@@ -482,6 +487,8 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
 
         if (_direct.Count != 0)
         {
+            // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
+            // are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _direct.Count; index++)
             {
@@ -505,6 +512,8 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
         return Frame.Lease.Context.Database.SqlQueryRaw<GraphBulkCorrelationRow<TCorrelation>>(sql);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal async ValueTask<GraphRelationalMutationInputRow> ReadAsync(
         long position,
         CancellationToken cancellationToken

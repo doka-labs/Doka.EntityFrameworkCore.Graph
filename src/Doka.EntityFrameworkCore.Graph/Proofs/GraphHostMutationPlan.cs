@@ -273,12 +273,19 @@ internal sealed class GraphHostMutationPlan : IDisposable
     /// <summary>Retains pre-Accept mapped values and actual entry identity for one finite save.</summary>
     internal sealed class EntrySnapshot
     {
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[] _original;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[] _proposed;
         private readonly bool[] _unknown;
         private readonly bool[] _written;
         private IUpdateEntry? _entry;
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal EntrySnapshot(
             IUpdateEntry entry,
             GraphHostProofEntitySelection selection,
@@ -358,6 +365,8 @@ internal sealed class GraphHostMutationPlan : IDisposable
             IProperty property
         ) => _unknown[Position(property)];
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Gets a fresh comparer snapshot of an original or proposed value.</summary>
         internal object? Value(
             IProperty property,
@@ -381,6 +390,8 @@ internal sealed class GraphHostMutationPlan : IDisposable
                     : _proposed)[index]);
         }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Copies frozen values for the admission owner without recapturing a live tracker entry.</summary>
         internal IReadOnlyDictionary<IProperty, object?> ExpectedValues()
         {
@@ -396,6 +407,8 @@ internal sealed class GraphHostMutationPlan : IDisposable
             return values;
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Resolves final evidence from frozen known inputs or the exact pre-Accept output slot.</summary>
         internal object? FinalValue(
             IProperty property,
@@ -444,6 +457,8 @@ internal sealed class GraphHostMutationPlan : IDisposable
     /// <summary>Retains an existing model projection and its frozen complete original/current coordinates.</summary>
     internal sealed class DomainSnapshot
     {
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         private DomainSnapshot(
             EntrySnapshot entry,
             GraphHostReadDomainBinding binding,
@@ -458,7 +473,11 @@ internal sealed class GraphHostMutationPlan : IDisposable
         }
 
         internal EntrySnapshot Entry { get; }
+
         internal GraphHostReadDomainBinding Binding { get; }
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal IReadOnlyList<object?> Components { get; }
         internal bool IsOriginal { get; }
 

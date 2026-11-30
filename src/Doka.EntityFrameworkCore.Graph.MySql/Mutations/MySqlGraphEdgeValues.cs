@@ -9,6 +9,8 @@ internal static class MySqlGraphEdgeValues
         GraphMutationValues.Claims claims
     )
     {
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Compares the actual current original through its mapped native columns and parameters.</summary>
         /// <param name="protection">The current native write-protection owner.</param>
         /// <param name="original">The protected original whose complete locator is retained.</param>
@@ -75,6 +77,10 @@ internal static class MySqlGraphEdgeValues
                 }
 
                 protection.Frame.Execution.AcquireTransition();
+
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 matches = !native.IsDBNull(0) && native.GetBoolean(0);
 
                 if (await native

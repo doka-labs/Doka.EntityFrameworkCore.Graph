@@ -170,7 +170,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
                 definition.Descriptor,
                 source,
                 binding,
-                7L,
+                GraphInstanceKey.Of(7L),
                 Principal);
 
             await page.EnsureNativeRelationAsync(cancellationToken);
@@ -570,7 +570,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
 
         foreach (var endpoint in new[] { 10, 30 })
         {
-            var values = new object?[] { 7L, endpoint, Guid.Empty };
+            object?[] values = [7L, endpoint, Guid.Empty];
             Assert.Equal(properties.Length, values.Length);
             await using var command = context
                 .Database
@@ -638,8 +638,8 @@ public sealed class GraphPrivateProofSharedCoordinateTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
-        var columns = new List<string>();
-        var parameters = new List<string>();
+        List<string> columns = [];
+        List<string> parameters = [];
 
         foreach (var (property, value) in values)
         {

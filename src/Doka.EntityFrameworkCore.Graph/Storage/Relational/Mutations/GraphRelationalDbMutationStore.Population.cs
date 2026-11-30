@@ -33,8 +33,9 @@ internal sealed partial class GraphRelationalDbMutationStore
             var metadata = plan.Metadata(role);
             var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
             var table = Table(source);
-            await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
-            var scope = table.Bind(command, metadata.FindProperty("S0")!, GraphKey);
+            var command = Lease.CreateCommand(string.Empty, cancellationToken);
+            await using var commandDisposal = command.ConfigureAwait(false);
+            var scope = table.Bind(command, metadata.FindProperty("S0")!, GraphKey.UntypedValue);
             var target = table.Bind(command, metadata.FindProperty("Generation")!, generation);
             command.CommandText = plan.InsertSql(role, scope, target);
             await PopulationEffectAsync(command, cancellationToken)
@@ -95,7 +96,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             var metadata = plan.Metadata(role);
             var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
             var table = Table(source);
-            await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
+            var command = Lease.CreateCommand(string.Empty, cancellationToken);
+            await using var commandDisposal = command.ConfigureAwait(false);
             var predicate = table.Match(command, GraphRelationalAdjacencyState.Scope(this, source));
             command.CommandText = $$"""DELETE FROM {{table.Address}} WHERE {{predicate}}""";
             await PopulationEffectAsync(command, cancellationToken)
@@ -149,8 +151,9 @@ internal sealed partial class GraphRelationalDbMutationStore
             var metadata = plan.Metadata(role);
             var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
             var table = Table(source);
-            await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
-            var scope = table.Bind(command, metadata.FindProperty("S0")!, GraphKey);
+            var command = Lease.CreateCommand(string.Empty, cancellationToken);
+            await using var commandDisposal = command.ConfigureAwait(false);
+            var scope = table.Bind(command, metadata.FindProperty("S0")!, GraphKey.UntypedValue);
             var target = table.Bind(command, metadata.FindProperty("Generation")!, generation);
             command.CommandText = plan.ExactSql(role, scope, target);
 
@@ -179,8 +182,9 @@ internal sealed partial class GraphRelationalDbMutationStore
     {
         Validate(cancellationToken);
         var table = Table(plan.OriginalSource);
-        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
-        var scope = table.Bind(command, plan.OriginalSource.GraphKey!.Properties[0].Metadata, GraphKey);
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
+        var scope = table.Bind(command, plan.OriginalSource.GraphKey!.Properties[0].Metadata, GraphKey.UntypedValue);
         command.CommandText = plan.StructureSql(scope);
         var valid = Convert.ToInt64(
                 await command
@@ -200,8 +204,9 @@ internal sealed partial class GraphRelationalDbMutationStore
     )
     {
         var table = Table(plan.OriginalSource);
-        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
-        var scope = table.Bind(command, plan.OriginalSource.GraphKey!.Properties[0].Metadata, GraphKey);
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
+        var scope = table.Bind(command, plan.OriginalSource.GraphKey!.Properties[0].Metadata, GraphKey.UntypedValue);
         command.CommandText = plan.CountSql(scope);
         var count = Convert.ToInt64(
             await command

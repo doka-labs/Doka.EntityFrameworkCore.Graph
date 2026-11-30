@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphWriteProtection
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Resolves complete generated originals with explicit native locator/ordinal attribution.</summary>
     internal async IAsyncEnumerable<(long Ordinal, ProtectedRow Row)> ReadGeneratedBatchAsync(
         GraphSourceDescriptor source,

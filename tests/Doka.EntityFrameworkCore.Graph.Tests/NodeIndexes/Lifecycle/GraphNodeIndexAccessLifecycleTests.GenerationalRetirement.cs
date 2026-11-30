@@ -27,7 +27,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             .Set<Node>()
             .SingleAsync(row => row.Id == 1, cancellationToken);
 
-        var observed = new List<(int Spatial, int Ordered)>();
+        List<(int Spatial, int Ordered)> observed = [];
 
         // Act
         // WHY: Real coordinated Host saves must not turn automatic maintenance into an unbounded archive.

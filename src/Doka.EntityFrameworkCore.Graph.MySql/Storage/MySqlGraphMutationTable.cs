@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Binds one actual native table and its scalar SQL without owning a transaction or identity policy.</summary>
 internal sealed partial class MySqlGraphMutationTable
 {
@@ -409,7 +411,7 @@ internal sealed partial class MySqlGraphMutationTable
         var frame = protection.Frame;
         MySqlGraphMutationScope.NativeObservation? processing = null;
         MySqlGraphNativeReadDependency.RowInputs? inputs = null;
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         string? sql = null;
         Exception? failure = null;
 

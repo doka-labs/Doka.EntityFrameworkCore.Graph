@@ -276,7 +276,7 @@ internal static class DynamicBenchmarkInputs
         int first
     )
     {
-        var edges = new List<StudyEdge>();
+        List<StudyEdge> edges = [];
         long identity = 1;
 
         for (var node = first; node < 16; node++)

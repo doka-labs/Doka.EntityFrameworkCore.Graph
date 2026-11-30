@@ -4,6 +4,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
 {
     internal const string QueryTag = "doka-graph-private-proof-initialization-1";
+
+    // WHY: EF Core's cached query translation calls CurrentRoots without a Graph parameter; the scope follows the
+    // initialization's asynchronous flow, so concurrent contexts never see it.
     private static readonly AsyncLocal<MySqlGraphPrivateProofInitializationScope?> s_active = new();
 
     private static readonly MethodInfo s_tagMethod = typeof(EntityFrameworkQueryableExtensions)
@@ -30,7 +33,7 @@ internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
     internal MySqlGraphPrivateProofInitializationScope(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         _frame = frame;

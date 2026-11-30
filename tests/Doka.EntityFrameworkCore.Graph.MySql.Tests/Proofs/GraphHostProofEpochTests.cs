@@ -1714,8 +1714,8 @@ public sealed class GraphHostProofEpochTests
                 var (command, values) = MySqlGraphCommand.Create(frame.Lease, SuppressingHostReader.Trigger);
 
                 // WHY: The sync profile must transfer and reject the actual synchronous Host reader.
-                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                 // WHY: This explicit sync profile must retain synchronous reader cleanup and fault transfer.
+                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                 // ReSharper disable once UseAwaitUsing
                 using var unexpected = command.ExecuteReader(values);
             }

@@ -19,7 +19,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             .ConfigureAwait(false);
 
         var properties = GraphRelationalMutationSelection.Snapshot(Binding.Descriptor, source.Metadata);
-        var root = Root(source, GraphKey);
+        var root = Root(source);
         var row = Expression.Parameter(root.ElementType, "generatedBatchOriginal");
         var attribution = GraphGeneratedLocator.Predicate(row, locators);
         root = GraphRelationalSourceQuery.Where(root, Expression.Lambda(attribution.Match, row));

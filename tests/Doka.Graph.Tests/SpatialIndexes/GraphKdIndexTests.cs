@@ -497,7 +497,7 @@ public sealed class GraphKdIndexTests
         // Arrange
         double[] coordinates = [1, 2];
         var point = new GraphKdPoint<int, int>(Reference(1), coordinates);
-        var points = new List<GraphKdPoint<int, int>> { point };
+        List<GraphKdPoint<int, int>> points = [point];
         var index = Create(2, points);
 
         // Act

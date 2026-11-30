@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Stores exact temporal admission as native identities under the existing operation owner.</summary>
 internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey> : IAsyncDisposable
     where TGraphKey : notnull
@@ -24,7 +27,7 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
     {
         _request = request;
         _source = source;
-        _tables = new MySqlGraphSetTable(session, request.Binding.Graph.Key);
+        _tables = new MySqlGraphSetTable(session, request.Binding.GraphInstance);
         _nodeKey = source.Identity.Nodes[0].Key!;
         _edgeKey = request.Binding.Descriptor.IsMultigraph && source.EdgeSources.Count != 0
             ? source.EdgeSources[0].Key

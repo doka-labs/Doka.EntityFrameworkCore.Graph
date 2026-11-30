@@ -13,7 +13,7 @@ internal static partial class GraphModelCompiler
         foreach (var declaration in declarations.OrderBy(item => item.AccessType.FullName, StringComparer.Ordinal))
         {
             var types = GraphModelValidator.AccessKeys(declaration.AccessType);
-            var sources = new List<GraphBoundSource>();
+            List<GraphBoundSource> sources = [];
 
             // WHY: Create sources in the explicit kind and identity order before binding relationships between them.
             // ReSharper disable once LoopCanBeConvertedToQuery
@@ -187,7 +187,7 @@ internal static partial class GraphModelCompiler
 
                             if (StripConvert(selected.Read?.Body) is not ConstantExpression constant
                                 || constant.Type != definition.GraphKeyType
-                                || !Equals(constant.Value, fixedKey))
+                                || !Equals(constant.Value, fixedKey.UntypedValue))
                             {
                                 throw new GraphMappingException(
                                     "A fixed graph dependency must use its existing fixed "
@@ -254,12 +254,12 @@ internal static partial class GraphModelCompiler
     internal static GraphBoundKey BindFixedHostReadDomain(
         Type entityType,
         Type keyType,
-        object fixedKey,
+        GraphInstanceKey fixedKey,
         GraphNativeValueFacts? nativeValue = null
     )
     {
         var parameter = Expression.Parameter(entityType, "row");
-        var literal = new GraphConstantValue(keyType, fixedKey);
+        var literal = new GraphConstantValue(keyType, fixedKey.UntypedValue);
         var component = new GraphBoundKeyComponent(0, Array.Empty<string>(), keyType, null, literal)
         {
             NativeValue = nativeValue,
@@ -269,7 +269,7 @@ internal static partial class GraphModelCompiler
             keyType,
             Array.Empty<IConventionProperty>(),
             new IReadOnlyList<string>[] { Array.Empty<string>() },
-            Read: Expression.Lambda(Expression.Constant(fixedKey, keyType), parameter),
+            Read: Expression.Lambda(Expression.Constant(fixedKey.UntypedValue, keyType), parameter),
             CanonicalComponents: new[] { component });
     }
 
@@ -409,6 +409,8 @@ internal static partial class GraphModelCompiler
         GraphSelection? selection
     ) => BindKey(source.EntityType, selection);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static GraphBoundKey? BindKey(
         IConventionEntityType entity,
         GraphSelection? selection
@@ -570,7 +572,7 @@ internal static partial class GraphModelCompiler
 
         ValidateEndpointScope(definition, source, nodes[0], foreignKey);
 
-        var properties = new List<IConventionProperty>();
+        List<IConventionProperty> properties = [];
         var direct = true;
 
         // WHY: Keep ordered index access to preserve the existing endpoint-coordinate binding order.
@@ -842,7 +844,7 @@ internal static partial class GraphModelCompiler
         ParameterExpression parameter
     )
     {
-        var members = new List<string>();
+        List<string> members = [];
         var root = expression;
 
         while (root is MemberExpression member)

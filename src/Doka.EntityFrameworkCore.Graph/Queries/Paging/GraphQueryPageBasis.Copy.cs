@@ -173,6 +173,8 @@ internal sealed partial class GraphQueryPageBasis<TResult>
         }
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private async ValueTask<List<object?[]?>> ReadSnapshotBatchAsync(
         DbCommand source,
         int capacity,

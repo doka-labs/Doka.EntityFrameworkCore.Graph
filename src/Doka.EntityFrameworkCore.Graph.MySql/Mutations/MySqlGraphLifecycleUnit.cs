@@ -14,6 +14,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
 
     protected virtual bool EndsInstance => false;
 
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     protected async ValueTask ProtectAsync(
         MySqlGraphMutationScope scope,
         object operation,
@@ -30,7 +31,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
             .HostAsync(
                 scope,
                 Binding,
-                OperationBinding.Graph.Key,
+                OperationBinding.GraphInstance,
                 operation,
                 SourceGuard,
                 cancellationToken)
@@ -53,6 +54,8 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
         AddAffected(observations);
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     protected async ValueTask AffectAsync(
         GraphSourceDescriptor source,
         IReadOnlyDictionary<IProperty, object?> values,
@@ -74,6 +77,8 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
         AddAffected(observations);
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     protected async ValueTask AffectReplacementAsync(
         MySqlGraphWriteProtection.ProtectedRow row,
         IReadOnlyDictionary<IProperty, object?> values,
@@ -235,7 +240,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
     {
         var key = row.Source.Key ?? throw Invalid("The actual lifecycle row has no canonical identity.");
 
-        return (TKey)MySqlGraphProjection.Compose(key, row.Root.Components(key, row.Values));
+        return MySqlGraphProjection.Compose<TKey>(key, row.Root.Components(key, row.Values));
     }
 
     protected async ValueTask DeleteAsync(
@@ -285,7 +290,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
     )
     {
         var protection = Protection ?? throw Invalid("Lifecycle capture has no actual protection.");
-        var rows = new List<MySqlGraphWriteProtection.ProtectedRow>();
+        List<MySqlGraphWriteProtection.ProtectedRow> rows = [];
         var stored = new HashSet<MySqlGraphStoredRowIdentity>();
 
         // WHY: CaptureSourcesAsync walks Binding.Descriptor.Sources in stored order, completing each native operation

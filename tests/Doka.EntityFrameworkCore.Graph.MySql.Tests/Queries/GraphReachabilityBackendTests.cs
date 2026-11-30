@@ -126,13 +126,13 @@ public sealed partial class GraphReachabilityBackendTests
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        var pairs = new Pair<long>[]
-        {
+        Pair<long>[] pairs =
+        [
             new(1, LastDeepNode, true, false),
             new(LastDeepNode, MergeNode, true, true),
             new(1, 9999, false, false),
             new(9999, 9999, true, true),
-        };
+        ];
 
         // Act
         LargeObservation result;
@@ -782,7 +782,7 @@ public sealed partial class GraphReachabilityBackendTests
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
-        var observations = new List<MatrixObservation>();
+        List<MatrixObservation> observations = [];
 
         // WHY: Generate both traversal directions for each ordered request pair before advancing the pair list.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -994,7 +994,7 @@ public sealed partial class GraphReachabilityBackendTests
         command.CommandText = "SHOW WARNINGS";
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var codes = new List<int>();
+        List<int> codes = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -1123,7 +1123,7 @@ public sealed partial class GraphReachabilityBackendTests
 
     private static (long From, long To)[] LargeOriginals()
     {
-        var edges = new List<(long From, long To)>();
+        List<(long From, long To)> edges = [];
 
         for (var leaf = 2; leaf <= WideLeaves + 1; leaf++)
         {

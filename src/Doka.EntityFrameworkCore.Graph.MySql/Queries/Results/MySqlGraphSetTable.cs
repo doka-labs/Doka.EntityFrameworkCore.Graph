@@ -10,7 +10,11 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
 
     private static readonly ConditionalWeakTable<GraphExecutionScope, ProducerSlots> s_producers = new();
     private readonly MySqlGraphWorksetContext _context;
+
     private readonly GraphKeyDescriptor? _graphKey;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly object?[] _graphParts;
     private readonly bool _installed;
     private readonly HashSet<Expression> _knownRoots = new(ReferenceEqualityComparer.Instance);
@@ -29,7 +33,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
 
     internal MySqlGraphSetTable(
         MySqlGraphSession session,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         Session = session;
@@ -39,7 +43,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
         _graphKey = MySqlGraphWorksetModelPolicy.GraphKey(session.Descriptor);
         _graphParts = _graphKey is null
             ? []
-            : MySqlGraphProjection.Split(_graphKey, graphKey);
+            : graphKey.Split(_graphKey);
 
         _installed = session.Descriptor.Workset.IsInstalled;
         _producerRole = "r"
@@ -108,7 +112,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
         }
         else
         {
-            var fields = new List<string>();
+            List<string> fields = [];
 
             foreach (var property in Metadata.GetProperties())
             {
@@ -154,7 +158,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                 fields.Add(sql);
             }
 
-            var reference = new List<string>();
+            List<string> reference = [];
             var eligible = new bool[tuples.Count];
 
             for (var index = 0; index < tuples.Count; index++)
@@ -263,6 +267,8 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
         return query;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal override async ValueTask AppendAsync(
         string table,
         IReadOnlyList<string> columns,
@@ -400,6 +406,8 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
             .ConfigureAwait(false);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static object DefaultValue(
         IProperty property
     ) => true switch
@@ -760,7 +768,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
 
     private List<MySqlGraphParameter> ScopeParameters()
     {
-        var result = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> result = [];
 
         if (_installed)
         {

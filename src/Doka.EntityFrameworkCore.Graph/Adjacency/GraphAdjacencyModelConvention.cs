@@ -63,7 +63,7 @@ internal static partial class GraphAdjacencyModelConvention
 
         var scope = nodes[0].GraphKey?.Components ?? [];
         var nodeKey = nodes[0].Key ?? throw Conflict("Adjacency needs the complete existing node identity.");
-        var endpoints = new List<GraphBoundAdjacencyEndpoint>();
+        List<GraphBoundAdjacencyEndpoint> endpoints = [];
 
         for (var index = 0; index < nodes.Length; index++)
         {
@@ -102,7 +102,7 @@ internal static partial class GraphAdjacencyModelConvention
         GraphBoundDefinition definition
     )
     {
-        var originalGroups = new List<List<GraphBoundSource>>();
+        List<List<GraphBoundSource>> originalGroups = [];
 
         foreach (var source in definition
             .Sources
@@ -211,6 +211,9 @@ internal static partial class GraphAdjacencyModelConvention
         }
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private static IConventionEntityType Row(
         IConventionModel model,
         GraphBoundDefinition definition,

@@ -5,7 +5,7 @@ public sealed class GraphNativePhysicalSourceTests
 {
     private static readonly string[] s_expectedStringOneTwoThree = ["one", "two", "three"];
     private static readonly string[] s_expectedStringLetterFaceGrin = ["letter", "face", "grin"];
-    private static readonly char[] s_expectedCharAud83Dud83D = ['A', '\uD83D', '\uD83D'];
+    private static readonly char[] s_expectedCharAud83Dud83D = ['A', (char)0xD83D, (char)0xD83D];
     private static readonly bool[] s_expectedBoolFalseTrueTrue = [false, true, true];
     private static readonly string[] s_expectedStringZeroTwoThree = ["zero", "two", "three"];
     private static readonly string[] s_expectedStringInside = ["inside"];
@@ -259,8 +259,8 @@ public sealed class GraphNativePhysicalSourceTests
         var kind = Property(metadata, nameof(PhysicalRow.Kind));
         var prefix = new Dictionary<IProperty, object?> { [scope] = "ALPHA" };
         using var observation = database.Probe.Observe();
-        var actual = new List<NativeCode>();
-        var comparisons = new List<(bool Kind, bool Code)>();
+        List<NativeCode> actual = [];
+        List<(bool Kind, bool Code)> comparisons = [];
 
         // Act
         using (var range = await MySqlGraphPhysicalSource.AcquireAsync(frame, metadata, prefix, cancellationToken))
@@ -355,7 +355,7 @@ public sealed class GraphNativePhysicalSourceTests
         var scope = Property(metadata, nameof(PhysicalRow.Scope));
         var code = Property(metadata, nameof(PhysicalRow.Code));
         var alternative = new Dictionary<IProperty, object?> { [scope] = "OTHER" };
-        var actual = new List<NativeCode>();
+        List<NativeCode> actual = [];
 
         // Act
         using (var range = await MySqlGraphPhysicalSource.AcquireAsync(
@@ -1424,8 +1424,8 @@ public sealed class GraphNativePhysicalSourceTests
 
         var key = Property(metadata, nameof(ConvertedPhysicalRow.Id));
         var payload = Property(metadata, nameof(ConvertedPhysicalRow.Payload));
-        var decoded = new List<long>();
-        var payloads = new List<string>();
+        List<long> decoded = [];
+        List<string> payloads = [];
         var ended = false;
         codec.Reset();
         using var observation = database.Probe.Observe();
@@ -1500,7 +1500,7 @@ public sealed class GraphNativePhysicalSourceTests
 
         Assert.Equal(4, maximumReads.Length);
         Assert.Equal(3, payloadReads.Length);
-        var nativePositions = new long[] { 101, 102, 103 };
+        long[] nativePositions = [101, 102, 103];
         Assert.Equal(
             nativePositions,
             maximumReads
@@ -1577,8 +1577,8 @@ public sealed class GraphNativePhysicalSourceTests
 
         var key = Property(metadata, nameof(CharacterPhysicalRow.Id));
         var payload = Property(metadata, nameof(CharacterPhysicalRow.Payload));
-        var decoded = new List<char>();
-        var payloads = new List<string>();
+        List<char> decoded = [];
+        List<string> payloads = [];
         var ended = false;
         using var observation = database.Probe.Observe();
 
@@ -1718,8 +1718,8 @@ public sealed class GraphNativePhysicalSourceTests
 
         var key = Property(metadata, nameof(TinyPhysicalRow.Id));
         var payload = Property(metadata, nameof(TinyPhysicalRow.Payload));
-        var decoded = new List<bool>();
-        var payloads = new List<string>();
+        List<bool> decoded = [];
+        List<string> payloads = [];
         var ended = false;
         using var observation = database.Probe.Observe();
 
@@ -1785,7 +1785,7 @@ public sealed class GraphNativePhysicalSourceTests
 
         Assert.Equal(4, maximumReads.Length);
         Assert.Equal(3, payloadReads.Length);
-        var nativePositions = new long[] { 0, 2, 3 };
+        long[] nativePositions = [0, 2, 3];
         Assert.Equal(
             nativePositions,
             maximumReads
@@ -1856,8 +1856,8 @@ public sealed class GraphNativePhysicalSourceTests
         SELECT `Id`, CAST(`Id` AS SIGNED) FROM `PhysicalTinyRows` WHERE `Scope` = 'alpha' ORDER BY `Id`
         """;
 
-        var model = new List<bool>();
-        var provider = new List<long>();
+        List<bool> model = [];
+        List<long> provider = [];
         MySqlDataReader original;
         Type actualCarrier;
 
@@ -1932,7 +1932,7 @@ public sealed class GraphNativePhysicalSourceTests
             ?? throw new InvalidOperationException("The actual automatic-index prefix source is absent.");
 
         var payload = Property(metadata, nameof(PrefixNode.Payload));
-        var actual = new List<string>();
+        List<string> actual = [];
         var ended = false;
         codec.Reset();
         using var observation = database.Probe.Observe();
@@ -2121,8 +2121,8 @@ public sealed class GraphNativePhysicalSourceTests
             new(Point("other", 4, 4)),
         ];
 
-        var actual = new List<NativeCode>();
-        var matches = new List<bool[]>();
+        List<NativeCode> actual = [];
+        List<bool[]> matches = [];
         NativeCommandObservation[] commands;
 
         // Act
@@ -2870,7 +2870,7 @@ public sealed class GraphNativePhysicalSourceTests
             ?? throw new InvalidOperationException("The actual automatic-index prefix source is absent.");
 
         var payload = Property(metadata, nameof(PrefixNode.Payload));
-        var actual = new List<string>();
+        List<string> actual = [];
         bool[] matches = [];
         codec.Reset();
         using var observation = database.Probe.Observe();

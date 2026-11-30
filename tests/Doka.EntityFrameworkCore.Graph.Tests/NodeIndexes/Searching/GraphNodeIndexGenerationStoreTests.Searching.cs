@@ -34,7 +34,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
         // Act
         var nearest = await search.NearestAsync(new double[] { 0 }, 3, cancellationToken);
-        var radius = new List<long>();
+        List<long> radius = [];
         await foreach (var match in search
             .RadiusAsync(new double[] { 0 }, 1, cancellationToken)
 
@@ -45,7 +45,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             radius.Add(match.Node.Key);
         }
 
-        var range = new List<long>();
+        List<long> range = [];
         await foreach (var match in search
             .RangeAsync(new double[] { -1 }, new double[] { 1 }, cancellationToken)
 
@@ -123,8 +123,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             100,
         };
 
-        var actual = new List<long[]>();
-        var expected = new List<long[]>();
+        List<long[]> actual = [];
+        List<long[]> expected = [];
 
         // Act
         // WHY: Independent origin queries exercise opposite branches and distance ties in fixed reproducible order.
@@ -155,7 +155,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         }
 
         var beforeBox = fixture.Session.Execution.ExaminedTransitions;
-        var box = new List<long>();
+        List<long> box = [];
         await foreach (var match in search
             .RangeAsync(new double[] { -31 }, new double[] { -31 }, cancellationToken)
 
@@ -256,7 +256,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             cancellationToken);
 
         var search = Search(fixture, new GraphNodeIndexStoredGeneration(generation, 0, 3));
-        var seen = new List<long>();
+        List<long> seen = [];
 
         // Act
         await foreach (var match in search

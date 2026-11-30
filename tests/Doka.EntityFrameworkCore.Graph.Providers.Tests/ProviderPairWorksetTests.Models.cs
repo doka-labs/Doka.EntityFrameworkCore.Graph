@@ -291,7 +291,7 @@ internal sealed class PairProbe
         };
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var names = new List<string>();
+        List<string> names = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {

@@ -7,6 +7,8 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
 
     internal override GraphRelationalWorkspaceDialect WorkspaceDialect => SqlServerGraphWorkspaceDialect.Instance;
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal override IQueryable SeekAfter(
         DbContext context,
         IQueryable root,
@@ -98,13 +100,17 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
             CancellationToken cancellationToken
         )
         {
-            await using var command = Lease.CreateCommand(
+            var command = Lease.CreateCommand(
                 "SELECT @@SPID, DB_NAME(), CONVERT(int, SERVERPROPERTY('ProductMajorVersion'))",
                 cancellationToken);
 
-            await using var reader = await command
+            await using var commandDisposal = command.ConfigureAwait(false);
+
+            var reader = await command
                 .ExecuteReaderAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+            await using var readerDisposal = reader.ConfigureAwait(false);
 
             if (!await reader
                     .ReadAsync(cancellationToken)
@@ -146,19 +152,24 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
                 WHERE session_id = @@SPID
                 """;
 
-            await using (var command = Lease.CreateCommand(sql, cancellationToken))
-            await using (var reader = await command
-                .ExecuteReaderAsync(cancellationToken)
-                .ConfigureAwait(false))
+            var command = Lease.CreateCommand(sql, cancellationToken);
+            await using (command.ConfigureAwait(false))
             {
-                if (!await reader
-                        .ReadAsync(cancellationToken)
-                        .ConfigureAwait(false)
-                    || Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture) != 1
-                    || reader.GetInt32(1) < 1
-                    || Convert.ToInt32(reader.GetValue(2), CultureInfo.InvariantCulture) is not (4 or 5))
+                var reader = await command
+                    .ExecuteReaderAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+                await using (reader.ConfigureAwait(false))
                 {
-                    throw Incompatible();
+                    if (!await reader
+                            .ReadAsync(cancellationToken)
+                            .ConfigureAwait(false)
+                        || Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture) != 1
+                        || reader.GetInt32(1) < 1
+                        || Convert.ToInt32(reader.GetValue(2), CultureInfo.InvariantCulture) is not (4 or 5))
+                    {
+                        throw Incompatible();
+                    }
                 }
             }
 

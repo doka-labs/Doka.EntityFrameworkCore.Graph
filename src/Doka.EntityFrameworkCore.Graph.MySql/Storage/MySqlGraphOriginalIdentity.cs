@@ -438,7 +438,7 @@ internal static class MySqlGraphOriginalIdentity
         GraphModelDescriptor descriptor,
         GraphKeyDescriptor endpoint,
         Expression original,
-        object typedValue,
+        GraphSourceKey typedValue,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
     )
     {
@@ -452,7 +452,7 @@ internal static class MySqlGraphOriginalIdentity
                 MySqlGraphProjection.EqualComponents(
                     principal.Key!,
                     row,
-                    MySqlGraphProjection.Split(principal.Key!, typedValue)));
+                    typedValue.Split(principal.Key!)));
 
             return MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, row));
         }
@@ -460,7 +460,7 @@ internal static class MySqlGraphOriginalIdentity
         return MySqlGraphProjection.EqualComponents(
             endpoint,
             original,
-            MySqlGraphProjection.Split(endpoint, typedValue));
+            typedValue.Split(endpoint));
     }
 
     private static GraphQueryException Unqualified(

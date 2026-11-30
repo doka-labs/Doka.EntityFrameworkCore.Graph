@@ -12,6 +12,8 @@ internal static class GraphMutationVersionIdentity
             ? property.Metadata.DeclaringType.Name + ":" + property.Name
             : "$literal");
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static GraphVersionIdentityValues<TGraphKey, TNodeKey, TEdgeKey> Bind<
         TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
@@ -38,7 +40,7 @@ internal static class GraphMutationVersionIdentity
         {
             null => true switch
             {
-                _ when state.Graph.Count == 0 => binding.Descriptor.FixedInstanceKey,
+                _ when state.Graph.Count == 0 => binding.Descriptor.FixedInstanceKey?.UntypedValue,
                 _ => throw Invalid("A fixed instance token has an unexpected mapped key projection."),
             },
             _ => Compose(graphShape, state.Graph),

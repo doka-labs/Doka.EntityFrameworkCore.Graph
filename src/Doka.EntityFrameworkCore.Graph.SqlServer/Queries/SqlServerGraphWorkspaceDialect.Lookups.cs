@@ -12,11 +12,13 @@ internal sealed partial class SqlServerGraphWorkspaceDialect
         session.Validate(session.Execution, cancellationToken);
         var sql = session.Context.GetService<ISqlGenerationHelper>();
         var table = sql.DelimitIdentifier(row.GetTableName()!, row.GetSchema());
-        await using var command = session
+        var command = session
             .Context
             .Database
             .GetDbConnection()
             .CreateCommand();
+
+        await using var commandDisposal = command.ConfigureAwait(false);
 
         command.Transaction = session.Context.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = """
@@ -50,14 +52,16 @@ internal sealed partial class SqlServerGraphWorkspaceDialect
         parameter.ParameterName = "table";
         parameter.Value = table;
         command.Parameters.Add(parameter);
-        var observed = new List<(string Name, int Ordinal, string Column, bool Qualified)>();
+        List<(string Name, int Ordinal, string Column, bool Qualified)> observed = [];
         var expectedParts = row
             .GetIndexes()
             .Sum(index => index.Properties.Count);
 
-        await using (var reader = await command
+        var reader = await command
             .ExecuteReaderAsync(cancellationToken)
-            .ConfigureAwait(false))
+            .ConfigureAwait(false);
+
+        await using (reader.ConfigureAwait(false))
         {
             while (await reader
                 .ReadAsync(cancellationToken)
@@ -69,6 +73,9 @@ internal sealed partial class SqlServerGraphWorkspaceDialect
                 }
 
                 // WHY: SQL Server ordinary indexes inherit their actual columns' collations;
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 // computed replacements are excluded and coordinate qualification checks the columns.
                 observed.Add(
                     (reader.GetString(0), reader.IsDBNull(1)

@@ -163,7 +163,7 @@ public class NodeIndexOrderedBenchmarks
         long upper
     )
     {
-        var result = new List<int>();
+        List<int> result = [];
 
         var lowerBound = 0;
         var upperBound = _reference.Length;
@@ -240,7 +240,7 @@ public class NodeIndexOrderedBenchmarks
         IEnumerable<GraphOrderedEntry<int, int, long>> entries
     )
     {
-        var result = new List<int>();
+        List<int> result = [];
 
         // WHY: Consume each lazy entry once without adding a LINQ projection iterator to the measured operation.
         // ReSharper disable once LoopCanBeConvertedToQuery

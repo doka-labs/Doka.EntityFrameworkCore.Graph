@@ -5,7 +5,7 @@ public sealed class GraphAdjacencySchemaTests
 {
     private const string FirstName = "r\u00e9sum\u00e9 ";
     private const string SecondName = "second";
-    private const string OriginalName = "e\u0301dge ";
+    private static readonly string s_originalName = "e" + (char)0x0301 + "dge ";
     private static readonly ScopeKey s_scope = new(2, 11, 7);
     private static readonly Guid s_first = new("11111111-1111-1111-1111-111111111111");
     private static readonly Guid s_second = new("22222222-2222-2222-2222-222222222222");
@@ -991,7 +991,7 @@ public sealed class GraphAdjacencySchemaTests
         using var protection = await operation.Protect(frame, cancellationToken);
         var original = FixtureSingle(protection.Originals);
         var before = FixtureRetained(execution);
-        var results = new List<(object? Physical, long? Retained)>();
+        List<(object? Physical, long? Retained)> results = [];
         var physical = original.Source.Metadata.FindProperty(nameof(OriginalB.Physical))
             ?? throw new InvalidOperationException("The original fixture lost its physical key.");
 
@@ -2580,7 +2580,7 @@ public sealed class GraphAdjacencySchemaTests
                 ? GraphAdjacencyTableRole.MultiArc
                 : GraphAdjacencyTableRole.SimpleArc);
 
-        var predicates = new List<string>();
+        List<string> predicates = [];
         var from = $$"""{{arc}} AS a""";
 
         if (layout is "nodes" or "both")
@@ -3729,7 +3729,7 @@ public sealed class GraphAdjacencySchemaTests
         foreach (var (name, value) in new[]
             {
                 ("physical", s_original.ToString()),
-                ("name", OriginalName),
+                ("name", s_originalName),
                 ("first", s_first.ToString()),
                 ("second", s_second.ToString()),
             })
@@ -3850,7 +3850,7 @@ public sealed class GraphAdjacencySchemaTests
                             Graph = graph,
                             Tenant = 11,
                             Physical = s_original,
-                            Name = OriginalName,
+                            Name = s_originalName,
                             From = mode is "joined"
                                 ? "unused-from"
                                 : "RESUME",
@@ -4067,7 +4067,7 @@ public sealed class GraphAdjacencySchemaTests
         command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = sql;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var rows = new List<ArcRow>();
+        List<ArcRow> rows = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {

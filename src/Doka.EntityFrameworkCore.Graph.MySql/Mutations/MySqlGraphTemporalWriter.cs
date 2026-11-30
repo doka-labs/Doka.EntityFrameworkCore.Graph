@@ -120,7 +120,7 @@ internal static class MySqlGraphTemporalWriter
                         Protection,
                         OperationBinding,
                         GraphVersionRole.Edge,
-                        edge.Key,
+                        GraphSourceKey.Of(edge.Key),
                         cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -130,7 +130,7 @@ internal static class MySqlGraphTemporalWriter
                     .ConfigureAwait(false);
 
                 owner = await Protection!
-                        .LifecycleNodeAsync(_request.Node!.Key, true, cancellationToken)
+                        .LifecycleNodeAsync(GraphSourceKey.Of(_request.Node!.Key), true, cancellationToken)
                         .ConfigureAwait(false)
                     ?? throw new GraphReferenceException(GraphReferenceRole.Node, "The addressed node is absent.");
 
@@ -140,7 +140,7 @@ internal static class MySqlGraphTemporalWriter
                         Protection,
                         OperationBinding,
                         GraphVersionRole.Node,
-                        _request.Node.Key,
+                        GraphSourceKey.Of(_request.Node.Key),
                         cancellationToken)
                     .ConfigureAwait(false);
             }

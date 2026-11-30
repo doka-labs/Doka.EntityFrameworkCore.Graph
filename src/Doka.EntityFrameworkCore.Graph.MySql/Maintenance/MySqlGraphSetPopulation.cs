@@ -72,7 +72,7 @@ internal static class MySqlGraphSetPopulation
             new(
                 "population_scope",
                 property.GetRelationalTypeMapping(),
-                protection.GraphKey,
+                protection.GraphKey.UntypedValue,
                 false),
         ];
 
@@ -123,7 +123,7 @@ internal static class MySqlGraphSetPopulation
                 table
                     .Property("S0")
                     .GetRelationalTypeMapping(),
-                protection.GraphKey,
+                protection.GraphKey.UntypedValue,
                 false),
             new MySqlGraphParameter(
                 "population_generation",
@@ -164,6 +164,9 @@ internal static class MySqlGraphSetPopulation
                     GraphQueryFailureReason.QualificationUndetermined,
                     "The complete population proof requires its original native scalar reader.");
 
+            // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does not
+            // block; the async overload would only add a state machine per cell.
+            // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
             if (native.FieldCount != 1
                 || !await native
                     .ReadAsync(cancellationToken)

@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Preserves logical scalar input cells using the native shaper's actual projection bindings.</summary>
 internal static class GraphRelationalInputProjection
 {
@@ -11,6 +13,8 @@ internal static class GraphRelationalInputProjection
         Type type
     ) => type == typeof(object[]) || IsTuple(type);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Preserves actual native SQL ordinals and publishes their logical consumers per execution.</summary>
     internal static Expression Apply(
         Expression translated,
@@ -24,7 +28,7 @@ internal static class GraphRelationalInputProjection
             throw Unsupported();
         }
 
-        var cells = new List<Expression>();
+        List<Expression> cells = [];
         Collect(shaped.ShaperExpression, cells, compilation);
         var originalProjectionCount = select.Projection.Count;
         var ordinals = new int[cells.Count];
@@ -226,6 +230,8 @@ internal static class GraphRelationalInputProjection
             || definition == typeof(ValueTuple<,,,,,,,>);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static void Collect(
         Expression carrier,
         List<Expression> cells,
@@ -259,7 +265,7 @@ internal static class GraphRelationalInputProjection
             if (carrier is ConstantExpression { Value: ITuple tuple }
                 && IsTuple(carrier.Type))
             {
-                var types = new List<Type>();
+                List<Type> types = [];
                 CollectTypes(carrier.Type, types);
 
                 if (tuple.Length != types.Count)
@@ -427,6 +433,8 @@ internal static class GraphRelationalInputProjection
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static Expression Scalar(
         Expression expression
     )

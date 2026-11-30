@@ -165,7 +165,7 @@ public sealed class GraphNativeWorkspaceCommandTests
             .FindProperty(nameof(NativeGraphInstance.Id))!.GetRelationalTypeMapping();
 
         var input = MySqlGraphCommand.NativeParameter("value", mapping, 17L, false);
-        var completions = new List<int>();
+        List<int> completions = [];
         var owned = false;
         int? createCount = null;
         int? insertCount = null;
@@ -387,7 +387,7 @@ public sealed class GraphNativeWorkspaceCommandTests
             cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-        var completions = new List<int>();
+        List<int> completions = [];
         fault.Armed = true;
 
         // Act
@@ -630,7 +630,7 @@ public sealed class GraphNativeWorkspaceCommandTests
             : CreateSql(name);
 
         MySqlGraphNativeCommandFailure? evidence = null;
-        var completed = new List<int>();
+        List<int> completed = [];
         fault.Armed = true;
 
         // Act

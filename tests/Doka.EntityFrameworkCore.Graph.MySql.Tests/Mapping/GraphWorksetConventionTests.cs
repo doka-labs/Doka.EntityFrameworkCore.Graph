@@ -198,11 +198,11 @@ public sealed class GraphWorksetConventionTests
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         await using var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
             session,
-            7L,
+            GraphInstanceKey.Of(7L),
             cancellationToken);
 
-        var next = new long[]
-        {
+        long[] next =
+        [
             2,
             3,
             4,
@@ -214,10 +214,10 @@ public sealed class GraphWorksetConventionTests
             10,
             11,
             12,
-        };
+        ];
 
-        var actual = new List<long>();
-        var sequences = new List<(long First, long Last)>();
+        List<long> actual = [];
+        List<(long First, long Last)> sequences = [];
         long[] seed;
         var exhausted = false;
 

@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 internal static partial class GraphRelationalAdjacencyState
 {
     private static async ValueTask<ulong> NodeAsync(
@@ -21,7 +23,7 @@ internal static partial class GraphRelationalAdjacencyState
             .ConfigureAwait(false);
 
         var identity = Scope(store, table, generation);
-        AddCanonical(identity, table, "N", GraphRelationalProjection.Split(key, canonical));
+        AddCanonical(identity, table, "N", canonical.Split(key));
         var values = new Dictionary<IProperty, object?>(identity);
         AddEndpoint(store, values, node, GraphAdjacencyEndpointSide.Node);
 
@@ -102,13 +104,13 @@ internal static partial class GraphRelationalAdjacencyState
         var table = Table(store, GraphAdjacencyTableRole.CompactNode);
         var key = node.Source.Key!;
         var canonical = node.TryGetKey(key, out var before)
-            ? before!
+            ? GraphSourceKey.FromTracked(key.CanonicalType, before!)
             : await store
                 .ReadKeyAsync(node, key, cancellationToken)
                 .ConfigureAwait(false);
 
         var identity = Scope(store, table, generation);
-        AddCanonical(identity, table, "N", GraphRelationalProjection.Split(key, canonical));
+        AddCanonical(identity, table, "N", canonical.Split(key));
         await DeleteMatchingAsync(store, table, identity, cancellationToken)
             .ConfigureAwait(false);
     }
@@ -144,13 +146,13 @@ internal static partial class GraphRelationalAdjacencyState
         var map = Table(store, GraphAdjacencyTableRole.CompactNode);
         var key = node.Source.Key!;
         var canonical = node.TryGetKey(key, out var before)
-            ? before!
+            ? GraphSourceKey.FromTracked(key.CanonicalType, before!)
             : await store
                 .ReadKeyAsync(node, key, cancellationToken)
                 .ConfigureAwait(false);
 
         var identity = Scope(store, map, generation);
-        AddCanonical(identity, map, "N", GraphRelationalProjection.Split(key, canonical));
+        AddCanonical(identity, map, "N", canonical.Split(key));
         using var retained = await FindAsync(store, map, identity, cancellationToken)
             .ConfigureAwait(false);
 
@@ -269,6 +271,8 @@ internal static partial class GraphRelationalAdjacencyState
         private readonly IReadOnlyDictionary<IProperty, object?> _values;
         private readonly string _generated;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         public RelationalCompactRows(
             GraphRelationalMutationStore store,
             GraphSourceDescriptor table,
@@ -338,6 +342,8 @@ internal static partial class GraphRelationalAdjacencyState
         private readonly GraphSourceDescriptor _map;
         private readonly IReadOnlyDictionary<IProperty, object?> _identity;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         public RelationalRetiringNodeWithdrawal(
             GraphRelationalMutationStore store,
             ulong generation,
@@ -414,6 +420,8 @@ internal static partial class GraphRelationalAdjacencyState
             StoreObjectIdentifier address
         ) => GraphRelationalAdjacencyIdentity.Value(_row!, property, address);
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         /// <inheritdoc />
         public object?[] CanonicalValues()
         {

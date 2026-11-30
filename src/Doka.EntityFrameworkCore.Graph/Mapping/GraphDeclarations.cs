@@ -131,7 +131,7 @@ internal static class GraphSourceSelection
 /// <summary>Preserves the canonical type and typed value of an explicitly fixed instance.</summary>
 internal abstract record GraphFixedInstanceDeclaration(Type KeyType)
 {
-    internal abstract object UntypedKey { get; }
+    internal abstract GraphInstanceKey Instance { get; }
 }
 
 /// <summary>Retains the actual key value without a serialized or hashed identity surrogate.</summary>
@@ -139,7 +139,7 @@ internal sealed record GraphFixedInstanceDeclaration<TKey>(TKey Key)
     : GraphFixedInstanceDeclaration(typeof(TKey))
     where TKey : notnull
 {
-    internal override object UntypedKey => Key;
+    internal override GraphInstanceKey Instance => field ??= GraphInstanceKey.Of(Key);
 }
 
 /// <summary>Owns the single transient model annotation consumed and removed by finalization.</summary>
@@ -195,6 +195,8 @@ internal static class GraphDeclarationMerge
         return current ?? next;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static bool Equivalent(
         object? left,
         object? right

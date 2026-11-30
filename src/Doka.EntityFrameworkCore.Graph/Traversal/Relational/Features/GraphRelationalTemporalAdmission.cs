@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Stores exact temporal admission as native identities under the existing operation owner.</summary>
 internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey> : IAsyncDisposable
     where TGraphKey : notnull
@@ -26,7 +29,7 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
         _source = source;
         _tables = new GraphRelationalSetTable(
             request.Binding.HostBinding,
-            request.Binding.Graph.Key,
+            request.Binding.GraphInstance,
             session,
             session.Execution,
             source.Platform.WorkspaceDialect);

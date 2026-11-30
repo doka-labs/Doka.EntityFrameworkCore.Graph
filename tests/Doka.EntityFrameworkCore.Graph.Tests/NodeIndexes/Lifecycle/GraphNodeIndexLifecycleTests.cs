@@ -28,7 +28,7 @@ public sealed class GraphNodeIndexLifecycleTests
                 var store = new GraphNodeIndexGenerationStore<long>(
                     fixture.Binding.HostBinding,
                     fixture.Index,
-                    1,
+                    GraphInstanceKey.Of(1),
                     session);
 
                 await store.WriteGenerationAsync(generation, null, 0, new EmptyNodes(), currentCancellationToken);
@@ -77,7 +77,7 @@ public sealed class GraphNodeIndexLifecycleTests
 
                     // ReSharper disable once AccessToDisposedClosure
                     fixture.Index,
-                    1,
+                    GraphInstanceKey.Of(1),
                     session);
 
                 var generation = Guid.NewGuid();

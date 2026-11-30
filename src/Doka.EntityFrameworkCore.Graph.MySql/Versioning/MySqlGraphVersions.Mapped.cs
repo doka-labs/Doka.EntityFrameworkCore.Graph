@@ -9,7 +9,7 @@ internal static partial class MySqlGraphVersions
     private static async ValueTask CaptureMappedBeforeAsync(
         MySqlGraphWriteProtection protection,
         GraphVersionRole role,
-        object? key,
+        GraphKeyValue? key,
         CancellationToken cancellationToken
     )
     {
@@ -22,9 +22,9 @@ internal static partial class MySqlGraphVersions
         protection.MappedVersionBefore ??= role switch
         {
             GraphVersionRole.Edge when protection.Originals.Count == 1 => protection.Originals[0],
-            GraphVersionRole.Node when key is not null => await protection
+            GraphVersionRole.Node when key is GraphSourceKey node => await protection
                 .LifecycleNodeAsync(
-                    key,
+                    node,
                     before: true,
                     cancellationToken)
                 .ConfigureAwait(false),
@@ -128,6 +128,8 @@ internal static partial class MySqlGraphVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static ValueTask<bool> SameMappedAsync(
         MySqlGraphWriteProtection protection,
         IProperty property,

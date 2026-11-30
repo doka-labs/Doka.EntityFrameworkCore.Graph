@@ -74,7 +74,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     internal override async ValueTask<GraphRelationalMutationStore> ForBindingAsync(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     )
     {
@@ -102,6 +102,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         _owner._hostDispatchUnverified = true;
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal override async ValueTask<GraphRelationalMutationRow?> ReadPhysicalRowAsync(
         IEntityType metadata,
         IReadOnlyDictionary<IProperty, object?> locator,
@@ -212,7 +214,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private void ValidateHostBinding(
         GraphBinding binding,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         binding.ValidateReferenceAddress();
@@ -221,7 +223,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             || !ReferenceEquals(binding.Context.Model, Binding.Context.Model)
             || binding.ReferenceDomain.StoreAddress != Binding.ReferenceDomain.StoreAddress
             || !StringComparer.Ordinal.Equals(binding.Descriptor.ProviderName, _dialect.ProviderName)
-            || !binding.Descriptor.GraphKeyType.IsInstanceOfType(graphKey))
+            || !binding.Descriptor.GraphKeyType.IsInstanceOfType(graphKey.UntypedValue))
         {
             throw Invariant("A Host save definition must share the exact captured rental, model and native store.");
         }
@@ -229,7 +231,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private async ValueTask<GraphRelationalDbMutationStore?> FindHostViewAsync(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     )
     {
@@ -252,12 +254,13 @@ internal sealed partial class GraphRelationalDbMutationStore
     }
 
     private async ValueTask<bool> GraphKeysEqualAsync(
-        object first,
-        object second,
+        GraphInstanceKey first,
+        GraphInstanceKey second,
         CancellationToken cancellationToken
     )
     {
         if (ReferenceEquals(first, second)
+            || ReferenceEquals(first.UntypedValue, second.UntypedValue)
             || Binding.ReferenceProvider.HasExactGraphKeyMatch(Binding.Descriptor, first, second))
         {
             return true;
@@ -273,17 +276,18 @@ internal sealed partial class GraphRelationalDbMutationStore
         {
             // WHY: A fixed namespace has no physical alias domain; its published provider comparison
             // already governs reference construction. Mutable binary coordinates still compare structurally.
-            return first is byte[] left && second is byte[] right
+            return first.UntypedValue is byte[] left && second.UntypedValue is byte[] right
                 ? left
                     .AsSpan()
                     .SequenceEqual(right)
-                : Equals(first, second);
+                : Equals(first.UntypedValue, second.UntypedValue);
         }
 
         var leftValues = GraphRelationalProjection.Split(key, first);
         var rightValues = GraphRelationalProjection.Split(key, second);
         var sql = Binding.Context.GetService<ISqlGenerationHelper>();
-        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var parts = new List<string>(key.Components.Count);
 
         for (var index = 0; index < key.Components.Count; index++)

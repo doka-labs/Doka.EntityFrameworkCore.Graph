@@ -63,6 +63,8 @@ internal static class GraphDerivedReadEligibility
         return true;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Prepares, but never executes, the actual provider query and discards every borrowed input.</summary>
     private static async ValueTask<bool> InspectSourceAsync(
         DbContext context,
@@ -193,6 +195,8 @@ internal static class GraphDerivedReadEligibility
         return false;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static void AddJoinedKey(
         List<Expression> cells,
         GraphKeyDescriptor? key,

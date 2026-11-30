@@ -44,7 +44,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         var execution = sharedExecution ?? new GraphExecutionScope(binding.Options, cancellationToken);
         var boundary = _factory.CreateBoundary();
         var unit = new Unit<TResult>(this, binding.HostBinding, binding, execution, work, allowChildren);
-        var factory = new ScopeFactory(_factory, binding.Graph.Key);
+        var factory = new ScopeFactory(_factory, binding.GraphInstance);
 
         return GraphRelationalMutationBoundaryRunner.RunAsync<Unit<TResult>, GraphRelationalMutationStore,
             GraphRelationalMutationStoreWitness, TResult>(unit, boundary, factory, cancellationToken);
@@ -113,7 +113,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
     {
         public Frame(
             GraphRelationalMutationStore store,
-            object binding,
+            GraphMutationBinding? binding,
             bool allowChildren
         )
         {
@@ -123,7 +123,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         }
 
         internal GraphRelationalMutationStore Store { get; }
-        internal object TypedBinding { get; }
+        internal GraphMutationBinding? TypedBinding { get; }
         internal bool AllowChildren { get; }
         internal bool Busy { get; set; }
         internal bool Handing { get; set; }
@@ -134,7 +134,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         internal bool Changed { get; set; }
         internal Exception? Failure { get; set; }
         internal List<IAsyncDisposable>? Resources { get; set; }
-        internal object? Direct { get; set; }
+        internal GraphRelationalDirectEffects? Direct { get; set; }
         internal GraphEffectLifetime? EffectLifetime { get; set; }
     }
 
@@ -142,11 +142,11 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         : IGraphRelationalMutationScopeFactory<GraphRelationalMutationStore>
     {
         private readonly GraphRelationalMutationStoreFactory _factory;
-        private readonly object _graphKey;
+        private readonly GraphInstanceKey _graphKey;
 
         public ScopeFactory(
             GraphRelationalMutationStoreFactory factory,
-            object graphKey
+            GraphInstanceKey graphKey
         )
         {
             _factory = factory;
@@ -167,7 +167,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         private readonly bool _allowChildren;
         private readonly GraphRelationalMutationExecutor _executor;
         private readonly bool _requireInstance;
-        private readonly object _typedBinding;
+        private readonly GraphMutationBinding? _typedBinding;
         private readonly Func<GraphRelationalMutationStore, CancellationToken, ValueTask<TResult>> _work;
 
         private Frame? _frame;
@@ -175,7 +175,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         public Unit(
             GraphRelationalMutationExecutor executor,
             GraphBinding binding,
-            object typedBinding,
+            GraphMutationBinding? typedBinding,
             GraphExecutionScope execution,
             Func<GraphRelationalMutationStore, CancellationToken, ValueTask<TResult>> work,
             bool allowChildren,
@@ -213,7 +213,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
             if (_requireInstance)
             {
                 await GraphRelationalMutationRows
-                    .RequireInstanceAsync(scope, scope.GraphKey, cancellationToken)
+                    .RequireInstanceAsync(scope, cancellationToken)
                     .ConfigureAwait(false);
             }
 

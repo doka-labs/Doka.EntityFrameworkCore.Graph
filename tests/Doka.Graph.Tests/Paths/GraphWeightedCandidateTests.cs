@@ -179,7 +179,7 @@ public sealed class GraphWeightedCandidateTests
     )
     {
         // Arrange
-        var edges = new List<CostTestEdge<int, long>>();
+        List<CostTestEdge<int, long>> edges = [];
 
         for (var index = 1; index <= 20; index++)
         {
@@ -392,8 +392,8 @@ public sealed class GraphWeightedCandidateTests
     {
         // Arrange
         var heap = new GraphIndexedFrontier<int, int>(EqualityComparer<int>.Default, Comparer<int>.Default);
-        var outcomes = new List<(int Previous, int Count)>();
-        var popped = new List<int>();
+        List<(int Previous, int Count)> outcomes = [];
+        List<int> popped = [];
 
         // Act
         outcomes.Add((heap.Put(1, 10, 100), heap.Count));

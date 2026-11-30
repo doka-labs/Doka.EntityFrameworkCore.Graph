@@ -2,11 +2,13 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphNodeWriter
 {
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Lends the existing protected native session only when an actual live-index input changed.</summary>
     private static async ValueTask PublishIndexesAsync(
         MySqlGraphMutationScope scope,
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphSourceDescriptor source,
         IReadOnlyDictionary<IProperty, object?>? values,
         CancellationToken cancellationToken
@@ -19,9 +21,11 @@ internal static partial class MySqlGraphNodeWriter
             return;
         }
 
-        await using var session = await MySqlGraphNodeIndexReadSession
+        var session = await MySqlGraphNodeIndexReadSession
             .BorrowAsync(scope, binding, cancellationToken)
             .ConfigureAwait(false);
+
+        await using var sessionDisposal = session.ConfigureAwait(false);
 
         await GraphNodeIndexDirectMutation
             .PublishAsync(binding, graphKey, session, indexes, cancellationToken)

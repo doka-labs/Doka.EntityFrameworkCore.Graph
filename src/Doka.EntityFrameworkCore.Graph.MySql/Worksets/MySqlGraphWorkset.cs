@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Contains a bounded scalar workset projection; it never materializes a host or property-bag row.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphWorksetNodeRow(
@@ -7,6 +9,8 @@ internal sealed record MySqlGraphWorksetNodeRow(
     long Sequence
 );
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Retains a native candidate address together with the actual Current anchor.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphWorksetCandidate(
@@ -14,6 +18,9 @@ internal sealed record MySqlGraphWorksetCandidate(
     object?[] Locator
 );
 
+// WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+// that type.
+// https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
 /// <summary>Keeps expression composition typed without materializing either join-side entity.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphWorksetJoin<TOriginal>(
@@ -21,6 +28,8 @@ internal sealed record MySqlGraphWorksetJoin<TOriginal>(
     TOriginal Original
 );
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Combines only scalar anchor components and the existing native admission projection.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphWorksetEdgeRow<TNodeKey>(
@@ -29,6 +38,8 @@ internal sealed record MySqlGraphWorksetEdgeRow<TNodeKey>(
 )
     where TNodeKey : notnull;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Shares the concrete typed row protocol between the two native workspace lifetimes.</summary>
 internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNodeKey>
     where TNodeKey : notnull
@@ -58,7 +69,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
 
     protected MySqlGraphWorkset(
         MySqlGraphSession session,
-        object graphKey,
+        GraphInstanceKey graphKey,
         Guid operationId,
         string visited,
         string current,
@@ -91,7 +102,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
         {
             _graphParts = _graphKey is null
                 ? []
-                : MySqlGraphProjection.Split(_graphKey, graphKey);
+                : graphKey.Split(_graphKey);
 
             _compose = s_composers.GetValue(
                     Key,
@@ -416,10 +427,10 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
         string prefix = ""
     )
     {
-        var result = new List<MySqlGraphParameter>
-        {
+        List<MySqlGraphParameter> result =
+        [
             new(prefix + "op", _row.FindProperty("OperationId")!.GetRelationalTypeMapping(), OperationId, false),
-        };
+        ];
 
         // WHY: ScopeParameters appends _graphParts entries directly in their existing traversal order.
         // ReSharper disable once LoopCanBeConvertedToQuery
@@ -829,11 +840,11 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
             };
 
             var values = MySqlGraphProjection.Split(Key, keys.Span[index]);
-            var arguments = new List<string>
-            {
+            List<string> arguments =
+            [
                 "@op",
                 "@seq",
-            };
+            ];
 
             for (var component = 0; component < _graphParts.Length; component++)
             {

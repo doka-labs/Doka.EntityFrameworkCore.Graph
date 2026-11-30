@@ -152,7 +152,7 @@ internal static class MySqlGraphCheckGrammar
             CancellationToken cancellationToken
         )
         {
-            var result = new List<Token>();
+            List<Token> result = [];
             var position = 0;
 
             while (position < sql.Length)

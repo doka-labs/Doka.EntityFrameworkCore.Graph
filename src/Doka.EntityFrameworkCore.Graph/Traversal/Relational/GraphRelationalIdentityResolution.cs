@@ -58,7 +58,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             .OpenAsync(
                 session,
                 _request.Binding.Descriptor,
-                _request.Binding.Graph.Key,
+                _request.Binding.GraphInstance,
                 platform,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -84,7 +84,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
                 .OpenAsync(
                     session,
                     _request.Binding.Descriptor,
-                    _request.Binding.Graph.Key,
+                    _request.Binding.GraphInstance,
                     platform,
                     cancellationToken,
                     source)
@@ -245,7 +245,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
 
     internal IQueryable Root(
         GraphSourceDescriptor source
-    ) => GraphRelationalSourceQuery.Root(_context, source, _request.Binding.Graph.Key, _nativeDomains);
+    ) => GraphRelationalSourceQuery.Root(_context, source, _request.Binding.GraphInstance, _nativeDomains);
 
     /// <summary>
     /// Selects incident originals using mapped native atoms rather than comparing constructed CLR keys.
@@ -785,6 +785,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
         return result;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private async ValueTask<bool> SameOriginalAsync(
         GraphSourceDescriptor first,
         IReadOnlyList<object?> firstKey,

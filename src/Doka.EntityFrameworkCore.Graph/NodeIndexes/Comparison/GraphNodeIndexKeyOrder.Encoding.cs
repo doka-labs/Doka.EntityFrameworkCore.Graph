@@ -43,10 +43,12 @@ internal static partial class GraphNodeIndexKeyOrder
     {
         session.Validate(session.Execution, cancellationToken);
         var context = session.Context;
-        await using var command = context
+        var command = context
             .Database
             .GetDbConnection()
             .CreateCommand();
+
+        await using var commandDisposal = command.ConfigureAwait(false);
 
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
 

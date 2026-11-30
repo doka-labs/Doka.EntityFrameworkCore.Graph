@@ -39,7 +39,7 @@ internal abstract class GraphRelationalReferenceProvider : GraphReferenceProvide
         }
 
         if (key is null
-            && descriptor.FixedInstanceKey is TGraphKey)
+            && descriptor.FixedInstanceKey is GraphInstanceKey<TGraphKey>)
         {
             var comparer = EqualityComparer<TGraphKey>.Default;
 

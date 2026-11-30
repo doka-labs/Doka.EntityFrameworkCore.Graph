@@ -111,7 +111,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                 // WHY: A node transition can affect untracked originals, but unrelated components
                 // cannot depend on that node. Native endpoint predicates bound the impact to its degree.
                 await foreach (var row in store
-                    .ReadScanRowsAsync(source, store.GraphKey, predicates, cancellationToken)
+                    .ReadScanRowsAsync(source, predicates, cancellationToken)
 
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -126,6 +126,8 @@ internal sealed partial class GraphRelationalHostSaveWork
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask RetainIncidentAsync(
         View view,
         GraphRelationalMutationRow row,
@@ -408,7 +410,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                         }
 
                         await foreach (var after in store
-                            .ReadScanRowsAsync(edge, store.GraphKey, predicates, cancellationToken)
+                            .ReadScanRowsAsync(edge, predicates, cancellationToken)
 
                             // WHY: ReadScanRowsAsync already receives the same token;
                             // keep the enumeration cancellation contract explicit.
@@ -657,6 +659,6 @@ internal sealed partial class GraphRelationalHostSaveWork
     private sealed record IncidentOriginal(
         GraphRelationalMutationRow Before,
         SourceEffect? Tracked,
-        object? BeforeReference
+        GraphRelationalHostEdgeEffects.Reference? BeforeReference
     );
 }

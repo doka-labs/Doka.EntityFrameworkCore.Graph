@@ -100,8 +100,8 @@ public sealed class GraphOwnerImageClassReceiptTests
             "nul\0tail",
         };
 
-        var expectedClasses = new long[]
-        {
+        long[] expectedClasses =
+        [
             1,
             1,
             3,
@@ -117,10 +117,10 @@ public sealed class GraphOwnerImageClassReceiptTests
             12,
             14,
             14,
-        };
+        ];
 
-        var receipts = new List<object>();
-        var created = new List<string>();
+        List<object> receipts = [];
+        List<string> created = [];
 
         // Act
         try
@@ -397,7 +397,7 @@ public sealed class GraphOwnerImageClassReceiptTests
                 cancellationToken));
 
             string?[] values = ["Alpha", "alpha", null, null, "ss", "\u00df"];
-            var actual = new List<long>();
+            List<long> actual = [];
 
             for (var index = 0; index < values.Length; index++)
             {
@@ -540,7 +540,7 @@ public sealed class GraphOwnerImageClassReceiptTests
         await command.PrepareAsync(cancellationToken);
         Assert.True(command.IsPrepared);
         await using var native = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
-        var result = new List<object?[]>();
+        List<object?[]> result = [];
         while (await native.ReadAsync(cancellationToken))
         {
             var row = new object?[native.FieldCount];

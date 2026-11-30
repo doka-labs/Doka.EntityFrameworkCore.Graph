@@ -42,14 +42,14 @@ public sealed class BellmanFordSearchTests
     )
     {
         // Arrange
-        var edges = new List<CostTestEdge<int, long>>
-        {
+        List<CostTestEdge<int, long>> edges =
+        [
             new(1, 0, 1, 1),
             new(2, 1, 4, 1),
             new(3, 0, 2, 1),
             new(4, 2, 3, -2),
             new(5, 3, 2, 1),
-        };
+        ];
 
         if (connectCycle)
         {

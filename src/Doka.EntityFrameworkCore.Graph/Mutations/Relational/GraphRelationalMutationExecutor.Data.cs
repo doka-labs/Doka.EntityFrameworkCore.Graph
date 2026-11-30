@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 internal abstract partial class GraphRelationalMutationExecutor
 {
     protected override Task<GraphChangeReceipt> ExecuteDataChangeCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
@@ -12,9 +14,9 @@ internal abstract partial class GraphRelationalMutationExecutor
             using var row = await GraphRelationalMutationRows
                     .FindAsync(
                         store,
-                        request.Operation.Binding.Graph.Key,
+                        request.Operation.Binding.GraphInstance,
                         GraphSourceKind.Edge,
-                        request.Operation.Key,
+                        request.Operation.KeyCarrier,
                         callbackCancellationToken)
                     .ConfigureAwait(false)
                 ?? throw new GraphReferenceException(GraphReferenceRole.Edge, "The addressed edge is absent.");
@@ -23,7 +25,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                 .RequireVersionsAsync(
                     request.Operation.Binding.VersionPreconditions,
                     GraphVersionRole.Edge,
-                    request.Operation.Key,
+                    request.Operation.KeyCarrier,
                     callbackCancellationToken)
                 .ConfigureAwait(false);
 
@@ -61,9 +63,9 @@ internal abstract partial class GraphRelationalMutationExecutor
             using var row = await GraphRelationalMutationRows
                     .FindAsync(
                         store,
-                        request.Operation.Binding.Graph.Key,
+                        request.Operation.Binding.GraphInstance,
                         GraphSourceKind.Edge,
-                        request.Operation.Key,
+                        request.Operation.KeyCarrier,
                         callbackCancellationToken)
                     .ConfigureAwait(false)
                 ?? throw new GraphReferenceException(GraphReferenceRole.Edge, "The addressed edge is absent.");
@@ -72,7 +74,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                 .RequireVersionsAsync(
                     request.Operation.Binding.VersionPreconditions,
                     GraphVersionRole.Edge,
-                    request.Operation.Key,
+                    request.Operation.KeyCarrier,
                     callbackCancellationToken)
                 .ConfigureAwait(false);
 
@@ -142,7 +144,8 @@ internal abstract partial class GraphRelationalMutationExecutor
                     .ConfigureAwait(false));
         }
 
-        var receipt = await AssignAsync(store, row, values, ownerKey, cancellationToken)
+        var edgeKey = GraphSourceKey.Of(ownerKey);
+        var receipt = await AssignAsync(store, row, values, edgeKey, cancellationToken)
             .ConfigureAwait(false);
 
         if (receipt.Outcome is GraphChangeOutcome.Changed
@@ -153,7 +156,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                     store,
                     store.GraphKey,
                     GraphSourceKind.Edge,
-                    ownerKey,
+                    edgeKey,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -173,7 +176,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow row,
         IReadOnlyDictionary<IProperty, object?> values,
-        object ownerKey,
+        GraphSourceKey ownerKey,
         CancellationToken cancellationToken
     )
     {
@@ -267,7 +270,6 @@ internal abstract partial class GraphRelationalMutationExecutor
             await foreach (var row in store
                 .ReadRowsAsync(
                     before.Source,
-                    store.GraphKey,
                     null,
                     null,
                     predicates,
@@ -303,7 +305,7 @@ internal abstract partial class GraphRelationalMutationExecutor
     private static async ValueTask DeleteOwnerFeaturesAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
-        object ownerKey,
+        GraphSourceKey ownerKey,
         CancellationToken cancellationToken
     )
     {
@@ -344,7 +346,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, ownerAddress, cancellationToken)
+                .ReadScanRowsAsync(source, ownerAddress, cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

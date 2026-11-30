@@ -11,7 +11,11 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
     private readonly GraphBinding _binding;
     private readonly GraphRelationalWorkspaceDialect _dialect;
     private readonly GraphExecutionScope _execution;
+
     private readonly GraphKeyDescriptor? _graphKey;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly object?[] _graphParts;
     private readonly HashSet<Expression> _knownRoots = new(ReferenceEqualityComparer.Instance);
     private readonly Guid _operation = Guid.NewGuid();
@@ -27,7 +31,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
 
     internal GraphRelationalSetTable(
         GraphBinding binding,
-        object graph,
+        GraphInstanceKey graph,
         GraphRelationalReadSession session,
         GraphExecutionScope execution,
         GraphRelationalWorkspaceDialect dialect
@@ -74,7 +78,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         for (var index = 0; index < tuples.Count; index++)
         {
             var tuple = tuples[index];
-            var facts = new List<GraphNativeValueFacts>();
+            List<GraphNativeValueFacts> facts = [];
 
             // WHY: Qualify each indexed tuple column in order before the native index budget is evaluated.
             // ReSharper disable once ForCanBeConvertedToForeach
@@ -189,7 +193,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         }
         else
         {
-            var fields = new List<string>();
+            List<string> fields = [];
 
             foreach (var property in Metadata.GetProperties())
             {
@@ -305,6 +309,8 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         return query;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Stages a bounded charged projection; native domains govern later distinct.</summary>
     internal override async ValueTask AppendAsync(
         string address,
@@ -366,6 +372,8 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         }
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Preserves exact row attribution while respecting the actual native command parameter limit.</summary>
     private async ValueTask AppendChunkAsync(
         string address,
@@ -479,6 +487,8 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
             .ConfigureAwait(false);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static object DefaultValue(
         IProperty property
     ) => true switch
@@ -837,7 +847,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
 
     private List<GraphRelationalWorkspaceParameter> ScopeParameters()
     {
-        var result = new List<GraphRelationalWorkspaceParameter>();
+        List<GraphRelationalWorkspaceParameter> result = [];
 
         if (Installed)
         {
@@ -864,6 +874,8 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         return result;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private GraphRelationalWorkspaceParameter Parameter(
         string name,
         string property,

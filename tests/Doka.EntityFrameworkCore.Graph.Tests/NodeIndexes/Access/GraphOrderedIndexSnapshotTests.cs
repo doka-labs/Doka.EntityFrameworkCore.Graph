@@ -200,7 +200,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         var b = new CompositeKey(10, "b");
 
         // Act
-        var entries = new List<long>();
+        List<long> entries = [];
 
         // WHY: Keep demand cancellation explicit although ReadAsync already receives this same operation token.
         // ReSharper disable once RedundantWithCancellation
@@ -355,7 +355,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         using var snapshot = await fixture.ConvertedAsync(process, cancellationToken);
 
         // Act
-        var values = new List<long>();
+        List<long> values = [];
 
         // WHY: Keep demand cancellation explicit although ReadAsync already receives this same operation token.
         // ReSharper disable once RedundantWithCancellation
@@ -504,7 +504,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         // WHY: Preserve the explicit consumer-demand token while ReadAsync also captures the operation token.
         // ReSharper disable once RedundantWithCancellation

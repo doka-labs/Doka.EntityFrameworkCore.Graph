@@ -307,7 +307,7 @@ internal static partial class MySqlGraphEdgeWriter
                         protection.Frame,
                         key,
                         MySqlGraphProjection.Split(key, binding.Graph.Key),
-                        MySqlGraphProjection.Split(key, protection.GraphKey),
+                        protection.GraphKey.Split(key),
                         cancellationToken)
                     .ConfigureAwait(false)
                 == 0;
@@ -329,7 +329,7 @@ internal static partial class MySqlGraphEdgeWriter
                 mapping,
                 native?.Collation,
                 binding.Graph.Key,
-                protection.GraphKey,
+                protection.GraphKey.UntypedValue,
                 cancellationToken)
             .ConfigureAwait(false);
     }

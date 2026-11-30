@@ -559,7 +559,7 @@ public sealed class GraphDurationSourceObservationTests
         execution.Retain(1, GraphRetainedRole.SourceCursor);
         IGraphDurationContributionCursor? cursor = null;
         Exception? failure = null;
-        var rows = new List<GraphDurationContribution>();
+        List<GraphDurationContribution> rows = [];
 
         try
         {

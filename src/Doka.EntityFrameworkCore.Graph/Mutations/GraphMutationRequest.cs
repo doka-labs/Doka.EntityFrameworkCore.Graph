@@ -13,8 +13,14 @@ public sealed record EdgeInput<TNodeKey>(
 )
     where TNodeKey : notnull;
 
+/// <summary>Identifies a typed mutation binding independently of its graph-key type.</summary>
+internal abstract class GraphMutationBinding
+{
+    private protected GraphMutationBinding() { }
+}
+
 /// <summary>Retains the rental, qualified instance and resolved budgets for one immutable description.</summary>
-internal sealed class GraphMutationBinding<TGraphKey>
+internal sealed class GraphMutationBinding<TGraphKey> : GraphMutationBinding
     where TGraphKey : notnull
 {
     private readonly GraphReferenceBinding<TGraphKey> _identity;
@@ -48,6 +54,7 @@ internal sealed class GraphMutationBinding<TGraphKey>
 
     internal GraphBinding HostBinding { get; }
     internal GraphReference<TGraphKey> Graph => _identity.Reference;
+    internal GraphInstanceKey<TGraphKey> GraphInstance => _identity.Instance;
     internal GraphQueryOptions Options { get; }
     internal bool ExplicitStructural { get; }
     internal DateTime? AsOfUtc { get; }
@@ -229,7 +236,17 @@ internal sealed record GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey>(
 )
     where TGraphKey : notnull
     where TNodeKey : notnull
-    where TEdgeKey : notnull;
+    where TEdgeKey : notnull
+{
+    /// <summary>Gets the edge key carrier, created once for every engine call of this request.</summary>
+    internal GraphSourceKey<TEdgeKey> KeyCarrier => field ??= GraphSourceKey.Of(Key);
+
+    /// <summary>Gets the source node key carrier, created once for every engine call of this request.</summary>
+    internal GraphSourceKey<TNodeKey> SourceCarrier => field ??= GraphSourceKey.Of(Structure.Source);
+
+    /// <summary>Gets the target node key carrier, created once for every engine call of this request.</summary>
+    internal GraphSourceKey<TNodeKey> TargetCarrier => field ??= GraphSourceKey.Of(Structure.Target);
+}
 
 /// <summary>Retains an explicitly supplied typed claim, including nullable scalar null and CLR defaults.</summary>
 internal sealed record GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData>(
@@ -249,4 +266,8 @@ internal sealed record GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(
 )
     where TGraphKey : notnull
     where TNodeKey : notnull
-    where TEdgeKey : notnull;
+    where TEdgeKey : notnull
+{
+    /// <summary>Gets the edge key carrier, created once for every engine call of this request.</summary>
+    internal GraphSourceKey<TEdgeKey> KeyCarrier => field ??= GraphSourceKey.Of(Key);
+}

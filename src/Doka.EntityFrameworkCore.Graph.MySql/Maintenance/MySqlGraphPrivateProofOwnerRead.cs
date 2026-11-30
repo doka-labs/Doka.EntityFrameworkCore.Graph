@@ -98,6 +98,8 @@ internal sealed class MySqlGraphPrivateProofOwnerRead : IDisposable
             throw;
         }
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         async ValueTask<object?[]> TupleAsync(
             MySqlGraphPrivateProofOwnerRead actualOwner,
             bool reversed,

@@ -90,7 +90,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         using var builtOrdered = await ordered.RefreshAsync(cancellationToken);
         using var spatial = await kd.OpenAsync(cancellationToken);
         using var sorted = await ordered.OpenAsync(cancellationToken);
-        var nearest = new List<long>();
+        List<long> nearest = [];
 
         // WHY: ReadAsync already carries this token; retain explicit cancellation for subsequent iterator demand.
         // ReSharper disable once RedundantWithCancellation
@@ -103,7 +103,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             nearest.Add(match.Node.Key);
         }
 
-        var range = new List<long>();
+        List<long> range = [];
 
         // WHY: ReadAsync already carries this token; retain explicit cancellation for subsequent iterator demand.
         // ReSharper disable once RedundantWithCancellation
@@ -116,7 +116,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             range.Add(entry.Reference.Key);
         }
 
-        var box = new List<long>();
+        List<long> box = [];
 
         // WHY: ReadAsync already carries this token; retain explicit cancellation for subsequent iterator demand.
         // ReSharper disable once RedundantWithCancellation

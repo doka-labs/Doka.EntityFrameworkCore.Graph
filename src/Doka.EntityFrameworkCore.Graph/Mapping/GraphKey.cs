@@ -133,7 +133,7 @@ internal static class GraphKeyExpressionShape
     {
         ArgumentNullException.ThrowIfNull(expression);
         ArgumentNullException.ThrowIfNull(parameter);
-        var leaves = new List<Expression>();
+        List<Expression> leaves = [];
         Collect(expression, parameter, leaves, mappedProperties);
 
         return leaves.Count == 0
@@ -147,7 +147,7 @@ internal static class GraphKeyExpressionShape
     )
     {
         ArgumentNullException.ThrowIfNull(output);
-        var paths = new List<string>();
+        List<string> paths = [];
         CollectPartPaths(output, string.Empty, paths);
 
         return paths.AsReadOnly();
@@ -304,6 +304,8 @@ internal static class GraphKeyExpressionShape
         return value;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static bool IsMappedProperty(
         MethodCallExpression call,
         ParameterExpression parameter
@@ -506,7 +508,7 @@ internal static class GraphKeyExpressionShape
         ParameterExpression parameter
     )
     {
-        var members = new List<string>();
+        List<string> members = [];
 
         while (expression is MemberExpression member)
         {

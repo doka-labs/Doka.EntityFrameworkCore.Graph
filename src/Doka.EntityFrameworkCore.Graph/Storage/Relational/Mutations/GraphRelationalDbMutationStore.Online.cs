@@ -68,9 +68,9 @@ internal sealed partial class GraphRelationalDbMutationStore
         await EnsureNativeDomainsAsync(table, cancellationToken)
             .ConfigureAwait(false);
 
-        var root = Root(source, GraphKey);
+        var root = Root(source);
         var row = Expression.Parameter(root.ElementType, "onlineCurrentOwner");
-        var captured = Where(Root(table, GraphKey), GraphRelationalAdjacencyState.Scope(this, table, generation));
+        var captured = Where(Root(table), GraphRelationalAdjacencyState.Scope(this, table, generation));
         var candidate = Expression.Parameter(captured.ElementType, "onlineCapturedOwner");
         Expression match = Expression.Constant(true);
 

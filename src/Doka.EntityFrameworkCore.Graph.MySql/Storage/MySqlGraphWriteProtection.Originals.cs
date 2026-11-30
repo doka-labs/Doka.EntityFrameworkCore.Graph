@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Resolves and retains logical original addresses through their actual protected endpoint families.</summary>
 internal sealed partial class MySqlGraphWriteProtection
 {
@@ -22,10 +24,10 @@ internal sealed partial class MySqlGraphWriteProtection
 
             simple.EnsureValid();
             kind = simple.Kind;
-            _addressFrom = await RequireNodeAsync(simple.First, cancellationToken)
+            _addressFrom = await RequireNodeAsync(GraphSourceKey.Of(simple.First), cancellationToken)
                 .ConfigureAwait(false);
 
-            _addressTo = await RequireNodeAsync(simple.Second, cancellationToken)
+            _addressTo = await RequireNodeAsync(GraphSourceKey.Of(simple.Second), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -39,6 +41,8 @@ internal sealed partial class MySqlGraphWriteProtection
             _arcs = GraphArcSet.Create(Descriptor.Rules, actualKind, self);
             _addressKind = actualKind;
         }
+
+        var edgeKey = GraphSourceKey.Of(key);
 
         // WHY: ResolveOriginalsAsync walks Descriptor.Sources in stored order, completing each native operation
         // before advancing.
@@ -58,13 +62,13 @@ internal sealed partial class MySqlGraphWriteProtection
             if (Descriptor.IsMultigraph)
             {
                 if (source.Key is not { } identity
-                    || !await AcceptLiteralsAsync(identity, key, cancellationToken)
+                    || !await AcceptLiteralsAsync(identity, edgeKey, cancellationToken)
                         .ConfigureAwait(false))
                 {
                     continue;
                 }
 
-                address = KeyValues(source, identity, key);
+                address = KeyValues(source, identity, edgeKey);
             }
             else
             {
@@ -486,7 +490,7 @@ internal sealed partial class MySqlGraphWriteProtection
             throw Invariant("The actual original source has no logical address held by this operation.");
         }
 
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var held = address.Table.Match(address.Forward, parameters);
 
         if (address.Reverse is not null)

@@ -11,6 +11,8 @@ public sealed class GraphTelemetryIsolation
 /// <summary>Collects only this test's actual execution flow, never unrelated test payloads.</summary>
 internal sealed class GraphTelemetryProbe : IDisposable
 {
+    // WHY: The ActivitySource and Meter listeners are process-wide and receive no test context; AsyncLocal keeps this
+    // probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<object?> s_owner = new();
     private readonly ActivityListener _activities;
     private readonly MeterListener _metrics;

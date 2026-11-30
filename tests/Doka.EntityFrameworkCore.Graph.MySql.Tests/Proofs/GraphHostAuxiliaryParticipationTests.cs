@@ -209,7 +209,12 @@ public sealed class GraphHostAuxiliaryParticipationTests
         };
 
         var consumed = new MySqlGraphHostDomainProtection.SourceAddress(source, [address]);
-        var request = new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, [consumed]);
+        var request = new MySqlGraphHostDomainProtection.DomainRequest(
+            binding,
+            proof,
+            GraphInstanceKey.Of(7L),
+            [consumed]);
+
         var execution = new GraphExecutionScope(
             binding.QueryOptions with { MaxRetainedSearchStates = 1000 },
             cancellationToken);
@@ -320,7 +325,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         var request = new MySqlGraphHostDomainProtection.DomainRequest(
             binding,
             binding.Descriptor.HostReadProofs.Single(),
-            7L,
+            GraphInstanceKey.Of(7L),
             [address]);
 
         var execution = new GraphExecutionScope(
@@ -432,7 +437,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         var request = new MySqlGraphHostDomainProtection.DomainRequest(
             binding,
             binding.Descriptor.HostReadProofs.Single(),
-            7L,
+            GraphInstanceKey.Of(7L),
             [address]);
 
         var execution = new GraphExecutionScope(
@@ -559,7 +564,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         var request = new MySqlGraphHostDomainProtection.DomainRequest(
             binding,
             binding.Descriptor.HostReadProofs.Single(),
-            7L,
+            GraphInstanceKey.Of(7L),
             [address]);
 
         var execution = new GraphExecutionScope(
@@ -653,14 +658,15 @@ public sealed class GraphHostAuxiliaryParticipationTests
         var address = new MySqlGraphHostDomainProtection.SourceAddress(source, [101L]);
         var child = binding.Descriptor.HostReadProofs.Single(proof => proof.Name is "child");
         var parent = binding.Descriptor.HostReadProofs.Single(proof => proof.Name is "parent");
-        var requests = new List<MySqlGraphHostDomainProtection.DomainRequest>
-        {
-            new(binding, child, 7L, [address]),
-        };
+        List<MySqlGraphHostDomainProtection.DomainRequest> requests =
+        [
+            new(binding, child, GraphInstanceKey.Of(7L), [address]),
+        ];
 
         if (closeParent)
         {
-            requests.Add(new MySqlGraphHostDomainProtection.DomainRequest(binding, parent, 7L, []));
+            requests.Add(
+                new MySqlGraphHostDomainProtection.DomainRequest(binding, parent, GraphInstanceKey.Of(7L), []));
         }
 
         var execution = new GraphExecutionScope(
@@ -831,7 +837,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         var request = new MySqlGraphHostDomainProtection.DomainRequest(
             binding,
             binding.Descriptor.HostReadProofs.Single(),
-            7L,
+            GraphInstanceKey.Of(7L),
             [address]);
 
         var execution = new GraphExecutionScope(
@@ -961,7 +967,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         var request = new MySqlGraphHostDomainProtection.DomainRequest(
             binding,
             binding.Descriptor.HostReadProofs.Single(),
-            7L,
+            GraphInstanceKey.Of(7L),
             [address]);
 
         var execution = new GraphExecutionScope(

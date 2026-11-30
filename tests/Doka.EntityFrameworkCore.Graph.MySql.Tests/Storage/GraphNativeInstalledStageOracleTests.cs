@@ -312,7 +312,7 @@ public sealed class GraphNativeInstalledStageOracleTests
         CancellationToken cancellationToken
     )
     {
-        var snapshots = new List<object?[]>();
+        List<object?[]> snapshots = [];
         foreach (var sql in new[]
             {
                 """
@@ -378,7 +378,7 @@ public sealed class GraphNativeInstalledStageOracleTests
         UNION ALL SELECT '<global>','',PRIVILEGE_TYPE FROM information_schema.USER_PRIVILEGES ORDER BY 1,2,3
         """;
 
-        var grants = new List<Grant>();
+        List<Grant> grants = [];
         await using var native = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
         while (await native.ReadAsync(cancellationToken))
         {

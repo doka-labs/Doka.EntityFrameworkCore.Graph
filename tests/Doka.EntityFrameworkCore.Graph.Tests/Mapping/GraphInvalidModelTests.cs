@@ -1194,8 +1194,8 @@ public sealed class GraphInvalidModelTests
         public Guid Id { get; }
 
         // WHY: Id and ID must coexist to exercise ordinal member ambiguity.
-        // ReSharper disable once InconsistentNaming
         // WHY: This malformed declaration must be inspected without materializing the fixture.
+        // ReSharper disable once InconsistentNaming
         // ReSharper disable once UnassignedGetOnlyAutoProperty
         public Guid ID { get; }
     }

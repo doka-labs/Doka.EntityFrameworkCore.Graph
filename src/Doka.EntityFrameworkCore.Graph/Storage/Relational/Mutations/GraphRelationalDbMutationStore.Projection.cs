@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalDbMutationStore
 {
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <inheritdoc />
     internal override async ValueTask<IQueryable<object?[]>> ProjectHostSourceAsync(
         GraphSourceDescriptor source,
@@ -48,7 +50,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             {
                 if (ReferenceEquals(closure[index], requested))
                 {
-                    return Root(requested, GraphKey);
+                    return Root(requested);
                 }
             }
 
@@ -61,6 +63,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         Expression root
     ) => !_disposed && _nativeDomains?.KnownRoots.Contains(root) is true;
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal override async ValueTask<object?[]> ProjectAsync(
         GraphRelationalMutationRow row,
         IReadOnlyList<GraphRoleDescriptor> roles,

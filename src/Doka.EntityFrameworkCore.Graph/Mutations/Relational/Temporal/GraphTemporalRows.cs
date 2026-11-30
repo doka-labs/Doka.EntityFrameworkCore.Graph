@@ -19,7 +19,7 @@ internal static class GraphTemporalRows
             .ConfigureAwait(false);
 
         await foreach (var row in store
-            .ReadRowsAsync(source, store.GraphKey, key, ownerKey, null, cancellationToken)
+            .ReadRowsAsync(source, key, ownerKey, null, cancellationToken)
 
             // WHY: ReadRowsAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
@@ -50,7 +50,7 @@ internal static class GraphTemporalRows
             simple.Kind);
 
         await foreach (var row in store
-            .ReadRowsAsync(source, store.GraphKey, key, reversed, null, cancellationToken)
+            .ReadRowsAsync(source, key, reversed, null, cancellationToken)
 
             // WHY: ReadRowsAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
@@ -86,6 +86,8 @@ internal static class GraphTemporalRows
         }
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal static async ValueTask<Dictionary<IProperty, object?>> ChildValuesAsync(
         GraphRelationalMutationStore store,
         GraphSourceDescriptor source,

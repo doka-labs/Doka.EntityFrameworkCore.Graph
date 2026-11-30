@@ -560,7 +560,7 @@ public sealed class ProviderIdentityContractTests
         parameter.DbType = DbType.String;
         parameter.Value = input;
         command.Parameters.Add(parameter);
-        var values = new List<string>();
+        List<string> values = [];
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))

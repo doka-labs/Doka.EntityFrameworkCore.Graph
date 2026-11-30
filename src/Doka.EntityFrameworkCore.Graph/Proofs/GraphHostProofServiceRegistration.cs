@@ -32,9 +32,16 @@ internal interface IGraphHostProofTransactionDiagnostics : IDiagnosticsLogger<Db
 /// <summary>Preserves real scoped originals and independently checks the final operational topology.</summary>
 internal static class GraphHostProofServiceRegistration
 {
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private static readonly object s_preparerKey = new();
+
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private static readonly object s_executorKey = new();
+
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private static readonly object s_commandDiagnosticsKey = new();
+
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private static readonly object s_transactionDiagnosticsKey = new();
 
     /// <summary>Applies one closed registration type selected by the immutable provider options.</summary>
@@ -313,6 +320,7 @@ internal static class GraphHostProofServiceRegistration
         return original ?? throw TopologyFailure();
     }
 
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private static OriginalDescriptors WrapScoped<TService, TWrapper>(
         IServiceCollection services,
         ServiceDescriptor original,
@@ -560,6 +568,7 @@ internal static class GraphHostProofServiceRegistration
             return original;
         }
 
+        // WHY: The EF Core or BCL member this mirrors declares object in its signature.
         internal void CheckReplacementIntent(
             IReadOnlyDictionary<(Type, Type?), Type>? replacements,
             ICommandBatchPreparer originalPreparer,

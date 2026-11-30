@@ -628,8 +628,8 @@ public sealed class GraphJourneyContractTests
                 100),
         ]);
 
-        var starts = new List<BigInteger?>();
-        var complete = new List<bool>();
+        List<BigInteger?> starts = [];
+        List<bool> complete = [];
 
         // Act
         foreach (var demand in new[] { new GraphTickRange(100, 101), new GraphTickRange(0, 1) })

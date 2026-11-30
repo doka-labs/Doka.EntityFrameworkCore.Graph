@@ -135,7 +135,7 @@ public sealed class GraphNativeTemporaryTimestampTests
             "TimestampCopied",
             cancellationToken);
 
-        var actual = new List<string>();
+        List<string> actual = [];
         string? actualDefault;
         int inserted;
 

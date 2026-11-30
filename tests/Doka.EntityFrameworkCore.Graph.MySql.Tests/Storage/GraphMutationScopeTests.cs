@@ -1812,10 +1812,10 @@ public sealed class GraphMutationScopeTests
 
                 // WHY: The barrier is released and all probe tasks are drained before the scope, host and token source
                 // dispose.
-                // ReSharper disable once AccessToDisposedClosure
                 // WHY: Scope is explicitly released at the selected test transition and again on the final
                 // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using
                 // owner.
+                // ReSharper disable once AccessToDisposedClosure
                 // ReSharper disable once DisposeOnUsingVariable
                 .ExceptionAsync(async () => await scope.DisposeAsync())
                 .AsTask();

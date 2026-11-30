@@ -99,6 +99,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
         _sealed |= seal;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <inheritdoc />
     internal override async ValueTask AppendAsync(
         object?[] values,
@@ -589,6 +591,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
         }
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private async ValueTask<long> InsertAsync(
         object?[] values,
         CancellationToken cancellationToken
@@ -693,6 +697,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
         return ordinal;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask<InputPage> ReadPageAsync(
         long after,
         CancellationToken cancellationToken

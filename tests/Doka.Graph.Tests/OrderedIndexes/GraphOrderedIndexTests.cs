@@ -47,8 +47,8 @@ public sealed class GraphOrderedIndexTests
 
         var index = Create(keys);
         var reference = new Dictionary<long, int>();
-        var expected = new List<long[]>();
-        var actual = new List<long[]>();
+        List<long[]> expected = [];
+        List<long[]> actual = [];
         var random = new Random(51971);
 
         // Act
@@ -200,7 +200,7 @@ public sealed class GraphOrderedIndexTests
             .Enumerate(false, new GraphQueryOptions(), CancellationToken.None)
             .GetEnumerator();
 
-        var actual = new List<long>();
+        List<long> actual = [];
 
         // Act
         reader.MoveNext();

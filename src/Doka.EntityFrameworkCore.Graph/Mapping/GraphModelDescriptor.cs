@@ -32,7 +32,7 @@ internal sealed class GraphBoundDefinition
     internal Type GraphKeyType { get; }
     internal Type NodeKeyType { get; }
     internal Type EdgeKeyType { get; }
-    internal object? FixedInstanceKey => Declaration.FixedInstance?.UntypedKey;
+    internal GraphInstanceKey? FixedInstanceKey => Declaration.FixedInstance?.Instance;
     internal IReadOnlyList<GraphBoundSource> Sources { get; }
     internal GraphPrivateProofDescriptor? PrivateInstanceProofs { get; }
     internal GraphBoundAdjacency? Adjacency { get; set; }
@@ -50,7 +50,7 @@ internal sealed class GraphModelDescriptor
         Type graphKeyType,
         Type nodeKeyType,
         Type edgeKeyType,
-        object? fixedInstanceKey,
+        GraphInstanceKey? fixedInstanceKey,
         IReadOnlyList<GraphSourceDescriptor> sources,
         GraphPrivateProofDescriptor? privateInstanceProofs,
         GraphProviderModelFacts? nativeFacts,
@@ -154,7 +154,7 @@ internal sealed class GraphModelDescriptor
     internal Type GraphKeyType { get; }
     internal Type NodeKeyType { get; }
     internal Type EdgeKeyType { get; }
-    internal object? FixedInstanceKey { get; }
+    internal GraphInstanceKey? FixedInstanceKey { get; }
     internal IReadOnlyList<GraphSourceDescriptor> Sources { get; }
     internal GraphPrivateProofDescriptor? PrivateInstanceProofs { get; }
     internal GraphProviderModelFacts? NativeFacts { get; }

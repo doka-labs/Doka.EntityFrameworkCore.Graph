@@ -509,7 +509,7 @@ public sealed class GraphTraversalTests
         GraphKind kind
     )
     {
-        var edges = new List<TestEdge<int>>();
+        List<TestEdge<int>> edges = [];
         var bit = 0;
 
         for (var source = 0; source < 3; source++)

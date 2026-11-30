@@ -111,6 +111,8 @@ internal static class GraphPagingQuery
                 Expression.Constant(tag)));
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static IQueryable ApplyBoundary(
         IQueryable query,
         IReadOnlyList<GraphQueryOrder> order,

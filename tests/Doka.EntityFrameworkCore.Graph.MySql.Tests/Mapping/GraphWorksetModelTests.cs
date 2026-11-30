@@ -522,7 +522,7 @@ public sealed class GraphWorksetModelTests
         };
 
         var connection = context.Database.GetDbConnection();
-        var result = new List<string>();
+        List<string> result = [];
 
         foreach (var query in queries)
         {

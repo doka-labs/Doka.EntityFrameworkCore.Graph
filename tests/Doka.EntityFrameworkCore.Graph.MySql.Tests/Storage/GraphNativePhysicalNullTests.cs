@@ -49,9 +49,9 @@ public sealed class GraphNativePhysicalNullTests
         await using var frame = await OpenAsync(context, execution, boundary, cancellationToken);
         var metadata = context.Model.FindEntityType(typeof(NullRow))!;
         var property = metadata.FindProperty(column)!;
-        var nulls = new List<bool>();
-        var transports = new List<Exception?>();
-        var values = new List<long?>();
+        List<bool> nulls = [];
+        List<Exception?> transports = [];
+        List<long?> values = [];
         using var observation = database.Probe.Observe();
 
         // Act

@@ -183,6 +183,8 @@ internal static partial class MySqlGraphAdjacencyStore
             GraphAdjacencyTableRole role
         ) => Has(_protection.Descriptor.Adjacency!, role);
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <inheritdoc />
         public async ValueTask<GraphAdjacencyFenceEvidence> WithdrawScopeFencesAsync(
             CancellationToken cancellationToken

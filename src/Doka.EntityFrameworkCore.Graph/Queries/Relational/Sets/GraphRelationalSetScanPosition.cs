@@ -8,7 +8,11 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
     private readonly Expression[] _coordinates;
     private readonly GraphExecutionScope _execution;
     private readonly bool _joined;
+
     private readonly ParameterExpression _row;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private object?[]? _after;
     private bool _laterFrontier;
 
@@ -43,6 +47,8 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
         _execution.Release(1);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Qualifies exact integer round trips without requiring optional graph-owned storage facts.</summary>
     internal static GraphRelationalSetScanPosition? TryCreate(
         GraphSourceDescriptor source,
@@ -181,6 +187,8 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
         return true;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Retains one bounded position only after its entire source batch was successfully consumed.</summary>
     internal void MoveAfter(
         ReadOnlySpan<object?> position

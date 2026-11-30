@@ -88,7 +88,7 @@ public sealed class GraphNativeCollationFactsTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var columns = new List<NativeColumn>();
+        List<NativeColumn> columns = [];
 
         // Act
         var failure = await Record.ExceptionAsync(() => CaptureColumnsAsync(
@@ -144,7 +144,7 @@ public sealed class GraphNativeCollationFactsTests
             _ => null,
         };
 
-        var columns = new List<NativeColumn>();
+        List<NativeColumn> columns = [];
 
         // Act
         var failure = await Record.ExceptionAsync(() => CaptureColumnsAsync(

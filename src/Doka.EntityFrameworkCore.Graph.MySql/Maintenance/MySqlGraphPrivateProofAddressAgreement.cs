@@ -8,7 +8,7 @@ internal static class MySqlGraphPrivateProofAddressAgreement
         GraphModelDescriptor definition,
         GraphSourceDescriptor owner,
         GraphPrivateProofSchema.Binding binding,
-        object graphOperand,
+        GraphInstanceKey graphOperand,
         Func<GraphSourceDescriptor, GraphKeyDescriptor, MySqlGraphObservedRelation> observed
     )
     {
@@ -26,8 +26,8 @@ internal static class MySqlGraphPrivateProofAddressAgreement
         }
 
         var row = Expression.Parameter(owner.Metadata.ClrType, "privateAddressOwner");
-        var reads = new List<Expression>();
-        var claims = new List<PrincipalClaim>();
+        List<Expression> reads = [];
+        List<PrincipalClaim> claims = [];
         var forward = Branch(false);
         var forwardIndex = reads.Count;
         reads.Add(forward);
@@ -119,9 +119,9 @@ internal static class MySqlGraphPrivateProofAddressAgreement
                     }
 
                     var value = graph.Key is null
-                        ? graphOperand
-                        : MySqlGraphProjection
-                            .Split(graph.Key, graphOperand)[graph.Component!.Index];
+                        ? graphOperand.UntypedValue
+                        : graphOperand
+                            .Split(graph.Key)[graph.Component!.Index];
 
                     return Direct(Expression.Constant(value, projection.Origin.Stored.ClrType), true);
                 case GraphPrivateProofSchema.LiteralOrigin literal:

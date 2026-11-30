@@ -131,8 +131,8 @@ public sealed class PublicMaintenanceConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await InitializeAsync(database, cancellationToken);
         await using var caller = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
-        var phases = new List<GraphRebuildPhaseKind>();
-        var retainedTransactions = new List<bool>();
+        List<GraphRebuildPhaseKind> phases = [];
+        List<bool> retainedTransactions = [];
         var before = await ReadReachabilityAsync(database, cancellationToken);
 
         // Act
@@ -191,9 +191,9 @@ public sealed class PublicMaintenanceConsumerTests
         await InitializeAsync(database, cancellationToken);
         await using var caller = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
         var expected = new InvalidOperationException("The consumer cannot run its cleanup callback.");
-        var committed = new List<GraphRebuildPhaseKind>();
-        var retainedTransactions = new List<bool>();
-        var recoveryPhases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> committed = [];
+        List<bool> retainedTransactions = [];
+        List<GraphRebuildPhaseKind> recoveryPhases = [];
         var before = await ReadReachabilityAsync(database, cancellationToken);
 
         // Act

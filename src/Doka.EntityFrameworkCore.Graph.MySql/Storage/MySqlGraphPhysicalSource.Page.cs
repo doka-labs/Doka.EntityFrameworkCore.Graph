@@ -179,6 +179,8 @@ internal static partial class MySqlGraphPhysicalSource
         }
     }
 
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     /// <summary>Owns physical scalar rows with no compatibility with logical current-source pages.</summary>
     internal sealed class Page : IDisposable
     {

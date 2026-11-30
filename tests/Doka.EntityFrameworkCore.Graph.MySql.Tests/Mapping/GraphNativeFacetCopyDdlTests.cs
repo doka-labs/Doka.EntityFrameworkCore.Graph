@@ -6,6 +6,8 @@ public sealed class GraphNativeFacetCopyDdlTests
     private const string UnopenedConnectionString =
         "Server=localhost;Database=unopened;User Id=unused;Password=unused;GuidFormat=Binary16";
 
+    // WHY: The static model callback that reads this probe is shared by every test in the process and receives no test
+    // context; AsyncLocal scopes the probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<IFacetDriftProbe?> s_currentDrift = new();
 
     /// <summary>Gets each selected native dialect and the finite/binary column profiles.</summary>

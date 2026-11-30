@@ -67,7 +67,7 @@ internal static class GraphRecurrenceTestFixtures
                 ? null
                 : new GraphWindowSetExceptionSource(cuts, 1));
 
-        var ranges = new List<GraphTickRange>();
+        List<GraphTickRange> ranges = [];
 
         try
         {
@@ -158,7 +158,7 @@ internal static class GraphRecurrenceTestFixtures
         CancellationToken cancellationToken
     )
     {
-        var result = new List<GraphTickRange>();
+        List<GraphTickRange> result = [];
 
         while (await cursor.ReadNextAsync(batchSize, cancellationToken) is { } batch)
         {

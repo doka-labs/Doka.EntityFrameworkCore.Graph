@@ -4,10 +4,13 @@ internal interface IMySqlGraphDirectEffects
 {
     MySqlGraphMutationScope Scope { get; }
 
-    ValueTask RecordAsync(
-        object change,
+    ValueTask RecordAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey> change,
         CancellationToken cancellationToken
-    );
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull;
 }
 
 /// <summary>Stages requested direct events in bounded batches with the shared native result domains.</summary>
@@ -18,7 +21,11 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
     where TEdgeKey : notnull
 {
     private const int BatchSize = 128;
+
     private readonly GraphMutationBinding<TGraphKey> _binding;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly List<object?[]> _buffer = new(BatchSize);
     private readonly string[] _columns;
     private readonly GraphKeyDescriptor? _edges;
@@ -79,10 +86,15 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
 
     public MySqlGraphMutationScope Scope { get; }
 
-    public async ValueTask RecordAsync(
-        object value,
+    // WHY: The interface serves every key-type combination; the same combination as this relation is checked
+    // once by the type pattern below.
+    public async ValueTask RecordAsync<TChangeGraphKey, TChangeNodeKey, TChangeEdgeKey>(
+        GraphDirectEdgeChange<TChangeGraphKey, TChangeNodeKey, TChangeEdgeKey> value,
         CancellationToken cancellationToken
     )
+        where TChangeGraphKey : notnull
+        where TChangeNodeKey : notnull
+        where TChangeEdgeKey : notnull
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         Scope.Validate(cancellationToken);
@@ -176,7 +188,7 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         var capture = new MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>(
             binding,
             scope,
-            new MySqlGraphSetTable(session, binding.Graph.Key));
+            new MySqlGraphSetTable(session, binding.GraphInstance));
 
         try
         {
@@ -210,6 +222,9 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         return new GraphEffectSet<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>(relation, validate, lifetime);
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     internal async ValueTask<GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>>
         PublishRelationAsync(
             CancellationToken cancellationToken

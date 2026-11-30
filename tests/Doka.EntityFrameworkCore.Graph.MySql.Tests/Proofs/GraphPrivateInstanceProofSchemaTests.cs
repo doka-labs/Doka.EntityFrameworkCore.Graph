@@ -2041,8 +2041,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         // Act
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         await using var workset = installed
-            ? await MySqlGraphInstalledWorkset<long>.CreateAsync(session, 7L, cancellationToken)
-            : await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
+            ? await MySqlGraphInstalledWorkset<long>.CreateAsync(session, GraphInstanceKey.Of(7L), cancellationToken)
+            : await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, GraphInstanceKey.Of(7L), cancellationToken);
 
         await workset.SeedAsync(1, cancellationToken);
         var first = await GraphTemporaryWorksetTests.DrainAsync(workset, 2, cancellationToken);

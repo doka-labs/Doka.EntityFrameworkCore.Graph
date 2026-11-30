@@ -11,7 +11,7 @@ internal sealed class MySqlGraphInstalledWorkset<TNodeKey> : MySqlGraphWorkset<T
 
     private MySqlGraphInstalledWorkset(
         MySqlGraphSession session,
-        object graphKey,
+        GraphInstanceKey graphKey,
         Guid operationId,
         GraphWorksetIdentityLayout layout,
         bool discoveryRounds
@@ -32,7 +32,7 @@ internal sealed class MySqlGraphInstalledWorkset<TNodeKey> : MySqlGraphWorkset<T
 
     internal static async ValueTask<GraphWorkset<TNodeKey>> CreateAsync(
         MySqlGraphSession session,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken,
         bool discoveryRounds = false
     )
@@ -131,7 +131,7 @@ internal sealed class MySqlGraphInstalledWorkset<TNodeKey> : MySqlGraphWorkset<T
         CancellationToken cancellationToken
     )
     {
-        var failures = new List<Exception>();
+        List<Exception> failures = [];
 
         try
         {

@@ -172,7 +172,7 @@ internal static class MySqlGraphIdentityFacts
         IReadOnlyEntityType entity
     )
     {
-        var tables = new List<StoreObjectIdentifier>();
+        List<StoreObjectIdentifier> tables = [];
 
         for (var current = entity; current is not null; current = current.BaseType)
         {

@@ -9,7 +9,7 @@ internal static class CalendarReferenceOracle
         ReadOnlySpan<OffsetInterval> intervals
     )
     {
-        var result = new List<long>();
+        List<long> result = [];
 
         foreach (var interval in intervals)
         {

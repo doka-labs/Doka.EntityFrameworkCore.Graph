@@ -535,8 +535,8 @@ public sealed class GraphJourneyContinuationTests
             true,
             true);
 
-        var edges = new JourneyTestEdge<string>[]
-        {
+        JourneyTestEdge<string>[] edges =
+        [
             new(
                 1,
                 reverse
@@ -569,7 +569,7 @@ public sealed class GraphJourneyContinuationTests
                 TimeSpan.FromTicks(2),
                 Availability: Windows(4, 5),
                 Kind: kind),
-        };
+        ];
 
         var nodes = new[] { Node("S"), Node("V"), Node("T") };
         var reference = new GraphJourneyReadSourceFixture<string>(nodes, edges, rules);

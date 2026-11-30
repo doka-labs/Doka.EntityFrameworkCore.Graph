@@ -12,7 +12,11 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
     private readonly MySqlGraphWriterSourceQuery.BoundRoot? _currentRoot;
     private readonly MySqlGraphSession _session;
     private readonly Shape _shape;
+
     private readonly GraphSourceDescriptor _source;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private object?[]? _after;
     private long _sequence;
 
@@ -62,12 +66,15 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
             : null;
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Restricts the ordinary host root by complete physical equality before its final page limit.</summary>
     internal IQueryable Direct(
         IQueryable source
     )
     {
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var sql = $$"""{{Select("0")}} FROM {{From(parameters)}} AS {{Quote("p")}}""";
 
         if (_after is not null)
@@ -162,6 +169,9 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
         return MatchFrontier(joined, sql, parameters, currentMetadata);
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Seeks through the already bound Current row without reopening its native temporary table.</summary>
     private IQueryable BoundCurrentFrontier(
         IQueryable joined,
@@ -171,7 +181,7 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
         var row = Expression.Parameter(joined.ElementType, "joined");
         var original = Expression.Property(row, "Original");
         var address = Expression.Parameter(typeof(Dictionary<string, object>), "address");
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var physical = Root($$"""{{Select("0")}} FROM {{From(parameters)}} AS {{Quote("p")}}""", parameters);
         var predicate = MySqlGraphSourceQuery.Any(
             physical,
@@ -216,6 +226,9 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
         return result;
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private IQueryable MatchFrontier(
         IQueryable joined,
         string sql,
@@ -241,6 +254,8 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
             Expression.Lambda(MySqlGraphSourceQuery.Any(root, Expression.Lambda(match, address)), row));
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Retains one copied position only after the complete candidate batch has been validated.</summary>
     internal void MoveAfter(
         long sequence,
@@ -268,6 +283,9 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
         _sequence = sequence;
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private IQueryable<Dictionary<string, object>> Root(
         string sql,
         IReadOnlyList<MySqlGraphParameter> parameters

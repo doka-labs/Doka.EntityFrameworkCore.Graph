@@ -332,7 +332,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
                     feature,
                     MySqlGraphProjection.Split(key, identity));
 
-                var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(identity);
+                var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(key.CanonicalType, identity);
 
                 if (parts.Kind is EdgeKind.Undirected)
                 {
@@ -439,6 +439,8 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
             .ConfigureAwait(false);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask<Page> ProjectAsync(
         GraphSourceDescriptor source,
         IReadOnlyList<GraphRoleDescriptor> roles,
@@ -544,6 +546,8 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private Expression Key(
         GraphSourceDescriptor source,
         Expression row
@@ -905,6 +909,8 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
             }
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Reads one bounded page; its parent page must remain owned while this cursor is used.</summary>
         internal async ValueTask<Page?> ReadAsync(
             int maximum,

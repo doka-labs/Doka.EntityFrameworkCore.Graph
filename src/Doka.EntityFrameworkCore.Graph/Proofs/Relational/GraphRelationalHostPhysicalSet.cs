@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Deduplicates protected physical locators through the existing indexed native input-stage owner.</summary>
 internal sealed class GraphRelationalHostPhysicalSet : IAsyncDisposable
 {

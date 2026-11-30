@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Captures current scalar witnesses and canonical equality under the existing source authority.</summary>
 internal sealed partial class MySqlGraphWriteProtection
 {
@@ -80,9 +82,9 @@ internal sealed partial class MySqlGraphWriteProtection
 
     private ValueTask<bool> AcceptLiteralsAsync(
         GraphKeyDescriptor key,
-        object value,
+        GraphKeyValue value,
         CancellationToken cancellationToken
-    ) => MatchLiteralPartsAsync(key, MySqlGraphProjection.Split(key, value), cancellationToken);
+    ) => MatchLiteralPartsAsync(key, value.Split(key), cancellationToken);
 
     private ValueTask<bool> MatchLiteralPartsAsync(
         GraphKeyDescriptor key,
@@ -91,7 +93,7 @@ internal sealed partial class MySqlGraphWriteProtection
     ) => MySqlGraphNativeLiteralEquality.MatchAsync(Frame, key, components, cancellationToken);
 
     private async ValueTask<ProtectedRow> RequireNodeAsync(
-        object key,
+        GraphSourceKey key,
         CancellationToken cancellationToken
     )
     {
@@ -167,7 +169,7 @@ internal sealed partial class MySqlGraphWriteProtection
     private Dictionary<IProperty, object?> KeyValues(
         GraphSourceDescriptor source,
         GraphKeyDescriptor key,
-        object value
+        GraphKeyValue value
     )
     {
         if (key.BindingKind is not GraphEndpointBindingKind.Direct)
@@ -175,7 +177,7 @@ internal sealed partial class MySqlGraphWriteProtection
             throw Unsupported("A canonical principal must be protected through its own direct source mapping.");
         }
 
-        var parts = MySqlGraphProjection.Split(key, value);
+        var parts = value.Split(key);
         var values = ScopeValues(source);
 
         for (var index = 0; index < key.Components.Count; index++)
@@ -576,7 +578,7 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         var table = SourceWitnesses.ModelTable(first.Source.Metadata);
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var left = new Dictionary<IProperty, object?>();
         var right = new Dictionary<IProperty, object?>();
 
@@ -651,7 +653,7 @@ internal sealed partial class MySqlGraphWriteProtection
         var right = SourceWitnesses.ModelTable(second.Source.Metadata);
         var firstKey = first.Source.Key!;
         var secondKey = second.Source.Key!;
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var predicates = new List<string>(firstKey.Components.Count);
 
         if (firstKey.Components.Count != secondKey.Components.Count)

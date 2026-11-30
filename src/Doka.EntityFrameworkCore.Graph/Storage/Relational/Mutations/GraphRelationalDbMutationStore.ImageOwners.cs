@@ -139,7 +139,7 @@ internal sealed partial class GraphRelationalDbMutationStore
     private async ValueTask AppendImageOwnerAsync(
         DatabaseImage image,
         GraphKeyDescriptor ownerKey,
-        object key,
+        GraphSourceKey key,
         CancellationToken cancellationToken
     )
     {
@@ -154,7 +154,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         var properties = image.OwnerProperties
             ?? throw Invariant("An opaque database scope omitted its native owner coordinates.");
 
-        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var table = Table(image.Scope.Source);
         var slots = new string[properties.Count];
 

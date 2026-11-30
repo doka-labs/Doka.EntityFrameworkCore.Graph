@@ -360,6 +360,8 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         GraphSourceDescriptor source
     ) => ReferenceEquals(proof.OwnerSource, source) || proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal);
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static object? Snapshot(
         IProperty property,
         object? value

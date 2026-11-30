@@ -175,7 +175,7 @@ public sealed class GraphEffectSet<T>
         CancellationToken cancellationToken
     )
     {
-        var result = new List<T>();
+        List<T> result = [];
 
         await foreach (var batch in ReadBatchesAsync(256, cancellationToken)
 
@@ -235,7 +235,8 @@ public sealed class GraphEffectSet<T>
             .AsAsyncEnumerable()
             .GetAsyncEnumerator(cancellationToken);
 
-        await using var reader = _lifetime?.Own(native) ?? native;
+        var reader = _lifetime?.Own(native) ?? native;
+        await using var readerDisposal = reader.ConfigureAwait(false);
 
         while (true)
         {

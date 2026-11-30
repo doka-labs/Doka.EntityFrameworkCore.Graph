@@ -14,7 +14,7 @@ public sealed class GraphRecurrenceOccurrenceTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         var selector = new UtcPeriodOccurrenceCursor(rule, new GraphPeriodicIndexRange(0, 2), execution);
-        var rows = new List<GraphRecurrenceOccurrence>();
+        List<GraphRecurrenceOccurrence> rows = [];
 
         // Act
         while (selector.HasNextFor(TestContext.Current.CancellationToken))

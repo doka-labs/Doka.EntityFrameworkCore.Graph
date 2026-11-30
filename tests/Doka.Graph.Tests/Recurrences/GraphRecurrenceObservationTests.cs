@@ -526,7 +526,7 @@ public sealed class GraphRecurrenceObservationTests
         execution.Retain(1, GraphRetainedRole.SourceCursor);
         IGraphJourneyAvailabilityCursor? cursor = null;
         Exception? failure = null;
-        var rows = new List<GraphJourneyTemporalRange>();
+        List<GraphJourneyTemporalRange> rows = [];
 
         try
         {

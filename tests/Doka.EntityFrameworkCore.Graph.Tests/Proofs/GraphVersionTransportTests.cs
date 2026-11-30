@@ -9,7 +9,7 @@ public sealed class GraphVersionTransportTests
     {
         // Arrange
         var domain = Domain();
-        var source = new byte[] { 1, 2, 3 };
+        byte[] source = [1, 2, 3];
         var fields = new[] { new GraphVersionField("Id", source) };
         var proof = new GraphVersionProof("Owner", "Stamp", fields, source);
         var state = new GraphVersionState(

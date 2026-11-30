@@ -280,9 +280,9 @@ public sealed class GraphNativeQualificationGapTests
         // ReSharper disable once AccessToDisposedClosure
         services.AddDbContextPool<QualificationContext>(options => database.ConfigureOptions(options, false, true), 1);
         await using var provider = services.BuildServiceProvider();
-        var tenants = new long[] { 1, 2, 1 };
+        long[] tenants = [1, 2, 1];
         var flags = new[] { false, false, true };
-        var rentals = new List<RentalObservation>();
+        List<RentalObservation> rentals = [];
 
         // Act
         for (var index = 0; index < tenants.Length; index++)

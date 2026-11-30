@@ -42,16 +42,16 @@ internal abstract partial class GraphRelationalMutationExecutor
             .RequireVersionsAsync(
                 previousRequest.Binding.VersionPreconditions,
                 GraphVersionRole.Edge,
-                previousRequest.Key,
+                previousRequest.KeyCarrier,
                 cancellationToken)
             .ConfigureAwait(false);
 
         using var previous = await GraphRelationalMutationRows
                 .FindAsync(
                     store,
-                    previousRequest.Binding.Graph.Key,
+                    previousRequest.Binding.GraphInstance,
                     GraphSourceKind.Edge,
-                    previousRequest.Key,
+                    previousRequest.KeyCarrier,
                     cancellationToken)
                 .ConfigureAwait(false)
             ?? throw new GraphReferenceException(
@@ -100,7 +100,12 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
 
         using var current = await GraphRelationalMutationRows
-                .FindAsync(store, binding.Graph.Key, GraphSourceKind.Edge, added.Edge.Key, cancellationToken)
+                .FindAsync(
+                    store,
+                    binding.GraphInstance,
+                    GraphSourceKind.Edge,
+                    GraphSourceKey.Of(added.Edge.Key),
+                    cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalMutationRows.Invariant("The replacement has no actual current owner.");
 

@@ -7,6 +7,10 @@ internal abstract partial class GraphRelationalMutationExecutor
         CancellationToken cancellationToken
     ) => RunAsync(
         selection.Binding,
+
+        // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+        // that type.
+        // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
         async (store, callbackCancellationToken) =>
         {
             await store

@@ -97,11 +97,11 @@ internal static partial class GraphAdjacencyModelConvention
         /// <summary>Creates or captures the exact selected table roles and their common scope.</summary>
         private void AddRows()
         {
-            var roles = new List<GraphAdjacencyTableRole>
-            {
+            List<GraphAdjacencyTableRole> roles =
+            [
                 GraphAdjacencyTableRole.Scope,
                 GraphAdjacencyTableRole.Generation,
-            };
+            ];
 
             if (_definition.IsMultigraph)
             {
@@ -394,8 +394,8 @@ internal static partial class GraphAdjacencyModelConvention
             {
                 var original = _adjacency.Originals[originalIndex];
 
-                var witness = new List<IConventionProperty>();
-                var selected = new List<IConventionProperty>();
+                List<IConventionProperty> witness = [];
+                List<IConventionProperty> selected = [];
                 original.Equalities.Clear();
 
                 for (var component = 0; component < original.Principal.Count; component++)
@@ -479,9 +479,9 @@ internal static partial class GraphAdjacencyModelConvention
                 var endpoint = _adjacency.Endpoints[endpointIndex];
 
                 endpoint.Uses.RemoveAll(use => use.Side == side);
-                var witness = new List<IConventionProperty>();
-                var selected = new List<IConventionProperty>();
-                var equalities = new List<GraphAdjacencyColumnEquality>();
+                List<IConventionProperty> witness = [];
+                List<IConventionProperty> selected = [];
+                List<GraphAdjacencyColumnEquality> equalities = [];
                 var principal = side is not GraphAdjacencyEndpointSide.Node
                     && _anchor is not null
                     && _adjacency.Declaration.CompactNodes

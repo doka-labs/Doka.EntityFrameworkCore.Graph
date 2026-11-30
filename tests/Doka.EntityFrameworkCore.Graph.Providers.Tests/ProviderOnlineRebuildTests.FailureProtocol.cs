@@ -31,7 +31,7 @@ public sealed partial class ProviderOnlineRebuildTests
                 },
                 cancellationToken));
 
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> phases = [];
 
         // Act
         var failure = await Record.ExceptionAsync(() => Scope(caller)

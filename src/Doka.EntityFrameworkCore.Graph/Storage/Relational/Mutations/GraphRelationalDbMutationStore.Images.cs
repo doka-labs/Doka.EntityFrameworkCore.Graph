@@ -242,6 +242,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         return image;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask FillDatabaseImageAsync(
         DatabaseImage image,
         string destination,
@@ -265,7 +267,8 @@ internal sealed partial class GraphRelationalDbMutationStore
                 Expression.Convert(GraphRelationalProjection.Property(row, property), typeof(object))));
 
         var projected = GraphRelationalSourceQuery.Select<object?[]>(root, Expression.Lambda(values, row));
-        await using var command = projected.CreateDbCommand();
+        var command = projected.CreateDbCommand();
+        await using var commandDisposal = command.ConfigureAwait(false);
 
         if (!ReferenceEquals(command.Connection, Lease.NativeConnection))
         {
@@ -396,7 +399,8 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         try
         {
-            await using var command = Lease.CreateCommand(sql, cancellationToken);
+            var command = Lease.CreateCommand(sql, cancellationToken);
+            await using var commandDisposal = command.ConfigureAwait(false);
             await command
                 .ExecuteNonQueryAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -424,7 +428,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         CancellationToken cleanupCancellationToken
     )
     {
-        await using var command = Lease.CreateCleanupCommand(sql, cleanupCancellationToken);
+        var command = Lease.CreateCleanupCommand(sql, cleanupCancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var value = await command
             .ExecuteScalarAsync(cleanupCancellationToken)
             .ConfigureAwait(false);

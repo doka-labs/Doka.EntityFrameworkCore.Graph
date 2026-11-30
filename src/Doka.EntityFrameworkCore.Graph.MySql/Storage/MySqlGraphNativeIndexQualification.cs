@@ -195,7 +195,7 @@ internal static class MySqlGraphNativeIndexQualification
         MySqlGraphMutationTable table
     )
     {
-        var candidates = new List<NativeGuardIndex>();
+        List<NativeGuardIndex> candidates = [];
 
         if (table.Metadata.FindPrimaryKey() is { } primary)
         {

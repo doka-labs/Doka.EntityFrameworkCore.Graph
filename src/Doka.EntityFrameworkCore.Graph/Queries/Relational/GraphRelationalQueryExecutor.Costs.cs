@@ -42,6 +42,8 @@ internal abstract partial class GraphRelationalQueryExecutor
 
             var diagnostics = request.Read.Binding.Options.Algorithms?.CostDiagnostics;
 
+            // WHY: TCost is long or decimal in the branches below, checked by typeof; a request typed by a generic
+            // type parameter converts to the concrete request type only through object.
             if (typeof(TCost) == typeof(long))
             {
                 var typedSource = (IGraphCostReadSource<TGraphKey, TNodeKey, TEdgeKey, long>)source;
@@ -109,6 +111,8 @@ internal abstract partial class GraphRelationalQueryExecutor
             : throw new InvalidOperationException("The exact-cost terminal returned an inconsistent result type.");
     }
 
+    // WHY: The request's signed and exploratory flags select one of four result types at run time; the result
+    // crosses as object, and the caller checks it once against its TResult.
     /// <summary>Dispatches the same public terminal independently of its exact internal representation.</summary>
     private static async Task<object> ExecuteTraversalAsync<
         TGraphKey, TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(

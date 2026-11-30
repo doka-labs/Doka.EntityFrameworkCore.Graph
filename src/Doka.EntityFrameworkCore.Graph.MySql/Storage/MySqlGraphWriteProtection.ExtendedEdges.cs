@@ -50,7 +50,7 @@ internal sealed partial class MySqlGraphWriteProtection
         var protection = await CreateAsync(
                 frame,
                 request.Binding.HostBinding,
-                request.Binding.Graph.Key,
+                request.Binding.GraphInstance,
                 request,
                 AcquisitionKind.Local,
                 cancellationToken,
@@ -80,10 +80,10 @@ internal sealed partial class MySqlGraphWriteProtection
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
-        From = await RequireNodeAsync(request.Structure.Source, cancellationToken)
+        From = await RequireNodeAsync(request.SourceCarrier, cancellationToken)
             .ConfigureAwait(false);
 
-        To = await RequireNodeAsync(request.Structure.Target, cancellationToken)
+        To = await RequireNodeAsync(request.TargetCarrier, cancellationToken)
             .ConfigureAwait(false);
 
         var kind = request.Binding.ResolveKind(request.Structure);
@@ -112,6 +112,8 @@ internal sealed partial class MySqlGraphWriteProtection
         To = to;
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal async ValueTask<IReadOnlyDictionary<IProperty, object?>?> BindGeneratedValuesAsync(
         GraphSourceDescriptor source,
         EdgeKind kind,
@@ -167,6 +169,8 @@ internal sealed partial class MySqlGraphWriteProtection
         return values;
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal async ValueTask<ProtectedRow> ReadGeneratedOriginalAsync(
         GraphSourceDescriptor source,
         IReadOnlyDictionary<IProperty, object?> locator,

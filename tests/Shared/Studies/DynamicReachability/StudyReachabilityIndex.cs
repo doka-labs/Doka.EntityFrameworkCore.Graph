@@ -118,7 +118,7 @@ internal sealed class StudyReachabilityIndex
         bool reverse = false
     )
     {
-        var result = new List<long>();
+        List<long> result = [];
 
         // WHY: Accumulate answers in the owned result list before its final numeric ordering.
         // ReSharper disable once LoopCanBeConvertedToQuery

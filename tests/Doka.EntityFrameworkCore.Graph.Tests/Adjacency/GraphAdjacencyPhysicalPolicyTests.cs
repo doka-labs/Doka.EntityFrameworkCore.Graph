@@ -265,7 +265,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     )
     {
         // Arrange
-        var calls = new List<GraphAdjacencyTableRole>();
+        List<GraphAdjacencyTableRole> calls = [];
 
         // Act
         var capturedException = await Record.ExceptionAsync(async () =>
@@ -283,7 +283,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     public async Task CleanupOnlineAsync_ExhaustedCleanupBatch_CannotDeleteOwnersInTheSamePhase()
     {
         // Arrange
-        var calls = new List<GraphAdjacencyTableRole>();
+        List<GraphAdjacencyTableRole> calls = [];
 
         // Act
         var complete = await GraphAdjacencyMaintenance.CleanupOnlineAsync(

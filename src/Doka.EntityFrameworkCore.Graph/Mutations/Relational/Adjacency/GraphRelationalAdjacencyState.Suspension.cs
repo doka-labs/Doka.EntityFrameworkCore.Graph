@@ -75,7 +75,6 @@ internal static partial class GraphRelationalAdjacencyState
             await foreach (var row in store
                 .ReadRowsAsync(
                     source,
-                    store.GraphKey,
                     null,
                     null,
                     null,

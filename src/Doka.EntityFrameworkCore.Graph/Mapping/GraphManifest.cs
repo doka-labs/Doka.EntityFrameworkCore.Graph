@@ -14,6 +14,8 @@ internal static class GraphManifest
     internal const int CanonicalKeyFormat = 3;
     internal const int StorageKeyFormat = 2;
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static string Fingerprint(
         IModel model,
         IReadOnlyList<GraphModelDescriptor> descriptors
@@ -214,6 +216,8 @@ internal static class GraphManifest
         return Convert.ToHexString(SHA256.HashData(bytes));
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static object? ScalarStamp(
         object? value
     ) => value switch

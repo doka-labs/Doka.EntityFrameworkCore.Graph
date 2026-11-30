@@ -22,7 +22,7 @@ public sealed class CalendarZonePartitionTests
 
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.TickIsland(origin, offset));
         var execution = CalendarReferenceOracle.Scope();
-        var observed = new List<(long Start, long End, long Offset)>();
+        List<(long Start, long End, long Offset)> observed = [];
 
         // Act
         var partition = CalendarZonePartition.Create(
@@ -417,7 +417,7 @@ public sealed class CalendarZonePartitionTests
             ? DateTime.MaxValue.Ticks + 1
             : new DateTime(year + 1, 1, 1).Ticks;
 
-        var observations = new List<(long Label, long Actual)>();
+        List<(long Label, long Actual)> observations = [];
 
         // Act
         var partition = CalendarZonePartition.Create(
@@ -612,7 +612,7 @@ public sealed class CalendarZonePartitionTests
             new(origin + 2, origin + 4, 0),
         ];
 
-        var points = new List<(long Expected, long Actual)>();
+        List<(long Expected, long Actual)> points = [];
 
         // Act
         var partition = CalendarZonePartition.Create(
@@ -826,7 +826,7 @@ public sealed class CalendarZonePartitionTests
         CalendarZonePartition partition
     )
     {
-        var result = new List<CalendarReferenceOracle.OffsetInterval>();
+        List<CalendarReferenceOracle.OffsetInterval> result = [];
 
         for (var index = 0; index < partition.Count; index++)
         {
@@ -855,7 +855,7 @@ public sealed class CalendarZonePartitionTests
         ReadOnlySpan<CalendarReferenceOracle.OffsetInterval> literal
     )
     {
-        var result = new List<(long Expected, long Actual)>();
+        List<(long Expected, long Actual)> result = [];
 
         // WHY: Witnesses come only from the independent expected intervals, never production cells.
         foreach (var interval in literal)

@@ -84,8 +84,8 @@ public abstract class GraphAccess<TGraphKey, TNodeKey, TEdgeKey> : GraphAccess
         if (binding.Descriptor.FixedInstanceKey is { } fixedKey)
         {
             var matches = binding.Descriptor.GraphKeyComparer is { } comparer
-                ? comparer.Equals(key, fixedKey)
-                : EqualityComparer<TGraphKey>.Default.Equals(key, (TGraphKey)fixedKey);
+                ? comparer.Equals(key, fixedKey.UntypedValue)
+                : EqualityComparer<TGraphKey>.Default.Equals(key, fixedKey.Require<TGraphKey>());
 
             if (!matches)
             {

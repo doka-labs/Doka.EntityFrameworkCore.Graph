@@ -80,7 +80,7 @@ internal sealed class StudyIncrementalSource
             list.Add(pair.Key);
         }
 
-        var lost = new List<long>();
+        List<long> lost = [];
         var pending = new Stack<long>();
         pending.Push(head);
 

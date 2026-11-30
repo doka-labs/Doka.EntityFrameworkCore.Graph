@@ -26,6 +26,8 @@ public sealed class GraphWriterProtectionTests
             var cases = new TheoryData<string, string, bool, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Selected returns an indexable list; the index loop follows the loop rule for indexable
+            // collections that are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
@@ -51,6 +53,8 @@ public sealed class GraphWriterProtectionTests
             var cases = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Selected returns an indexable list; the index loop follows the loop rule for indexable
+            // collections that are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
@@ -70,6 +74,8 @@ public sealed class GraphWriterProtectionTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Selected returns an indexable list; the index loop follows the loop rule for indexable
+            // collections that are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
@@ -81,10 +87,10 @@ public sealed class GraphWriterProtectionTests
         }
     }
 
-    /// <summary>RV13 proves retained clustered-row protection using unindexed writes and an orphan delete.</summary>
+    /// <summary>Proves retained clustered-row protection using unindexed writes and an orphan delete.</summary>
     [Theory]
     [MemberData(nameof(RowLocks))]
-    public async Task ExecuteDeleteAsync_Rv13AdmittedPayloadProjection_ProtectsThePhysicalRowUntilHostEnd(
+    public async Task ExecuteDeleteAsync_AdmittedPayloadProjection_ProtectsThePhysicalRowUntilHostEnd(
         string target,
         string isolation,
         bool updateLock,
@@ -170,7 +176,7 @@ public sealed class GraphWriterProtectionTests
             cancellationToken);
 
         WriteEvidence(
-            "RV13 "
+            "clustered-row protection "
             + isolation
             + (updateLock
                 ? " update-lock"
@@ -213,10 +219,10 @@ public sealed class GraphWriterProtectionTests
         AssertReadersClosed(fixture, host, writer, observer);
     }
 
-    /// <summary>RV13 distinguishes an actual covering-secondary plan from a complete payload lock.</summary>
+    /// <summary>Distinguishes an actual covering-secondary plan from a complete payload lock.</summary>
     [Theory]
     [MemberData(nameof(IsolationProfiles))]
-    public async Task ExecuteUpdateAsync_Rv13CoveringSecondary_ShareControlRecordsItsActualClusteredWriteConflict(
+    public async Task ExecuteUpdateAsync_CoveringSecondary_ShareControlRecordsItsActualClusteredWriteConflict(
         string target,
         string isolation
     )
@@ -310,7 +316,7 @@ public sealed class GraphWriterProtectionTests
         }
 
         WriteEvidence(
-            "RV13 covering " + isolation,
+            "clustered-row protection covering " + isolation,
             target,
             before,
             held,
@@ -335,11 +341,11 @@ public sealed class GraphWriterProtectionTests
         AssertReadersClosed(fixture, host, writer, observer);
     }
 
-    /// <summary>RV14 proves MariaDB error 1020 or MySQL error 1213 destroys the complete Host unit and its
+    /// <summary>Proves MariaDB error 1020 or MySQL error 1213 destroys the complete Host unit and its
     /// savepoint.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReadNativeNodeAsync_Rv14Snapshot_ConflictRollsBackTheHostSentinelAndCannotBeRecoveredBySavepoint(
+    public async Task ReadNativeNodeAsync_Snapshot_ConflictRollsBackTheHostSentinelAndCannotBeRecoveredBySavepoint(
         string target
     )
     {
@@ -414,7 +420,7 @@ public sealed class GraphWriterProtectionTests
         var afterSavepointAttempt = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var hostCleanup = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));
         WriteEvidence(
-            "RV14 full-abort",
+            "snapshot full-abort",
             target,
             before,
             after,
@@ -461,10 +467,10 @@ public sealed class GraphWriterProtectionTests
         AssertReadersClosed(fixture, host, writer);
     }
 
-    /// <summary>RV15 separates statement-local1062 from full rollback and observes retained row locks.</summary>
+    /// <summary>Separates statement-local1062 from full rollback and observes retained row locks.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExecuteUpdateAsync_Rv15DuplicateStatement_IsSavepointRecoverableButRetainsTheAcquiredRowLock(
+    public async Task ExecuteUpdateAsync_DuplicateStatement_IsSavepointRecoverableButRetainsTheAcquiredRowLock(
         string target
     )
     {
@@ -583,7 +589,7 @@ public sealed class GraphWriterProtectionTests
         var committedFirst = await fixture.ReadFreshSentinelAsync(1, cancellationToken);
         var committedSecond = await fixture.ReadFreshSentinelAsync(2, cancellationToken);
         WriteEvidence(
-            "RV15 statement-local",
+            "duplicate statement statement-local",
             target,
             before,
             preserved,
@@ -616,10 +622,10 @@ public sealed class GraphWriterProtectionTests
         AssertReadersClosed(fixture, host, writer, observer);
     }
 
-    /// <summary>RV16 checks both rule-admission directions through ordinary and mapped RC statements.</summary>
+    /// <summary>Checks both rule-admission directions through ordinary and mapped RC statements.</summary>
     [Theory]
     [MemberData(nameof(BooleanCases))]
-    public async Task BeginTransactionAsync_Rv16RcStatements_SeeNewCommittedNodeAndNestedRuleValues(
+    public async Task BeginTransactionAsync_RcStatements_SeeNewCommittedNodeAndNestedRuleValues(
         string target,
         bool becomesEnabled
     )
@@ -691,7 +697,7 @@ public sealed class GraphWriterProtectionTests
         var after = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         await transaction.RollbackAsync(cancellationToken);
         WriteEvidence(
-            "RV16 RC fresh " + becomesEnabled,
+            "rule admission RC fresh " + becomesEnabled,
             target,
             before,
             after,
@@ -716,10 +722,10 @@ public sealed class GraphWriterProtectionTests
         AssertReadersClosed(fixture, host, writer);
     }
 
-    /// <summary>RV16 proves that a locked node does not protect independent Rules absence under RC.</summary>
+    /// <summary>Proves that a locked node does not protect independent Rules absence under RC.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InsertOrphanRuleAsync_Rv16RcNodeLock_DoesNotPreventACommittedRulePhantomBetweenStatements(
+    public async Task InsertOrphanRuleAsync_RcNodeLock_DoesNotPreventACommittedRulePhantomBetweenStatements(
         string target
     )
     {
@@ -753,7 +759,7 @@ public sealed class GraphWriterProtectionTests
 
         await transaction.RollbackAsync(cancellationToken);
         WriteEvidence(
-            "RV16 RC unprotected absence",
+            "rule admission RC unprotected absence",
             target,
             before,
             held,
@@ -771,10 +777,10 @@ public sealed class GraphWriterProtectionTests
         AssertReadersClosed(fixture, host, writer);
     }
 
-    /// <summary>RV17 observes implicit Serializable protection in a separate nested Rules query block.</summary>
+    /// <summary>Observes implicit Serializable protection in a separate nested Rules query block.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ExecuteUpdateAsync_Rv17SerializableNestedExists_HoldsTheRuleAgainstALaterPayloadUpdate(
+    public async Task ExecuteUpdateAsync_SerializableNestedExists_HoldsTheRuleAgainstALaterPayloadUpdate(
         string target
     )
     {
@@ -843,7 +849,7 @@ public sealed class GraphWriterProtectionTests
         }
 
         WriteEvidence(
-            "RV17 Serializable nested EXISTS",
+            "nested rule Serializable nested EXISTS",
             target,
             before,
             held,
@@ -867,10 +873,10 @@ public sealed class GraphWriterProtectionTests
         AssertReadersClosed(fixture, host, writer, observer);
     }
 
-    /// <summary>RV17 observes real next-key/range protection for nested Rules NOT EXISTS.</summary>
+    /// <summary>Observes real next-key/range protection for nested Rules NOT EXISTS.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InsertOrphanRuleAsync_Rv17SerializableNotexists_BlocksANewRuleUntilTheHostReleasesItsRange(
+    public async Task InsertOrphanRuleAsync_SerializableNotexists_BlocksANewRuleUntilTheHostReleasesItsRange(
         string target
     )
     {
@@ -931,7 +937,7 @@ public sealed class GraphWriterProtectionTests
         }
 
         WriteEvidence(
-            "RV17 Serializable NOT EXISTS",
+            "nested rule Serializable NOT EXISTS",
             target,
             before,
             held,
@@ -953,10 +959,10 @@ public sealed class GraphWriterProtectionTests
         AssertReadersClosed(fixture, host, writer, observer);
     }
 
-    /// <summary>RV18 separates compatible barriers and exclusive contention while retaining an old RR view.</summary>
+    /// <summary>Separates compatible barriers and exclusive contention while retaining an old RR view.</summary>
     [Theory]
     [MemberData(nameof(BooleanCases))]
-    public async Task ReadBarrierAsync_Rv18BarrierLifetime_DoesNotRefreshOldRrAndSeparatesSharedFromExclusiveAccess(
+    public async Task ReadBarrierAsync_BarrierLifetime_DoesNotRefreshOldRrAndSeparatesSharedFromExclusiveAccess(
         string target,
         bool exclusive
     )
@@ -1067,7 +1073,7 @@ public sealed class GraphWriterProtectionTests
 
         var fresh = await fixture.ReadFreshNodeAsync(7, WriterReadBasisFixture.PrimaryNodeId, cancellationToken);
         WriteEvidence(
-            "RV18 barrier "
+            "barrier barrier "
             + (exclusive
                 ? "exclusive"
                 : "shared"),
@@ -1763,7 +1769,7 @@ public sealed class GraphWriterProtectionTests
         var table = reader.GetOrdinal("table");
         var key = reader.GetOrdinal("key");
         var extra = reader.GetOrdinal("Extra");
-        var result = new List<TraditionalIndexPlan>();
+        List<TraditionalIndexPlan> result = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {

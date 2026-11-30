@@ -22,7 +22,7 @@ internal static class MySqlGraphPrivateProofMembership
         var owner = binding.Owner ?? throw Invalid("An instance private prefix has no row-address membership.");
         var retained = checked(1L + 4L * binding.Origins.Sum(coordinate => coordinate.Uses.Count));
         frame.Execution.Retain(retained);
-        var populations = new List<MySqlGraphObservedRelation>();
+        List<MySqlGraphObservedRelation> populations = [];
         MySqlGraphObservedRelation.ObservedQueryInputs? queryInputs = null;
         MySqlGraphWriteProtection.CurrentSource? current = null;
         MySqlGraphWriteProtection.CurrentPage? owners = null;
@@ -261,8 +261,8 @@ internal static class MySqlGraphPrivateProofMembership
             CancellationToken cancellationToken
         )
     {
-        var relations = new List<MySqlGraphNativeColumnFacts.Relation>();
-        var ownerUses = new List<(int Input, IProperty Property)>();
+        List<MySqlGraphNativeColumnFacts.Relation> relations = [];
+        List<(int Input, IProperty Property)> ownerUses = [];
         var occurrences = new Dictionary<(GraphKeyDescriptor Key, bool CanonicalReverse), Occurrence>();
 
         for (var coordinate = 0; coordinate < binding.Origins.Count; coordinate++)

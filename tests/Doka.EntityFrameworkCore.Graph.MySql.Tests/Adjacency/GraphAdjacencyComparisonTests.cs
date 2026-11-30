@@ -72,7 +72,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var stages = new List<NativeOperationMeasurement>();
+        List<NativeOperationMeasurement> stages = [];
         await using var database = await _servers.CreateDatabaseAsync(
             target,
             model =>
@@ -474,7 +474,7 @@ public sealed partial class GraphAdjacencyComparisonTests
             ? nodes - 1
             : 5;
 
-        var stages = new List<NativeOperationMeasurement>();
+        List<NativeOperationMeasurement> stages = [];
         await using var database = await _servers.CreateDatabaseAsync(
             target,
             model => Configure(model, layout),
@@ -863,7 +863,7 @@ public sealed partial class GraphAdjacencyComparisonTests
         CancellationToken cancellationToken
     )
     {
-        var result = new List<IndexColumn>();
+        List<IndexColumn> result = [];
         await using var command = context
             .Database
             .GetDbConnection()
@@ -901,7 +901,7 @@ public sealed partial class GraphAdjacencyComparisonTests
         CancellationToken cancellationToken
     )
     {
-        var result = new List<TableStorage>();
+        List<TableStorage> result = [];
         await using var command = context
             .Database
             .GetDbConnection()
@@ -915,7 +915,7 @@ public sealed partial class GraphAdjacencyComparisonTests
         ORDER BY TABLE_NAME
         """;
 
-        var tables = new List<(string Name, long Data, long Index)>();
+        List<(string Name, long Data, long Index)> tables = [];
 
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {

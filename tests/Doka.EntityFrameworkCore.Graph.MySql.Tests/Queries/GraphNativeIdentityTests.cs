@@ -444,7 +444,7 @@ public sealed class GraphNativeIdentityTests
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
-        var fieldValues = new List<long>();
+        List<long> fieldValues = [];
 
         await using (var seed = database.CreateContext())
         {

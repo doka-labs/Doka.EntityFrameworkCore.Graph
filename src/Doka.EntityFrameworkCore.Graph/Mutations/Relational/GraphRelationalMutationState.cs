@@ -42,49 +42,69 @@ internal static partial class GraphRelationalMutationState
         GraphRelationalMutationStore store,
         IReadOnlyList<GraphVersionState> versions,
         GraphVersionRole role,
-        object? ownerKey,
+        GraphSourceKey? ownerKey,
         CancellationToken cancellationToken
     ) => GraphRelationalVersions.RequireAsync(store, versions, role, ownerKey, cancellationToken);
 
     internal static ValueTask RecordChangedAsync(
         GraphRelationalMutationStore store,
         GraphSourceKind kind,
-        object ownerKey,
+        GraphSourceKey ownerKey,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(ownerKey);
+
+        return RecordChangedAsync(store, kind, ownerKey.UntypedValue.GetType(), cancellationToken);
+    }
+
+    /// <summary>Records a direct change of an owner whose key type the typed caller supplies statically.</summary>
+    internal static ValueTask RecordChangedAsync<TKey>(
+        GraphRelationalMutationStore store,
+        GraphSourceKind kind,
+        CancellationToken cancellationToken
+    )
+        where TKey : notnull => RecordChangedAsync(store, kind, typeof(TKey), cancellationToken);
+
+    private static ValueTask RecordChangedAsync(
+        GraphRelationalMutationStore store,
+        GraphSourceKind kind,
+        Type ownerKeyType,
+        CancellationToken cancellationToken
+    )
+    {
         var expectedType = kind switch
         {
             GraphSourceKind.Node or GraphSourceKind.HostNode => store.Binding.Descriptor.NodeKeyType,
             GraphSourceKind.Edge => store.Binding.Descriptor.EdgeKeyType,
-            GraphSourceKind.Instance => store.Binding.Descriptor.GraphKeyType,
             _ => throw new GraphMutationRejectedException(
                 GraphMutationRejectionReason.StateInvariantViolation,
                 "An instance revision requires an actual structural owner change."),
         };
 
-        if (!expectedType.IsInstanceOfType(ownerKey))
+        if (!expectedType.IsAssignableFrom(ownerKeyType))
         {
             throw new GraphMutationRejectedException(
                 GraphMutationRejectionReason.StateInvariantViolation,
                 "The changed owner differs from its declared canonical key type.");
         }
 
-        return FinishInstanceAsync(cancellationToken);
+        return RecordInstanceChangedAsync(store, cancellationToken);
+    }
 
-        async ValueTask FinishInstanceAsync(
-            CancellationToken operationCancellationToken
-        )
-        {
-            await GraphRelationalVersions
-                .VerifyInstanceAsync(store, operationCancellationToken)
-                .ConfigureAwait(false);
+    /// <summary>Records an actual direct change of the store's own graph instance.</summary>
+    internal static async ValueTask RecordInstanceChangedAsync(
+        GraphRelationalMutationStore store,
+        CancellationToken cancellationToken
+    )
+    {
+        await GraphRelationalVersions
+            .VerifyInstanceAsync(store, cancellationToken)
+            .ConfigureAwait(false);
 
-            await GraphRelationalVersions
-                .AdvanceInstanceAsync(store, operationCancellationToken)
-                .ConfigureAwait(false);
-        }
+        await GraphRelationalVersions
+            .AdvanceInstanceAsync(store, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>Releases only operation-local proof bookkeeping after native reconciliation has finished.</summary>

@@ -101,7 +101,7 @@ public sealed class DynamicReachabilityNativeStudyTests
 
         await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
-        var observations = new List<bool>();
+        List<bool> observations = [];
         long[] forward;
         long[] reverse;
         var selected = (StudyReachabilityStrategy)strategy;
@@ -492,7 +492,7 @@ public sealed class DynamicReachabilityNativeStudyTests
             cancellationToken);
 
         var study = new NativeDynamicReachabilityStudy(context, (StudyReachabilityStrategy)strategy);
-        var observations = new List<bool>();
+        List<bool> observations = [];
         var edge = new NativeEdge
         {
             GraphId = 7,

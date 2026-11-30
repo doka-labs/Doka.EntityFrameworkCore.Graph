@@ -292,6 +292,8 @@ internal static partial class GraphRelationalMutationState
             return true;
         }
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         private static object? Provider(
             IProperty property,
             object? value

@@ -4,8 +4,13 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed class MySqlGraphDirectQuery : IDisposable
 {
     private readonly MySqlGraphNativeReadDependency _dependency;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private IQueryable<object?[]>? _query;
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private MySqlGraphDirectQuery(
         MySqlGraphMutationScope frame,
         GraphModelDescriptor definition,
@@ -229,6 +234,8 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         }
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static IQueryable<object?[]> ReadQuery(
         IQueryable root,
         ParameterExpression row,
@@ -326,7 +333,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
             }
             else
             {
-                var parameters = new List<MySqlGraphParameter>();
+                List<MySqlGraphParameter> parameters = [];
                 var sql = currentView.CarrierSql(parameters, fields);
                 raw = MySqlGraphSourceQuery.SqlRoot(
                     frame.Lease.Context,
@@ -814,7 +821,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
 
             var table = SingleTable(source);
             var helper = frame.Lease.Context.GetService<ISqlGenerationHelper>();
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var currentSql = currentView?.CarrierSql(parameters);
             var predicates = new string[page.Count];
 
@@ -1015,8 +1022,8 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
 
             var table = SingleTable(source);
             var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            var origins = new List<Origin>();
-            var carriers = new List<IProperty>();
+            List<Origin> origins = [];
+            List<IProperty> carriers = [];
             var useOrdinals = new int[properties.Length];
 
             for (var index = 0; index < properties.Length; index++)
@@ -1074,13 +1081,19 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         private readonly MySqlGraphWriterSourceQuery.BoundRoot.CurrentView? _currentView;
         private readonly MySqlGraphNativeReadDependency _dependency;
         private readonly IReadOnlyList<GraphWorksetDescriptor.AddressField> _fields;
+
         private readonly MySqlGraphOrdinarySourceRead.Page _page;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object[] _parameters;
         private readonly long _retained;
         private readonly IProperty _sequence;
         private IQueryable? _query;
         private bool _validated;
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal PointRelation(
             MySqlGraphMutationScope frame,
             GraphModelDescriptor definition,

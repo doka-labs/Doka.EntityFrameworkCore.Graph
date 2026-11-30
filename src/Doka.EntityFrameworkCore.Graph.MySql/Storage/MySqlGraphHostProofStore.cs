@@ -7,7 +7,7 @@ internal static class MySqlGraphHostProofStore
     internal static Domain Bind(
         GraphBinding binding,
         GraphHostReadProofDescriptor proof,
-        object domainKey
+        GraphInstanceKey domainKey
     )
     {
         ArgumentNullException.ThrowIfNull(binding);
@@ -17,20 +17,29 @@ internal static class MySqlGraphHostProofStore
 
         if (binding.Descriptor.HostReadProofs.All(candidate => !ReferenceEquals(candidate, proof))
             || proof.DomainKeyType != binding.Descriptor.GraphKeyType
-            || !proof.DomainKeyType.IsInstanceOfType(domainKey))
+            || !proof.DomainKeyType.IsInstanceOfType(domainKey.UntypedValue))
         {
             throw new ArgumentException("A proof binding requires its actual definition, descriptor and typed domain.");
         }
 
-        return new Domain(binding, proof, CaptureDomain(binding, proof, domainKey));
+        return new Domain(
+            binding,
+            proof,
+            GraphInstanceKey.FromTracked(
+                binding.Descriptor.GraphKeyType,
+                CaptureDomain(binding, proof, domainKey.UntypedValue)));
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Uses the sole mapped key constructor for a complete frozen canonical component projection.</summary>
     internal static object ComposeDomain(
         GraphKeyDescriptor shape,
         IReadOnlyList<object?> values
     ) => MySqlGraphProjection.Compose(shape, values);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static Component ResolveOwner(
         Domain request,
         GraphHostReadProofComponentDescriptor? component,
@@ -50,7 +59,10 @@ internal static class MySqlGraphHostProofStore
             return new Component(
                 range,
                 role.Properties[0].Metadata,
-                MySqlGraphSourceQuery.Root(request.Binding.Context, owner, request.DomainKey));
+                MySqlGraphSourceQuery.Root(
+                    request.Binding.Context,
+                    owner,
+                    request.DomainKey));
         }
 
         if (component?.PrivateProofs is null)
@@ -70,7 +82,7 @@ internal static class MySqlGraphHostProofStore
 
         if (descriptor.FixedInstanceKey is not null)
         {
-            coordinates = [request.DomainKey];
+            coordinates = [request.DomainKey.UntypedValue];
         }
         else
         {
@@ -148,7 +160,7 @@ internal static class MySqlGraphHostProofStore
         }
 
         var table = new MySqlGraphMutationTable(owner.Metadata, scope.Lease.Context.GetService<ISqlGenerationHelper>());
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var clauses = new List<string>(first.Properties.Count * 2);
         AppendOwnerTuple(table, owner.Properties, first, parameters, clauses);
         AppendOwnerTuple(table, owner.Properties, second, parameters, clauses);
@@ -292,6 +304,8 @@ internal static class MySqlGraphHostProofStore
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static object CaptureDomain(
         GraphBinding binding,
         GraphHostReadProofDescriptor proof,
@@ -347,6 +361,8 @@ internal static class MySqlGraphHostProofStore
             ?.FindProperty("GraphAddress0")
         ?? throw Invariant("A fixed Host domain has no actual private scalar address mapping.");
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     internal static object? Snapshot(
         IProperty property,
         object? value
@@ -359,13 +375,13 @@ internal static class MySqlGraphHostProofStore
     /// <summary>Owns live metadata bindings; retained ledger stamps use scalar-only addresses.</summary>
     internal sealed class Domain
     {
-        private readonly object _domainKey;
+        private readonly GraphInstanceKey _domainKey;
         private readonly IReadOnlyList<GraphSourceDescriptor>? _featureSources;
 
         internal Domain(
             GraphBinding binding,
             GraphHostReadProofDescriptor proof,
-            object domainKey
+            GraphInstanceKey domainKey
         )
         {
             Binding = binding;
@@ -418,8 +434,14 @@ internal static class MySqlGraphHostProofStore
         }
 
         internal GraphBinding Binding { get; }
+
         internal GraphHostReadProofDescriptor Proof { get; }
-        internal object DomainKey => CaptureDomain(Binding, Proof, _domainKey);
+
+        // WHY: Every reader receives a detached snapshot, so a Host parameter callback cannot alter the retained key.
+        internal GraphInstanceKey DomainKey => GraphInstanceKey.FromTracked(
+            Binding.Descriptor.GraphKeyType,
+            CaptureDomain(Binding, Proof, _domainKey.UntypedValue));
+
         internal Component Version { get; }
         internal Component Incarnation { get; }
         internal IReadOnlyList<Range> Ranges { get; }
@@ -493,8 +515,8 @@ internal static class MySqlGraphHostProofStore
                     frame,
                     property.GetRelationalTypeMapping(),
                     fact.Collation,
-                    DomainKey,
-                    other.DomainKey,
+                    DomainKey.UntypedValue,
+                    other.DomainKey.UntypedValue,
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -558,6 +580,8 @@ internal static class MySqlGraphHostProofStore
             return observed.Current;
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Compares a predecessor through its mapping against the current native column.</summary>
         internal ValueTask<CurrentComparison> CompareCurrentAsync(
             MySqlGraphMutationScope scope,
@@ -622,7 +646,7 @@ internal static class MySqlGraphHostProofStore
                 return false;
             }
 
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var clauses = new List<string>(protectedOwner.Properties.Count + 1)
             {
                 table.Match(Range.DetachedValues(), parameters),
@@ -656,6 +680,8 @@ internal static class MySqlGraphHostProofStore
                 .ConfigureAwait(false);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private async ValueTask<CurrentComparison> ReadCoreAsync(
             MySqlGraphMutationScope scope,
             Expected? expected,
@@ -786,6 +812,8 @@ internal static class MySqlGraphHostProofStore
             return new CurrentComparison(current, matches);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private sealed record Expected(
             IProperty Property,
             object? Value
@@ -796,8 +824,13 @@ internal static class MySqlGraphHostProofStore
     internal sealed class OwnerAddress
     {
         private readonly IProperty[] _properties;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[] _values;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         internal OwnerAddress(
             IEntityType metadata,
             StoreObjectIdentifier store,
@@ -831,9 +864,15 @@ internal static class MySqlGraphHostProofStore
         internal IEntityType Metadata { get; }
         internal string Database { get; }
         internal StoreObjectIdentifier Store { get; }
+
         internal IReadOnlyList<IProperty> Properties { get; }
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal IReadOnlyList<object?> Values => Array.AsReadOnly(CopyValues());
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         private object?[] CopyValues()
         {
             var copy = new object?[_values.Length];
@@ -854,6 +893,8 @@ internal static class MySqlGraphHostProofStore
         // ReSharper disable once ReplaceWithFieldKeyword
         private readonly object? _value;
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         internal CurrentComponent(
             OwnerAddress owner,
             IProperty property,
@@ -866,7 +907,11 @@ internal static class MySqlGraphHostProofStore
         }
 
         internal OwnerAddress Owner { get; }
+
         internal IProperty Property { get; }
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal object? Value => Snapshot(Property, _value);
     }
 
@@ -879,9 +924,15 @@ internal static class MySqlGraphHostProofStore
     internal sealed class Range
     {
         private readonly Domain? _featureDomain;
+
         private readonly GraphSourceDescriptor? _featureSource;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly Dictionary<IProperty, object?> _values;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         internal Range(
             GraphBinding binding,
             IEntityType metadata,
@@ -889,12 +940,14 @@ internal static class MySqlGraphHostProofStore
         )
             : this(binding, metadata, values, null, null) { }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         private Range(
             GraphBinding binding,
             IEntityType metadata,
             Dictionary<IProperty, object?> values,
             GraphKeyDescriptor? domainKey,
-            object? domainOperand,
+            GraphInstanceKey? domainOperand,
             Domain? featureDomain = null,
             GraphSourceDescriptor? featureSource = null
         )
@@ -923,12 +976,14 @@ internal static class MySqlGraphHostProofStore
         }
 
         internal GraphKeyDescriptor? DomainKey { get; }
-        internal object? DomainOperand { get; }
+        internal GraphInstanceKey? DomainOperand { get; }
         internal GraphBinding Binding { get; }
         internal MySqlGraphMutationTable Table { get; }
         internal IReadOnlyList<IProperty> ScopeProperties { get; }
         internal IReadOnlyList<IProperty> Locator { get; }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal Dictionary<IProperty, object?> DetachedValues() => _values.ToDictionary(
             pair => pair.Key,
             pair => Snapshot(pair.Key, pair.Value));
@@ -951,6 +1006,8 @@ internal static class MySqlGraphHostProofStore
                 ? source
                 : null);
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private static Range ForKey(
             Domain request,
             IEntityType metadata,

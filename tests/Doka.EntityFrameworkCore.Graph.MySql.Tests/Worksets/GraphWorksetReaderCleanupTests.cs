@@ -123,7 +123,7 @@ public sealed class GraphWorksetReaderCleanupTests
         {
             workset = await MySqlGraphTemporaryWorkset<NativeNodeKey>.CreateAsync(
                 session,
-                new NativeScopeKey(1, 7),
+                GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
                 cancellationToken);
 
             if (stage == "visited")
@@ -144,14 +144,14 @@ public sealed class GraphWorksetReaderCleanupTests
                 case "indexes" or "owner":
                     workset = await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
                         session,
-                        new NativeScopeKey(1, 7),
+                        GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
                         cancellationToken);
 
                     break;
                 case "width":
                     workset = await MySqlGraphTemporaryWorkset<NativeNodeKey>.CreateAsync(
                         session,
-                        new NativeScopeKey(1, 7),
+                        GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
                         cancellationToken);
 
                     break;
@@ -257,7 +257,7 @@ public sealed class GraphWorksetReaderCleanupTests
         var session = await MySqlGraphSession.OpenAsync(graph.Binding, execution, true, cancellationToken);
         var workset = await MySqlGraphTemporaryWorkset<NativeNodeKey>.CreateAsync(
             session,
-            new NativeScopeKey(1, 7),
+            GraphInstanceKey.Of(new NativeScopeKey(1, 7)),
             cancellationToken);
 
         var native = (MySqlGraphWorkset<NativeNodeKey>)workset;

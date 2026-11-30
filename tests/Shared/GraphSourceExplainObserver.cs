@@ -57,7 +57,7 @@ internal sealed class GraphSourceExplainObserver : DbCommandInterceptor
         explain.CommandText = $$"""{{_prefix}}{{command.CommandText}}""";
         explain.CommandTimeout = command.CommandTimeout;
         explain.Transaction = command.Transaction;
-        var parameters = new List<GraphExplainParameter>();
+        List<GraphExplainParameter> parameters = [];
 
         for (var index = 0; index < command.Parameters.Count; index++)
         {

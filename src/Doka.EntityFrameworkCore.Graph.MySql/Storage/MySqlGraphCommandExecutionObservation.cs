@@ -77,12 +77,21 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
     private readonly MySqlGraphSessionLease _lease;
     private bool _active;
     private bool _ambiguous;
+
     private bool _callbackActive;
+
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     private object? _callbackOwner;
     private long _callbackVersion;
+
     private DbCommand? _command;
+
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     private object? _commandDecorator;
+
     private Guid _commandId;
+
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     private object? _decisionDecorator;
     private Envelope _envelope;
     private bool? _logDecision;
@@ -185,6 +194,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         }
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     /// <summary>Retains the original logger's decision without resetting a bound outer callback stage.</summary>
     internal void ShouldLog(
         object decorator,
@@ -225,6 +235,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         }
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     /// <summary>Marks entry before calling the original Executing callback.</summary>
     internal Callback BeforeExecuting(
         object decorator,
@@ -232,6 +243,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         Guid commandId
     ) => BeforeCallback(decorator, command, commandId, executed: false);
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     /// <summary>Marks native completion before calling or awaiting the original Executed callback.</summary>
     internal Callback BeforeExecuted(
         object decorator,
@@ -239,6 +251,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         Guid commandId
     ) => BeforeCallback(decorator, command, commandId, executed: true);
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     /// <summary>Retains only the actual nonsuppressed native result before Host replacement callbacks.</summary>
     internal Callback BeforeReaderExecuted(
         object decorator,
@@ -270,6 +283,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         return BeforeExecuted(decorator, command, commandId);
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     /// <summary>Captures original native scratch completion before Host suppression or result replacement.</summary>
     internal Callback BeforeNonQueryExecuted(
         object decorator,
@@ -301,6 +315,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         return BeforeExecuted(decorator, command, commandId);
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     /// <summary>Protects opaque Error/Canceled callbacks after actual fault capture.</summary>
     internal Callback BeforeError(
         object decorator,
@@ -316,6 +331,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         return BeginCallback(decorator, command, commandId, Stage.CallbackError);
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     /// <summary>Protects the original creation callbacks that run before EF's execution catch.</summary>
     internal Callback BeforeCreation(
         object decorator,
@@ -344,6 +360,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         return BeginCallback(decorator, command, commandId, Stage.CallbackCreating);
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     private Callback BeforeCallback(
         object decorator,
         DbCommand command,
@@ -365,6 +382,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
                 : Stage.CallbackExecuting);
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     private Callback BeginCallback(
         object decorator,
         DbCommand? command,
@@ -415,6 +433,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         }
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     /// <summary>Records an opted-in native failure before the original Error callback can replace it.</summary>
     internal void ObserveFault(
         object decorator,
@@ -912,6 +931,8 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
     ) => !HasOrdinaryEnvelope
         || (command.CommandType is CommandType.Text && command.CommandTimeout == _envelope.Timeout);
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private object CaptureProtectionInput(
         long version,
         DbCommand command,

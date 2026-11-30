@@ -1,18 +1,18 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 internal sealed partial class GraphRelationalDbMutationStore
 {
     internal override IAsyncEnumerable<GraphRelationalMutationRow> ReadRowsAsync(
         GraphSourceDescriptor source,
-        object graphKey,
         GraphKeyDescriptor? key,
-        object? keyValue,
+        GraphKeyValue? keyValue,
         IReadOnlyDictionary<IProperty, object?>? predicates,
         CancellationToken cancellationToken,
         int? maximumRows = null
     ) => ReadRowsCoreAsync(
         source,
-        graphKey,
         key,
         keyValue,
         predicates,
@@ -22,12 +22,10 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     internal override IAsyncEnumerable<GraphRelationalMutationRow> ReadScanRowsAsync(
         GraphSourceDescriptor source,
-        object graphKey,
         IReadOnlyDictionary<IProperty, object?>? predicates,
         CancellationToken cancellationToken
     ) => ReadRowsCoreAsync(
         source,
-        graphKey,
         null,
         null,
         predicates,
@@ -37,9 +35,8 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private async IAsyncEnumerable<GraphRelationalMutationRow> ReadRowsCoreAsync(
         GraphSourceDescriptor source,
-        object graphKey,
         GraphKeyDescriptor? key,
-        object? keyValue,
+        GraphKeyValue? keyValue,
         IReadOnlyDictionary<IProperty, object?>? predicates,
         bool chargeWork,
         int? maximumRows,
@@ -61,7 +58,6 @@ internal sealed partial class GraphRelationalDbMutationStore
         {
             await foreach (var owned in ReadOpaqueOwnedAsync(
                     source,
-                    graphKey,
                     key,
                     keyValue,
                     predicates,
@@ -81,7 +77,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             yield break;
         }
 
-        var root = Root(source, graphKey);
+        var root = Root(source);
 
         if (key is not null)
         {
@@ -300,9 +296,8 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private async IAsyncEnumerable<GraphRelationalMutationRow> ReadOpaqueOwnedAsync(
         GraphSourceDescriptor source,
-        object graphKey,
         GraphKeyDescriptor? key,
-        object? keyValue,
+        GraphKeyValue? keyValue,
         IReadOnlyDictionary<IProperty, object?>? predicates,
         bool chargeWork,
         int? maximumRows,
@@ -317,7 +312,6 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         await foreach (var parentRow in ReadRowsCoreAsync(
                 parent,
-                graphKey,
                 null,
                 null,
                 null,
@@ -335,7 +329,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             var identity = await OwnerKeyAsync(original, cancellationToken)
                 .ConfigureAwait(false);
 
-            var ordinary = GraphRelationalSourceQuery.Root(Binding.Context, source, graphKey, _nativeDomains);
+            var ordinary = GraphRelationalSourceQuery.Root(Binding.Context, source, GraphKey, _nativeDomains);
             var root = await KeyRootAsync(ordinary, source, ownerKey, identity, cancellationToken)
                 .ConfigureAwait(false);
 
@@ -399,7 +393,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         IQueryable root,
         GraphSourceDescriptor source,
         GraphKeyDescriptor key,
-        object value,
+        GraphKeyValue value,
         CancellationToken cancellationToken
     )
     {
@@ -419,9 +413,10 @@ internal sealed partial class GraphRelationalDbMutationStore
                 key)
             && Binding.Descriptor.Sources.FirstOrDefault(parent => parent.Path == source.OwnerPath)
                     ?.Kind
-                is GraphSourceKind.Edge)
+                is GraphSourceKind.Edge
+            && value is GraphSourceKey owner)
         {
-            var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(value);
+            var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(owner);
 
             if (parts.Kind is EdgeKind.Undirected)
             {
@@ -448,11 +443,10 @@ internal sealed partial class GraphRelationalDbMutationStore
     }
 
     private IQueryable Root(
-        GraphSourceDescriptor source,
-        object graphKey
+        GraphSourceDescriptor source
     )
     {
-        var root = GraphRelationalSourceQuery.Root(Binding.Context, source, graphKey, _nativeDomains);
+        var root = GraphRelationalSourceQuery.Root(Binding.Context, source, GraphKey, _nativeDomains);
 
         if (!GraphSourceScope.IsAuxiliary(source.Kind)
             || source.GraphKey is not null)
@@ -470,9 +464,9 @@ internal sealed partial class GraphRelationalDbMutationStore
             owner,
             GraphSourceScope.OwnerRole(source),
             row,
-            candidate => Root(candidate, graphKey));
+            Root);
 
-        var scoped = GraphRelationalSourceQuery.Any(Root(parent, graphKey), Expression.Lambda(match, owner));
+        var scoped = GraphRelationalSourceQuery.Any(Root(parent), Expression.Lambda(match, owner));
 
         return GraphRelationalSourceQuery.Where(root, Expression.Lambda(scoped, row));
     }

@@ -127,7 +127,11 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         var generation = Guid.NewGuid();
         await fixture.Store.WriteGenerationAsync(generation, 0, 1, Rows(Point(0, 1, 2)), cancellationToken);
         await fixture.Store.TryPublishAsync(null, generation, cancellationToken);
-        var other = new GraphNodeIndexGenerationStore<long>(fixture.Binding, fixture.Index, 2, fixture.Session);
+        var other = new GraphNodeIndexGenerationStore<long>(
+            fixture.Binding,
+            fixture.Index,
+            GraphInstanceKey.Of(2),
+            fixture.Session);
 
         // Act
         var foreignNode = await other.ReadNodeAsync(generation, 0, cancellationToken);
@@ -179,7 +183,12 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await Fixture.CreateAsync(cancellationToken);
         var descriptor = fixture.Binding.Descriptor.NodeIndexes.Single(candidate => candidate.Name == "ordered");
-        var store = new GraphNodeIndexGenerationStore<long>(fixture.Binding, descriptor, 1, fixture.Session);
+        var store = new GraphNodeIndexGenerationStore<long>(
+            fixture.Binding,
+            descriptor,
+            GraphInstanceKey.Of(1),
+            fixture.Session);
+
         var generation = Guid.NewGuid();
         await store.WriteGenerationAsync(
             generation,
@@ -332,7 +341,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             Session = session;
             Index = index;
             Tables = index.Tables!;
-            Store = new GraphNodeIndexGenerationStore<long>(binding, index, 1, session);
+            Store = new GraphNodeIndexGenerationStore<long>(binding, index, GraphInstanceKey.Of(1), session);
         }
 
         internal SqliteConnection Connection { get; }

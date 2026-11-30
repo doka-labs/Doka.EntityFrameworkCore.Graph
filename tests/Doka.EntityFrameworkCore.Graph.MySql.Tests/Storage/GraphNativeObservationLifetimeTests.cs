@@ -184,10 +184,10 @@ public sealed class GraphNativeObservationLifetimeTests
                     case "dispose":
                         // WHY: The competing lifecycle actor and pending observation are both awaited before final
                         // resource teardown.
-                        // ReSharper disable once AccessToDisposedClosure
                         // WHY: Frame is explicitly released at the selected test transition and again on the final
                         // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path
                         // using owner.
+                        // ReSharper disable once AccessToDisposedClosure
                         // ReSharper disable once DisposeOnUsingVariable
                         await frame.DisposeAsync();
                         break;
@@ -784,9 +784,9 @@ public sealed class GraphNativeObservationLifetimeTests
 
             // WHY: The competing lifecycle actor and pending observation are both awaited before final resource
             // teardown.
-            // ReSharper disable once AccessToDisposedClosure
             // WHY: The Act phase deliberately closes frame before .AsTask(); and the subsequent native-state/cleanup
             // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+            // ReSharper disable once AccessToDisposedClosure
             // ReSharper disable once DisposeOnUsingVariable
             .ExceptionAsync(async () => await frame.DisposeAsync())
             .AsTask();

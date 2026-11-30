@@ -166,7 +166,7 @@ public sealed class GraphSetCandidateComparisonTests
                 (node, row) => row.Id)
             .Where(key => key != 3 && key != 6 && key != 9 && key != 12 && key != 15);
 
-        var measurements = new List<NativeOperationMeasurement>();
+        List<NativeOperationMeasurement> measurements = [];
         using var observation = database.Probe.Observe();
 
         // Act
@@ -320,7 +320,7 @@ public sealed class GraphSetCandidateComparisonTests
     )
     {
         var context = new GraphQueryReadContext(query.Plan.Options, cancellationToken);
-        var values = new List<long>();
+        List<long> values = [];
         long retained = 0;
         Exception? failure = null;
 
@@ -364,7 +364,7 @@ public sealed class GraphSetCandidateComparisonTests
     )
     {
         var context = new GraphQueryReadContext(query.Plan.Options, cancellationToken, SetQueryOperation.Page);
-        var values = new List<T>();
+        List<T> values = [];
         var request = new GraphPageRequest.Offset(0, 4, true);
         long retained = 0;
         long count = 0;

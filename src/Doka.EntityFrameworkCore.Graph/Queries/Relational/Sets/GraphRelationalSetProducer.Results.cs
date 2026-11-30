@@ -5,6 +5,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     internal IQueryable<Dictionary<string, object>> Query
     {
         get
@@ -71,6 +74,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         Expression row
     ) => BuildKey(NodeKey, prefix, row);
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     internal GraphQueryRelation<TResult> CreateRelation<TResult>(
         Expression<Func<Dictionary<string, object>, TResult>> selector,
         IReadOnlyList<string>? identity = null
@@ -105,6 +111,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         return GraphQueryRelation.Create(query, selector, order, defaults, AscendingNullsFirst);
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     internal GraphQueryRelation<TResult> Result<TResult>()
     {
         var row = Expression.Parameter(typeof(Dictionary<string, object>), "result");

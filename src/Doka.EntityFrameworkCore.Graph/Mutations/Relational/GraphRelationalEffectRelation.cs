@@ -1,8 +1,12 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Stages requested mutation effects as bounded native relations within the actual mutation frame.</summary>
 /// <remarks>Publication borrows the frame; it never attaches Host entities or owns the Host transaction.</remarks>
-internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey> : IAsyncDisposable
+internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>
+    : GraphRelationalDirectEffects, IAsyncDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -31,7 +35,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
         _ascendingNullsFirst = platform.WorkspaceDialect.AscendingNullsFirst;
         _table = new GraphRelationalSetTable(
             binding.HostBinding,
-            binding.Graph.Key,
+            binding.GraphInstance,
             session,
             session.Execution,
             platform.WorkspaceDialect);
@@ -245,6 +249,8 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
     ) => _nodes.Components.Select((_, index) => prefix
         + index.ToString(CultureInfo.InvariantCulture));
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private void Retain(
         object?[] values
     )

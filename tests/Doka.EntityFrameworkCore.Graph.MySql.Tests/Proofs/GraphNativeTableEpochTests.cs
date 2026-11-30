@@ -113,7 +113,7 @@ public sealed class GraphNativeTableEpochTests
 
         command.CommandText = "SELECT `Id` FROM `NativeGraphs` ORDER BY `Id`";
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var values = new List<long>();
+        List<long> values = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {

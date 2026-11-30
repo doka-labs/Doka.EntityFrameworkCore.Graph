@@ -52,7 +52,7 @@ internal sealed class MySqlGraphOwnerImageInput : IDisposable
         GraphBinding binding,
         GraphSourceDescriptor source,
         GraphRoleDescriptor ownerRole,
-        object canonicalOwner,
+        GraphSourceKey canonicalOwner,
         CancellationToken cancellationToken
     )
     {
@@ -61,7 +61,7 @@ internal sealed class MySqlGraphOwnerImageInput : IDisposable
         var key = RequireRole(binding, source, ownerRole);
         var property = key.Components[0].Property!.Metadata;
 
-        if (!key.CanonicalType.IsInstanceOfType(canonicalOwner))
+        if (!key.CanonicalType.IsInstanceOfType(canonicalOwner.UntypedValue))
         {
             throw Invalid("The opaque owner input differs from its exact canonical key type.");
         }
@@ -74,7 +74,7 @@ internal sealed class MySqlGraphOwnerImageInput : IDisposable
             using var command = frame.Lease.NativeConnection.CreateCommand();
             var bound = MySqlGraphCommand.BindNativeParameter(
                 command,
-                new MySqlGraphParameter("ownerImage", mapping, canonicalOwner, property.IsNullable));
+                new MySqlGraphParameter("ownerImage", mapping, canonicalOwner.UntypedValue, property.IsNullable));
 
             if (bound is not MySqlParameter { Direction: ParameterDirection.Input } native
                 || !MySqlGraphNativeParameter.Supports(native.Value))

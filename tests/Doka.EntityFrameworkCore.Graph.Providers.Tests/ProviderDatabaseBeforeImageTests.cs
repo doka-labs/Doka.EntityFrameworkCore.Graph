@@ -147,9 +147,9 @@ public sealed class ProviderDatabaseBeforeImageTests
 
                 // WHY: The awaited mutation group completes this cancellation callback before the token source is
                 // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 // WHY: Inject cancellation inline at this controlled callback phase before the boundary or pending
                 // read resumes.
+                // ReSharper disable once AccessToDisposedClosure
                 // ReSharper disable once MethodHasAsyncOverload
                 canceled.Cancel();
                 callbackCancellationToken.ThrowIfCancellationRequested();

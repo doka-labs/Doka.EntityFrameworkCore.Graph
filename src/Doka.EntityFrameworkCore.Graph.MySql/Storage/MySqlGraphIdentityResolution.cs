@@ -219,7 +219,7 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
     internal IQueryable Root(
         GraphSourceDescriptor source
     ) => _currentRoots?.Invoke(source)
-        ?? MySqlGraphSourceQuery.Root(_context, source, _request.Binding.Graph.Key);
+        ?? MySqlGraphSourceQuery.Root(_context, source, _request.Binding.GraphInstance);
 
     /// <summary>
     /// Selects incident originals using mapped native atoms rather than comparing constructed CLR keys.
@@ -727,6 +727,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
         return result;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private async ValueTask<bool> SameOriginalAsync(
         GraphSourceDescriptor first,
         IReadOnlyList<object?> firstKey,

@@ -69,7 +69,7 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             source.Borrow(session);
             table = new GraphRelationalSetTable(
                 request.Binding.HostBinding,
-                request.Binding.Graph.Key,
+                request.Binding.GraphInstance,
                 session,
                 session.Execution,
                 dialect);
@@ -140,7 +140,7 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             source.Borrow(session);
             table = new GraphRelationalSetTable(
                 request.Binding.HostBinding,
-                request.Binding.Graph.Key,
+                request.Binding.GraphInstance,
                 session,
                 session.Execution,
                 dialect);
@@ -291,6 +291,8 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
 
     protected override ValueTask DisposeSourceAsync() => _source.DisposeAsync();
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     protected override async ValueTask ScanAsync(
         GraphSourceDescriptor source,
         IQueryable original,

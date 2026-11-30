@@ -6,7 +6,7 @@ internal static class GraphNodeIndexSourceReader
     /// <summary>Transfers row ownership to the consumer without taking ownership of its read session.</summary>
     internal static async IAsyncEnumerable<GraphNodeIndexReadRow<TNodeKey>> ReadAsync<TNodeKey>(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphNodeIndexDescriptor index,
         GraphRelationalReadPlatform platform,
         GraphRelationalReadSession session,
@@ -142,12 +142,14 @@ internal static class GraphNodeIndexSourceReader
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Builds a native scalar projection while preserving graph and both membership predicates.</summary>
     internal static IQueryable<GraphNodeIndexReadRow<TNodeKey>> Project<TNodeKey>(
         DbContext context,
         GraphSourceDescriptor source,
         GraphNodeIndexSourceDescriptor selected,
-        object graphKey,
+        GraphInstanceKey graphKey,
         int sourceOrdinal,
         GraphRelationalNativeGraphDomains? domains,
         GraphNodeIndexSourceIdentity<TNodeKey>? identity = null
@@ -273,7 +275,7 @@ internal static class GraphNodeIndexSourceReader
         }
 
         var key = source.Key!;
-        var ownedKey = (TNodeKey)GraphRelationalProjection.Compose(
+        var ownedKey = GraphRelationalProjection.Compose<TNodeKey>(
             key,
             GraphRelationalProjection.Split(key, row.Key));
 

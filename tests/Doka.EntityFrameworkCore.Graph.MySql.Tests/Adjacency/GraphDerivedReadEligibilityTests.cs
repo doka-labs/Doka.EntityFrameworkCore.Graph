@@ -88,7 +88,7 @@ public sealed partial class GraphDerivedReadEligibilityTests
             : 3L;
 
         var last = first + 1;
-        var observations = new List<(bool Found, IReadOnlyList<NativeCommandObservation> Commands)>();
+        List<(bool Found, IReadOnlyList<NativeCommandObservation> Commands)> observations = [];
 
         // Act
         bool eligible;

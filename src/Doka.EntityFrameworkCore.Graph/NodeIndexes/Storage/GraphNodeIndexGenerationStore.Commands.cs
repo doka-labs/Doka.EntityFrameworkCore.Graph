@@ -69,6 +69,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         return affected;
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private async ValueTask InsertAsync(
         GraphRelationalMutationTable table,
         List<Dictionary<IProperty, object?>> rows,
@@ -76,7 +78,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     )
     {
         RequireWrite(cancellationToken);
-        await using var command = Command();
+        var command = Command();
+        await using var commandDisposal = command.ConfigureAwait(false);
         var columns = rows[0]
             .Keys
             .ToArray();
@@ -127,7 +130,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         CancellationToken cancellationToken
     )
     {
-        await using var command = Command();
+        var command = Command();
+        await using var commandDisposal = command.ConfigureAwait(false);
         var values = Scope(table);
         values.Add(Property(table, "Generation"), generation);
         var predicate = table.Match(command, values);
@@ -144,6 +148,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             .ConfigureAwait(false);
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private Dictionary<IProperty, object?> NodeValues(
         Guid generation,
         GraphNodeIndexStoredNode<TNodeKey> node

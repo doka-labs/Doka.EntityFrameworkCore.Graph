@@ -48,6 +48,10 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
                 // ReSharper disable once UseCollectionExpression
                 .ToArray());
 
+        // WHY: In the simple-edge branch TEdgeKey is SimpleEdgeKey<TNodeKey>, which C# cannot express statically; the
+
+        // typeof check makes the comparer conversion exact.
+
         EdgeComparer = true switch
         {
             _ when request.Binding.Descriptor.IsMultigraph && EdgeSources.Count > 0 => platform

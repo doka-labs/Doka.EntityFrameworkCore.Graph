@@ -367,14 +367,14 @@ public sealed class ProviderScimConsumerTests
                 AddResource(host, DirectoryId, resource);
             }
 
-            var originals = new List<(ScimResourceKey Subject, string Group)>
-            {
+            List<(ScimResourceKey Subject, string Group)> originals =
+            [
                 (Subject, "A"),
                 (Subject, "B"),
                 (Group("A"), "C"),
                 (Group("C"), "D"),
                 (Group("D"), "C"),
-            };
+            ];
 
             if (alternativePath)
             {

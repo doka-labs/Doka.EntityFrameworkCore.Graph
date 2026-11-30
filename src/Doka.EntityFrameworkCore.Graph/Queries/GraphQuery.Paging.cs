@@ -251,7 +251,7 @@ public partial class GraphQuery<TResult>
                 ? SetQueryOperation.ExplorePage
                 : SetQueryOperation.Page);
 
-        var rows = new List<GraphQueryPageRow<TResult>>();
+        List<GraphQueryPageRow<TResult>> rows = [];
         GraphPage<TResult>? page = null;
         long? count = null;
         long retained = 0;

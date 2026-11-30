@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphAdjacencyValidation
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask InspectStoredAsync<TGraphKey, TNodeKey, TEdgeKey>(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         ulong generation,

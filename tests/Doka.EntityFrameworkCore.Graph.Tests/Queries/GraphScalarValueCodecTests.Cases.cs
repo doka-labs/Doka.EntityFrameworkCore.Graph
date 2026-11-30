@@ -148,7 +148,7 @@ public sealed partial class GraphScalarValueCodecTests
         ScalarCase.DoubleMaximum => double.MaxValue,
         ScalarCase.DoubleNaNPayload => BitConverter.Int64BitsToDouble(unchecked((long)0xfff8000012345678)),
         ScalarCase.UnicodeText => "\0\u03bb\ud83d\ude80\\\"",
-        ScalarCase.UnpairedSurrogate => '\ud800',
+        ScalarCase.UnpairedSurrogate => (char)0xD800,
         ScalarCase.GuidValue => Guid.Parse("00112233-4455-6677-8899-aabbccddeeff"),
         ScalarCase.Binary => (byte[])[0, 1, 127, 128, 255],
         ScalarCase.UtcDateTime => new DateTime(638000000000000007, DateTimeKind.Utc),

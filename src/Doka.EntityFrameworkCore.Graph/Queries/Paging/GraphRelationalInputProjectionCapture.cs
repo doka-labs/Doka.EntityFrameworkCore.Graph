@@ -49,11 +49,18 @@ internal sealed record GraphRelationalInputProjectionLayout(
 /// <summary>Receives the cached compiler's immutable layout during synchronous native command preparation.</summary>
 internal sealed class GraphRelationalInputProjectionCapture : IDisposable
 {
+    // WHY: EF Core's cached query compiler publishes the layout during command preparation without a Graph parameter;
+    // the capture follows the current Host command's asynchronous flow and is never retained in the compiled query.
     private static readonly AsyncLocal<GraphRelationalInputProjectionCapture?> s_current = new();
     private readonly GraphRelationalInputProjectionCapture? _previous;
     private DbContext? _context;
     private bool _disposed;
+
     private GraphRelationalInputProjectionLayout? _layout;
+
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private IReadOnlyDictionary<string, object?>? _parameters;
 
     /// <summary>Scopes publication to the actual Host command without retaining it in compiled queries.</summary>

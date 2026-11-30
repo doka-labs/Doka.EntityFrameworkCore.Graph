@@ -12,13 +12,15 @@ internal abstract class GraphRelationalMutationStoreFactory
     /// <summary>Acquires one original Host transaction without saving or committing Host work.</summary>
     internal abstract ValueTask<GraphRelationalMutationStore> OpenAsync(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphExecutionScope execution,
         GraphRelationalMutationBoundary boundary,
         CancellationToken cancellationToken
     );
 }
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Exposes source/property operations under the same protected native transaction.</summary>
 /// <remarks>Native SQL, equality, protection, generated output and failure evidence belong to this owner.</remarks>
 internal abstract class GraphRelationalMutationStore
@@ -28,7 +30,7 @@ internal abstract class GraphRelationalMutationStore
     internal abstract GraphBinding Binding { get; }
 
     /// <summary>Gets the complete graph-instance key captured by this native operation.</summary>
-    internal abstract object GraphKey { get; }
+    internal abstract GraphInstanceKey GraphKey { get; }
 
     /// <summary>Gets the single execution clock and accounting owner.</summary>
     internal abstract GraphExecutionScope Execution { get; }
@@ -66,7 +68,7 @@ internal abstract class GraphRelationalMutationStore
 
     /// <summary>Protects the complete source/dependency closure before any possible effect.</summary>
     internal abstract ValueTask ProtectDefinitionAsync(
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     );
 
@@ -86,7 +88,7 @@ internal abstract class GraphRelationalMutationStore
     /// <summary>Borrows an admitted definition on the same original transaction, budget and rollback marker.</summary>
     internal abstract ValueTask<GraphRelationalMutationStore> ForBindingAsync(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     );
 
@@ -122,9 +124,8 @@ internal abstract class GraphRelationalMutationStore
     /// </remarks>
     internal abstract IAsyncEnumerable<GraphRelationalMutationRow> ReadRowsAsync(
         GraphSourceDescriptor source,
-        object graphKey,
         GraphKeyDescriptor? key,
-        object? keyValue,
+        GraphKeyValue? keyValue,
         IReadOnlyDictionary<IProperty, object?>? predicates,
         CancellationToken cancellationToken,
         int? maximumRows = null
@@ -133,7 +134,6 @@ internal abstract class GraphRelationalMutationStore
     /// <summary>Streams a bounded search scan and charges work before materializing admitted records.</summary>
     internal abstract IAsyncEnumerable<GraphRelationalMutationRow> ReadScanRowsAsync(
         GraphSourceDescriptor source,
-        object graphKey,
         IReadOnlyDictionary<IProperty, object?>? predicates,
         CancellationToken cancellationToken
     );
@@ -177,8 +177,43 @@ internal abstract class GraphRelationalMutationStore
         GraphQueryFailureReason.UnsupportedCombination,
         "The native row store does not provide online phase admission protection.");
 
+    /// <summary>Resolves the actual current canonical node, edge or owner key of a row.</summary>
+    internal async ValueTask<GraphSourceKey> ReadKeyAsync(
+        GraphRelationalMutationRow row,
+        GraphKeyDescriptor key,
+        CancellationToken cancellationToken
+    ) => GraphSourceKey.FromTracked(
+        key.CanonicalType,
+        await ReadCanonicalKeyAsync(row, key, cancellationToken)
+            .ConfigureAwait(false));
+
+    /// <summary>Resolves the actual current canonical key of a row as its configured key type.</summary>
+    internal async ValueTask<TKey> ReadKeyAsync<TKey>(
+        GraphRelationalMutationRow row,
+        GraphKeyDescriptor key,
+        CancellationToken cancellationToken
+    )
+        where TKey : notnull => await ReadCanonicalKeyAsync(row, key, cancellationToken)
+        .ConfigureAwait(false) is TKey typed
+        ? typed
+        : throw new InvalidOperationException("A canonical key does not match its configured key type.");
+
+    /// <summary>Resolves the actual current graph-instance key of a row.</summary>
+    internal async ValueTask<GraphInstanceKey> ReadGraphKeyAsync(
+        GraphRelationalMutationRow row,
+        GraphKeyDescriptor key,
+        CancellationToken cancellationToken
+    ) => GraphInstanceKey.FromTracked(
+        key.CanonicalType,
+        await ReadCanonicalKeyAsync(row, key, cancellationToken)
+            .ConfigureAwait(false));
+
     /// <summary>Resolves the actual current canonical key, including principal-join and literal components.</summary>
-    internal abstract ValueTask<object> ReadKeyAsync(
+    /// <remarks>
+    /// The key is composed from mapped column values that EF Core reads as object; the typed readers above check
+    /// it against its configured key type before any engine code receives it.
+    /// </remarks>
+    private protected abstract ValueTask<object> ReadCanonicalKeyAsync(
         GraphRelationalMutationRow row,
         GraphKeyDescriptor key,
         CancellationToken cancellationToken
@@ -204,7 +239,7 @@ internal abstract class GraphRelationalMutationStore
     internal abstract ValueTask<IReadOnlyDictionary<IProperty, object?>?> BindKeyAsync(
         GraphSourceDescriptor source,
         GraphKeyDescriptor key,
-        object canonicalValue,
+        GraphKeyValue canonicalValue,
         CancellationToken cancellationToken
     );
 
@@ -256,14 +291,26 @@ internal abstract class GraphRelationalMutationStore
     internal abstract ValueTask RequireVersionsAsync(
         IReadOnlyList<GraphVersionState> versions,
         GraphVersionRole role,
-        object? ownerKey,
+        GraphSourceKey? ownerKey,
         CancellationToken cancellationToken
     );
 
     /// <summary>Records an actual direct change for the operation-local group and version owner.</summary>
     internal abstract ValueTask RecordChangedAsync(
         GraphSourceKind kind,
-        object ownerKey,
+        GraphSourceKey ownerKey,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Records an actual direct change of an owner whose key type the typed caller knows.</summary>
+    internal ValueTask RecordChangedAsync<TKey>(
+        GraphSourceKind kind,
+        CancellationToken cancellationToken
+    )
+        where TKey : notnull => GraphRelationalMutationState.RecordChangedAsync<TKey>(this, kind, cancellationToken);
+
+    /// <summary>Records an actual direct change of this store's own graph instance.</summary>
+    internal abstract ValueTask RecordInstanceChangedAsync(
         CancellationToken cancellationToken
     );
 
@@ -294,12 +341,21 @@ internal abstract class GraphRelationalMutationStoreWitness : IGraphRelationalMu
 internal sealed class GraphRelationalMutationRow : IDisposable
 {
     private readonly GraphExecutionScope _execution;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly Dictionary<IProperty, object?> _values;
     private EdgeKind? _capturedKind;
     private bool _disposed;
+
     private long _keyReservations;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private Dictionary<GraphKeyDescriptor, object>? _keys;
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Captures one complete physical row without retaining a Host entity or change tracker entry.</summary>
     internal GraphRelationalMutationRow(
         GraphSourceDescriptor source,
@@ -342,6 +398,8 @@ internal sealed class GraphRelationalMutationRow : IDisposable
     /// <summary>Gets the exact declared source whose physical row was protected.</summary>
     internal GraphSourceDescriptor Source { get; }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Gets detached mapped values while this row owns its reservation.</summary>
     internal IReadOnlyDictionary<IProperty, object?> Values
     {
@@ -382,6 +440,8 @@ internal sealed class GraphRelationalMutationRow : IDisposable
         _values.Clear();
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Reads a retained mapped component; omission is an invariant failure.</summary>
     internal object? Value(
         IProperty property
@@ -411,6 +471,8 @@ internal sealed class GraphRelationalMutationRow : IDisposable
         _capturedKind = kind;
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     /// <summary>Gets an original canonical-key witness already observed before an owner mutation.</summary>
     internal bool TryGetKey(
         GraphKeyDescriptor key,
@@ -423,6 +485,8 @@ internal sealed class GraphRelationalMutationRow : IDisposable
         return _keys?.TryGetValue(key, out value) is true;
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     /// <summary>Captures native canonical coordinates before their original owner can change or disappear.</summary>
     internal object CaptureKey(
         GraphKeyDescriptor key,
@@ -461,5 +525,5 @@ internal sealed class GraphRelationalMutationRow : IDisposable
 /// <summary>Captures one actual Host-save graph definition and its complete instance operand.</summary>
 internal sealed record GraphRelationalMutationStoreBinding(
     GraphBinding Binding,
-    object GraphKey
+    GraphInstanceKey GraphKey
 );

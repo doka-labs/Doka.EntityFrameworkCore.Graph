@@ -10,7 +10,11 @@ internal sealed record GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey>(
 )
     where TGraphKey : notnull
     where TNodeKey : notnull
-    where TEdgeKey : notnull;
+    where TEdgeKey : notnull
+{
+    /// <summary>Gets the node key carrier, created once for every engine call of this request.</summary>
+    internal GraphSourceKey<TNodeKey> KeyCarrier => field ??= GraphSourceKey.Of(Key);
+}
 
 // ReSharper restore UnusedTypeParameter
 

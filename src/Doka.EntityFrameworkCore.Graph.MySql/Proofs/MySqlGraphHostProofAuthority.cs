@@ -13,7 +13,11 @@ internal sealed class MySqlGraphHostProofAuthority
     private readonly Lock _gate = new();
     private readonly int _serverThread;
     private FrameRegistration? _frame;
+
     private EfLoan? _loan;
+
+    // WHY: Participants are identity tokens of different borrowing components; the set compares them only by
+    // reference through ReferenceEqualityComparer.
     private HashSet<object>? _participants;
     private List<ProofProgress>? _proofs;
     private bool _retired;
@@ -73,6 +77,7 @@ internal sealed class MySqlGraphHostProofAuthority
         && StringComparer.Ordinal.Equals(_connection.Database, _database)
         && ReferenceEquals(Transaction.Connection, _connection);
 
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     /// <summary>Joins one actual live rental; the returned handle owns only its own opaque membership.</summary>
     internal Participation Join(
         MySqlGraphSessionLease lease,
@@ -468,6 +473,7 @@ internal sealed class MySqlGraphHostProofAuthority
         }
     }
 
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private void Leave(
         object key
     )
@@ -579,7 +585,13 @@ internal sealed class MySqlGraphHostProofAuthority
     internal sealed class ProofProgress
     {
         private readonly List<Coverage> _coverage = [];
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private object? _currentIncarnation;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private object? _currentVersion;
 
         internal ProofProgress(
@@ -602,7 +614,12 @@ internal sealed class MySqlGraphHostProofAuthority
         internal IProperty VersionProperty { get; }
         internal IProperty IncarnationProperty { get; }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal object? CurrentVersion => Snapshot(VersionProperty, _currentVersion);
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal object? CurrentIncarnation => Snapshot(IncarnationProperty, _currentIncarnation);
         internal bool Published { get; private set; }
         internal bool HasBaseline { get; }
@@ -613,6 +630,8 @@ internal sealed class MySqlGraphHostProofAuthority
             + IncarnationOwner.Properties.Count
             + _coverage.Count;
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         private static object? Snapshot(
             IProperty property,
             object? value
@@ -641,6 +660,8 @@ internal sealed class MySqlGraphHostProofAuthority
             _coverage.Add(new Coverage(definition.Identity, proof.Name, shape.Format, shape.Document));
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal void Advance(
             object? version,
             object? incarnation,
@@ -697,8 +718,15 @@ internal sealed class MySqlGraphHostProofAuthority
             }
 
             internal ProofProgress Progress { get; }
+
             internal bool Added { get; }
+
+            // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+            // ADO.NET exchange them as object.
             internal object? Version { get; }
+
+            // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+            // ADO.NET exchange them as object.
             internal object? Incarnation { get; }
             internal bool Published { get; }
             internal bool Retired { get; }
@@ -995,6 +1023,7 @@ internal sealed class MySqlGraphHostProofAuthority
     {
         private MySqlGraphHostProofAuthority? _owner;
 
+        // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
         internal Participation(
             MySqlGraphHostProofAuthority owner,
             object key,
@@ -1006,6 +1035,7 @@ internal sealed class MySqlGraphHostProofAuthority
             Rental = rental;
         }
 
+        // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
         internal object Key { get; }
         internal GraphContextRental Rental { get; }
 
@@ -1102,6 +1132,7 @@ internal sealed class MySqlGraphHostProofAuthority
         private readonly IDisposable? _contextGate;
         private MySqlGraphHostProofAuthority? _owner;
 
+        // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
         internal EfLoan(
             MySqlGraphHostProofAuthority owner,
             object participantKey,
@@ -1113,6 +1144,7 @@ internal sealed class MySqlGraphHostProofAuthority
             _contextGate = contextGate;
         }
 
+        // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
         internal object ParticipantKey { get; }
 
         /// <summary>Ends the exact loan once; a stale handle cannot release a later loan's rental gate.</summary>

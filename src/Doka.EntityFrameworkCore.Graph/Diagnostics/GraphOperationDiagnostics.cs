@@ -19,6 +19,9 @@ internal static class GraphOperationDiagnostics
             "Logical execution lifetime, including result consumption and required cleanup.");
 
     private static readonly GraphExecutionMetrics s_executionMetrics = new(s_meter);
+
+    // WHY: Nested public calls of one logical operation, such as atomic children and page counts, enter through their
+    // own entry points; the ambient observation lets them reuse the outer owner instead of opening a second one.
     private static readonly AsyncLocal<GraphOperationObservation?> s_current = new();
 
     private static bool IsEnabled => s_source.HasListeners()

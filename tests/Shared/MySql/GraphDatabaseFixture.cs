@@ -62,7 +62,7 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
             await lifetimeCancellation.CancelAsync();
         }
 
-        var failures = new List<Exception>();
+        List<Exception> failures = [];
 
         foreach (var database in _databases.Values.ToArray())
         {
@@ -314,7 +314,7 @@ internal sealed class NativeDatabase : IAsyncDisposable
             pools = _pools.ToArray();
         }
 
-        var failures = new List<Exception>();
+        List<Exception> failures = [];
 
         foreach (var context in contexts)
         {
@@ -483,8 +483,8 @@ internal sealed class NativeDatabase : IAsyncDisposable
     {
         var table = StoreObjectIdentifier.Table(entity.GetTableName()!, entity.GetSchema());
         var helper = context.GetService<ISqlGenerationHelper>();
-        var columns = new List<string>();
-        var values = new List<string>();
+        List<string> columns = [];
+        List<string> values = [];
         ulong? generated = null;
         await context.Database.OpenConnectionAsync(cancellationToken);
 

@@ -57,13 +57,13 @@ internal static partial class MySqlGraphEdgeWriter
                 [new GraphSupportRequirement("MappedOriginalEdgeSourceRequired")]);
         }
 
-        var requirements = new List<GraphSupportRequirement>
-        {
+        List<GraphSupportRequirement> requirements =
+        [
             new("CompatibleHostMutationTransactionRequired"),
             new("TransactionalNativeSourcesRequired"),
             new("CompleteCurrentWriterProtectionRequired"),
             new("QualifiedAtomicMutationBoundaryRequired"),
-        };
+        ];
 
         if (binding.Descriptor.Adjacency is not null)
         {
@@ -124,6 +124,8 @@ internal static partial class MySqlGraphEdgeWriter
             cancellationToken),
         cancellationToken);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Verifies actual physical withdrawal rather than trusting an interceptor's affected count.</summary>
     private static async ValueTask RequireDeletedAsync(
         MySqlGraphWriteProtection protection,
@@ -182,7 +184,7 @@ internal static partial class MySqlGraphEdgeWriter
         var key = row.Source.Key ?? throw Invalid("The actual protected row has no canonical identity.");
         var parts = row.Root.Components(key, row.Values);
 
-        return (TKey)MySqlGraphProjection.Compose(key, parts);
+        return MySqlGraphProjection.Compose<TKey>(key, parts);
     }
 
     private static GraphMutationRejectedException Invalid(
@@ -450,7 +452,7 @@ internal static partial class MySqlGraphEdgeWriter
                 requests[index] = new MySqlGraphHostDomainProtection.DomainRequest(
                     Binding,
                     proof,
-                    OperationBinding.Graph.Key,
+                    OperationBinding.GraphInstance,
                     []);
             }
 
@@ -553,6 +555,8 @@ internal static partial class MySqlGraphEdgeWriter
             CancellationToken cancellationToken
         ) => SourceGuard?.VerifyAndRetireAsync(advancing, cancellationToken) ?? ValueTask.CompletedTask;
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Qualifies every actual model-wide affected domain before the first mutation effect.</summary>
         protected async ValueTask<IReadOnlyList<MySqlGraphNativeProofGuard.Observation>> RequireAffectedAsync<TState>(
             GraphSourceDescriptor source,
@@ -573,7 +577,7 @@ internal static partial class MySqlGraphEdgeWriter
 
             var guard = SourceGuard ?? throw UnprotectedDomain();
             var protection = Protection ?? throw Invalid("The original has no actual before-protection owner.");
-            var affected = new List<MySqlGraphNativeProofGuard.Observation>();
+            List<MySqlGraphNativeProofGuard.Observation> affected = [];
             var seen = new HashSet<MySqlGraphNativeProofGuard.Observation>(ReferenceEqualityComparer.Instance);
 
             // WHY: RequireAffectedAsync walks selection.DomainBindings in stored order, completing each native
@@ -583,7 +587,10 @@ internal static partial class MySqlGraphEdgeWriter
             {
                 var binding = selection.DomainBindings[index];
                 var components = binding.ProjectComponents(state, read);
-                var key = MySqlGraphProjection.Compose(binding.Dependency.DomainKey, components);
+                var key = GraphInstanceKey.FromTracked(
+                    binding.Dependency.DomainKey.CanonicalType,
+                    MySqlGraphProjection.Compose(binding.Dependency.DomainKey, components));
+
                 var matched = false;
 
                 // WHY: RequireAffectedAsync walks guard.Observations in stored order, completing each native
@@ -684,7 +691,7 @@ internal static partial class MySqlGraphEdgeWriter
                     Protection,
                     OperationBinding,
                     GraphVersionRole.Edge,
-                    _request.Key,
+                    _request.KeyCarrier,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -927,7 +934,7 @@ internal static partial class MySqlGraphEdgeWriter
                     Protection,
                     OperationBinding,
                     GraphVersionRole.Edge,
-                    _request.Key,
+                    _request.KeyCarrier,
                     cancellationToken)
                 .ConfigureAwait(false);
 

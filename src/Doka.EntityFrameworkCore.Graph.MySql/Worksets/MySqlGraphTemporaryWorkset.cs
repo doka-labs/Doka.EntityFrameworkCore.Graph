@@ -8,7 +8,7 @@ internal sealed class MySqlGraphTemporaryWorkset<TNodeKey> : MySqlGraphWorkset<T
 
     private MySqlGraphTemporaryWorkset(
         MySqlGraphSession session,
-        object graphKey,
+        GraphInstanceKey graphKey,
         Guid operationId,
         GraphWorksetIdentityLayout layout,
         bool discoveryRounds
@@ -29,7 +29,7 @@ internal sealed class MySqlGraphTemporaryWorkset<TNodeKey> : MySqlGraphWorkset<T
 
     internal static async ValueTask<GraphWorkset<TNodeKey>> CreateAsync(
         MySqlGraphSession session,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken,
         bool discoveryRounds = false
     )

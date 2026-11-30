@@ -303,6 +303,8 @@ internal static partial class GraphCompiledModelBindings
             return new GraphConstantValue(type, result);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private object? MappedConstant(
             JsonElement value,
             Type modelType
@@ -403,6 +405,8 @@ internal static partial class GraphCompiledModelBindings
                 ?? throw Invalid("The generated fixed-address property is missing.");
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private static object Integer(
             string value,
             Type type

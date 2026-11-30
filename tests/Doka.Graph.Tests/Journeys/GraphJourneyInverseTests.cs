@@ -6,7 +6,7 @@ public sealed class GraphJourneyInverseTests
     public void Solve_SignedAffineInverse_MatchesEveryLiteralIntegerInSmallFamilies()
     {
         // Arrange
-        var cases = new List<InverseCase>();
+        List<InverseCase> cases = [];
 
         for (var denominator = 1; denominator <= 5; denominator++)
         {
@@ -28,7 +28,7 @@ public sealed class GraphJourneyInverseTests
         for (var index = 0; index < cases.Count; index++)
         {
             var item = cases[index];
-            var ticks = new List<long>();
+            List<long> ticks = [];
 
             for (long departure = 0; departure <= 8; departure++)
             {
@@ -76,7 +76,7 @@ public sealed class GraphJourneyInverseTests
         // Assert
         for (var index = 0; index < cases.Count; index++)
         {
-            var observed = new List<long>();
+            List<long> observed = [];
 
             if (actual[index] is { } range)
             {

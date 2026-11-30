@@ -102,7 +102,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         session.Validate(cancellationToken);
 
         var row = session.Descriptor.Workset.Model.FindEntityType(session.Descriptor.Workset.NodeEntityName)!;
-        var scope = new List<IReadOnlyProperty> { row.FindProperty("OperationId")! };
+        List<IReadOnlyProperty> scope = [row.FindProperty("OperationId")!];
         var originals = new Dictionary<IReadOnlyProperty, GraphNativePropertyFacts>();
         var graph = GraphKey(session.Descriptor);
 
@@ -277,7 +277,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         var owner = descriptor.Model.FindEntityType(descriptor.OwnerEntityName)
             ?? throw Unsupported("The explicit installed operation owner is not mapped.");
 
-        var entities = new List<IEntityType> { owner };
+        List<IEntityType> entities = [owner];
 
         // WHY: ValidateInstalledSchemaAsync checks this declared source sequence in stored order and stops at the
         // first invalid coordinate.
@@ -372,10 +372,10 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             session.Descriptor.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Edge)
                 ?.Key);
 
-        var addresses = new List<MySqlGraphNativeColumnFacts.Address>();
+        List<MySqlGraphNativeColumnFacts.Address> addresses = [];
         var positions = new Dictionary<MySqlGraphNativeColumnFacts.Address, int>();
-        var installed = new List<InstalledColumn>();
-        var mappings = new List<(int Position, IProperty Property, bool Nullable)>();
+        List<InstalledColumn> installed = [];
+        List<(int Position, IProperty Property, bool Nullable)> mappings = [];
 
         // WHY: RequireColumnsAsync checks entities in stored order and stops at the first invalid coordinate.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -393,7 +393,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                         property.GetColumnName(table)!));
 
                 mappings.Add((position, property, property.IsColumnNullable(table)));
-                var sourcePositions = new List<int>();
+                List<int> sourcePositions = [];
 
                 if (sources.TryGetValue(property.Name, out var source))
                 {
@@ -611,6 +611,10 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                 }
 
                 indexName = name;
+
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 var column = reader.DbDataReader.IsDBNull(2)
                     ? null
                     : reader.DbDataReader.GetString(2);
@@ -884,6 +888,9 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             }
             else
             {
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 width = referenceFallback && reader.DbDataReader.IsDBNull(0)
                     ? 0
                     : reader.DbDataReader.GetInt32(0);
@@ -1072,6 +1079,8 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             // WHY: Plugin enumeration order must not place native facet capture before the helper rows exist.
             GraphWorksetModelConvention.Apply(model, definitions, _mappings);
 
+            // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
+            // are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
             {

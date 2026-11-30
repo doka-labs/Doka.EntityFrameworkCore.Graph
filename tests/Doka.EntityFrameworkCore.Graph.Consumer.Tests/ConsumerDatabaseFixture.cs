@@ -26,7 +26,7 @@ public sealed class ConsumerDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
             await lifetimeCancellation.CancelAsync();
         }
 
-        var failures = new List<Exception>();
+        List<Exception> failures = [];
 
         foreach (var pending in _servers.Values.Where(value => value.IsValueCreated))
         {

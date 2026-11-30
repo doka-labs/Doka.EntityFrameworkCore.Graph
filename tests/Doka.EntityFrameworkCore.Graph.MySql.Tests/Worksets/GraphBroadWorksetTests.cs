@@ -107,13 +107,13 @@ public sealed class GraphBroadWorksetTests
             new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-        object graph = broadScope
-            ? values.Graph
-            : 7L;
+        GraphInstanceKey graph = broadScope
+            ? GraphInstanceKey.Of(values.Graph)
+            : GraphInstanceKey.Of(7L);
 
-        object otherGraph = broadScope
-            ? values.OtherGraph
-            : 8L;
+        GraphInstanceKey otherGraph = broadScope
+            ? GraphInstanceKey.Of(values.OtherGraph)
+            : GraphInstanceKey.Of(8L);
 
         using var observation = database.Probe.Observe();
 
@@ -372,8 +372,8 @@ public sealed class GraphBroadWorksetTests
         await using var workset = await OpenAsync(
             session,
             broadScope
-                ? values.Graph
-                : 7L,
+                ? GraphInstanceKey.Of(values.Graph)
+                : GraphInstanceKey.Of(7L),
             installed,
             cancellationToken);
 
@@ -821,7 +821,7 @@ public sealed class GraphBroadWorksetTests
 
     private static ValueTask<GraphWorkset<string>> OpenAsync(
         MySqlGraphSession session,
-        object graph,
+        GraphInstanceKey graph,
         bool installed,
         CancellationToken cancellationToken
     ) => installed

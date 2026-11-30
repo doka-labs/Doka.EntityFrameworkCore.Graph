@@ -8,7 +8,14 @@ internal sealed record GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(
 )
     where TGraphKey : notnull
     where TNodeKey : notnull
-    where TEdgeKey : notnull;
+    where TEdgeKey : notnull
+{
+    /// <summary>Gets the source node key carrier, created once for every engine call of this input.</summary>
+    internal GraphSourceKey<TNodeKey> SourceCarrier => field ??= GraphSourceKey.Of(Structure.Source);
+
+    /// <summary>Gets the target node key carrier, created once for every engine call of this input.</summary>
+    internal GraphSourceKey<TNodeKey> TargetCarrier => field ??= GraphSourceKey.Of(Structure.Target);
+}
 
 // ReSharper restore UnusedTypeParameter
 

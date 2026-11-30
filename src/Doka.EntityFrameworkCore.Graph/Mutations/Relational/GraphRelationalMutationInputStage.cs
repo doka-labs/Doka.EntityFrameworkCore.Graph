@@ -9,6 +9,8 @@ internal sealed record GraphRelationalMutationInputColumn(
     GraphRelationalCoordinateFacts? NativeFacts = null
 );
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Retains one bounded native input row and its exact insertion ordinal.</summary>
 internal sealed record GraphRelationalMutationInputRow(
     long Ordinal,
@@ -25,6 +27,9 @@ internal sealed record GraphBulkCorrelationRow<TCorrelation>(
 )
     where TCorrelation : notnull;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Captures finite inputs before graph effects without keeping the whole source in RAM.</summary>
 internal abstract class GraphRelationalMutationInputStage : IAsyncDisposable
 {
@@ -37,6 +42,8 @@ internal abstract class GraphRelationalMutationInputStage : IAsyncDisposable
         bool seal = true
     );
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Appends one snapshotted input using each cell's actual mapped native transport.</summary>
     internal abstract ValueTask AppendAsync(
         object?[] values,
@@ -62,6 +69,8 @@ internal abstract class GraphRelationalMutationInputStage : IAsyncDisposable
         CancellationToken cancellationToken
     );
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Appends one native physical identity while leaving capture open.</summary>
     internal virtual ValueTask<bool> AppendUniquePhysicalAsync(
         GraphModelDescriptor definition,

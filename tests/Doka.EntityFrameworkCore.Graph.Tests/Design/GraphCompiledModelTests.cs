@@ -984,7 +984,7 @@ public sealed partial class GraphCompiledModelTests
         Assert.NotSame(scopes[0].Binding, scopes[1].Binding);
         Assert.Same(scopes[0].Binding.Descriptor, scopes[1].Binding.Descriptor);
         Assert.Same(scopes[0].Binding.Descriptor, cached);
-        Assert.Equal(key, Assert.IsType<FamilyId>(cached.FixedInstanceKey));
+        Assert.Equal(key, Assert.IsType<FamilyId>(cached.FixedInstanceKey?.UntypedValue));
         Assert.Equal(key, scopes[0].Reference.Key);
         Assert.Equal(key, scopes[1].Reference.Key);
         Assert.Equal(1, calls);
@@ -1692,8 +1692,8 @@ public sealed partial class GraphCompiledModelTests
 
         // WHY: Creating each typed reference is the act under test; the assertion only counts them.
         // ReSharper disable once CollectionNeverQueried.Local
-        var references = new object[]
-        {
+        object[] references =
+        [
             compiled
                 .Graph<FamilyGraph>()
                 .InGraph(new FamilyId(Guid.Empty))
@@ -1718,7 +1718,7 @@ public sealed partial class GraphCompiledModelTests
                 .Graph<FixedGraph>()
                 .InGraph(new FamilyId(Guid.Empty))
                 .Reference,
-        };
+        ];
 
         var accessTypes = new[]
         {

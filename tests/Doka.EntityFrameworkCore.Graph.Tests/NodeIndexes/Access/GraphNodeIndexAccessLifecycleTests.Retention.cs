@@ -109,7 +109,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
                             .UseGraphs())
                     .Options);
 
-            var keys = new List<long>();
+            List<long> keys = [];
 
             // Act
             var first = await cursor.MoveNextAsync();

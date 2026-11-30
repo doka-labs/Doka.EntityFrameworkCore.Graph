@@ -1267,7 +1267,7 @@ public sealed class GraphCanonicalPrincipalProofTests
         .Descriptor
         .HostReadProofs
         .Select(proof =>
-            new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, []))
+            new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, GraphInstanceKey.Of(7L), []))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression

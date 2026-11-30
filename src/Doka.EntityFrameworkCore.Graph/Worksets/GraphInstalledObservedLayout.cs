@@ -293,7 +293,7 @@ internal sealed class GraphInstalledObservedLayout
         }
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var result = new List<IReadOnlyList<string>>();
+        List<IReadOnlyList<string>> result = [];
         Add(primary);
 
         foreach (var tuple in incoming)
@@ -325,6 +325,9 @@ internal sealed class GraphInstalledObservedLayout
         }
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private static void RequireEntity(
         GraphWorksetDescriptor workset,
         IEntityType entity,

@@ -6,6 +6,8 @@ internal sealed partial class MySqlGraphWriteProtection
     /// <summary>Borrows only a genuine Host impact range, separately from complete point identities.</summary>
     internal sealed class HostRangeRead
     {
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         internal HostRangeRead(
             MySqlGraphWriteProtection owner,
             GraphSourceDescriptor source,
@@ -29,7 +31,11 @@ internal sealed partial class MySqlGraphWriteProtection
 
         internal MySqlGraphWriteProtection Owner { get; }
         internal GraphSourceDescriptor Source { get; }
+
         internal IReadOnlyList<IProperty> Properties { get; }
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal IReadOnlyList<object?> Values { get; }
         internal MySqlGraphNativeProofGuard.SourceRead? Read { get; }
         internal MySqlGraphNativeProtectionRead.Prefix? NativeAddress { get; }
@@ -102,7 +108,7 @@ internal sealed partial class MySqlGraphWriteProtection
         internal GraphSourceDescriptor Dependent { get; }
         internal GraphKeyDescriptor Endpoint { get; }
         internal GraphSourceDescriptor Source { get; }
-        internal object GraphOperand => Owner.GraphKey;
+        internal GraphInstanceKey GraphOperand => Owner.GraphKey;
         internal MySqlGraphNativeProofGuard.CanonicalPrincipalProof? Proof { get; }
 
         internal static async ValueTask<CanonicalPrincipalRead> BindAsync(
@@ -243,11 +249,20 @@ internal sealed partial class MySqlGraphWriteProtection
     internal sealed class ProtectedRow : IDisposable
     {
         private readonly GraphExecutionScope _execution;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly Dictionary<IProperty, object?>? _nativeValues;
+
         private readonly bool _ownsRoot;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[] _values;
         private bool _disposed;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         internal ProtectedRow(
             GraphSourceDescriptor source,
             MySqlGraphWriterSourceQuery.BoundRoot root,
@@ -271,6 +286,8 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Gets the current-row decoder borrowed by compact/original store consumers.</summary>
         internal MySqlGraphWriterSourceQuery.BoundRoot Root { get; }
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         /// <summary>Gets this owner's scalar snapshot; no Host entity was materialized.</summary>
         internal object?[] Values
         {
@@ -327,11 +344,15 @@ internal sealed partial class MySqlGraphWriteProtection
             GraphReadCleanup.Throw(failure);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Reads a mapped property from the retained complete current row.</summary>
         internal object? Value(
             IProperty property
         ) => Root.Value(Values, property);
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Reads only a genuine native scalar captured before this source page was released.</summary>
         internal object? NativeValue(
             IProperty property
@@ -457,6 +478,8 @@ internal sealed partial class MySqlGraphWriteProtection
         private readonly MySqlGraphWriteProtection _owner;
         private readonly GraphSourceDescriptor _source;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         internal CreationAddress(
             MySqlGraphWriteProtection owner,
             GraphSourceDescriptor source,
@@ -473,6 +496,9 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         internal OriginalAddress Address { get; }
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal IReadOnlyDictionary<IProperty, object?> Values { get; }
         internal EdgeKind Kind { get; }
 
@@ -495,6 +521,8 @@ internal sealed partial class MySqlGraphWriteProtection
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal sealed record OriginalAddress(
         MySqlGraphMutationTable Table,
         IReadOnlyDictionary<IProperty, object?> Forward,
@@ -506,11 +534,17 @@ internal sealed partial class MySqlGraphWriteProtection
         : IDisposable
     {
         private readonly GraphExecutionScope _execution;
+
         private readonly MySqlGraphMutationTable _table;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[] _values;
 
         private bool _disposed;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         public NativeRow(
             MySqlGraphMutationTable table,
             object?[] values,
@@ -534,10 +568,14 @@ internal sealed partial class MySqlGraphWriteProtection
             _execution.Release(1);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal object? Value(
             string name
         ) => _values[Array.IndexOf(_table.Properties, _table.Property(name))];
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         internal Dictionary<IProperty, object?> Snapshot()
         {
             var result = new Dictionary<IProperty, object?>(_table.Properties.Length);

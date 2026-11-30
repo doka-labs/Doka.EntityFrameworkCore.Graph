@@ -7,14 +7,16 @@ internal static partial class MySqlGraphFeatureProtection
 {
     private sealed partial class Builder
     {
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>
         /// Resolves frozen source endpoints against actual native principals before a simple owner exists.
         /// </summary>
-        internal async ValueTask<object> PotentialSimpleOwnerAsync(
+        internal async ValueTask<GraphSourceKey> PotentialSimpleOwnerAsync(
             GraphSourceDescriptor source,
             Type keyType,
             Func<IProperty, object?> value,
-            object graph,
+            GraphInstanceKey graph,
             CancellationToken cancellationToken
         )
         {
@@ -72,10 +74,12 @@ internal static partial class MySqlGraphFeatureProtection
             return GraphRelationalCanonicalIdentity.CreateSimpleKey(keyType, from, to, kind);
         }
 
-        private async ValueTask<object> EndpointInputAsync(
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
+        private async ValueTask<GraphSourceKey> EndpointInputAsync(
             GraphKeyDescriptor endpoint,
             Func<IProperty, object?> value,
-            object graph,
+            GraphInstanceKey graph,
             CancellationToken cancellationToken
         )
         {
@@ -95,7 +99,9 @@ internal static partial class MySqlGraphFeatureProtection
                     throw Invariant("The frozen endpoint differs from its declared complete native literal family.");
                 }
 
-                return MySqlGraphProjection.Compose(endpoint, parts);
+                return GraphSourceKey.FromTracked(
+                    endpoint.CanonicalType,
+                    MySqlGraphProjection.Compose(endpoint, parts));
             }
 
             var principal = Declared(endpoint.PrincipalSourcePath!);
@@ -127,12 +133,14 @@ internal static partial class MySqlGraphFeatureProtection
                     "A potential simple owner requires one actual canonical endpoint principal.");
             }
 
-            return MySqlGraphProjection.Compose(principal.Key!, ReadParts(principal.Key!, page, 0));
+            return GraphSourceKey.FromTracked(
+                principal.Key!.CanonicalType,
+                MySqlGraphProjection.Compose(principal.Key!, ReadParts(principal.Key!, page, 0)));
         }
 
         internal async ValueTask ResolveAsync(
             GraphSourceDescriptor child,
-            object value,
+            GraphSourceKey value,
             CancellationToken cancellationToken
         )
         {
@@ -151,19 +159,21 @@ internal static partial class MySqlGraphFeatureProtection
                         else if (Binding.Descriptor.FixedInstanceKey is { } fixedGraph)
                         {
                             await AddFixedDomainAsync(
-                                    fixedGraph,
+                                    fixedGraph.UntypedValue,
                                     operationCancellationToken: operationCancellationToken)
                                 .ConfigureAwait(false);
                         }
                         else
                         {
                             var parentRole = GraphSourceScope.OwnerRole(parent);
-                            var next = MySqlGraphProjection.Compose(
-                                parentRole.KeyBinding!,
-                                ReadParts(
+                            var next = GraphSourceKey.FromTracked(
+                                parentRole.KeyBinding!.CanonicalType,
+                                MySqlGraphProjection.Compose(
                                     parentRole.KeyBinding!,
-                                    page,
-                                    row));
+                                    ReadParts(
+                                        parentRole.KeyBinding!,
+                                        page,
+                                        row)));
 
                             await ResolveAsync(parent, next, operationCancellationToken)
                                 .ConfigureAwait(false);
@@ -175,8 +185,8 @@ internal static partial class MySqlGraphFeatureProtection
 
         private async ValueTask LookupAsync(
             GraphSourceDescriptor parent,
-            object value,
-            object? graph,
+            GraphSourceKey value,
+            GraphInstanceKey? graph,
             Func<MySqlGraphPhysicalSource.Page, int, CancellationToken, ValueTask> consume,
             CancellationToken cancellationToken,
             bool retainRanges = false
@@ -240,8 +250,8 @@ internal static partial class MySqlGraphFeatureProtection
         private async ValueTask DirectLookupAsync(
             GraphSourceDescriptor source,
             GraphKeyDescriptor key,
-            object value,
-            object? graph,
+            GraphSourceKey value,
+            GraphInstanceKey? graph,
             Func<MySqlGraphPhysicalSource.Page, int, CancellationToken, ValueTask> consume,
             CancellationToken cancellationToken,
             bool retainRanges = false
@@ -261,10 +271,10 @@ internal static partial class MySqlGraphFeatureProtection
 
         private async ValueTask SimpleLookupAsync(
             GraphSourceDescriptor source,
-            object from,
-            object to,
+            GraphSourceKey from,
+            GraphSourceKey to,
             EdgeKind kind,
-            object? graph,
+            GraphInstanceKey? graph,
             Func<MySqlGraphPhysicalSource.Page, int, CancellationToken, ValueTask> consume,
             CancellationToken cancellationToken,
             bool retainRanges = false
@@ -280,6 +290,9 @@ internal static partial class MySqlGraphFeatureProtection
                                 source.TargetKey!,
                                 to,
                                 firstGraph,
+
+                                // WHY: Mapped column values and key components carry the CLR types of their EF Core
+                                // properties; EF Core and ADO.NET exchange them as object.
                                 async (second, secondGraph, callbackCancellationToken) =>
                                 {
                                     var values = new Dictionary<IProperty, object?>(first);
@@ -324,6 +337,8 @@ internal static partial class MySqlGraphFeatureProtection
                 .ConfigureAwait(false);
         }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Transfers only an actually acquired native range when its caller needs a reusable prefix.</summary>
         private async ValueTask ReadLookupRangeAsync(
             GraphSourceDescriptor source,
@@ -373,11 +388,13 @@ internal static partial class MySqlGraphFeatureProtection
             }
         }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         private async ValueTask EndpointAsync(
             GraphKeyDescriptor endpoint,
-            object value,
-            object? graph,
-            Func<Dictionary<IProperty, object?>, object?, CancellationToken, ValueTask> consume,
+            GraphSourceKey value,
+            GraphInstanceKey? graph,
+            Func<Dictionary<IProperty, object?>, GraphInstanceKey?, CancellationToken, ValueTask> consume,
             CancellationToken cancellationToken
         )
         {
@@ -421,7 +438,9 @@ internal static partial class MySqlGraphFeatureProtection
 
                         var actualGraph = graph
                             ?? (principal.GraphKey is { } scope
-                                ? MySqlGraphProjection.Compose(scope, ReadParts(scope, page, row))
+                                ? GraphInstanceKey.FromTracked(
+                                    Binding.Descriptor.GraphKeyType,
+                                    MySqlGraphProjection.Compose(scope, ReadParts(scope, page, row)))
                                 : Binding.Descriptor.FixedInstanceKey);
 
                         await consume(values, actualGraph, operationCancellationToken)
@@ -431,7 +450,7 @@ internal static partial class MySqlGraphFeatureProtection
                 .ConfigureAwait(false);
         }
 
-        private async ValueTask<object?> OwnerAsync(
+        private async ValueTask<GraphSourceKey?> OwnerAsync(
             GraphSourceDescriptor parent,
             MySqlGraphPhysicalSource.Page page,
             int row,
@@ -445,7 +464,9 @@ internal static partial class MySqlGraphFeatureProtection
                 var key = GraphRelationalCanonicalIdentity.ParentKey(parent)
                     ?? throw Invariant("A physical parent lost its complete canonical key.");
 
-                return MySqlGraphProjection.Compose(key, ReadParts(key, page, row));
+                return GraphSourceKey.FromTracked(
+                    key.CanonicalType,
+                    MySqlGraphProjection.Compose(key, ReadParts(key, page, row)));
             }
 
             var kind = true switch
@@ -479,7 +500,9 @@ internal static partial class MySqlGraphFeatureProtection
                 : GraphRelationalCanonicalIdentity.CreateSimpleKey(childKey.CanonicalType, from, to, kind.Value);
         }
 
-        private async ValueTask<object?> ReadEndpointAsync(
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
+        private async ValueTask<GraphSourceKey?> ReadEndpointAsync(
             GraphKeyDescriptor endpoint,
             MySqlGraphPhysicalSource.Page page,
             int row,
@@ -488,7 +511,9 @@ internal static partial class MySqlGraphFeatureProtection
         {
             if (endpoint.BindingKind is GraphEndpointBindingKind.Direct)
             {
-                return MySqlGraphProjection.Compose(endpoint, ReadParts(endpoint, page, row));
+                return GraphSourceKey.FromTracked(
+                    endpoint.CanonicalType,
+                    MySqlGraphProjection.Compose(endpoint, ReadParts(endpoint, page, row)));
             }
 
             var principal = Declared(endpoint.PrincipalSourcePath!);
@@ -524,7 +549,9 @@ internal static partial class MySqlGraphFeatureProtection
                 throw Invariant("A declared physical principal key returned several actual principals.");
             }
 
-            return MySqlGraphProjection.Compose(principal.Key!, ReadParts(principal.Key!, found, 0));
+            return GraphSourceKey.FromTracked(
+                principal.Key!.CanonicalType,
+                MySqlGraphProjection.Compose(principal.Key!, ReadParts(principal.Key!, found, 0)));
         }
     }
 }

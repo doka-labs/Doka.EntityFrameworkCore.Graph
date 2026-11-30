@@ -12,6 +12,9 @@ internal interface IGraphCostEdgeCursor<TNodeKey, TEdgeKey, TCost> : IAsyncDispo
     );
 }
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns one concrete weighted cursor and its current batch, preserving cleanup failure provenance.</summary>
 internal sealed class GraphCostExpansion<TGraphKey, TNodeKey, TEdgeKey, TCost> : IAsyncDisposable
     where TGraphKey : notnull

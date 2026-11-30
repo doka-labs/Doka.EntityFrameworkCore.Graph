@@ -625,7 +625,7 @@ public sealed class GraphHostProofRegistrationTests
                 item.ServiceType == typeof(IResettableService)),
             ReferenceEqualityComparer.Instance);
 
-        var operationalRequests = new List<Type>();
+        List<Type> operationalRequests = [];
         Type[] forbidden =
         [
             typeof(ICurrentDbContext), typeof(IModel), typeof(IRelationalConnection),

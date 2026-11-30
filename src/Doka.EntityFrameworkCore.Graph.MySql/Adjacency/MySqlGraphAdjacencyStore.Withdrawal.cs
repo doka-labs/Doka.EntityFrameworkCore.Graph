@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphAdjacencyStore
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly record struct NativeOriginalAddress(
         ulong? Original,
         Dictionary<IProperty, object?> Owner,
@@ -164,6 +166,8 @@ internal static partial class MySqlGraphAdjacencyStore
             return ExistsAsync(_protection, Owner, identity, cancellationToken);
         }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         private Dictionary<IProperty, object?> Address(
             NativeOriginalAddress state,
             GraphAdjacencyTableRole role

@@ -302,7 +302,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var sql = $$"""
                 SELECT {{
                     Column(table, table.Property("Generation"))
@@ -530,7 +530,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 .InsertAsync(target, values, cancellationToken)
                 .ConfigureAwait(false);
 
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var assignments = GraphAdjacencyMaintenance.TargetAllocation(
                 new MySqlGraphAdjacencyColumns(header),
                 generation,
@@ -674,6 +674,8 @@ internal sealed partial class MySqlGraphWriteProtection
             ? observation
             : default;
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Publishes a distinct receipt even when another bounded Build remains in Capturing.</summary>
         internal async ValueTask AdvanceOnlineRevisionAsync(
             GraphOnlineRebuildOperation operation,
@@ -711,6 +713,8 @@ internal sealed partial class MySqlGraphWriteProtection
             }
         }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Updates the exact owned receipt; native CHECK constraints govern its publication tuple.</summary>
         internal async ValueTask SetOnlineAsync(
             GraphOnlineRebuildOperation operation,
@@ -779,6 +783,8 @@ internal sealed partial class MySqlGraphWriteProtection
                 _row = row;
             }
 
+            // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+            // ADO.NET exchange them as object.
             /// <inheritdoc />
             public object? Read(
                 GraphAdjacencyOnlineCoordinate coordinate
@@ -795,6 +801,8 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Owns the original observed header scalars used by inspection and conditional publication.</summary>
         internal sealed class HeaderObservation
         {
+            // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core
+            // and ADO.NET exchange them as object.
             public HeaderObservation(
                 bool exists,
                 ulong? activeGeneration,
@@ -816,6 +824,8 @@ internal sealed partial class MySqlGraphWriteProtection
                 TargetShape = targetShape;
             }
 
+            // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+            // ADO.NET exchange them as object.
             internal static HeaderObservation Missing { get; } = new(
                 false,
                 null,
@@ -827,7 +837,11 @@ internal sealed partial class MySqlGraphWriteProtection
                 new Dictionary<IProperty, object?>());
 
             internal bool Exists { get; }
+
             internal bool CreatedHere { get; }
+
+            // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+            // ADO.NET exchange them as object.
             internal IReadOnlyDictionary<IProperty, object?> BeforeValues { get; }
             internal ulong? ActiveGeneration { get; }
             internal ReadOnlyMemory<byte>? ActiveShape { get; }

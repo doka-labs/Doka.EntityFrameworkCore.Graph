@@ -90,6 +90,7 @@ public sealed class GraphDerivedReadEligibilityTests
         var actual = capture.HasRuntimeInputs;
         var published = capture.Require(1);
 
+        // WHY: The test checks the capture after its end; the using declaration still releases it on a failure path.
         // ReSharper disable once DisposeOnUsingVariable
         capture.Dispose();
 

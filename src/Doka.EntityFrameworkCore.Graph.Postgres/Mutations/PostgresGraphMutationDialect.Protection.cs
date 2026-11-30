@@ -6,7 +6,7 @@ internal sealed partial class PostgresGraphMutationDialect
     internal override ValueTask ProtectLocalDefinitionAsync(
         GraphRelationalSessionLease lease,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken,
         GraphRelationalNativeGraphDomains? domains = null
     ) => ProtectLifecycleAsync(lease, definition, graphKey, false, domains, cancellationToken);
@@ -14,7 +14,7 @@ internal sealed partial class PostgresGraphMutationDialect
     internal override ValueTask ProtectDatabaseImagesAsync(
         GraphRelationalSessionLease lease,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken,
         GraphRelationalNativeGraphDomains? domains = null
     ) => ProtectLifecycleAsync(lease, definition, graphKey, true, domains, cancellationToken);
@@ -38,6 +38,8 @@ internal sealed partial class PostgresGraphMutationDialect
             : "NO KEY UPDATE",
         cancellationToken);
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal override async ValueTask<bool> ProtectReconciledRowAsync(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
@@ -47,15 +49,18 @@ internal sealed partial class PostgresGraphMutationDialect
     )
     {
         var table = Table(lease, source.Metadata);
-        await using var command = lease.CreateCleanupCommand(string.Empty, cleanupCancellationToken);
+        var command = lease.CreateCleanupCommand(string.Empty, cleanupCancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         command.CommandText = $$"""
             SELECT 1 FROM {{table.Address}}
             WHERE {{table.Match(command, locator)}} FOR UPDATE
             """;
 
-        await using var reader = await command
+        var reader = await command
             .ExecuteReaderAsync(cleanupCancellationToken)
             .ConfigureAwait(false);
+
+        await using var readerDisposal = reader.ConfigureAwait(false);
 
         var present = await reader
             .ReadAsync(cleanupCancellationToken)
@@ -73,7 +78,7 @@ internal sealed partial class PostgresGraphMutationDialect
     private static async ValueTask ProtectLifecycleAsync(
         GraphRelationalSessionLease lease,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         bool exclusive,
         GraphRelationalNativeGraphDomains? domains,
         CancellationToken cancellationToken
@@ -95,11 +100,13 @@ internal sealed partial class PostgresGraphMutationDialect
             }
 
             var table = Table(lease, source.Metadata);
-            await using var command = GraphRelationalMutationProtection.LocatorCommand(
+            var command = GraphRelationalMutationProtection.LocatorCommand(
                 lease,
                 source,
                 graphKey,
                 domains);
+
+            await using var commandDisposal = command.ConfigureAwait(false);
 
             var columns = new string[table.Locator.Count];
 
@@ -131,7 +138,8 @@ internal sealed partial class PostgresGraphMutationDialect
             var table = Table(lease, metadata);
             var source = GraphRelationalMutationPhysicalSources.Get(definition, metadata);
             var values = GraphRelationalAdjacencyState.Scope(definition, graphKey, source);
-            await using var command = lease.CreateCommand(string.Empty, cancellationToken);
+            var command = lease.CreateCommand(string.Empty, cancellationToken);
+            await using var commandDisposal = command.ConfigureAwait(false);
             command.CommandText = $$"""
                 SELECT 1 FROM {{table.Address}}
                 WHERE {{table.Match(command, values)}} FOR {{mode}}
@@ -157,9 +165,11 @@ internal sealed partial class PostgresGraphMutationDialect
 
         foreach (var source in sources)
         {
-            await using var command = lease.CreateCommand(
+            var command = lease.CreateCommand(
                 $$"""LOCK TABLE {{source.Address}} IN EXCLUSIVE MODE""",
                 cancellationToken);
+
+            await using var commandDisposal = command.ConfigureAwait(false);
 
             await command
                 .ExecuteNonQueryAsync(cancellationToken)
@@ -177,7 +187,8 @@ internal sealed partial class PostgresGraphMutationDialect
     )
     {
         var table = Table(lease, row.Source.Metadata);
-        await using var command = lease.CreateCommand(string.Empty, cancellationToken);
+        var command = lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         command.CommandText = $$"""
             SELECT 1 FROM {{table.Address}}
             WHERE {{table.Match(command, table.AddressValues(row))}} FOR {{mode}}
@@ -198,9 +209,11 @@ internal sealed partial class PostgresGraphMutationDialect
     {
         lease.Validate(lease.Execution, cancellationToken);
         command.Transaction = lease.NativeTransaction;
-        await using var reader = await command
+        var reader = await command
             .ExecuteReaderAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        await using var readerDisposal = reader.ConfigureAwait(false);
 
         var any = false;
 

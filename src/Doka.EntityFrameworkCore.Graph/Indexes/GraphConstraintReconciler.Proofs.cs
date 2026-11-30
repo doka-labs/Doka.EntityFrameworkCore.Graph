@@ -90,6 +90,9 @@ internal static partial class GraphConstraintReconciler
             EnsureOwnerForeignKey(existing, retainedAddress);
         }
 
+        // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+        // that type.
+        // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
         /// <summary>Creates owned proof storage from the declared address and selected version components.</summary>
         private void Create(
             IConventionModel model,
@@ -114,9 +117,9 @@ internal static partial class GraphConstraintReconciler
 
             proofEntity.SetTableName(requirement.Storage.TableName);
             proofEntity.SetSchema(requirement.Storage.Schema);
-            var address = new List<IConventionProperty>();
-            var graphAddress = new List<IConventionProperty>();
-            var ownerAddress = new List<IConventionProperty>();
+            List<IConventionProperty> address = [];
+            List<IConventionProperty> graphAddress = [];
+            List<IConventionProperty> ownerAddress = [];
             var physicalAddress = new Dictionary<IConventionProperty, IConventionProperty>();
 
             var writer = new ProofAddressWriter(_plan, proofEntity, graphAddress, physicalAddress);
@@ -330,7 +333,7 @@ internal static partial class GraphConstraintReconciler
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var branch = 0; branch < family.Count; branch++)
             {
-                var clauses = new List<string>();
+                List<string> clauses = [];
 
                 for (var index = 0; index < coordinates.Count; index++)
                 {

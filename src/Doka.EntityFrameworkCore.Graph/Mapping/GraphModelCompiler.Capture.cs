@@ -8,7 +8,7 @@ internal static partial class GraphModelCompiler
         ITypeMappingSource typeMappingSource
     )
     {
-        var descriptors = new List<GraphModelDescriptor>();
+        List<GraphModelDescriptor> descriptors = [];
         var definitions = Bind(model, GraphDeclarationStore.Get((IMutableModel)model));
         GraphAdjacencyModelConvention.Apply(model, definitions, Policy(policies), false);
         GraphNodeIndexModelConvention.Apply(model, definitions, typeMappingSource);

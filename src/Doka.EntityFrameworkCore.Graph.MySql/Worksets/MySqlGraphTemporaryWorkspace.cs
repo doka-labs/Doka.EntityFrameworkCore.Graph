@@ -99,7 +99,7 @@ internal sealed class MySqlGraphTemporaryWorkspace
         }
 
         _cleanupStarted = true;
-        var failures = new List<Exception>();
+        List<Exception> failures = [];
 
         for (var index = _created.Count - 1; index >= 0; index--)
         {

@@ -161,7 +161,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             .Instance
             .EndAsync(cancellationToken);
 
-        var counts = new List<long>();
+        List<long> counts = [];
 
         foreach (var entity in definition.NodeIndexes.SelectMany(index => index.StorageEntities(fixture.Context.Model)))
         {

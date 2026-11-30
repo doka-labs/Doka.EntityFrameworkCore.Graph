@@ -3,12 +3,18 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Retains actual native seek operands and point groups without borrowing disposed page values.</summary>
 internal static partial class MySqlGraphPhysicalSource
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Retains an authentic native seek tuple independently of decoded row values.</summary>
     internal sealed class ProviderPosition : IReadOnlyList<object?>
     {
         private readonly RelationalTypeMapping[] _mappings;
         private readonly Cursor _owner;
+
         private readonly IReadOnlyList<IProperty> _properties;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[] _values;
         private bool _cleared;
 
@@ -134,7 +140,11 @@ internal static partial class MySqlGraphPhysicalSource
         private readonly Range? _range;
         private readonly ProviderOperand? _relatedOrigin;
         private readonly MySqlGraphNativeColumnFacts.Relation? _relation;
+
         private readonly int _row;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object? _value;
 
         private ProviderOperand(
@@ -182,6 +192,8 @@ internal static partial class MySqlGraphPhysicalSource
             Property = property;
         }
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         private ProviderOperand(
             ProviderOperand original,
             object? value
@@ -396,6 +408,8 @@ internal static partial class MySqlGraphPhysicalSource
         private readonly long _retained;
         private bool _disposed;
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private PointBatch(
             Range range,
             MySqlGraphMutationScope frame,
@@ -457,6 +471,8 @@ internal static partial class MySqlGraphPhysicalSource
         internal IProperty[] Properties { get; }
         internal int MaximumRows { get; }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         public void Dispose()
         {
             if (_disposed)
@@ -483,6 +499,8 @@ internal static partial class MySqlGraphPhysicalSource
             _execution.Release(_retained);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal static PointBatch Create(
             Range range,
             MySqlGraphMutationScope frame,

@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Owns an affected owner's closed feature write set; it never opens another mutation boundary.</summary>
 internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 {
@@ -159,7 +161,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
         var beforeOwned = GraphWindowSet.Empty;
         var independent = GraphWindowSet.Empty;
-        var rows = new List<(GraphSourceDescriptor Source, Dictionary<IProperty, object?> Values)>();
+        List<(GraphSourceDescriptor Source, Dictionary<IProperty, object?> Values)> rows = [];
 
         try
         {
@@ -592,9 +594,9 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             throw Unsupported("Profile replacement requires one graph-owned section destination.");
         }
 
-        var sections = new List<GraphDurationSection>();
+        List<GraphDurationSection> sections = [];
         using var independent = new GraphRetainedValueBuffer<GraphDurationSection>(_protection.Frame.Execution, 5);
-        var captured = new List<(GraphSourceDescriptor Source, Dictionary<IProperty, object?> Values)>();
+        List<(GraphSourceDescriptor Source, Dictionary<IProperty, object?> Values)> captured = [];
 
         try
         {
@@ -710,7 +712,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         CancellationToken cancellationToken
     )
     {
-        var result = new List<Dictionary<IProperty, object?>>();
+        List<Dictionary<IProperty, object?>> result = [];
         using var current = await features
             .OpenOwnedAsync(source, owner, 0, cancellationToken, FeatureProperties(source))
             .ConfigureAwait(false);
@@ -766,7 +768,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
     {
         var role = GraphSourceScope.OwnerRole(child);
         var key = role.KeyBinding ?? throw Invalid("The child has no complete declared owner key.");
-        object owner;
+        GraphSourceKey owner;
 
         if (parent.Source.Kind is GraphSourceKind.Recurrence)
         {
@@ -774,7 +776,9 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                     .KeyBinding
                 ?? throw Invalid("The recurrence has no complete rule identity.");
 
-            owner = MySqlGraphProjection.Compose(ruleKey, parent.Root.Components(ruleKey, parent[ordinal]));
+            owner = GraphSourceKey.FromTracked(
+                ruleKey.CanonicalType,
+                MySqlGraphProjection.Compose(ruleKey, parent.Root.Components(ruleKey, parent[ordinal])));
         }
         else if (parent.Source.Kind is GraphSourceKind.Edge
             && !_protection.Descriptor.IsMultigraph)
@@ -796,7 +800,9 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         else
         {
             var identity = parent.Source.Key ?? throw Invalid("The child parent has no canonical key.");
-            owner = MySqlGraphProjection.Compose(identity, parent.Root.Components(identity, parent[ordinal]));
+            owner = GraphSourceKey.FromTracked(
+                identity.CanonicalType,
+                MySqlGraphProjection.Compose(identity, parent.Root.Components(identity, parent[ordinal])));
         }
 
         var result = new Dictionary<IProperty, object?>();
@@ -817,11 +823,11 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
     private static void AddKey(
         GraphKeyDescriptor key,
-        object value,
+        GraphKeyValue value,
         Dictionary<IProperty, object?> result
     )
     {
-        var parts = MySqlGraphProjection.Split(key, value);
+        var parts = value.Split(key);
 
         for (var index = 0; index < key.Components.Count; index++)
         {
@@ -1030,7 +1036,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         CancellationToken cancellationToken
     )
     {
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var predicate = table.Match(expected, parameters);
         RelationalDataReader? read = null;
         Exception? failure = null;

@@ -315,7 +315,7 @@ public sealed class GraphFiniteColumnObservationTests
         var mariaDb = session.RuntimeFacts.IsMariaDb;
         var legacy = session.RuntimeFacts.VersionText.StartsWith("10.11.", StringComparison.Ordinal);
         var inventory = mariaDb && !legacy;
-        var catalog = new List<(string Kind, string? Temporary, string? Engine)>();
+        List<(string Kind, string? Temporary, string? Engine)> catalog = [];
 
         // Act
         await using (var command = context
@@ -950,7 +950,7 @@ public sealed class GraphFiniteColumnObservationTests
             return labels;
         }
 
-        return ["plain", "\U0001F600", "quote'back\\slash", "", "nul\0line\n\r\t\b\u001A"];
+        return ["plain", "\U0001F600", "quote'back\\slash", "", "nul\0line\n\r\t\b" + (char)0x001A];
     }
 
     private static string Declaration(
@@ -977,7 +977,7 @@ public sealed class GraphFiniteColumnObservationTests
                             .Replace("\r", "\\r", StringComparison.Ordinal)
                             .Replace("\t", "\\t", StringComparison.Ordinal)
                             .Replace("\b", "\\b", StringComparison.Ordinal)
-                            .Replace("\u001A", "\\Z", StringComparison.Ordinal))
+                            .Replace(((char)0x001A).ToString(), "\\Z", StringComparison.Ordinal))
                 }}'
                 """;
         }
@@ -1054,7 +1054,7 @@ public sealed class GraphFiniteColumnObservationTests
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = "SELECT `Value` FROM `FiniteValues` ORDER BY `Id`";
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var values = new List<string>();
+        List<string> values = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -1106,7 +1106,7 @@ public sealed class GraphFiniteColumnObservationTests
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = "SELECT `Id` FROM `NativeGraphs` ORDER BY `Id`";
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var values = new List<long>();
+        List<long> values = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {

@@ -107,7 +107,11 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         where TEdgeKey : notnull => RunAsync(
         request.Binding,
         (store, callbackCancellationToken) =>
-            EnsureNodeAsync<TGraphKey, TNodeKey, TEdgeKey, object>(store, request, null, callbackCancellationToken),
+            EnsureNodeAsync<TGraphKey, TNodeKey, TEdgeKey, GraphNoData>(
+                store,
+                request,
+                null,
+                callbackCancellationToken),
         cancellationToken);
 
     public Task<GraphNodeAddReceipt<TGraphKey, TNodeKey>> EnsureNodeAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
@@ -139,8 +143,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         {
             using var row = await RequiredNodeAsync(
                     store,
-                    request.Operation.Binding.Graph.Key,
-                    request.Operation.Key,
+                    request.Operation.Binding.GraphInstance,
+                    request.Operation.KeyCarrier,
                     callbackCancellationToken)
                 .ConfigureAwait(false);
 
@@ -148,7 +152,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 .RequireVersionsAsync(
                     request.Operation.Binding.VersionPreconditions,
                     GraphVersionRole.Node,
-                    request.Operation.Key,
+                    request.Operation.KeyCarrier,
                     callbackCancellationToken)
                 .ConfigureAwait(false);
 
@@ -163,7 +167,12 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                     row.Source,
                     store.Execution);
 
-            var receipt = await AssignAsync(store, row, claims.Values, request.Operation.Key, callbackCancellationToken)
+            var receipt = await AssignAsync(
+                    store,
+                    row,
+                    claims.Values,
+                    request.Operation.KeyCarrier,
+                    callbackCancellationToken)
                 .ConfigureAwait(false);
 
             if (receipt.Outcome is GraphChangeOutcome.Changed)
@@ -281,7 +290,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 }
 
                 await foreach (var row in store
-                    .ReadScanRowsAsync(source, store.GraphKey, null, callbackCancellationToken)
+                    .ReadScanRowsAsync(source, null, callbackCancellationToken)
 
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -291,8 +300,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 {
                     using (row)
                     {
-                        var node = (TNodeKey)await store
-                            .ReadKeyAsync(row, source.Key!, callbackCancellationToken)
+                        var node = await store
+                            .ReadKeyAsync<TNodeKey>(row, source.Key!, callbackCancellationToken)
                             .ConfigureAwait(false);
 
                         _ = await RemoveNodeAsync(
@@ -326,7 +335,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                     }
 
                     await foreach (var row in store
-                        .ReadScanRowsAsync(source, store.GraphKey, null, callbackCancellationToken)
+                        .ReadScanRowsAsync(source, null, callbackCancellationToken)
 
                         // WHY: ReadScanRowsAsync already receives the same token;
                         // keep the enumeration cancellation contract explicit.
@@ -371,7 +380,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 }
 
                 await foreach (var row in store
-                    .ReadScanRowsAsync(source, store.GraphKey, null, callbackCancellationToken)
+                    .ReadScanRowsAsync(source, null, callbackCancellationToken)
 
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -412,7 +421,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 .ConfigureAwait(false);
 
             await store
-                .RecordChangedAsync(GraphSourceKind.Instance, store.GraphKey, callbackCancellationToken)
+                .RecordInstanceChangedAsync(callbackCancellationToken)
                 .ConfigureAwait(false);
 
             await GraphRelationalVersions
@@ -443,7 +452,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         },
         cancellationToken);
 
-    // WHY: Structure-only creation binds TData to object and supplies no input; it shares
+    // WHY: Structure-only creation binds TData to GraphNoData and supplies no input; it shares
     // lifecycle handling without allocating a payload. Typed calls retain their actual data type.
     private async ValueTask<GraphNodeAddReceipt<TGraphKey, TNodeKey>> EnsureNodeAsync<TGraphKey, TNodeKey, TEdgeKey,
         TData>(
@@ -460,12 +469,12 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             .RequireVersionsAsync(
                 request.Binding.VersionPreconditions,
                 GraphVersionRole.Node,
-                request.Key,
+                request.KeyCarrier,
                 cancellationToken)
             .ConfigureAwait(false);
 
         using var existing = await GraphRelationalMutationRows
-            .FindNodeAsync(store, store.GraphKey, request.Key, cancellationToken)
+            .FindNodeAsync(store, store.GraphKey, request.KeyCarrier, cancellationToken)
             .ConfigureAwait(false);
 
         if (existing is not null)
@@ -482,8 +491,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                     "The existing node does not satisfy the explicit data claim.");
             }
 
-            var canonical = (TNodeKey)await store
-                .ReadKeyAsync(existing, existing.Source.Key!, cancellationToken)
+            var canonical = await store
+                .ReadKeyAsync<TNodeKey>(existing, existing.Source.Key!, cancellationToken)
                 .ConfigureAwait(false);
 
             return new GraphNodeAddReceipt<TGraphKey, TNodeKey>(
@@ -524,7 +533,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                         store,
                         source,
                         store.GraphKey,
-                        request.Key,
+                        request.KeyCarrier,
                         null,
                         null,
                         null,
@@ -562,11 +571,11 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 .ConfigureAwait(false);
         }
 
-        using var added = await RequiredNodeAsync(store, store.GraphKey, request.Key, cancellationToken)
+        using var added = await RequiredNodeAsync(store, store.GraphKey, request.KeyCarrier, cancellationToken)
             .ConfigureAwait(false);
 
-        var key = (TNodeKey)await store
-            .ReadKeyAsync(added, added.Source.Key!, cancellationToken)
+        var key = await store
+            .ReadKeyAsync<TNodeKey>(added, added.Source.Key!, cancellationToken)
             .ConfigureAwait(false);
 
         await store
@@ -574,7 +583,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Node, key, cancellationToken)
+            .RecordChangedAsync<TNodeKey>(GraphSourceKind.Node, cancellationToken)
             .ConfigureAwait(false);
 
         await GraphNodeIndexDirectMutation
@@ -608,26 +617,28 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             .RequireVersionsAsync(
                 request.Binding.VersionPreconditions,
                 GraphVersionRole.Node,
-                request.Key,
+                request.KeyCarrier,
                 cancellationToken)
             .ConfigureAwait(false);
 
         using var owner = await GraphRelationalMutationRows
-            .FindNodeAsync(store, store.GraphKey, request.Key, cancellationToken)
+            .FindNodeAsync(store, store.GraphKey, request.KeyCarrier, cancellationToken)
             .ConfigureAwait(false);
 
         var reference = new NodeReference<TGraphKey, TNodeKey>(
             request.Binding.Graph,
             owner is null
                 ? request.Key
-                : (TNodeKey)await store
-                    .ReadKeyAsync(owner, owner.Source.Key!, cancellationToken)
+                : await store
+                    .ReadKeyAsync<TNodeKey>(owner, owner.Source.Key!, cancellationToken)
                     .ConfigureAwait(false));
 
         if (owner is null)
         {
             return new GraphNodeRemoveReceipt<TGraphKey, TNodeKey>(GraphRemoveOutcome.AlreadyAbsent, reference);
         }
+
+        var nodeKey = GraphSourceKey.Of(reference.Key);
 
         var detach = request.Operation is GraphNodeMutationOperation.Detach
             or GraphNodeMutationOperation.DetachUsingHost;
@@ -657,7 +668,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                     : source.TargetKey!;
 
                 var predicates = await store
-                    .BindKeyAsync(source, endpoint, reference.Key, cancellationToken)
+                    .BindKeyAsync(source, endpoint, nodeKey, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (predicates is null)
@@ -666,7 +677,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 }
 
                 await foreach (var edge in store
-                    .ReadScanRowsAsync(source, store.GraphKey, predicates, cancellationToken)
+                    .ReadScanRowsAsync(source, predicates, cancellationToken)
 
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -708,7 +719,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             .CaptureKeysAsync(store, owner, cancellationToken)
             .ConfigureAwait(false);
 
-        await DeleteOwnerFeaturesAsync(store, owner, reference.Key, cancellationToken)
+        await DeleteOwnerFeaturesAsync(store, owner, nodeKey, cancellationToken)
             .ConfigureAwait(false);
 
         using var hostLifecycle = request.HostChange is null
@@ -727,7 +738,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             hostLifecycle!.Complete();
 
             using var remaining = await GraphRelationalMutationRows
-                .FindNodeAsync(store, store.GraphKey, reference.Key, cancellationToken)
+                .FindNodeAsync(store, store.GraphKey, nodeKey, cancellationToken)
                 .ConfigureAwait(false);
 
             if (remaining is not null)
@@ -758,7 +769,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Node, reference.Key, cancellationToken)
+            .RecordChangedAsync<TNodeKey>(GraphSourceKind.Node, cancellationToken)
             .ConfigureAwait(false);
 
         if (publishIndexes)
@@ -807,7 +818,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             }
 
             await foreach (var edge in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                .ReadScanRowsAsync(source, null, cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

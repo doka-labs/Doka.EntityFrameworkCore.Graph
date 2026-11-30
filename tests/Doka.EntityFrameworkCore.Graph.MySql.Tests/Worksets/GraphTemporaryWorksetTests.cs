@@ -89,8 +89,12 @@ public sealed class GraphTemporaryWorksetTests
             cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
-        var rounds = new List<long[]>();
+        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
+            session,
+            GraphInstanceKey.Of(7L),
+            cancellationToken);
+
+        List<long[]> rounds = [];
         Exception? activeError;
         using var observation = database.Probe.Observe();
 
@@ -178,7 +182,11 @@ public sealed class GraphTemporaryWorksetTests
             cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
+        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
+            session,
+            GraphInstanceKey.Of(7L),
+            cancellationToken);
+
         await workset.SeedAsync(1, cancellationToken);
         var seed = await DrainAsync(workset, 64, cancellationToken);
         var keys = Enumerable
@@ -262,7 +270,10 @@ public sealed class GraphTemporaryWorksetTests
             cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-        var workset = await MySqlGraphTemporaryWorkset<NativeCode>.CreateAsync(session, 7L, cancellationToken);
+        var workset = await MySqlGraphTemporaryWorkset<NativeCode>.CreateAsync(
+            session,
+            GraphInstanceKey.Of(7L),
+            cancellationToken);
 
         await workset.SeedAsync(new NativeCode("Caf\u00e9"), cancellationToken);
         var initial = await DrainAsync(workset, 4, cancellationToken);
@@ -316,14 +327,18 @@ public sealed class GraphTemporaryWorksetTests
 
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-        var reads = new List<NativeCommandObservation>();
-        var operationIds = new List<Guid>();
-        var values = new List<long[]>();
+        List<NativeCommandObservation> reads = [];
+        List<Guid> operationIds = [];
+        List<long[]> values = [];
 
         // Act
         foreach (var key in new long[] { 11, 22 })
         {
-            var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
+            var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
+                session,
+                GraphInstanceKey.Of(7L),
+                cancellationToken);
+
             var native = (MySqlGraphWorkset<long>)workset;
             operationIds.Add(native.OperationId);
             await workset.SeedAsync(key, cancellationToken);
@@ -396,7 +411,11 @@ public sealed class GraphTemporaryWorksetTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
+        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
+            session,
+            GraphInstanceKey.Of(7L),
+            cancellationToken);
+
         await workset.SeedAsync(1, cancellationToken);
         await workset.DisposeAsync();
         await session.DisposeAsync();
@@ -472,7 +491,7 @@ public sealed class GraphTemporaryWorksetTests
 
         // Act
         var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken));
+            await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, GraphInstanceKey.Of(7L), cancellationToken));
 
         var graphCommands = database.Probe.Commands;
         object? marker = null;
@@ -548,14 +567,18 @@ public sealed class GraphTemporaryWorksetTests
 
         // Act
         var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken));
+            await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, GraphInstanceKey.Of(7L), cancellationToken));
 
         var failedCommands = database.Probe.Commands;
         var table = interceptor.Table;
         var gone = await Record.ExceptionAsync(async () =>
             await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{table}}""", cancellationToken));
 
-        var next = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
+        var next = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
+            session,
+            GraphInstanceKey.Of(7L),
+            cancellationToken);
+
         var nextNative = (MySqlGraphWorkset<long>)next;
         var reusedRows = await ScalarAsync(
             context,
@@ -638,7 +661,11 @@ public sealed class GraphTemporaryWorksetTests
 
             var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
             await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-            var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
+            var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
+                session,
+                GraphInstanceKey.Of(7L),
+                cancellationToken);
+
             table = ((MySqlGraphWorkset<long>)workset).VisitedTable;
             originalThread = ((MySqlConnection)first.Database.GetDbConnection()).ServerThread;
             await workset.SeedAsync(11, cancellationToken);
@@ -698,7 +725,11 @@ public sealed class GraphTemporaryWorksetTests
             canceled.Token);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, canceled.Token);
-        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, canceled.Token);
+        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
+            session,
+            GraphInstanceKey.Of(7L),
+            canceled.Token);
+
         var table = ((MySqlGraphWorkset<long>)workset).VisitedTable;
         await workset.SeedAsync(11, canceled.Token);
         using var observation = database.Probe.Observe();
@@ -762,7 +793,11 @@ public sealed class GraphTemporaryWorksetTests
             cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
+        var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
+            session,
+            GraphInstanceKey.Of(7L),
+            cancellationToken);
+
         var native = (MySqlGraphWorkset<long>)workset;
         await workset.SeedAsync(1, cancellationToken);
         using var observation = database.Probe.Observe();
@@ -856,7 +891,11 @@ public sealed class GraphTemporaryWorksetTests
             cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-        var workset = await MySqlGraphTemporaryWorkset<string>.CreateAsync(session, 7L, cancellationToken);
+        var workset = await MySqlGraphTemporaryWorkset<string>.CreateAsync(
+            session,
+            GraphInstanceKey.Of(7L),
+            cancellationToken);
+
         var native = (MySqlGraphWorkset<string>)workset;
         await workset.SeedAsync("Case", cancellationToken);
         var collation = await ScalarAsync(
@@ -994,7 +1033,7 @@ public sealed class GraphTemporaryWorksetTests
         // Act
         await using var workset = await MySqlGraphTemporaryWorkset<string>.CreateAsync(
             session,
-            7L,
+            GraphInstanceKey.Of(7L),
             cancellationToken);
 
         var native = (MySqlGraphWorkset<string>)workset;
@@ -1202,7 +1241,7 @@ public sealed class GraphTemporaryWorksetTests
     )
         where TNodeKey : notnull
     {
-        var nodes = new List<TNodeKey>();
+        List<TNodeKey> nodes = [];
 
         while (true)
         {

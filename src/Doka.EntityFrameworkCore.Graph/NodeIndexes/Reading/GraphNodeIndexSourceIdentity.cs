@@ -28,28 +28,28 @@ internal abstract class GraphNodeIndexSourceIdentity<TNodeKey>
     /// <summary>Closes the graph's qualified mapped key types without creating another read session.</summary>
     internal static GraphNodeIndexSourceIdentity<TNodeKey> Create(
         GraphBinding binding,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         var factory = typeof(GraphNodeIndexSourceIdentity<TNodeKey>)
             .GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
             .Single(method => method.Name == nameof(CreateTyped))
             .MakeGenericMethod(binding.Descriptor.GraphKeyType, binding.Descriptor.EdgeKeyType)
-            .CreateDelegate<Func<GraphBinding, object, GraphNodeIndexSourceIdentity<TNodeKey>>>();
+            .CreateDelegate<Func<GraphBinding, GraphInstanceKey, GraphNodeIndexSourceIdentity<TNodeKey>>>();
 
         return factory(binding, graphKey);
     }
 
     private static Typed<TGraphKey, TEdgeKey> CreateTyped<TGraphKey, TEdgeKey>(
         GraphBinding binding,
-        object graphKey
+        GraphInstanceKey graphKey
     )
         where TGraphKey : notnull
         where TEdgeKey : notnull
     {
         var execution = new GraphExecutionBinding<TGraphKey>(
             binding,
-            new GraphReference<TGraphKey>(binding.ReferenceDomain, (TGraphKey)graphKey),
+            new GraphReference<TGraphKey>(binding.ReferenceDomain, graphKey.Require<TGraphKey>()),
             null);
 
         var request = new GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>(execution, true, [], [], [], []);

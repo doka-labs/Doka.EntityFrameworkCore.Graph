@@ -434,7 +434,7 @@ public sealed class GraphObservedProjectionTests
         var ordinary = MySqlGraphSourceQuery.ScopeOnly(
             MySqlGraphSourceQuery.Root(context, layout.Source.Metadata),
             layout.Source,
-            7L);
+            GraphInstanceKey.Of(7L));
 
         var same = MySqlGraphPhysicalIdentity.Same(layout.Source, original, layout.Source, principal);
         same = MySqlGraphSourceQuery.RemapObserved(layout, original, carrier, same);

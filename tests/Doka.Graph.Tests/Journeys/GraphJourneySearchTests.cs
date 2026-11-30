@@ -625,8 +625,8 @@ public sealed class GraphJourneySearchTests
     )
     {
         JourneyOracleWindow[] lifetime = [new(0, 7)];
-        var nodes = new JourneyOracleNode[]
-        {
+        JourneyOracleNode[] nodes =
+        [
             new("S", lifetime),
             new(
                 "V",
@@ -641,7 +641,7 @@ public sealed class GraphJourneySearchTests
                     ? 1
                     : null),
             new("T", lifetime),
-        };
+        ];
 
         JourneyOracleEdge[] edges =
         [

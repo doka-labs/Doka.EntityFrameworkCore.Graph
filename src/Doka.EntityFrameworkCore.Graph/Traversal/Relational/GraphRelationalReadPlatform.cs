@@ -14,6 +14,8 @@ internal abstract class GraphRelationalReadPlatform
         CancellationToken cancellationToken
     );
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Constrains a native ordered population after the complete preceding physical key.</summary>
     /// <remarks>Preserves native type ordering, collation and NULL rules without inferring CLR key order.</remarks>
     internal abstract IQueryable SeekAfter(
@@ -31,6 +33,9 @@ internal abstract class GraphRelationalReadPlatform
         where T : notnull;
 }
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns provider read resources while borrowing the Host context and read transaction.</summary>
 internal abstract class GraphRelationalReadSession : IAsyncDisposable
 {

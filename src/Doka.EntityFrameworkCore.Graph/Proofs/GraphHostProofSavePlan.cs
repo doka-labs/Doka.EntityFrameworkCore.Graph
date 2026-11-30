@@ -155,6 +155,8 @@ internal sealed class GraphHostProofSavePlan
     ) => new(GraphQueryFailureReason.InvalidRequest, message);
 }
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Retains exact preflight entry, sharing, state and selected write-property identities.</summary>
 internal sealed class GraphHostProofEntryAdmission
 {
@@ -387,6 +389,8 @@ internal sealed class GraphHostProofEntryAdmission
 /// <summary>Identifies one required generated/propagated value without a CLR default-value heuristic.</summary>
 internal sealed class GraphHostProofOutputSlot
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Copies known availability and validates any actual EF principal/dependent correlation.</summary>
     internal GraphHostProofOutputSlot(
         IUpdateEntry entry,
@@ -426,6 +430,8 @@ internal sealed class GraphHostProofOutputSlot
     /// <summary>Gets the actual immutable output selection and snapshot comparer.</summary>
     internal GraphHostProofPropertySelection Selection { get; }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Gets preflight availability, distinguishing explicit null and zero from unknown.</summary>
     internal GraphValue<object?> InitialValue { get; }
 
@@ -501,7 +507,11 @@ internal sealed class GraphHostProofSaveAttempt : IDisposable
     private bool _disposed;
     private IList<IUpdateEntry>? _entries;
     private bool _executed;
+
     private bool _observedBatch;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private object?[]? _outputs;
     private ExceptionDispatchInfo? _primary;
     private long _reserved;
@@ -537,6 +547,8 @@ internal sealed class GraphHostProofSaveAttempt : IDisposable
     /// <remarks>This observation does not prove that any command or persisted effect completed.</remarks>
     internal bool HasObservedBatch => _observedBatch || _executed;
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Gets provisional outputs only after the complete capture succeeds and before disposal.</summary>
     internal IReadOnlyList<object?> CapturedOutputs => _outputs
         ?? throw new InvalidOperationException("Outputs have not been captured successfully.");
@@ -649,6 +661,8 @@ internal sealed class GraphHostProofSaveAttempt : IDisposable
         _executed = true;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Reserves, resolves and snapshots all declared outputs atomically before relational reset.</summary>
     internal void CaptureOutputs()
     {

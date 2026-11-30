@@ -104,6 +104,9 @@ internal static class MySqlGraphNativeIndexFacts
                     frame.Execution.AcquireTransition();
                 }
 
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 var visible = data.IsDBNull(7)
                     ? null
                     : data.GetString(7);

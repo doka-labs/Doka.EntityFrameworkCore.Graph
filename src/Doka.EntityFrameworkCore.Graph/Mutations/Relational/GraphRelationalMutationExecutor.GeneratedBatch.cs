@@ -48,15 +48,15 @@ internal abstract partial class GraphRelationalMutationExecutor
                 var kind = request.Binding.ResolveKind(normalized.Structure);
                 using var from = await RequiredNodeAsync(
                         store,
-                        request.Binding.Graph.Key,
-                        normalized.Structure.Source,
+                        request.Binding.GraphInstance,
+                        normalized.SourceCarrier,
                         cancellationToken)
                     .ConfigureAwait(false);
 
                 using var to = await RequiredNodeAsync(
                         store,
-                        request.Binding.Graph.Key,
-                        normalized.Structure.Target,
+                        request.Binding.GraphInstance,
+                        normalized.TargetCarrier,
                         cancellationToken)
                     .ConfigureAwait(false);
 
@@ -75,7 +75,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                 request.Binding.Descriptor.Rules.ValidateEdge(kind, self);
                 var prepared = await PrepareEdgeAsync(
                         store,
-                        request.Binding.Graph.Key,
+                        request.Binding.GraphInstance,
                         null,
                         first,
                         second,
@@ -192,7 +192,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                         .ConfigureAwait(false);
 
                     await store
-                        .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, operationCancellationToken)
+                        .RecordChangedAsync<TEdgeKey>(GraphSourceKind.Edge, operationCancellationToken)
                         .ConfigureAwait(false);
 
                     Changed();

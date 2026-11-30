@@ -32,7 +32,7 @@ internal static partial class GraphRelationalVersions
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                .ReadScanRowsAsync(source, null, cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -83,7 +83,7 @@ internal static partial class GraphRelationalVersions
                     : null;
 
                 await foreach (var proof in store
-                    .ReadScanRowsAsync(physical, store.GraphKey, graphAddress, cancellationToken)
+                    .ReadScanRowsAsync(physical, graphAddress, cancellationToken)
 
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -130,6 +130,8 @@ internal static partial class GraphRelationalVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask<bool> HasOwnerAsync(
         GraphRelationalMutationStore store,
         GraphSourceDescriptor source,
@@ -139,7 +141,7 @@ internal static partial class GraphRelationalVersions
     )
     {
         GraphKeyDescriptor? key = null;
-        object? value = null;
+        GraphKeyValue? value = null;
         IReadOnlyDictionary<IProperty, object?>? predicates = null;
 
         if (binding.OwnerCoordinates.Count != 0)
@@ -221,7 +223,6 @@ internal static partial class GraphRelationalVersions
         await foreach (var owner in store
             .ReadRowsAsync(
                 source,
-                store.GraphKey,
                 key,
                 value,
                 predicates,

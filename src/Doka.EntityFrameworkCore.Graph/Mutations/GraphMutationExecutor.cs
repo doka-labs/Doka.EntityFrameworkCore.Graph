@@ -207,7 +207,7 @@ internal abstract partial class GraphMutationExecutor
         }
 
         var descriptor = binding.Descriptor;
-        var requirements = new List<GraphSupportRequirement>();
+        List<GraphSupportRequirement> requirements = [];
 
         if (descriptor.GraphKeyType != typeof(TGraphKey)
             || descriptor.NodeKeyType != typeof(TNodeKey)

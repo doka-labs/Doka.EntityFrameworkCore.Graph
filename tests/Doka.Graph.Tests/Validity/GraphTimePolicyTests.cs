@@ -152,7 +152,7 @@ public sealed class GraphTimePolicyTests
     {
         // Arrange
         var input = DateTime.SpecifyKind(s_originUtc.AddTicks(7), DateTimeKind.Unspecified);
-        var calls = new List<DateTime>();
+        List<DateTime> calls = [];
         var policy = new GraphTimePolicy(
             inputConverter: value =>
             {

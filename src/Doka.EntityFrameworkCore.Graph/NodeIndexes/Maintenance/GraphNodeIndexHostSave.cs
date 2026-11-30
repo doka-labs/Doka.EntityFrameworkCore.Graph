@@ -5,13 +5,13 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
 {
     private readonly Func<GraphModelDescriptor, GraphBinding> _bind;
     private readonly List<GraphNodeIndexChange> _changes = [];
-    private readonly Dictionary<GraphModelDescriptor, IEqualityComparer<object>> _comparers = [];
+    private readonly Dictionary<GraphModelDescriptor, IEqualityComparer<GraphInstanceKey>> _comparers = [];
 
-    private readonly Dictionary<GraphNodeIndexDescriptor, Dictionary<object, Publication>> _domains =
+    private readonly Dictionary<GraphNodeIndexDescriptor, Dictionary<GraphInstanceKey, Publication>> _domains =
         new(ReferenceEqualityComparer.Instance);
 
     private readonly Func<GraphNodeIndexChange, GraphHostProofSaveAttempt?, CancellationToken,
-        ValueTask<IReadOnlyList<object>>> _inheritedDomains;
+        ValueTask<IReadOnlyList<GraphInstanceKey>>> _inheritedDomains;
 
     private readonly GraphHostMutationPlan _plan;
     private readonly List<Publication> _publications = [];
@@ -21,7 +21,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
         GraphHostMutationPlan plan,
         Func<GraphModelDescriptor, GraphBinding> bind,
         Func<GraphNodeIndexChange, GraphHostProofSaveAttempt?, CancellationToken,
-            ValueTask<IReadOnlyList<object>>> inheritedDomains
+            ValueTask<IReadOnlyList<GraphInstanceKey>>> inheritedDomains
     )
     {
         _plan = plan;
@@ -47,7 +47,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
         GraphHostMutationPlan plan,
         Func<GraphModelDescriptor, GraphBinding> bind,
         Func<GraphNodeIndexChange, GraphHostProofSaveAttempt?, CancellationToken,
-            ValueTask<IReadOnlyList<object>>> inheritedDomains
+            ValueTask<IReadOnlyList<GraphInstanceKey>>> inheritedDomains
     ) => plan.Index.Definitions.Any(GraphNodeIndexImpact.HasSynchronous)
         ? new GraphNodeIndexHostSave(plan, bind, inheritedDomains)
         : null;
@@ -177,7 +177,9 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
             Add(
                 binding,
                 change.Index,
-                GraphRelationalProjection.Compose(key, change.ReadDomain(original: true)),
+                GraphInstanceKey.FromTracked(
+                    binding.Descriptor.GraphKeyType,
+                    GraphRelationalProjection.Compose(key, change.ReadDomain(original: true))),
                 ending);
         }
 
@@ -194,7 +196,9 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
                 Add(
                     binding,
                     change.Index,
-                    GraphRelationalProjection.Compose(key, change.ReadDomain(original: false, attempt)),
+                    GraphInstanceKey.FromTracked(
+                        binding.Descriptor.GraphKeyType,
+                        GraphRelationalProjection.Compose(key, change.ReadDomain(original: false, attempt))),
                     ending);
             }
         }
@@ -203,7 +207,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
     private void Add(
         GraphBinding binding,
         GraphNodeIndexDescriptor index,
-        object graphKey,
+        GraphInstanceKey graphKey,
         bool ending
     )
     {
@@ -216,14 +220,14 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
 
             comparer = factory
                 .MakeGenericMethod(binding.Descriptor.GraphKeyType)
-                .CreateDelegate<Func<GraphBinding, IEqualityComparer<object>>>()(binding);
+                .CreateDelegate<Func<GraphBinding, IEqualityComparer<GraphInstanceKey>>>()(binding);
 
             _comparers.Add(binding.Descriptor, comparer);
         }
 
         if (!_domains.TryGetValue(index, out var domains))
         {
-            domains = new Dictionary<object, Publication>(comparer);
+            domains = new Dictionary<GraphInstanceKey, Publication>(comparer);
             _domains.Add(index, domains);
         }
 
@@ -265,7 +269,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
         return new DomainComparer<TKey>(comparer);
     }
 
-    private sealed class DomainComparer<TKey> : IEqualityComparer<object>
+    private sealed class DomainComparer<TKey> : IEqualityComparer<GraphInstanceKey>
         where TKey : notnull
     {
         private readonly IEqualityComparer<TKey> _comparer;
@@ -277,22 +281,22 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
             _comparer = comparer;
         }
 
-        // WHY: IEqualityComparer fixes this member name; it hides the static object.Equals by design.
-        // ReSharper disable once MemberHidesStaticFromOuterClass
-        public new bool Equals(
-            object? first,
-            object? second
-        ) => first is TKey left && second is TKey right && _comparer.Equals(left, right);
+        public bool Equals(
+            GraphInstanceKey? first,
+            GraphInstanceKey? second
+        ) => first is GraphInstanceKey<TKey> { Value: var left }
+            && second is GraphInstanceKey<TKey> { Value: var right }
+            && _comparer.Equals(left, right);
 
         public int GetHashCode(
-            object value
-        ) => _comparer.GetHashCode((TKey)value);
+            GraphInstanceKey value
+        ) => _comparer.GetHashCode(value.Require<TKey>());
     }
 
     private sealed record Publication(
         GraphBinding Binding,
         GraphNodeIndexDescriptor Index,
-        object GraphKey
+        GraphInstanceKey GraphKey
     )
     {
         internal bool Ending { get; set; }

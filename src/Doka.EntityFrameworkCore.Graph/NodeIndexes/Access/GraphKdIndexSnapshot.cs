@@ -5,7 +5,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <remarks>Coordinates and references are captured index data, not historical Host entities.</remarks>
 [PublicAPI]
-public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
+public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable, IGraphNodeIndexProcessGeneration
     where TGraphKey : notnull
     where TNodeKey : notnull
 {
@@ -69,6 +69,8 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
         _process = null;
         _pin?.Dispose();
     }
+
+    void IGraphNodeIndexProcessGeneration.Invalidate() => Invalidate();
 
     internal GraphKdIndexSnapshot<TGraphKey, TNodeKey> Rebind(
         GraphNodeIndexBinding<TGraphKey, TNodeKey> binding
@@ -253,10 +255,10 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
             open,
             new GraphNodeIndexProjectionBinding<GraphKdMatch<TGraphKey, TNodeKey>>(
                 _binding.Host,
-                _binding.Graph.Key,
+                _binding.GraphInstance,
                 _binding.Descriptor,
                 _binding.Platform,
-                static match => match.Node.Key,
+                static (match, key) => GraphRelationalProjection.Split(key, match.Node.Key),
                 readInSession));
     }
 
@@ -366,7 +368,7 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable
         new GraphNodeIndexGenerationStore<TNodeKey>(
             _binding.Host,
             _binding.Descriptor,
-            _binding.Graph.Key,
+            _binding.GraphInstance,
             session),
         _stored ?? throw new InvalidOperationException("The snapshot has no stored generation."),
         _binding.Graph,

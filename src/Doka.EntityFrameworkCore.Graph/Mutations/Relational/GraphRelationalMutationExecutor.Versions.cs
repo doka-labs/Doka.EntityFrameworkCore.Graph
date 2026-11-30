@@ -51,7 +51,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphVersionE
                 }
 
                 await foreach (var row in store
-                    .ReadScanRowsAsync(source, store.GraphKey, null, callbackCancellationToken)
+                    .ReadScanRowsAsync(source, null, callbackCancellationToken)
 
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -156,7 +156,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphVersionE
     public Task<GraphVersionState> ReadVersionAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphVersionRole role,
-        object? key,
+        GraphSourceKey? key,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull

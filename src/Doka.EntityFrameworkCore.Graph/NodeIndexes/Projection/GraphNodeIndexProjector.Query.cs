@@ -24,7 +24,7 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
         for (var index = 0; index < batch.Count; index++)
         {
             execution.AcquireTransition();
-            var values = GraphRelationalProjection.Split(key, _binding.NodeKey(batch[index]));
+            var values = _binding.SplitNodeKey(batch[index], key);
             var equal = GraphRelationalProjection.EqualComponents(key, row, values);
             predicate = Expression.OrElse(predicate, equal);
 

@@ -131,7 +131,7 @@ internal static partial class MySqlGraphNodeWriter
 
             var protection = Protection!;
             var before = await protection
-                .LifecycleNodeAsync(_request.Key, true, cancellationToken)
+                .LifecycleNodeAsync(_request.KeyCarrier, true, cancellationToken)
                 .ConfigureAwait(false);
 
             await MySqlGraphVersions
@@ -140,7 +140,7 @@ internal static partial class MySqlGraphNodeWriter
                     protection,
                     OperationBinding,
                     GraphVersionRole.Node,
-                    _request.Key,
+                    _request.KeyCarrier,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -153,7 +153,7 @@ internal static partial class MySqlGraphNodeWriter
                     .ConfigureAwait(false);
 
                 var current = await protection
-                        .LifecycleNodeAsync(_request.Key, false, cancellationToken)
+                        .LifecycleNodeAsync(_request.KeyCarrier, false, cancellationToken)
                         .ConfigureAwait(false)
                     ?? throw Invalid("The Host addition callback did not establish the addressed node.");
 
@@ -184,7 +184,7 @@ internal static partial class MySqlGraphNodeWriter
                 await PublishIndexesAsync(
                         scope,
                         Binding,
-                        OperationBinding.Graph.Key,
+                        OperationBinding.GraphInstance,
                         current.Source,
                         null,
                         cancellationToken)
@@ -232,7 +232,7 @@ internal static partial class MySqlGraphNodeWriter
                 }
 
                 var candidate = await protection
-                    .LifecycleNodeValuesAsync(source, _request.Key, cancellationToken)
+                    .LifecycleNodeValuesAsync(source, _request.KeyCarrier, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (candidate is null)
@@ -279,7 +279,7 @@ internal static partial class MySqlGraphNodeWriter
             }
 
             var inserted = await protection
-                    .LifecycleNodeAsync(_request.Key, false, cancellationToken)
+                    .LifecycleNodeAsync(_request.KeyCarrier, false, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw Invalid("The inserted node did not enter its declared current participation.");
 
@@ -308,7 +308,7 @@ internal static partial class MySqlGraphNodeWriter
             await PublishIndexesAsync(
                     scope,
                     Binding,
-                    OperationBinding.Graph.Key,
+                    OperationBinding.GraphInstance,
                     inserted.Source,
                     null,
                     cancellationToken)
@@ -325,7 +325,7 @@ internal static partial class MySqlGraphNodeWriter
         )
         {
             var key = row.Source.Key ?? throw Invalid("An actual node has no canonical identity.");
-            var canonical = (TNodeKey)MySqlGraphProjection.Compose(key, row.Root.Components(key, row.Values));
+            var canonical = MySqlGraphProjection.Compose<TNodeKey>(key, row.Root.Components(key, row.Values));
 
             return new GraphNodeAddReceipt<TGraphKey, TNodeKey>(
                 outcome,
@@ -359,7 +359,7 @@ internal static partial class MySqlGraphNodeWriter
 
             var protection = Protection!;
             var node = await protection
-                .LifecycleNodeAsync(_request.Key, true, cancellationToken)
+                .LifecycleNodeAsync(_request.KeyCarrier, true, cancellationToken)
                 .ConfigureAwait(false);
 
             await MySqlGraphVersions
@@ -368,7 +368,7 @@ internal static partial class MySqlGraphNodeWriter
                     protection,
                     OperationBinding,
                     GraphVersionRole.Node,
-                    _request.Key,
+                    _request.KeyCarrier,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -387,7 +387,7 @@ internal static partial class MySqlGraphNodeWriter
                         .ConfigureAwait(false);
 
                     if (await protection
-                        .LifecycleNodeAsync(_request.Key, false, cancellationToken)
+                        .LifecycleNodeAsync(_request.KeyCarrier, false, cancellationToken)
                         .ConfigureAwait(false) is not null)
                     {
                         throw Invalid("The Host removal callback left the addressed node participating.");
@@ -471,7 +471,7 @@ internal static partial class MySqlGraphNodeWriter
             }
 
             if (await protection
-                    .LifecycleNodeAsync(_request.Key, false, cancellationToken)
+                    .LifecycleNodeAsync(_request.KeyCarrier, false, cancellationToken)
                     .ConfigureAwait(false)
                 is not null)
             {
@@ -484,7 +484,7 @@ internal static partial class MySqlGraphNodeWriter
             await PublishIndexesAsync(
                     scope,
                     Binding,
-                    OperationBinding.Graph.Key,
+                    OperationBinding.GraphInstance,
                     node.Source,
                     null,
                     cancellationToken)

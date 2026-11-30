@@ -45,7 +45,7 @@ internal sealed class GraphNodeIndexPopulation<TGraphKey, TNodeKey> : IDisposabl
             await foreach (var row in GraphNodeIndexSourceReader
                 .ReadAsync<TNodeKey>(
                     binding.Host,
-                    binding.Graph.Key,
+                    binding.GraphInstance,
                     binding.Descriptor,
                     binding.Platform,
                     session,
@@ -141,7 +141,7 @@ internal sealed class GraphNodeIndexPopulation<TGraphKey, TNodeKey> : IDisposabl
             // WHY: A nullable scalar sort key is not a required node identity; its explicit null has no substitute.
             var sortKey = key.Compose is null && row.SortValues[0] is null
                 ? default!
-                : (TSortKey)GraphRelationalProjection.Compose(key, row.SortValues);
+                : GraphRelationalProjection.Compose<TSortKey>(key, row.SortValues);
 
             result.Set(
                 new NodeReference<TGraphKey, TNodeKey>(binding.Graph, row.Key),

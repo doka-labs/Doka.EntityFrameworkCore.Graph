@@ -53,6 +53,8 @@ internal static class GraphQueryFingerprint
         return Convert.ToHexString(SHA256.HashData(buffer.WrittenSpan));
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal static string CreateKeyBinding(
         IReadOnlyList<object?> qualifiedComponents
     )
@@ -230,6 +232,8 @@ internal static class GraphQueryFingerprint
             return base.VisitExtension(node);
         }
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         private static bool TryReadCaptured(
             Expression expression,
             out object? value
@@ -255,6 +259,8 @@ internal static class GraphQueryFingerprint
             }
         }
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         private void WriteBindingValue(
             object? value
         )
@@ -304,7 +310,7 @@ internal static class GraphQueryFingerprint
                     if (definition == typeof(HashSet<>))
                     {
                         // WHY: A set's insertion and bucket order is not part of its query value semantics.
-                        var components = new List<string>();
+                        List<string> components = [];
 
                         foreach (var component in sequence)
                         {

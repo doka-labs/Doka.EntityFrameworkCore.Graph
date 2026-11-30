@@ -340,6 +340,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
                 "The native server did not return its transaction activity.");
         }
 
+        // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does not
+        // block; the async overload would only add a state machine per cell.
+        // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
         if (reader.IsDBNull(0))
         {
             throw new GraphQueryException(
@@ -559,6 +562,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
                     .ReadAsync(cancellationToken)
                     .ConfigureAwait(false))
                 {
+                    // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter
+                    // does not block; the async overload would only add a state machine per cell.
+                    // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                     if (observed >= count
                         || data.GetInt32(0) != observed
                         || data.IsDBNull(1)

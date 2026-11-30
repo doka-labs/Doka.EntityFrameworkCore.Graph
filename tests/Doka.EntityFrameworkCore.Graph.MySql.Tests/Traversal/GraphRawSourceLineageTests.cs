@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Separates observed physical row lineage from an independently injective graph identity.</summary>
 public sealed class GraphRawSourceLineageTests
 {
+    // WHY: The static model callback that reads this probe is shared by every test in the process and receives no test
+    // context; AsyncLocal scopes the probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<NullReadState?> s_nullReads = new();
     private readonly GraphDatabaseFixture _servers;
 
@@ -115,8 +117,8 @@ public sealed class GraphRawSourceLineageTests
         var source = binding.Descriptor.Sources.Single(value => value.Kind is GraphSourceKind.Edge);
         var logical = source.Metadata.FindProperty(nameof(RawLineageEdge.Id))!;
         var locator = source.Metadata.FindProperty(nameof(RawLineageEdge.Storage))!;
-        var identities = new List<long>();
-        var decodedLocators = new List<long>();
+        List<long> identities = [];
+        List<long> decodedLocators = [];
         var ended = false;
         using var observation = database.Probe.Observe();
 
@@ -207,11 +209,11 @@ public sealed class GraphRawSourceLineageTests
             Expression.Constant(null, typeof(long?)),
         ];
 
-        var identities = new List<long>();
-        var decodedLocators = new List<long>();
-        var durations = new List<TimeSpan>();
-        var missing = new List<object?>();
-        var ordinals = new List<int>();
+        List<long> identities = [];
+        List<long> decodedLocators = [];
+        List<TimeSpan> durations = [];
+        List<object?> missing = [];
+        List<int> ordinals = [];
         using var observation = database.Probe.Observe();
 
         // Act
@@ -295,7 +297,7 @@ public sealed class GraphRawSourceLineageTests
             GraphRelationalProjection.Property(row, source.Metadata.FindProperty(nameof(RawLineageEdge.Storage))!),
         ];
 
-        var identities = new List<long>();
+        List<long> identities = [];
         var ended = false;
         using var observation = database.Probe.Observe();
 
@@ -390,6 +392,8 @@ public sealed class GraphRawSourceLineageTests
 
         await using var command = direct.CreateDbCommand();
 
+        // WHY: Release the producer's page, reader, features and scope before the frame completes and the same native
+        // command runs EXPLAIN; the using declarations still release them on a failure path.
         // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
 
@@ -778,7 +782,11 @@ public sealed class GraphRawSourceLineageTests
             object? actual;
 
             // Act
-            using (var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share))
+            using (var current = MySqlGraphWriterSourceQuery.BindScope(
+                frame,
+                source,
+                GraphInstanceKey.Of(7L),
+                MySqlGraphWriterLock.Share))
             {
                 using var rows = await current.ReadAsync(execution, 1, cancellationToken)
                     ?? throw new InvalidOperationException("The genuine nullable model source row is missing.");
@@ -853,7 +861,11 @@ public sealed class GraphRawSourceLineageTests
             Exception? failure;
 
             // Act
-            using (var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share))
+            using (var current = MySqlGraphWriterSourceQuery.BindScope(
+                frame,
+                source,
+                GraphInstanceKey.Of(7L),
+                MySqlGraphWriterLock.Share))
             {
                 failure = await Record.ExceptionAsync(async () =>
                 {
@@ -946,11 +958,15 @@ public sealed class GraphRawSourceLineageTests
             source.Metadata.FindProperty("NullableNumber")!,
         };
 
-        var actual = new List<object?[]>();
+        List<object?[]> actual = [];
         using var observation = database.Probe.Observe();
 
         // Act
-        using (var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share))
+        using (var current = MySqlGraphWriterSourceQuery.BindScope(
+            frame,
+            source,
+            GraphInstanceKey.Of(7L),
+            MySqlGraphWriterLock.Share))
         {
             using var rows = await current.ReadAsync(execution, 8, cancellationToken)
                 ?? throw new InvalidOperationException("The genuine masked model source rows are missing.");

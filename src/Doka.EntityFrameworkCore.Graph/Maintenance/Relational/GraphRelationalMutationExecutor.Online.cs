@@ -48,6 +48,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphOnlineRe
             ? null
             : operation.Execution?.Current);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <inheritdoc />
     public async Task<GraphOnlineRebuildObservation> ObserveOnlineRebuildAsync<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding,
@@ -78,7 +80,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphOnlineRe
 
         // WHY: Build one left-associated scope predicate in the existing dictionary traversal order.
         // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
-        foreach (var pair in GraphRelationalAdjacencyState.Scope(binding.Descriptor, binding.Graph.Key, source))
+        foreach (var pair in GraphRelationalAdjacencyState.Scope(binding.Descriptor, binding.GraphInstance, source))
         {
             predicate = Expression.AndAlso(
                 predicate,

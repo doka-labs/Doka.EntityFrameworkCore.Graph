@@ -80,7 +80,7 @@ public sealed class GraphSetUniformBatchTests
             true,
             cancellationToken);
 
-        await using var tables = new MySqlGraphSetTable(session, 7L);
+        await using var tables = new MySqlGraphSetTable(session, GraphInstanceKey.Of(7L));
         var address = await tables.CreateAsync(cancellationToken);
         fault.Address = address;
         object?[][] input = schedule is "shape"

@@ -141,7 +141,7 @@ public sealed partial class GraphMigrationDatabase
             .GetRelationalModel();
 
         var tables = model.Tables.Where(table => table.Name.StartsWith("MigrationAdjacency", StringComparison.Ordinal));
-        var rows = new List<(string Table, long Count)>();
+        List<(string Table, long Count)> rows = [];
         var sql = context.GetService<ISqlGenerationHelper>();
         await context.Database.OpenConnectionAsync(cancellationToken);
 
@@ -189,7 +189,7 @@ public sealed partial class GraphMigrationDatabase
         var tables = model.Tables.Where(table => table.Name is not
             ("MigrationInstances" or "MigrationNodes" or "MigrationEdges"));
 
-        var rows = new List<string>();
+        List<string> rows = [];
         var sql = context.GetService<ISqlGenerationHelper>();
         await context.Database.OpenConnectionAsync(cancellationToken);
 

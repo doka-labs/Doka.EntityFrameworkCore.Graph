@@ -107,6 +107,8 @@ internal static class GraphNodeIndexImpact
             : changes.AsReadOnly();
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Selects live indexes affected by a protected direct node write without reading source rows.</summary>
     internal static IReadOnlyList<GraphNodeIndexDescriptor> Affected(
         GraphModelDescriptor definition,
@@ -195,7 +197,7 @@ internal static class GraphNodeIndexImpact
             for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
             {
                 var source = definition.Sources[sourceIndex];
-                var inputs = new List<Input>();
+                List<Input> inputs = [];
                 var participation = GraphModelFactSelection.ParticipationProperties(source);
 
                 // WHY: The definition supplies an indexed immutable index declaration collection.
@@ -257,6 +259,8 @@ internal sealed record GraphNodeIndexChange(
     GraphHostMutationPlan.EntrySnapshot Entry
 )
 {
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal object?[] ReadDomain(
         bool original,
         GraphHostProofSaveAttempt? attempt = null
@@ -270,7 +274,7 @@ internal sealed record GraphNodeIndexChange(
         if (key is null)
         {
             return Binding.Definition.FixedInstanceKey is { } fixedKey
-                ? [fixedKey]
+                ? [fixedKey.UntypedValue]
                 : throw GraphHostProofSavePlan.Invalid(
                     "An inherited live index domain requires its existing native owner resolution.");
         }

@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Retains the actual opaque encoder input and native facets without granting row participation.</summary>
 public sealed class GraphOwnerImageInputTests
 {
+    // WHY: The static model callback that reads this probe is shared by every test in the process and receives no test
+    // context; AsyncLocal scopes the probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<EncodingCalls?> s_calls = new();
     private readonly GraphDatabaseFixture _servers;
 

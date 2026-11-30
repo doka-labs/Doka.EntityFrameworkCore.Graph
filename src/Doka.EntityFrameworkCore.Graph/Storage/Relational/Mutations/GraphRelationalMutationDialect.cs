@@ -25,7 +25,7 @@ internal abstract class GraphRelationalMutationDialect
     internal abstract ValueTask ProtectAsync(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     );
 
@@ -34,7 +34,7 @@ internal abstract class GraphRelationalMutationDialect
     internal virtual ValueTask ProtectLocalDefinitionAsync(
         GraphRelationalSessionLease lease,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken,
         GraphRelationalNativeGraphDomains? domains = null
     ) => ValueTask.CompletedTask;
@@ -55,6 +55,8 @@ internal abstract class GraphRelationalMutationDialect
         CancellationToken cancellationToken
     ) => ValueTask.CompletedTask;
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Restores native point protection released by rollback before comparing an original image.</summary>
     /// <remarks>Engines retaining initial writer/range protection need no additional native acquisition.</remarks>
     internal virtual ValueTask<bool> ProtectReconciledRowAsync(
@@ -69,7 +71,7 @@ internal abstract class GraphRelationalMutationDialect
     internal abstract ValueTask ProtectDatabaseImagesAsync(
         GraphRelationalSessionLease lease,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken,
         GraphRelationalNativeGraphDomains? domains = null
     );

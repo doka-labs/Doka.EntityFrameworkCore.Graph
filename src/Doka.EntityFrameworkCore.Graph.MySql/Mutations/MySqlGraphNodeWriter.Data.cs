@@ -50,7 +50,7 @@ internal static partial class MySqlGraphNodeWriter
 
             var protection = Protection!;
             var node = await protection
-                    .LifecycleNodeAsync(_request.Operation.Key, true, cancellationToken)
+                    .LifecycleNodeAsync(_request.Operation.KeyCarrier, true, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw new GraphReferenceException(GraphReferenceRole.Node, "The addressed node is absent.");
 
@@ -60,7 +60,7 @@ internal static partial class MySqlGraphNodeWriter
                     protection,
                     OperationBinding,
                     GraphVersionRole.Node,
-                    _request.Operation.Key,
+                    _request.Operation.KeyCarrier,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -92,7 +92,7 @@ internal static partial class MySqlGraphNodeWriter
                 .ConfigureAwait(false);
 
             var sources = DependencySources(node.Source);
-            var originals = new List<MySqlGraphWriteProtection.ProtectedRow>();
+            List<MySqlGraphWriteProtection.ProtectedRow> originals = [];
             await MergeAsync(originals, incident, cancellationToken)
                 .ConfigureAwait(false);
 
@@ -165,7 +165,7 @@ internal static partial class MySqlGraphNodeWriter
             var current = await UpdateNodeAsync(protection, node, claims, incident.Count != 0, cancellationToken)
                 .ConfigureAwait(false);
 
-            var final = new List<MySqlGraphWriteProtection.ProtectedRow>();
+            List<MySqlGraphWriteProtection.ProtectedRow> final = [];
             var currentIncident = await protection
                 .LifecycleCurrentIncidentAsync(current ?? node, cancellationToken)
                 .ConfigureAwait(false);
@@ -253,7 +253,7 @@ internal static partial class MySqlGraphNodeWriter
             await PublishIndexesAsync(
                     scope,
                     Binding,
-                    OperationBinding.Graph.Key,
+                    OperationBinding.GraphInstance,
                     node.Source,
                     claims.Values,
                     cancellationToken)
@@ -400,7 +400,7 @@ internal static partial class MySqlGraphNodeWriter
                         }
 
                         var after = await protection
-                            .LifecycleNodeAsync(_request.Operation.Key, false, operationCancellationToken)
+                            .LifecycleNodeAsync(_request.Operation.KeyCarrier, false, operationCancellationToken)
                             .ConfigureAwait(false);
 
                         if (after is null
@@ -420,7 +420,7 @@ internal static partial class MySqlGraphNodeWriter
             GraphSourceDescriptor node
         )
         {
-            var result = new List<GraphSourceDescriptor>();
+            List<GraphSourceDescriptor> result = [];
 
             // WHY: DependencySources appends Binding.Descriptor.HostReadProofs entries directly in their existing
             // traversal order.

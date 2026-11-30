@@ -201,6 +201,9 @@ internal static partial class MySqlGraphNativeColumnFacts
                         throw Unsupported("Installed column qualification returned an ambiguous physical address.");
                     }
 
+                    // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter
+                    // does not block; the async overload would only add a state machine per cell.
+                    // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                     columns[position] = new Column(
                         data.GetString(1),
                         data.GetString(2),
@@ -975,7 +978,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                 locator.RequireCurrent(frame, table);
                 var store = table.Store;
                 var selected = properties.ToArray();
-                var addresses = new List<Address>();
+                List<Address> addresses = [];
                 var positions = new int[selected.Length];
                 var byColumn = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 var declarations = new GraphNativePropertyFacts[selected.Length];

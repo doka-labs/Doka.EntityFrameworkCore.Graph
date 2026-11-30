@@ -31,7 +31,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
 
     internal GraphRelationalDbMutationStore(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalOwnedReadSession session,
         GraphRelationalReadPlatform platform,
         GraphRelationalMutationDialect dialect,
@@ -61,7 +61,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
     private string Marker => _owner._marker;
 
     internal override GraphBinding Binding { get; }
-    internal override object GraphKey { get; }
+    internal override GraphInstanceKey GraphKey { get; }
     internal override GraphExecutionScope Execution => _session.Execution;
     internal override GraphRelationalMutationBoundary Boundary => _boundary;
     internal override GraphRelationalReadSession ReadSession => _session;
@@ -94,7 +94,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
     }
 
     internal override async ValueTask ProtectDefinitionAsync(
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     )
     {
@@ -155,15 +155,19 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
     internal override ValueTask RequireVersionsAsync(
         IReadOnlyList<GraphVersionState> versions,
         GraphVersionRole role,
-        object? ownerKey,
+        GraphSourceKey? ownerKey,
         CancellationToken cancellationToken
     ) => GraphRelationalMutationState.RequireVersionsAsync(this, versions, role, ownerKey, cancellationToken);
 
     internal override ValueTask RecordChangedAsync(
         GraphSourceKind kind,
-        object ownerKey,
+        GraphSourceKey ownerKey,
         CancellationToken cancellationToken
     ) => GraphRelationalMutationState.RecordChangedAsync(this, kind, ownerKey, cancellationToken);
+
+    internal override ValueTask RecordInstanceChangedAsync(
+        CancellationToken cancellationToken
+    ) => GraphRelationalMutationState.RecordInstanceChangedAsync(this, cancellationToken);
 
     public override async ValueTask CompleteAsync(
         CancellationToken cancellationToken
@@ -504,7 +508,8 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
         CancellationToken cancellationToken
     )
     {
-        await using var command = Lease.CreateCommand(sql, cancellationToken);
+        var command = Lease.CreateCommand(sql, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         await command
             .ExecuteNonQueryAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -517,7 +522,8 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
         CancellationToken cancellationToken
     )
     {
-        await using var command = Lease.CreateCleanupCommand(sql, cancellationToken);
+        var command = Lease.CreateCleanupCommand(sql, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         await command
             .ExecuteNonQueryAsync(cancellationToken)
             .ConfigureAwait(false);

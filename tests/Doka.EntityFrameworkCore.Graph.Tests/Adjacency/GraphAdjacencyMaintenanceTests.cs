@@ -277,7 +277,7 @@ public sealed class GraphAdjacencyMaintenanceTests
     {
         // Arrange
         var scope = (GraphAdjacencyRetirementScope)scopeValue;
-        var calls = new List<string>();
+        List<string> calls = [];
 
         // Act
         await GraphAdjacencyMaintenance.RetireAsync(

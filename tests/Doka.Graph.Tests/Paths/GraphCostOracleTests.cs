@@ -547,7 +547,7 @@ public sealed class GraphCostOracleTests
         bool signed
     )
     {
-        var edges = new List<CostTestEdge<int, long>>();
+        List<CostTestEdge<int, long>> edges = [];
         var radix = signed
             ? 4
             : 3;
@@ -716,7 +716,7 @@ public sealed class GraphCostOracleTests
         GraphTraversalDirection direction
     )
     {
-        var arcs = new List<OracleArc>();
+        List<OracleArc> arcs = [];
 
         // WHY: Expand indexed original edges in order into the independent directed arc model.
         // ReSharper disable once ForCanBeConvertedToForeach

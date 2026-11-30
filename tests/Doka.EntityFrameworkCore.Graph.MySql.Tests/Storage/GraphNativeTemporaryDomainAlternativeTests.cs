@@ -85,8 +85,8 @@ public sealed class GraphNativeTemporaryDomainAlternativeTests
             cancellationToken);
 
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        var enumActual = new List<string>();
-        var setActual = new List<string>();
+        List<string> enumActual = [];
+        List<string> setActual = [];
 
         // Act
         await ObserveCursorFiniteAsync(
@@ -157,7 +157,7 @@ public sealed class GraphNativeTemporaryDomainAlternativeTests
             "nul\0inside",
             "line\nfeed",
             "carriage\rreturn",
-            "sub\u001ainside",
+            "sub" + (char)0x001A + "inside",
             "q'uote",
             "back\\slash",
             "\U0001F642",
@@ -174,9 +174,9 @@ public sealed class GraphNativeTemporaryDomainAlternativeTests
             cancellationToken);
 
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        var enumActual = new List<string>();
-        var setActual = new List<string>();
-        var catalog = new List<string>();
+        List<string> enumActual = [];
+        List<string> setActual = [];
+        List<string> catalog = [];
 
         // Act
         await ObserveCursorFiniteAsync(
@@ -322,7 +322,7 @@ public sealed class GraphNativeTemporaryDomainAlternativeTests
             "Copied",
             cancellationToken);
 
-        var actual = new List<string>();
+        List<string> actual = [];
         int inserted;
 
         // Act

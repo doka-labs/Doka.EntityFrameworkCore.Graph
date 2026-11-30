@@ -1,5 +1,8 @@
 namespace Doka.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Adapts the ordered finite exception contract without materializing the complete stream.</summary>
 /// <remarks>Unlike arbitrary true-bound cuts, finite batches promise disjoint order and bounded coverage.</remarks>
 internal sealed class GraphFiniteRecurrenceCuts : IAsyncDisposable

@@ -304,7 +304,7 @@ public sealed partial class ProviderNodeIndexTests
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         // WHY: ReadAsync already receives this token; retain explicit demand cancellation without a linked token.
         // ReSharper disable once RedundantWithCancellation

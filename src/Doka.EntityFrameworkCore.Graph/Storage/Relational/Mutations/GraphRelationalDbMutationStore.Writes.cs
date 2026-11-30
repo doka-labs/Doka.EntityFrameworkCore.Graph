@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 internal sealed partial class GraphRelationalDbMutationStore
 {
     internal override async ValueTask<bool> MatchAsync(
@@ -11,7 +13,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         Validate(cancellationToken);
         RequireSource(row.Source);
         var table = Table(row.Source);
-        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var address = table.Match(command, table.AddressValues(row));
         var desired = table.Match(command, claims);
         command.CommandText = $$"""
@@ -58,7 +61,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             .Distinct()
             .ToArray();
 
-        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var columns = new List<string>(values.Count);
         var slots = new List<string>(values.Count);
 
@@ -115,9 +119,11 @@ internal sealed partial class GraphRelationalDbMutationStore
         UnverifiedDispatch = true;
         var output = new Dictionary<IProperty, object?>(returning.Length);
 
-        await using (var reader = await command
+        var reader = await command
             .ExecuteReaderAsync(cancellationToken)
-            .ConfigureAwait(false))
+            .ConfigureAwait(false);
+
+        await using (reader.ConfigureAwait(false))
         {
             if (reader.FieldCount != returning.Length
                 || !await reader
@@ -184,7 +190,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         await CaptureWriteBeforeAsync(row, locator, values.Keys.ToArray(), cancellationToken)
             .ConfigureAwait(false);
 
-        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var assignments = new List<string>(values.Count);
 
         // WHY: Bind dictionary values to native parameters while constructing the corresponding assignment clauses.
@@ -226,7 +233,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         await CaptureBeforeAsync(row.Source, locator, row.Values, cancellationToken)
             .ConfigureAwait(false);
 
-        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         command.CommandText = _dialect.DeleteCountSql(table.Address, table.Match(command, locator));
 
         return await ExecuteEffectCountAsync(command, cancellationToken)
@@ -244,14 +252,20 @@ internal sealed partial class GraphRelationalDbMutationStore
         _boundary.BeforeEffect();
         UnverifiedDispatch = true;
         var count = 0;
-        await using (var reader = await command
+        var reader = await command
             .ExecuteReaderAsync(cancellationToken)
-            .ConfigureAwait(false))
+            .ConfigureAwait(false);
+
+        await using (reader.ConfigureAwait(false))
         {
             if (reader.FieldCount != 1)
             {
                 throw Invariant("A native mutation changed its qualified affected-row output layout.");
             }
+
+// WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does not block; the
+// async overload would only add a state machine per cell.
+// https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
 
             if (_dialect.HasScalarAffectedCount)
             {
@@ -427,7 +441,8 @@ internal sealed partial class GraphRelationalDbMutationStore
                 continue;
             }
 
-            await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
+            var command = Lease.CreateCommand(string.Empty, cancellationToken);
+            await using var commandDisposal = command.ConfigureAwait(false);
             var current = table.Match(command, locator);
             var parts = new List<string>(previous.Locator.Count);
 
@@ -615,9 +630,11 @@ internal sealed partial class GraphRelationalDbMutationStore
     )
     {
         var table = Table(source);
-        await using var command = cleanup
+        var command = cleanup
             ? Lease.CreateCleanupCommand(string.Empty, cancellationToken)
             : Lease.CreateCommand(string.Empty, cancellationToken);
+
+        await using var commandDisposal = command.ConfigureAwait(false);
 
         var address = table.Match(command, locator);
         var predicate = values is null
@@ -651,6 +668,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         private bool _disposed;
         private long _reserved;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         internal BeforeImage(
             GraphSourceDescriptor source,
             IReadOnlyDictionary<IProperty, object?> locator,
@@ -696,6 +715,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             _execution.Release(_reserved);
         }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         internal void IncludeUnchangedFields(
             GraphRelationalMutationTable incoming,
             IReadOnlyDictionary<IProperty, object?>? values

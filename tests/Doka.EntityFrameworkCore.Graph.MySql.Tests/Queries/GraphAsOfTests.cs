@@ -11,6 +11,8 @@ public sealed class GraphAsOfTests
         0,
         DateTimeKind.Utc);
 
+    // WHY: The static model callback that reads this probe is shared by every test in the process and receives no test
+    // context; AsyncLocal scopes the probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<int> s_conversions = new();
     private readonly GraphDatabaseFixture _fixture;
 
@@ -331,8 +333,8 @@ public sealed class GraphAsOfTests
             .Select(command => command.Sql)
             .ToArray();
 
-        var catalogs = new List<List<Dictionary<string, object?>>>();
-        var plans = new List<List<Dictionary<string, object?>>>();
+        List<List<Dictionary<string, object?>>> catalogs = [];
+        List<List<Dictionary<string, object?>>> plans = [];
 
         for (var index = 0; index < creates.Length; index++)
         {

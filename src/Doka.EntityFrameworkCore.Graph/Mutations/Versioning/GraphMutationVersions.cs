@@ -124,7 +124,7 @@ public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
                 .ReadAsync<TGraphKey, TNodeKey, TEdgeKey>(
                     Binding,
                     GraphVersionRole.Edge,
-                    _key,
+                    GraphSourceKey.Of(_key),
                     cancellationToken)
                 .ConfigureAwait(false));
     }
@@ -165,7 +165,7 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
                 .ReadAsync<TGraphKey, TNodeKey, TEdgeKey>(
                     Binding,
                     GraphVersionRole.Node,
-                    _key,
+                    GraphSourceKey.Of(_key),
                     cancellationToken)
                 .ConfigureAwait(false));
     }

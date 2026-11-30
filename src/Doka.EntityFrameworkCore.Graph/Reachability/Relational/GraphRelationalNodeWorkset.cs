@@ -8,7 +8,11 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
     private readonly GraphRelationalWorkspaceDialect _dialect;
     private readonly bool _discoveryRounds;
     private readonly Dictionary<string, GraphNativeValueFacts> _facts = new(StringComparer.Ordinal);
+
     private readonly GraphKeyDescriptor? _graph;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly object?[] _graphParts;
     private readonly GraphKeyDescriptor _key;
     private readonly IEntityType _metadata;
@@ -34,7 +38,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
 
     private GraphRelationalNodeWorkset(
         GraphBinding binding,
-        object graph,
+        GraphInstanceKey graph,
         GraphRelationalReadSession session,
         GraphRelationalWorkspaceDialect dialect,
         bool discoveryRounds
@@ -68,7 +72,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
     /// <summary>Uses the source's existing native session rather than acquiring a competing connection lease.</summary>
     internal static async ValueTask<GraphWorkset<TNodeKey>> CreateAsync(
         GraphBinding binding,
-        object graph,
+        GraphInstanceKey graph,
         GraphRelationalReadSession session,
         GraphRelationalWorkspaceDialect dialect,
         CancellationToken cancellationToken,
@@ -336,7 +340,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
 
     private List<GraphRelationalWorkspaceParameter> ScopeParameters()
     {
-        var values = new List<GraphRelationalWorkspaceParameter> { Parameter("OperationId", _operation) };
+        List<GraphRelationalWorkspaceParameter> values = [Parameter("OperationId", _operation)];
 
         // WHY: Pair graph values with their exact positional SQL parameter names.
         // ReSharper disable once LoopCanBeConvertedToQuery
@@ -348,6 +352,8 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
         return values;
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private GraphRelationalWorkspaceParameter Parameter(
         string property,
         object? value,

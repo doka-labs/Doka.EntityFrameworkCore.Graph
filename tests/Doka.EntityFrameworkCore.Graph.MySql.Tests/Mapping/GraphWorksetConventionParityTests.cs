@@ -424,7 +424,7 @@ public sealed class GraphWorksetConventionParityTests
         GraphWorksetDescriptor workset
     )
     {
-        var result = new List<string>();
+        List<string> result = [];
 
         foreach (var name in new[] { workset.HeaderEntityName, workset.NodeEntityName })
         {

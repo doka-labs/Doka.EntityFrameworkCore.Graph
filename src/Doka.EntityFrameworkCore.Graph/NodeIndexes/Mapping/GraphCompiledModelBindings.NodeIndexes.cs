@@ -17,7 +17,7 @@ internal static partial class GraphCompiledModelBindings
             }
 
             var names = new HashSet<string>(StringComparer.Ordinal);
-            var result = new List<GraphNodeIndexDescriptor>();
+            List<GraphNodeIndexDescriptor> result = [];
 
             foreach (var value in values.EnumerateArray())
             {
@@ -46,7 +46,7 @@ internal static partial class GraphCompiledModelBindings
                     throw Invalid("A node-index name or algorithm shape is invalid or duplicated.");
                 }
 
-                var contributions = new List<GraphNodeIndexSourceDescriptor>();
+                List<GraphNodeIndexSourceDescriptor> contributions = [];
                 var sourceNames = new HashSet<string>(StringComparer.Ordinal);
 
                 foreach (var entry in value[8]
@@ -173,6 +173,9 @@ internal static partial class GraphCompiledModelBindings
             return new GraphNodeIndexRevisionOwnerDescriptor(entityName, Array.AsReadOnly(columns));
         }
 
+        // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+        // that type.
+        // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
         /// <summary>Requires exact private entity names and genuine typed ownership columns.</summary>
         private GraphNodeIndexTables? NodeIndexTables(
             JsonElement value,

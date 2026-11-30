@@ -53,6 +53,8 @@ public sealed class GraphNativeContinuationTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Selected returns an indexable list; the index loop follows the loop rule for indexable
+            // collections that are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
@@ -112,8 +114,8 @@ public sealed class GraphNativeContinuationTests
         var request = Request(context);
         await using var source = new MySqlGraphReadSource<long, long, long>(request);
         await source.InspectNodeAsync(1, execution, cancellationToken);
-        var values = new List<long>();
-        var sizes = new List<int>();
+        List<long> values = [];
+        List<int> sizes = [];
         var eof = false;
         using var observation = database.Probe.Observe();
         execution.Retain(1);
@@ -257,7 +259,7 @@ public sealed class GraphNativeContinuationTests
         var session = source.GetInitializedSession(execution, cancellationToken);
         await using var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
             session,
-            7L,
+            GraphInstanceKey.Of(7L),
             cancellationToken);
 
         await workset.SeedAsync(9, cancellationToken);
@@ -275,7 +277,7 @@ public sealed class GraphNativeContinuationTests
         await workset.AddNextBatchAsync(new long[] { 1, 2 }, cancellationToken);
         await workset.AdvanceAsync(cancellationToken);
         using var portion = await workset.ReadCurrentAsync(2, cancellationToken);
-        var actual = new List<long>();
+        List<long> actual = [];
         var eof = false;
         using var observation = database.Probe.Observe();
         execution.Retain(1);
@@ -500,7 +502,7 @@ public sealed class GraphNativeContinuationTests
         var session = source.GetInitializedSession(execution, cancellationToken);
         await using var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
             session,
-            7L,
+            GraphInstanceKey.Of(7L),
             cancellationToken);
 
         await workset.SeedAsync(9, cancellationToken);
@@ -638,7 +640,7 @@ public sealed class GraphNativeContinuationTests
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => address.MoveAfter(0, new object?[] { 7L, "Z", 2L }));
         var heldAfterDenial = execution.RetainedRecords;
-        var ordinary = MySqlGraphSourceQuery.Root(context, edge, 7L);
+        var ordinary = MySqlGraphSourceQuery.Root(context, edge, GraphInstanceKey.Of(7L));
         var bounded = address.Direct(ordinary);
         var typed = bounded.Provider.CreateQuery<SeekEdge>(bounded.Expression);
         var remaining = await typed
@@ -680,8 +682,8 @@ public sealed class GraphNativeContinuationTests
         CancellationToken cancellationToken
     )
     {
-        var values = new List<long>();
-        var held = new List<long>();
+        List<long> values = [];
+        List<long> held = [];
         var eof = false;
         var commandStart = probe.Commands.Count;
         var error = await Record.ExceptionAsync(async () =>
@@ -1096,7 +1098,7 @@ public sealed class GraphNativeContinuationTests
             ORDER BY {{order}}
             """;
 
-        var values = new List<long>();
+        List<long> values = [];
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))

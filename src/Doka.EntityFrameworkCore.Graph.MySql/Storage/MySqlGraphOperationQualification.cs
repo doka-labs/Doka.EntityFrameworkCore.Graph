@@ -39,13 +39,13 @@ internal static class MySqlGraphOperationQualification
 
         // WHY: Metadata shape does not establish this execution's transactional view,
         // native identity or provider translation. The source checks them in the same execution scope.
-        var requirements = new List<GraphSupportRequirement>
-        {
+        List<GraphSupportRequirement> requirements =
+        [
             new("CompatibleHostReadViewRequired"),
             new("TransactionalNativeSourcesRequired"),
             new("NativeSourceIdentityQualificationRequired"),
             new("NativeQueryTranslationRequired"),
-        };
+        ];
 
         if (request.Binding.Descriptor.Adjacency is not null
             && request.Operation is not GraphStructuralOperation.ContainsNode)

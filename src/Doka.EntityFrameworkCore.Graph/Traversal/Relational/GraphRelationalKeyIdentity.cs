@@ -250,7 +250,7 @@ internal static class GraphRelationalEndpointMembership
         Func<IEntityType, StoreObjectIdentifier[]> physicalTables
     )
     {
-        var selected = new List<(GraphSourceDescriptor Source, IQueryable Root)>();
+        List<(GraphSourceDescriptor Source, IQueryable Root)> selected = [];
         Expression exists = Expression.Constant(false);
 
         // WHY: Keep ordered index access to bind source and witness metadata in its stored order.

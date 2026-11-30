@@ -65,7 +65,7 @@ internal static partial class MySqlGraphWriterSourceQuery
         )
         {
             RequireQueryEnvelope();
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var sql = Sql(parameters, includePosition);
             var native = MySqlGraphSourceQuery.SqlRoot(
                 _frame.Lease.Context,

@@ -124,9 +124,9 @@ public sealed class GraphSetLookupTests
             new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 10000 }, cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
-        object graphKey = domain == "composite"
-            ? new NativeScopeKey(1, 7)
-            : 7L;
+        GraphInstanceKey graphKey = domain == "composite"
+            ? GraphInstanceKey.Of(new NativeScopeKey(1, 7))
+            : GraphInstanceKey.Of(7L);
 
         await using var tables = new MySqlGraphSetTable(session, graphKey);
         var reference = domain is "wide" or "unbounded";
@@ -148,7 +148,7 @@ public sealed class GraphSetLookupTests
             .ReadParameters(address, cancellationToken)
             .ToList();
 
-        var predicate = new List<string>();
+        List<string> predicate = [];
 
         for (var index = 0; index < tuple.Length; index++)
         {
@@ -619,7 +619,7 @@ public sealed class GraphSetLookupTests
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var native = Assert.IsType<MySqlDataReader>(reader);
-        var rows = new List<Dictionary<string, object?>>();
+        List<Dictionary<string, object?>> rows = [];
 
         while (await native.ReadAsync(cancellationToken))
         {

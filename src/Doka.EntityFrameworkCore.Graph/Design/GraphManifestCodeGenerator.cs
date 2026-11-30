@@ -7,6 +7,8 @@ internal static partial class GraphManifestCodeGenerator
     // serialization freezes its options and reuses the associated metadata cache.
     private static readonly JsonSerializerOptions s_serializerOptions = new() { MaxDepth = 1024 };
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static string Generate(
         IReadOnlyList<GraphModelDescriptor> descriptors
     )
@@ -188,6 +190,8 @@ internal static partial class GraphManifestCodeGenerator
                 .ToArray());
     }
 
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     /// <summary>Writes only a closed primitive grammar; unsupported ordinary bindings remain explicit.</summary>
     private sealed partial class ProfileWriter
     {
@@ -243,7 +247,7 @@ internal static partial class GraphManifestCodeGenerator
             // installed domains before either design or runtime descriptors are published.
             var fixedKey = _descriptor.FixedInstanceKey is { } key
                 ? Constant(
-                    new GraphConstantValue(_descriptor.GraphKeyType, key),
+                    new GraphConstantValue(_descriptor.GraphKeyType, key.UntypedValue),
                     FixedAddressProperty(),
                     _descriptor.NativeFacts?.FixedInstanceKey?.Converter)
                 : null;
@@ -657,7 +661,7 @@ internal static partial class GraphManifestCodeGenerator
                     .ToArray(),
                 Adjacency(_descriptor.Adjacency, false),
                 _descriptor.FixedInstanceKey is { } fixedKey
-                    ? Constant(new GraphConstantValue(_descriptor.GraphKeyType, fixedKey))
+                    ? Constant(new GraphConstantValue(_descriptor.GraphKeyType, fixedKey.UntypedValue))
                     : null,
                 Expr(_descriptor.TimeConverter), _descriptor.HasOpaqueTimeConverter,
                 tables
@@ -989,7 +993,7 @@ internal static partial class GraphManifestCodeGenerator
                 && constant.ValueType == _descriptor.GraphKeyType
                 && _descriptor
                     .FixedInstanceComparer()
-                    .Equals(constant.Value, fixedKey))
+                    .Equals(constant.Value, fixedKey.UntypedValue))
             {
                 // WHY: Fixed dependency reads borrow the same mapped constant authority as the
                 // definition; generated models must not require a second converter or invoke a host getter.

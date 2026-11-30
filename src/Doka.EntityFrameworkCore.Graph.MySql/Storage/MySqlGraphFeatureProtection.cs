@@ -7,7 +7,7 @@ internal static partial class MySqlGraphFeatureProtection
     internal static ValueTask<Protection> AcquireAsync(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphOperand,
+        GraphInstanceKey graphOperand,
         IReadOnlyList<GraphSourceDescriptor> requiredSources,
         CancellationToken cancellationToken
     ) => Protection.CreateAsync(frame, binding, graphOperand, requiredSources, cancellationToken);
@@ -16,7 +16,7 @@ internal static partial class MySqlGraphFeatureProtection
     internal static Protection Bounded(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphOperand
+        GraphInstanceKey graphOperand
     ) => Protection.CreateBounded(frame, binding, graphOperand);
 
     /// <summary>Resolves all native domains of one frozen auxiliary owner input, including real absence.</summary>
@@ -24,10 +24,12 @@ internal static partial class MySqlGraphFeatureProtection
         MySqlGraphMutationScope frame,
         GraphBinding binding,
         GraphSourceDescriptor source,
-        object typedOwnerModel,
+        GraphSourceKey typedOwnerModel,
         CancellationToken cancellationToken
     ) => DomainResolution.ResolveAsync(frame, binding, source, typedOwnerModel, cancellationToken);
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static object?[] ReadParts(
         GraphKeyDescriptor key,
         MySqlGraphPhysicalSource.Page page,
@@ -47,12 +49,14 @@ internal static partial class MySqlGraphFeatureProtection
         return parts;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static object?[] Snapshot(
         GraphKeyDescriptor key,
-        object value
+        GraphKeyValue value
     )
     {
-        var parts = MySqlGraphProjection.Split(key, value);
+        var parts = value.Split(key);
 
         for (var index = 0; index < parts.Length; index++)
         {
@@ -87,12 +91,12 @@ internal static partial class MySqlGraphFeatureProtection
     /// <summary>Retains completed physical source closure on its original frame and canonical operand.</summary>
     internal sealed class Protection : IDisposable
     {
-        private readonly object _graphOperand;
+        private readonly GraphInstanceKey _graphOperand;
         private readonly Builder _owner;
 
         private Protection(
             Builder owner,
-            object graphOperand
+            GraphInstanceKey graphOperand
         )
         {
             _owner = owner;
@@ -113,7 +117,7 @@ internal static partial class MySqlGraphFeatureProtection
         internal static async ValueTask<Protection> CreateAsync(
             MySqlGraphMutationScope frame,
             GraphBinding binding,
-            object graphOperand,
+            GraphInstanceKey graphOperand,
             IReadOnlyList<GraphSourceDescriptor> requiredSources,
             CancellationToken cancellationToken
         )
@@ -140,7 +144,7 @@ internal static partial class MySqlGraphFeatureProtection
         internal static Protection CreateBounded(
             MySqlGraphMutationScope frame,
             GraphBinding binding,
-            object graphOperand
+            GraphInstanceKey graphOperand
         )
         {
             RequireBinding(frame, binding);
@@ -162,17 +166,19 @@ internal static partial class MySqlGraphFeatureProtection
 
         internal ValueTask<MySqlGraphNativeProtectionRead.Prefix> AcquireOwnerRangeAsync(
             GraphSourceDescriptor source,
-            object owner,
+            GraphSourceKey owner,
             CancellationToken cancellationToken
         ) => _owner.AcquireOwnerRangeAsync(source, owner, _graphOperand, cancellationToken);
 
         internal ValueTask<IReadOnlyList<MySqlGraphNativeProtectionRead.Prefix>> AcquireParentRangesAsync(
             GraphSourceDescriptor child,
-            object owner,
+            GraphSourceKey owner,
             CancellationToken cancellationToken
         ) => _owner.AcquireParentRangesAsync(child, owner, _graphOperand, cancellationToken);
 
-        internal ValueTask<object> PotentialSimpleOwnerAsync(
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
+        internal ValueTask<GraphSourceKey> PotentialSimpleOwnerAsync(
             GraphSourceDescriptor source,
             Type keyType,
             Func<IProperty, object?> value,
@@ -184,7 +190,7 @@ internal static partial class MySqlGraphFeatureProtection
             MySqlGraphMutationScope frame,
             GraphBinding binding,
             GraphSourceDescriptor source,
-            object graphOperand
+            GraphInstanceKey graphOperand
         )
         {
             _owner.RequireCurrent(frame, binding);
@@ -201,7 +207,7 @@ internal static partial class MySqlGraphFeatureProtection
             MySqlGraphMutationScope frame,
             GraphBinding binding,
             GraphSourceDescriptor source,
-            object graphOperand
+            GraphInstanceKey graphOperand
         )
         {
             RequireCurrent(frame, binding, source, graphOperand);
@@ -214,7 +220,7 @@ internal static partial class MySqlGraphFeatureProtection
             MySqlGraphMutationScope frame,
             GraphBinding binding,
             GraphSourceDescriptor source,
-            object graphOperand
+            GraphInstanceKey graphOperand
         )
         {
             RequireCurrent(frame, binding, source, graphOperand);
@@ -244,7 +250,7 @@ internal static partial class MySqlGraphFeatureProtection
             Domains = Array.AsReadOnly(
                 owner
                     .Domains
-                    .Select(domain => domain.Value)
+                    .Select(domain => GraphInstanceKey.FromTracked(Binding.Descriptor.GraphKeyType, domain.Value))
 
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
@@ -258,7 +264,7 @@ internal static partial class MySqlGraphFeatureProtection
         internal GraphSourceDescriptor Source { get; }
 
         /// <summary>Gets complete native-distinct canonical graph operands from the protected lookup.</summary>
-        internal IReadOnlyList<object> Domains { get; }
+        internal IReadOnlyList<GraphInstanceKey> Domains { get; }
 
         public void Dispose() => GraphReadCleanup.Throw(_owner.Release(null));
 
@@ -267,7 +273,7 @@ internal static partial class MySqlGraphFeatureProtection
             MySqlGraphMutationScope frame,
             GraphBinding binding,
             GraphSourceDescriptor source,
-            object typedOwnerModel,
+            GraphSourceKey typedOwnerModel,
             CancellationToken cancellationToken
         )
         {
@@ -275,7 +281,10 @@ internal static partial class MySqlGraphFeatureProtection
             _ = GraphSourceScope.Resolve(binding.Descriptor, source);
             var role = GraphSourceScope.OwnerRole(source);
             var key = role.KeyBinding ?? throw Invariant("An auxiliary source has no complete owner input.");
-            var frozen = MySqlGraphProjection.Compose(key, Snapshot(key, typedOwnerModel));
+            var frozen = GraphSourceKey.FromTracked(
+                key.CanonicalType,
+                MySqlGraphProjection.Compose(key, Snapshot(key, typedOwnerModel)));
+
             var owner = new Builder(frame, binding);
 
             try
@@ -487,8 +496,8 @@ internal static partial class MySqlGraphFeatureProtection
 
         internal async ValueTask<MySqlGraphNativeProtectionRead.Prefix> AcquireOwnerRangeAsync(
             GraphSourceDescriptor source,
-            object owner,
-            object graph,
+            GraphSourceKey owner,
+            GraphInstanceKey graph,
             CancellationToken cancellationToken
         )
         {
@@ -514,14 +523,14 @@ internal static partial class MySqlGraphFeatureProtection
 
         internal async ValueTask<IReadOnlyList<MySqlGraphNativeProtectionRead.Prefix>> AcquireParentRangesAsync(
             GraphSourceDescriptor child,
-            object owner,
-            object graph,
+            GraphSourceKey owner,
+            GraphInstanceKey graph,
             CancellationToken cancellationToken
         )
         {
             RequireCurrent(Frame, Binding);
             var parent = Declared(child.OwnerPath ?? throw Invariant("An affected feature has no parent."));
-            var prefixes = new List<MySqlGraphNativeProtectionRead.Prefix>();
+            List<MySqlGraphNativeProtectionRead.Prefix> prefixes = [];
             await LookupAsync(
                     parent,
                     owner,
@@ -542,7 +551,7 @@ internal static partial class MySqlGraphFeatureProtection
         }
 
         internal async ValueTask ProtectAsync(
-            object graph,
+            GraphInstanceKey graph,
             IReadOnlyList<GraphSourceDescriptor> sources,
             CancellationToken cancellationToken
         )
@@ -623,7 +632,7 @@ internal static partial class MySqlGraphFeatureProtection
         private async ValueTask ChildrenAsync(
             GraphSourceDescriptor parent,
             MySqlGraphPhysicalSource.Range range,
-            object graph,
+            GraphInstanceKey graph,
             CancellationToken cancellationToken
         )
         {
@@ -696,7 +705,7 @@ internal static partial class MySqlGraphFeatureProtection
         internal async ValueTask ProtectInputAsync(
             GraphSourceDescriptor source,
             GraphRoleDescriptor role,
-            object owner,
+            GraphSourceKey owner,
             CancellationToken cancellationToken
         )
         {
@@ -774,6 +783,8 @@ internal static partial class MySqlGraphFeatureProtection
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private sealed record Domain(
         object Value,
         object?[] Parts

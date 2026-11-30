@@ -17,11 +17,13 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
             throw new InvalidOperationException("The active Current portion must finish before another is read.");
         }
 
-        await using var command = _session
+        var command = _session
             .Context
             .Database
             .GetDbConnection()
             .CreateCommand();
+
+        await using var commandDisposal = command.ConfigureAwait(false);
 
         var values = ScopeParameters();
 

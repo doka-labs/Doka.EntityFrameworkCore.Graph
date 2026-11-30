@@ -6,6 +6,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
 {
     private sealed class DriverExecutions : IDisposable
     {
+        // WHY: The driver callback that counts executions is shared by the process and receives no benchmark context;
+        // AsyncLocal scopes the count to the current benchmark's asynchronous flow.
         private static readonly AsyncLocal<DriverExecutions?> s_current = new();
         private readonly ActivityListener _listener;
         private readonly DriverExecutions? _previous;

@@ -60,7 +60,7 @@ internal static partial class GraphIndexPlanner
             GraphBoundKey endpoint
         )
         {
-            var properties = new List<IConventionProperty>();
+            List<IConventionProperty> properties = [];
 
             for (var pathIndex = 0; pathIndex < endpoint.CanonicalPaths.Count; pathIndex++)
             {

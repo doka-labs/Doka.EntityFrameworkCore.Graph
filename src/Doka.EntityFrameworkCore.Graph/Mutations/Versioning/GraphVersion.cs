@@ -77,11 +77,15 @@ internal sealed class GraphVersionState
     };
 }
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 internal sealed record GraphVersionField(
     string Property,
     object? Value
 );
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 internal sealed record GraphVersionProof(
     string Entity,
     string Property,
@@ -216,7 +220,7 @@ internal interface IGraphVersionExecutor
     Task<GraphVersionState> ReadVersionAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphVersionRole role,
-        object? key,
+        GraphSourceKey? key,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull
@@ -297,7 +301,7 @@ internal static class GraphVersionOperations
     internal static Task<GraphVersionState> ReadAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphVersionRole role,
-        object? key,
+        GraphSourceKey? key,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull

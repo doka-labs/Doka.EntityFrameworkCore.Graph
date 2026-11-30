@@ -10,7 +10,7 @@ internal static class GraphNodeIndexMaintenance
     internal static ValueTask PublishAsync(
         GraphBinding binding,
         GraphNodeIndexDescriptor index,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalReadSession session,
         CancellationToken cancellationToken
     )
@@ -33,7 +33,7 @@ internal static class GraphNodeIndexMaintenance
     internal static ValueTask EndAsync(
         GraphBinding binding,
         GraphNodeIndexDescriptor index,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalReadSession session,
         CancellationToken cancellationToken
     )
@@ -50,7 +50,7 @@ internal static class GraphNodeIndexMaintenance
     private static async ValueTask PublishTypedAsync<TGraphKey, TNodeKey, TSortKey>(
         GraphBinding host,
         GraphNodeIndexDescriptor index,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalReadSession session,
         bool ending,
         CancellationToken cancellationToken
@@ -60,7 +60,7 @@ internal static class GraphNodeIndexMaintenance
     {
         var execution = new GraphExecutionBinding<TGraphKey>(
             host,
-            new GraphReference<TGraphKey>(host.ReferenceDomain, (TGraphKey)graphKey),
+            new GraphReference<TGraphKey>(host.ReferenceDomain, graphKey.Require<TGraphKey>()),
             null);
 
         var binding =
@@ -138,7 +138,7 @@ internal static class GraphNodeIndexMaintenance
     private sealed class Dispatch
     {
         private readonly Dictionary<GraphNodeIndexDescriptor,
-            Func<GraphBinding, GraphNodeIndexDescriptor, object, GraphRelationalReadSession,
+            Func<GraphBinding, GraphNodeIndexDescriptor, GraphInstanceKey, GraphRelationalReadSession,
                 bool, CancellationToken, ValueTask>> _publishers = new();
 
         internal Dispatch(
@@ -161,14 +161,14 @@ internal static class GraphNodeIndexMaintenance
                 _publishers.Add(
                     index,
                     typed.CreateDelegate<Func<GraphBinding, GraphNodeIndexDescriptor,
-                        object, GraphRelationalReadSession, bool, CancellationToken, ValueTask>>());
+                        GraphInstanceKey, GraphRelationalReadSession, bool, CancellationToken, ValueTask>>());
             }
         }
 
         internal ValueTask Publish(
             GraphBinding binding,
             GraphNodeIndexDescriptor index,
-            object graphKey,
+            GraphInstanceKey graphKey,
             GraphRelationalReadSession session,
             bool ending,
             CancellationToken cancellationToken

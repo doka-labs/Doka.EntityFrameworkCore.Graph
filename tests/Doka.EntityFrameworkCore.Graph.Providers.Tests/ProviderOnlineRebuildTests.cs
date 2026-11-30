@@ -23,7 +23,7 @@ public sealed partial class ProviderOnlineRebuildTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var caller = Context(database);
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> phases = [];
         var savedHost = false;
 
         // Act
@@ -121,7 +121,7 @@ public sealed partial class ProviderOnlineRebuildTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var caller = Context(database);
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> phases = [];
 
         // Act
         var failure = await Record.ExceptionAsync(() => Scope(caller)
@@ -327,7 +327,7 @@ public sealed partial class ProviderOnlineRebuildTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var caller = Context(database);
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> phases = [];
 
         // Act
         var failure = await Record.ExceptionAsync(() => Scope(caller)

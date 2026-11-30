@@ -89,7 +89,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                     typeof(long?));
 
                 var index = access.Descriptor;
-                var store = new GraphNodeIndexGenerationStore<long>(binding, index, 1, session);
+                var store = new GraphNodeIndexGenerationStore<long>(binding, index, GraphInstanceKey.Of(1), session);
                 var generation = Guid.NewGuid();
                 var nodeOrder = Comparer<NodeReference<int, long>>.Create(static (left, right) =>
                     left.Key.CompareTo(right.Key));
@@ -247,7 +247,12 @@ public sealed partial class GraphOrderedIndexSnapshotTests
             }
 
             session.BindMutationBoundary(new TestBoundary());
-            var store = new GraphNodeIndexGenerationStore<long>(binding, access.Descriptor, 1, session);
+            var store = new GraphNodeIndexGenerationStore<long>(
+                binding,
+                access.Descriptor,
+                GraphInstanceKey.Of(1),
+                session);
+
             var rows = new GraphNodeIndexStoredNode<long>[keys.Count];
 
             // WHY: Native rows share the same deterministic identity ordinals as the process tree.
@@ -302,7 +307,12 @@ public sealed partial class GraphOrderedIndexSnapshotTests
 
             session.BindMutationBoundary(new TestBoundary());
             var index = binding.Descriptor.NodeIndexes.Single(candidate => candidate.Name == "rank");
-            var store = new GraphNodeIndexGenerationStore<long>(binding, index, Graph.Key, session);
+            var store = new GraphNodeIndexGenerationStore<long>(
+                binding,
+                index,
+                GraphInstanceKey.Of(Graph.Key),
+                session);
+
             await store.DropAsync(cancellationToken);
         }
     }

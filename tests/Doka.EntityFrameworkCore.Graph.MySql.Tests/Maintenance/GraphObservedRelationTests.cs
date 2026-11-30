@@ -236,7 +236,7 @@ public sealed class GraphObservedRelationTests
                     binding.Descriptor,
                     edge,
                     privateBinding,
-                    7L,
+                    GraphInstanceKey.Of(7L),
                     (dependent, endpoint) =>
                     {
                         Assert.Same(edge, dependent);
@@ -767,11 +767,11 @@ public sealed class GraphObservedRelationTests
         var edge = binding.Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
         var proof = GraphPrivateProofSchema.Bind(binding.Descriptor, edge);
         using var observation = database.Probe.Observe();
-        var raw = new List<string>();
+        List<string> raw = [];
         long[] counts;
         int pageCount;
-        var doubledCounts = new List<long>();
-        var commands = new List<(string Sql, string Address)>();
+        List<long> doubledCounts = [];
+        List<(string Sql, string Address)> commands = [];
         GraphSourceKind? observedKind;
         int admittedCount;
 

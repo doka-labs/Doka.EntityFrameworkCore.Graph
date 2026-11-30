@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Owns the closed scalar wire values shared by positions and optimistic tokens.</summary>
 internal static class GraphScalarValueCodec
 {

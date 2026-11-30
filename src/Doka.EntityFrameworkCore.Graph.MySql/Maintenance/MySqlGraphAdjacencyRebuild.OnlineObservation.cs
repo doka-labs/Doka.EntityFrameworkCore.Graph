@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphAdjacencyRebuild
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>
     /// Reads committed ownership without creating a target, taking write locks or opening a transaction.
     /// </summary>
@@ -50,7 +52,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 names[index] = table.Column(table.Property(GraphAdjacencyOnlineState.ColumnName(coordinate)));
             }
 
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var columns = string.Join(", ", names);
             var sql = $$"""
                 SELECT {{columns}} FROM {{table.Address}} WHERE {{table.Match(values, parameters)}}
@@ -111,6 +113,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
         return result;
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private static Dictionary<IProperty, object?> OnlineScopeValues<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding,
         MySqlGraphMutationTable table
@@ -147,8 +151,12 @@ internal static partial class MySqlGraphAdjacencyRebuild
     /// <summary>Preserves native scalar materialization while sharing complete tuple interpretation.</summary>
     private readonly struct ObservedOnlineValues : IGraphAdjacencyOnlineValues
     {
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[] _row;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         public ObservedOnlineValues(
             object?[] row
         )
@@ -156,6 +164,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
             _row = row;
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <inheritdoc />
         public object? Read(
             GraphAdjacencyOnlineCoordinate coordinate

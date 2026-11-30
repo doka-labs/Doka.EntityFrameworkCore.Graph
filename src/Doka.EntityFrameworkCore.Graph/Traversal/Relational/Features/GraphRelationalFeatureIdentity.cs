@@ -103,7 +103,7 @@ internal static partial class GraphRelationalCanonicalIdentity
         GraphSourceDescriptor owner,
         Expression ownerRow,
         GraphRoleDescriptor ownerRole,
-        object typedOwnerModel,
+        GraphSourceKey typedOwnerModel,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
     ) => FeatureOwnerValueCore(
         descriptor,
@@ -114,6 +114,8 @@ internal static partial class GraphRelationalCanonicalIdentity
         currentRoot,
         s_simpleOwnerValue);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Validates and composes a typed owner through the caller's existing simple-owner mechanism.</summary>
     /// <param name="descriptor">The actual graph definition.</param>
     /// <param name="owner">The selected parent source.</param>
@@ -128,7 +130,7 @@ internal static partial class GraphRelationalCanonicalIdentity
         GraphSourceDescriptor owner,
         Expression ownerRow,
         GraphRoleDescriptor ownerRole,
-        object typedOwnerModel,
+        GraphSourceKey typedOwnerModel,
         Func<GraphSourceDescriptor, IQueryable> currentRoot,
         Func<GraphModelDescriptor, GraphSourceDescriptor, Expression, SimpleParts,
             Func<GraphSourceDescriptor, IQueryable>, Expression> simple
@@ -136,7 +138,7 @@ internal static partial class GraphRelationalCanonicalIdentity
     {
         var key = RequireOwner(owner, ownerRole);
 
-        if (!key.CanonicalType.IsInstanceOfType(typedOwnerModel))
+        if (!key.CanonicalType.IsInstanceOfType(typedOwnerModel.UntypedValue))
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.InvalidRequest,
@@ -157,7 +159,7 @@ internal static partial class GraphRelationalCanonicalIdentity
         var identity = ParentKey(owner)
             ?? throw Unqualified("A feature parent has no complete canonical identity.");
 
-        var values = GraphRelationalProjection.Split(key, typedOwnerModel);
+        var values = typedOwnerModel.Split(key);
         var ordered = new object?[identity.Components.Count];
 
         if (ordered.Length != values.Length)
@@ -222,18 +224,49 @@ internal static partial class GraphRelationalCanonicalIdentity
     /// <summary>
     /// Invokes the existing typed Core simple-key constructor without another codec or equality rule.
     /// </summary>
-    internal static object CreateSimpleKey(
+    internal static GraphSourceKey CreateSimpleKey(
         Type key,
-        object first,
-        object second,
+        GraphSourceKey first,
+        GraphSourceKey second,
         EdgeKind kind
     ) => Factory(key)
         .Create(first, second, kind);
 
+    // WHY: Native readers compose endpoint keys from column values that EF Core and ADO.NET expose as object.
+    /// <summary>Creates a simple edge key from endpoint values that native reads supply as mapped values.</summary>
+    /// <remarks>
+    /// Native readers compose endpoint keys from column values that EF Core and ADO.NET expose as object; the
+    /// endpoints are checked against the configured node-key type before the typed factory runs.
+    /// </remarks>
+    internal static GraphSourceKey CreateSimpleKey(
+        Type key,
+        object first,
+        object second,
+        EdgeKind kind
+    )
+    {
+        var node = key
+            .GetGenericArguments()[0];
+
+        return CreateSimpleKey(
+            key,
+            GraphSourceKey.FromTracked(node, first),
+            GraphSourceKey.FromTracked(node, second),
+            kind);
+    }
+
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
+    /// <summary>Reads a simple edge key that native reads supply as a mapped value.</summary>
+    internal static SimpleParts ReadSimpleKey(
+        Type key,
+        object value
+    ) => ReadSimpleKey(GraphSourceKey.FromTracked(key, value));
+
     /// <summary>Reads only the known immutable Core key fields after its existing validity check.</summary>
     internal static SimpleParts ReadSimpleKey(
-        object value
-    ) => Factory(value.GetType())
+        GraphSourceKey value
+    ) => Factory(value.UntypedValue.GetType())
         .Read(value);
 
     /// <summary>Requires a feature reference to select its actual parent and complete canonical key.</summary>
@@ -274,8 +307,8 @@ internal static partial class GraphRelationalCanonicalIdentity
     /// <param name="Kind">The actual structural direction.</param>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     internal readonly record struct SimpleParts(
-        object First,
-        object Second,
+        GraphSourceKey First,
+        GraphSourceKey Second,
         EdgeKind Kind
     );
 
@@ -292,46 +325,63 @@ internal static partial class GraphRelationalCanonicalIdentity
             var constructor = authority.GetProperty("Constructor", BindingFlags.Static | BindingFlags.NonPublic)
                 ?? throw Unqualified("The existing typed simple-key constructor is unavailable.");
 
-            var first = Expression.Parameter(typeof(object), "first");
-            var second = Expression.Parameter(typeof(object), "second");
+            var nodeCarrier = typeof(GraphSourceKey<>).MakeGenericType(node);
+            var edgeCarrier = typeof(GraphSourceKey<>).MakeGenericType(key);
+            var nodeValue = nodeCarrier.GetProperty(
+                    nameof(GraphSourceKey<>.Value),
+                    BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw Unqualified("The typed node key carrier has no value.");
+
+            var edgeValue = edgeCarrier.GetProperty(
+                    nameof(GraphSourceKey<>.Value),
+                    BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw Unqualified("The typed edge key carrier has no value.");
+
+            var nodeConstructor = nodeCarrier.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, [node])
+                ?? throw Unqualified("The typed node key carrier has no key constructor.");
+
+            var edgeConstructor = edgeCarrier.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, [key])
+                ?? throw Unqualified("The typed edge key carrier has no key constructor.");
+
+            var first = Expression.Parameter(typeof(GraphSourceKey), "first");
+            var second = Expression.Parameter(typeof(GraphSourceKey), "second");
             var kind = Expression.Parameter(typeof(EdgeKind), "kind");
             var invoke = Expression.Invoke(
                 Expression.Property(null, constructor),
-                Expression.Convert(first, node),
-                Expression.Convert(second, node),
+                Expression.Property(Expression.Convert(first, nodeCarrier), nodeValue),
+                Expression.Property(Expression.Convert(second, nodeCarrier), nodeValue),
                 kind);
 
             Create = Expression
-                .Lambda<Func<object, object, EdgeKind, object>>(
-                    Expression.Convert(invoke, typeof(object)),
+                .Lambda<Func<GraphSourceKey, GraphSourceKey, EdgeKind, GraphSourceKey>>(
+                    Expression.New(edgeConstructor, invoke),
                     first,
                     second,
                     kind)
                 .Compile();
 
-            var value = Expression.Parameter(typeof(object), "value");
+            var value = Expression.Parameter(typeof(GraphSourceKey), "value");
             var typed = Expression.Variable(key, "typed");
-            var parts = typeof(SimpleParts).GetConstructor([typeof(object), typeof(object), typeof(EdgeKind)])
+            var parts = typeof(SimpleParts).GetConstructor(
+                    [typeof(GraphSourceKey), typeof(GraphSourceKey), typeof(EdgeKind)])
                 ?? throw Unqualified("The structural owner parts constructor is unavailable.");
 
             var body = Expression.Block(
                 [typed],
-                Expression.Assign(typed, Expression.Convert(value, key)),
+                Expression.Assign(typed, Expression.Property(Expression.Convert(value, edgeCarrier), edgeValue)),
                 Expression.Call(typed, nameof(SimpleEdgeKey<>.EnsureValid), Type.EmptyTypes),
                 Expression.New(
                     parts,
-                    Expression.Convert(Expression.Property(typed, nameof(SimpleEdgeKey<>.First)), typeof(object)),
-                    Expression.Convert(
-                        Expression.Property(typed, nameof(SimpleEdgeKey<>.Second)),
-                        typeof(object)),
+                    Expression.New(nodeConstructor, Expression.Property(typed, nameof(SimpleEdgeKey<>.First))),
+                    Expression.New(nodeConstructor, Expression.Property(typed, nameof(SimpleEdgeKey<>.Second))),
                     Expression.Property(typed, nameof(SimpleEdgeKey<>.Kind))));
 
             Read = Expression
-                .Lambda<Func<object, SimpleParts>>(body, value)
+                .Lambda<Func<GraphSourceKey, SimpleParts>>(body, value)
                 .Compile();
         }
 
-        internal Func<object, object, EdgeKind, object> Create { get; }
-        internal Func<object, SimpleParts> Read { get; }
+        internal Func<GraphSourceKey, GraphSourceKey, EdgeKind, GraphSourceKey> Create { get; }
+        internal Func<GraphSourceKey, SimpleParts> Read { get; }
     }
 }

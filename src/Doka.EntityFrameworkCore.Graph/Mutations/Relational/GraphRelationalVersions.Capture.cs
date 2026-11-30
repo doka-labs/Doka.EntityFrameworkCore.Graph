@@ -5,7 +5,7 @@ internal static partial class GraphRelationalVersions
     internal static async ValueTask<GraphVersionState> CaptureAsync(
         GraphRelationalMutationStore store,
         GraphVersionRole role,
-        object? ownerKey,
+        GraphSourceKey? ownerKey,
         CancellationToken cancellationToken
     )
     {
@@ -66,7 +66,7 @@ internal static partial class GraphRelationalVersions
 
         var graphValue = owner?.Source.GraphKey is { } actual
             ? await store
-                .ReadKeyAsync(owner, actual, cancellationToken)
+                .ReadGraphKeyAsync(owner, actual, cancellationToken)
                 .ConfigureAwait(false)
             : store.GraphKey;
 
@@ -266,10 +266,10 @@ internal static partial class GraphRelationalVersions
     private static GraphVersionField[] CaptureCoordinates(
         GraphRelationalMutationStore store,
         GraphKeyDescriptor key,
-        object value
+        GraphKeyValue value
     )
     {
-        var values = GraphRelationalProjection.Split(key, value);
+        var values = value.Split(key);
         var fields = new GraphVersionField[key.Components.Count];
         var mappings = store.Binding.Context.GetService<IRelationalTypeMappingSource>();
 
@@ -287,6 +287,8 @@ internal static partial class GraphRelationalVersions
         return fields;
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static object? Provider(
         RelationalTypeMapping mapping,
         object? value

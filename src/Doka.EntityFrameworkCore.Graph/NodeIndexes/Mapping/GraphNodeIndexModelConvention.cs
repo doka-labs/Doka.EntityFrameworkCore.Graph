@@ -168,6 +168,9 @@ internal static class GraphNodeIndexModelConvention
         index.RevisionOwner = new GraphNodeIndexRevisionOwnerDescriptor(owner.Name, Array.AsReadOnly(columns));
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private static IConventionEntityType Row(
         IConventionModel model,
         string entityName,

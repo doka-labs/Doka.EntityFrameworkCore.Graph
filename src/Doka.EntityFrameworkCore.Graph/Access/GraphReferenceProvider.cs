@@ -14,8 +14,8 @@ internal abstract class GraphReferenceProvider
     /// <summary>Recognizes sufficient exact-value identity without requiring native alias equivalence.</summary>
     internal bool HasExactGraphKeyMatch(
         GraphModelDescriptor descriptor,
-        object first,
-        object second
+        GraphInstanceKey first,
+        GraphInstanceKey second
     )
     {
         if (s_exactComparisons.TryGetValue(descriptor, out var comparison))
@@ -54,18 +54,18 @@ internal abstract class GraphReferenceProvider
 
     private sealed class ExactComparison
     {
-        private readonly Func<object, object, bool> _matches;
+        private readonly Func<GraphInstanceKey, GraphInstanceKey, bool> _matches;
 
         private ExactComparison(
-            Func<object, object, bool> matches
+            Func<GraphInstanceKey, GraphInstanceKey, bool> matches
         )
         {
             _matches = matches;
         }
 
         internal bool Matches(
-            object first,
-            object second
+            GraphInstanceKey first,
+            GraphInstanceKey second
         ) => _matches(first, second);
 
         internal static ExactComparison Create(
@@ -97,7 +97,9 @@ internal abstract class GraphReferenceProvider
         {
             var comparison = provider.GetGraphReferenceComparison<TKey>(descriptor);
 
-            return new ExactComparison((first, second) => comparison.IsExactMatch((TKey)first, (TKey)second));
+            return new ExactComparison((first, second) => comparison.IsExactMatch(
+                first.Require<TKey>(),
+                second.Require<TKey>()));
         }
     }
 }

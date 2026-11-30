@@ -86,8 +86,8 @@ public sealed class GraphNativeTemporaryDomainTests
             """,
             cancellationToken);
 
-        var columns = new List<ColumnRow>();
-        var indexes = new List<IndexRow>();
+        List<ColumnRow> columns = [];
+        List<IndexRow> indexes = [];
 
         // Act
         await using (var command = connection.CreateCommand())
@@ -328,7 +328,7 @@ public sealed class GraphNativeTemporaryDomainTests
             """,
             cancellationToken);
 
-        var columns = new List<ColumnRow>();
+        List<ColumnRow> columns = [];
 
         // Act
         await using (var command = connection.CreateCommand())
@@ -520,8 +520,8 @@ public sealed class GraphNativeTemporaryDomainTests
             cancellationToken);
 
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        var enumActual = new List<string>();
-        var setActual = new List<string>();
+        List<string> enumActual = [];
+        List<string> setActual = [];
 
         // Act
         var enumFailure = await Record.ExceptionAsync(() => ObserveFiniteAsync(

@@ -159,7 +159,14 @@ internal sealed record GraphBulkInput<TNodeKey, TEdgeKey, TData, TCorrelation>(
 )
     where TNodeKey : notnull
     where TEdgeKey : notnull
-    where TCorrelation : notnull;
+    where TCorrelation : notnull
+{
+    /// <summary>Gets the source node key carrier, created once for every engine call of this input.</summary>
+    internal GraphSourceKey<TNodeKey> SourceCarrier => field ??= GraphSourceKey.Of(Structure.Source);
+
+    /// <summary>Gets the target node key carrier, created once for every engine call of this input.</summary>
+    internal GraphSourceKey<TNodeKey> TargetCarrier => field ??= GraphSourceKey.Of(Structure.Target);
+}
 
 internal sealed record GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
     GraphMutationBinding<TGraphKey> Binding,

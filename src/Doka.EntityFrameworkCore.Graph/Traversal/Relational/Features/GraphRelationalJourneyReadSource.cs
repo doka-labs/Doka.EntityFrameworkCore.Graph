@@ -226,6 +226,8 @@ internal sealed class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdg
         return roles;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static GraphJourneyNodeFacts<TNodeKey> Node(
         GraphNodeInspection<TNodeKey> inspection,
         IReadOnlyList<GraphRoleDescriptor> roles,
@@ -237,6 +239,8 @@ internal sealed class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdg
         Value<TimeSpan>(roles, values, GraphRoleKind.MinimumTransfer),
         Value<TimeSpan>(roles, values, GraphRoleKind.MaximumWait));
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static TValue? Value<TValue>(
         IReadOnlyList<GraphRoleDescriptor> roles,
         object?[] values,
@@ -514,6 +518,8 @@ internal sealed class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdg
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private sealed record RawSection(
         IReadOnlyList<GraphRoleDescriptor> Roles,
         object?[] Values
@@ -600,6 +606,8 @@ internal sealed class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdg
             return new GraphDurationProfileSource(_profile!).OpenAsync(demand, execution, cancellationToken);
         }
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         internal void Append(
             IReadOnlyList<GraphRoleDescriptor> roles,
             object?[] values

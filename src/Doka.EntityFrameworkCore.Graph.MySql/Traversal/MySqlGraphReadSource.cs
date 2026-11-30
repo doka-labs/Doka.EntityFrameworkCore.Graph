@@ -42,6 +42,10 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
             ? EdgeSources[0]
             : null;
 
+        // WHY: In the simple-edge branch TEdgeKey is SimpleEdgeKey<TNodeKey>, which C# cannot express statically; the
+
+        // typeof check makes the comparer conversion exact.
+
         EdgeComparer = true switch
         {
             _ when request.Binding.Descriptor.IsMultigraph && edge?.Key is { } edgeKey =>
@@ -294,7 +298,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
         return _adjacency ??= await MySqlGraphAdjacencyRead
             .OpenAsync(
                 session,
-                _request.Binding.Graph.Key,
+                _request.Binding.GraphInstance,
                 cancellationToken)
             .ConfigureAwait(false);
     }

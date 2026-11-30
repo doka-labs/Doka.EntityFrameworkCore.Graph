@@ -183,7 +183,7 @@ public sealed class PublicQueryContractTests
             .SelectEntities<ScimResource>()
             .ToListAsync(cancellationToken);
 
-        var streamed = new List<string>();
+        List<string> streamed = [];
 
         await foreach (var id in graph
             .Nodes

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphVersions
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Captures an actual private physical predecessor before source participation can change.</summary>
     internal static async ValueTask<PrivateChange> PreparePrivateChangeAsync(
         MySqlGraphWriteProtection protection,

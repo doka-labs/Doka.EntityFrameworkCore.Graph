@@ -64,7 +64,7 @@ public sealed class GraphWorksetPhysicalIdentityTests
         {
             await using var workset = await MySqlGraphTemporaryWorkset<NativeCode>.CreateAsync(
                 session,
-                7L,
+                GraphInstanceKey.Of(7L),
                 cancellationToken);
 
             await workset.SeedAsync(new NativeCode("Start"), cancellationToken);
@@ -145,7 +145,7 @@ public sealed class GraphWorksetPhysicalIdentityTests
         {
             await using var workset = await MySqlGraphInstalledWorkset<NativeCode>.CreateAsync(
                 session,
-                7L,
+                GraphInstanceKey.Of(7L),
                 cancellationToken);
 
             await workset.SeedAsync(new NativeCode("Start"), cancellationToken);
@@ -332,7 +332,7 @@ public sealed class GraphWorksetPhysicalIdentityTests
                 command.Parameters.Add(new MySqlParameter("@column", column));
             }
 
-            var values = new List<string>();
+            List<string> values = [];
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
             while (await reader.ReadAsync(cancellationToken))

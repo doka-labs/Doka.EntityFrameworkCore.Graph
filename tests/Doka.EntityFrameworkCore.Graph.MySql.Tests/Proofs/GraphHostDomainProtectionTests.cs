@@ -1044,12 +1044,12 @@ public sealed class GraphHostDomainProtectionTests
             new MySqlGraphHostDomainProtection.DomainRequest(
                 binding,
                 proof,
-                new Domain(1, 7),
+                GraphInstanceKey.Of(new Domain(1, 7)),
                 [new MySqlGraphHostDomainProtection.SourceAddress(source, [11L])]),
             new MySqlGraphHostDomainProtection.DomainRequest(
                 binding,
                 proof,
-                secondDomain,
+                GraphInstanceKey.Of(secondDomain),
                 [new MySqlGraphHostDomainProtection.SourceAddress(source, [21L])]),
         };
 
@@ -1071,7 +1071,7 @@ public sealed class GraphHostDomainProtectionTests
 
         var domains = protection
             .Witnesses
-            .Select(witness => witness.Request.DomainKey)
+            .Select(witness => witness.Request.DomainKey.UntypedValue)
             .ToArray();
 
         await scope.CompleteAsync(cancellationToken);
@@ -1422,7 +1422,12 @@ public sealed class GraphHostDomainProtectionTests
             addresses[index] = new MySqlGraphHostDomainProtection.SourceAddress(source, [1000L + index]);
         }
 
-        var request = new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, addresses);
+        var request = new MySqlGraphHostDomainProtection.DomainRequest(
+            binding,
+            proof,
+            GraphInstanceKey.Of(7L),
+            addresses);
+
         var execution = new GraphExecutionScope(
             binding.QueryOptions with { MaxRetainedSearchStates = 1000 },
             cancellationToken);
@@ -2357,7 +2362,7 @@ public sealed class GraphHostDomainProtectionTests
 
         using var protection = await MySqlGraphHostDomainProtection.AcquireAsync(
             scope,
-            [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, [])],
+            [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, GraphInstanceKey.Of(7L), [])],
             cancellationToken);
 
         var captured = protection.Witnesses[0];
@@ -2529,12 +2534,12 @@ public sealed class GraphHostDomainProtectionTests
 
         using var first = await MySqlGraphHostDomainProtection.AcquireAsync(
             scope,
-            [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, [])],
+            [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, GraphInstanceKey.Of(7L), [])],
             cancellationToken);
 
         using var second = await MySqlGraphHostDomainProtection.AcquireAsync(
             scope,
-            [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, [])],
+            [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, GraphInstanceKey.Of(7L), [])],
             cancellationToken);
 
         var captured = mode is "foreign-witness"
@@ -2711,7 +2716,7 @@ public sealed class GraphHostDomainProtectionTests
         return new MySqlGraphHostDomainProtection.DomainRequest(
             binding,
             proof,
-            key,
+            GraphInstanceKey.Of(key),
             [new MySqlGraphHostDomainProtection.SourceAddress(source, [11L])]);
     }
 

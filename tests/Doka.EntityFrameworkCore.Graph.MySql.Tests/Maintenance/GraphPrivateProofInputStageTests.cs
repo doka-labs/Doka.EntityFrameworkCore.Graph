@@ -278,7 +278,7 @@ public sealed class GraphPrivateProofInputStageTests
         command.CommandText = sql;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var native = Assert.IsType<MySqlDataReader>(reader);
-        var result = new List<(long, long)>();
+        List<(long, long)> result = [];
 
         while (await native.ReadAsync(cancellationToken))
         {
@@ -304,7 +304,7 @@ public sealed class GraphPrivateProofInputStageTests
         command.CommandText = sql;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var native = Assert.IsType<MySqlDataReader>(reader);
-        var result = new List<(long, string)>();
+        List<(long, string)> result = [];
 
         while (await native.ReadAsync(cancellationToken))
         {
@@ -334,7 +334,7 @@ public sealed class GraphPrivateProofInputStageTests
         var access = native.GetOrdinal("type");
         var key = native.GetOrdinal("key");
         var extra = native.GetOrdinal("Extra");
-        var result = new List<PlanRow>();
+        List<PlanRow> result = [];
 
         while (await native.ReadAsync(cancellationToken))
         {

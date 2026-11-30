@@ -188,7 +188,7 @@ public class CoreWeightedBenchmarks
 
     private CoreCostEdge<long>[] FanEdges()
     {
-        var edges = new List<CoreCostEdge<long>>();
+        List<CoreCostEdge<long>> edges = [];
         var target = Nodes - 1;
         var factor = Domain == "signed-long"
             ? 1L
@@ -218,7 +218,7 @@ public class CoreWeightedBenchmarks
 
     private CoreCostEdge<decimal>[] PromotionEdges()
     {
-        var edges = new List<CoreCostEdge<decimal>>();
+        List<CoreCostEdge<decimal>> edges = [];
         var identity = 1;
         var target = Nodes - 1;
         edges.Add(new CoreCostEdge<decimal>(identity++, 0, target, 1m));

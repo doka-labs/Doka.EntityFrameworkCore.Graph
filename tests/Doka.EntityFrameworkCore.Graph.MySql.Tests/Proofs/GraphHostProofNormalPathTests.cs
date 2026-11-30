@@ -66,7 +66,7 @@ public sealed class GraphHostProofNormalPathTests
     {
         // Arrange
         var construction = new ConstructionProbe();
-        var requests = new List<Type>();
+        List<Type> requests = [];
         IServiceCollection registrations = new ServiceCollection();
         registrations.AddSingleton(construction);
 
@@ -913,7 +913,7 @@ public sealed class GraphHostProofNormalPathTests
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
-        var events = new List<string>();
+        List<string> events = [];
         var first = new ResultHost("first", events, 5, 7);
         var second = new ResultHost("second", events, 6, 8);
         await using var context = CreateContext(database, true, host: first, secondHost: second);

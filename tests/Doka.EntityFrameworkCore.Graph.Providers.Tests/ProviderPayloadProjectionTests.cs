@@ -291,6 +291,8 @@ public sealed class ProviderPayloadProjectionTests
 
     private sealed class PayloadReadGuard
     {
+        // WHY: The static model callback that reads this probe is shared by every test in the process and
+        // receives no test context; AsyncLocal scopes the probe to the current test's asynchronous flow.
         internal static readonly AsyncLocal<PayloadReadGuard?> Current = new();
         private int _count;
         private bool _reject;

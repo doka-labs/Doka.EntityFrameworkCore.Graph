@@ -244,7 +244,7 @@ internal static class GraphAdjacencyReadRegressionScenario
                     .AppendJoin(",", columns.Select(sql.DelimitIdentifier))
                     .Append(") VALUES ");
 
-                var input = new List<object>();
+                List<object> input = [];
                 var end = Math.Min(count, offset + 128);
 
                 for (var index = offset; index < end; index++)

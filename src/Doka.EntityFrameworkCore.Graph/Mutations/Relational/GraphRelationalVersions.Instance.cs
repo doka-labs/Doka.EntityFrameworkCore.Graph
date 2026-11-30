@@ -32,6 +32,8 @@ internal static partial class GraphRelationalVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Requires the real Host-generated successor and stable incarnation of a surviving instance.</summary>
     internal static async ValueTask VerifyInstanceAsync(
         GraphRelationalMutationStore store,

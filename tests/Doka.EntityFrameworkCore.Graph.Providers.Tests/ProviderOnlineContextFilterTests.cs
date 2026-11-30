@@ -38,7 +38,7 @@ public sealed class ProviderOnlineContextFilterTests
             await read.CommitAsync(cancellationToken);
         }
 
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> phases = [];
         var support = Adjacency(origin)
             .Maintenance()
             .InspectSupport(GraphMaintenanceOperation.RebuildOnline);

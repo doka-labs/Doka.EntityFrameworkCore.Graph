@@ -7,6 +7,7 @@ internal static class MySqlGraphSourceQuery
     private static readonly MethodInfo s_whereMethod = QueryMethod(nameof(Queryable.Where), 1, 2);
     private static readonly MethodInfo s_selectMethod = QueryMethod(nameof(Queryable.Select), 2, 2);
 
+    // WHY: The EF Core or BCL member this mirrors declares object in its signature.
     private static readonly MethodInfo s_propertyMethod =
         ((MethodCallExpression)((Expression<Func<object, object>>)(row => EF.Property<object>(row, string.Empty)))
             .Body).Method.GetGenericMethodDefinition();
@@ -14,21 +15,21 @@ internal static class MySqlGraphSourceQuery
     internal static IQueryable Root(
         DbContext context,
         GraphSourceDescriptor source,
-        object graphKey
+        GraphInstanceKey graphKey
     ) => Root(Root(context, source.Metadata), source, graphKey);
 
     /// <summary>Applies the same scope and source predicates to an actual preselected EF root.</summary>
     internal static IQueryable Root(
         IQueryable root,
         GraphSourceDescriptor source,
-        object graphKey
+        GraphInstanceKey graphKey
     ) => SourceFilters(ScopeOnly(root, source, graphKey), source);
 
     /// <summary>Applies only the existing complete graph scope to an actual caller-owned EF root.</summary>
     internal static IQueryable ScopeOnly(
         IQueryable root,
         GraphSourceDescriptor source,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         var row = Expression.Parameter(source.Metadata.ClrType, "row");
@@ -39,7 +40,7 @@ internal static class MySqlGraphSourceQuery
             predicate = MySqlGraphProjection.EqualComponents(
                 scope,
                 row,
-                MySqlGraphProjection.Split(scope, graphKey));
+                graphKey.Split(scope));
         }
 
         return Where(root, Expression.Lambda(predicate, row));
@@ -74,7 +75,7 @@ internal static class MySqlGraphSourceQuery
     internal static IQueryable LiteralScope(
         IQueryable root,
         GraphSourceDescriptor source,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         if (source.GraphKey is not { } key
@@ -83,7 +84,7 @@ internal static class MySqlGraphSourceQuery
             return root;
         }
 
-        var values = MySqlGraphProjection.Split(key, graphKey);
+        var values = graphKey.Split(key);
 
         if (values.Length != key.Components.Count)
         {
@@ -121,6 +122,8 @@ internal static class MySqlGraphSourceQuery
         .GetValue(metadata, static entity => new RootFactory(entity))
         .Create(context);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Starts FromSql at the real typed or named DbSet before composing any query operators.</summary>
     internal static IQueryable SqlRoot(
         DbContext context,
@@ -550,12 +553,16 @@ internal static class MySqlGraphSourceQuery
             GraphQueryFailureReason.UnsupportedCombination,
             "The graph source needs a complete mapped physical locator for bounded stable reading.");
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Creates already mapped native parameters exactly once for a predeclared SQL root.</summary>
     internal static object[] NativeParameters(
         MySqlGraphSession session,
         IReadOnlyList<MySqlGraphParameter> parameters
     ) => NativeParameters(session.Connection.DbConnection, parameters);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Uses the same native parameter materializer on an already owned mutation lease.</summary>
     internal static object[] NativeParameters(
         MySqlGraphSessionLease lease,
@@ -567,6 +574,8 @@ internal static class MySqlGraphSourceQuery
         return NativeParameters(lease.Connection.DbConnection, parameters);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static object[] NativeParameters(
         DbConnection connection,
         IReadOnlyList<MySqlGraphParameter> parameters
@@ -949,7 +958,12 @@ internal static class MySqlGraphSourceQuery
     private sealed class RootFactory
     {
         private readonly IEntityType _metadata;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private Func<DbContext, string, object[], IQueryable>? _createSql;
+
+        // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
         private object? _sqlGate;
 
         internal RootFactory(
@@ -972,6 +986,8 @@ internal static class MySqlGraphSourceQuery
 
         internal Func<DbContext, IQueryable> Create { get; }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal IQueryable CreateSql(
             DbContext context,
             string sql,
@@ -1000,6 +1016,8 @@ internal static class MySqlGraphSourceQuery
             return factory(context, sql, parameters);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private Func<DbContext, string, object[], IQueryable> CompileSql()
         {
             var context = Expression.Parameter(typeof(DbContext), "context");

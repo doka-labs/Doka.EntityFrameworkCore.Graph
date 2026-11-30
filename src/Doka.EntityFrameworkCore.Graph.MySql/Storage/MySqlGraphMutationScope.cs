@@ -159,7 +159,10 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
     private GraphBinding[]? _hostBindings;
     private LifecycleRetirementIntent? _lifecycleRetirements;
     private long _nativeObservationVersion;
+
     private MySqlGraphNativeTableFacts.Cache? _nativeTableFacts;
+
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     private object? _pendingNativeObservation;
     private MySqlGraphRuntimeFacts? _runtimeFacts;
     private State _state;
@@ -524,8 +527,8 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
             .CompareKeysAsync(
                 this,
                 key,
-                MySqlGraphProjection.Split(key, protection.GraphKey),
-                MySqlGraphProjection.Split(key, ending.Protection.GraphKey),
+                protection.GraphKey.Split(key),
+                ending.Protection.GraphKey.Split(key),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -803,6 +806,7 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
         CancellationToken cancellationToken
     ) => BeginNativeObservation(this, cancellationToken);
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     private NativeObservation BeginNativeObservation(
         object owner,
         CancellationToken cancellationToken
@@ -1165,6 +1169,7 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
         }
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     private void EndNativeObservation(
         object owner,
         long version
@@ -1197,7 +1202,7 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
         internal async ValueTask RequireCurrentAsync(
             MySqlGraphMutationScope frame,
             GraphBinding binding,
-            object graphKey,
+            GraphInstanceKey graphKey,
             CancellationToken cancellationToken
         )
         {
@@ -1221,8 +1226,8 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
                 .CompareKeysAsync(
                     frame,
                     key,
-                    MySqlGraphProjection.Split(key, _protection.GraphKey),
-                    MySqlGraphProjection.Split(key, graphKey),
+                    _protection.GraphKey.Split(key),
+                    graphKey.Split(key),
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -1304,9 +1309,13 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
     internal readonly struct NativeObservation : IDisposable
     {
         private readonly MySqlGraphMutationScope _scope;
+
+        // WHY: The owner is an identity token of the observing component, which differs per observer kind; the
+        // scope compares it only by reference.
         private readonly object _owner;
         private readonly long _version;
 
+        // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
         public NativeObservation(
             MySqlGraphMutationScope scope,
             object owner,

@@ -122,6 +122,8 @@ internal sealed partial class GraphRelationalHostSaveWork
             .ToArray();
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask FinishNonlocalSourcesAsync(
         View view,
         int order,
@@ -178,7 +180,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                         continue;
                     }
 
-                    object? previous = null;
+                    GraphRelationalHostEdgeEffects.Reference? previous = null;
 
                     if (_executor.CapturesHostDirect
                         && before.Source.Kind is GraphSourceKind.Edge)
@@ -213,7 +215,7 @@ internal sealed partial class GraphRelationalHostSaveWork
             }
 
             await foreach (var after in store
-                .ReadScanRowsAsync(captured.Source, store.GraphKey, null, cancellationToken)
+                .ReadScanRowsAsync(captured.Source, null, cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

@@ -122,10 +122,10 @@ public sealed class GraphWriterSourceShapeTests
         }
     }
 
-    /// <summary>RV10 resolves canonical Guid and physical long together under complete scope and EF filters.</summary>
+    /// <summary>Resolves canonical Guid and physical long together under complete scope and EF filters.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
-    public async Task SingleOrDefaultAsync_Rv10ScopedPrincipal_ReturnsCurrentCanonicalAndPhysicalIdentityTogether(
+    public async Task SingleOrDefaultAsync_ScopedPrincipal_ReturnsCurrentCanonicalAndPhysicalIdentityTogether(
         string target,
         bool named
     )
@@ -211,7 +211,7 @@ public sealed class GraphWriterSourceShapeTests
 
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, profile, cancellationToken);
         Evidence(
-            "RV10 "
+            "scoped principal "
             + (named
                 ? "named"
                 : "typed"),
@@ -399,15 +399,15 @@ public sealed class GraphWriterSourceShapeTests
             .GetDbConnection()
             .CreateCommand();
 
-        var parameters = new List<object>
-        {
+        List<object> parameters =
+        [
             entity.FindProperty("GraphId")!
                 .GetRelationalTypeMapping()
                 .CreateParameter(command, "graph", graph, false),
             entity.FindProperty("PublicId")!
                 .GetRelationalTypeMapping()
                 .CreateParameter(command, "node", id, false),
-        };
+        ];
 
         if (tenant is { } scopeTenant)
         {
@@ -657,15 +657,15 @@ public sealed class GraphWriterSourceShapeTests
                     .GetDbConnection()
                     .CreateCommand();
 
-                var parameters = new object[]
-                {
+                object[] parameters =
+                [
                     entity.FindProperty(payload)!
                         .GetRelationalTypeMapping()
                         .CreateParameter(parameterCommand, "payload", "competitor-after-host", false),
                     entity.FindProperty("StorageId")!
                         .GetRelationalTypeMapping()
                         .CreateParameter(parameterCommand, "storage", storage, false),
-                };
+                ];
 
                 var sql = $$"""
                     UPDATE {{helper.DelimitIdentifier(store.Name, store.Schema)}} SET
@@ -1176,10 +1176,10 @@ public sealed class GraphWriterSourceShapeTests
             (error as MySqlException)?.SqlState,
         };
 
-    /// <summary>RV10 never turns excluded or missing principals into a usable physical FK.</summary>
+    /// <summary>Never turns excluded or missing principals into a usable physical FK.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
-    public async Task Add_Rv10HiddenMissingAndNonparticipatingPrincipals_YieldNoPhysicalKey(
+    public async Task Add_HiddenMissingAndNonparticipatingPrincipals_YieldNoPhysicalKey(
         string target,
         bool named
     )
@@ -1198,7 +1198,7 @@ public sealed class GraphWriterSourceShapeTests
         await using var waiter = fixture.CreateContext(tenant: 2);
         await using var audit = fixture.CreateContext();
         await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
-        var excluded = new List<WriterReadRow?>();
+        List<WriterReadRow?> excluded = [];
         using var observation = fixture.Probe.Observe();
 
         // Act
@@ -1234,7 +1234,7 @@ public sealed class GraphWriterSourceShapeTests
 
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, profile, cancellationToken);
         Evidence(
-            "RV10 excluded "
+            "scoped principal excluded "
             + (named
                 ? "named"
                 : "typed"),
@@ -1272,10 +1272,10 @@ public sealed class GraphWriterSourceShapeTests
         AssertClean(fixture, host, audit);
     }
 
-    /// <summary>RV10 preserves every composite scope component and the host's converted Guid facets.</summary>
+    /// <summary>Preserves every composite scope component and the host's converted Guid facets.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SingleOrDefaultAsync_Rv10ConvertedGuidAndCompositeScope_KeepNativeIdentityAndFacets(
+    public async Task SingleOrDefaultAsync_ConvertedGuidAndCompositeScope_KeepNativeIdentityAndFacets(
         string target
     )
     {
@@ -1350,7 +1350,7 @@ public sealed class GraphWriterSourceShapeTests
 
         await RestoreShapeSessionAsync(host, audit, profile, cancellationToken);
         Evidence(
-            "RV10 converted composite " + facets,
+            "scoped principal converted composite " + facets,
             before,
             after,
             old,
@@ -1442,10 +1442,10 @@ public sealed class GraphWriterSourceShapeTests
         AssertClean(fixture, host, audit);
     }
 
-    /// <summary>RV11 executes actual TPH base/derived roots with discriminator and normal filters.</summary>
+    /// <summary>Executes actual TPH base/derived roots with discriminator and normal filters.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
-    public async Task SingleOrDefaultAsync_Rv11TphRoots_KeepCurrentDerivedPayloadDiscriminatorAndFilters(
+    public async Task SingleOrDefaultAsync_TphRoots_KeepCurrentDerivedPayloadDiscriminatorAndFilters(
         string target,
         bool derivedRoot
     )
@@ -1521,7 +1521,7 @@ public sealed class GraphWriterSourceShapeTests
 
         await RestoreShapeSessionAsync(host, audit, profile, cancellationToken);
         Evidence(
-            "RV11 TPH "
+            "hierarchy TPH "
             + (derivedRoot
                 ? "derived"
                 : "base-OfType"),
@@ -1553,10 +1553,10 @@ public sealed class GraphWriterSourceShapeTests
         AssertClean(fixture, host, audit);
     }
 
-    /// <summary>RV11 pins unqualified current-read candidates whose normal dependency aliases remain stale.</summary>
+    /// <summary>Pins unqualified current-read candidates whose normal dependency aliases remain stale.</summary>
     [Theory]
     [MemberData(nameof(DependencyCases))]
-    public async Task Locked_Rv11_SplitAndOwnedCurrentReadCandidatesAreUnqualifiedWithStaleDependencyAliases(
+    public async Task Locked_SplitAndOwnedCurrentReadCandidates_AreUnqualifiedWithStaleDependencyAliases(
         string target,
         bool owned,
         bool enabledAfter
@@ -1641,7 +1641,7 @@ public sealed class GraphWriterSourceShapeTests
 
         await RestoreShapeSessionAsync(host, audit, profile, cancellationToken);
         Evidence(
-            "RV11 unqualified current-read candidate " + shape + "/enabledAfter=" + enabledAfter,
+            "hierarchy unqualified current-read candidate " + shape + "/enabledAfter=" + enabledAfter,
             before,
             after,
             old,
@@ -1685,10 +1685,10 @@ public sealed class GraphWriterSourceShapeTests
         AssertClean(fixture, host, audit);
     }
 
-    /// <summary>RV11 pins the known non-TPH FromSql restriction before native execution.</summary>
+    /// <summary>Pins the known non-TPH FromSql restriction before native execution.</summary>
     [Theory]
     [MemberData(nameof(NonTphCases))]
-    public async Task FromSqlRaw_Rv11TptAndTpcRoots_RejectFromSqlBeforeAnyNativeCommand(
+    public async Task FromSqlRaw_TptAndTpcRoots_RejectFromSqlBeforeAnyNativeCommand(
         string target,
         string strategy
     )
@@ -1746,13 +1746,13 @@ public sealed class GraphWriterSourceShapeTests
         Assert.Empty(fixture.Probe.Commands);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Equal(0, fixture.Probe.OpenReaders);
-        _output.WriteLine("RV11 " + strategy + ": both actual hierarchy DbSets rejected before any SQL.");
+        _output.WriteLine("hierarchy " + strategy + ": both actual hierarchy DbSets rejected before any SQL.");
     }
 
-    /// <summary>RV12 pins unqualified TEMPTABLE reads and strict physical/MERGE/UNDEFINED controls.</summary>
+    /// <summary>Pins unqualified TEMPTABLE reads and strict physical/MERGE/UNDEFINED controls.</summary>
     [Theory]
     [MemberData(nameof(ViewCases))]
-    public async Task SingleOrDefaultAsync_Rv12ViewAlgorithmsPinUnqualifiedTemptableAndStrictCurrentProtection_Controls(
+    public async Task SingleOrDefaultAsync_ViewAlgorithmsPinUnqualifiedTemptableAndStrictCurrentProtection_Controls(
         string target,
         string algorithm,
         bool disableDerivedMerge
@@ -1830,7 +1830,7 @@ public sealed class GraphWriterSourceShapeTests
 
         await RestoreShapeSessionAsync(host, audit, profile, cancellationToken);
         Evidence(
-            "RV12 "
+            "view algorithm "
             + (algorithm == "TEMPTABLE"
                 ? "unqualified current-read candidate "
                 : "strict control ")

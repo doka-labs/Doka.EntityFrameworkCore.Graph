@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Reads bounded current scalar pages while retaining the original cursor and loan ownership.</summary>
 internal static partial class MySqlGraphWriterSourceQuery
 {
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     internal sealed partial class BoundRoot
     {
         /// <summary>Reads direct model values and finite raw origins from the same genuine native row owner.</summary>
@@ -314,12 +316,12 @@ internal static partial class MySqlGraphWriterSourceQuery
                 ? new Dictionary<IProperty, object?>(scoped.BindValues(_frame, _table))
                 : new Dictionary<IProperty, object?>();
 
-            var comparisons = new List<MySqlGraphNativeProtectionRead.Comparison>();
+            List<MySqlGraphNativeProtectionRead.Comparison> comparisons = [];
 
             if (_scopePrefix is null
                 && _source.GraphKey is { } graph)
             {
-                var parts = MySqlGraphProjection.Split(graph, _graphKey);
+                var parts = _graphKey.Split(graph);
 
                 // WHY: Bind physical graph components in canonical component order before creating the native point
                 // range.

@@ -37,7 +37,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var stages = new List<NativeOperationMeasurement>();
+        List<NativeOperationMeasurement> stages = [];
         await using var database = await _servers.CreateDatabaseAsync(
             target,
             model => ConfigureWide(model, layout),

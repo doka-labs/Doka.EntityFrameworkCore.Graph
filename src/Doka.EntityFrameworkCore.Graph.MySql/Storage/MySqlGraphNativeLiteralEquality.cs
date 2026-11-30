@@ -7,10 +7,12 @@ internal static class MySqlGraphNativeLiteralEquality
     internal static ValueTask<bool> MatchAsync(
         MySqlGraphMutationScope scope,
         GraphKeyDescriptor key,
-        object operand,
+        GraphKeyValue operand,
         CancellationToken cancellationToken
     ) => MatchAsync(scope, key, MySqlGraphProjection.Split(key, operand), cancellationToken);
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Compares every virtual coordinate using the existing mapped native literal semantics.</summary>
     internal static async ValueTask<bool> MatchAsync(
         MySqlGraphMutationScope scope,
@@ -26,8 +28,8 @@ internal static class MySqlGraphNativeLiteralEquality
 
         scope.Validate(cancellationToken);
         var mappings = scope.Lease.Context.GetService<IRelationalTypeMappingSource>();
-        var parameters = new List<MySqlGraphParameter>();
-        var predicates = new List<string>();
+        List<MySqlGraphParameter> parameters = [];
+        List<string> predicates = [];
 
         for (var index = 0; index < key.Components.Count; index++)
         {
@@ -61,6 +63,8 @@ internal static class MySqlGraphNativeLiteralEquality
             .ConfigureAwait(false);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Compares a mapped structural constant under its already qualified native collation.</summary>
     internal static async ValueTask<bool> MatchMappedAsync(
         MySqlGraphMutationScope scope,
@@ -75,13 +79,15 @@ internal static class MySqlGraphNativeLiteralEquality
         await PrepareCollationAsync(scope, mapping, collation, cancellationToken)
             .ConfigureAwait(false);
 
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var predicate = NativeEquality(scope, mapping, collation, left, right, parameters);
 
         return await ReadNativeEqualitiesAsync(scope, [predicate], parameters, cancellationToken)
             .ConfigureAwait(false);
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Orders complete captured graph coordinates using the same qualified native parameter channel.</summary>
     internal static async ValueTask<int> CompareKeysAsync(
         MySqlGraphMutationScope scope,
@@ -98,10 +104,10 @@ internal static class MySqlGraphNativeLiteralEquality
         }
 
         var mappings = scope.Lease.Context.GetService<IRelationalTypeMappingSource>();
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var equal = new string[key.Components.Count];
         var less = new string[key.Components.Count];
-        var representable = new List<string>();
+        List<string> representable = [];
 
         for (var index = 0; index < key.Components.Count; index++)
         {
@@ -201,6 +207,8 @@ internal static class MySqlGraphNativeLiteralEquality
         return result;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static string NativeEquality(
         MySqlGraphMutationScope scope,
         RelationalTypeMapping mapping,
@@ -239,6 +247,8 @@ internal static class MySqlGraphNativeLiteralEquality
         }
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static string NativeParameter(
         MySqlGraphMutationScope scope,
         RelationalTypeMapping mapping,

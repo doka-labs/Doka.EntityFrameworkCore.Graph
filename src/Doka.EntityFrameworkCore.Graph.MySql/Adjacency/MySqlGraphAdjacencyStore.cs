@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Maintains actual derived relationships inside an already protected original mutation.</summary>
 /// <remarks>
 /// Originals must already exist for insertion and must still exist for removal. This component neither
@@ -651,9 +653,9 @@ internal static partial class MySqlGraphAdjacencyStore
                 .Select(property => property.Metadata)
                 .ToArray();
 
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var current = table.Match(identity, parameters, "arc");
-        var mirror = new List<string> { table.Match(identity, parameters, "mirror") };
+        List<string> mirror = [table.Match(identity, parameters, "mirror")];
         var self = new string[from.Length];
 
         for (var index = 0; index < from.Length; index++)
@@ -790,7 +792,7 @@ internal static partial class MySqlGraphAdjacencyStore
         if (Has(adjacency, GraphAdjacencyTableRole.CompactNode))
         {
             var map = protection.Table(GraphAdjacencyTableRole.CompactNode);
-            var predicates = new List<string>();
+            List<string> predicates = [];
 
             // WHY: MatchesEndpoint appends protection.ScopeValues(map) .Keys entries directly in their existing
             // traversal order.
@@ -850,7 +852,7 @@ internal static partial class MySqlGraphAdjacencyStore
                 """;
         }
 
-        var alternatives = new List<string>();
+        List<string> alternatives = [];
 
         // WHY: The compiler can select narrow physical anchors or several literal families.
         // Join each complete actual FK witness and compare its canonical principal coordinates;
@@ -993,6 +995,8 @@ internal static partial class MySqlGraphAdjacencyStore
         private readonly MySqlGraphWriterSourceQuery.BoundRoot _root;
         private readonly object?[] _row;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         public NativeRowValues(
             MySqlGraphWriteProtection? protection,
             MySqlGraphMutationTable? table,

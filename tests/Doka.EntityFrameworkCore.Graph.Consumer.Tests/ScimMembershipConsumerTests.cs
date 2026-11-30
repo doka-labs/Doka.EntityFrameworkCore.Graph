@@ -623,8 +623,8 @@ public sealed class ScimMembershipConsumerTests
                 cancellationToken);
         }
 
-        var memberships = new List<(ScimResourceKey Subject, string Group)>
-        {
+        List<(ScimResourceKey Subject, string Group)> memberships =
+        [
             (UserKey, "A"),
             (UserKey, "B"),
             (Group("A"), "C"),
@@ -632,7 +632,7 @@ public sealed class ScimMembershipConsumerTests
             (Group("D"), "C"),
             (resources[5], "C"),
             (resources[6], "D"),
-        };
+        ];
 
         if (alternativePath)
         {

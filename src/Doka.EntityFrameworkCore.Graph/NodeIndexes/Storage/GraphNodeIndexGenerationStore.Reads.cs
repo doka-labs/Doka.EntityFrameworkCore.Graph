@@ -71,6 +71,9 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             : CaptureNode(row);
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Creates a detached native query without loading an entire persistent index.</summary>
     internal IQueryable<Dictionary<string, object>> QueryNodes(
         Guid generation
@@ -85,6 +88,9 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             .Where(row => EF.Property<Guid>(row, "Generation") == generation);
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Orders mapped sort scalars natively, followed by the generation's deterministic node ordinal.</summary>
     internal IQueryable<Dictionary<string, object>> QueryOrdered(
         Guid generation,
@@ -125,6 +131,9 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         return (IQueryable<Dictionary<string, object>>)source;
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Streams an inclusive box in the builder-qualified complete node order.</summary>
     internal IQueryable<Dictionary<string, object>> QueryRange(
         Guid generation,
@@ -187,14 +196,23 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             source.Expression,
             Expression.Quote(Expression.Lambda(value, row))));
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private IQueryable<Dictionary<string, object>> Headers() => Scoped(_header)
         .Where(row => EF.Property<int>(row, "IndexSlot") == 0);
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private IQueryable<Dictionary<string, object>> Generations(
         Guid generation
     ) => Scoped(_generations)
         .Where(row => EF.Property<Guid>(row, "Generation") == generation);
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private IQueryable<Dictionary<string, object>> Scoped(
         GraphRelationalMutationTable table
     )
@@ -227,6 +245,9 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         return source.Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(predicate, row));
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     internal GraphNodeIndexStoredNode<TNodeKey> CaptureNode(
         Dictionary<string, object> row
     )
@@ -247,7 +268,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             components[component] = row[_tables.NodeKeyColumns[component]];
         }
 
-        var key = (TNodeKey)GraphRelationalProjection.Compose(
+        var key = GraphRelationalProjection.Compose<TNodeKey>(
             _sources[sourceOrdinal].Key ?? throw Invalid("An index source has no complete canonical key."),
             components);
 

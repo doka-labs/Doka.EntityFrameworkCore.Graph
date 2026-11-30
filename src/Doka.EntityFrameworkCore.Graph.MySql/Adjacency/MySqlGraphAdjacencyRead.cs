@@ -7,8 +7,12 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// </remarks>
 internal sealed class MySqlGraphAdjacencyRead
 {
-    private readonly object _graphKey;
+    private readonly GraphInstanceKey _graphKey;
+
     private readonly GraphAdjacencyDescriptor _layout;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly object?[] _scope;
     private readonly MySqlGraphSession _session;
     private readonly Dictionary<GraphAdjacencyTableRole, IEntityType> _tables = [];
@@ -17,7 +21,7 @@ internal sealed class MySqlGraphAdjacencyRead
 
     private MySqlGraphAdjacencyRead(
         MySqlGraphSession session,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         _session = session;
@@ -33,7 +37,7 @@ internal sealed class MySqlGraphAdjacencyRead
 
         _scope = scopeKey is null
             ? [(byte)1]
-            : MySqlGraphProjection.Split(scopeKey, graphKey);
+            : graphKey.Split(scopeKey);
 
         // WHY: Bind each indexed adjacency table to the required model entity before constructing the native reader.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -50,7 +54,7 @@ internal sealed class MySqlGraphAdjacencyRead
     /// <summary>Qualifies only the actually consumed generation in the same coherent native read scope.</summary>
     internal static async ValueTask<MySqlGraphAdjacencyRead> OpenAsync(
         MySqlGraphSession session,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     )
     {
@@ -536,8 +540,8 @@ internal sealed class MySqlGraphAdjacencyRead
                 ?? throw Invalid("An owned current adjacency root requires its actual physical table.");
 
             var helper = _session.Context.GetService<ISqlGenerationHelper>();
-            var parameters = new List<MySqlGraphParameter>();
-            var predicates = new List<string>();
+            List<MySqlGraphParameter> parameters = [];
+            List<string> predicates = [];
 
             for (var index = 0; index < _scope.Length; index++)
             {

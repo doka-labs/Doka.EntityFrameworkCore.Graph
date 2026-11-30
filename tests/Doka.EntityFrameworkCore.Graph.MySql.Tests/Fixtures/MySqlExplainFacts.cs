@@ -20,7 +20,7 @@ internal static class MySqlExplainFacts
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var select = reader.GetOrdinal("select_type");
         var table = reader.GetOrdinal("table");
-        var result = new List<SelectPlanRow>();
+        List<SelectPlanRow> result = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {

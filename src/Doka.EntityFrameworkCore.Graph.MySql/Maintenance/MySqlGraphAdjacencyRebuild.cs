@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Coordinates protected derived inspection, preview and rebuild through the shared native boundary.</summary>
 internal static partial class MySqlGraphAdjacencyRebuild
 {
@@ -15,7 +17,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         where TEdgeKey : notnull
     {
         binding.Validate();
-        var requirements = new List<GraphSupportRequirement>();
+        List<GraphSupportRequirement> requirements = [];
 
         if (binding.Restricted)
         {
@@ -309,7 +311,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                     row.Generation == protection.GenerationState.Generations[index]);
 
             identity.Add(generations.Property("CoverageValidated"), observed.Coverage);
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
 
             if (observed.Coverage == 1)
             {
@@ -355,7 +357,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         var expected = Snapshot(scope.Header.BeforeValues);
         expected[header.Property("TargetGeneration")] = target;
         expected[header.Property("TargetShape")] = scope.ShapeDigest.ToArray();
-        var headerParameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> headerParameters = [];
         var online = protection.Descriptor.Adjacency!.Declaration.OnlineRebuild;
         var capturing = online && protection.GenerationState.IsPartialOnlineGeneration(target);
         var publishedValues = GraphAdjacencyMaintenance.ActivePublication(
@@ -486,10 +488,10 @@ internal static partial class MySqlGraphAdjacencyRebuild
         CancellationToken cancellationToken
     )
     {
-        var requirements = new List<(IProperty Property, GraphNativePropertyFacts Facts)>();
-        var addresses = new List<MySqlGraphNativeColumnFacts.Address>();
+        List<(IProperty Property, GraphNativePropertyFacts Facts)> requirements = [];
+        List<MySqlGraphNativeColumnFacts.Address> addresses = [];
         var positions = new Dictionary<MySqlGraphNativeColumnFacts.Address, int>();
-        var requiredPositions = new List<int>();
+        List<int> requiredPositions = [];
         var selected = new HashSet<IProperty>();
 
         // WHY: Collect declared source columns before reading the native inventory for rebuild qualification.
@@ -693,7 +695,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 return MySqlGraphMutationReconciliation.Unverified;
             }
 
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var values = _before.CreatedHere
                 ? _headerIdentity
                 : Snapshot(_before.BeforeValues);
@@ -836,6 +838,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
             if (Binding.Descriptor.HostReadProofs.Count != 0)
             {
+                var graphKey = GraphInstanceKey.Of(Request.Graph.Key);
                 var requests =
                     new MySqlGraphHostDomainProtection.DomainRequest[Binding.Descriptor.HostReadProofs.Count];
 
@@ -844,7 +847,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                     requests[index] = new MySqlGraphHostDomainProtection.DomainRequest(
                         Binding,
                         Binding.Descriptor.HostReadProofs[index],
-                        Request.Graph.Key,
+                        graphKey,
                         []);
                 }
 

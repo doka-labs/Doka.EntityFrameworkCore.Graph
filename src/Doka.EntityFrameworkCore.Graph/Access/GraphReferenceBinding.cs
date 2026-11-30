@@ -14,10 +14,14 @@ internal readonly struct GraphReferenceBinding<TGraphKey>
     {
         ArgumentNullException.ThrowIfNull(comparison);
         Reference = new GraphReference<TGraphKey>(domain, key);
+        Instance = GraphInstanceKey.Of(key);
         _comparison = comparison;
     }
 
     internal GraphReference<TGraphKey> Reference { get; }
+
+    /// <summary>Gets the typed native carrier of the same graph-instance key.</summary>
+    internal GraphInstanceKey<TGraphKey> Instance { get; }
 
     /// <summary>Gets metadata support for arbitrary instance aliases without evaluating any key callback.</summary>
     internal GraphSupport ComparisonSupport => _comparison.Support;

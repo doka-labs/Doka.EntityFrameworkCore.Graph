@@ -119,6 +119,8 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
         GraphReadCleanup.Throw(failure);
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal IReadOnlyList<MySqlGraphParameter> Parameters(
         object?[] values
     )
@@ -137,6 +139,8 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
         return result;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal object?[] ReadNative(
         DbDataReader reader
     )

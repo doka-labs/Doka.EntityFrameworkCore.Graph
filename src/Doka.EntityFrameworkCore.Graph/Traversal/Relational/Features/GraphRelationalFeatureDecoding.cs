@@ -41,11 +41,15 @@ internal static class GraphRelationalFeatureDecoding
         AvailabilityEndUtc = StoredUtc(bounds.AvailabilityEndUtc),
     };
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static GraphTimeWindow DecodeWindow(
         object? start,
         object? end
     ) => new(StoredUtc((DateTime?)start), StoredUtc((DateTime?)end));
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Reconstructs one raw section; complete profile validation remains at its consumer's boundary.</summary>
     internal static GraphDurationSection DecodeSection(
         IReadOnlyList<GraphRoleDescriptor> roles,
@@ -68,6 +72,8 @@ internal static class GraphRelationalFeatureDecoding
         };
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static GraphDurationSection.Affine DecodeAffine(
         IReadOnlyList<GraphRoleDescriptor> roles,
         object?[] values,

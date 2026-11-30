@@ -6,7 +6,7 @@ public sealed class GraphPagePositionTests
     public void Import_Position_RoundtripOwnsHiddenValuesAndExportBytes()
     {
         // Arrange
-        var binary = new byte[] { 1, 2, 3 };
+        byte[] binary = [1, 2, 3];
         var position = new GraphPagePosition("query:order", ["Alex", long.MaxValue, decimal.MaxValue, binary, null]);
         binary[0] = 99;
         var first = position.Export();

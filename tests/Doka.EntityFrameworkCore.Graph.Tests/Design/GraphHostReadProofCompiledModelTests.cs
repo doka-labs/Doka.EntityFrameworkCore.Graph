@@ -456,7 +456,7 @@ public sealed class GraphHostReadProofCompiledModelTests
         Assert.True(
             property
                 .GetKeyValueComparer()
-                .Equals(descriptor.FixedInstanceKey, equivalent));
+                .Equals(descriptor.FixedInstanceKey?.UntypedValue, equivalent));
 
         Assert.Equal(
             equivalent,
@@ -1273,15 +1273,15 @@ public sealed class GraphHostReadProofCompiledModelTests
             var edge = actual.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
             var literal = edge.Key!.Components.Single(component => component.Literal is not null);
             var carrier = GraphWorksetDescriptor.LiteralAnchor(actual, edge.Key, literal);
-            var tables = new List<string>
-            {
+            List<string> tables =
+            [
                 "RetainedPrivateInstances",
                 "RetainedPrivateNodes",
                 "RetainedPrivateEdges",
                 mode is "instance-source"
                     ? "RetainedInstanceProofs"
                     : "RetainedGlobalProofs",
-            };
+            ];
 
             if (mode is "family")
             {

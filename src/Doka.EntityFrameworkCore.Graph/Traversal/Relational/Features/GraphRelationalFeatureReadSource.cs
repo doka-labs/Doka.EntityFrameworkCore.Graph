@@ -332,7 +332,8 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
                     feature,
                     GraphRelationalProjection.Split(key, identity));
 
-                var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(identity);
+                var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(
+                    GraphSourceKey.FromTracked(key.CanonicalType, identity));
 
                 if (parts.Kind is EdgeKind.Undirected)
                 {
@@ -483,6 +484,8 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask<Page> ProjectAsync(
         GraphSourceDescriptor source,
         IReadOnlyList<GraphRoleDescriptor> roles,
@@ -584,6 +587,8 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private Expression Key(
         GraphSourceDescriptor source,
         Expression row
@@ -896,7 +901,11 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
         private readonly IQueryable _root;
         private readonly Expression _row;
         private readonly GraphSourceDescriptor _source;
+
         private bool _disposed;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private object?[]? _last;
         private IQueryable? _nativeRoot;
         private int _offset;
@@ -942,6 +951,8 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
             _owner._session.Execution.Release(1);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Reads one bounded page; its parent page must remain owned while this cursor is used.</summary>
         internal async ValueTask<Page?> ReadAsync(
             int maximum,
@@ -1075,6 +1086,8 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
     }
 }
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Preserves selected scalar values and exact original or parent-page correspondence.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record GraphRelationalFeatureRow<TNodeKey>(

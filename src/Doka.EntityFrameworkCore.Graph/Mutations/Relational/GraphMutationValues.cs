@@ -7,6 +7,8 @@ internal static class GraphMutationValues
 {
     private static readonly ConditionalWeakTable<Type, ChangeReader> s_changeReaders = new();
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>
     /// Completes one native creation without evaluating Host initializers or guessing omitted values.
     /// </summary>
@@ -353,6 +355,8 @@ internal static class GraphMutationValues
 
         private sealed class Accessor
         {
+            // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+            // ADO.NET exchange them as object.
             internal Accessor(
                 GraphRoleDescriptor role
             )
@@ -409,6 +413,8 @@ internal static class GraphMutationValues
 
     private sealed class ChangeReader
     {
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal ChangeReader(
             Type type
         )
@@ -429,6 +435,8 @@ internal static class GraphMutationValues
                 .Compile();
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal Func<object?, Supplied> Read { get; }
     }
 
@@ -436,6 +444,9 @@ internal static class GraphMutationValues
     internal sealed class Claims : IDisposable
     {
         private readonly GraphExecutionScope _execution;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly Dictionary<IProperty, object?> _values;
         private bool _disposed;
 
@@ -448,6 +459,8 @@ internal static class GraphMutationValues
             _values = [];
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Gets explicitly supplied values; omission adds no destination or implicit default.</summary>
         internal IReadOnlyDictionary<IProperty, object?> Values => _values;
 
@@ -467,6 +480,8 @@ internal static class GraphMutationValues
         /// <summary>Rejects use after its captured snapshots and reservations have been returned.</summary>
         internal void RequireCurrent() => ObjectDisposedException.ThrowIf(_disposed, this);
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         internal void Add(
             IProperty property,
             object? value
@@ -495,11 +510,15 @@ internal static class GraphMutationValues
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly record struct Supplied(
         bool IsSpecified,
         object? Value
     )
     {
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         [UsedImplicitly]
         internal static Supplied Present(
             object? value

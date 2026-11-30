@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalTemporalWritePlan
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask DurationAsync(
         string name,
         GraphDurationProfile? profile,
@@ -57,7 +59,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
         using var sections = new GraphRetainedValueBuffer<GraphDurationSection>(_store.Execution, 5);
         using var independent = new GraphRetainedValueBuffer<GraphDurationSection>(_store.Execution, 5);
-        var captured = new List<GraphRelationalMutationRow>();
+        List<GraphRelationalMutationRow> captured = [];
 
         try
         {

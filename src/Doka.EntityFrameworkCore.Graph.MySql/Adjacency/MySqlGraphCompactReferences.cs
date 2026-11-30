@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Owns complete compact map correlation and positive unsigned readback on an existing protection.</summary>
 internal static partial class MySqlGraphCompactReferences
 {
@@ -681,6 +683,10 @@ internal static partial class MySqlGraphCompactReferences
                 .ConfigureAwait(false))
             {
                 execution.AcquireTransition();
+
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 var actual = reader.DbDataReader.GetFieldValue<ulong>(0);
 
                 if (actual == 0)
@@ -794,6 +800,8 @@ internal static partial class MySqlGraphCompactReferences
         private readonly Dictionary<IProperty, object?> _witness;
         private readonly string _generated;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         public NativeCompactRows(
             MySqlGraphWriteProtection protection,
             MySqlGraphMutationTable table,
@@ -863,6 +871,8 @@ internal static partial class MySqlGraphCompactReferences
         private readonly object?[] _row;
         private readonly MapAddress _address;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         public CurrentCompactRows(
             MySqlGraphWriteProtection.MaintenanceScope scope,
             ulong generation,
@@ -924,6 +934,8 @@ internal static partial class MySqlGraphCompactReferences
 
         private CurrentOriginalWitness? _current;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         public MapAddress(
             MySqlGraphMutationTable table,
             Dictionary<IProperty, object?> identity,
@@ -952,6 +964,8 @@ internal static partial class MySqlGraphCompactReferences
         internal MySqlGraphNativeReadDependency.RowInputs CurrentInputs => (_current
             ?? throw Invariant("The map address has no genuine current source inputs.")).Inputs;
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         internal static MapAddress FromCurrentOriginal(
             MySqlGraphMutationTable table,
             Dictionary<IProperty, object?> identity,
@@ -988,7 +1002,7 @@ internal static partial class MySqlGraphCompactReferences
             var current = _current ?? throw Invariant("A model map address has no native current query.");
             current.RequireCurrent();
             var protection = current.Protection;
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var predicate = current.Match(Table, Identity, parameters, "p", indexed: true);
 
             var sqlRootLiteralSql = MySqlGraphSourceQuery.SqlRootLiteral(
@@ -1022,6 +1036,8 @@ internal static partial class MySqlGraphCompactReferences
             private readonly object?[] _row;
             private readonly MySqlGraphWriteProtection.MaintenanceScope _scope;
 
+            // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange
+            // them as object.
             public CurrentOriginalWitness(
                 MySqlGraphWriteProtection.MaintenanceScope scope,
                 ulong generation,
@@ -1048,6 +1064,8 @@ internal static partial class MySqlGraphCompactReferences
                 Inputs.RequireCurrent(Protection.Frame, Protection.Descriptor);
             }
 
+            // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core
+            // and ADO.NET exchange them as object.
             internal string Match(
                 MySqlGraphMutationTable target,
                 Dictionary<IProperty, object?> identity,
@@ -1137,6 +1155,8 @@ internal static partial class MySqlGraphCompactReferences
         private readonly MySqlGraphWriterSourceQuery.BoundRoot _root;
         private readonly object?[] _row;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         public CompactWitness(
             MySqlGraphWriterSourceQuery.BoundRoot root,
             object?[] row

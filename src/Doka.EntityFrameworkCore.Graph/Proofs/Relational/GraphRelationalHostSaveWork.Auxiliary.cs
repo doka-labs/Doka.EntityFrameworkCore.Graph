@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalHostSaveWork
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask CaptureAuxiliaryParentAsync(
         Effect effect,
         SourceEffect source,
@@ -64,7 +66,9 @@ internal sealed partial class GraphRelationalHostSaveWork
             using var selected = await FindParentAsync(
                     effect.View.Store,
                     immediate,
-                    GraphRelationalProjection.Compose(owner, components),
+                    GraphSourceKey.FromTracked(
+                        owner.CanonicalType,
+                        GraphRelationalProjection.Compose(owner, components)),
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -339,7 +343,7 @@ internal sealed partial class GraphRelationalHostSaveWork
     private static async ValueTask<GraphRelationalMutationRow?> FindParentAsync(
         GraphRelationalMutationStore store,
         GraphSourceDescriptor parent,
-        object key,
+        GraphSourceKey key,
         CancellationToken cancellationToken
     )
     {
@@ -364,7 +368,6 @@ internal sealed partial class GraphRelationalHostSaveWork
             await foreach (var row in store
                 .ReadRowsAsync(
                     parent,
-                    store.GraphKey,
                     GraphRelationalCanonicalIdentity.ParentKey(parent),
                     key,
                     null,

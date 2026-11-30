@@ -5,6 +5,8 @@ internal static class GraphRelationalMappedReader
 {
     private static readonly ConditionalWeakTable<RelationalTypeMapping, Reader> s_readers = new();
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Preserves native typed getters and mapping customization before taking a detached model
     /// snapshot.</summary>
     internal static object? ReadValue(
@@ -29,6 +31,8 @@ internal static class GraphRelationalMappedReader
         return GraphHostProofValueSnapshots.Snapshot(property, value);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Reads a selected staging cell through its exact mapping without requiring a Host entity
     /// property.</summary>
     internal static object? ReadValue(
@@ -54,6 +58,8 @@ internal static class GraphRelationalMappedReader
 
     private sealed class Reader
     {
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal Reader(
             RelationalTypeMapping mapping
         )
@@ -103,6 +109,8 @@ internal static class GraphRelationalMappedReader
                 .Compile();
         }
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         internal Func<DbDataReader, int, object?> Read { get; }
     }
 }

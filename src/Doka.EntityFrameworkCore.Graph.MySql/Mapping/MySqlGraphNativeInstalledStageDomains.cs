@@ -113,6 +113,9 @@ internal static partial class MySqlGraphNativeColumnFacts
                         && column.Name == data.GetString(2)
                         && column.Table == data.GetString(1));
 
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 if (position < 0
                     || seen[position]
                     || !MySqlGraphStageColumnPolicy.MatchesNativeProducer(
@@ -188,8 +191,8 @@ internal static partial class MySqlGraphNativeColumnFacts
         CancellationToken cancellationToken
     )
     {
-        var expected = new List<StageIndex>
-        {
+        List<StageIndex> expected =
+        [
             new(
                 "PRIMARY",
                 true,
@@ -201,7 +204,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray()),
-        };
+        ];
 
         // WHY: RequireInstalledIndexesAsync appends metadata.GetIndexes() entries directly in their existing
         // traversal order.

@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Resolves original endpoints and their temporary native witness ownership under held addresses.</summary>
 internal sealed partial class MySqlGraphWriteProtection
 {

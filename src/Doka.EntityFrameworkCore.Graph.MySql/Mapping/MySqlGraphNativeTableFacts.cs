@@ -158,6 +158,10 @@ internal static class MySqlGraphNativeTableFacts
                 var schema = data.GetString(0);
                 var name = data.GetString(1);
                 var kind = data.GetString(2);
+
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 var temporaryStatus = data.IsDBNull(3)
                     ? null
                     : data.GetString(3);

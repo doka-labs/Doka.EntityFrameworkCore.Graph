@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns the database frontier and distinct visited identities for one structural answer.</summary>
 /// <typeparam name="TNodeKey">The complete canonical node key.</typeparam>
 internal abstract class GraphWorkset<TNodeKey> : IAsyncDisposable

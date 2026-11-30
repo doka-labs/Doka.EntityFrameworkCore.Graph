@@ -10,7 +10,11 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     where TNodeKey : notnull
 {
     private readonly GraphBinding _binding;
+
     private readonly GraphRelationalMutationTable _generations;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly object?[] _graphValues;
     private readonly GraphRelationalMutationTable _header;
     private readonly GraphNodeIndexDescriptor _index;
@@ -23,7 +27,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     internal GraphNodeIndexGenerationStore(
         GraphBinding binding,
         GraphNodeIndexDescriptor index,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalReadSession session
     )
     {
@@ -40,7 +44,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         }
 
         if (binding.Descriptor.FixedInstanceKey is { } fixedKey
-            && !(binding.Descriptor.GraphKeyComparer?.Equals(graphKey, fixedKey) ?? Equals(graphKey, fixedKey)))
+            && !(binding.Descriptor.GraphKeyComparer?.Equals(graphKey.UntypedValue, fixedKey.UntypedValue)
+                ?? Equals(graphKey.UntypedValue, fixedKey.UntypedValue)))
         {
             throw Invalid("The supplied key does not identify this definition's fixed graph instance.");
         }
@@ -61,7 +66,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         }
 
         _graphValues = _sources[0].GraphKey is { } key
-            ? GraphRelationalProjection.Split(key, graphKey)
+            ? graphKey.Split(key)
             : [];
 
         if (_graphValues.Length != _tables.GraphColumns.Count)
@@ -120,6 +125,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         // WHY: A first-writer race is a broken/unheld caller protection contract, not permission for an implicit retry.
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Stages one complete generation without changing the active reader generation.</summary>
     internal async ValueTask WriteGenerationAsync(
         Guid generation,
@@ -255,7 +262,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             throw Invalid("A published generation must already belong to this graph and named index.");
         }
 
-        await using var command = Command();
+        var command = Command();
+        await using var commandDisposal = command.ConfigureAwait(false);
         var expected = Scope(_header);
         expected.Add(Property(_header, "IndexSlot"), 0);
         expected.Add(Property(_header, "ActiveGeneration"), expectedActive);
@@ -305,7 +313,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     )
     {
         RequireWrite(cancellationToken);
-        await using var command = Command();
+        var command = Command();
+        await using var commandDisposal = command.ConfigureAwait(false);
         var scope = Scope(_header);
         scope.Add(Property(_header, "IndexSlot"), 0);
         var predicate = _header.Match(command, scope);
@@ -340,6 +349,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         string name
     ) => table.Metadata.FindProperty(name) ?? throw Invalid("A mapped index storage coordinate is missing.");
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private Dictionary<IProperty, object?> Scope(
         GraphRelationalMutationTable table
     )

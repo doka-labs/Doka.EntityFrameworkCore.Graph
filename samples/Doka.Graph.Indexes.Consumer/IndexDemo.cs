@@ -160,7 +160,7 @@ public static class IndexDemo
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         // WHY: ReadAsync already captures this token; explicit consumer demand deliberately carries the same token.
         // ReSharper disable once RedundantWithCancellation

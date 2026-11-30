@@ -112,7 +112,7 @@ public sealed partial class ProviderOnlineRebuildTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var caller = Context(database);
-        var batches = new List<(CleanupState Before, CleanupState After)>();
+        List<(CleanupState Before, CleanupState After)> batches = [];
         var validDuringCleanup = false;
         var readDuringCleanup = false;
         var hostSaved = 0;
@@ -248,9 +248,9 @@ public sealed partial class ProviderOnlineRebuildTests
                         {
                             // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
                             // resource is disposed.
-                            // ReSharper disable once AccessToDisposedClosure
                             // WHY: Inject cancellation inline at this controlled callback phase before the boundary
                             // or pending read resumes.
+                            // ReSharper disable once AccessToDisposedClosure
                             // ReSharper disable once MethodHasAsyncOverload
                             forward.Cancel();
                         }

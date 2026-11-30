@@ -257,7 +257,7 @@ public sealed class ProviderScalabilityTests
 
         command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = sql;
-        var rows = new List<string[]>();
+        List<string[]> rows = [];
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))
@@ -378,7 +378,7 @@ public sealed class ProviderScalabilityTests
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
         var nativeBeforeSeed = native.Capture();
-        var stages = new List<GraphScaleStage>();
+        List<GraphScaleStage> stages = [];
 
         // Act
         await GraphScalabilityWorkload.SeedAsync(host, edges, postgres: true, cancellationToken);

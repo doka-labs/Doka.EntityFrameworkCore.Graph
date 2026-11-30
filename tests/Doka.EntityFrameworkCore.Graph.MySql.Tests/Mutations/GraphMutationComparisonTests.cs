@@ -175,7 +175,7 @@ public sealed class GraphMutationComparisonTests
 
         List<GraphCreatedEdge<long, long, BatchKey, string>> created = [];
         using var observation = database.Probe.Observe();
-        var measurements = new List<NativeOperationMeasurement>();
+        List<NativeOperationMeasurement> measurements = [];
 
         // Act
         var receipt = await NativeOperationComparison.MeasureAsync(
@@ -312,7 +312,7 @@ public sealed class GraphMutationComparisonTests
 
         List<GraphCreatedEdge<long, long, long, string>> created = [];
         using var observation = database.Probe.Observe();
-        var measurements = new List<NativeOperationMeasurement>();
+        List<NativeOperationMeasurement> measurements = [];
 
         // Act
         var receipt = await NativeOperationComparison.MeasureAsync(
@@ -454,7 +454,7 @@ public sealed class GraphMutationComparisonTests
 
         GraphCreateBatchReceipt? receipt = null;
         using var observation = database.Probe.Observe();
-        var measurements = new List<NativeOperationMeasurement>();
+        List<NativeOperationMeasurement> measurements = [];
 
         // Act
         await NativeOperationComparison.MeasureAsync(
@@ -581,7 +581,7 @@ public sealed class GraphMutationComparisonTests
         List<long> added = [];
         List<long> removed = [];
         using var observation = database.Probe.Observe();
-        var measurements = new List<NativeOperationMeasurement>();
+        List<NativeOperationMeasurement> measurements = [];
 
         // Act
         await NativeOperationComparison.MeasureAsync(

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphHostSaveCoordinator
 {
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     /// <summary>Verifies selected effects and actual native subtype populations on one physical row.</summary>
     private sealed class Effect : IDisposable
     {
@@ -177,7 +179,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 throw Invariant("The actual native before population cannot be replaced.");
             }
 
-            var comparisons = new List<MySqlGraphNativeProtectionRead.Comparison>();
+            List<MySqlGraphNativeProtectionRead.Comparison> comparisons = [];
             var types = AddIntrinsic(comparisons);
             _before = await ReadAsync(
                     Address(null, original: true),
@@ -196,7 +198,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             var before = _before ?? throw Invariant("The actual native before population is missing.");
             before.RequireCurrent();
             var removed = Entry.State is EntityState.Deleted;
-            var comparisons = new List<MySqlGraphNativeProtectionRead.Comparison>();
+            List<MySqlGraphNativeProtectionRead.Comparison> comparisons = [];
             var expected = removed
                 ? default
                 : AddValues(Values(attempt), comparisons);
@@ -544,6 +546,8 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
             private bool _disposed;
 
+            // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange
+            // them as object.
             public NativeRow(
                 MySqlGraphMutationScope scope,
                 MySqlGraphMutationTable table,

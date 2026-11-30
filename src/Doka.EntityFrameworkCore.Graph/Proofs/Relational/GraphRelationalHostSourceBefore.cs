@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Streams old source membership and canonical keys through the existing native input owner.</summary>
 internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
 {
@@ -61,7 +64,7 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
     )
     {
         var properties = GraphRelationalMutationSelection.Snapshot(store.Binding.Descriptor, source.Metadata);
-        var fields = new List<GraphRelationalMutationInputColumn>();
+        List<GraphRelationalMutationInputColumn> fields = [];
 
         // WHY: Keep each value column name aligned with the physical property index used by the capture projection.
         // ReSharper disable once LoopCanBeConvertedToQuery
@@ -76,7 +79,7 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
                     property));
         }
 
-        var keys = new List<KeyCells>();
+        List<KeyCells> keys = [];
 
         for (var index = 0; index < 4; index++)
         {

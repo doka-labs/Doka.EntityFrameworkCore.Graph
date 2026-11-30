@@ -8,7 +8,11 @@ internal sealed partial class MySqlGraphWriteProtection
     {
         private readonly MySqlGraphWriteProtection _owner;
         private HashSet<NodeAbsence>? _absences;
+
         private HashSet<NodeSourceBaseline>? _baselines;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private Dictionary<object?[], NodeBirth>? _births;
         private Dictionary<GraphSourceDescriptor, NodeAbsence>? _missingNodes;
         private long _reservations;
@@ -31,6 +35,8 @@ internal sealed partial class MySqlGraphWriteProtection
             }
         }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Captures the native before point and privately retains absence only after that read
         /// completes.</summary>
         internal async ValueTask<ProtectedRow?> CaptureBeforePointAsync(
@@ -55,7 +61,7 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Retains one genuine absent point for an exact frozen Host addition's known canonical key.</summary>
         internal async ValueTask<NodeAbsence?> ObserveAbsenceAsync(
             GraphSourceDescriptor source,
-            object key,
+            GraphSourceKey key,
             CancellationToken cancellationToken
         )
         {
@@ -110,6 +116,8 @@ internal sealed partial class MySqlGraphWriteProtection
             return RecordBaseline(source, rows);
         }
 
+        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Retains one captured before-absent address under this operation.</summary>
         private NodeAbsence RecordAbsence(
             GraphSourceDescriptor source,
@@ -185,6 +193,8 @@ internal sealed partial class MySqlGraphWriteProtection
             return failure;
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Certifies current admission at the same genuine protected-before absent node address.</summary>
         internal async ValueTask<NodeBirth> RequireBirthAsync(
             ProtectedRow row,
@@ -245,7 +255,7 @@ internal sealed partial class MySqlGraphWriteProtection
             }
 
             var table = _owner.SourceWitnesses.ModelTable(row.Source.Metadata);
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var predicate = $$"""
                 {{
                     table.Match(absence?.Address ?? _owner.LifecycleAddress(row), parameters)
@@ -309,6 +319,8 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Retains only the actual source point drained before this owner's admitted Host effect.</summary>
         internal sealed class NodeAbsence
         {
+            // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core
+            // and ADO.NET exchange them as object.
             internal NodeAbsence(
                 LifecycleEvidence owner,
                 GraphSourceDescriptor source,
@@ -326,6 +338,8 @@ internal sealed partial class MySqlGraphWriteProtection
             /// <summary>Gets the exact mapped node source whose point was absent before the Host effect.</summary>
             internal GraphSourceDescriptor Source { get; }
 
+            // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+            // ADO.NET exchange them as object.
             /// <summary>Gets detached native-address coordinates captured before the admitted effect.</summary>
             internal IReadOnlyDictionary<IProperty, object?> Address { get; }
         }

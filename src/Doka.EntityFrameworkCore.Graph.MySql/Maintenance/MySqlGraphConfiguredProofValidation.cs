@@ -27,7 +27,8 @@ internal static class MySqlGraphConfiguredProofValidation
             return;
         }
 
-        await using var pass = new Pass<TGraphKey, TNodeKey, TEdgeKey>(scope, collector);
+        var pass = new Pass<TGraphKey, TNodeKey, TEdgeKey>(scope, collector);
+        await using var passDisposal = pass.ConfigureAwait(false);
         Exception? failure = null;
 
         try
@@ -47,6 +48,9 @@ internal static class MySqlGraphConfiguredProofValidation
                 .ConfigureAwait(false));
     }
 
+    // WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+    // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+    // offers only DisposeAsync.
     /// <summary>Owns optional proof reads and observed populations through their actual cleanup.</summary>
     private sealed class Pass<TGraphKey, TNodeKey, TEdgeKey> : IAsyncDisposable
         where TGraphKey : notnull
@@ -451,6 +455,8 @@ internal static class MySqlGraphConfiguredProofValidation
             // physical locator narrows the inverse read without exporting a naked auxiliary table root.
             var locatorProperties = MySqlGraphSourceQuery.Locator(source);
 
+            // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
+            // are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var propertyIndex = 0; propertyIndex < locatorProperties.Count; propertyIndex++)
             {

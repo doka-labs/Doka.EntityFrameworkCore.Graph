@@ -40,7 +40,7 @@ internal static partial class GraphRelationalAdjacencyState
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                .ReadScanRowsAsync(source, null, cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -88,7 +88,6 @@ internal static partial class GraphRelationalAdjacencyState
             await foreach (var stored in store
                 .ReadScanRowsAsync(
                     table,
-                    store.GraphKey,
                     Scope(store, table, generation),
                     cancellationToken)
 
@@ -122,6 +121,8 @@ internal static partial class GraphRelationalAdjacencyState
         || (failure.GetType() == typeof(GraphException)
             && failure.Code is GraphErrorCode.InvalidData);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>
     /// Resolves each persisted witness back to a current participating original, not merely an FK parent.
     /// </summary>
@@ -155,7 +156,10 @@ internal static partial class GraphRelationalAdjacencyState
             }
 
             using var node =
-                await FindNodeAsync(store, GraphRelationalProjection.Compose(key, parts), cancellationToken)
+                await FindNodeAsync(
+                        store,
+                        GraphSourceKey.FromTracked(key.CanonicalType, GraphRelationalProjection.Compose(key, parts)),
+                        cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw Invalid(
                     "A compact node has no participating canonical population owner.");
@@ -179,6 +183,8 @@ internal static partial class GraphRelationalAdjacencyState
             .ConfigureAwait(false);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask<GraphRelationalMutationRow?> OriginalFromStoredAsync(
         GraphRelationalMutationStore store,
         GraphAdjacencyTableRole role,
@@ -274,7 +280,6 @@ internal static partial class GraphRelationalAdjacencyState
                     await foreach (var original in store
                         .ReadRowsAsync(
                             source,
-                            store.GraphKey,
                             null,
                             null,
                             predicates,
@@ -300,6 +305,8 @@ internal static partial class GraphRelationalAdjacencyState
         }
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private static void CopyLogical(
         Dictionary<IProperty, object?> values,
         GraphSourceDescriptor target,

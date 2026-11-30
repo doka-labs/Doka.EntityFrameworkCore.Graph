@@ -322,7 +322,7 @@ public partial class GraphQuery<TResult>
             Plan.BindingIdentity as DbContext);
 
         var context = new GraphQueryReadContext(Plan.Options, cancellationToken, operation);
-        var values = new List<TResult>();
+        List<TResult> values = [];
         Exception? failure = null;
         IAsyncEnumerator<TResult>? reader = null;
         long retained = 0;

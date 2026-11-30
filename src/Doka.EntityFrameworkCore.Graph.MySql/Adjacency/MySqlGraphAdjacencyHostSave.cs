@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Maintains only actual affected originals around one admitted Host persistence step.</summary>
 /// <remarks>All retained generation/source witnesses borrow the existing outer mutation frame.</remarks>
 internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphHostAdjacencyPreparation,
@@ -11,7 +13,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
     private readonly List<MySqlGraphWriteProtection> _initializations = [];
 
     private readonly Dictionary<(GraphHostMutationPlan.EntrySnapshot, GraphHostAdjacencyBinding),
-        IReadOnlyList<object>> _inputDomains = [];
+        IReadOnlyList<GraphInstanceKey>> _inputDomains = [];
 
     private readonly List<NodeBirth> _nodeBirths = [];
     private readonly List<Original> _originals = [];
@@ -160,8 +162,12 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
             if (domain.Binding.Source is null
                 && domain.Binding.Definition.Adjacency is not null)
             {
-                var key = MySqlGraphHostProofStore.ComposeDomain(domain.Binding.InputKey, domain.Components);
-                _ = await EnvelopeAsync(_bind(domain.Binding.Definition), key, guard, cancellationToken)
+                var binding = _bind(domain.Binding.Definition);
+                var key = Instance(
+                    binding,
+                    MySqlGraphHostProofStore.ComposeDomain(domain.Binding.InputKey, domain.Components));
+
+                _ = await EnvelopeAsync(binding, key, guard, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -189,9 +195,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                 var keys = await DomainsAsync(entry, selected, binding, cancellationToken)
                     .ConfigureAwait(false);
 
-                for (var keyIndex = 0; keyIndex < keys.Count; keyIndex++)
+                foreach (var key in keys)
                 {
-                    _ = await EnvelopeAsync(binding, keys[keyIndex], guard, cancellationToken)
+                    _ = await EnvelopeAsync(binding, key, guard, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -393,13 +399,13 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                 var keys = await DomainsAsync(entry, selected, binding, cancellationToken, attempt)
                     .ConfigureAwait(false);
 
-                for (var index = 0; index < keys.Count; index++)
+                foreach (var key in keys)
                 {
                     var protection = await MySqlGraphWriteProtection
                         .UninitializedHostAsync(
                             _scope,
                             binding,
-                            keys[index],
+                            key,
                             this,
                             cancellationToken)
                         .ConfigureAwait(false);
@@ -456,9 +462,14 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         && selected.Source.Kind is GraphSourceKind.Instance
         && selected.Definition.HostReadProofs.Count == 0;
 
+    private static GraphInstanceKey Instance(
+        GraphBinding binding,
+        object value
+    ) => GraphInstanceKey.FromTracked(binding.Descriptor.GraphKeyType, value);
+
     private async ValueTask<Envelope> EnvelopeAsync(
         GraphBinding binding,
-        object key,
+        GraphInstanceKey key,
         MySqlGraphNativeProofGuard? guard,
         CancellationToken cancellationToken
     )
@@ -671,7 +682,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
     }
 
     /// <summary>Shares native old/final domain resolution with optional live-index maintenance.</summary>
-    internal async ValueTask<IReadOnlyList<object>> DomainsAsync(
+    internal async ValueTask<IReadOnlyList<GraphInstanceKey>> DomainsAsync(
         GraphHostMutationPlan.EntrySnapshot entry,
         GraphHostAdjacencyBinding selected,
         GraphBinding binding,
@@ -697,7 +708,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         return keys;
     }
 
-    private async ValueTask<IReadOnlyList<object>> ResolveDomainsAsync(
+    private async ValueTask<IReadOnlyList<GraphInstanceKey>> ResolveDomainsAsync(
         GraphHostMutationPlan.EntrySnapshot entry,
         GraphHostAdjacencyBinding selected,
         GraphBinding binding,
@@ -760,11 +771,11 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                     .ToArray();
 
                 return ExactParts(key, old, components)
-                    ? [value]
-                    : [MySqlGraphHostProofStore.ComposeDomain(key, old), value];
+                    ? [Instance(binding, value)]
+                    : [Instance(binding, MySqlGraphHostProofStore.ComposeDomain(key, old)), Instance(binding, value)];
             }
 
-            return [value];
+            return [Instance(binding, value)];
         }
 
         var current = await OwnResolutionAsync(binding, source, value, cancellationToken)
@@ -792,7 +803,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                     .ConfigureAwait(false);
 
                 Retain(checked(previous.Count + current.Count));
-                var combined = new object[checked(previous.Count + current.Count)];
+                var combined = new GraphInstanceKey[checked(previous.Count + current.Count)];
 
                 for (var index = 0; index < previous.Count; index++)
                 {
@@ -811,7 +822,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         return current;
     }
 
-    private async ValueTask<IReadOnlyList<object>> OwnResolutionAsync(
+    private async ValueTask<IReadOnlyList<GraphInstanceKey>> OwnResolutionAsync(
         GraphBinding binding,
         GraphSourceDescriptor source,
         object value,
@@ -823,7 +834,10 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                 _scope,
                 binding,
                 source,
-                value,
+                GraphSourceKey.FromTracked(
+                    GraphSourceScope.OwnerRole(source)
+                        .KeyBinding!.CanonicalType,
+                    value),
                 cancellationToken)
             .ConfigureAwait(false);
 

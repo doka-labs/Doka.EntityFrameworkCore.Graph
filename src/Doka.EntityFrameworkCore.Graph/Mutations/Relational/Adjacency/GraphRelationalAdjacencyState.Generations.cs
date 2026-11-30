@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 internal static partial class GraphRelationalAdjacencyState
 {
     /// <summary>Builds first coverage only inside the already protected original mutation boundary.</summary>
@@ -88,7 +90,7 @@ internal static partial class GraphRelationalAdjacencyState
         }
 
         await foreach (var row in store
-            .ReadRowsAsync(table, store.GraphKey, null, null, Scope(store, table), cancellationToken)
+            .ReadRowsAsync(table, null, null, Scope(store, table), cancellationToken)
 
             // WHY: ReadRowsAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
@@ -416,7 +418,7 @@ internal static partial class GraphRelationalAdjacencyState
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                .ReadScanRowsAsync(source, null, cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -449,7 +451,7 @@ internal static partial class GraphRelationalAdjacencyState
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                .ReadScanRowsAsync(source, null, cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -505,8 +507,8 @@ internal static partial class GraphRelationalAdjacencyState
         long count = 0;
         var values = identity ?? Scope(store, table);
         var rows = scan
-            ? store.ReadScanRowsAsync(table, store.GraphKey, values, cancellationToken)
-            : store.ReadRowsAsync(table, store.GraphKey, null, null, values, cancellationToken);
+            ? store.ReadScanRowsAsync(table, values, cancellationToken)
+            : store.ReadRowsAsync(table, null, null, values, cancellationToken);
 
         await foreach (var row in rows
             .WithCancellation(cancellationToken)

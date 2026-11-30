@@ -542,8 +542,8 @@ internal static partial class GraphIndexPlanner
                 IReadOnlyList<GraphBoundKeyComponent> right
             )
         {
-            var dependentProperties = new List<IConventionProperty>();
-            var principalProperties = new List<IConventionProperty>();
+            List<IConventionProperty> dependentProperties = [];
+            List<IConventionProperty> principalProperties = [];
             var complete = true;
 
             if (left.Count != right.Count)

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphMutationTable
 {
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Correlates one MySQL insertion using native identity and supplied physical key components.</summary>
     private string MySqlGeneratedLocatorSql(
         string insert,

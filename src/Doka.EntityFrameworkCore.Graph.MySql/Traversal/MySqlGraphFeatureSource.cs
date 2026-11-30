@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>
 /// Projects selected feature values through actual protected roots and complete native owner relations.
 /// </summary>
@@ -177,7 +179,7 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
     }
 
     /// <summary>Decodes an actual parent key only from its current native-backed owner page.</summary>
-    private async ValueTask<object> ReadOwnerValueAsync(
+    private async ValueTask<GraphSourceKey> ReadOwnerValueAsync(
         GraphSourceDescriptor child,
         MySqlGraphWriteProtection.CurrentPage parent,
         int ordinal,
@@ -221,10 +223,12 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return values[0][0]
+        return GraphSourceKey.FromTracked(
+            identity.CanonicalType,
+            values[0][0]
             ?? throw new GraphMutationRejectedException(
                 GraphMutationRejectionReason.StateInvariantViolation,
-                "The actual feature parent key is missing.");
+                "The actual feature parent key is missing."));
     }
 
     /// <summary>

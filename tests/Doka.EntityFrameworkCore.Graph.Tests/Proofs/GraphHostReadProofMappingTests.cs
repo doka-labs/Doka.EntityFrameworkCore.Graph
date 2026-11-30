@@ -1540,7 +1540,7 @@ public sealed class GraphHostReadProofMappingTests
         });
 
         // Assert
-        Assert.NotSame(definition.FixedInstanceKey, candidate);
+        Assert.NotSame(definition.FixedInstanceKey?.UntypedValue, candidate);
 
         if (changed)
         {

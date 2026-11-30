@@ -81,7 +81,7 @@ internal sealed class GraphHostProofBatchExecutor : IBatchExecutor
     }
 
     private void RequireOrdinary(
-        object batches
+        [NoEnumeration] IEnumerable<ModificationCommandBatch> batches
     )
     {
         // WHY: Admission checks only the carrier's identity and ownership; the inner executor is its sole consumer.

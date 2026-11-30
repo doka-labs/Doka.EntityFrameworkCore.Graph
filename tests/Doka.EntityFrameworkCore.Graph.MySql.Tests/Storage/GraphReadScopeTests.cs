@@ -808,7 +808,7 @@ public sealed class GraphReadScopeTests
             answer = await workspace.CanReachAsync(1, 4, cancellationToken));
 
         var workspaceCommands = database.Probe.Commands;
-        var absentTables = new List<Exception?>();
+        List<Exception?> absentTables = [];
         long installedRows = 0;
 
         if (installed)

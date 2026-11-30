@@ -450,7 +450,7 @@ public sealed class GraphPairGuardConcurrencyTests
                 reverse
                     ? FirstName
                     : SecondName,
-                "e\u0301dge ",
+                "e" + (char)0x0301 + "dge ",
                 enabled: true,
                 watchdog.Token);
 
@@ -1001,7 +1001,7 @@ public sealed class GraphPairGuardConcurrencyTests
                     Graph = 7,
                     Tenant = 1,
                     StorageId = s_originalId,
-                    Name = "e\u0301dge ",
+                    Name = "e" + (char)0x0301 + "dge ",
                     From = SecondName,
                     To = FirstName,
                     Enabled = true,
@@ -1048,7 +1048,7 @@ public sealed class GraphPairGuardConcurrencyTests
         Assert.Equal(s_originalId, locator);
         Assert.Equal(SecondName, storedFrom);
         Assert.Equal(FirstName, storedTo);
-        Assert.Equal("e\u0301dge ", storedName);
+        Assert.Equal("e" + (char)0x0301 + "dge ", storedName);
         Assert.Equal(s_expectedStringGraphTenantStorageId, physicalOrder);
         Assert.False(facts.EffectsMayHaveDispatched);
         Assert.True(facts.CompletionValidated);
@@ -1083,7 +1083,7 @@ public sealed class GraphPairGuardConcurrencyTests
                     Graph = 7,
                     Tenant = 1,
                     StorageId = s_originalId,
-                    Name = "e\u0301dge ",
+                    Name = "e" + (char)0x0301 + "dge ",
                     From = SecondName,
                     To = FirstName,
                     Enabled = true,
@@ -1806,7 +1806,7 @@ public sealed class GraphPairGuardConcurrencyTests
                     Graph = 7,
                     Tenant = 1,
                     StorageId = s_originalId,
-                    Name = "e\u0301dge ",
+                    Name = "e" + (char)0x0301 + "dge ",
                     From = FirstName,
                     To = SecondName,
                     Enabled = false,
@@ -2196,7 +2196,7 @@ public sealed class GraphPairGuardConcurrencyTests
         Assert.Equal(s_originalId, storedId);
         Assert.Equal(7L, storedGraph);
         Assert.Equal(1L, storedTenant);
-        Assert.Equal("e\u0301dge ", storedLogicalName);
+        Assert.Equal("e" + (char)0x0301 + "dge ", storedLogicalName);
         Assert.Equal(GraphKind.Undirected, operation.Binding.Descriptor.Kind);
         Assert.Equal(SecondName, storedFrom);
         Assert.Equal(FirstName, storedTo);
@@ -2260,8 +2260,8 @@ public sealed class GraphPairGuardConcurrencyTests
         var selected = await root.SingleAsync(cancellationToken);
         var store = StoreObjectIdentifier.Table(table.TableName, table.Schema);
         var helper = writer.GetService<ISqlGenerationHelper>();
-        var parameters = new List<MySqlGraphParameter>();
-        var predicates = new List<string>();
+        List<MySqlGraphParameter> parameters = [];
+        List<string> predicates = [];
 
         var keyProperties = metadata.FindPrimaryKey()!.Properties;
 
@@ -2994,7 +2994,7 @@ public sealed class GraphPairGuardConcurrencyTests
             var name = "L" + component.Index.ToString(CultureInfo.InvariantCulture);
             var value = component.Path[^1] is nameof(GuardEdgeKey.Kind)
                 ? (object)(byte)9
-                : "e\u0301dge ";
+                : "e" + (char)0x0301 + "dge ";
 
             parent.Add(name, value);
             candidate.Add(name, value);
@@ -3009,7 +3009,7 @@ public sealed class GraphPairGuardConcurrencyTests
                 nameof(GuardOriginalB.Graph) => 7L,
                 nameof(GuardOriginalB.Tenant) => 1L,
                 nameof(GuardOriginalB.StorageId) => s_originalId,
-                nameof(GuardOriginalB.Name) => "e\u0301dge ",
+                nameof(GuardOriginalB.Name) => "e" + (char)0x0301 + "dge ",
                 _ => throw new InvalidOperationException("The adversarial parent omitted a physical coordinate."),
             };
         }
@@ -3023,7 +3023,7 @@ public sealed class GraphPairGuardConcurrencyTests
                     Graph = 7,
                     Tenant = 1,
                     StorageId = s_originalId,
-                    Name = "e\u0301dge ",
+                    Name = "e" + (char)0x0301 + "dge ",
                     From = FirstName,
                     To = SecondName,
                     FromStorageId = s_firstNode,
@@ -3370,7 +3370,7 @@ public sealed class GraphPairGuardConcurrencyTests
         try
         {
             await using var seed = database.CreateContext();
-            var rows = new List<object>();
+            List<object> rows = [];
 
             foreach (var graph in new[] { 7L, 8L })
             {
@@ -3466,7 +3466,7 @@ public sealed class GraphPairGuardConcurrencyTests
                         Graph = 7,
                         Tenant = 1,
                         StorageId = s_originalId,
-                        Name = "e\u0301dge ",
+                        Name = "e" + (char)0x0301 + "dge ",
                         From = SecondName,
                         To = FirstName,
                         FromStorageId = s_secondNode,
@@ -3528,7 +3528,7 @@ public sealed class GraphPairGuardConcurrencyTests
         var header = ScopeValues(descriptor);
         header.Add("NextGeneration", 3UL);
         await NativeDatabase.InsertMappedFixtureRowAsync(context, headerRole.EntityName, header, cancellationToken);
-        var generations = new List<Dictionary<string, object>>();
+        List<Dictionary<string, object>> generations = [];
 
         foreach (var number in new[] { 1UL, 2UL })
         {
@@ -3657,18 +3657,18 @@ public sealed class GraphPairGuardConcurrencyTests
         }
 
         var headerMetadata = context.Model.FindEntityType(headerRole.EntityName)!;
-        var parameters = new List<MySqlGraphParameter>
-        {
+        List<MySqlGraphParameter> parameters =
+        [
             new(
                 "shape",
                 headerMetadata.FindProperty("ActiveShape")!.GetRelationalTypeMapping(),
                 Convert.FromHexString(shape.DigestHex),
                 false),
-        };
+        ];
 
         var store = StoreObjectIdentifier.Table(headerRole.TableName, headerRole.Schema);
         var helper = context.GetService<ISqlGenerationHelper>();
-        var predicates = new List<string>();
+        List<string> predicates = [];
 
         var keyProperties = headerMetadata.FindPrimaryKey()!.Properties;
 
@@ -3848,7 +3848,7 @@ public sealed class GraphPairGuardConcurrencyTests
                     component.Path[^1] switch
                     {
                         nameof(GuardEdgeKey.Kind) => (byte)9,
-                        nameof(GuardEdgeKey.Name) => "e\u0301dge ",
+                        nameof(GuardEdgeKey.Name) => "e" + (char)0x0301 + "dge ",
                         _ => throw new InvalidOperationException("The fixture omitted a logical original coordinate."),
                     });
             }
@@ -3887,7 +3887,7 @@ public sealed class GraphPairGuardConcurrencyTests
                     nameof(GuardOriginalB.Graph) => 7L,
                     nameof(GuardOriginalB.Tenant) => 1L,
                     nameof(GuardOriginalB.StorageId) => s_originalId,
-                    nameof(GuardOriginalB.Name) => "e\u0301dge ",
+                    nameof(GuardOriginalB.Name) => "e" + (char)0x0301 + "dge ",
                     _ => throw new InvalidOperationException("The fixture omitted an original witness coordinate."),
                 };
             }
@@ -4187,8 +4187,8 @@ public sealed class GraphPairGuardConcurrencyTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        var columns = new List<string>();
-        var parameters = new List<string>();
+        List<string> columns = [];
+        List<string> parameters = [];
 
         foreach (var (propertyName, value) in values)
         {
@@ -4227,9 +4227,9 @@ public sealed class GraphPairGuardConcurrencyTests
         var metadata = context.Model.FindEntityType(table.EntityName)!;
         var store = StoreObjectIdentifier.Table(table.TableName, table.Schema);
         var helper = context.GetService<ISqlGenerationHelper>();
-        var columns = new List<string>();
-        var values = new List<string>();
-        var parameters = new List<MySqlGraphParameter>();
+        List<string> columns = [];
+        List<string> values = [];
+        List<MySqlGraphParameter> parameters = [];
 
         foreach (var property in metadata.GetProperties())
         {

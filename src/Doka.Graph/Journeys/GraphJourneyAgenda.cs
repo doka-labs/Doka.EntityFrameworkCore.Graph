@@ -1,5 +1,8 @@
 namespace Doka.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Retains every deferred description and its separately owned queued/active ticket.</summary>
 internal sealed class GraphJourneyAgenda<TNodeKey, TEdgeKey> : IAsyncDisposable
     where TNodeKey : notnull
@@ -420,6 +423,9 @@ internal sealed class GraphJourneyAgenda<TNodeKey, TEdgeKey> : IAsyncDisposable
     }
 }
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns one deferred semantic description and a committed parent alias.</summary>
 internal abstract class GraphJourneyWork<TNodeKey, TEdgeKey> : IAsyncDisposable
     where TNodeKey : notnull

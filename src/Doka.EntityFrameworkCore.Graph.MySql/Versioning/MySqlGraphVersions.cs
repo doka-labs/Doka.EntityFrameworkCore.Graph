@@ -7,7 +7,7 @@ internal static partial class MySqlGraphVersions
         MySqlGraphWriteProtection protection,
         GraphMutationBinding<TGraphKey> binding,
         GraphVersionRole role,
-        object? logicalKey,
+        GraphKeyValue? logicalKey,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull
@@ -38,7 +38,7 @@ internal static partial class MySqlGraphVersions
     private static async ValueTask RequireInitializedAsync(
         MySqlGraphWriteProtection protection,
         GraphVersionRole role,
-        object? key,
+        GraphKeyValue? key,
         CancellationToken cancellationToken
     )
     {
@@ -75,9 +75,9 @@ internal static partial class MySqlGraphVersions
             GraphVersionRole.Edge => protection.Originals.Count == 1
                 ? protection.Originals[0]
                 : null,
-            GraphVersionRole.Node when key is not null => await protection
+            GraphVersionRole.Node when key is GraphSourceKey node => await protection
                 .LifecycleNodeAsync(
-                    key,
+                    node,
                     before: true,
                     cancellationToken)
                 .ConfigureAwait(false),
@@ -131,7 +131,7 @@ internal static partial class MySqlGraphVersions
         GraphMutationBinding<TGraphKey> binding,
         GraphVersionState expected,
         GraphVersionRole role,
-        object? logicalKey,
+        GraphKeyValue? logicalKey,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull
@@ -158,7 +158,7 @@ internal static partial class MySqlGraphVersions
                 : null,
             GraphVersionRole.Node => await protection
                 .LifecycleNodeAsync(
-                    logicalKey
+                    logicalKey as GraphSourceKey
                     ?? throw Invalid("The addressed node key is absent."),
                     before: true,
                     cancellationToken)
@@ -287,7 +287,7 @@ internal static partial class MySqlGraphVersions
 
         var graphSource = protection.Descriptor.Sources.FirstOrDefault(source => source.GraphKey is not null);
         var graphParts = graphSource?.GraphKey is { } shape
-            ? MySqlGraphProjection.Split(shape, protection.GraphKey)
+            ? protection.GraphKey.Split(shape)
             : [];
 
         var graph = graphSource?.GraphKey is { } graphKey
@@ -462,11 +462,15 @@ internal static partial class MySqlGraphVersions
         // ReSharper disable once UseCollectionExpression
         .ToArray();
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static object? Provider(
         IProperty property,
         object? value
     ) => Provider(property.GetRelationalTypeMapping(), value);
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static object? Provider(
         RelationalTypeMapping mapping,
         object? value
@@ -647,6 +651,8 @@ internal static partial class MySqlGraphVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask RequireScalarAsync(
         MySqlGraphMutationScope scope,
         GraphBinding binding,
@@ -681,6 +687,8 @@ internal static partial class MySqlGraphVersions
             .ConfigureAwait(false);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask RequireProviderScalarAsync(
         MySqlGraphMutationScope scope,
         RelationalTypeMapping mapping,

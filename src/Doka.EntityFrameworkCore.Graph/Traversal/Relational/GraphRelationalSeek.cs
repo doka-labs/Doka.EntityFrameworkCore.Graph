@@ -6,6 +6,8 @@ internal static class GraphRelationalSeek
     private static readonly MethodInfo s_createMethod = typeof(GraphRelationalSeek)
         .GetMethod(nameof(Create), BindingFlags.Static | BindingFlags.NonPublic)!;
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Intersects the existing scoped population with a parameterized native key range.</summary>
     internal static IQueryable After(
         IQueryable root,
@@ -121,6 +123,8 @@ internal static class GraphRelationalSeek
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Uses the genuine mapped DbSet so native SQL remains in EF's translation pipeline.</summary>
     [UsedImplicitly]
     private static IQueryable Create<TEntity>(

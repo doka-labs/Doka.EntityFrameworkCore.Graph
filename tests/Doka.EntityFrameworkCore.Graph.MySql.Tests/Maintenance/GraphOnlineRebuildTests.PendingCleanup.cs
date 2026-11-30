@@ -74,7 +74,7 @@ public sealed partial class GraphOnlineRebuildTests
 
         var firstHeader = await ReadOnlineHeaderAsync(caller, cancellationToken);
         var firstToken = await ReadOnlineOwnerTokenAsync(caller, cancellationToken);
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> phases = [];
         var secondFailure = await Record.ExceptionAsync(() => scope(caller, 7L)
             .Maintenance()
             .RebuildOnlineAsync(

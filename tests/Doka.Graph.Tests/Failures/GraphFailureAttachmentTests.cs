@@ -84,7 +84,7 @@ public sealed class GraphFailureAttachmentTests
 
         var firstCleanup = new InvalidOperationException("Earlier cleanup.");
         var laterCleanup = new AggregateException(new InvalidOperationException("An opaque Host cleanup cause."));
-        var supplied = new List<Exception> { firstCleanup };
+        List<Exception> supplied = [firstCleanup];
         GraphFailures.AttachCompletedBoundary(primary, GraphRollbackDisposition.HostRollbackRequired, supplied);
         var earlier = GraphFailures.Inspect(primary)!;
 

@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Produces native population and multi-origin frontier relations through qualified provider IO.</summary>
 /// <remarks>The native adapter owns source proofs, physical workspaces, scalar transport and bounded scans.</remarks>
 internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> : IAsyncDisposable
@@ -125,6 +128,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         Expression row
     );
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     protected abstract ValueTask ScanAsync(
         GraphSourceDescriptor source,
         IQueryable original,

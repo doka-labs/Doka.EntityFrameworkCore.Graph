@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Owns the typed scalar input layout, independently of observed source provenance.</summary>
 internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>
     where TGraphKey : notnull
@@ -46,7 +48,7 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
         var integer = mappings.FindMapping(typeof(int))
             ?? throw Invalid("The provider has no actual scalar state mapping.");
 
-        var expressions = new List<Expression>();
+        List<Expression> expressions = [];
         _from = AddKey(Expression.Property(structure, nameof(EdgeInput<>.Source)), _node, nodeSource);
         _to = AddKey(Expression.Property(structure, nameof(EdgeInput<>.Target)), _node, nodeSource);
         _kind = Add(
@@ -74,7 +76,7 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
 
         if (request.Mapping is { } mapping)
         {
-            var shared = new List<(GraphRoleDescriptor Role, int Present, int Value)>();
+            List<(GraphRoleDescriptor Role, int Present, int Value)> shared = [];
 
             // WHY: Use indexed traversal of the source list to validate and capture the supplied coordinate lists in
             // their existing order.
@@ -450,13 +452,13 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
                 "An explicitly requested caller correlation cannot be null.");
         }
 
-        var from = (TNodeKey)GraphRelationalProjection.Compose(
+        var from = GraphRelationalProjection.Compose<TNodeKey>(
             _node,
             values
                 .AsSpan(_from, _node.Components.Count)
                 .ToArray());
 
-        var to = (TNodeKey)GraphRelationalProjection.Compose(
+        var to = GraphRelationalProjection.Compose<TNodeKey>(
             _node,
             values
                 .AsSpan(_to, _node.Components.Count)
@@ -474,7 +476,7 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
         if (_request.Named)
         {
             var actual = _edge is not null
-                ? (TEdgeKey)GraphRelationalProjection.Compose(
+                ? GraphRelationalProjection.Compose<TEdgeKey>(
                     _edge,
                     values
                         .AsSpan(_key, _edge.Components.Count)
@@ -516,6 +518,8 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
         private readonly bool _supplied;
         private readonly object?[] _values;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         public FrozenInput(
             string name,
             Dictionary<GraphRoleDescriptor, (int Present, int Value)> fields,

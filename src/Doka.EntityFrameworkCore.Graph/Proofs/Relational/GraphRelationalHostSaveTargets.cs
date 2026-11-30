@@ -56,7 +56,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
     {
         if (active is not null)
         {
-            Add(active.Binding, active.GraphKey);
+            Add(active.Binding, active.GraphKey.UntypedValue);
         }
 
         GraphRelationalReadSession? owner = null;
@@ -107,7 +107,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
 
                     if (binding.Descriptor.FixedInstanceKey is { } fixedKey)
                     {
-                        Add(binding, fixedKey, entry);
+                        Add(binding, fixedKey.UntypedValue, entry);
 
                         continue;
                     }
@@ -225,6 +225,8 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
         }
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private async ValueTask ResolveAsync(
         GraphRelationalReadSession session,
         GraphRelationalReadPlatform platform,
@@ -257,7 +259,9 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
             parent,
             row,
             ownerRole,
-            GraphRelationalProjection.Compose(ownerRole.KeyBinding!, input),
+            GraphSourceKey.FromTracked(
+                ownerRole.KeyBinding!.CanonicalType,
+                GraphRelationalProjection.Compose(ownerRole.KeyBinding!, input)),
             source => Unfiltered(_plan.Rental.Context, source.Metadata));
 
         root = GraphRelationalSourceQuery.Where(root, Expression.Lambda(match, row));
@@ -358,6 +362,8 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
             Expression.Lambda(GraphComponent(definition, chain, position + 1, candidate, component), candidate));
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static object Compose(
         GraphHostMutationPlan.EntrySnapshot entry,
         IReadOnlyDictionary<IProperty, IProperty> aliases,
@@ -399,6 +405,8 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
         ? targets
         : Array.Empty<GraphRelationalMutationStoreBinding>();
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private void Add(
         GraphBinding binding,
         object key,
@@ -410,7 +418,10 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
 
         try
         {
-            var target = new GraphRelationalMutationStoreBinding(binding, key);
+            var target = new GraphRelationalMutationStoreBinding(
+                binding,
+                GraphInstanceKey.FromTracked(binding.Descriptor.GraphKeyType, key));
+
             _targets.Add(target);
             _reserved += 2;
 

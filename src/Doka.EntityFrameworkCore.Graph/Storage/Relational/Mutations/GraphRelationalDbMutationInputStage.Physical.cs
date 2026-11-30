@@ -46,6 +46,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage
             : null;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <inheritdoc />
     internal override async ValueTask<bool> AppendUniquePhysicalAsync(
         GraphModelDescriptor definition,

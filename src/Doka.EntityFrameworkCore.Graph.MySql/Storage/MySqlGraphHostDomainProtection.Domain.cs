@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Defines and captures closed Host proof-domain operands, snapshots and current membership.</summary>
 internal sealed partial class MySqlGraphHostDomainProtection
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly record struct SnapshotHeader(
         object? Version,
         object? Incarnation
@@ -19,7 +21,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
         internal DomainRequest(
             GraphBinding binding,
             GraphHostReadProofDescriptor proof,
-            object domainKey,
+            GraphInstanceKey domainKey,
             IReadOnlyList<SourceAddress> addresses
         )
         {
@@ -38,7 +40,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
         internal MySqlGraphHostProofStore.Domain Storage { get; }
         internal GraphBinding Binding => Storage.Binding;
         internal GraphHostReadProofDescriptor Proof => Storage.Proof;
-        internal object DomainKey => Storage.DomainKey;
+        internal GraphInstanceKey DomainKey => Storage.DomainKey;
         internal IReadOnlyList<SourceAddress> Addresses { get; }
 
         internal void Validate()
@@ -46,7 +48,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
             Binding.ValidateReferenceAddress();
 
             if (Binding.Descriptor.HostReadProofs.All(proof => !ReferenceEquals(proof, Proof))
-                || !Proof.DomainKeyType.IsInstanceOfType(DomainKey)
+                || !Proof.DomainKeyType.IsInstanceOfType(DomainKey.UntypedValue)
                 || Proof.DomainKeyType != Binding.Descriptor.GraphKeyType)
             {
                 throw new ArgumentException("The Host domain must use its actual definition, proof and typed key.");
@@ -71,8 +73,12 @@ internal sealed partial class MySqlGraphHostDomainProtection
     /// <summary>Snapshots a complete actual physical locator without inventing a graph-key identity.</summary>
     internal sealed class SourceAddress
     {
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[]? _values;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         internal SourceAddress(
             GraphSourceDescriptor source,
             IReadOnlyList<object?> values
@@ -118,6 +124,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
         internal IReadOnlyList<IProperty> Locator { get; }
         internal MySqlGraphNativeReadDependency.RowInputs? NativeInputs { get; }
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         internal IReadOnlyList<object?> Values
         {
             get
@@ -183,6 +191,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
         private readonly IProperty _versionProperty;
         private bool _released;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         internal DomainWitness(
             MySqlGraphMutationScope frame,
             DomainRequest request,
@@ -210,8 +220,17 @@ internal sealed partial class MySqlGraphHostDomainProtection
         }
 
         internal DomainRequest Request { get; }
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal object? SnapshotVersion => Read(_versionProperty, _snapshotVersion);
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal object? SnapshotIncarnation => Read(_incarnationProperty, _snapshotIncarnation);
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal object? CurrentVersion => Read(_versionProperty, _currentVersion);
 
         internal IReadOnlyList<bool> SnapshotParticipation
@@ -226,6 +245,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
 
         internal void Release() => _released = true;
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         private object? Read(
             IProperty property,
             object? value
@@ -243,25 +264,29 @@ internal sealed partial class MySqlGraphHostDomainProtection
         }
     }
 
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     private sealed class PreparedDomain
     {
         // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
         // ReSharper disable once ReplaceWithFieldKeyword
-        private readonly object _graphOperand;
+        private readonly GraphInstanceKey _graphOperand;
         private SnapshotHeader? _header;
         private MySqlGraphHostProofStore.CurrentComponent? _incarnation;
         private MySqlGraphHostProofStore.CurrentComponent? _version;
 
         internal PreparedDomain(
             DomainRequest request,
-            object? graphOperand = null
+            GraphInstanceKey? graphOperand = null
         )
         {
             Request = request;
-            _graphOperand = MySqlGraphHostProofStore.CaptureDomain(
-                request.Binding,
-                request.Proof,
-                graphOperand ?? request.DomainKey);
+            _graphOperand = GraphInstanceKey.FromTracked(
+                request.Binding.Descriptor.GraphKeyType,
+                MySqlGraphHostProofStore.CaptureDomain(
+                    request.Binding,
+                    request.Proof,
+                    (graphOperand ?? request.DomainKey).UntypedValue));
         }
 
         internal DomainRequest Request { get; }
@@ -271,10 +296,12 @@ internal sealed partial class MySqlGraphHostDomainProtection
         internal MySqlGraphFeatureProtection.Protection? Features { get; private set; }
         internal SnapshotHeader Header => _header ?? throw Invariant("The original ordinary header is absent.");
 
-        private object GraphOperand => MySqlGraphHostProofStore.CaptureDomain(
-            Request.Binding,
-            Request.Proof,
-            _graphOperand);
+        private GraphInstanceKey GraphOperand => GraphInstanceKey.FromTracked(
+            Request.Binding.Descriptor.GraphKeyType,
+            MySqlGraphHostProofStore.CaptureDomain(
+                Request.Binding,
+                Request.Proof,
+                _graphOperand.UntypedValue));
 
         internal async ValueTask ProtectFeaturesAsync(
             MySqlGraphMutationScope frame,
@@ -348,7 +375,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 }
             }
 
-            var selected = new List<SnapshotAnchor>();
+            List<SnapshotAnchor> selected = [];
 
             // WHY: SelectAnchorsAsync walks domains in stored order, completing each native operation before
             // advancing.
@@ -695,7 +722,10 @@ internal sealed partial class MySqlGraphHostDomainProtection
 
             // WHY: Each command receives another detached key instance. A Host parameter
             // callback cannot mutate the retained ordinary owner or the next parent-page predicate.
-            var parameter = MySqlGraphProjection.Compose(key, MySqlGraphProjection.Split(key, owner));
+            var parameter = GraphSourceKey.FromTracked(
+                key.CanonicalType,
+                MySqlGraphProjection.Compose(key, MySqlGraphProjection.Split(key, owner)));
+
             var root = MySqlGraphSourceQuery.Root(Request.Binding.Context, parent.Metadata);
             var row = Expression.Parameter(root.ElementType, "ordinaryParent");
             var predicate = MySqlGraphCanonicalIdentity.FeatureOwnerValue(

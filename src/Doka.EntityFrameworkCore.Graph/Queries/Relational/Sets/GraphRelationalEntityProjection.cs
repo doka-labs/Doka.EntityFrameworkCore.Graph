@@ -4,6 +4,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal sealed class GraphRelationalEntityResult<TEntity>
     where TEntity : class
 {
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     [UsedImplicitly]
     public Dictionary<string, object> Result { get; init; } = null!;
 
@@ -28,6 +31,9 @@ internal static class GraphRelationalEntityProjection
     private const string SourceOriginalMember = nameof(GraphRelationalEntitySource<,>.Original);
     private const string SourceEntityMember = nameof(GraphRelationalEntitySource<,>.Entity);
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     internal static GraphQueryRelation<TEntity> Select<TGraphKey, TNodeKey, TEdgeKey, TEntity>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         GraphQueryRelation<NodeReference<TGraphKey, TNodeKey>> nodes,
@@ -233,6 +239,9 @@ internal static class GraphRelationalEntityProjection
         return GraphRelationalSourceQuery.Where(root, Expression.Lambda(predicate, original));
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Joins native canonical coordinates before selecting any detached Host entity.</summary>
     private static IQueryable<GraphRelationalEntityResult<TEntity>> JoinSource<TEntity>(
         IQueryable<Dictionary<string, object>> raw,

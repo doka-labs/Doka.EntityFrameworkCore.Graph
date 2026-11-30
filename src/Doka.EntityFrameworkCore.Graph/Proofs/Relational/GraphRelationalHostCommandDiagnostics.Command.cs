@@ -225,7 +225,11 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics
             private readonly int _size;
             private readonly byte _precision;
             private readonly byte _scale;
+
             private readonly bool _nullable;
+
+            // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+            // ADO.NET exchange them as object.
             private readonly object? _value;
 
             internal Parameter(

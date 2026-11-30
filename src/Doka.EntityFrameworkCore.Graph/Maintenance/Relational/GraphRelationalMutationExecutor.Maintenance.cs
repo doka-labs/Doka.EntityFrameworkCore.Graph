@@ -12,7 +12,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphAdjacenc
         where TEdgeKey : notnull
     {
         binding.Validate();
-        var requirements = new List<GraphSupportRequirement>();
+        List<GraphSupportRequirement> requirements = [];
 
         if (binding.Restricted)
         {

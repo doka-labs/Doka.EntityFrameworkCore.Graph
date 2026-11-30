@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalTemporalWritePlan
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask AvailabilityAsync(
         GraphAvailabilityMutationOperation operation,
         GraphWindowSet input,
@@ -111,7 +113,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
         using var owned = new GraphRetainedValueBuffer<GraphTimeWindow>(_store.Execution, 4);
         using var independent = new GraphRetainedValueBuffer<GraphTimeWindow>(_store.Execution, 4);
-        var captured = new List<GraphRelationalMutationRow>();
+        List<GraphRelationalMutationRow> captured = [];
 
         try
         {
@@ -233,6 +235,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask RecurrencesAsync(
         GraphSourceDescriptor source,
         GraphAvailabilityMutationOperation operation,
@@ -385,6 +389,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         rows.Clear();
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private static void PutWindow(
         Dictionary<IProperty, object?> values,
         GraphSourceDescriptor source,

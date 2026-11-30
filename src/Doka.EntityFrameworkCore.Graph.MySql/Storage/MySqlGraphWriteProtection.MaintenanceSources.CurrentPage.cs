@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Owns one genuine current source page and its native, scalar and canonical-purpose loans.</summary>
 internal sealed partial class MySqlGraphWriteProtection
 {
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     /// <summary>Owns a genuine native source page and its corresponding typed scalar rows.</summary>
     internal sealed class CurrentPage : IDisposable
     {

@@ -165,7 +165,7 @@ public class NodeIndexKdBenchmarks
 
     private int[] ScanBox()
     {
-        var result = new List<int>();
+        List<int> result = [];
 
         // WHY: Monotonic source identities already match the requested unique node order for box output.
         // ReSharper disable once ForCanBeConvertedToForeach

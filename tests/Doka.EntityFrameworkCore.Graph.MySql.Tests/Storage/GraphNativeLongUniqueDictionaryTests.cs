@@ -408,7 +408,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                     cancellationToken))
                 .Select(row => (string)row[0]!));
 
-            var work = new List<object>();
+            List<object> work = [];
             foreach (var size in new[] { (Children: 4, LastInput: 4L), (Children: 10, LastInput: 8L) })
             {
                 const string? sql = """
@@ -775,7 +775,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
             }} RETURNING `Sequence`
             """;
 
-        var sequences = new List<long>();
+        List<long> sequences = [];
         int affected;
         await using (var command = Command(connection, transaction, sql, parameters))
         {
@@ -973,7 +973,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
     {
         await using var command = Command(connection, transaction, sql, parameters);
         await using var native = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
-        var rows = new List<object?[]>();
+        List<object?[]> rows = [];
         while (await native.ReadAsync(cancellationToken))
         {
             var row = new object?[native.FieldCount];

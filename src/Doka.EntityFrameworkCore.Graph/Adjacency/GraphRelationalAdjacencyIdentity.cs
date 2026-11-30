@@ -81,6 +81,8 @@ internal static class GraphRelationalAdjacencyIdentity
                 "A source alias does not preserve one complete selected physical coordinate.");
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>
     /// Rebinds a detached scalar through its actual codec when equivalent aliases use different members.
     /// </summary>

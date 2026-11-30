@@ -84,7 +84,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                     .ConfigureAwait(false);
             }
 
-            var requests = new List<MySqlGraphHostDomainProtection.DomainRequest>();
+            List<MySqlGraphHostDomainProtection.DomainRequest> requests = [];
 
             // WHY: ExecuteAsync walks _plan.Domains in stored order, completing each native operation before
             // advancing.
@@ -106,7 +106,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                         .ResolveDomainsAsync(
                             binding,
                             domain.Binding.Source ?? throw Invariant("An inherited input omits its actual source."),
-                            input,
+                            GraphSourceKey.FromTracked(domain.Binding.InputKey.CanonicalType, input),
                             cancellationToken)
                         .ConfigureAwait(false);
 
@@ -129,14 +129,19 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                         throw;
                     }
 
-                    for (var domainIndex = 0; domainIndex < resolution.Domains.Count; domainIndex++)
+                    foreach (var resolvedDomain in resolution.Domains)
                     {
-                        AddResolvedRequest(requests, domain, binding, resolution.Domains[domainIndex], addresses);
+                        AddResolvedRequest(requests, domain, binding, resolvedDomain, addresses);
                     }
                 }
                 else
                 {
-                    AddResolvedRequest(requests, domain, binding, input, addresses);
+                    AddResolvedRequest(
+                        requests,
+                        domain,
+                        binding,
+                        GraphInstanceKey.FromTracked(binding.Descriptor.GraphKeyType, input),
+                        addresses);
                 }
             }
 
@@ -338,12 +343,14 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
             if (indexes is { HasChanges: true })
             {
-                await using var indexSession = await MySqlGraphNodeIndexReadSession
+                var indexSession = await MySqlGraphNodeIndexReadSession
                     .BorrowAsync(
                         scope,
                         Binding,
                         cancellationToken)
                     .ConfigureAwait(false);
+
+                await using var indexSessionDisposal = indexSession.ConfigureAwait(false);
 
                 await indexes
                     .CompleteAsync(_attempt, indexSession, cancellationToken)
@@ -729,7 +736,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
         /// <summary>Selects only proof observations whose actual persisted effect requires a version advance.</summary>
         private List<MySqlGraphNativeProofGuard.Observation> AdvancingObservations()
         {
-            var advancing = new List<MySqlGraphNativeProofGuard.Observation>();
+            List<MySqlGraphNativeProofGuard.Observation> advancing = [];
 
             // WHY: ExecuteAsync appends _observations entries directly in their existing traversal order.
             // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
@@ -759,7 +766,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             List<MySqlGraphHostDomainProtection.DomainRequest> requests,
             GraphHostMutationPlan.DomainSnapshot input,
             GraphBinding binding,
-            object key,
+            GraphInstanceKey key,
             IReadOnlyList<MySqlGraphHostDomainProtection.SourceAddress> addresses
         )
         {
@@ -817,6 +824,8 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             }
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private static MySqlGraphHostDomainProtection.SourceAddress[] Addresses(
             GraphHostMutationPlan.DomainSnapshot domain
         )

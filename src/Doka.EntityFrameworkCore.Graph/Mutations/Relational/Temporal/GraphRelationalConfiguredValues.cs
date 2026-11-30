@@ -456,7 +456,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
         or GraphRoleKind.DurationChange
         or GraphRoleKind.DurationElapsed;
 
-    internal static async ValueTask<object> OwnerKeyAsync(
+    internal static async ValueTask<GraphSourceKey> OwnerKeyAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
         CancellationToken cancellationToken

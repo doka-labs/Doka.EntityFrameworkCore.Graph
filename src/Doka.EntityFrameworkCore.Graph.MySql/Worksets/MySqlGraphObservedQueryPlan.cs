@@ -1,8 +1,12 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Shares one native occurrence per observed population across a closed scalar or filter plan.</summary>
 internal static class MySqlGraphObservedQueryPlan
 {
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Composes native scalar reads over one grouped owner row without reopening copied populations.</summary>
     internal static IQueryable<object?[]> Project(
         IQueryable root,

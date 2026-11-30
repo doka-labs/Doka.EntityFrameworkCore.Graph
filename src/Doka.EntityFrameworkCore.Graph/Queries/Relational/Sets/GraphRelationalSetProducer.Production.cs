@@ -148,6 +148,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private async ValueTask SeedNodesAsync(
         bool anchors,
         CancellationToken cancellationToken
@@ -209,6 +211,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                     root,
                     projection,
                     false,
+
+                    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF
+                    // Core and ADO.NET exchange them as object.
                     async (rows, operationCancellationToken) =>
                     {
                         var accepted = new List<object?[]>(rows.Count);
@@ -279,6 +284,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         return selected;
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private async ValueTask ReadEdgesAsync(
         IQueryable<Dictionary<string, object>>? current,
         CancellationToken cancellationToken
@@ -321,7 +329,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 : Expression.Not(EndpointEquals(source.SourceKey!, edge, anchor, "K"));
 
             var neighbor = Expression.Condition(reversed, from.Key, to.Key);
-            var members = new List<Expression>();
+            List<Expression> members = [];
             IReadOnlyList<string> columns;
 
             if (current is null
@@ -408,6 +416,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         }
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Builds one original edge population or its ordered join to the current native frontier.</summary>
     private IQueryable EdgeSourceQuery(
         GraphSourceDescriptor source,
@@ -496,6 +507,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         return root;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Validates already charged endpoint claims before appending admitted native edge results.</summary>
     private async ValueTask AppendAcceptedEdgesAsync(
         IReadOnlyList<object?[]> values,

@@ -5,7 +5,10 @@ internal sealed partial class MySqlGraphHostProofCommandDiagnostics
     : MySqlGraphCommandDiagnosticsForwarder, IGraphHostProofCommandDiagnostics
 {
     private readonly IServiceProvider _services;
+
     private MySqlGraphCommandExecutionObservation? _executionObservation;
+
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     private object? _observationGate;
     private long _observationVersion;
 

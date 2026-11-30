@@ -12,7 +12,8 @@ internal static partial class MySqlGraphVersions
         var existing = 0L;
         using var scope = protection.BorrowVersionScope();
         using var features = new MySqlGraphFeatureSource(scope);
-        await using var populations = new MySqlGraphObservedRelations(scope);
+        var populations = new MySqlGraphObservedRelations(scope);
+        await using var populationsDisposal = populations.ConfigureAwait(false);
 
         // WHY: InitializeAsync walks protection.Descriptor.Sources in stored order, completing each native operation
         // before advancing.
@@ -166,7 +167,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphPrivateProofIni
             _initialization = new MySqlGraphPrivateProofInitializationScope(
                 scope,
                 Binding,
-                OperationBinding.Graph.Key);
+                OperationBinding.GraphInstance);
 
             Own(_initialization);
             await _initialization

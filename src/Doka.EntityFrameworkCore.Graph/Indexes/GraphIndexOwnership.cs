@@ -135,6 +135,8 @@ internal static class GraphIndexOwnership
                     && EqualValue(saved.Value, annotation.Value)));
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static bool EqualValue(
         object? first,
         object? second
@@ -195,6 +197,8 @@ internal static class GraphIndexOwnership
 
         internal void Seal() => _snapshot = Snapshot();
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private string Snapshot()
         {
             // WHY: This temporary ownership snapshot is never a persisted storage shape or key identity.
@@ -278,6 +282,8 @@ internal static class GraphIndexOwnership
             return JsonSerializer.Serialize(data);
         }
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         private static object? Stamp(
             object? value
         ) => value switch
@@ -452,6 +458,8 @@ internal static class GraphIndexOwnership
         IConventionEntityType Entity
     );
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private sealed record AnnotationState(
         string Name,
         object? Value,

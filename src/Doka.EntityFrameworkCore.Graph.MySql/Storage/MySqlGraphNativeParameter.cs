@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Seals one bound native read input independently of Host comparison semantics.</summary>
 internal readonly struct MySqlGraphNativeParameter
 {

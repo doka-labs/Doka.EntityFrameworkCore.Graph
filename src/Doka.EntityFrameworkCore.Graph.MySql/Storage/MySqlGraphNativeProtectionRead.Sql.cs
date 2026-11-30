@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Builds qualified native range and bounded page SQL from actual mapped operands.</summary>
 internal sealed partial class MySqlGraphNativeProtectionRead
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static (string Sql, IReadOnlyList<MySqlGraphParameter> Parameters) BuildRead(
         MySqlGraphMutationScope scope,
         MySqlGraphMutationTable table,
@@ -17,7 +19,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         bool forceIndex = true
     )
     {
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var selected = Snapshot(values);
         var predicate = table.Match(selected, parameters);
         Dictionary<IProperty, object?>? alternative = null;
@@ -133,6 +135,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static (string Sql, IReadOnlyList<MySqlGraphParameter> Parameters) BuildPageSql(
         MySqlGraphMutationScope scope,
         MySqlGraphMutationTable table,

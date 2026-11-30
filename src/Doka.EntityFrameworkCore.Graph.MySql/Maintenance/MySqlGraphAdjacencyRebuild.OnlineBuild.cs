@@ -20,6 +20,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
         {
             var nodes = pass == 0;
 
+            // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
+            // are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < protection.Descriptor.Sources.Count; sourceIndex++)
             {

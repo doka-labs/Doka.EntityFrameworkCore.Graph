@@ -76,7 +76,7 @@ internal static partial class MySqlGraphAdjacencyValidation
                 using var processing = protection.Frame.BeginNativeScalarObservation(cancellationToken);
                 var inputs = page.NativeInputs(page[0]);
                 var queries = new string[page.Count];
-                var parameters = new List<MySqlGraphParameter>();
+                List<MySqlGraphParameter> parameters = [];
 
                 for (var rowIndex = 0; rowIndex < page.Count; rowIndex++)
                 {

@@ -7,7 +7,11 @@ internal static partial class MySqlGraphAdjacencyValidation
     {
         private readonly ulong _generation;
         private readonly IReadOnlyList<IProperty> _locator;
+
         private readonly MySqlGraphWriteProtection.MaintenanceScope _scope;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private object?[]? _after;
         private bool _disposed;
         private bool _ended;
@@ -50,6 +54,8 @@ internal static partial class MySqlGraphAdjacencyValidation
 
         internal IQueryable CurrentQuery() => Query(includePosition: false);
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         internal async ValueTask<MySqlGraphRows<object?[]>?> ReadAsync(
             CancellationToken cancellationToken
         )
@@ -113,7 +119,7 @@ internal static partial class MySqlGraphAdjacencyValidation
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             var protection = _scope.Protection;
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var scope = protection.ScopeValues(Table);
             scope.Add(Table.Property("Generation"), _generation);
             var sql = $$"""

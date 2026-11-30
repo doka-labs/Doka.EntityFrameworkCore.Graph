@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns one complete observed canonical population on the original operation's native workspace.</summary>
 internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
 {
@@ -192,10 +195,10 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
         {
             var operation = _installed?.Storage.RowOperationId ?? Layout.OperationId;
             var sequenceProperty = _installed?.Storage.RowSequence ?? Layout.Sequence;
-            var parameters = new List<MySqlGraphParameter>
-            {
+            List<MySqlGraphParameter> parameters =
+            [
                 new("observedOperation", operation.GetRelationalTypeMapping(), OperationId, false),
-            };
+            ];
 
             var matches = new string[2];
 

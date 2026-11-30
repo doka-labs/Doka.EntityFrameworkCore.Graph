@@ -1,11 +1,12 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Shares canonical row resolution and creation binding while native equality remains in the store.</summary>
 internal static class GraphRelationalMutationRows
 {
     internal static async ValueTask RequireInstanceAsync(
         GraphRelationalMutationStore store,
-        object graphKey,
         CancellationToken cancellationToken
     )
     {
@@ -27,7 +28,6 @@ internal static class GraphRelationalMutationRows
             await foreach (var row in store
                 .ReadRowsAsync(
                     source,
-                    graphKey,
                     null,
                     null,
                     null,
@@ -54,16 +54,16 @@ internal static class GraphRelationalMutationRows
 
     internal static ValueTask<GraphRelationalMutationRow?> FindNodeAsync(
         GraphRelationalMutationStore store,
-        object graphKey,
-        object key,
+        GraphInstanceKey graphKey,
+        GraphSourceKey key,
         CancellationToken cancellationToken
     ) => FindAsync(store, graphKey, GraphSourceKind.Node, key, cancellationToken);
 
     internal static async ValueTask<GraphRelationalMutationRow?> FindAsync(
         GraphRelationalMutationStore store,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphSourceKind kind,
-        object key,
+        GraphSourceKey key,
         CancellationToken cancellationToken
     )
     {
@@ -114,8 +114,8 @@ internal static class GraphRelationalMutationRows
 
         async ValueTask SelectSimpleAsync(
             GraphSourceDescriptor source,
-            object first,
-            object second,
+            GraphSourceKey first,
+            GraphSourceKey second,
             EdgeKind edgeKind,
             CancellationToken operationCancellationToken
         )
@@ -141,7 +141,7 @@ internal static class GraphRelationalMutationRows
         async ValueTask SelectAsync(
             GraphSourceDescriptor source,
             GraphKeyDescriptor? identity,
-            object? value,
+            GraphKeyValue? value,
             IReadOnlyDictionary<IProperty, object?>? predicates,
             CancellationToken operationCancellationToken
         )
@@ -149,7 +149,6 @@ internal static class GraphRelationalMutationRows
             await foreach (var row in store
                 .ReadRowsAsync(
                     source,
-                    graphKey,
                     identity,
                     value,
                     predicates,
@@ -217,10 +216,10 @@ internal static class GraphRelationalMutationRows
     internal static async ValueTask<Dictionary<IProperty, object?>?> StructureAsync(
         GraphRelationalMutationStore store,
         GraphSourceDescriptor source,
-        object graphKey,
-        object? key,
-        object? first,
-        object? second,
+        GraphInstanceKey graphKey,
+        GraphSourceKey? key,
+        GraphSourceKey? first,
+        GraphSourceKey? second,
         EdgeKind? kind,
         CancellationToken cancellationToken
     )
@@ -259,7 +258,7 @@ internal static class GraphRelationalMutationRows
 
         async ValueTask<bool> BindAsync(
             GraphKeyDescriptor binding,
-            object value,
+            GraphKeyValue value,
             CancellationToken operationCancellationToken
         )
         {
@@ -294,7 +293,7 @@ internal static class GraphRelationalMutationRows
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow row,
         GraphKeyDescriptor key,
-        object value,
+        GraphKeyValue value,
         CancellationToken cancellationToken
     )
     {
@@ -352,7 +351,12 @@ internal static class GraphRelationalMutationRows
                 throw Invariant("A semantic comparison requires canonical keys captured before the Host effect.");
             }
 
-            if (!await KeyMatchesAsync(store, after, key, original, cancellationToken)
+            if (!await KeyMatchesAsync(
+                    store,
+                    after,
+                    key,
+                    GraphKeyValue.FromTracked(before.Source, key, original),
+                    cancellationToken)
                 .ConfigureAwait(false))
             {
                 return true;
@@ -377,20 +381,20 @@ internal static class GraphRelationalMutationRows
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
-        var from = (TNodeKey)await store
-            .ReadKeyAsync(row, row.Source.SourceKey!, cancellationToken)
+        var from = await store
+            .ReadKeyAsync<TNodeKey>(row, row.Source.SourceKey!, cancellationToken)
             .ConfigureAwait(false);
 
-        var to = (TNodeKey)await store
-            .ReadKeyAsync(row, row.Source.TargetKey!, cancellationToken)
+        var to = await store
+            .ReadKeyAsync<TNodeKey>(row, row.Source.TargetKey!, cancellationToken)
             .ConfigureAwait(false);
 
         var kind = await KindAsync(store, row, cancellationToken)
             .ConfigureAwait(false);
 
         var key = binding.Descriptor.IsMultigraph
-            ? (TEdgeKey)await store
-                .ReadKeyAsync(row, row.Source.Key!, cancellationToken)
+            ? await store
+                .ReadKeyAsync<TEdgeKey>(row, row.Source.Key!, cancellationToken)
                 .ConfigureAwait(false)
             : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, kind);
 
@@ -478,9 +482,9 @@ internal static class GraphRelationalMutationRows
             {
                 row.CaptureKey(
                     key,
-                    await store
+                    (await store
                         .ReadKeyAsync(row, key, cancellationToken)
-                        .ConfigureAwait(false));
+                        .ConfigureAwait(false)).UntypedValue);
             }
         }
     }

@@ -9,7 +9,7 @@ internal static class GraphRelationalAdjacencyChecks
         ISqlGenerationHelper sql
     )
     {
-        var checks = new List<GraphAdjacencyCheckRequirement>();
+        List<GraphAdjacencyCheckRequirement> checks = [];
 
         foreach (var pair in adjacency.Tables)
         {
@@ -231,7 +231,7 @@ internal static class GraphRelationalAdjacencyChecks
         {
             var choices = originals.Select(original =>
             {
-                var clauses = new List<string>();
+                List<string> clauses = [];
 
                 if (entity.FindProperty("Source") is not null)
                 {

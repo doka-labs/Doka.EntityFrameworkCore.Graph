@@ -48,7 +48,7 @@ internal static class GraphRelationalMaintenance
                 }
 
                 await foreach (var row in store
-                    .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                    .ReadScanRowsAsync(source, null, cancellationToken)
 
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -160,7 +160,6 @@ internal static class GraphRelationalMaintenance
                 await foreach (var row in store
                     .ReadScanRowsAsync(
                         source,
-                        store.GraphKey,
                         GraphRelationalAdjacencyState.Scope(store, source),
                         cancellationToken)
 
@@ -270,7 +269,7 @@ internal static class GraphRelationalMaintenance
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                .ReadScanRowsAsync(source, null, cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -336,7 +335,7 @@ internal static class GraphRelationalMaintenance
                     store,
                     store.GraphKey,
                     GraphSourceKind.Edge,
-                    reference.Key,
+                    GraphSourceKey.Of(reference.Key),
                     cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalAdjacencyState.Invalid("A participating edge is absent from its own identity.");
@@ -344,7 +343,7 @@ internal static class GraphRelationalMaintenance
         using var from = await GraphRelationalAdjacencyState
                 .FindParticipatingNodeAsync(
                     store,
-                    reference.Source,
+                    GraphSourceKey.Of(reference.Source),
                     cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalAdjacencyState.Invalid(
@@ -353,7 +352,7 @@ internal static class GraphRelationalMaintenance
         using var to = await GraphRelationalAdjacencyState
                 .FindParticipatingNodeAsync(
                     store,
-                    reference.Target,
+                    GraphSourceKey.Of(reference.Target),
                     cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalAdjacencyState.Invalid(
@@ -364,7 +363,7 @@ internal static class GraphRelationalMaintenance
                 store,
                 to,
                 to.Source.Key!,
-                reference.Source,
+                GraphSourceKey.Of(reference.Source),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -449,7 +448,7 @@ internal static class GraphRelationalMaintenance
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                .ReadScanRowsAsync(source, null, cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -488,8 +487,8 @@ internal static class GraphRelationalMaintenance
                 .ConfigureAwait(false)
             : null;
 
-        object? from = null;
-        object? to = null;
+        GraphSourceKey? from = null;
+        GraphSourceKey? to = null;
         EdgeKind? kind = null;
 
         if (!named)
@@ -541,7 +540,6 @@ internal static class GraphRelationalMaintenance
             await foreach (var prior in store
                 .ReadRowsAsync(
                     source,
-                    store.GraphKey,
                     named
                         ? source.Key
                         : null,

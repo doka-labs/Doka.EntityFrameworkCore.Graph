@@ -32,7 +32,7 @@ public sealed class GraphVersionIdentityTests
 
         // WHY: These are binary test values spelled as bytes, not text.
         // ReSharper disable once UseUtf8StringLiteral
-        var bytes = new byte[] { 0, 39, 92 };
+        byte[] bytes = [0, 39, 92];
         var originalGraph = new CompositeGraphKey(17L, new ScopeCode("SCOPE"));
         var otherGraph = new CompositeGraphKey(99L, new ScopeCode("other"));
         var key = new CompositeNodeKey(3, "PERSON", new BinaryId(bytes));

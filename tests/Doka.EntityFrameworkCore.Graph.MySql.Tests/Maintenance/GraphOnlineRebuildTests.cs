@@ -295,7 +295,7 @@ public sealed partial class GraphOnlineRebuildTests
         where TEdgeKey : notnull
     {
         await using var caller = database.CreateContext();
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> phases = [];
         var changedHost = false;
         var removal = GraphRemoveOutcome.AlreadyAbsent;
         var readAfterCapture = false;

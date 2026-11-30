@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Binds the actual native source owner and freezes its mapped projection and address operands.</summary>
 internal static partial class MySqlGraphWriterSourceQuery
 {
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     /// <summary>Owns query/position state and scalar batches while borrowing the existing frame.</summary>
     internal sealed partial class BoundRoot : IDisposable
     {
@@ -13,7 +15,7 @@ internal static partial class MySqlGraphWriterSourceQuery
         private readonly IEntityType[] _entities;
         private readonly MySqlGraphFeatureProtection.Protection? _features;
         private readonly MySqlGraphMutationScope _frame;
-        private readonly object _graphKey;
+        private readonly GraphInstanceKey _graphKey;
         private readonly MySqlGraphWriteProtection.HostRangeRead? _hostRange;
         private readonly (int Input, IProperty Property)[]? _inputUses;
         private readonly MySqlGraphNativeReadDependency.RowInputs? _inputs;
@@ -43,7 +45,7 @@ internal static partial class MySqlGraphWriterSourceQuery
         private BoundRoot(
             MySqlGraphMutationScope frame,
             GraphSourceDescriptor source,
-            object graphKey,
+            GraphInstanceKey graphKey,
             IReadOnlyList<IProperty> address,
             IReadOnlyList<object?> values,
             MySqlGraphWriterLock locking,
@@ -78,7 +80,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             }
 
             if (source.GraphKey is { } graph
-                && !graph.CanonicalType.IsInstanceOfType(graphKey))
+                && !graph.CanonicalType.IsInstanceOfType(graphKey.UntypedValue))
             {
                 throw new GraphQueryException(
                     GraphQueryFailureReason.InvalidRequest,
@@ -382,7 +384,7 @@ internal static partial class MySqlGraphWriterSourceQuery
         internal static BoundRoot Create(
             MySqlGraphMutationScope frame,
             GraphSourceDescriptor source,
-            object graphKey,
+            GraphInstanceKey graphKey,
             IReadOnlyList<IProperty> address,
             IReadOnlyList<object?> values,
             MySqlGraphWriterLock locking,
@@ -572,7 +574,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             // ReSharper disable ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphMutationScope frame,
             GraphSourceDescriptor source,
-            object graphOperand,
+            GraphInstanceKey graphOperand,
 
             // ReSharper restore ParameterOnlyUsedForPreconditionCheck.Global
             MySqlGraphWriteProtection? owner = null

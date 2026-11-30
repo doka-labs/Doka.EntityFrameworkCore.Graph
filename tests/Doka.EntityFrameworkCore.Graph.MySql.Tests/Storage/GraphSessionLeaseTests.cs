@@ -887,10 +887,10 @@ public sealed class GraphSessionLeaseTests
 
                 // WHY: The close barrier is released and both probe tasks are drained before the captured lease leaves
                 // scope.
-                // ReSharper disable once AccessToDisposedClosure
                 // WHY: The Act phase deliberately closes lease before .AsTask(); and the subsequent
                 // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
                 // phase throws.
+                // ReSharper disable once AccessToDisposedClosure
                 // ReSharper disable once DisposeOnUsingVariable
                 .ExceptionAsync(async () => await lease.DisposeAsync())
                 .AsTask();

@@ -158,8 +158,8 @@ public sealed partial class ProviderNodeIndexTests
             .Enumerate(false)
             .ResolveCurrent<Node>();
 
-        var kd = new List<GraphNodeIndexResolution<GraphKdMatch<int, long>, long?>>();
-        var ordered = new List<GraphNodeIndexResolution<GraphOrderedEntry<int, long, SortKey>, Node>>();
+        List<GraphNodeIndexResolution<GraphKdMatch<int, long>, long?>> kd = [];
+        List<GraphNodeIndexResolution<GraphOrderedEntry<int, long, SortKey>, Node>> ordered = [];
 
         // WHY: ReadAsync already receives this token; retain explicit demand cancellation without a linked token.
         // ReSharper disable once RedundantWithCancellation

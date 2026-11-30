@@ -27,7 +27,7 @@ internal sealed class NativeServiceProviderOwner : IAsyncDisposable
             _providers.Clear();
         }
 
-        var failures = new List<Exception>();
+        List<Exception> failures = [];
 
         foreach (var provider in providers)
         {

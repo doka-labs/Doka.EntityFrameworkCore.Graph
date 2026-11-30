@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Preserves a parameter's actual native mapping and its unconverted model value.</summary>
 internal sealed record MySqlGraphParameter(
     string Name,
@@ -43,6 +45,8 @@ internal static partial class MySqlGraphCommand
             ?? parameter.Mapping.CreateParameter(binding, name, parameter.Value, parameter.IsNullable);
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     /// <summary>Copies a genuine owner's native scalar for subsequent raw parameter binding.</summary>
     internal static MySqlGraphParameter NativeParameter(
         string name,
@@ -79,6 +83,9 @@ internal static partial class MySqlGraphCommand
         return CreateCore(lease.Context, lease.Connection, sql, parameters, lease.CommandDiagnostics);
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private static (IRelationalCommand Command, RelationalCommandParameterObject Parameters) CreateCore(
         DbContext context,
         IRelationalConnection connection,
@@ -1041,5 +1048,7 @@ internal static partial class MySqlGraphCommand
         bool cleanup
     ) => lease.HostProofAuthority?.ObserveGraphDispatch(lease, cleanup) ?? default;
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private sealed record NativeValue(object? Value);
 }

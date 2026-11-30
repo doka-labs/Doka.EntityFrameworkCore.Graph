@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns native finite result roles consumed by the shared set producer.</summary>
 internal abstract class GraphRelationalSetStorage : IAsyncDisposable
 {
@@ -33,6 +36,8 @@ internal abstract class GraphRelationalSetStorage : IAsyncDisposable
         CancellationToken cancellationToken
     ) => CreateAsync(cancellationToken);
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal abstract ValueTask AppendAsync(
         string address,
         IReadOnlyList<string> columns,

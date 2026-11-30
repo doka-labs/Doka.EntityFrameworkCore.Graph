@@ -30,23 +30,26 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
                 .NewGuid()
                 .ToString("N");
 
-        await using (var command = lease.CreateCommand(SavepointSql(marker), cancellationToken))
+        var savepointCommand = lease.CreateCommand(SavepointSql(marker), cancellationToken);
+        await using (savepointCommand.ConfigureAwait(false))
         {
-            await command
+            await savepointCommand
                 .ExecuteNonQueryAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        await using (var command = lease.CreateCommand(ReleaseSql(marker), cancellationToken))
+        var releaseCommand = lease.CreateCommand(ReleaseSql(marker), cancellationToken);
+        await using (releaseCommand.ConfigureAwait(false))
         {
-            await command
+            await releaseCommand
                 .ExecuteNonQueryAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        await using (var command = lease.CreateCommand("SHOW transaction_isolation", cancellationToken))
+        var isolationCommand = lease.CreateCommand("SHOW transaction_isolation", cancellationToken);
+        await using (isolationCommand.ConfigureAwait(false))
         {
-            if (await command
+            if (await isolationCommand
                 .ExecuteScalarAsync(cancellationToken)
                 .ConfigureAwait(false) is not "serializable")
             {
@@ -60,7 +63,7 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
     internal override async ValueTask ProtectAsync(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     )
     {
@@ -68,9 +71,11 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
 
         // WHY: Local writers share the lifecycle anchor and lock their actual owners separately.
         // Relation protection preserves the bootstrap/DDL boundary without scanning every graph row.
-        await using var command = lease.CreateCommand(
+        var command = lease.CreateCommand(
             $$"""LOCK TABLE {{table.Address}} IN ROW SHARE MODE""",
             cancellationToken);
+
+        await using var commandDisposal = command.ConfigureAwait(false);
 
         await command
             .ExecuteNonQueryAsync(cancellationToken)
@@ -129,16 +134,18 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
                 .NewGuid()
                 .ToString("N");
 
-        await using (var command = lease.CreateCleanupCommand(SavepointSql(marker), cancellationToken))
+        var savepointCommand = lease.CreateCleanupCommand(SavepointSql(marker), cancellationToken);
+        await using (savepointCommand.ConfigureAwait(false))
         {
-            await command
+            await savepointCommand
                 .ExecuteNonQueryAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        await using (var command = lease.CreateCleanupCommand(ReleaseSql(marker), cancellationToken))
+        var releaseCommand = lease.CreateCleanupCommand(ReleaseSql(marker), cancellationToken);
+        await using (releaseCommand.ConfigureAwait(false))
         {
-            await command
+            await releaseCommand
                 .ExecuteNonQueryAsync(cancellationToken)
                 .ConfigureAwait(false);
         }

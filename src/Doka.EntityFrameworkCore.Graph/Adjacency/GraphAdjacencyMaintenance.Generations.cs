@@ -25,6 +25,8 @@ internal static partial class GraphAdjacencyMaintenance
         }
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal static Dictionary<IProperty, object?> GenerationRow<TColumns>(
         Dictionary<IProperty, object?> scope,
         TColumns columns,
@@ -42,6 +44,8 @@ internal static partial class GraphAdjacencyMaintenance
         return scope;
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal static Dictionary<IProperty, object?> TargetAllocation<TColumns>(
         TColumns columns,
         ulong generation,

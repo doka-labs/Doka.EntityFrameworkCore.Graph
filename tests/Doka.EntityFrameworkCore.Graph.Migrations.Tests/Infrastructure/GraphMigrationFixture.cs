@@ -171,7 +171,7 @@ public static class GraphMigrationTargets
             throw new InvalidOperationException("At least one Graph migration target must be selected.");
         }
 
-        var selected = new List<string>();
+        List<string> selected = [];
 
         foreach (var target in targets)
         {

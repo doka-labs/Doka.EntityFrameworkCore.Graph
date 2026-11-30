@@ -253,7 +253,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
                 + ":"
                 + value));
 
-        var expressions = new List<LambdaExpression>();
+        List<LambdaExpression> expressions = [];
 
         if (request.AnchorPredicate is { } predicate)
         {

@@ -30,6 +30,9 @@ internal interface IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey> : IGraphEdgeCurs
     );
 }
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns a bounded set of operation-local future cursors and transfers each at ordinary demand.</summary>
 internal sealed class GraphEdgePrefetchCache<TNodeKey, TEdgeKey> : IAsyncDisposable
     where TNodeKey : notnull

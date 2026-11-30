@@ -148,7 +148,7 @@ internal static partial class MySqlGraphEdgeWriter
                     Protection,
                     OperationBinding,
                     GraphVersionRole.Edge,
-                    _request.Key,
+                    _request.KeyCarrier,
                     cancellationToken)
                 .ConfigureAwait(false);
 

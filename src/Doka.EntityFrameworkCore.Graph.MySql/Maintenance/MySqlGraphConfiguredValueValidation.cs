@@ -18,7 +18,13 @@ internal static class MySqlGraphConfiguredValueValidation
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
-        using var pass = new Pass<TGraphKey, TNodeKey, TEdgeKey>(scope, collector);
+        using var pass = new Pass(
+            scope,
+            (page, ordinal, kind, message) => collector.Add(
+                GraphValidationCode.ConfiguredValues,
+                message,
+                collector.Target(page, ordinal, kind)));
+
         Exception? failure = null;
 
         try
@@ -67,7 +73,7 @@ internal static class MySqlGraphConfiguredValueValidation
                 "One actual feature owner resolved to several physical rows.");
         }
 
-        using var pass = new Pass<object, object, object>(borrowed, null);
+        using var pass = new Pass(borrowed, null);
         var features = new MySqlGraphFeatureSource(borrowed);
         Exception? failure = null;
 
@@ -76,7 +82,7 @@ internal static class MySqlGraphConfiguredValueValidation
             var roles = page
                 .Source
                 .Roles
-                .Where(Pass<object, object, object>.IsScalar)
+                .Where(Pass.IsScalar)
                 .ToArray();
 
             using var values = await features
@@ -104,7 +110,7 @@ internal static class MySqlGraphConfiguredValueValidation
         CancellationToken cancellationToken
     )
     {
-        using var pass = new Pass<object, object, object>(owner.Owner, null);
+        using var pass = new Pass(owner.Owner, null);
         Exception? failure = null;
         var result = false;
 
@@ -124,16 +130,15 @@ internal static class MySqlGraphConfiguredValueValidation
         return result;
     }
 
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     /// <summary>Owns only this pass's feature roots and lazily captured calendar zones.</summary>
-    private sealed class Pass<TGraphKey, TNodeKey, TEdgeKey> : IDisposable
-        where TGraphKey : notnull
-        where TNodeKey : notnull
-        where TEdgeKey : notnull
+    private sealed class Pass : IDisposable
     {
-        private readonly MySqlGraphAdjacencyValidation.Collector<TGraphKey, TNodeKey, TEdgeKey>? _collector;
         private readonly GraphExecutionScope _execution;
         private readonly MySqlGraphFeatureSource _features;
         private readonly GraphTimePolicy _policy;
+        private readonly Action<MySqlGraphWriteProtection.CurrentPage, int, EdgeKind?, string>? _report;
         private readonly MySqlGraphWriteProtection.MaintenanceScope _scope;
         private EdgeKind? _ownerKind;
         private bool _released;
@@ -141,11 +146,11 @@ internal static class MySqlGraphConfiguredValueValidation
 
         internal Pass(
             MySqlGraphWriteProtection.MaintenanceScope scope,
-            MySqlGraphAdjacencyValidation.Collector<TGraphKey, TNodeKey, TEdgeKey>? collector
+            Action<MySqlGraphWriteProtection.CurrentPage, int, EdgeKind?, string>? report
         )
         {
             _scope = scope;
-            _collector = collector;
+            _report = report;
             _features = new MySqlGraphFeatureSource(scope);
             _execution = scope.Protection.Frame.Execution;
             _policy = scope.Protection.Descriptor.TimePolicy ?? GraphTimePolicy.Ticks;
@@ -799,12 +804,12 @@ internal static class MySqlGraphConfiguredValueValidation
             string message
         )
         {
-            if (_collector is null)
+            if (_report is null)
             {
                 throw new GraphMutationRejectedException(GraphMutationRejectionReason.StateInvariantViolation, message);
             }
 
-            _collector.Add(GraphValidationCode.ConfiguredValues, message, _collector.Target(page, ordinal, _ownerKind));
+            _report(page, ordinal, _ownerKind, message);
         }
 
         private int PageSize() => _execution.RemainingRetainedRecords is { } remaining

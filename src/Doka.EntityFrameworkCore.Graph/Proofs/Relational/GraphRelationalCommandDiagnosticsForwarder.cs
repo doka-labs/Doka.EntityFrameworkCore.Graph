@@ -142,6 +142,7 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         startTime,
         commandSource);
 
+    // WHY: The EF Core or BCL member this mirrors declares object in its signature.
     /// <inheritdoc />
     public virtual InterceptionResult<object> CommandScalarExecuting(
         IRelationalConnection connection,
@@ -204,6 +205,7 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         commandSource,
         cancellationToken);
 
+    // WHY: The EF Core or BCL member this mirrors declares object in its signature.
     /// <inheritdoc />
     public virtual ValueTask<InterceptionResult<object>> CommandScalarExecutingAsync(
         IRelationalConnection connection,
@@ -272,6 +274,7 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         duration,
         commandSource);
 
+    // WHY: The EF Core or BCL member this mirrors declares object in its signature.
     /// <inheritdoc />
     public virtual object? CommandScalarExecuted(
         IRelationalConnection connection,
@@ -346,6 +349,7 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         commandSource,
         cancellationToken);
 
+    // WHY: The EF Core or BCL member this mirrors declares object in its signature.
     /// <inheritdoc />
     public virtual ValueTask<object?> CommandScalarExecutedAsync(
         IRelationalConnection connection,

@@ -81,8 +81,8 @@ internal sealed class CalendarZonePartition : IDisposable
             cuts.SortDistinct();
             var selectionCutCount = cuts.Count;
 
-            // ReSharper disable once ForCanBeConvertedToForeach
             // WHY: Appending exact DST cuts must not enumerate a list while it is being extended.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < selectionCutCount - 1; index++)
             {
                 execution.Checkpoint(cancellationToken);

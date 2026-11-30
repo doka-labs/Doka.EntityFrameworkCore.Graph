@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 internal static partial class GraphRelationalAdjacencyState
 {
     /// <summary>Builds native orientations from the existing shared structural contract.</summary>
@@ -242,13 +244,13 @@ internal static partial class GraphRelationalAdjacencyState
 
     internal static ValueTask<GraphRelationalMutationRow?> FindParticipatingNodeAsync(
         GraphRelationalMutationStore store,
-        object key,
+        GraphSourceKey key,
         CancellationToken cancellationToken
     ) => FindNodeAsync(store, key, cancellationToken);
 
     private static async ValueTask<GraphRelationalMutationRow?> FindNodeAsync(
         GraphRelationalMutationStore store,
-        object key,
+        GraphSourceKey key,
         CancellationToken cancellationToken
     )
     {
@@ -272,7 +274,6 @@ internal static partial class GraphRelationalAdjacencyState
                 await foreach (var row in store
                     .ReadRowsAsync(
                         source,
-                        store.GraphKey,
                         source.Key,
                         key,
                         null,
@@ -317,8 +318,8 @@ internal static partial class GraphRelationalAdjacencyState
     private static async ValueTask RequireLogicalOwnerAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow original,
-        object first,
-        object second,
+        GraphSourceKey first,
+        GraphSourceKey second,
         EdgeKind kind,
         CancellationToken cancellationToken
     )
@@ -397,7 +398,6 @@ internal static partial class GraphRelationalAdjacencyState
         await foreach (var row in store
             .ReadRowsAsync(
                 source,
-                store.GraphKey,
                 named
                     ? source.Key
                     : null,
@@ -487,7 +487,7 @@ internal static partial class GraphRelationalAdjacencyState
             var evidence = new GraphAdjacencyContributionEvidence(true, 0, 0);
 
             await foreach (var stored in _store
-                .ReadRowsAsync(arc, _store.GraphKey, null, null, identity, cancellationToken)
+                .ReadRowsAsync(arc, null, null, identity, cancellationToken)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -533,9 +533,9 @@ internal static partial class GraphRelationalAdjacencyState
 
     // WHY: The bounded value aggregate avoids a captured asynchronous closure for every original/source pair.
     private readonly record struct LogicalClaim(
-        object First,
-        object Second,
-        object? Key,
+        GraphSourceKey First,
+        GraphSourceKey Second,
+        GraphSourceKey? Key,
         EdgeKind Kind
     );
 

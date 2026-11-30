@@ -52,6 +52,8 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
 
         internal void BeginTypedCleanup() => _owner?.BeginTypedCleanup(_version);
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         /// <summary>Copies one genuine sealed operand without sharing the observer's array or mutable value.</summary>
         internal object CaptureProtectionInput(
             DbCommand command,

@@ -413,8 +413,8 @@ public sealed class GraphScalabilityTests
 
         await host.Database.OpenConnectionAsync(cancellationToken);
         var beforeSeed = await SnapshotAsync(host, cancellationToken);
-        var stages = new List<GraphScaleStage>();
-        var compilationStages = new List<CompilationStage>();
+        List<GraphScaleStage> stages = [];
+        List<CompilationStage> compilationStages = [];
 
         // Act
         await GraphScalabilityWorkload.SeedAsync(host, edges, postgres: false, cancellationToken);

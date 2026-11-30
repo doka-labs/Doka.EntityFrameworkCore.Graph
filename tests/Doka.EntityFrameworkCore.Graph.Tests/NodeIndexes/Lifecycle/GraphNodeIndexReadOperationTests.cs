@@ -81,7 +81,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         using var probe = new Probe(cancellationToken);
-        var values = new List<int>();
+        List<int> values = [];
 
         // Act
         await foreach (var value in probe

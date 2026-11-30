@@ -196,9 +196,9 @@ internal abstract class GraphRelationalCoordinateReadSession : GraphRelationalRe
         GraphKeyComponentDescriptor selected
     )
     {
-        var graph = new List<GraphKeyDescriptor>();
-        var nodes = new List<GraphKeyDescriptor>();
-        var edges = new List<GraphKeyDescriptor>();
+        List<GraphKeyDescriptor> graph = [];
+        List<GraphKeyDescriptor> nodes = [];
+        List<GraphKeyDescriptor> edges = [];
 
         // WHY: Inspect the indexed source description before gathering each source's native coordinate family.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -257,7 +257,7 @@ internal abstract class GraphRelationalCoordinateReadSession : GraphRelationalRe
 
         // WHY: Ordinary structural work must not read or validate unselected temporal feature owners.
         // An explicit feature read selects its own component and joins only that additional native domain.
-        var results = new List<GraphKeyComponentDescriptor>();
+        List<GraphKeyComponentDescriptor> results = [];
         Gather(graph, selected, results);
         Gather(nodes, selected, results);
         Gather(edges, selected, results);
@@ -271,7 +271,7 @@ internal abstract class GraphRelationalCoordinateReadSession : GraphRelationalRe
         // share that native domain, but unrelated rules and ordinary structural reads do not.
         foreach (var recurrence in definition.Sources.Where(source => source.Kind is GraphSourceKind.Recurrence))
         {
-            var rules = new List<GraphKeyDescriptor>();
+            List<GraphKeyDescriptor> rules = [];
 
             foreach (var role in recurrence.Roles.Where(role => role.Kind is GraphRoleKind.RecurrenceRuleKey))
             {
@@ -385,7 +385,7 @@ internal abstract class GraphRelationalCoordinateReadSession : GraphRelationalRe
         IProperty property
     )
     {
-        var result = new List<GraphRelationalColumnAddress>();
+        List<GraphRelationalColumnAddress> result = [];
 
         foreach (var mapping in property.GetTableColumnMappings())
         {

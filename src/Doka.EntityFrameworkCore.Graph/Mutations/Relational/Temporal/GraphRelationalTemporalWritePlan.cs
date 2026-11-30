@@ -89,6 +89,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
         }
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private void Add(
         GraphSourceDescriptor source,
         GraphRelationalMutationRow? before,
@@ -147,6 +149,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal async ValueTask ApplyAsync(
         CancellationToken cancellationToken
     )
@@ -256,7 +260,6 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
             await foreach (var row in _store
                 .ReadRowsAsync(
                     before.Source,
-                    _store.GraphKey,
                     null,
                     null,
                     predicates,
@@ -288,6 +291,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
         }
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private static void Put(
         Dictionary<IProperty, object?> values,
         GraphRoleDescriptor role,

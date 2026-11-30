@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Maintains configured derived rows inside the original protected Host mutation boundary.</summary>
 internal static partial class GraphRelationalAdjacencyState
 {
@@ -367,7 +369,6 @@ internal static partial class GraphRelationalAdjacencyState
             await foreach (var row in store
                 .ReadRowsAsync(
                     source,
-                    store.GraphKey,
                     null,
                     null,
                     null,
@@ -522,7 +523,7 @@ internal static partial class GraphRelationalAdjacencyState
     /// <summary>Shares the exact copied native scope tuple with lifecycle protection.</summary>
     internal static Dictionary<IProperty, object?> Scope(
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphSourceDescriptor table,
         ulong? generation = null
     )
@@ -538,7 +539,7 @@ internal static partial class GraphRelationalAdjacencyState
         }
         else
         {
-            var parts = GraphRelationalProjection.Split(key, graphKey);
+            var parts = graphKey.Split(key);
 
             for (var index = 0; index < parts.Length; index++)
             {
@@ -568,7 +569,6 @@ internal static partial class GraphRelationalAdjacencyState
             await foreach (var row in store
                 .ReadRowsAsync(
                     table,
-                    store.GraphKey,
                     null,
                     null,
                     identity,

@@ -225,6 +225,8 @@ internal static partial class GraphRelationalAdjacencyState
         return remaining > 0;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask ActivateOnlineAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
@@ -379,7 +381,6 @@ internal static partial class GraphRelationalAdjacencyState
             await foreach (var row in _store
                 .ReadRowsAsync(
                     table,
-                    _store.GraphKey,
                     null,
                     null,
                     Scope(_store, table, _generation),
@@ -452,6 +453,8 @@ internal static partial class GraphRelationalAdjacencyState
             CancellationToken cancellationToken
         ) => CleanupOnlineBatchAsync(_store, _observed.Generation, cancellationToken);
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         public ValueTask AdvanceRevisionAsync(
             ulong previous,
             CancellationToken cancellationToken
@@ -485,6 +488,8 @@ internal static partial class GraphRelationalAdjacencyState
             _row = row;
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <inheritdoc />
         public object? Read(
             GraphAdjacencyOnlineCoordinate coordinate

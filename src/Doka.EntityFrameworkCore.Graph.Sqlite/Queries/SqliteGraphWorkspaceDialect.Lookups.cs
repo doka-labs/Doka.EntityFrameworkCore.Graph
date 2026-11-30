@@ -33,7 +33,8 @@ internal sealed partial class SqliteGraphWorkspaceDialect
             }
         }
 
-        await using var command = native.CreateCommand();
+        var command = native.CreateCommand();
+        await using var commandDisposal = command.ConfigureAwait(false);
         command.Transaction = session.Context.Database.CurrentTransaction?.GetDbTransaction()
             as SqliteTransaction;
 
@@ -51,14 +52,16 @@ internal sealed partial class SqliteGraphWorkspaceDialect
         """;
 
         command.Parameters.AddWithValue("table", table);
-        var observed = new List<(string Name, int Ordinal, string Column, bool Qualified)>();
+        List<(string Name, int Ordinal, string Column, bool Qualified)> observed = [];
         var expectedParts = row
             .GetIndexes()
             .Sum(index => index.Properties.Count);
 
-        await using (var reader = await command
+        var reader = await command
             .ExecuteReaderAsync(cancellationToken)
-            .ConfigureAwait(false))
+            .ConfigureAwait(false);
+
+        await using (reader.ConfigureAwait(false))
         {
             while (await reader
                 .ReadAsync(cancellationToken)
@@ -67,6 +70,10 @@ internal sealed partial class SqliteGraphWorkspaceDialect
                 if (observed.Count >= expectedParts)
                 {
                     throw GraphRelationalLookupInventory.Invalid();
+
+                    // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                    // not block; the async overload would only add a state machine per cell.
+                    // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 }
 
                 var column = reader.IsDBNull(2)

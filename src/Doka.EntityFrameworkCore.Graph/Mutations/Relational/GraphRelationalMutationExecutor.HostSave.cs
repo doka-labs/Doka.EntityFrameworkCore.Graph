@@ -39,7 +39,7 @@ internal abstract partial class GraphRelationalMutationExecutor
     /// <summary>Runs the explicit Host delegate on its original frame and preserves failure identity.</summary>
     internal Task<int> ExecuteHostSaveAsync(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphExecutionScope execution,
         GraphHostMutationPlan plan,
         Func<GraphRelationalMutationStore, CancellationToken, Task<int>> work,
@@ -59,7 +59,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         var unit = new Unit<int>(
             this,
             binding,
-            binding,
+            null,
             execution,
             (store, currentCancellationToken) => new ValueTask<int>(work(store, currentCancellationToken)),
             allowChildren: false,

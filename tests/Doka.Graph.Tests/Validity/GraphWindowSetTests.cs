@@ -800,7 +800,7 @@ public sealed class GraphWindowSetTests
     /// <summary>Builds valid raw intervals independently of canonicalization.</summary>
     private static GraphTimeWindow[] CreateInputWindows()
     {
-        var result = new List<GraphTimeWindow> { new(null, null) };
+        List<GraphTimeWindow> result = [new(null, null)];
 
         for (var tick = -2; tick <= 2; tick++)
         {
@@ -877,7 +877,7 @@ public sealed class GraphWindowSetTests
         int mask
     )
     {
-        var input = new List<GraphTimeWindow>();
+        List<GraphTimeWindow> input = [];
 
         for (var tick = 0; tick < 4; tick++)
         {

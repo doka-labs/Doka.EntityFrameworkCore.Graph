@@ -5,8 +5,12 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal sealed class GraphNodeIndexStoredNode<TNodeKey>
     where TNodeKey : notnull
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly object?[] _sortValues;
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Takes ownership of fresh scalar arrays supplied by a qualified builder or reader.</summary>
     internal GraphNodeIndexStoredNode(
         long ordinal,
@@ -50,8 +54,15 @@ internal sealed class GraphNodeIndexStoredNode<TNodeKey>
     internal long? Right { get; }
     internal int SplitAxis { get; }
     internal double SplitValue { get; }
+
     internal ReadOnlyMemory<double> Coordinates { get; }
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal ReadOnlyMemory<object?> SortValues => _sortValues;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal IReadOnlyList<object?> SortComponents => _sortValues;
 }
 

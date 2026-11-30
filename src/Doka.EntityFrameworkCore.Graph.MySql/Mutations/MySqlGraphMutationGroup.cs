@@ -14,7 +14,7 @@ internal sealed class MySqlGraphMutationGroup
     private IMySqlGraphDirectEffects? _direct;
     private GraphEffectLifetime? _effectLifetime;
     private ExceptionDispatchInfo? _failure;
-    private object? _graph;
+    private GraphMutationBinding? _graph;
     private bool _handing;
 
     private MySqlGraphMutationGroup(
@@ -505,7 +505,7 @@ internal sealed class MySqlGraphMutationGroup
                 throw new InvalidOperationException("The scoped executor already owns an active mutation.");
             }
 
-            var bindings = new List<GraphBinding> { Binding };
+            List<GraphBinding> bindings = [Binding];
 
             // WHY: An explicit child Host save can also select feature-only definitions with
             // no version proof or adjacency. Admit that finite model footprint before effects,
@@ -513,6 +513,8 @@ internal sealed class MySqlGraphMutationGroup
             var definitions = GraphModelMapping.GetHostSaveIndex(Binding.Context.Model)
                 .Definitions;
 
+            // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
+            // are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
             {

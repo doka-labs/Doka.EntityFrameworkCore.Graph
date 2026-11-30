@@ -8,7 +8,7 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationStore store,
         IReadOnlyList<GraphVersionState> expected,
         GraphVersionRole role,
-        object? ownerKey,
+        GraphSourceKey? ownerKey,
         CancellationToken cancellationToken
     )
     {
@@ -199,6 +199,8 @@ internal static partial class GraphRelationalVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask RequireProofAsync(
         GraphRelationalMutationStore store,
         GraphVersionProof supplied,
@@ -260,6 +262,8 @@ internal static partial class GraphRelationalVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask RequireIdentityAsync(
         GraphRelationalMutationStore store,
         GraphVersionIdentity supplied,
@@ -305,19 +309,26 @@ internal static partial class GraphRelationalVersions
                 store,
                 store.GraphKey,
                 source.Kind,
-                currentKey,
+                GraphSourceKey.FromTracked(key.CanonicalType, currentKey),
                 cancellationToken)
             .ConfigureAwait(false);
 
         if (owner is null
             || !await GraphRelationalMutationRows
-                .KeyMatchesAsync(store, owner, key, suppliedKey, cancellationToken)
+                .KeyMatchesAsync(
+                    store,
+                    owner,
+                    key,
+                    GraphSourceKey.FromTracked(key.CanonicalType, suppliedKey),
+                    cancellationToken)
                 .ConfigureAwait(false))
         {
             throw Conflict("The supplied canonical identity differs from its actual native owner.");
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask RequireGraphAsync(
         GraphRelationalMutationStore store,
         GraphVersionState supplied,
@@ -366,7 +377,9 @@ internal static partial class GraphRelationalVersions
             values[index] = Model(mapping, supplied.Graph[index].Value);
         }
 
-        var requested = GraphRelationalProjection.Compose(shape, values);
+        var requested = GraphInstanceKey.FromTracked(
+            shape.CanonicalType,
+            GraphRelationalProjection.Compose(shape, values));
 
         // WHY: Keep ordered index access to validate graph membership before accepting the read.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -382,7 +395,6 @@ internal static partial class GraphRelationalVersions
             await foreach (var row in store
                 .ReadRowsAsync(
                     source,
-                    store.GraphKey,
                     null,
                     null,
                     null,
@@ -432,11 +444,15 @@ internal static partial class GraphRelationalVersions
         throw Conflict("The supplied graph identity has no current protected native witness.");
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static object? Model(
         IProperty property,
         object? provider
     ) => Model(property.GetRelationalTypeMapping(), provider);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static object? Model(
         RelationalTypeMapping mapping,
         object? provider

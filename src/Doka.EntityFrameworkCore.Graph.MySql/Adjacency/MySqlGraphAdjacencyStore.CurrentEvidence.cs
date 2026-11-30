@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphAdjacencyStore
 {
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Correlates anomalous candidate effects through the existing complete current-source scalar
     /// proof.</summary>
     private static async ValueTask<GraphAdjacencyContributionEvidence> ReadCurrentContributionAsync(
@@ -26,7 +28,7 @@ internal static partial class MySqlGraphAdjacencyStore
         {
             page.RequireRow(scope, row);
             processing = frame.BeginNativeScalarObservation(cancellationToken);
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var sql = BindOriginalInspectionSql(
                 scope,
                 generation,

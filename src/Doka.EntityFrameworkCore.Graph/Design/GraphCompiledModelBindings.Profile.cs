@@ -95,7 +95,9 @@ internal static partial class GraphCompiledModelBindings
                 graphKeyType,
                 nodeKeyType,
                 edgeKeyType,
-                _fixedInstance?.Value,
+                _fixedInstance is { Value: { } fixedKey }
+                    ? GraphInstanceKey.FromTracked(graphKeyType, fixedKey)
+                    : null,
                 sources,
                 privateInstance,
                 _native,

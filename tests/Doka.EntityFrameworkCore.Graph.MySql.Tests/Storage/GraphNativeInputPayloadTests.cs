@@ -13,7 +13,7 @@ public sealed partial class GraphNativeInputPayloadTests
             var payload = Capture(123L)
                 .WriteInputPayload(MaximumBytes);
 
-            var malformed = new List<byte[]>();
+            List<byte[]> malformed = [];
 
             foreach (var offset in new[]
                 {
@@ -474,7 +474,7 @@ public sealed partial class GraphNativeInputPayloadTests
         object? value
     ) => new()
     {
-        ParameterName = "@input\uD800",
+        ParameterName = "@input" + (char)0xD800,
         MySqlDbType = MySqlDbType.VarString,
         Direction = ParameterDirection.Input,
         IsNullable = true,

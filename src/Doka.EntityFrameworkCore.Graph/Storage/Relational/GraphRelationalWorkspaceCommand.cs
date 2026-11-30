@@ -15,7 +15,8 @@ internal static class GraphRelationalWorkspaceCommand
     )
     {
         Validate(session, execution, cleanup, cancellationToken);
-        await using var command = Create(session, text, parameters);
+        var command = Create(session, text, parameters);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var count = await command
             .ExecuteNonQueryAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -36,7 +37,8 @@ internal static class GraphRelationalWorkspaceCommand
     )
     {
         Validate(session, execution, false, cancellationToken);
-        await using var command = Create(session, text, parameters);
+        var command = Create(session, text, parameters);
+        await using var commandDisposal = command.ConfigureAwait(false);
         DbDataReader? reader = null;
         Exception? failure = null;
         var result = false;
@@ -228,7 +230,8 @@ internal static class GraphRelationalWorkspaceCommand
 
         cardinality.RequireBefore(before);
         Validate(session, execution, cleanup, cancellationToken);
-        await using var command = Create(session, text, parameters);
+        var command = Create(session, text, parameters);
+        await using var commandDisposal = command.ConfigureAwait(false);
         DbDataReader? reader = null;
         Exception? failure = null;
         var completionCancellationToken = cleanup
@@ -290,7 +293,8 @@ internal static class GraphRelationalWorkspaceCommand
     )
     {
         Validate(session, execution, cleanup, cancellationToken);
-        await using var command = Create(session, text, parameters);
+        var command = Create(session, text, parameters);
+        await using var commandDisposal = command.ConfigureAwait(false);
         DbDataReader? reader = null;
         Exception? failure = null;
         long count = 0;
@@ -301,6 +305,9 @@ internal static class GraphRelationalWorkspaceCommand
                 .ExecuteReaderAsync(cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does not
+            // block; the async overload would only add a state machine per cell.
+            // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
             if (reader.FieldCount != 1
                 || !await reader
                     .ReadAsync(cancellationToken)
@@ -407,6 +414,8 @@ internal readonly record struct GraphRelationalWorkspacePopulation(
     bool Appends
 );
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Retains the existing native mapping responsible for a workspace command parameter.</summary>
 internal sealed record GraphRelationalWorkspaceParameter(
     string Name,

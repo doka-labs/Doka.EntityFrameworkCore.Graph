@@ -126,12 +126,12 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
                     return request.Binding.Descriptor.Workset.IsInstalled
                         ? MySqlGraphInstalledWorkset<TNodeKey>.CreateAsync(
                             session,
-                            request.Binding.Graph.Key,
+                            request.Binding.GraphInstance,
                             operationCancellationToken,
                             request.Binding.Options.Algorithms?.DiscoveryRoundWorkset ?? false)
                         : MySqlGraphTemporaryWorkset<TNodeKey>.CreateAsync(
                             session,
-                            request.Binding.Graph.Key,
+                            request.Binding.GraphInstance,
                             operationCancellationToken,
                             request.Binding.Options.Algorithms?.DiscoveryRoundWorkset ?? false);
                 }

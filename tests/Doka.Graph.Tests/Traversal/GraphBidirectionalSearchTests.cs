@@ -105,8 +105,8 @@ public sealed class GraphBidirectionalSearchTests
     public async Task ShortestPathAsync_UnequalLayerSizes_StillChooseTheShorterCompleteConnection()
     {
         // Arrange
-        var edges = new List<TestEdge<int>>
-        {
+        List<TestEdge<int>> edges =
+        [
             new(1, 0, 1),
             new(2, 1, 2),
             new(3, 2, 3),
@@ -114,7 +114,7 @@ public sealed class GraphBidirectionalSearchTests
             new(5, 0, 4),
             new(6, 4, 8),
             new(7, 8, 9),
-        };
+        ];
 
         for (var node = 10; node < 25; node++)
         {
@@ -217,7 +217,7 @@ public sealed class GraphBidirectionalSearchTests
         GraphKind kind
     )
     {
-        var edges = new List<TestEdge<int>>();
+        List<TestEdge<int>> edges = [];
 
         for (var index = 0; index < 9; index++)
         {

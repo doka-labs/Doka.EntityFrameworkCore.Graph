@@ -151,7 +151,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
     internal async ValueTask<MySqlGraphFeatureProtection.DomainResolution> ResolveDomainsAsync(
         GraphBinding binding,
         GraphSourceDescriptor source,
-        object typedOwnerModel,
+        GraphSourceKey typedOwnerModel,
         CancellationToken cancellationToken
     )
     {
@@ -283,12 +283,12 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         {
             var resolution = _domainResolutions[index];
 
-            for (var domainIndex = 0; domainIndex < resolution.Domains.Count; domainIndex++)
+            foreach (var domain in resolution.Domains)
             {
                 _ = await SelectSourceObservationsAsync(
                         resolution.Binding,
                         resolution.Source,
-                        resolution.Domains[domainIndex],
+                        domain,
                         cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -869,11 +869,11 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
     private async ValueTask<IReadOnlyList<Observation>> SelectSourceObservationsAsync(
         GraphBinding binding,
         GraphSourceDescriptor source,
-        object graphOperand,
+        GraphInstanceKey graphOperand,
         CancellationToken cancellationToken
     )
     {
-        var selected = new List<Observation>();
+        List<Observation> selected = [];
 
         // WHY: SelectSourceObservationsAsync walks binding.Descriptor.HostReadProofs in stored order, completing each
         // native operation before advancing.
@@ -1204,7 +1204,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         internal GraphSourceDescriptor Source { get; }
 
         /// <summary>Gets the graph-key operand captured by the write-protection operation.</summary>
-        internal object GraphOperand { get; }
+        internal GraphInstanceKey GraphOperand { get; }
 
         /// <summary>Gets the selected source and complementary dependency proof observations.</summary>
         internal IReadOnlyList<Observation> Observations { get; }
@@ -1250,7 +1250,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
                 }
 
                 var required = GraphSourceScope.RequiredSources(binding.Descriptor, source);
-                var selected = new List<Observation>();
+                List<Observation> selected = [];
                 var seen = new HashSet<Observation>(ReferenceEqualityComparer.Instance);
 
                 // WHY: BindAsync walks required in stored order, completing each native operation before advancing.

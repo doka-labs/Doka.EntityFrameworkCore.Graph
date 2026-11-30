@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Retains only a bounded original locator before any traversal admission is examined.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphCandidate(
@@ -85,6 +87,8 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
         _owned = 0;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Owns only the genuine native page's exact model view and its existing reservations.</summary>
     internal static MySqlGraphRows<object?[]> FromNativePage(
         MySqlGraphOrdinarySourceRead.Page nativePage
@@ -333,6 +337,8 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
     }
 }
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 /// <summary>Projects an existing node's stored canonical representative and admission fact.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record MySqlGraphNodeRow<TNodeKey>(

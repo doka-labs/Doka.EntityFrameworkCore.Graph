@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 internal sealed partial class MySqlGraphWriteProtection
 {
     private LifecycleEvidence? _lifecycle;
@@ -89,7 +91,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
     /// <summary>Finds a node through every actual mapped population using complete native identity.</summary>
     internal async ValueTask<ProtectedRow?> LifecycleNodeAsync(
-        object key,
+        GraphSourceKey key,
         bool before,
         CancellationToken cancellationToken
     )
@@ -141,7 +143,7 @@ internal sealed partial class MySqlGraphWriteProtection
     /// <summary>Binds a legal participation-source creation without treating Host population as ownership.</summary>
     internal async ValueTask<IReadOnlyDictionary<IProperty, object?>?> LifecycleNodeValuesAsync(
         GraphSourceDescriptor source,
-        object key,
+        GraphSourceKey key,
         CancellationToken cancellationToken
     )
     {
@@ -192,7 +194,7 @@ internal sealed partial class MySqlGraphWriteProtection
     )
     {
         Validate();
-        var addresses = new List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)>();
+        List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)> addresses = [];
         await CaptureHostAddressesAsync(
                 source,
                 ScopeValues(source),
@@ -255,7 +257,7 @@ internal sealed partial class MySqlGraphWriteProtection
         Validate();
         var table = SourceWitnesses.ModelTable(row.Source.Metadata);
         var values = LifecycleAddress(row);
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var predicate = table.Match(values, parameters);
         RelationalDataReader? reader = null;
         Exception? failure = null;

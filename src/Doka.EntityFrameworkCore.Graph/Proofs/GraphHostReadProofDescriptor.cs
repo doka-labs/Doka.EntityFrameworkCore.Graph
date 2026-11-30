@@ -236,6 +236,8 @@ internal sealed class GraphHostReadDomainBinding
     /// projection.</summary>
     internal IReadOnlyDictionary<IProperty, IProperty> Properties { get; }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Projects every canonical coordinate through this binding's actual property aliases.</summary>
     /// <typeparam name="TState">The caller's finite value reader state.</typeparam>
     /// <param name="state">The existing frozen row or input state.</param>

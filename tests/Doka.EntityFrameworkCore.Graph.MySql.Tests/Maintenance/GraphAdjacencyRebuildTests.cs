@@ -543,8 +543,8 @@ public sealed class GraphAdjacencyRebuildTests
         var first = await graph.ValidateAsync(cancellationToken);
         await graph.RebuildAsync(cancellationToken);
         var second = await graph.ValidateAsync(cancellationToken);
-        var generations = new List<ulong>();
-        var coverage = new List<int>();
+        List<ulong> generations = [];
+        List<int> coverage = [];
         await using var command = context
             .Database
             .GetDbConnection()

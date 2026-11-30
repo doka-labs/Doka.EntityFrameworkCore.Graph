@@ -78,7 +78,7 @@ internal static partial class GraphModelValidator
                 Canonical("The fixed instance key differs from the access graph-key type.");
             }
 
-            ValidateCapture(fixedInstance.UntypedKey);
+            ValidateCapture(fixedInstance.Instance.UntypedValue);
 
             if (definition.Sources.Any(source => source.Kind is GraphSourceKind.Instance
                 || source.GraphKey is not null))
@@ -588,6 +588,8 @@ internal static partial class GraphModelValidator
         return result;
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     internal static void ValidateCapture(
         object? value
     )
@@ -643,6 +645,8 @@ internal static partial class GraphModelValidator
         ValidateCapture(converter.ConvertFromProviderExpression);
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static void ValidateCapturedValue(
         object? value,
         HashSet<object> visited

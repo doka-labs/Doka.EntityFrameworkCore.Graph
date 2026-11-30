@@ -934,7 +934,7 @@ public sealed class GraphHostOwnerAbsenceTests
                 : 1L,
             "MAIN");
 
-        var request = new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, key, []);
+        var request = new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, GraphInstanceKey.Of(key), []);
         var execution = new GraphExecutionScope(
             binding.QueryOptions with { MaxRetainedSearchStates = 128 },
             cancellationToken);
@@ -1272,7 +1272,7 @@ public sealed class GraphHostOwnerAbsenceTests
         var second = new MySqlGraphHostDomainProtection.DomainRequest(
             binding,
             binding.Descriptor.HostReadProofs.Single(),
-            8L,
+            GraphInstanceKey.Of(8L),
             []).Storage.Version;
 
         var firstCurrent = await first.ReadCurrentAsync(frame, cancellationToken)
@@ -1322,7 +1322,7 @@ public sealed class GraphHostOwnerAbsenceTests
 
     private static MySqlGraphHostDomainProtection.DomainRequest Request(
         GraphBinding binding
-    ) => new(binding, binding.Descriptor.HostReadProofs.Single(), 7L, []);
+    ) => new(binding, binding.Descriptor.HostReadProofs.Single(), GraphInstanceKey.Of(7L), []);
 
     private static Task<int> SeedAsync(
         DbContext context,

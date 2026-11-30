@@ -8,6 +8,8 @@ internal enum MySqlGraphProtectionRollback
     BootstrapStateLost,
 }
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>
 /// Owns current scalar witnesses and native protection acquired inside one existing mutation frame.
 /// </summary>
@@ -19,7 +21,11 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 {
     private readonly AcquisitionKind _acquisitionKind;
     private readonly GraphBinding _binding;
+
     private readonly MySqlGraphMutationBoundary _boundary;
+
+    // WHY: The operation is an identity token of the owning unit, which differs per mutation kind; it is only
+    // compared by reference to reject a handle attached to another operation.
     private readonly object _operation;
     private readonly List<ProtectedRow> _originals = [];
     private readonly List<ProtectedRow> _rows = [];
@@ -31,7 +37,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     private readonly GraphRelationalAdjacencyShape? _shape;
     private readonly MySqlGraphNativeProofGuard? _sourceGuard;
     private readonly Dictionary<GraphAdjacencyTableRole, MySqlGraphMutationTable> _tables = [];
-    private object? _additionKey;
+    private GraphSourceKey? _additionKey;
     private ProtectedRow? _addressFrom;
     private EdgeKind? _addressKind;
     private ProtectedRow? _addressTo;
@@ -53,7 +59,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     private MySqlGraphWriteProtection(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         object operation,
         AcquisitionKind acquisitionKind = AcquisitionKind.Local,
         MySqlGraphNativeProofGuard? sourceGuard = null,
@@ -76,7 +82,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         _scope = scopeKey is null
             ? [(byte)1]
-            : MySqlGraphProjection.Split(scopeKey, graphKey);
+            : graphKey.Split(scopeKey);
 
         if (binding.Descriptor.Adjacency is { } adjacency)
         {
@@ -118,7 +124,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     internal GraphModelDescriptor Descriptor => _binding.Descriptor;
 
     /// <summary>Gets the complete graph-instance operand, without replacing its native comparison.</summary>
-    internal object GraphKey { get; }
+    internal GraphInstanceKey GraphKey { get; }
 
     /// <summary>Gets this actual typed operation's immutable Host binding for protected source construction.</summary>
     internal GraphBinding Binding
@@ -306,7 +312,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         var protection = await CreateAsync(
                 frame,
                 request.Binding.HostBinding,
-                request.Binding.Graph.Key,
+                request.Binding.GraphInstance,
                 request,
                 AcquisitionKind.Local,
                 cancellationToken,
@@ -318,13 +324,13 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         try
         {
-            protection._additionKey = request.Key;
+            protection._additionKey = request.KeyCarrier;
             protection.From = await protection
-                .RequireNodeAsync(request.Structure.Source, cancellationToken)
+                .RequireNodeAsync(request.SourceCarrier, cancellationToken)
                 .ConfigureAwait(false);
 
             protection.To = await protection
-                .RequireNodeAsync(request.Structure.Target, cancellationToken)
+                .RequireNodeAsync(request.TargetCarrier, cancellationToken)
                 .ConfigureAwait(false);
 
             var kind = request.Binding.ResolveKind(request.Structure);
@@ -400,7 +406,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         var protection = await CreateAsync(
                 frame,
                 request.Binding.HostBinding,
-                request.Binding.Graph.Key,
+                request.Binding.GraphInstance,
                 request,
                 AcquisitionKind.Local,
                 cancellationToken,
@@ -423,11 +429,11 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
                 simple.EnsureValid();
                 protection.From = await protection
-                    .RequireNodeAsync(simple.First, cancellationToken)
+                    .RequireNodeAsync(GraphSourceKey.Of(simple.First), cancellationToken)
                     .ConfigureAwait(false);
 
                 protection.To = await protection
-                    .RequireNodeAsync(simple.Second, cancellationToken)
+                    .RequireNodeAsync(GraphSourceKey.Of(simple.Second), cancellationToken)
                     .ConfigureAwait(false);
 
                 kind = simple.Kind;
@@ -470,7 +476,13 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         TGraphKey graphKey,
         CancellationToken cancellationToken
     )
-        where TGraphKey : notnull => CreateAsync(frame, binding, graphKey, binding, bootstrap: true, cancellationToken);
+        where TGraphKey : notnull => CreateAsync(
+        frame,
+        binding,
+        GraphInstanceKey.Of(graphKey),
+        binding,
+        bootstrap: true,
+        cancellationToken);
 
     /// <summary>Acquires complete current inspection barriers without creating a target or changing coverage.</summary>
     internal static async ValueTask<MaintenanceScope> InspectAsync<TGraphKey>(
@@ -484,7 +496,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         var protection = await CreateAsync(
                 frame,
                 binding,
-                graphKey,
+                GraphInstanceKey.Of(graphKey),
                 binding,
                 AcquisitionKind.Inspection,
                 cancellationToken)
@@ -508,7 +520,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         var protection = await CreateAsync(
                 frame,
                 binding,
-                graphKey,
+                GraphInstanceKey.Of(graphKey),
                 binding,
                 AcquisitionKind.Inspection,
                 cancellationToken,
@@ -535,7 +547,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         var protection = await CreateAsync(
                 frame,
                 binding,
-                graphKey,
+                GraphInstanceKey.Of(graphKey),
                 binding,
                 AcquisitionKind.Rebuild,
                 cancellationToken,
@@ -884,7 +896,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         if (source.GraphKey is { } key)
         {
-            var parts = MySqlGraphProjection.Split(key, GraphKey);
+            var parts = GraphKey.Split(key);
 
             for (var index = 0; index < key.Components.Count; index++)
             {

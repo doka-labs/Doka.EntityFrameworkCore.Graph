@@ -40,7 +40,7 @@ internal static class MySqlGraphRecursiveQuery
                 "The model has no predeclared native recursive status root.");
 
         var sql = new Statement(session, shape, request.Binding.Descriptor.Kind);
-        var text = sql.Build(request.Binding.Graph.Key, request.Source, request.Target, request.Direction, header);
+        var text = sql.Build(request.Binding.GraphInstance, request.Source, request.Target, request.Direction, header);
         MySqlGraphRecursiveResult result;
         execution.Retain(2);
 
@@ -213,10 +213,10 @@ internal static class MySqlGraphRecursiveQuery
 
         internal IReadOnlyList<MySqlGraphParameter> Parameters => _parameters;
 
-        internal string Build(
-            object graph,
-            object start,
-            object target,
+        internal string Build<TNodeKey>(
+            GraphInstanceKey graph,
+            TNodeKey start,
+            TNodeKey target,
             GraphTraversalDirection direction,
             IEntityType header
         )
@@ -325,7 +325,7 @@ internal static class MySqlGraphRecursiveQuery
         private string Scope(
             GraphSourceDescriptor source,
             string alias,
-            object graph,
+            GraphInstanceKey graph,
             string prefix
         )
         {
@@ -349,9 +349,11 @@ internal static class MySqlGraphRecursiveQuery
             return string.Join(" AND ", atoms);
         }
 
-        private string Match(
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
+        private string Match<TNodeKey>(
             GraphKeyDescriptor key,
-            object value,
+            TNodeKey value,
             string alias,
             string prefix
         )

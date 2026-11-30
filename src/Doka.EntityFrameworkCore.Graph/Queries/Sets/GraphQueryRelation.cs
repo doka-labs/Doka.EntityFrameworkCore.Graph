@@ -7,6 +7,8 @@ internal sealed record GraphQueryOrder(
     ValueConverter? PositionConverter = null
 );
 
+// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+// exchange them as object.
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record GraphQueryPageRow<T>(
     T Item,
@@ -185,6 +187,8 @@ internal static class GraphQueryRelation
             ascendingNullsFirst: ascendingNullsFirst);
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static object Invoke(
         MethodInfo method,
         object? target,
@@ -626,6 +630,8 @@ internal static class GraphQueryRelation
                 AscendingNullsFirst);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private static Expression? ConstructedKeyPredicate(
             Expression left,
             Expression right

@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Binds stored-original native SQL and orientations without changing captured comparison domains.</summary>
 internal sealed partial class MySqlGraphWriteProtection
 {
@@ -37,7 +39,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 inputs = page.NativeInputs(row);
             }
 
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var stored = page is null
                 ? BindStoredOriginalSql(source, root, row, parameters)
                 : BindStoredOriginalSql(
@@ -267,7 +269,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 ?.Properties
             ?? throw Invariant("A stored original requires its complete physical locator.");
 
-        var predicates = new List<string>();
+        List<string> predicates = [];
 
         if (inputs is null)
         {

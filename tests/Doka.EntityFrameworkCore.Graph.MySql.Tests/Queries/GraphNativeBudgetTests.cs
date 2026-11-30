@@ -721,7 +721,7 @@ public sealed class GraphNativeBudgetTests
         var answer = await query.CanReachAsync(1, 2, cancellationToken);
         var commands = database.Probe.Commands;
         var installedRows = 0L;
-        var missingTemporary = new List<Exception?>();
+        List<Exception?> missingTemporary = [];
 
         if (installed)
         {
@@ -949,7 +949,7 @@ public sealed class GraphNativeBudgetTests
         });
 
         var commands = database.Probe.Commands;
-        var missingTables = new List<Exception?>();
+        List<Exception?> missingTables = [];
 
         foreach (var command in commands.Where(command => command.Sql.StartsWith(
             "CREATE TEMPORARY TABLE ",
@@ -1081,7 +1081,7 @@ public sealed class GraphNativeBudgetTests
         var error = await Record.ExceptionAsync(async () => result = await query.ExploreAsync(canceled.Token));
         var commands = database.Probe.Commands;
         var installedRows = 0L;
-        var missingTables = new List<Exception?>();
+        List<Exception?> missingTables = [];
 
         if (installed)
         {
@@ -1238,7 +1238,7 @@ public sealed class GraphNativeBudgetTests
         // Act
         var error = await Record.ExceptionAsync(async () => result = await query.ExploreAsync(cancellationToken));
         var commands = database.Probe.Commands;
-        var missingTables = new List<Exception?>();
+        List<Exception?> missingTables = [];
         var installedRows = 0L;
 
         if (installed)

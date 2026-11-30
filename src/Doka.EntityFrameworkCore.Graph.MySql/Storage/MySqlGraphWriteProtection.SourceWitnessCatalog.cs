@@ -66,6 +66,8 @@ internal sealed partial class MySqlGraphWriteProtection
             ? MySqlGraphWriterSourceQuery.BindScope(read, locking)
             : MySqlGraphWriterSourceQuery.BindScope(_owner, source, locking);
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         /// <summary>Preserves guarded authority while binding the selected complete point and scalar columns.</summary>
         internal MySqlGraphWriterSourceQuery.BoundRoot BindAddress(
             GraphSourceDescriptor source,
@@ -304,6 +306,8 @@ internal sealed partial class MySqlGraphWriteProtection
             var witnesses = _witnesses ??= new Dictionary<GraphSourceDescriptor, SourceWitness>(
                 ReferenceEqualityComparer.Instance);
 
+            // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
+            // are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _owner.Descriptor.Sources.Count; index++)
             {

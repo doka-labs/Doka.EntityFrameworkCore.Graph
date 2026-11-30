@@ -5,6 +5,8 @@ internal static class MySqlGraphValueReader
 {
     private static readonly ConditionalWeakTable<RelationalTypeMapping, Reader> s_readers = new();
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     /// <summary>Decodes a closed native coordinate into its declared converter input.</summary>
     internal static object? ProviderValue(
         IProperty property,
@@ -121,6 +123,8 @@ internal static class MySqlGraphValueReader
         GraphQueryFailureReason.InvalidRequest,
         "The transported native coordinate is outside its declared closed provider representation.");
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Reads a mapped model value; DBNull is returned as null for the owning projection to validate.</summary>
     internal static object? ReadValue(
         DbDataReader reader,
@@ -130,6 +134,8 @@ internal static class MySqlGraphValueReader
         .GetValue(mapping, static value => new Reader(value))
         .Read(reader, ordinal);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Preserves the actual ordinary scalar shape's nullable getter and converter semantics.</summary>
     internal static object? ReadModel(
         DbDataReader reader,
@@ -144,9 +150,15 @@ internal static class MySqlGraphValueReader
     private sealed class Reader
     {
         private readonly RelationalTypeMapping _mapping;
+
         private readonly Lock _modelGate = new();
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private Func<DbDataReader, int, bool, bool, object?>? _readModel;
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal Reader(
             RelationalTypeMapping mapping
         )
@@ -165,6 +177,8 @@ internal static class MySqlGraphValueReader
                 .Compile();
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal Func<DbDataReader, int, object?> Read { get; }
 
         private static Expression Value(
@@ -218,6 +232,8 @@ internal static class MySqlGraphValueReader
             return value;
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal object? ReadModel(
             DbDataReader reader,
             int ordinal,
@@ -257,6 +273,8 @@ internal static class MySqlGraphValueReader
                 !modelType.IsValueType || Nullable.GetUnderlyingType(modelType) is not null);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private Func<DbDataReader, int, bool, bool, object?> CompileModel()
         {
             var reader = Expression.Parameter(typeof(DbDataReader), "reader");

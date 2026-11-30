@@ -51,6 +51,8 @@ internal sealed class GraphRelationalMutationTable
         }}
         """;
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Captures complete physical locator values independently of canonical identity.</summary>
     internal IReadOnlyDictionary<IProperty, object?> AddressValues(
         GraphRelationalMutationRow row
@@ -68,6 +70,8 @@ internal sealed class GraphRelationalMutationTable
         return values;
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     /// <summary>Binds mapped native values exactly once, retaining their actual codec, type and facets.</summary>
     internal string Bind(
         DbCommand command,
@@ -95,6 +99,8 @@ internal sealed class GraphRelationalMutationTable
         return _sql.GenerateParameterName(name);
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Builds a complete native conjunction, preserving NULL and actual database equality.</summary>
     internal string Match(
         DbCommand command,

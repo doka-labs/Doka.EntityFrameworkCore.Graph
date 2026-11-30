@@ -345,6 +345,8 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
             ?? throw Unsupported("A native constraint requires its actual physical column."));
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private string? KindLiteral(
         IConventionProperty property,
         EdgeKind kind

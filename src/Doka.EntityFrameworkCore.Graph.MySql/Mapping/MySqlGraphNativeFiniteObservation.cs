@@ -189,6 +189,9 @@ internal static partial class MySqlGraphNativeColumnFacts
                     "Privileges", "Comment",
                 ]);
 
+            // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does not
+            // block; the async overload would only add a state machine per cell.
+            // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
             if (!await native
                     .ReadAsync(cancellationToken)
                     .ConfigureAwait(false)

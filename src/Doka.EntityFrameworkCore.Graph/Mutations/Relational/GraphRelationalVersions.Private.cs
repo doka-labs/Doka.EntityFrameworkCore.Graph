@@ -21,7 +21,6 @@ internal static partial class GraphRelationalVersions
             await foreach (var row in store
                 .ReadRowsAsync(
                     source,
-                    store.GraphKey,
                     null,
                     null,
                     address,
@@ -54,6 +53,8 @@ internal static partial class GraphRelationalVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static async ValueTask<bool> InitializeAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? owner,
@@ -163,6 +164,8 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationState.RecordPrivateRetirement(store, owner);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static async ValueTask FinishOwnerAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? before,
@@ -314,6 +317,8 @@ internal static partial class GraphRelationalVersions
             .ConfigureAwait(false);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Compares canonical owner coordinates using captured before-keys and actual native equality.</summary>
     private static async ValueTask<bool> IdentityMovedAsync(
         GraphRelationalMutationStore store,
@@ -357,7 +362,12 @@ internal static partial class GraphRelationalVersions
             }
 
             if (!await GraphRelationalMutationRows
-                .KeyMatchesAsync(store, after, key, original, cancellationToken)
+                .KeyMatchesAsync(
+                    store,
+                    after,
+                    key,
+                    GraphKeyValue.FromTracked(before.Source, key, original),
+                    cancellationToken)
                 .ConfigureAwait(false))
             {
                 return true;
@@ -446,6 +456,8 @@ internal static partial class GraphRelationalVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async ValueTask AdvanceAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow proof,
@@ -490,6 +502,8 @@ internal static partial class GraphRelationalVersions
         }
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private static async ValueTask<Dictionary<IProperty, object?>> AddressAsync(
         GraphRelationalMutationStore store,
         GraphPrivateProofSchema.Binding binding,
@@ -512,14 +526,14 @@ internal static partial class GraphRelationalVersions
                 case GraphPrivateProofSchema.GraphOrigin graph:
                     var graphValue = owner?.Source.GraphKey is { } actual
                         ? await store
-                            .ReadKeyAsync(owner, actual, cancellationToken)
+                            .ReadGraphKeyAsync(owner, actual, cancellationToken)
                             .ConfigureAwait(false)
                         : store.GraphKey;
 
                     value = graph.Key is null
-                        ? graphValue
-                        : GraphRelationalProjection
-                            .Split(graph.Key, graphValue)[graph.Component!.Index];
+                        ? graphValue.UntypedValue
+                        : graphValue
+                            .Split(graph.Key)[graph.Component!.Index];
 
                     break;
                 case GraphPrivateProofSchema.LiteralOrigin literal:
@@ -583,7 +597,6 @@ internal static partial class GraphRelationalVersions
             await foreach (var row in store
                 .ReadRowsAsync(
                     source,
-                    store.GraphKey,
                     null,
                     null,
                     null,

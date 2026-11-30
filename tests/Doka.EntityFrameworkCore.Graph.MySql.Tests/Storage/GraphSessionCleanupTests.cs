@@ -197,7 +197,7 @@ public sealed class GraphSessionCleanupTests
                 .InGraph(7)
                 .Reference;
 
-            var closeStates = new List<ConnectionState>();
+            List<ConnectionState> closeStates = [];
 
             // WHY: These are the transaction, graph lease and new-rental opens; none of the raw probes opens EF.
             for (var close = 0; close < 3; close++)

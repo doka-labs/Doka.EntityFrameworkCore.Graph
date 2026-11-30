@@ -7,6 +7,9 @@ internal abstract class GraphRelationalSessionIdentity
     internal abstract void Validate();
 }
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns one EF open reference and excludes overlapping use of a borrowed context and connection.</summary>
 /// <remarks>Native transaction usability and isolation remain facts of the selected provider.</remarks>
 internal sealed class GraphRelationalSessionLease : IAsyncDisposable

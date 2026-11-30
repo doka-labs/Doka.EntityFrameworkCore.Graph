@@ -35,6 +35,7 @@ internal sealed partial class MySqlGraphWriteProtection
         _boundary.RecordPossibleEffect();
     }
 
+    // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     internal static ValueTask<MySqlGraphWriteProtection> InitializeVersionProtectionAsync<TGraphKey>(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
@@ -46,7 +47,7 @@ internal sealed partial class MySqlGraphWriteProtection
         where TGraphKey : notnull => CreateAsync(
         frame,
         binding,
-        key,
+        GraphInstanceKey.Of(key),
         operation,
         AcquisitionKind.Inspection,
         cancellationToken,

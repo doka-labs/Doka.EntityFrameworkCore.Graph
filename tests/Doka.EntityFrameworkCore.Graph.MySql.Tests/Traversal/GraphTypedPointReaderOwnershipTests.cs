@@ -6,6 +6,8 @@ public sealed class GraphTypedPointReaderOwnershipTests
     private static readonly long[] s_expectedLong11L = [11L];
     private static readonly int[] s_expectedInt1 = [1];
 
+    // WHY: The static model callback that reads this probe is shared by every test in the process and receives no test
+    // context; AsyncLocal scopes the probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<ReaderFault?> s_bodyFault = new();
     private readonly ITestOutputHelper _output;
     private readonly GraphDatabaseFixture _servers;
@@ -805,7 +807,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             .Operand(0)
             .Parameter(property, "value");
 
-        var completions = new List<int>();
+        List<int> completions = [];
         fault.Release = page.Dispose;
         fault.Armed = true;
         using var observation = database.Probe.Observe();

@@ -548,7 +548,7 @@ public sealed partial class GraphJourneyNativeTests
                 cancellationToken);
         }
 
-        var sections = new List<JourneySection>();
+        List<JourneySection> sections = [];
 
         if (scenario is "affine")
         {

@@ -200,10 +200,10 @@ public sealed class GraphNativeProtectionReadLifetimeTests
                     case "dispose":
                         // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
                         // teardown.
-                        // ReSharper disable once AccessToDisposedClosure
                         // WHY: Frame is explicitly released at the selected test transition and again on the final
                         // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path
                         // using owner.
+                        // ReSharper disable once AccessToDisposedClosure
                         // ReSharper disable once DisposeOnUsingVariable
                         await frame.DisposeAsync();
                         break;
@@ -401,10 +401,10 @@ public sealed class GraphNativeProtectionReadLifetimeTests
                     case "dispose":
                         // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
                         // teardown.
-                        // ReSharper disable once AccessToDisposedClosure
                         // WHY: Frame is explicitly released at the selected test transition and again on the final
                         // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path
                         // using owner.
+                        // ReSharper disable once AccessToDisposedClosure
                         // ReSharper disable once DisposeOnUsingVariable
                         await frame.DisposeAsync();
                         break;

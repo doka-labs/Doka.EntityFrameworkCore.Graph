@@ -1,12 +1,15 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Reads one captured ordered index generation without changing graph relationships.</summary>
 /// <typeparam name="TGraphKey">The complete graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TSortKey">The declared scalar or composite sort key.</typeparam>
 /// <remarks>Results contain captured index values and references, not historical Host entities.</remarks>
 [PublicAPI]
-public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey> : IDisposable
+public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>
+    : IDisposable, IGraphNodeIndexProcessGeneration
     where TGraphKey : notnull
     where TNodeKey : notnull
 {
@@ -70,6 +73,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         _stored = null;
         _pin?.Dispose();
     }
+
+    void IGraphNodeIndexProcessGeneration.Invalidate() => Invalidate();
 
     /// <summary>Retains captured data while applying the current call budgets to subsequent terminals.</summary>
     internal GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey> Rebind(
@@ -230,10 +235,10 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         var positionBinding = PositionBinding(selection);
         var projection = new GraphNodeIndexProjectionBinding<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>(
             _binding.Host,
-            _binding.Graph.Key,
+            _binding.GraphInstance,
             _binding.Descriptor,
             _binding.Platform,
-            static value => value.Reference.Key,
+            static (value, key) => GraphRelationalProjection.Split(key, value.Reference.Key),
             (session, execution, cancellationToken) => _process is { } process
                 ? new GraphNodeIndexStreams<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>(
                     processRead(process, execution, cancellationToken))
@@ -290,7 +295,7 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
             return default!;
         }
 
-        return (TSortKey)GraphRelationalProjection.Compose(SortKey, values);
+        return GraphRelationalProjection.Compose<TSortKey>(SortKey, values);
     }
 
     private void Validate()
@@ -331,6 +336,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
 
     private sealed class Selection
     {
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         internal Selection(
             bool reverse,
             object?[]? lower = null,

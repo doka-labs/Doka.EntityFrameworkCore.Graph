@@ -155,7 +155,7 @@ public sealed class GraphVirtualSourceLiteralTests
         var request = new MySqlGraphHostDomainProtection.DomainRequest(
             binding,
             proof,
-            new ScopeKey("RESUME", 7),
+            GraphInstanceKey.Of(new ScopeKey("RESUME", 7)),
             [new MySqlGraphHostDomainProtection.SourceAddress(node, [7L, 11L])]);
 
         var participates = false;
@@ -269,7 +269,7 @@ public sealed class GraphVirtualSourceLiteralTests
         CancellationToken cancellationToken
     )
     {
-        var root = MySqlGraphSourceQuery.Root(context, source, key);
+        var root = MySqlGraphSourceQuery.Root(context, source, GraphInstanceKey.Of(key));
         var row = Expression.Parameter(root.ElementType, "selected");
         var query = MySqlGraphSourceQuery.Select<long>(root, Expression.Lambda(Expression.Constant(1L), row));
         var rows = await query.ToListAsync(cancellationToken);

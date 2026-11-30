@@ -349,7 +349,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         await foreach (var match in snapshot
             .Nearest(s_origin, 10)
@@ -371,7 +371,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         await foreach (var entry in snapshot
             .Enumerate(false)

@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Requires the original strict read view over one shared native lease owner.</summary>
 /// <remarks>The value adapter adds no second owner allocation; copies refer to the same idempotent lease.</remarks>
 internal readonly struct MySqlGraphReadScope : IAsyncDisposable

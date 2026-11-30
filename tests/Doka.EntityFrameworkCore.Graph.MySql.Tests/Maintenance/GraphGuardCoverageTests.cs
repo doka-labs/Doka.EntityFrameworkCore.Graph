@@ -1800,7 +1800,7 @@ public sealed class GraphGuardCoverageTests
         using var root = MySqlGraphWriterSourceQuery.BindAddress(
             frame,
             source,
-            "ALPHA",
+            GraphInstanceKey.Of("ALPHA"),
             [tenant, key],
             [addressScope, id],
             MySqlGraphWriterLock.Share);
@@ -2031,7 +2031,7 @@ public sealed class GraphGuardCoverageTests
                 using var root = MySqlGraphWriterSourceQuery.BindAddress(
                     frame,
                     source,
-                    "ALPHA",
+                    GraphInstanceKey.Of("ALPHA"),
                     [tenant, key],
                     ["ALPHA", 1L],
                     MySqlGraphWriterLock.Share);
@@ -2435,7 +2435,7 @@ public sealed class GraphGuardCoverageTests
         var capturedCalls = codec.Calls;
         codec.NativeScope = "BETA";
         using var current = maintenance.OpenSource(source);
-        var ids = new List<long>();
+        List<long> ids = [];
 
         // Act
         while (true)
@@ -2616,7 +2616,7 @@ public sealed class GraphGuardCoverageTests
         using (var root = MySqlGraphWriterSourceQuery.BindAddress(
             frame,
             source,
-            "ALPHA",
+            GraphInstanceKey.Of("ALPHA"),
             locator,
             address,
             MySqlGraphWriterLock.Share))
@@ -2872,7 +2872,7 @@ public sealed class GraphGuardCoverageTests
             origin.Dispose();
         }
 
-        var ids = new List<long>();
+        List<long> ids = [];
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
@@ -2969,7 +2969,7 @@ public sealed class GraphGuardCoverageTests
         codec.NativeScope = "BETA";
         using var features = new MySqlGraphFeatureSource(maintenance);
         using var current = features.Open(source);
-        var ids = new List<long>();
+        List<long> ids = [];
 
         // Act
         while (true)
@@ -3186,7 +3186,7 @@ public sealed class GraphGuardCoverageTests
 
         var helper = host.GetService<ISqlGenerationHelper>();
         var table = new MySqlGraphMutationTable(source.Metadata, helper);
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var prefix = range
             .RequirePrefix(frame, source.Metadata)
             .Match(frame, table, parameters, "p");
@@ -3347,9 +3347,9 @@ public sealed class GraphGuardCoverageTests
         const string columns = "`p`.`Tenant`, `p`.`Id`, `p`.`Tenant` AS __doka_raw0, `p`.`Id` AS __doka_raw1";
         var source = $$"""SELECT {{columns}} FROM `SourceControlEdges` AS p{{hint}} WHERE (`p`.`Tenant` = @guard0)""";
 
-        var maxima = new List<(string Tenant, long Id)[]>();
-        var advances = new List<bool>();
-        var batches = new List<(string Tenant, long Id)[]>();
+        List<(string Tenant, long Id)[]> maxima = [];
+        List<bool> advances = [];
+        List<(string Tenant, long Id)[]> batches = [];
 
         // Act
         await ExecuteNativeAsync(
@@ -3651,7 +3651,7 @@ public sealed class GraphGuardCoverageTests
 
             await using var command = ParentCommand(sql, after);
             await using var reader = await command.ExecuteReaderAsync(operationCancellationToken);
-            var rows = new List<(string Tenant, long Id)>();
+            List<(string Tenant, long Id)> rows = [];
 
             while (await reader.ReadAsync(operationCancellationToken))
             {
@@ -3705,7 +3705,7 @@ public sealed class GraphGuardCoverageTests
 
             await using var command = ParentCommand(sql, after, upper);
             await using var reader = await command.ExecuteReaderAsync(operationCancellationToken);
-            var rows = new List<(string Tenant, long Id)>();
+            List<(string Tenant, long Id)> rows = [];
 
             while (await reader.ReadAsync(operationCancellationToken))
             {
@@ -4620,7 +4620,7 @@ public sealed class GraphGuardCoverageTests
             : await MySqlGraphNativeLiteralEquality.MatchAsync(
                 frame,
                 node.Key!,
-                new LiteralNodeKey(4, "first"),
+                GraphSourceKey.Of(new LiteralNodeKey(4, "first")),
                 cancellationToken);
 
         var nativeFalse = await MaintenanceFixture.ScalarAsync(context, "SELECT 3 <=> 4", cancellationToken);
@@ -6270,7 +6270,7 @@ public sealed class GraphGuardCoverageTests
             CancellationToken operationCancellationToken
         )
         {
-            var values = new List<string>();
+            List<string> values = [];
 
             if (compact)
             {

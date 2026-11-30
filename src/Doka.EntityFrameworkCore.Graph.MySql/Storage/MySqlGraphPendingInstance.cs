@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed class MySqlGraphPendingInstance
 {
     private readonly GraphHostMutationPlan.EntrySnapshot _entry;
-    private readonly object _graphKey;
+    private readonly GraphInstanceKey _graphKey;
     private readonly GraphHostMutationPlan _plan;
     private readonly GraphHostAdjacencyBinding _selected;
 
@@ -12,7 +12,7 @@ internal sealed class MySqlGraphPendingInstance
         GraphHostMutationPlan plan,
         GraphHostMutationPlan.EntrySnapshot entry,
         GraphHostAdjacencyBinding selected,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         _plan = plan;
@@ -21,10 +21,12 @@ internal sealed class MySqlGraphPendingInstance
         _graphKey = graphKey;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static MySqlGraphPendingInstance? Capture(
         GraphHostMutationPlan plan,
         GraphBinding binding,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         plan.Validate();
@@ -87,7 +89,9 @@ internal sealed class MySqlGraphPendingInstance
                     continue;
                 }
 
-                var canonical = MySqlGraphHostProofStore.ComposeDomain(key, components);
+                var canonical = GraphInstanceKey.FromTracked(
+                    binding.Descriptor.GraphKeyType,
+                    MySqlGraphHostProofStore.ComposeDomain(key, components));
 
                 if (binding.ReferenceProvider.HasExactGraphKeyMatch(binding.Descriptor, canonical, graphKey))
                 {
@@ -101,7 +105,7 @@ internal sealed class MySqlGraphPendingInstance
 
     internal void Validate(
         GraphBinding binding,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         _plan.Validate();

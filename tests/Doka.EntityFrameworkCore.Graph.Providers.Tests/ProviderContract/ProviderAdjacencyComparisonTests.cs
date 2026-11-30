@@ -95,7 +95,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
             .InGraph(1L)
             .WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 100_000 });
 
-        var stages = new List<Stage>();
+        List<Stage> stages = [];
 
         // Act
         if (layout is not "direct")
@@ -553,7 +553,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 """,
         };
 
-        var result = new List<string>();
+        List<string> result = [];
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))

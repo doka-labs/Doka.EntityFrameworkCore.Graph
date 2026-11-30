@@ -80,7 +80,7 @@ public sealed class GraphHostProofStoreTests
 
         var binding = GraphBinding.Create(context, typeof(GraphHostSaveTestModel.Graph));
         var proof = binding.Descriptor.HostReadProofs.Single();
-        var domain = MySqlGraphHostProofStore.Bind(binding, proof, 7L);
+        var domain = MySqlGraphHostProofStore.Bind(binding, proof, GraphInstanceKey.Of(7L));
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var scope = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -158,7 +158,11 @@ public sealed class GraphHostProofStoreTests
             cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(GraphHostSaveTestModel.Graph));
-        var domain = MySqlGraphHostProofStore.Bind(binding, binding.Descriptor.HostReadProofs.Single(), 7L);
+        var domain = MySqlGraphHostProofStore.Bind(
+            binding,
+            binding.Descriptor.HostReadProofs.Single(),
+            GraphInstanceKey.Of(7L));
+
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var scope = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -222,7 +226,11 @@ public sealed class GraphHostProofStoreTests
             cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(BinaryGraph));
-        var domain = MySqlGraphHostProofStore.Bind(binding, binding.Descriptor.HostReadProofs.Single(), 7L);
+        var domain = MySqlGraphHostProofStore.Bind(
+            binding,
+            binding.Descriptor.HostReadProofs.Single(),
+            GraphInstanceKey.Of(7L));
+
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var scope = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -300,8 +308,8 @@ public sealed class GraphHostProofStoreTests
 
         var binding = GraphBinding.Create(context, typeof(TextGraph));
         var proof = binding.Descriptor.HostReadProofs.Single();
-        var lower = MySqlGraphHostProofStore.Bind(binding, proof, "main");
-        var upper = MySqlGraphHostProofStore.Bind(binding, proof, "MAIN");
+        var lower = MySqlGraphHostProofStore.Bind(binding, proof, GraphInstanceKey.Of("main"));
+        var upper = MySqlGraphHostProofStore.Bind(binding, proof, GraphInstanceKey.Of("MAIN"));
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var scope = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -338,7 +346,7 @@ public sealed class GraphHostProofStoreTests
         await host.RollbackAsync(cancellationToken);
 
         // Assert
-        Assert.NotEqual(lower.DomainKey, upper.DomainKey);
+        Assert.NotEqual(lower.DomainKey.UntypedValue, upper.DomainKey.UntypedValue);
         Assert.Equal("Main", first.Owner.Values[0]);
         Assert.Equal("Main", second.Owner.Values[0]);
         Assert.True(same);
@@ -672,8 +680,8 @@ public sealed class GraphHostProofStoreTests
 
         var binding = GraphBinding.Create(context, typeof(ConstantGraph));
         var proof = binding.Descriptor.HostReadProofs.Single();
-        var original = MySqlGraphHostProofStore.Bind(binding, proof, new ConstantGraphKey(7L, 7L));
-        var other = MySqlGraphHostProofStore.Bind(binding, proof, new ConstantGraphKey(8L, 7L));
+        var original = MySqlGraphHostProofStore.Bind(binding, proof, GraphInstanceKey.Of(new ConstantGraphKey(7L, 7L)));
+        var other = MySqlGraphHostProofStore.Bind(binding, proof, GraphInstanceKey.Of(new ConstantGraphKey(8L, 7L)));
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var scope = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
@@ -714,7 +722,7 @@ public sealed class GraphHostProofStoreTests
             requests[index] = new MySqlGraphHostDomainProtection.DomainRequest(
                 binding,
                 binding.Descriptor.HostReadProofs[index],
-                graphKey,
+                GraphInstanceKey.FromTracked(binding.Descriptor.GraphKeyType, graphKey),
                 []);
         }
 

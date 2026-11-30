@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Identifies one immutable uniform column without evaluating converters or custom equality.</summary>
 internal static class GraphUniformBatchColumn
 {
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Checks an entire validated finite input column for one reusable native parameter value.</summary>
     internal static bool TryGet(
         RelationalTypeMapping mapping,
@@ -11,6 +13,8 @@ internal static class GraphUniformBatchColumn
         out object? value
     ) => TryGet(mapping, rows, 0, rows.Count, column, out value);
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Checks only the current native command chunk; other chunks cannot supply its parameter value.</summary>
     internal static bool TryGet(
         RelationalTypeMapping mapping,
@@ -56,6 +60,8 @@ internal static class GraphUniformBatchColumn
         return true;
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     /// <summary>Checks an internally supplied uniform default without creating synthetic row arrays.</summary>
     internal static bool CanReuseValue(
         RelationalTypeMapping mapping,
@@ -78,6 +84,8 @@ internal static class GraphUniformBatchColumn
         return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(EnumToNumberConverter<,>);
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static bool ImmutableValue(
         object? value
     ) => value is null
@@ -96,6 +104,8 @@ internal static class GraphUniformBatchColumn
         || value.GetType()
             .IsEnum;
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static bool SameImmutableValue(
         object? first,
         object? current

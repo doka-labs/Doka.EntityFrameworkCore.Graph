@@ -393,7 +393,7 @@ public sealed class GraphSetCompositionTests
         var context = new GraphQueryReadContext(new GraphQueryOptions(), CancellationToken.None);
         var key = new object();
         var cleanup = new InvalidOperationException("native cleanup witness");
-        var events = new List<string>();
+        List<string> events = [];
         var first = context.GetOrCreate(key, () => new Owner("first", events));
         var borrowed = context.GetOrCreate<Owner>(key, () => throw new InvalidOperationException("must not construct"));
         context.GetOrCreate(new object(), () => new Owner("second", events, cleanup));

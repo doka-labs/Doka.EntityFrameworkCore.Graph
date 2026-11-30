@@ -283,10 +283,10 @@ public sealed class GraphWriterReadBasisTests
         }
     }
 
-    /// <summary>RV01 establishes a genuine old mapped read view using independently committed literal values.</summary>
+    /// <summary>Establishes a genuine old mapped read view using independently committed literal values.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
-    public async Task CommitPayloadChangeAsync_Rv01OrdinaryRr_RemainsBeforeAfterAnExternalPayloadCommit(
+    public async Task CommitPayloadChangeAsync_OrdinaryRr_RemainsBeforeAfterAnExternalPayloadCommit(
         string target,
         string profile
     )
@@ -354,7 +354,7 @@ public sealed class GraphWriterReadBasisTests
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         var restored = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         WriteEvidence(
-            "RV01",
+            "old read view",
             target,
             profile,
             beforeFacts,
@@ -403,11 +403,11 @@ public sealed class GraphWriterReadBasisTests
                 || command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal));
     }
 
-    /// <summary>RV02/03 visits the changed physical row independently of EF filter composition.</summary>
+    /// <summary>Visits the changed physical row independently of EF filter composition.</summary>
     [Theory]
     [MemberData(nameof(PhysicalLocks))]
     public async Task
-        CommitPayloadChangeAsync_Rv02Rv03DirectPhysicalLock_ReportsCurrentValuesOrTheExactSnapshotConflict(
+        CommitPayloadChangeAsync_DirectPhysicalLock_ReportsCurrentValuesOrTheExactSnapshotConflict(
             string target,
             string profile,
             bool update
@@ -483,7 +483,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV02/RV03 direct "
+            "changed physical row direct "
             + (update
                 ? "Update"
                 : "Share"),
@@ -577,10 +577,10 @@ public sealed class GraphWriterReadBasisTests
                 RegexOptions.IgnoreCase));
     }
 
-    /// <summary>RV04 compares independent derived shapes against a separately committed oracle.</summary>
+    /// <summary>Compares independent derived shapes against a separately committed oracle.</summary>
     [Theory]
     [MemberData(nameof(DerivedControls))]
-    public async Task CommitPayloadChangeAsync_Rv04MappedLockingRootAndNativeDerived_ControlDoNotAdmitAnOldPayload(
+    public async Task CommitPayloadChangeAsync_MappedLockingRootAndNativeDerived_ControlDoNotAdmitAnOldPayload(
         string target,
         string profile,
         bool update,
@@ -680,7 +680,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV04 "
+            "derived shape "
             + (nativeDerived
                 ? "native-derived"
                 : "mapped-EF")
@@ -784,10 +784,10 @@ public sealed class GraphWriterReadBasisTests
                 RegexOptions.IgnoreCase));
     }
 
-    /// <summary>RV18 tests stale visibility separately from the protection owner's barrier-lifetime schedule.</summary>
+    /// <summary>Tests stale visibility separately from the protection owner's barrier-lifetime schedule.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
-    public async Task CommitPayloadChangeAsync_Rv18LockingAnUnchangedBarrierAfterTheOldView_DoesNotRefreshOrdinaryEf(
+    public async Task CommitPayloadChangeAsync_LockingAnUnchangedBarrierAfterTheOldView_DoesNotRefreshOrdinaryEf(
         string target,
         string profile
     )
@@ -878,7 +878,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV18 stale-view barrier",
+            "barrier stale-view barrier",
             target,
             profile,
             beforeFacts,
@@ -933,10 +933,10 @@ public sealed class GraphWriterReadBasisTests
                 RegexOptions.IgnoreCase));
     }
 
-    /// <summary>RV05 visits noncovered predicate values on the exact bounded physical identity.</summary>
+    /// <summary>Visits noncovered predicate values on the exact bounded physical identity.</summary>
     [Theory]
     [MemberData(nameof(PredicateChanges))]
-    public async Task CreateContext_Rv05CurrentRoot_AppliesBothDirectionsOfSourceSoftDeleteAndTenantChanges(
+    public async Task CreateContext_CurrentRoot_AppliesBothDirectionsOfSourceSoftDeleteAndTenantChanges(
         string target,
         string profile,
         string property,
@@ -1076,7 +1076,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV05 " + property + " admittedAfter=" + admittedAfter,
+            "noncovered predicate " + property + " admittedAfter=" + admittedAfter,
             target,
             profile,
             beforeFacts,
@@ -1136,7 +1136,7 @@ public sealed class GraphWriterReadBasisTests
         Assert.Single(commands, command => command.Sql.Contains("`WriterNodes`", StringComparison.Ordinal));
     }
 
-    /// <summary>RV05 uses EF's supported per-name filter configuration without replacing its filter pipeline.</summary>
+    /// <summary>Uses EF's supported per-name filter configuration without replacing its filter pipeline.</summary>
     [Theory]
     [MemberData(nameof(NamedFilterCases))]
     public async Task SingleAsync_RV05DisablingOneNamed_FilterPreservesTheOtherFilterOnTheMappedCurrentRoot(
@@ -1204,7 +1204,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV05 IgnoreQueryFilters " + disabledFilter,
+            "noncovered predicate IgnoreQueryFilters " + disabledFilter,
             target,
             profile,
             beforeFacts,
@@ -1253,10 +1253,10 @@ public sealed class GraphWriterReadBasisTests
         Assert.Equal(0, fixture.Probe.HostMaterializations);
     }
 
-    /// <summary>RV06 distinguishes changed incarnations from unchanged and already executed own writes.</summary>
+    /// <summary>Distinguishes changed incarnations from unchanged and already executed own writes.</summary>
     [Theory]
     [MemberData(nameof(IncarnationReads))]
-    public async Task ExecuteUpdateAsync_Rv06DeletedNewUnchangedAnd_OwnWrittenRowsKeepTheirDistinctNativeVisibility(
+    public async Task ExecuteUpdateAsync_DeletedNewUnchangedAnd_OwnWrittenRowsKeepTheirDistinctNativeVisibility(
         string target,
         string profile,
         string change,
@@ -1424,7 +1424,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV06 " + change + " " + read,
+            "incarnation " + change + " " + read,
             target,
             profile,
             beforeFacts,
@@ -1529,10 +1529,10 @@ public sealed class GraphWriterReadBasisTests
         Assert.Equal(0, fixture.Probe.HostMaterializations);
     }
 
-    /// <summary>RV07 does not credit a successful physical key lock as refreshing the ordinary outer read.</summary>
+    /// <summary>Does not credit a successful physical key lock as refreshing the ordinary outer read.</summary>
     [Theory]
     [MemberData(nameof(KeyReadControls))]
-    public async Task CommitPayloadChangeAsync_Rv07KeyLockThenOrdinaryReadAndMappedKeySemijoin_RetainTheOldOuterPayload(
+    public async Task CommitPayloadChangeAsync_KeyLockThenOrdinaryReadAndMappedKeySemijoin_RetainTheOldOuterPayload(
         string target,
         string profile,
         bool semijoin
@@ -1627,7 +1627,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV07 "
+            "key lock "
             + (semijoin
                 ? "EF-filtered mapped-key semijoin"
                 : "pure physical-key then Q0"),
@@ -1710,10 +1710,10 @@ public sealed class GraphWriterReadBasisTests
         }
     }
 
-    /// <summary>RV08 exposes the independent old rule view while the physically unchanged node is locked.</summary>
+    /// <summary>Exposes the independent old rule view while the physically unchanged node is locked.</summary>
     [Theory]
     [MemberData(nameof(RuleDependencies))]
-    public async Task CommitRuleChangeAsync_Rv08NodeLockAlone_DoesNotRefreshExplicitGlobalOrNavigationRulePredicates(
+    public async Task CommitRuleChangeAsync_NodeLockAlone_DoesNotRefreshExplicitGlobalOrNavigationRulePredicates(
         string target,
         string profile,
         WriterReadFilterProfile filter,
@@ -1830,7 +1830,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV08 " + filter + " ruleEnabledAfter=" + enabledAfter,
+            "old rule view " + filter + " ruleEnabledAfter=" + enabledAfter,
             target,
             profile,
             beforeFacts,
@@ -1900,10 +1900,10 @@ public sealed class GraphWriterReadBasisTests
         Assert.Contains("LOCK IN SHARE MODE", candidate.Sql, StringComparison.Ordinal);
     }
 
-    /// <summary>RV08's native control locks the dependency's own query block without copying EF filters.</summary>
+    /// <summary>The native control locks the dependency's own query block without copying EF filters.</summary>
     [Theory]
     [MemberData(nameof(NativeRuleDirections))]
-    public async Task CommitRuleChangeAsync_Rv08ExplicitNativeRuleLocking_HasItsOwnCurrentVisibilityAndConflictOutcome(
+    public async Task CommitRuleChangeAsync_ExplicitNativeRuleLocking_HasItsOwnCurrentVisibilityAndConflictOutcome(
         string target,
         string profile,
         bool enabledAfter
@@ -2008,7 +2008,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV08 native dependency lock enabledAfter=" + enabledAfter,
+            "old rule view native dependency lock enabledAfter=" + enabledAfter,
             target,
             profile,
             beforeFacts,
@@ -2071,11 +2071,11 @@ public sealed class GraphWriterReadBasisTests
         Assert.Equal(2, Regex.Count(native.Sql, "LOCK IN SHARE MODE", RegexOptions.CultureInvariant));
     }
 
-    /// <summary>RV09 changes capture and context values after each preceding awaited execution completes.</summary>
+    /// <summary>Changes capture and context values after each preceding awaited execution completes.</summary>
     [Theory]
     [MemberData(nameof(RootKinds))]
     public async Task
-        SingleOrDefaultAsync_Rv09ReusedTypedAndNamedCurrentQueries_ApplyNewCaptureAndContextValuesBetweenCalls(
+        SingleOrDefaultAsync_ReusedTypedAndNamedCurrentQueries_ApplyNewCaptureAndContextValuesBetweenCalls(
             string target,
             string profile,
             bool named
@@ -2151,7 +2151,7 @@ public sealed class GraphWriterReadBasisTests
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
-            "RV09 reused "
+            "reused query reused "
             + (named
                 ? "named"
                 : "typed")
@@ -2209,10 +2209,10 @@ public sealed class GraphWriterReadBasisTests
         Assert.Equal(0, fixture.Probe.HostMaterializations);
     }
 
-    /// <summary>RV09 uses one real EF compiled delegate with shared metadata and different runtime tenants.</summary>
+    /// <summary>Uses one real EF compiled delegate with shared metadata and different runtime tenants.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
-    public async Task ReadCompiledRowsAsync_Rv09CompiledQuery_DoesNotCaptureTheFirstContextTenantOrParameterValues(
+    public async Task ReadCompiledRowsAsync_CompiledQuery_DoesNotCaptureTheFirstContextTenantOrParameterValues(
         string target,
         string profile
     )
@@ -2302,7 +2302,7 @@ public sealed class GraphWriterReadBasisTests
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(first, firstOwned, cancellationToken);
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(other, otherOwned, cancellationToken);
         WriteEvidence(
-            "RV09 actual EF compiled delegate",
+            "reused query actual EF compiled delegate",
             target,
             profile,
             beforeFacts,
@@ -2356,7 +2356,7 @@ public sealed class GraphWriterReadBasisTests
         CancellationToken cancellationToken
     )
     {
-        var values = new List<WriterReadRow>();
+        List<WriterReadRow> values = [];
 
         await foreach (var row in rows.WithCancellation(cancellationToken))
         {

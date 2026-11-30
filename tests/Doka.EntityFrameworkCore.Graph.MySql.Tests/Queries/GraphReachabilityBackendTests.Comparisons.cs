@@ -62,7 +62,7 @@ public sealed partial class GraphReachabilityBackendTests
         await using var transaction =
             await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
-        var reports = new List<ComparisonObservation>();
+        List<ComparisonObservation> reports = [];
 
         // Act
         if (installed)

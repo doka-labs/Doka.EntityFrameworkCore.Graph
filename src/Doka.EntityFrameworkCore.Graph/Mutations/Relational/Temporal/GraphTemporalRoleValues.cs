@@ -5,9 +5,15 @@ internal sealed class GraphTemporalRoleValues : IDisposable
 {
     private readonly GraphExecutionScope _execution;
     private readonly long _retained;
+
     private bool _disposed;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private object?[] _values;
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private GraphTemporalRoleValues(
         GraphExecutionScope execution,
         object?[] values,
@@ -19,6 +25,8 @@ internal sealed class GraphTemporalRoleValues : IDisposable
         _retained = retained;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal object?[] Values => !_disposed
         ? _values
         : throw new ObjectDisposedException(nameof(GraphTemporalRoleValues));
