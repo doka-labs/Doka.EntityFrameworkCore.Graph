@@ -31,12 +31,40 @@ jobs:
       version: ${{ inputs.version }}
       qualification-only: ${{ inputs.qualification-only }}
 
-  tests:
+  unit:
     needs: preflight
     if: needs.preflight.outputs.resume == 'false'
-    uses: $/.github/workflows/tests.yml
-    with:
-      explicit: true
+    uses: $/.github/workflows/tests-unit.yml
+
+  migrations:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-migrations.yml
+
+  mysql:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-mysql.yml
+
+  postgres:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-postgres.yml
+
+  sqlite:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-sqlite.yml
+
+  sqlserver:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-sqlserver.yml
+
+  explicit:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-explicit.yml
 
   pack:
     needs: preflight
@@ -50,7 +78,7 @@ jobs:
   packaging:
     needs: [preflight, pack]
     if: needs.preflight.outputs.resume == 'false'
-    name: Explicit Packaging
+    name: Packaging (explicit)
     runs-on: ubuntu-26.04
     # WHY: A bound against hangs; the lane only reads six local archives.
     timeout-minutes: 20
@@ -90,7 +118,7 @@ jobs:
           if-no-files-found: error
 
   qualification:
-    needs: [preflight, tests, pack, packaging]
+    needs: [preflight, unit, migrations, mysql, postgres, sqlite, sqlserver, explicit, pack, packaging]
     if: needs.preflight.outputs.resume == 'false'
     permissions:
       contents: read

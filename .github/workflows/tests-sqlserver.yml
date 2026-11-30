@@ -1,0 +1,53 @@
+name: SQL Server tests
+
+# Runs the provider suite once per SQL Server release year with every
+# compatibility-level and EF profile that ProviderTarget lists for it. The
+# images publish only amd64 manifests, which the hosted x64 runner executes
+# natively. CI and the release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; a release year runs up to four profiles in one process.
+    timeout-minutes: 60
+    strategy:
+      # WHY: Every engine or project reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: SQL Server 2019
+            artifact: providers-sqlserver2019
+            provider-target: sqlserver2019-db150-ef150
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-sqlserver2019 true
+          - name: SQL Server 2022
+            artifact: providers-sqlserver2022
+            provider-target: sqlserver2022-db150-ef150,sqlserver2022-db160-ef150,sqlserver2022-db160-ef160
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-sqlserver2022 true
+          - name: SQL Server 2025
+            artifact: providers-sqlserver2025
+            provider-target: >-
+              sqlserver2025-db150-ef150,sqlserver2025-db160-ef150,sqlserver2025-db160-ef160,sqlserver2025-db170-ef150
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-sqlserver2025 true
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}
+          provider-target: ${{ matrix.provider-target }}

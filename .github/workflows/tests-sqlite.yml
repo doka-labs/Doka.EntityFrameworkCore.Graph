@@ -1,0 +1,45 @@
+name: SQLite tests
+
+# Runs the provider suite on a SQLite file and on an in-memory database. CI
+# and the release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; locally one target ran under a minute.
+    timeout-minutes: 30
+    strategy:
+      # WHY: Every engine or project reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: File
+            artifact: providers-sqlite
+            provider-target: sqlite
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-sqlite true
+          - name: In-memory
+            artifact: providers-sqlite-memory
+            provider-target: sqlite-memory
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-sqlite-memory true
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}
+          provider-target: ${{ matrix.provider-target }}

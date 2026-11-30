@@ -1,0 +1,48 @@
+name: Explicit tests
+
+# Runs the explicitly selected load, comparison, study, startup and benchmark
+# lanes. They repeat no ordinary case: "--explicit only" runs exactly the cases
+# marked Explicit, which the ordinary jobs report as not run. The release
+# candidate calls it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: Locally the portable comparison lanes ran about ten minutes and the benchmark smoke lane about twelve.
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: MySQL native
+            artifact: explicit-mysql
+            suites: |
+              Doka.EntityFrameworkCore.Graph.MySql.Tests explicit-mysql false
+          - name: Providers
+            artifact: explicit-providers
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests explicit-providers false
+          - name: Benchmarks
+            artifact: explicit-benchmarks
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Benchmarks.Tests explicit-benchmarks false
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the explicitly selected cases
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}
+          explicit: "true"

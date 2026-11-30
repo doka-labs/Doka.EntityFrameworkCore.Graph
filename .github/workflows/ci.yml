@@ -53,14 +53,40 @@ jobs:
     with:
       solution: Doka.EntityFrameworkCore.Graph.slnx
 
-  tests:
+  # WHY: One job per provider family groups the checks by family; each family workflow holds only its matrix.
+  unit:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: $/.github/workflows/tests.yml
+    uses: $/.github/workflows/tests-unit.yml
+
+  migrations:
+    needs: scope
+    if: needs.scope.outputs.scope == 'full'
+    uses: $/.github/workflows/tests-migrations.yml
+
+  mysql:
+    needs: scope
+    if: needs.scope.outputs.scope == 'full'
+    uses: $/.github/workflows/tests-mysql.yml
+
+  postgres:
+    needs: scope
+    if: needs.scope.outputs.scope == 'full'
+    uses: $/.github/workflows/tests-postgres.yml
+
+  sqlite:
+    needs: scope
+    if: needs.scope.outputs.scope == 'full'
+    uses: $/.github/workflows/tests-sqlite.yml
+
+  sqlserver:
+    needs: scope
+    if: needs.scope.outputs.scope == 'full'
+    uses: $/.github/workflows/tests-sqlserver.yml
 
   # WHY: The gate merges the reports of every test job of this run, so it waits for all of them.
   coverage:
-    needs: [scope, tests]
+    needs: [scope, unit, migrations, mysql, postgres, sqlite, sqlserver]
     if: needs.scope.outputs.scope == 'full'
     permissions:
       contents: read
@@ -87,13 +113,14 @@ jobs:
       packages-artifact: packages
 
   required:
-    needs: [scope, lint, policy, style, decision-records, architecture-document, tests, coverage, pack, packages]
+    needs: [scope, lint, policy, style, decision-records, architecture-document, unit, migrations, mysql, postgres, sqlite, sqlserver, coverage, pack,
+      packages]
     if: always()
     uses: doka-labs/workflows/.github/workflows/required-gate.yml@cd4e0642bbc9da7cd04a72b735eaf7398e8bbf8e # v0.6.2
     with:
       results: ${{ toJSON(needs) }}
       scope: ${{ needs.scope.outputs.scope }}
-      skippable: '["lint", "policy", "style", "tests", "coverage", "pack", "packages"]'
+      skippable: '["lint", "policy", "style", "unit", "migrations", "mysql", "postgres", "sqlite", "sqlserver", "coverage", "pack", "packages"]'
 
   # WHY: The release qualification later accepts the tested merge tree of a pull request only with this
   # attestation; it requires the gate job of this run to have succeeded. always() keeps a documentation-only

@@ -20,10 +20,10 @@ The stages run in this order:
    dated section and that tag and version are unused; resumes with the
    publication when a complete draft exists. Started by `workflow_dispatch`
    with the version.
-2. **Tests and pack** (`.github/workflows/tests.yml`,
+2. **Tests and pack** (`.github/workflows/tests-*.yml`,
    `.github/workflows/pack.yml`): run every test project, engine and provider
-   target with TRX results, then the explicit load, comparison, study,
-   startup and benchmark lanes, and pack the six packages with the version;
+   target with TRX results, one workflow per provider family, then the
+   explicit load, comparison, study, startup and benchmark lanes, and pack the six packages with the version;
    the packaging lane then inspects those packages. Started by the
    preflight.
 3. **Qualification** (`release-qualification.yml`): checks the TRX results of

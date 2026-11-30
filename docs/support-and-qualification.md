@@ -63,10 +63,10 @@ Only the latest release receives fixes.
 | --- | --- | --- |
 | Graph semantics and algorithms without EF Core | `tests/Doka.Graph.Tests` | CI, one job |
 | Shared EF Core mapping, queries, mutations and maintenance | `tests/Doka.EntityFrameworkCore.Graph.Tests` | CI, one job on SQLite and MySQL model metadata without a server |
-| Native MySQL and MariaDB routes, studies | `tests/Doka.EntityFrameworkCore.Graph.MySql.Tests` | CI, one job per engine through `DOKA_GRAPH_TEST_TARGET`; release also runs its explicit lanes |
-| PostgreSQL, SQLite and SQL Server routes | `tests/Doka.EntityFrameworkCore.Graph.Providers.Tests` | CI, one job per target and SQL Server release through `DOKA_GRAPH_PROVIDER_TARGET`; release also runs its explicit lanes |
-| Public API as consumers use it | `tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests` | CI, one job per MySQL and MariaDB engine |
-| NestedSet in the same model | `tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests` | CI, one job per MySQL and MariaDB engine |
+| Native MySQL and MariaDB routes, studies | `tests/Doka.EntityFrameworkCore.Graph.MySql.Tests` | CI, in the job of each MariaDB and MySQL engine through `DOKA_GRAPH_TEST_TARGET`; release also runs its explicit lanes |
+| PostgreSQL, SQLite and SQL Server routes | `tests/Doka.EntityFrameworkCore.Graph.Providers.Tests` | CI, one job per PostgreSQL version, SQLite form and SQL Server release through `DOKA_GRAPH_PROVIDER_TARGET`; release also runs its explicit lanes |
+| Public API as consumers use it | `tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests` | CI, in the job of each MariaDB and MySQL engine |
+| NestedSet in the same model | `tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests` | CI, in the job of each MariaDB and MySQL engine |
 | Generated EF Core migration chains | `tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests` | CI, one job on the default `DOKA_GRAPH_MIGRATION_TARGET` selection |
 | SafeMigrations composition | `tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests` | CI, one job on the default `DOKA_GRAPH_MIGRATION_TARGET` selection |
 | Packages and package consumers | `tests/Doka.EntityFrameworkCore.Graph.Packaging.Tests` | release, on the packed candidate |

@@ -60,7 +60,7 @@ The commands reproduce them locally from the repository root.
 | Gate | Local command |
 | --- | --- |
 | Code style | `dotnet format Doka.EntityFrameworkCore.Graph.slnx style --severity warn --verify-no-changes --no-restore` and `dotnet format Doka.EntityFrameworkCore.Graph.slnx style --diagnostics IDE0005 --severity hidden --verify-no-changes --no-restore` |
-| Tests | the commands under [Tests](#tests), one per project, engine and provider target, as `.github/workflows/tests.yml` lists them |
+| Tests | the commands under [Tests](#tests), one per project, engine and provider target, as the `.github/workflows/tests-*.yml` workflows list them |
 | Coverage | run every test command with `--results-directory coverage -- --coverlet`, then from a checkout of `doka-labs/workflows`: `python3 -I tools/coverage/coverage.py --reports /path/to/Doka.EntityFrameworkCore.Graph/coverage --policy /path/to/Doka.EntityFrameworkCore.Graph/.github/coverage-policy.json --release-policy /path/to/Doka.EntityFrameworkCore.Graph/.github/release-policy.json` |
 | Decision records | `docker run --rm --network none --volume "$PWD:/work:ro" ghcr.io/kdominic89/madr-check@sha256:933d050d1e8d7fa00b5b13191a26c19bf40fcbeb0e2a0c4e7e6384548a993a6d validate --profile doka docs/decisions` |
 | Architecture document | after the restore under [Build](#build): `docker run --rm --network none --volume "$PWD:$PWD:ro" --volume "$HOME/.nuget/packages:$HOME/.nuget/packages:ro" --workdir "$PWD" ghcr.io/kdominic89/as-built-dotnet@sha256:67acbabae5a3d0d299c9697d82f4b5fe3108c3bc478a5f78c5e1bdf565759720 check docs/architecture.md`; with `write` instead of `check` and a writable mount of the checkout, it updates the blocks it owns |
