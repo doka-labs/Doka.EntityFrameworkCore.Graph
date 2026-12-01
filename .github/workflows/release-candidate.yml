@@ -26,7 +26,7 @@ jobs:
     permissions:
       contents: write
       attestations: read
-    uses: doka-labs/workflows/.github/workflows/release-preflight.yml@cd4e0642bbc9da7cd04a72b735eaf7398e8bbf8e # v0.6.2
+    uses: doka-labs/workflows/.github/workflows/release-preflight.yml@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
     with:
       version: ${{ inputs.version }}
       qualification-only: ${{ inputs.qualification-only }}
@@ -125,7 +125,7 @@ jobs:
       actions: read
       id-token: write
       attestations: write
-    uses: doka-labs/workflows/.github/workflows/release-qualification.yml@cd4e0642bbc9da7cd04a72b735eaf7398e8bbf8e # v0.6.2
+    uses: doka-labs/workflows/.github/workflows/release-qualification.yml@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
     with:
       version: ${{ inputs.version }}
       qualification-only: ${{ inputs.qualification-only }}
@@ -139,7 +139,7 @@ jobs:
       actions: read
       id-token: write
       attestations: write
-    uses: doka-labs/workflows/.github/workflows/release-candidate.yml@cd4e0642bbc9da7cd04a72b735eaf7398e8bbf8e # v0.6.2
+    uses: doka-labs/workflows/.github/workflows/release-candidate.yml@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
     with:
       version: ${{ inputs.version }}
       packages-artifact: packages
@@ -176,7 +176,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Publish the approved candidate
-        uses: doka-labs/workflows/.github/actions/release-publish@cd4e0642bbc9da7cd04a72b735eaf7398e8bbf8e # v0.6.2
+        uses: doka-labs/workflows/.github/actions/release-publish@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
         with:
           tag: ${{ needs.preflight.outputs.tag }}
           nuget-user: ${{ secrets.NUGET_USER }}
@@ -191,6 +191,6 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: doka-labs/workflows/.github/workflows/api-reference.yml@cd4e0642bbc9da7cd04a72b735eaf7398e8bbf8e # v0.6.2
+    uses: doka-labs/workflows/.github/workflows/api-reference.yml@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
     with:
       tag: ${{ needs.preflight.outputs.tag }}
