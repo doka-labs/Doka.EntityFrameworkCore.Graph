@@ -101,6 +101,78 @@ public sealed class GraphBulkCorrelationDomainTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
+    /// <summary>
+    /// Graph checks each staged input insertion against the native affected-row count, so a Host interceptor that
+    /// reports another count through EF changes nothing: the bulk operation creates the same edges as without it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task ExecuteWithReferencesAsync_HostForgedStageRowCount_UsesTheNativeCount(
+        string target,
+        bool forge
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
+            Configure,
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: cancellationToken);
+
+        await using (var seed = database.CreateContext())
+        {
+            await GraphLocalEdgeMutationTests.SeedAsync(seed, cancellationToken);
+        }
+
+        var count = new ForgedStageCount { Armed = forge };
+        await using var host = database.CreateContext(interceptor: count);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
+        var options = new GraphQueryOptions
+        {
+            Algorithms = new GraphAlgorithmOptions
+            {
+                MutationComparison = new GraphMutationComparisonOptions
+                {
+                    InputCapture = GraphInputCaptureStrategy.DatabaseStaging,
+                },
+            },
+        };
+
+        var rows = new[]
+        {
+            new CorrelatedEdgeInput<EdgeInput<long>, string>("first", new EdgeInput<long>(1, 2)),
+            new CorrelatedEdgeInput<EdgeInput<long>, string>("second", new EdgeInput<long>(1, 3)),
+        };
+
+        var operation = host
+            .Graph<DomainGraph>()
+            .InGraph(7L)
+            .WithQueryOptions(options)
+            .Mutations()
+            .CreateCorrelatedEdges(rows);
+
+        long created = 0;
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => operation.ExecuteWithReferencesAsync(
+            async (references, callbackCancellationToken) =>
+                created = await references.LongCountAsync(callbackCancellationToken),
+            cancellationToken));
+
+        // Assert
+        Assert.Null(failure);
+        Assert.Equal(2L, created);
+        Assert.Equal(
+            forge
+                ? 1
+                : 0,
+            count.Forged);
+
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
     /// <summary>Retains the declared native decimal scale through composed correlation arithmetic.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -283,6 +355,32 @@ public sealed class GraphBulkCorrelationDomainTests
                 .HasSource(row => row.Source)
                 .HasTarget(row => row.Target));
         });
+    }
+
+    private sealed class ForgedStageCount : DbCommandInterceptor
+    {
+        internal bool Armed { get; init; }
+
+        internal int Forged { get; private set; }
+
+        public override ValueTask<int> NonQueryExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            int result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (Armed
+                && Forged == 0
+                && command.CommandText.StartsWith("INSERT INTO `doka_g_", StringComparison.Ordinal))
+            {
+                Forged++;
+
+                return ValueTask.FromResult(result + 1);
+            }
+
+            return ValueTask.FromResult(result);
+        }
     }
 
     /// <summary>Declares an independent generated-original graph for native correlation-domain qualification.</summary>

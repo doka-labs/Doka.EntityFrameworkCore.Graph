@@ -6,7 +6,8 @@ public sealed partial class GraphAdjacencySchemaTests
         ModelBuilder model,
         string layout,
         bool named,
-        string mode = "direct"
+        string mode = "direct",
+        string tablePrefix = "StoreAdj_"
     )
     {
         model
@@ -297,7 +298,7 @@ public sealed partial class GraphAdjacencySchemaTests
 
             graph.Adjacency(storage =>
             {
-                storage.ToTables("StoreAdj_");
+                storage.ToTables(tablePrefix);
 
                 if (layout is "nodes" or "both")
                 {

@@ -24,6 +24,8 @@ public sealed partial class GraphNativeStageDomainTests
         internal bool Entered { get; private set; }
         internal Action? DisposeSource { get; set; }
 
+        internal string? Alteration { get; init; }
+
         private bool Matches(
             DbCommand command
         ) => Armed
@@ -44,7 +46,7 @@ public sealed partial class GraphNativeStageDomainTests
             return result;
         }
 
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
@@ -52,16 +54,28 @@ public sealed partial class GraphNativeStageDomainTests
         )
         {
             if (Matches(command)
+                && _mode is "alter")
+            {
+                // WHY: Temporary tables belong to the session, so the Host changes Graph's stage on the same
+                // connection and transaction right before Graph inspects it.
+                Entered = true;
+                var table = command.CommandText["SHOW FULL COLUMNS FROM ".Length..];
+                await using var alter = command.Connection!.CreateCommand();
+                alter.Transaction = command.Transaction;
+                alter.CommandText = string.Format(CultureInfo.InvariantCulture, Alteration!, table);
+                await alter.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            if (Matches(command)
                 && _mode is "suppressed")
             {
                 Entered = true;
 
-                return ValueTask.FromResult(
-                    InterceptionResult<DbDataReader>.SuppressWithResult(
-                        new DataTable().CreateDataReader()));
+                return InterceptionResult<DbDataReader>.SuppressWithResult(
+                    new DataTable().CreateDataReader());
             }
 
-            return ValueTask.FromResult(result);
+            return result;
         }
 
         public override ValueTask<DbDataReader> ReaderExecutedAsync(

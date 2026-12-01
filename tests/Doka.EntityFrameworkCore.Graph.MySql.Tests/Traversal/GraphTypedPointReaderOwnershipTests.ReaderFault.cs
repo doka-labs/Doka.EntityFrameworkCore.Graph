@@ -33,6 +33,24 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
         internal Exception CloseFailure { get; } = new IOException("Independent Host reader close failed.");
         internal Exception DisposeFailure { get; } = new IOException("Independent Host reader disposal failed.");
 
+        public override DbCommand CommandCreated(
+            CommandEndEventData eventData,
+            DbCommand result
+        )
+        {
+            if (Armed
+                && _schedule is "created-parameter"
+                && eventData.CommandSource is CommandSource.LinqQuery)
+            {
+                var parameter = result.CreateParameter();
+                parameter.ParameterName = "@host_added";
+                parameter.Value = 1;
+                result.Parameters.Add(parameter);
+            }
+
+            return result;
+        }
+
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
@@ -135,6 +153,27 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
 
             ExecutedCount++;
             NativeReader = result as MySqlDataReader;
+
+            if (_schedule is "executed-throws")
+            {
+                // WHY: A Host interceptor can fail before it returns its callback task; the exception then
+                // reaches Graph synchronously instead of through the returned task.
+                throw Primary;
+            }
+
+            if (_schedule is "replace")
+            {
+                // WHY: The Host returns a reader of its own and leaves the genuine native reader open; only Graph can
+                // still close that original.
+                var table = new DataTable();
+                table.Columns.Add("Id", typeof(long));
+                table.Columns.Add("Sequence", typeof(int));
+                table.Rows.Add(999L, 0);
+                Reader = new OwnedReader(table.CreateDataReader(), this, _schedule);
+
+                return ValueTask.FromResult(Reader);
+            }
+
             Reader = _schedule is "original" or "suppress"
                 ? result
                 : new OwnedReader(result, this, _schedule);

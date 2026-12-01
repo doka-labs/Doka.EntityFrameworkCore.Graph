@@ -137,7 +137,7 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
 
-        if (schedule is "original" or "wrapper" or "forged-value" or "forged-ordinal")
+        if (schedule is "original" or "wrapper" or "forged-value" or "forged-ordinal" or "replace")
         {
             Assert.Null(failure);
             Assert.Equal(11L, observed);

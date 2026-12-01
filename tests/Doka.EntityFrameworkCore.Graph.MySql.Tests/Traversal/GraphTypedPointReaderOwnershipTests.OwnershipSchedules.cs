@@ -28,6 +28,7 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
                         "close",
                         "dispose",
                         "body-close-dispose",
+                        "replace",
                     })
                 {
                     result.Add(target.Alias, schedule);

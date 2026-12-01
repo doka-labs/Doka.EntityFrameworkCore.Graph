@@ -214,23 +214,6 @@ public sealed partial class GraphUnsignedWorksetIdentityTests
         string ColumnType
     );
 
-    /// <summary>Rejects accidental network IO in the actual native-metadata width controls.</summary>
-    private sealed class OfflineConnectionGuard : DbConnectionInterceptor
-    {
-        public override InterceptionResult ConnectionOpening(
-            DbConnection connection,
-            ConnectionEventData eventData,
-            InterceptionResult result
-        ) => throw new InvalidOperationException("The native width metadata control attempted database IO.");
-
-        public override ValueTask<InterceptionResult> ConnectionOpeningAsync(
-            DbConnection connection,
-            ConnectionEventData eventData,
-            InterceptionResult result,
-            CancellationToken cancellationToken = default
-        ) => throw new InvalidOperationException("The native width metadata control attempted database IO.");
-    }
-
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class UnsignedGraph : GraphAccess<long, byte>;
 

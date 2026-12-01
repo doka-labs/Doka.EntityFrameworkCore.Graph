@@ -64,6 +64,94 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
             return Inner.GetFieldValue<T>(ordinal);
         }
 
+        public override bool GetBoolean(
+            int ordinal
+        )
+        {
+            DataGetterCalls++;
+
+            return _schedule is "forged-scalars"
+                ? !Inner.GetBoolean(ordinal)
+                : Inner.GetBoolean(ordinal);
+        }
+
+        public override byte GetByte(
+            int ordinal
+        )
+        {
+            DataGetterCalls++;
+
+            return _schedule is "forged-scalars"
+                ? byte.MaxValue
+                : Inner.GetByte(ordinal);
+        }
+
+        public override short GetInt16(
+            int ordinal
+        )
+        {
+            DataGetterCalls++;
+
+            return _schedule is "forged-scalars"
+                ? short.MaxValue
+                : Inner.GetInt16(ordinal);
+        }
+
+        public override decimal GetDecimal(
+            int ordinal
+        )
+        {
+            DataGetterCalls++;
+
+            return _schedule is "forged-scalars"
+                ? decimal.MinusOne
+                : Inner.GetDecimal(ordinal);
+        }
+
+        public override double GetDouble(
+            int ordinal
+        )
+        {
+            DataGetterCalls++;
+
+            return _schedule is "forged-scalars"
+                ? double.NaN
+                : Inner.GetDouble(ordinal);
+        }
+
+        public override float GetFloat(
+            int ordinal
+        )
+        {
+            DataGetterCalls++;
+
+            return _schedule is "forged-scalars"
+                ? float.NaN
+                : Inner.GetFloat(ordinal);
+        }
+
+        public override string GetString(
+            int ordinal
+        )
+        {
+            DataGetterCalls++;
+
+            return _schedule is "forged-scalars"
+                ? "forged"
+                : Inner.GetString(ordinal);
+        }
+
+        public override DateTime GetDateTime(
+            int ordinal
+        )
+        {
+            DataGetterCalls++;
+
+            return _schedule is "forged-scalars"
+                ? DateTime.MinValue
+                : Inner.GetDateTime(ordinal);
+        }
+
         protected override void CloseReader()
         {
             CloseCount++;

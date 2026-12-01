@@ -14,18 +14,18 @@
     },
     {
       "name": "Doka.EntityFrameworkCore.Graph.MySql",
-      "minimumLinePercent": 90,
-      "minimumBranchPercent": 76
+      "minimumLinePercent": 91,
+      "minimumBranchPercent": 77
     },
     {
       "name": "Doka.EntityFrameworkCore.Graph.Postgres",
-      "minimumLinePercent": 91,
-      "minimumBranchPercent": 69
+      "minimumLinePercent": 97,
+      "minimumBranchPercent": 85
     },
     {
       "name": "Doka.EntityFrameworkCore.Graph.Sqlite",
-      "minimumLinePercent": 92,
-      "minimumBranchPercent": 66
+      "minimumLinePercent": 97,
+      "minimumBranchPercent": 83
     },
     {
       "name": "Doka.EntityFrameworkCore.Graph.SqlServer",

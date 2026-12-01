@@ -246,7 +246,7 @@ public sealed partial class GraphAdjacencySchemaTests
         public long Tenant { get; init; }
 
         /// <summary>Gets or sets its converted physical locator.</summary>
-        public Guid Physical { get; set; }
+        public Guid Physical { get; init; }
 
         /// <summary>Gets or sets its logical relationship key.</summary>
         public string Name { get; init; } = string.Empty;
@@ -261,22 +261,22 @@ public sealed partial class GraphAdjacencySchemaTests
 
         // WHY: EF Core materializes this mapped property through its setter.
         // ReSharper disable once AutoPropertyCanBeMadeGetOnly.Global
-        public string KindText { get; set; } = "U";
+        public string KindText { get; init; } = "U";
 
         /// <summary>Gets or sets a custom numeric structural-kind code.</summary>
-        public int KindNumber { get; set; }
+        public int KindNumber { get; init; }
 
         /// <summary>Gets or sets the stored source principal's converted physical FK.</summary>
-        public Guid FromStorageId { get; set; }
+        public Guid FromStorageId { get; init; }
 
         /// <summary>Gets or sets the stored target principal's converted physical FK.</summary>
-        public Guid ToStorageId { get; set; }
+        public Guid ToStorageId { get; init; }
 
         /// <summary>Gets or sets the actual joined source principal.</summary>
-        public NodeRow? FromNode { get; set; }
+        public NodeRow? FromNode { get; init; }
 
         /// <summary>Gets or sets the actual joined target principal.</summary>
-        public NodeRow? ToNode { get; set; }
+        public NodeRow? ToNode { get; init; }
 
         /// <summary>Gets or sets current participation.</summary>
         public bool Enabled { get; init; }
