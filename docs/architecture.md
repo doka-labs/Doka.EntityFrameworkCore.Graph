@@ -333,6 +333,7 @@ flowchart LR
   area_Access --> area_Infrastructure
   area_Access --> area_Mapping
   area_Access --> area_Queries
+  area_Access --> area_Traversal
   area_Adjacency --> area_Indexes
   area_Adjacency --> area_Infrastructure
   area_Adjacency --> area_Maintenance
@@ -504,7 +505,7 @@ flowchart LR
 | Area | Uses |
 | --- | --- |
 | `(root)` | - |
-| `Access` | `Infrastructure`, `Mapping`, `Queries` |
+| `Access` | `Infrastructure`, `Mapping`, `Queries`, `Traversal` |
 | `Adjacency` | `Indexes`, `Infrastructure`, `Maintenance`, `Mapping`, `Mutations`, `Traversal` |
 | `Costs` | `Access`, `Data`, `Diagnostics`, `Mapping`, `Mutations`, `Queries` |
 | `Data` | `Mapping` |
@@ -536,7 +537,7 @@ flowchart LR
 | --- | --- |
 | `(root)` | [D-029](decisions/D-029-native-driver-security-floor-and-locked-restore.md), [D-067](decisions/D-067-targeted-public-api-analysis-exceptions.md) |
 | `Access` | [D-001](decisions/D-001-mapping-metadata-ownership-and-lifetimes.md), [D-026](decisions/D-026-typed-ef-roles-and-model-qualification.md), [D-038](decisions/D-038-shared-native-session-lifetime.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md) |
-| `Adjacency` | [D-040](decisions/D-040-positive-native-compact-identities.md), [D-057](decisions/D-057-shared-relational-provider-execution.md) |
+| `Adjacency` | [D-040](decisions/D-040-positive-native-compact-identities.md), [D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md), [D-057](decisions/D-057-shared-relational-provider-execution.md) |
 | `Costs` | [D-052](decisions/D-052-public-native-cost-execution.md) |
 | `Data` | - |
 | `Design` | [D-028](decisions/D-028-runtime-and-generated-graph-model-metadata.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-040](decisions/D-040-positive-native-compact-identities.md), [D-041](decisions/D-041-finite-host-read-proof-coverage.md), [D-043](decisions/D-043-retained-native-creation-facts.md) |
@@ -734,7 +735,7 @@ flowchart LR
 | `Properties` | - |
 | `Queries` | - |
 | `Reachability` | [D-032](decisions/D-032-native-reachability-path-qualification.md), [D-057](decisions/D-057-shared-relational-provider-execution.md) |
-| `Storage` | [D-030](decisions/D-030-native-structural-reads-and-host-view-ownership.md), [D-031](decisions/D-031-typed-worksets-and-session-lifetimes.md), [D-032](decisions/D-032-native-reachability-path-qualification.md), [D-035](decisions/D-035-native-writer-read-basis-qualification.md), [D-038](decisions/D-038-shared-native-session-lifetime.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-040](decisions/D-040-positive-native-compact-identities.md), [D-044](decisions/D-044-native-protection-before-savepoint.md), [D-045](decisions/D-045-authoritative-native-read-inputs-and-results.md), [D-046](decisions/D-046-host-physical-mapping-stability.md), [D-047](decisions/D-047-current-source-and-host-read-views.md), [D-048](decisions/D-048-current-native-upper-bounds-for-physical-pages.md) |
+| `Storage` | [D-030](decisions/D-030-native-structural-reads-and-host-view-ownership.md), [D-031](decisions/D-031-typed-worksets-and-session-lifetimes.md), [D-032](decisions/D-032-native-reachability-path-qualification.md), [D-035](decisions/D-035-native-writer-read-basis-qualification.md), [D-038](decisions/D-038-shared-native-session-lifetime.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-040](decisions/D-040-positive-native-compact-identities.md), [D-044](decisions/D-044-native-protection-before-savepoint.md), [D-045](decisions/D-045-authoritative-native-read-inputs-and-results.md), [D-046](decisions/D-046-host-physical-mapping-stability.md), [D-047](decisions/D-047-current-source-and-host-read-views.md), [D-048](decisions/D-048-current-native-upper-bounds-for-physical-pages.md), [D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md) |
 | `Traversal` | [D-030](decisions/D-030-native-structural-reads-and-host-view-ownership.md), [D-034](decisions/D-034-stable-traversal-predicate-dependencies.md), [D-035](decisions/D-035-native-writer-read-basis-qualification.md), [D-047](decisions/D-047-current-source-and-host-read-views.md), [D-053](decisions/D-053-public-native-temporal-validity.md) |
 | `Versioning` | - |
 | `Worksets` | [D-031](decisions/D-031-typed-worksets-and-session-lifetimes.md) |
@@ -753,6 +754,7 @@ flowchart LR
   area_Mapping["Mapping"]
   area_Mutations["Mutations"]
   area_Proofs["Proofs"]
+  area_Properties["Properties"]
   area_Queries["Queries"]
   area_Storage["Storage"]
   area_Extensions --> area_Mapping
@@ -774,6 +776,7 @@ flowchart LR
 | `Mapping` | `Queries` |
 | `Mutations` | `Storage` |
 | `Proofs` | `Storage` |
+| `Properties` | - |
 | `Queries` | `Storage` |
 | `Storage` | `Queries` |
 
@@ -784,6 +787,7 @@ flowchart LR
 | `Mapping` | - |
 | `Mutations` | - |
 | `Proofs` | - |
+| `Properties` | - |
 | `Queries` | [D-057](decisions/D-057-shared-relational-provider-execution.md) |
 | `Storage` | - |
 
@@ -940,6 +944,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Graph_Providers_Tests --> pkg_Doka_Graph
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph_MySql
+  pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph_Postgres
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph_Sqlite
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_Graph
   pkg_Doka_Graph_FamilyTree_Consumer --> pkg_Doka_EntityFrameworkCore_Graph

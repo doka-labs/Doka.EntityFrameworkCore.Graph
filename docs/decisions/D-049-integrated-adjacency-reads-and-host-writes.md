@@ -238,6 +238,6 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 
 ### Sources
 
-- [Primary and foreign key constraints, cascading referential integrity](https://learn.microsoft.com/sql/relational-databases/tables/primary-and-foreign-key-constraints).
-- [MySQL 9.6.0 release notes, foreign keys in the SQL layer](https://dev.mysql.com/doc/relnotes/mysql/9.6/en/news-9-6-0.html).
-- [MySQL 9.7 FOREIGN KEY constraints, innodb_native_foreign_keys](https://dev.mysql.com/doc/refman/9.7/en/create-table-foreign-keys.html).
+- [Primary and foreign key constraints, cascading referential integrity](https://learn.microsoft.com/sql/relational-databases/tables/primary-and-foreign-key-constraints) (primary source; retrieved 2026-12-01)
+- [MySQL 9.6.0 release notes, foreign keys in the SQL layer](https://dev.mysql.com/doc/relnotes/mysql/9.6/en/news-9-6-0.html) (primary source; retrieved 2026-12-01)
+- [MySQL 9.7 FOREIGN KEY constraints, innodb_native_foreign_keys](https://dev.mysql.com/doc/refman/9.7/en/create-table-foreign-keys.html) (primary source; retrieved 2026-12-01)
