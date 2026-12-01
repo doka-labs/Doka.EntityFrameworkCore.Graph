@@ -56,7 +56,7 @@ Run the steps in this order.
 ### Prepare the version
 
 In a pull request into `main`, add the dated section of the version, for
-example `## [10.0.0-rc.1] - 2026-11-29`, with its link reference to
+example `## [10.0.0-rc.1] - 2026-12-02`, with its link reference to
 `CHANGELOG.md`, and set `version` and `date-released` in `CITATION.cff`.
 Merge it on GitHub after `required / Required` passed. Then, in the clone of
 Doka.EntityFrameworkCore.Graph, set the version, update `main` and record the

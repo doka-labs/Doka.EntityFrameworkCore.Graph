@@ -480,7 +480,7 @@ Unconfigurable upstream boundaries remain visible:
 | Dependency path in the pinned version | Boundary |
 | --- | --- |
 | Docker.DotNet.Enhanced 4.3.3 ordinary request default | 100 seconds; replaced by the adapter for owned container/version/inspect/log-preflight requests |
-| Testcontainers 4.16.0 endpoint autodiscovery ping | Its separate client precedes the public adapter and retains the upstream 100-second request default |
+| Testcontainers 4.17.0 endpoint autodiscovery ping | Its separate client precedes the public adapter and retains the upstream 100-second request default |
 | Testcontainers port-binding discovery | Internal 15-second wait, no public configuration hook |
 | Testcontainers Ryuk initialization/registration | Separate internal 60-second boundaries |
 
@@ -491,9 +491,9 @@ limits are not claimed to have disappeared.
 
 Primary implementation references: [Docker request options](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet.Handler.Abstractions/ClientOptions.cs),
 [request cancellation](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet/DockerClient.cs),
-[endpoint client cache](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Clients/DockerApiClient.cs),
-[endpoint discovery](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Builders/DockerEndpointAuthenticationProvider.cs),
-[resource reaper](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Containers/ResourceReaper.cs),
+[endpoint client cache](https://github.com/testcontainers/testcontainers-dotnet/blob/5edbe99a009d1d3bafaeec4ff4f45b85745b291f/src/Testcontainers/Clients/DockerApiClient.cs),
+[endpoint discovery](https://github.com/testcontainers/testcontainers-dotnet/blob/5edbe99a009d1d3bafaeec4ff4f45b85745b291f/src/Testcontainers/Builders/DockerEndpointAuthenticationProvider.cs),
+[resource reaper](https://github.com/testcontainers/testcontainers-dotnet/blob/5edbe99a009d1d3bafaeec4ff4f45b85745b291f/src/Testcontainers/Containers/ResourceReaper.cs),
 [MySQL server variables](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html),
 [MySQL InnoDB variables](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_lock_wait_timeout)
 and [MariaDB InnoDB variables](https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables#innodb_lock_wait_timeout)

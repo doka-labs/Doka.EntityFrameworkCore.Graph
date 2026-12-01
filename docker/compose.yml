@@ -132,7 +132,9 @@ services:
       context: .
       dockerfile: database-images.Dockerfile
       target: mysql97
-    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    # WHY: Graph adjacency on MySQL 9.6 and later requires InnoDB foreign key handling; the default SQL-layer
+    # handling can leave rows of a cascading delete behind. The tests start this engine the same way.
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --innodb-native-foreign-keys=ON]
     environment:
       MYSQL_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
       MYSQL_USER: "${GRAPH_DEV_USER:-graph}"

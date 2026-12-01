@@ -103,9 +103,9 @@ every pull request enforces:
 | --- | --- | --- |
 | `Doka.Graph` | 95 % | 88 % |
 | `Doka.EntityFrameworkCore.Graph` | 90 % | 76 % |
-| `Doka.EntityFrameworkCore.Graph.MySql` | 90 % | 76 % |
-| `Doka.EntityFrameworkCore.Graph.Postgres` | 91 % | 69 % |
-| `Doka.EntityFrameworkCore.Graph.Sqlite` | 92 % | 66 % |
+| `Doka.EntityFrameworkCore.Graph.MySql` | 91 % | 77 % |
+| `Doka.EntityFrameworkCore.Graph.Postgres` | 97 % | 85 % |
+| `Doka.EntityFrameworkCore.Graph.Sqlite` | 97 % | 83 % |
 | `Doka.EntityFrameworkCore.Graph.SqlServer` | 91 % | 66 % |
 
 ## Performance evidence
