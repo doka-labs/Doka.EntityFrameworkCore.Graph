@@ -94,16 +94,6 @@ internal readonly partial struct MySqlGraphNativeReadDependency
         int row
     ) => RowInputs.FromSource(frame, binding, page, row);
 
-    /// <summary>Borrows a physical parent's complete native PK without asserting logical source
-    /// participation.</summary>
-    internal static RowInputs ObservePhysicalParentRow(
-        MySqlGraphMutationScope frame,
-        GraphBinding binding,
-        GraphSourceDescriptor parent,
-        MySqlGraphPhysicalSource.Page page,
-        int row
-    ) => RowInputs.FromPhysicalParent(frame, binding, parent, page, row);
-
     internal void RequireCurrent()
     {
         switch (_owner)

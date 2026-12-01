@@ -7,8 +7,6 @@ internal readonly partial struct MySqlGraphNativeReadDependency
     {
         private readonly GraphBinding _binding;
         private readonly MySqlGraphPhysicalSource.ProviderOperand[] _operands;
-        private readonly MySqlGraphNativeLocator? _physicalLocator;
-        private readonly GraphSourceDescriptor? _physicalParent;
         private readonly MySqlGraphPhysicalSource.Page? _privatePage;
         private readonly int _row;
         private readonly MySqlGraphOrdinarySourceRead.Page? _sourcePage;
@@ -26,20 +24,6 @@ internal readonly partial struct MySqlGraphNativeReadDependency
             _privatePage = page;
             _row = row;
             _operands = operands;
-        }
-
-        private RowInputs(
-            MySqlGraphMutationScope frame,
-            GraphBinding binding,
-            GraphSourceDescriptor parent,
-            MySqlGraphPhysicalSource.Page page,
-            int row,
-            MySqlGraphNativeLocator locator,
-            MySqlGraphPhysicalSource.ProviderOperand[] operands
-        ) : this(frame, binding, page, row, operands)
-        {
-            _physicalParent = parent;
-            _physicalLocator = locator;
         }
 
         private RowInputs(
@@ -184,48 +168,6 @@ internal readonly partial struct MySqlGraphNativeReadDependency
             return result;
         }
 
-        /// <summary>Borrows only the actual protected parent's complete physical primary-key coordinates.</summary>
-        internal static RowInputs FromPhysicalParent(
-            MySqlGraphMutationScope frame,
-            GraphBinding binding,
-            GraphSourceDescriptor parent,
-            MySqlGraphPhysicalSource.Page page,
-            int row
-        )
-        {
-            RequireBinding(frame, binding);
-            var locator = RequirePhysicalParent(frame, binding, parent, page);
-            RequireRow(row, page.Count);
-            var primary = parent.Metadata.FindPrimaryKey()
-                ?? throw Invariant("A physical parent input requires its complete actual primary key.");
-
-            var operands = new MySqlGraphPhysicalSource.ProviderOperand[primary.Properties.Count];
-
-            for (var index = 0; index < operands.Length; index++)
-            {
-                operands[index] = page.ReadProviderOperand(row, primary.Properties[index]);
-
-                if (operands[index]
-                    .IsNull(frame))
-                {
-                    throw Invariant("An actual native physical parent primary key cannot contain NULL.");
-                }
-            }
-
-            var result = new RowInputs(
-                frame,
-                binding,
-                parent,
-                page,
-                row,
-                locator,
-                operands);
-
-            result.RequireCurrent();
-
-            return result;
-        }
-
         internal void RequireCurrent()
         {
             RequireBinding(Frame, _binding);
@@ -234,12 +176,6 @@ internal readonly partial struct MySqlGraphNativeReadDependency
             {
                 privatePage.RequireOwner(privatePage.Range, Frame);
                 RequireRow(_row, privatePage.Count);
-
-                if (_physicalParent is { } parent
-                    && !ReferenceEquals(_physicalLocator, RequirePhysicalParent(Frame, _binding, parent, privatePage)))
-                {
-                    throw Invariant("The physical parent row lost its original acquired locator certificate.");
-                }
             }
             else if (_sourcePage is { } sourcePage)
             {
@@ -275,25 +211,6 @@ internal readonly partial struct MySqlGraphNativeReadDependency
             }
 
             RequireCurrent();
-        }
-
-        private static MySqlGraphNativeLocator RequirePhysicalParent(
-            MySqlGraphMutationScope frame,
-            GraphBinding binding,
-            GraphSourceDescriptor parent,
-            MySqlGraphPhysicalSource.Page page
-        )
-        {
-            page.RequireOwner(page.Range, frame);
-
-            if (binding.Descriptor.Sources.All(source => !ReferenceEquals(source, parent))
-                || !ReferenceEquals(page.Range.Table.Metadata, parent.Metadata))
-            {
-                throw Invariant("The physical parent row requires its exact declared source and entity metadata.");
-            }
-
-            // WHY: Physical PK borrowing retains the original range receipt without acquiring source membership.
-            return page.Range.RequireLocator(frame, parent.Metadata);
         }
 
         private static void RequireBinding(

@@ -16,8 +16,6 @@ internal sealed class HostCommandRewrite : DbCommandInterceptor
         _rewrite = rewrite;
     }
 
-    internal List<string> Commands { get; } = [];
-
     internal bool Armed { get; set; } = true;
 
     internal int Rewritten => _rewritten;
@@ -73,11 +71,6 @@ internal sealed class HostCommandRewrite : DbCommandInterceptor
         DbCommand command
     )
     {
-        lock (Commands)
-        {
-            Commands.Add(command.CommandText);
-        }
-
         if (Armed
             && _rewritten == 0
             && command.CommandText.Contains(_marker, StringComparison.Ordinal))
