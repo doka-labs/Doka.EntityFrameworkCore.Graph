@@ -40,7 +40,7 @@ A line for .NET 11 follows when its Doka dependencies offer one.
 | .NET 10 | yes | yes, SDK 10.0.404 |
 | Operating systems that .NET 10 supports | yes | Linux on x64 (`ubuntu-26.04`) |
 | MariaDB 10.11, 11.4, 11.8 and 12.3 (`Doka.EntityFrameworkCore.MySql` 10.7.0) | yes, primary | yes, each engine |
-| MySQL 8.4 and 9.7 (`Doka.EntityFrameworkCore.MySql` 10.7.0) | yes | yes, each engine |
+| MySQL 8.4 and 9.7 (`Doka.EntityFrameworkCore.MySql` 10.7.0); adjacency on MySQL 9.6 and later requires `innodb_native_foreign_keys=ON` ([D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md#mysql-foreign-key-handling)) | yes | yes, each engine |
 | PostgreSQL 15, 16, 17, 18 and 19 (`Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4) | yes | yes, each engine |
 | SQLite 3.46.1 or later, file and in-memory (`Microsoft.EntityFrameworkCore.Sqlite` 10.0.15) | yes | yes, both forms |
 | SQL Server 2019, 2022 and 2025 (`Microsoft.EntityFrameworkCore.SqlServer` 10.0.15) | secondary, with the routes that [D-015](decisions/D-015-secondary-sql-server-investment.md) qualifies | yes, each engine and compatibility level of `ProviderTarget` |

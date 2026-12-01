@@ -1,7 +1,7 @@
 ---
 id: D-049
 status: implemented
-date: 2026-11-30
+date: 2026-12-01
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -148,6 +148,21 @@ The compact node map keeps one cascading witness per node table on every provide
 or RESTRICT was rejected: a raw Host delete of a node whose edges cascade from it then fails on
 MariaDB and PostgreSQL. The node deletion regressions keep this visible on every engine.
 
+### MySQL foreign key handling
+
+MySQL 9.6 moved foreign key checks and cascades from InnoDB to the SQL layer, and that is the
+default. Measured on MySQL 9.7.4: when a parent row is deleted, a child table has two
+`ON DELETE CASCADE` keys to that parent, and a grandchild table cascades from the child, only one of
+the two child rows is removed. The other stays and references the deleted parent. This happens even
+when the grandchild table is empty. Host edges with cascading source and target keys are such a
+child, and adjacency owners are such a grandchild. The same statements remove both rows on
+MySQL 8.4 and on MySQL 9.7.4 started with `innodb_native_foreign_keys=ON`.
+
+Graph therefore rejects adjacency reads, writes and maintenance on MySQL 9.6 and later unless the
+server reports `innodb_native_foreign_keys=ON`. The rejection happens before any adjacency table is
+read or written. Graphs without adjacency are unaffected, and MariaDB does not have this handling.
+MySQL 9.7.4 logs at startup that the option is deprecated and will be removed in a future release.
+
 ### Runtime and allocation confirmation
 
 Use the [BenchmarkDotNet measurement contract](../../benchmarks/README.md)
@@ -162,6 +177,7 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - Native plans fail to use the declared endpoint/owner indexes on a qualified shape.
 - A newly supported source/dependency cannot expose a bounded and genuine impact scope.
 - A provider needs different generation, rollback or isolation behavior to preserve the same contract.
+- MySQL fixes the SQL-layer cascade defect, or removes `innodb_native_foreign_keys`.
 
 ### Decision History
 
@@ -201,6 +217,9 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - 2026-11-30: Recorded the provider-specific endpoint witness delete actions after SQL Server
   rejected the cascading arc endpoint witnesses as multiple cascade paths; the composition is
   otherwise unchanged.
+- 2026-12-01: Recorded the MySQL 9.6 foreign key requirement after the node deletion regression
+  left an orphaned Host edge on MySQL 9.7.4 with SQL-layer foreign key handling; the composition is
+  otherwise unchanged.
 
 ### Implementation References
 
@@ -213,8 +232,12 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [Native read regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphAdjacencyIntegrationTests.cs).
 - [Host-save regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphAdjacencyHostSaveTests.cs).
 - [Endpoint witness delete actions](../../src/Doka.EntityFrameworkCore.Graph/Adjacency/GraphAdjacencyEndpointDeletion.cs).
+- [MySQL foreign key handling](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphRuntimeFacts.cs).
+- [Native node deletion regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphAdjacencyNodeDeletionTests.cs).
 - [Provider node deletion regressions](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderAdjacencyNodeDeletionTests.cs).
 
 ### Sources
 
 - [Primary and foreign key constraints, cascading referential integrity](https://learn.microsoft.com/sql/relational-databases/tables/primary-and-foreign-key-constraints).
+- [MySQL 9.6.0 release notes, foreign keys in the SQL layer](https://dev.mysql.com/doc/relnotes/mysql/9.6/en/news-9-6-0.html).
+- [MySQL 9.7 FOREIGN KEY constraints, innodb_native_foreign_keys](https://dev.mysql.com/doc/refman/9.7/en/create-table-foreign-keys.html).

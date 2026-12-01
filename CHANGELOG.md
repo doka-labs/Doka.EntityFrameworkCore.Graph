@@ -15,6 +15,7 @@ All notable changes to this project are documented in this file. The format foll
 - `Doka.EntityFrameworkCore.Graph`: single and bulk edge mutations, atomic groups with net reachability effects, version proofs, node and instance lifecycle, and coordinated Host saves inside the transaction of the application.
 - `Doka.EntityFrameworkCore.Graph`: validation, write-paused and online rebuilding of derived storage with recovery, optional k-d and ordered node indexes, schema through EF Core migrations, and activities and metrics of the `Doka.EntityFrameworkCore.Graph` source.
 - `Doka.EntityFrameworkCore.Graph.MySql`, `.Postgres`, `.Sqlite` and `.SqlServer`: native execution for MariaDB and MySQL, PostgreSQL, SQLite and, as a secondary target, SQL Server.
+- `Doka.EntityFrameworkCore.Graph.MySql`: adjacency on MySQL 9.6 and later requires the server option `innodb_native_foreign_keys=ON`, because the default SQL-layer foreign key handling can leave rows of a cascading delete behind.
 
 [Unreleased]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.1...HEAD
 [10.0.0-rc.1]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/releases/tag/v10.0.0-rc.1
