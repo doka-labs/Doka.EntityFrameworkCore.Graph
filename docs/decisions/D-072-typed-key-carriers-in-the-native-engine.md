@@ -1,7 +1,7 @@
 ---
 id: D-072
-status: proposed
-date: 2026-11-30
+status: implemented
+date: 2026-12-01
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -132,6 +132,18 @@ values is a separate decision.
 ### Decision History
 
 - 2026-11-30: Decision recorded with status proposed.
+- 2026-12-01: The decision-maker accepted the decision.
+- 2026-12-01: Status changed from proposed to accepted.
+- 2026-12-01: Confirmed by the Release runs of this date with SDK 10.0.404 and
+  runtime 10.0.15 on the committed code: the native suite on MariaDB 10.11,
+  11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7 with no failures; all seven portable
+  targets (SQLite file and in-memory, PostgreSQL 15 to 19) with no failures; the
+  explicit native, portable and benchmark lanes (117, 409 and 28 cases) with no
+  failures; the consumer and coexistence suites on all six engines with no
+  failures after one rerun of a coexistence lane whose container reaper did not
+  start under parallel load; and a JetBrains inspection run with no findings.
+  SQL Server native execution is not claimed.
+- 2026-12-01: Status changed from accepted to implemented.
 
 ### Implementation References
 
