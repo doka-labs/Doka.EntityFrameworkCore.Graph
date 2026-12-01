@@ -52,47 +52,7 @@ internal static partial class GraphCompiledModelBindings
                 foreach (var entry in value[8]
                     .EnumerateArray())
                 {
-                    RequireArray(entry, 5);
-                    var path = Text(entry[0]);
-                    var source = sources.SingleOrDefault(candidate => candidate.Path == path);
-                    var membership = Lambda(entry[1]);
-                    var coordinates = entry[2]
-                        .EnumerateArray()
-                        .Select(item => Lambda(item)
-                            ?? throw Invalid("An index coordinate expression is missing."))
-                        .ToArray();
-
-                    var key = Key(entry[3]);
-                    var properties = entry[4]
-                        .EnumerateArray()
-                        .Select(Property)
-                        .ToArray();
-
-                    if (source is null
-                        || source.Key is null
-                        || source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)
-                        || !sourceNames.Add(path)
-                        || coordinates.Length != dimensions
-                        || coordinates.Any(axis => axis.ReturnType != typeof(double)
-                            || axis.Parameters.Count != 1
-                            || axis.Parameters[0].Type != source.Metadata.ClrType)
-                        || (membership is not null
-                            && (membership.ReturnType != typeof(bool)
-                                || membership.Parameters.Count != 1
-                                || membership.Parameters[0].Type != source.Metadata.ClrType))
-                        || (kind is GraphNodeIndexKind.Ordered && key?.CanonicalType != sortKeyType)
-                        || (kind is GraphNodeIndexKind.Kd && key is not null))
-                    {
-                        throw Invalid("A node-index contribution differs from its qualified source shape.");
-                    }
-
-                    contributions.Add(
-                        new GraphNodeIndexSourceDescriptor(
-                            path,
-                            membership,
-                            Array.AsReadOnly(coordinates),
-                            key,
-                            Array.AsReadOnly(properties)));
+                    contributions.Add(NodeIndexSource(entry, sources, kind, dimensions, sortKeyType, sourceNames));
                 }
 
                 if (contributions.Count == 0)
@@ -132,6 +92,57 @@ internal static partial class GraphCompiledModelBindings
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
             return result.ToArray();
+        }
+
+        private GraphNodeIndexSourceDescriptor NodeIndexSource(
+            JsonElement entry,
+            IReadOnlyList<GraphSourceDescriptor> sources,
+            GraphNodeIndexKind kind,
+            int dimensions,
+            Type? sortKeyType,
+            HashSet<string> sourceNames
+        )
+        {
+            RequireArray(entry, 5);
+            var path = Text(entry[0]);
+            var source = sources.SingleOrDefault(candidate => candidate.Path == path);
+            var membership = Lambda(entry[1]);
+            var coordinates = entry[2]
+                .EnumerateArray()
+                .Select(item => Lambda(item)
+                    ?? throw Invalid("An index coordinate expression is missing."))
+                .ToArray();
+
+            var key = Key(entry[3]);
+            var properties = entry[4]
+                .EnumerateArray()
+                .Select(Property)
+                .ToArray();
+
+            if (source is null
+                || source.Key is null
+                || source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)
+                || !sourceNames.Add(path)
+                || coordinates.Length != dimensions
+                || coordinates.Any(axis => axis.ReturnType != typeof(double)
+                    || axis.Parameters.Count != 1
+                    || axis.Parameters[0].Type != source.Metadata.ClrType)
+                || (membership is not null
+                    && (membership.ReturnType != typeof(bool)
+                        || membership.Parameters.Count != 1
+                        || membership.Parameters[0].Type != source.Metadata.ClrType))
+                || (kind is GraphNodeIndexKind.Ordered && key?.CanonicalType != sortKeyType)
+                || (kind is GraphNodeIndexKind.Kd && key is not null))
+            {
+                throw Invalid("A node-index contribution differs from its qualified source shape.");
+            }
+
+            return new GraphNodeIndexSourceDescriptor(
+                path,
+                membership,
+                Array.AsReadOnly(coordinates),
+                key,
+                Array.AsReadOnly(properties));
         }
 
         /// <summary>Restores the actual mapped owner for transactional process-index freshness.</summary>

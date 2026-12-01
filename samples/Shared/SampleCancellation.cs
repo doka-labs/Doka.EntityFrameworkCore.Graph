@@ -41,9 +41,11 @@ internal sealed class SampleCancellation : IDisposable
 
     // WHY: SampleApplication subscribes this method to Console.CancelKeyPress as a ConsoleCancelEventHandler,
     // which also fixes the unused sender parameter.
-    // ReSharper disable UnusedMember.Global
-    // ReSharper disable UnusedParameter.Global
+    // ReSharper disable once UnusedMember.Global
     internal void Cancel(
+
+        // WHY: Console.CancelKeyPress supplies the sender, which this cancel handler does not need.
+        // ReSharper disable once UnusedParameter.Global
         object? sender,
         ConsoleCancelEventArgs signal
     )
@@ -51,9 +53,6 @@ internal sealed class SampleCancellation : IDisposable
         signal.Cancel = true;
         Cancel();
     }
-
-    // ReSharper restore UnusedParameter.Global
-    // ReSharper restore UnusedMember.Global
 
     /// <summary>Requests cancellation only while the owned source remains live.</summary>
     internal void Cancel()

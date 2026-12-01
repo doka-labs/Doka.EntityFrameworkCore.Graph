@@ -19,7 +19,7 @@ internal abstract class GraphNodeIndexSourceIdentity<TNodeKey>
     );
 
     /// <summary>Qualifies native graph-domain comparisons while borrowing the caller's existing read session.</summary>
-    internal abstract ValueTask QualifyAsync(
+    internal abstract Task QualifyAsync(
         GraphRelationalReadSession session,
         GraphRelationalReadPlatform platform,
         CancellationToken cancellationToken
@@ -90,7 +90,7 @@ internal abstract class GraphNodeIndexSourceIdentity<TNodeKey>
             return (endpoint.Key, endpoint.Claims);
         }
 
-        internal override ValueTask QualifyAsync(
+        internal override Task QualifyAsync(
             GraphRelationalReadSession session,
             GraphRelationalReadPlatform platform,
             CancellationToken cancellationToken

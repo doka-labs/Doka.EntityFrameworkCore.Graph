@@ -141,7 +141,7 @@ implicit Host entity construction, automatic SaveChanges, stamp generation or tr
 
 ### Implementation References
 
-- [Source descriptors](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphSourceDescriptors.cs).
+- [Source descriptors](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphSourceDescriptor.cs).
 - [Provider model policy](../../src/Doka.EntityFrameworkCore.Graph/Infrastructure/IGraphProviderModelPolicy.cs).
 - [Generated model transport](../../src/Doka.EntityFrameworkCore.Graph/Design/GraphCompiledModelBindings.cs).
 

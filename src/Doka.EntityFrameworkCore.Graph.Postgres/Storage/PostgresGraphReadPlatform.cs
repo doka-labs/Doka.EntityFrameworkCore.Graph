@@ -108,7 +108,7 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
 
         internal PostgresGraphLookupLimits? LookupLimits { get; private set; }
 
-        internal async ValueTask RequireNativeDatabaseAsync(
+        internal async Task RequireNativeDatabaseAsync(
             CancellationToken cancellationToken
         )
         {
@@ -183,7 +183,7 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
             }
         }
 
-        internal override async ValueTask RequireReadViewAsync(
+        internal override async Task RequireReadViewAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )
@@ -227,10 +227,3 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
             "Multi-step PostgreSQL graph reads require an active repeatable-read or serializable Host transaction.");
     }
 }
-
-/// <summary>Retains actual preset PostgreSQL index limits for precisely one owned native session.</summary>
-internal sealed record PostgresGraphLookupLimits(
-    int BlockSize,
-    int MaximumKeys,
-    int MaximumCharacterBytes
-);

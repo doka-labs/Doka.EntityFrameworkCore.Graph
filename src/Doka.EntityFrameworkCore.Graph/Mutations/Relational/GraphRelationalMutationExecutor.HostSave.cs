@@ -52,10 +52,17 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         if (_active is { } frame)
         {
-            return BorrowAsync(frame, cancellationToken);
+            return BorrowAsync(
+                frame,
+                binding,
+                execution,
+                plan,
+                work,
+                preparationFailure,
+                cancellationToken);
         }
 
-        ValidatePlan();
+        ValidatePlan(binding, execution, plan);
         var unit = new Unit<int>(
             this,
             binding,
@@ -72,89 +79,98 @@ internal abstract partial class GraphRelationalMutationExecutor
             new ScopeFactory(_factory, graphKey),
             cancellationToken,
             preparationFailure);
+    }
 
-        void ValidatePlan()
+    private static void ValidatePlan(
+        GraphBinding binding,
+        GraphExecutionScope execution,
+        GraphHostMutationPlan plan
+    )
+    {
+        plan.Validate();
+
+        if (!ReferenceEquals(plan.Rental.Context, binding.Context)
+            || !ReferenceEquals(plan.Execution, execution))
         {
-            plan.Validate();
+            throw GraphHostProofSavePlan.Invalid(
+                "The coordinated Host save must retain its captured plan rental and execution.");
+        }
+    }
 
-            if (!ReferenceEquals(plan.Rental.Context, binding.Context)
-                || !ReferenceEquals(plan.Execution, execution))
+    private static async Task<int> BorrowAsync(
+        Frame active,
+        GraphBinding binding,
+        GraphExecutionScope execution,
+        GraphHostMutationPlan plan,
+        Func<GraphRelationalMutationStore, CancellationToken, Task<int>> work,
+        Exception? preparationFailure,
+        CancellationToken cancellationToken
+    )
+    {
+        var countsAsChild = active is { AllowChildren: true, Busy: false, Handing: false };
+        var ownsSave = false;
+
+        try
+        {
+            ValidatePlan(binding, execution, plan);
+
+            if (active.Closed
+                || active.SavingHost
+                || !ReferenceEquals(active.Store.Binding.Context, binding.Context)
+                || !ReferenceEquals(active.Store.Execution, execution))
+            {
+                throw new InvalidOperationException("The coordinated Host save must retain its original frame.");
+            }
+
+            if (active.Handing
+                && plan.HasSelectedWrites)
             {
                 throw GraphHostProofSavePlan.Invalid(
-                    "The coordinated Host save must retain its captured plan rental and execution.");
+                    "An effects consumer cannot change selected graph originals or feature rows.");
             }
+
+            // WHY: The actual frozen plan can authorize unselected Host counters and journals
+            // during effect consumption; those writes do not create another graph mutation child.
+            GraphReadCleanup.Throw(active.Failure);
+            GraphReadCleanup.Throw(preparationFailure);
+            active.SavingHost = true;
+            ownsSave = true;
+
+            if (countsAsChild)
+            {
+                active.Busy = true;
+            }
+
+            active.Store.Execution.Checkpoint(cancellationToken);
+            var result = await work(active.Store, cancellationToken)
+                .ConfigureAwait(false);
+
+            active.Store.Execution.Checkpoint(cancellationToken);
+
+            if (countsAsChild)
+            {
+                // WHY: A direct Host-save group child has its own receipt slot. A Host callback
+                // inside a node/instance operation is already counted by that enclosing child.
+                active.Completed++;
+            }
+
+            return result;
         }
-
-        async Task<int> BorrowAsync(
-            Frame active,
-            CancellationToken operationCancellationToken
-        )
+        catch (Exception primary)
         {
-            var countsAsChild = active is { AllowChildren: true, Busy: false, Handing: false };
-            var ownsSave = false;
+            active.Failure ??= primary;
 
-            try
+            throw;
+        }
+        finally
+        {
+            if (ownsSave)
             {
-                ValidatePlan();
-
-                if (active.Closed
-                    || active.SavingHost
-                    || !ReferenceEquals(active.Store.Binding.Context, binding.Context)
-                    || !ReferenceEquals(active.Store.Execution, execution))
-                {
-                    throw new InvalidOperationException("The coordinated Host save must retain its original frame.");
-                }
-
-                if (active.Handing
-                    && plan.HasSelectedWrites)
-                {
-                    throw GraphHostProofSavePlan.Invalid(
-                        "An effects consumer cannot change selected graph originals or feature rows.");
-                }
-
-                // WHY: The actual frozen plan can authorize unselected Host counters and journals
-                // during effect consumption; those writes do not create another graph mutation child.
-                GraphReadCleanup.Throw(active.Failure);
-                GraphReadCleanup.Throw(preparationFailure);
-                active.SavingHost = true;
-                ownsSave = true;
+                active.SavingHost = false;
 
                 if (countsAsChild)
                 {
-                    active.Busy = true;
-                }
-
-                active.Store.Execution.Checkpoint(operationCancellationToken);
-                var result = await work(active.Store, operationCancellationToken)
-                    .ConfigureAwait(false);
-
-                active.Store.Execution.Checkpoint(operationCancellationToken);
-
-                if (countsAsChild)
-                {
-                    // WHY: A direct Host-save group child has its own receipt slot. A Host callback
-                    // inside a node/instance operation is already counted by that enclosing child.
-                    active.Completed++;
-                }
-
-                return result;
-            }
-            catch (Exception primary)
-            {
-                active.Failure ??= primary;
-
-                throw;
-            }
-            finally
-            {
-                if (ownsSave)
-                {
-                    active.SavingHost = false;
-
-                    if (countsAsChild)
-                    {
-                        active.Busy = false;
-                    }
+                    active.Busy = false;
                 }
             }
         }

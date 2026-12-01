@@ -49,6 +49,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         // ReSharper disable once DisposeOnUsingVariable
         oldKd.Dispose();
 
+        // WHY: The old reader pin is released before the next publication; the using covers earlier failures.
         // ReSharper disable once DisposeOnUsingVariable
         oldOrdered.Dispose();
         var beforeNextPublication = (

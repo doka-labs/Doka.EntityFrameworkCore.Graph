@@ -1,66 +1,65 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-[PublicAPI]
-public sealed partial class GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>
+/// <summary>Retains an explicitly selected typed data role for one addressed node.</summary>
+/// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
+/// <typeparam name="TNodeKey">The complete node-key type.</typeparam>
+/// <typeparam name="TEdgeKey">The logical edge-key type.</typeparam>
+/// <typeparam name="TData">The declared typed input shape.</typeparam>
+public sealed partial class GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData> : GraphDataMutation<TData>
+    where TGraphKey : notnull
+    where TNodeKey : notnull
+    where TEdgeKey : notnull
 {
-    /// <summary>Replaces supplied mapped node values while preserving omitted optional assignments.</summary>
-    /// <param name="values">The explicitly supplied typed mapped values.</param>
-    /// <param name="cancellationToken">The original Host cancellation signal.</param>
-    /// <returns>Whether actual persisted values changed.</returns>
-    public override Task<GraphChangeReceipt> ReplaceAsync(
-        TData values,
-        CancellationToken cancellationToken
-    ) => ExecuteDataAsync(values, null, cancellationToken);
+    private readonly GraphData<TData> _mapping;
+    private readonly GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey> _node;
 
-    /// <summary>Updates only explicitly selected fields of the declared node data role.</summary>
-    /// <param name="changes">Builds immutable typed field assignments within the actual mutation attempt.</param>
-    /// <param name="cancellationToken">The original Host cancellation signal.</param>
-    /// <returns>Whether actual persisted values changed.</returns>
-    public override Task<GraphChangeReceipt> UpdateAsync(
-        Func<GraphDataChanges<TData>, GraphDataChanges<TData>> changes,
-        CancellationToken cancellationToken
+    internal GraphNodeDataMutation(
+        GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey> node,
+        GraphData<TData> mapping
     )
     {
-        ArgumentNullException.ThrowIfNull(changes);
-
-        return ExecuteDataAsync(default!, changes, cancellationToken);
+        _node = node;
+        _mapping = mapping;
     }
 
-    private Task<GraphChangeReceipt> ExecuteDataAsync(
+    /// <summary>Ensures the node and the supplied data claim without replacing existing data.</summary>
+    /// <param name="values">Explicitly supplied values; nullable null and defaults are retained.</param>
+    /// <param name="cancellationToken">The original Host cancellation signal.</param>
+    /// <returns>The actual added or matching already-present node.</returns>
+    public Task<GraphNodeAddReceipt<TGraphKey, TNodeKey>> EnsureAsync(
         TData values,
-        Func<GraphDataChanges<TData>, GraphDataChanges<TData>>? change,
         CancellationToken cancellationToken
+    ) => GraphOperationDiagnostics.RunAsync(
+        GraphTelemetryOperation.NodeLifecycle,
+        _node.Binding.Descriptor.ProviderName,
+        (Executor: _node.Executor(cancellationToken), Request: _node.Request(GraphNodeMutationOperation.Ensure),
+            Mapping: _mapping, Values: values),
+        static (state, operationCancellationToken) =>
+            state.Executor.EnsureNodeAsync(state.Request, state.Mapping, state.Values, operationCancellationToken),
+        null,
+        cancellationToken);
+
+    /// <summary>Inspects the typed node route without evaluating values or opening a native scope.</summary>
+    /// <param name="operation">The exact addressed node operation.</param>
+    /// <returns>The native route's complete typed qualification.</returns>
+    public GraphSupport InspectSupport(
+        GraphNodeMutationOperation operation
     )
     {
-        var executor = _node.Executor(cancellationToken);
-        var request = new GraphNodeDataChangeRequest<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            _node.Request(GraphNodeMutationOperation.Ensure),
-            _mapping,
-            values,
-            change);
-
-        return GraphOperationDiagnostics.RunAsync(
-            GraphTelemetryOperation.NodeData,
-            _node.Binding.Descriptor.ProviderName,
-            (Executor: executor, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ChangeNodeDataAsync(state.Request, operationCancellationToken),
-            null,
-            cancellationToken);
-    }
-
-    /// <summary>Inspects the selected data operation without evaluating a value getter or change callback.</summary>
-    /// <param name="operation">The exact data terminal.</param>
-    /// <returns>The actual route's metadata qualification.</returns>
-    public override GraphSupport InspectSupport(
-        GraphDataMutationOperation operation
-    )
-    {
-        if (!Enum.IsDefined(operation))
+        if (operation is GraphNodeMutationOperation.ReadVersion)
         {
-            throw new ArgumentOutOfRangeException(nameof(operation));
+            return _node.InspectSupport(operation);
         }
 
-        return InspectSupport(GraphNodeMutationOperation.Ensure);
+        var reference = _node.InspectReferenceOperand();
+        var support = _node
+            .Executor(CancellationToken.None)
+            .InspectNodeSupport<TGraphKey, TNodeKey, TEdgeKey>(
+                _node.Binding,
+                operation,
+                _mapping.Name,
+                typeof(TData));
+
+        return GraphQueryQualification.Combine(support, reference);
     }
 }

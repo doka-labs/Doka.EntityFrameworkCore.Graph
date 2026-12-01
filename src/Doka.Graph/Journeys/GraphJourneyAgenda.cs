@@ -4,7 +4,7 @@ namespace Doka.Graph;
 // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
 // offers only DisposeAsync.
 /// <summary>Retains every deferred description and its separately owned queued/active ticket.</summary>
-internal sealed class GraphJourneyAgenda<TNodeKey, TEdgeKey> : IAsyncDisposable
+internal sealed partial class GraphJourneyAgenda<TNodeKey, TEdgeKey> : IAsyncDisposable
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
@@ -348,7 +348,7 @@ internal sealed class GraphJourneyAgenda<TNodeKey, TEdgeKey> : IAsyncDisposable
         _active = null;
     }
 
-    internal async ValueTask CompleteAsync()
+    internal async Task CompleteAsync()
     {
         var work = _active ?? throw new InvalidOperationException("No journey work ticket is active.");
         _active = null;
@@ -360,160 +360,4 @@ internal sealed class GraphJourneyAgenda<TNodeKey, TEdgeKey> : IAsyncDisposable
         CleanupFailed |= failure is not null || work.CleanupFailed;
         GraphReadCleanup.Throw(failure);
     }
-
-    /// <summary>Keeps optional boundary storage out of ordinary heap entries and ordinary FIFO rotation.</summary>
-    private sealed class BoundaryQueue
-    {
-        private readonly Queue<GraphJourneyWork<TNodeKey, TEdgeKey>>? _fifo;
-
-        internal BoundaryQueue(
-            bool optimize
-        )
-        {
-            if (optimize)
-            {
-                Ordered = new PriorityQueue<GraphJourneyWork<TNodeKey, TEdgeKey>, GraphJourneyPriority>();
-            }
-            else
-            {
-                _fifo = new Queue<GraphJourneyWork<TNodeKey, TEdgeKey>>();
-            }
-        }
-
-        internal int Capacity => Ordered?.EnsureCapacity(0) ?? _fifo!.EnsureCapacity(0);
-
-        internal PriorityQueue<GraphJourneyWork<TNodeKey, TEdgeKey>, GraphJourneyPriority>? Ordered
-        {
-            get;
-            private set;
-        }
-
-        internal GraphJourneyPriority? Minimum => Ordered is { } queue && queue.TryPeek(out _, out var priority)
-            ? priority
-            : null;
-
-        internal void PublishOrdered(
-            PriorityQueue<GraphJourneyWork<TNodeKey, TEdgeKey>, GraphJourneyPriority> replacement
-        ) => Ordered = replacement;
-
-        internal void Enqueue(
-            GraphJourneyWork<TNodeKey, TEdgeKey> work
-        )
-        {
-            if (_fifo is { } fifo)
-            {
-                fifo.Enqueue(work);
-            }
-            else
-            {
-                Ordered!.Enqueue(work, work.Priority);
-            }
-        }
-
-        internal GraphJourneyWork<TNodeKey, TEdgeKey>? Take()
-        {
-            return _fifo switch
-            {
-                { } fifo when fifo.TryDequeue(out var next) => next,
-                not null => null,
-                _ when Ordered!.TryDequeue(out var first, out _) => first,
-                _ => null,
-            };
-        }
-    }
-}
-
-// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
-// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
-// offers only DisposeAsync.
-/// <summary>Owns one deferred semantic description and a committed parent alias.</summary>
-internal abstract class GraphJourneyWork<TNodeKey, TEdgeKey> : IAsyncDisposable
-    where TNodeKey : notnull
-    where TEdgeKey : notnull
-{
-    protected readonly GraphExecutionScope Execution;
-    protected readonly GraphJourneyStateStore<TNodeKey, TEdgeKey> State;
-    private readonly GraphRetainedRole _role;
-    private bool _disposed;
-
-    protected GraphJourneyWork(
-        GraphExecutionScope execution,
-        GraphJourneyStateStore<TNodeKey, TEdgeKey> state,
-        int parent,
-        GraphJourneyPriority priority,
-        GraphRetainedRole role = GraphRetainedRole.TemporalContinuation
-    )
-    {
-        execution.Retain(1, role);
-
-        try
-        {
-            state.AddReference(parent);
-        }
-        catch (Exception primary)
-        {
-            GraphReadCleanup.Throw(GraphReadCleanup.Release(execution, 1, primary, role));
-
-            throw;
-        }
-
-        _role = role;
-        Execution = execution;
-        State = state;
-        Parent = parent;
-        Priority = priority;
-    }
-
-    internal int Parent { get; }
-
-    /// <summary>Gets or updates the queued mathematical key; explicit collection observes its width.</summary>
-    internal GraphJourneyPriority Priority
-    {
-        get;
-        set
-        {
-            field = value;
-            Execution.Observations?.ObserveMagnitude(GraphObservationNumeric.PriorityPrimary, value.Primary);
-        }
-    }
-
-    /// <summary>Identifies negative-only proof work; ordinary work wins equal full pairs.</summary>
-    internal virtual bool IsBoundaryWork => false;
-
-    internal bool CleanupFailed { get; private set; }
-
-    /// <inheritdoc />
-    public async ValueTask DisposeAsync()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
-        Execution.Observations?.RecordWork(GraphObservationMetric.WorkCleanups);
-        Exception? failure;
-        try
-        {
-            failure = await CloseAsync(null)
-                .ConfigureAwait(false);
-        }
-        catch (Exception cleanup)
-        {
-            failure = cleanup;
-        }
-
-        failure = State.CaptureRelease(Parent, failure);
-        failure = GraphReadCleanup.Release(Execution, 1, failure, _role);
-        CleanupFailed |= failure is not null;
-        GraphReadCleanup.Throw(failure);
-    }
-
-    protected virtual ValueTask<Exception?> CloseAsync(
-        Exception? primary
-    ) => ValueTask.FromResult(primary);
-
-    protected void NoteCleanupFailure(
-        bool failed
-    ) => CleanupFailed |= failed;
 }

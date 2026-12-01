@@ -107,6 +107,7 @@ public sealed class GraphSetUniformBatchTests
         // ReSharper disable once DisposeOnUsingVariable
         await tables.DisposeAsync();
 
+        // WHY: The borrowed session is released before the batch results and the closed resource ledger are checked.
         // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
 

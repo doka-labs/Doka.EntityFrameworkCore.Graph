@@ -3,6 +3,14 @@ namespace Doka.Graph.Scim.Consumer;
 /// <summary>Maps existing Host data and graph roles using only public EF and Graph APIs.</summary>
 public sealed class ScimGraphContext : DbContext
 {
+    // WHY: EF gives SQL Server string keys a case-insensitive key comparer, while Latin1_General_100_BIN2 compares
+    // case-sensitively and ignores trailing spaces (measured on SQL Server 2025). Tracked identities must follow the
+    // column's actual equality, or two distinct native resources collide in the change tracker.
+    private static readonly ValueComparer<string> s_sqlServerBinaryIdentity = new(
+        (left, right) => string.Equals(left!.TrimEnd(' '), right!.TrimEnd(' '), StringComparison.Ordinal),
+        value => StringComparer.Ordinal.GetHashCode(value.TrimEnd(' ')),
+        value => value);
+
     /// <summary>Initializes the SCIM Host with caller-configured provider and Graph services.</summary>
     /// <param name="options">The configured options borrowed by this context.</param>
     public ScimGraphContext(
@@ -44,6 +52,31 @@ public sealed class ScimGraphContext : DbContext
             ? "ascii_bin"
             : identityCollation;
 
+        var sqlServer = Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
+
+        var directories = ConfigureDirectories(modelBuilder, guidCollation, identityCollation);
+        var resources = ConfigureResources(modelBuilder, guidCollation, identityCollation, mysql, sqlServer);
+        var memberships = ConfigureMemberships(modelBuilder, guidCollation, identityCollation, sqlServer);
+        var journal = ConfigureJournal(modelBuilder, guidCollation, identityCollation);
+
+        if (mysql)
+        {
+            // WHY: Storage engines are a MySQL/MariaDB Host fact, not a portable graph role.
+            directories.UseStorageEngine("InnoDB");
+            resources.UseStorageEngine("InnoDB");
+            memberships.UseStorageEngine("InnoDB");
+            journal.UseStorageEngine("InnoDB");
+        }
+
+        modelBuilder.HasGraph<ScimMembershipGraph>(ConfigureGraph);
+    }
+
+    private static EntityTypeBuilder<ScimDirectory> ConfigureDirectories(
+        ModelBuilder modelBuilder,
+        string guidCollation,
+        string identityCollation
+    )
+    {
         var directories = modelBuilder.Entity<ScimDirectory>();
         directories
             .ToTable("Directories")
@@ -73,6 +106,17 @@ public sealed class ScimGraphContext : DbContext
             })
             .IsUnique();
 
+        return directories;
+    }
+
+    private static EntityTypeBuilder<ScimResource> ConfigureResources(
+        ModelBuilder modelBuilder,
+        string guidCollation,
+        string identityCollation,
+        bool mysql,
+        bool sqlServer
+    )
+    {
         var resources = modelBuilder.Entity<ScimResource>();
         resources
             .ToTable("Resources")
@@ -89,6 +133,14 @@ public sealed class ScimGraphContext : DbContext
             .IsRequired()
             .HasMaxLength(120)
             .UseCollation(identityCollation);
+
+        if (sqlServer)
+        {
+            resources
+                .Property(row => row.Id)
+                .Metadata
+                .SetValueComparer(s_sqlServerBinaryIdentity);
+        }
 
         resources
             .Property(row => row.DisplayName)
@@ -116,6 +168,16 @@ public sealed class ScimGraphContext : DbContext
             .HasForeignKey(row => row.DirectoryId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        return resources;
+    }
+
+    private static EntityTypeBuilder<ScimMembership> ConfigureMemberships(
+        ModelBuilder modelBuilder,
+        string guidCollation,
+        string identityCollation,
+        bool sqlServer
+    )
+    {
         var memberships = modelBuilder.Entity<ScimMembership>();
         memberships
             .ToTable("Memberships")
@@ -139,6 +201,28 @@ public sealed class ScimGraphContext : DbContext
             .HasMaxLength(120)
             .UseCollation(identityCollation);
 
+        if (sqlServer)
+        {
+            memberships
+                .Property(row => row.SubjectId)
+                .Metadata
+                .SetValueComparer(s_sqlServerBinaryIdentity);
+
+            memberships
+                .Property(row => row.GroupId)
+                .Metadata
+                .SetValueComparer(s_sqlServerBinaryIdentity);
+        }
+
+        return memberships;
+    }
+
+    private static EntityTypeBuilder<ScimMembershipJournal> ConfigureJournal(
+        ModelBuilder modelBuilder,
+        string guidCollation,
+        string identityCollation
+    )
+    {
         var journal = modelBuilder.Entity<ScimMembershipJournal>();
         journal
             .ToTable("MembershipJournal")
@@ -161,15 +245,13 @@ public sealed class ScimGraphContext : DbContext
             .HasMaxLength(120)
             .UseCollation(identityCollation);
 
-        if (mysql)
-        {
-            // WHY: Storage engines are a MySQL/MariaDB Host fact, not a portable graph role.
-            directories.UseStorageEngine("InnoDB");
-            resources.UseStorageEngine("InnoDB");
-            memberships.UseStorageEngine("InnoDB");
-            journal.UseStorageEngine("InnoDB");
-        }
+        return journal;
+    }
 
+    private static void ConfigureGraph(
+        GraphModelBuilder<ScimMembershipGraph> graph
+    )
+    {
         var key = GraphKey.Components(
             (ScimResourceKey value) => new
             {
@@ -178,61 +260,58 @@ public sealed class ScimGraphContext : DbContext
             },
             parts => new ScimResourceKey(parts.Kind, parts.Id));
 
-        modelBuilder.HasGraph<ScimMembershipGraph>(graph =>
-        {
-            graph
-                .HasIdentity("scim.directory.membership")
-                .IsDirected()
-                .AllowSelfEdges();
+        graph
+            .HasIdentity("scim.directory.membership")
+            .IsDirected()
+            .AllowSelfEdges();
 
-            graph.Instances<ScimDirectory>(source => source
-                .HasGraphKey(row => row.Id)
-                .WhereSource(row => row.IsActive));
+        graph.Instances<ScimDirectory>(source => source
+            .HasGraphKey(row => row.Id)
+            .WhereSource(row => row.IsActive));
 
-            graph.HostNodes<ScimResource>(source => source
-                .HasGraphKey(row => row.DirectoryId)
-                .HasNodeKey(
-                    key,
-                    row => new
-                    {
-                        row.Kind,
-                        row.Id,
-                    })
-                .HasEntity(row => row)
-                .PrivateProofs(proof => proof
-                    .Version()
-                    .Incarnation()
-                    .ToTable("ResourceProofs")));
-
-            graph.Edges<ScimMembership>(source => source
-                .HasGraphKey(row => row.DirectoryId)
-                .HasSource(
-                    key,
-                    row => new
-                    {
-                        Kind = row.SubjectKind,
-                        Id = row.SubjectId,
-                    })
-                .HasTarget(
-                    key,
-                    row => new
-                    {
-                        Kind = ScimResourceKinds.Group,
-                        Id = row.GroupId,
-                    })
-                .PrivateProofs(proof => proof
-                    .Version()
-                    .Incarnation()
-                    .ToTable("MembershipProofs")));
-
-            graph.PrivateInstanceProofs(proof => proof
+        graph.HostNodes<ScimResource>(source => source
+            .HasGraphKey(row => row.DirectoryId)
+            .HasNodeKey(
+                key,
+                row => new
+                {
+                    row.Kind,
+                    row.Id,
+                })
+            .HasEntity(row => row)
+            .PrivateProofs(proof => proof
                 .Version()
                 .Incarnation()
-                .ToTable("DirectoryProofs"));
+                .ToTable("ResourceProofs")));
 
-            graph.Adjacency(storage => storage
-                .ToTables("MembershipAdj")
-                .CompactNodeReferences());
-        });
+        graph.Edges<ScimMembership>(source => source
+            .HasGraphKey(row => row.DirectoryId)
+            .HasSource(
+                key,
+                row => new
+                {
+                    Kind = row.SubjectKind,
+                    Id = row.SubjectId,
+                })
+            .HasTarget(
+                key,
+                row => new
+                {
+                    Kind = ScimResourceKinds.Group,
+                    Id = row.GroupId,
+                })
+            .PrivateProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("MembershipProofs")));
+
+        graph.PrivateInstanceProofs(proof => proof
+            .Version()
+            .Incarnation()
+            .ToTable("DirectoryProofs"));
+
+        graph.Adjacency(storage => storage
+            .ToTables("MembershipAdj")
+            .CompactNodeReferences());
     }
 }

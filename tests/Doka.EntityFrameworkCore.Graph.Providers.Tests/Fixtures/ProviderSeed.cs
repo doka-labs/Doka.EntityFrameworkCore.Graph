@@ -111,7 +111,11 @@ internal static class ProviderSeed
                 Correlation = "second",
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        await ProviderExplicitKeys.SaveAsync<ProviderEdge>(
+            host,
+            () => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken),
+            cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }

@@ -101,9 +101,3 @@ internal sealed class GraphGeneratedLocator : IDisposable
         return (match, ordinal);
     }
 }
-
-/// <summary>Transfers one bounded, explicitly attributed complete native generated original.</summary>
-internal sealed record GraphGeneratedOriginal(
-    long Ordinal,
-    GraphRelationalMutationRow Row
-);

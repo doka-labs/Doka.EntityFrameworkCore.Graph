@@ -30,55 +30,7 @@ internal static class GraphNodeIndexSourceReader
                 ? GraphNodeIndexSourceIdentity<TNodeKey>.Create(binding, graphKey)
                 : null;
 
-        var dependencies = new GraphRelationalSourceDependencies(binding.Context.Model);
-
-        if (identity is not null)
-        {
-            // WHY: A node outside this index can still make a conflicting graph identity claim.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var sourceIndex = 0; sourceIndex < identity.Sources.Count; sourceIndex++)
-            {
-                var source = identity.Sources[sourceIndex];
-                var structural = GraphRelationalSourceDependencies.CollectSource(source);
-
-                // WHY: Qualify every native root consumed by the shared identity projection before opening a cursor.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var entity = 0; entity < structural.Count; entity++)
-                {
-                    dependencies.Add(structural[entity]);
-                }
-
-                dependencies.Visit(source.Key?.Read);
-            }
-        }
-
-        // WHY: Preserve the descriptor source ordinals while qualifying only the selected index population.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var sourceOrdinal = 0; sourceOrdinal < sources.Length; sourceOrdinal++)
-        {
-            var source = sources[sourceOrdinal];
-            var selected = index.Sources[sourceOrdinal];
-            var structural = GraphRelationalSourceDependencies.CollectSource(source);
-
-            // WHY: Reuse the shared source/global-filter authority before adding index-only dependencies.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var entity = 0; entity < structural.Count; entity++)
-            {
-                dependencies.Add(structural[entity]);
-            }
-
-            dependencies.Visit(source.Key?.Read);
-            dependencies.Visit(selected.Membership);
-            dependencies.Visit(selected.SortKey?.Read);
-
-            // WHY: Coordinate expressions can traverse mapped navigations and require their Host read views too.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var axis = 0; axis < selected.Coordinates.Count; axis++)
-            {
-                dependencies.Visit(selected.Coordinates[axis]);
-            }
-        }
-
+        var dependencies = IndexDependencies(binding, index, sources, identity);
         await session
             .RequireReadViewAsync(dependencies.Entities, cancellationToken)
             .ConfigureAwait(false);
@@ -140,6 +92,67 @@ internal static class GraphNodeIndexSourceReader
                 yield return row;
             }
         }
+    }
+
+    /// <summary>Collects every Host root, filter and coordinate the index read and identity claims consume.</summary>
+    private static GraphRelationalSourceDependencies IndexDependencies<TNodeKey>(
+        GraphBinding binding,
+        GraphNodeIndexDescriptor index,
+        GraphSourceDescriptor[] sources,
+        GraphNodeIndexSourceIdentity<TNodeKey>? identity
+    )
+        where TNodeKey : notnull
+    {
+        var dependencies = new GraphRelationalSourceDependencies(binding.Context.Model);
+
+        if (identity is not null)
+        {
+            // WHY: A node outside this index can still make a conflicting graph identity claim.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < identity.Sources.Count; sourceIndex++)
+            {
+                var source = identity.Sources[sourceIndex];
+                var structural = GraphRelationalSourceDependencies.CollectSource(source);
+
+                // WHY: Qualify every native root consumed by the shared identity projection before opening a cursor.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var entity = 0; entity < structural.Count; entity++)
+                {
+                    dependencies.Add(structural[entity]);
+                }
+
+                dependencies.Visit(source.Key?.Read);
+            }
+        }
+
+        // WHY: Preserve the descriptor source ordinals while qualifying only the selected index population.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sourceOrdinal = 0; sourceOrdinal < sources.Length; sourceOrdinal++)
+        {
+            var source = sources[sourceOrdinal];
+            var selected = index.Sources[sourceOrdinal];
+            var structural = GraphRelationalSourceDependencies.CollectSource(source);
+
+            // WHY: Reuse the shared source/global-filter authority before adding index-only dependencies.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var entity = 0; entity < structural.Count; entity++)
+            {
+                dependencies.Add(structural[entity]);
+            }
+
+            dependencies.Visit(source.Key?.Read);
+            dependencies.Visit(selected.Membership);
+            dependencies.Visit(selected.SortKey?.Read);
+
+            // WHY: Coordinate expressions can traverse mapped navigations and require their Host read views too.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var axis = 0; axis < selected.Coordinates.Count; axis++)
+            {
+                dependencies.Visit(selected.Coordinates[axis]);
+            }
+        }
+
+        return dependencies;
     }
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET

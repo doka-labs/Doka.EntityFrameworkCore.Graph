@@ -267,6 +267,8 @@ internal sealed class GraphCostReadSourceFixture<TNodeKey, TCost>
         }
     }
 
+    // WHY: This test double stands in for a resource that the code under test releases only through DisposeAsync,
+    // including a paused release.
     private sealed class QualificationResource : IAsyncDisposable
     {
         private readonly GraphCostReadSourceFixture<TNodeKey, TCost> _owner;
@@ -427,16 +429,3 @@ internal sealed class GraphCostReadSourceFixture<TNodeKey, TCost>
         }
     }
 }
-
-/// <summary>Records independently declared original-edge facts used by weighted fixtures and oracles.</summary>
-internal readonly record struct CostTestEdge<TNodeKey, TCost>(
-    int Key,
-    TNodeKey Source,
-    TNodeKey Target,
-    TCost Cost,
-    bool HasCost = true,
-    EdgeKind Kind = EdgeKind.Directed,
-    bool IsAdmitted = true
-)
-    where TNodeKey : notnull
-    where TCost : struct;

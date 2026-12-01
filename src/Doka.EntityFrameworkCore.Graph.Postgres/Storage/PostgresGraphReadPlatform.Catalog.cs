@@ -7,7 +7,7 @@ internal sealed partial class PostgresGraphReadPlatform
         private HashSet<(string? Schema, string Table)>? _tables;
 
         /// <summary>Checks the actual resolved source relations inside the existing native read view.</summary>
-        private async ValueTask RequireTablesAsync(
+        private async Task RequireTablesAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )

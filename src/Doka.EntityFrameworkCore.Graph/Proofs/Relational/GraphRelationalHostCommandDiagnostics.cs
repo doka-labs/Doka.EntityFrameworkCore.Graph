@@ -247,7 +247,7 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics : GraphRelat
         }
 
         // WHY: Completion/adoption is synchronous; the only await disposes an unadopted reader after rejection.
-        internal async ValueTask ExecutedAsync(
+        internal async Task ExecutedAsync(
             DbCommand command,
             Guid identity,
             DbDataReader reader

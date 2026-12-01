@@ -308,7 +308,11 @@ public sealed class ProviderHostEffectsSaveTests
                 Target = 2,
             });
 
-        await host.SaveChangesAsync(cancellationToken);
+        await ProviderExplicitKeys.SaveAsync<ConsumerEdge>(
+            host,
+            () => host.SaveChangesAsync(cancellationToken),
+            cancellationToken);
+
         host.ChangeTracker.Clear();
     }
 

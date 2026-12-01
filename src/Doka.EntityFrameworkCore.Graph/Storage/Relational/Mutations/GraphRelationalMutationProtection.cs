@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal static class GraphRelationalMutationProtection
 {
     /// <summary>Drains a native protection reader without retaining rows or mapped Host entities.</summary>
-    internal static async ValueTask DrainAsync(
+    internal static async Task DrainAsync(
         DbCommand command,
         GraphRelationalSessionLease lease,
         CancellationToken cancellationToken

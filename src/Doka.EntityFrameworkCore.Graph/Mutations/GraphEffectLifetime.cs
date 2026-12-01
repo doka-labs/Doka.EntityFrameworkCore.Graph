@@ -49,7 +49,7 @@ internal sealed class GraphEffectLifetime
         }
     }
 
-    internal async ValueTask CloseAsync()
+    internal async Task CloseAsync()
     {
         if (_closed)
         {

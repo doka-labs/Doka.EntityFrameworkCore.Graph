@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
 // ADO.NET accept them only as object.
 internal static partial class GraphRelationalAdjacencyState
@@ -94,7 +97,7 @@ internal static partial class GraphRelationalAdjacencyState
         allowAllocation,
         cancellationToken);
 
-    private static async ValueTask RemoveNodeAsync(
+    private static async Task RemoveNodeAsync(
         GraphRelationalMutationStore store,
         ulong generation,
         GraphRelationalMutationRow node,
@@ -116,7 +119,7 @@ internal static partial class GraphRelationalAdjacencyState
     }
 
     /// <summary>Withdraws surviving retired arc dependencies before their compact node can cascade away.</summary>
-    private static async ValueTask WithdrawRetiredNodeAsync(
+    private static async Task WithdrawRetiredNodeAsync(
         GraphRelationalMutationStore store,
         ulong generation,
         GraphRelationalMutationRow node,
@@ -242,7 +245,7 @@ internal static partial class GraphRelationalAdjacencyState
         return new GraphAdjacencyPublishedRow(1, GraphAdjacencyEffectProof.Readback);
     }
 
-    private static async ValueTask RequireExactAsync(
+    private static async Task RequireExactAsync(
         GraphRelationalMutationStore store,
         GraphSourceDescriptor table,
         IReadOnlyDictionary<IProperty, object?> identity,
@@ -260,78 +263,6 @@ internal static partial class GraphRelationalAdjacencyState
         {
             throw Invalid("A stored derived owner differs from its actual complete original witness.");
         }
-    }
-
-    /// <summary>Keeps mapped conversion and complete row equality in the portable provider boundary.</summary>
-    private readonly struct RelationalCompactRows : IGraphAdjacencyCompactRows
-    {
-        private readonly GraphRelationalMutationStore _store;
-        private readonly GraphSourceDescriptor _table;
-        private readonly IReadOnlyDictionary<IProperty, object?> _identity;
-        private readonly IReadOnlyDictionary<IProperty, object?> _values;
-        private readonly string _generated;
-
-        // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
-        // ADO.NET exchange them as object.
-        public RelationalCompactRows(
-            GraphRelationalMutationStore store,
-            GraphSourceDescriptor table,
-            IReadOnlyDictionary<IProperty, object?> identity,
-            IReadOnlyDictionary<IProperty, object?> values,
-            string generated
-        )
-        {
-            _store = store;
-            _table = table;
-            _identity = identity;
-            _values = values;
-            _generated = generated;
-        }
-
-        public async ValueTask<ulong?> ReadAsync(
-            Exception? conflict,
-            CancellationToken cancellationToken
-        )
-        {
-            using var found = await FindAsync(_store, _table, _identity, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (found is null)
-            {
-                return null;
-            }
-
-            if (!await _store
-                .MatchAsync(found, _values, cancellationToken)
-                .ConfigureAwait(false))
-            {
-                throw Invalid("A compact reference has a different complete native physical witness.");
-            }
-
-            return Number(found, _generated);
-        }
-
-        public async ValueTask<GraphAdjacencyCompactAllocation> AllocateAsync(
-            CancellationToken cancellationToken
-        )
-        {
-            var property = Property(_table, _generated);
-            var result = await _store
-                .InsertAsync(_table, _values, [property], cancellationToken)
-                .ConfigureAwait(false);
-
-            if (!result.TryGetValue(property, out var value)
-                || value is not ulong number)
-            {
-                throw Invalid("A native compact allocator did not return a mapped unsigned identifier.");
-            }
-
-            return new GraphAdjacencyCompactAllocation(number, null);
-        }
-
-        public Exception Failure(
-            string message
-        ) => Invalid(message);
     }
 
     /// <summary>Keeps relational witness identities in the physical node-retirement backend.</summary>
@@ -372,81 +303,12 @@ internal static partial class GraphRelationalAdjacencyState
             var incident = Scope(_store, arc, _generation);
             incident.Add(Property(arc, endpoint), node);
 
-            return DeleteMatchingAsync(_store, arc, incident, cancellationToken);
+            return new ValueTask(DeleteMatchingAsync(_store, arc, incident, cancellationToken));
         }
 
         public ValueTask RemoveNodeMapAsync(
             ulong node,
             CancellationToken cancellationToken
-        ) => DeleteMatchingAsync(_store, _map, _identity, cancellationToken);
-    }
-
-    /// <summary>Keeps alias codec rebinding and source selection in the relational physical backend.</summary>
-    private readonly struct RelationalRowValues : IGraphAdjacencyEndpointValues
-    {
-        private readonly GraphRelationalMutationStore? _store;
-        private readonly GraphSourceDescriptor? _table;
-        private readonly GraphRelationalMutationRow? _row;
-
-        public RelationalRowValues(
-            GraphRelationalMutationStore? store,
-            GraphSourceDescriptor? table,
-            GraphRelationalMutationRow? row
-        )
-        {
-            _store = store;
-            _table = table;
-            _row = row;
-        }
-
-        /// <inheritdoc />
-        public IProperty Property(
-            string name
-        ) => GraphRelationalAdjacencyState.Property(_table!, name);
-
-        /// <inheritdoc />
-        public IProperty? FindProperty(
-            string name
-        ) => _table!.Metadata.FindProperty(name);
-
-        /// <inheritdoc />
-        public IProperty? WitnessColumn(
-            IProperty selected
-        ) => _table!.Metadata.FindProperty(selected.Name);
-
-        /// <inheritdoc />
-        public object? PrincipalValue(
-            IProperty property,
-            StoreObjectIdentifier address
-        ) => GraphRelationalAdjacencyIdentity.Value(_row!, property, address);
-
-        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
-        // as object.
-        /// <inheritdoc />
-        public object?[] CanonicalValues()
-        {
-            var key = _row!.Source.Key!;
-            var value = _row.TryGetKey(key, out var captured)
-                ? captured!
-                : throw Invalid("A derived row needs its native canonical coordinates captured first.");
-
-            return GraphRelationalProjection.Split(key, value);
-        }
-
-        /// <inheritdoc />
-        public GraphAdjacencyEndpointWitnessDescriptor Endpoint(
-            GraphAdjacencyEndpointSide side
-        )
-        {
-            var definition = _store!.Binding.Descriptor;
-            var source = _row!.Source;
-
-            return definition.Adjacency!.Endpoints.FirstOrDefault(item =>
-                    item.NodeSourcePath == source.Path && item.Side == side)
-                ?? definition.Adjacency.Endpoints.Single(item => item.Side == side
-                    && GraphRelationalAdjacencyIdentity.SameCanonicalShape(
-                        source,
-                        definition.Sources.Single(candidate => candidate.Path == item.NodeSourcePath)));
-        }
+        ) => new(DeleteMatchingAsync(_store, _map, _identity, cancellationToken));
     }
 }

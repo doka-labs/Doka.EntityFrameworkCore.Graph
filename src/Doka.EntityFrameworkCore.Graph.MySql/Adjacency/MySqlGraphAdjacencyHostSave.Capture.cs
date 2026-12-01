@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphAdjacencyHostSave
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     async ValueTask IGraphHostAdjacencyPreparation.CaptureBeforeAsync(
         CancellationToken cancellationToken
     )

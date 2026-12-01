@@ -51,7 +51,11 @@ internal sealed class GraphQueryPageBasisPlatform
     internal Func<string, string> Drop { get; }
     internal Func<string, string> Count { get; }
     internal bool NumericOrderOnly { get; }
+
     internal Func<IQueryable, bool>? CanCopyDirect { get; }
+
+    // WHY: The MySQL callback returns the measured ValueTask<bool> of HasMaterializedHostColumnsAsync unchanged; a
+    // Task<bool> delegate would allocate on every synchronous completion.
     internal Func<IQueryable, CancellationToken, ValueTask<bool>>? CanRepeatHostRows { get; }
     internal bool RequestIndex { get; }
     internal Func<IReadOnlyList<GraphNativeValueFacts>, bool>? CanIndex { get; }

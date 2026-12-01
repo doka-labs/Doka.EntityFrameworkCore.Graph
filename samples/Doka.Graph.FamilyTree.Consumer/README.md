@@ -18,8 +18,9 @@ the public Graph API. `FamilyTreeGraph : GraphAccess<Guid, Guid>` is a separate
 access type. `Person` remains an ordinary EF entity. Family and person IDs use
 plain `Guid`; an application can choose its own ID types separately.
 
-The complete [Host mapping](FamilyTreeContext.cs), [entities](FamilyRows.cs)
-and [service](FamilyTreeService.cs) are compiled example code. The project
+The complete [Host mapping](FamilyTreeContext.cs), entities ([family](Family.cs),
+[person](Person.cs), [parentage](Parentage.cs)) and [service](FamilyTreeService.cs)
+are compiled example code. The project
 references the common EF Graph package and selects the MySQL/MariaDB adapter in
 its executable startup. The mapping and service still accept a Host-configured
 native provider and matching Graph adapter through `DbContextOptions<FamilyTreeContext>`.

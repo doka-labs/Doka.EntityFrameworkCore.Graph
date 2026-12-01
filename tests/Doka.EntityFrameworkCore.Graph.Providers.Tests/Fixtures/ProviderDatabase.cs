@@ -1,5 +1,7 @@
 namespace Doka.Graph.Providers.Tests;
 
+// WHY: Releasing it runs database I/O (dropping the provider database), which this code performs only through
+// asynchronous APIs; a synchronous Dispose could only block on that I/O.
 /// <summary>Owns only a freshly claimed database or SQLite anchor and never adopts a preexisting store.</summary>
 internal sealed class ProviderDatabase : IAsyncDisposable
 {
@@ -336,10 +338,3 @@ internal sealed class ProviderDatabase : IAsyncDisposable
         ? new NpgsqlConnection(connectionString)
         : new SqlConnection(connectionString);
 }
-
-internal sealed record ProviderNativeFacts(
-    string Version,
-    int Major,
-    string? SourceId,
-    int? DatabaseLevel
-);

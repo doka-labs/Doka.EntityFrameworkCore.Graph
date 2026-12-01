@@ -153,6 +153,12 @@ public sealed class ProviderCostTests
 
         var original = await edge.ReadVersionAsync(cancellationToken);
 
+        // WHY: The SQL Server Host keeps EF's default decimal(18,2) fare column, which cannot hold this long scale;
+        // the rejection of such a value is covered by ProviderCostScaleTests.
+        var fare = database.Target.IsSqlServer
+            ? 0.12m
+            : 0.1234567890123456789m;
+
         // Act
         var noChange = await edge
             .IfVersion(original)
@@ -167,7 +173,7 @@ public sealed class ProviderCostTests
 
         await edge
             .WithCosts(ProviderGraph.Fare)
-            .SetAsync(0.1234567890123456789m, cancellationToken);
+            .SetAsync(fare, cancellationToken);
 
         await edge
             .WithCosts(ProviderGraph.Balance)
@@ -194,7 +200,7 @@ public sealed class ProviderCostTests
         Assert.Equal(GraphChangeOutcome.Unchanged, noChange.Outcome);
         Assert.Equal(original.Export(), unchanged.Export());
         Assert.Equal(9007199254740993L, changed.Cost);
-        Assert.Equal(0.1234567890123456789m, changed.Fare);
+        Assert.Equal(fare, changed.Fare);
         Assert.Equal(-9L, changed.Balance);
         Assert.IsType<GraphMutationRejectedException>(stale);
         Assert.Equal(1L, restored.Cost);

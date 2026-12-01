@@ -160,12 +160,18 @@ internal static class GraphRelationalFeatureDecoding
             // these boundary checks must retain rejection before calendar preparation.
             GraphRecurrence.Calendar
                 {
+                    // WHY: Host-supplied records can carry a runtime null Pattern despite the annotation; reject it
+                    // here.
                     // ReSharper disable once RedundantAlwaysMatchSubpattern
                     Pattern: not null,
 
+                    // WHY: Host-supplied records can carry a runtime null Window despite the annotation; reject it
+                    // here.
                     // ReSharper disable once RedundantAlwaysMatchSubpattern
                     Window: not null,
 
+                    // WHY: Host-supplied records can carry a runtime null ClockResolution despite the annotation;
+                    // reject it here.
                     // ReSharper disable once RedundantAlwaysMatchSubpattern
                     ClockResolution: not null,
                     TimeZoneId.Length: > 0,

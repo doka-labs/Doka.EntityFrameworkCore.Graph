@@ -140,6 +140,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
         AssertPrivateTagsAbsent(listener);
     }
 
+    // WHY: Releasing it runs database I/O (ending the transaction and closing the context), which this code performs
+    // only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
     private sealed class IndexDatabase : IAsyncDisposable
     {
         private readonly IndexContext _context;

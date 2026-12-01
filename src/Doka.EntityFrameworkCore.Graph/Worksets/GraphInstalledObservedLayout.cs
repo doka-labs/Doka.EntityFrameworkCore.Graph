@@ -83,47 +83,8 @@ internal sealed class GraphInstalledObservedLayout
         RequireKey(owner, ["OperationId"]);
         RequireKey(rows, ["OperationId", "Sequence"]);
 
-        if (owner
-                .GetForeignKeys()
-                .Any()
-            || owner
-                .GetIndexes()
-                .Any()
-            || rows
-                .GetForeignKeys()
-                .Count()
-            != 1
-            || rows
-                .GetForeignKeys()
-                .Single() is not { } foreign
-            || !ReferenceEquals(foreign.PrincipalEntityType, owner)
-            || !foreign.IsRequired
-            || foreign.IsUnique
-            || foreign.DeleteBehavior is not DeleteBehavior.Cascade
-            || !foreign
-                .Properties
-                .Select(property => property.Name)
-                .SequenceEqual(["OperationId"])
-            || !foreign
-                .PrincipalKey
-                .Properties
-                .Select(property => property.Name)
-                .SequenceEqual(["OperationId"]))
-        {
-            throw Invalid("The installed observed owner relationship differs from its operation-only contract.");
-        }
-
-        var stored = new IProperty[observed.Fields.Count];
-
-        for (var index = 0; index < stored.Length; index++)
-        {
-            var expected = observed.Fields[index].Carrier;
-            var actual = rows.FindProperty(expected.Name)
-                ?? throw Invalid("An installed observed field lost its exact source alias.");
-
-            GraphWorksetDescriptor.ValidateCopiedField(expected, actual, null);
-            stored[index] = actual;
-        }
+        RequireOwnerRelationship(owner, rows);
+        var stored = BindStoredFields(observed, rows);
 
         var tuples = Tuples(
             sources,
@@ -168,6 +129,62 @@ internal sealed class GraphInstalledObservedLayout
                     .Distinct()
                     .ToArray())
             ?? throw Invalid("An installed observed purpose lost its complete native lookup tuple.");
+    }
+
+    private static void RequireOwnerRelationship(
+        IEntityType owner,
+        IEntityType rows
+    )
+    {
+        if (owner
+                .GetForeignKeys()
+                .Any()
+            || owner
+                .GetIndexes()
+                .Any()
+            || rows
+                .GetForeignKeys()
+                .Count()
+            != 1
+            || rows
+                .GetForeignKeys()
+                .Single() is not { } foreign
+            || !ReferenceEquals(foreign.PrincipalEntityType, owner)
+            || !foreign.IsRequired
+            || foreign.IsUnique
+            || foreign.DeleteBehavior is not DeleteBehavior.Cascade
+            || !foreign
+                .Properties
+                .Select(property => property.Name)
+                .SequenceEqual(["OperationId"])
+            || !foreign
+                .PrincipalKey
+                .Properties
+                .Select(property => property.Name)
+                .SequenceEqual(["OperationId"]))
+        {
+            throw Invalid("The installed observed owner relationship differs from its operation-only contract.");
+        }
+    }
+
+    private static IProperty[] BindStoredFields(
+        GraphObservedRelationLayout observed,
+        IEntityType rows
+    )
+    {
+        var stored = new IProperty[observed.Fields.Count];
+
+        for (var index = 0; index < stored.Length; index++)
+        {
+            var expected = observed.Fields[index].Carrier;
+            var actual = rows.FindProperty(expected.Name)
+                ?? throw Invalid("An installed observed field lost its exact source alias.");
+
+            GraphWorksetDescriptor.ValidateCopiedField(expected, actual, null);
+            stored[index] = actual;
+        }
+
+        return stored;
     }
 
     /// <summary>Selects only real declared principal occurrences consumed by navigation and owner roles.</summary>

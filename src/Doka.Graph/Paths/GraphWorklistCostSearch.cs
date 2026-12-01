@@ -1,5 +1,8 @@
 namespace Doka.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Relaxes exact signed labels in a fair FIFO worklist with immutable negative-cycle witnesses.</summary>
 internal static class GraphWorklistCostSearch
 {
@@ -61,6 +64,8 @@ internal static class GraphWorklistCostSearch
         return result;
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Keeps the worklist owner outside the failure boundary so cleanup cannot replace a read failure.
     /// </summary>
@@ -135,29 +140,18 @@ internal static class GraphWorklistCostSearch
                             continue;
                         }
 
-                        var cost = GraphCostRules.Cost<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
+                        if (ClosesCycle(
+                            source,
+                            target,
+                            state,
+                            work,
+                            parent,
                             in projection,
-                            false);
-
-                        if (state.ClosesNegativeCycle(parent, projection.Structural.Neighbor, cost))
+                            candidateChanged))
                         {
                             cycle = true;
 
                             break;
-                        }
-
-                        var improved = state.Improve(parent, in projection, cost, false, true);
-
-                        if (improved < 0)
-                        {
-                            continue;
-                        }
-
-                        work.Add(projection.Structural.Neighbor);
-
-                        if (source.NodeComparer.Equals(projection.Structural.Neighbor, target))
-                        {
-                            candidateChanged?.Invoke(improved);
                         }
                     }
 
@@ -198,6 +192,49 @@ internal static class GraphWorklistCostSearch
         return state.TryCurrent(target, out var winner)
             ? winner
             : -1;
+    }
+
+    /// <summary>Relaxes one admitted arc; true when it closes a negative cycle instead.</summary>
+    private static bool ClosesCycle<TGraphKey, TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
+        IGraphCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost> source,
+        TNodeKey target,
+        GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic> state,
+        Worklist<TNodeKey> work,
+        int parent,
+        in GraphCostArc<TNodeKey, TEdgeKey, TCost> projection,
+        Action<int>? candidateChanged
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+        where TCost : struct
+        where TExact : struct
+        where TArithmetic : struct, IGraphCostArithmetic<TCost, TExact>
+    {
+        var cost = GraphCostRules.Cost<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
+            in projection,
+            false);
+
+        if (state.ClosesNegativeCycle(parent, projection.Structural.Neighbor, cost))
+        {
+            return true;
+        }
+
+        var improved = state.Improve(parent, in projection, cost, false, true);
+
+        if (improved < 0)
+        {
+            return false;
+        }
+
+        work.Add(projection.Structural.Neighbor);
+
+        if (source.NodeComparer.Equals(projection.Structural.Neighbor, target))
+        {
+            candidateChanged?.Invoke(improved);
+        }
+
+        return false;
     }
 
     /// <summary>Owns each queued node and its duplicate-suppression handle as two separate records.</summary>

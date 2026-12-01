@@ -274,8 +274,8 @@ components retain an explicit integrity qualification requirement.
 ### Implementation References
 
 - [Typed model builder](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelBuilder.cs),
-  [selections](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphSelections.cs)
-  and [declarations](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphDeclarations.cs).
+  [selections](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphSelection.cs)
+  and [declarations](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphDefinitionDeclaration.cs).
 - [Compiler](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelCompiler.cs),
   [validator](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelValidator.cs)
   and [endpoint descriptor](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphKeyDescriptor.cs).

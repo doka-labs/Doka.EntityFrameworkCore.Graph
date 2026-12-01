@@ -1,0 +1,215 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+internal sealed partial class GraphRelationalSetTable
+{
+    /// <inheritdoc />
+    internal override async ValueTask<string> CreateLookupAsync(
+        IReadOnlyList<IReadOnlyList<string>> tuples,
+        CancellationToken cancellationToken
+    )
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var eligible = new bool[tuples.Count];
+
+        for (var index = 0; index < tuples.Count; index++)
+        {
+            var tuple = tuples[index];
+            List<GraphNativeValueFacts> facts = [];
+
+            // WHY: Qualify each indexed tuple column in order before the native index budget is evaluated.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var columnIndex = 0; columnIndex < tuple.Count; columnIndex++)
+            {
+                var column = tuple[columnIndex];
+                var property = Metadata.FindProperty(column)
+                    ?? throw new InvalidOperationException("A result lookup requires its complete existing tuple.");
+
+                var native = !Installed && Coordinate(column) is { } component
+                    ? await _session
+                        .QualifyWorkspaceCoordinateAsync(
+                            _binding.Descriptor,
+                            component,
+                            cancellationToken,
+                            property)
+                        .ConfigureAwait(false)
+                    : GraphRelationalResultLookupLayout.Value(
+                        property.GetRelationalTypeMapping(),
+                        null,
+                        property.GetMaxLength());
+
+                facts.Add(native with { MaxLength = native.MaxLength ?? property.GetMaxLength() });
+            }
+
+            eligible[index] = _dialect.CanIndexLookup(facts, _session);
+        }
+
+        var (inline, separate) = PlanLookupIndexes(tuples, eligible);
+
+        var address = await CreateCoreAsync(inline, cancellationToken)
+            .ConfigureAwait(false);
+
+        MarkUnindexed(address, tuples, eligible);
+
+        foreach (var (name, columns) in separate)
+        {
+            await ExecuteAsync(
+                    _dialect.CreateLookupIndexSql(address, name, columns),
+                    [],
+                    null,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return address;
+    }
+
+    /// <summary>Splits covering temporary lookups into inline table declarations and later native statements.</summary>
+    private (List<string> Inline, List<(string Name, string Columns)> Separate) PlanLookupIndexes(
+        IReadOnlyList<IReadOnlyList<string>> tuples,
+        bool[] eligible
+    )
+    {
+        List<string> inline = [];
+        List<(string Name, string Columns)> separate = [];
+
+        if (Installed)
+        {
+            return (inline, separate);
+        }
+
+        foreach (var index in GraphResultLookupLayout.Covers(tuples, eligible))
+        {
+            var name = Quote(
+                "dg_lk_"
+                + Guid
+                    .NewGuid()
+                    .ToString("N"));
+
+            var columns = string.Join(
+                ", ",
+                tuples[index]
+                    .Select(Quote));
+
+            if (_dialect.InlineLookupIndexSql(name, columns) is { } declaration)
+            {
+                inline.Add(declaration);
+            }
+            else
+            {
+                separate.Add((name, columns));
+            }
+        }
+
+        return (inline, separate);
+    }
+
+    /// <summary>Marks each ineligible tuple in the role's relation SQL instead of narrowing its native domain.</summary>
+    private void MarkUnindexed(
+        string address,
+        IReadOnlyList<IReadOnlyList<string>> tuples,
+        bool[] eligible
+    )
+    {
+        for (var index = 0; index < tuples.Count; index++)
+        {
+            if (!eligible[index])
+            {
+                // WHY: Optional access paths never truncate or reject a complete native equality domain.
+                Require(address)
+                    .UnindexedLookups
+                    .Add(
+                        $$""" /* unindexed reference lookup: {{string.Join(",", tuples[index])}} */""");
+            }
+        }
+    }
+
+    private IEntityType InstalledRole()
+    {
+        if (_roles.Count >= GraphWorksetDescriptor.ResultRoles.Count)
+        {
+            throw new InvalidOperationException("The finite result-role inventory is exhausted.");
+        }
+
+        var entity = _binding.Descriptor.Workset.Model.FindEntityType(
+            _binding.Descriptor.Workset.ResultStorageEntityName(GraphWorksetDescriptor.ResultRoles[_roles.Count]))!;
+
+        GraphRelationalResultLookupLayout.Require(entity, _binding.Descriptor, _roles.Count, _dialect);
+
+        return entity;
+    }
+
+    private string FieldSql(
+        IProperty property,
+        GraphNativeValueFacts? native
+    )
+    {
+        var field = $$"""
+            {{Quote(property.Name)}} {{
+                native?.ColumnType
+                ?? property.GetRelationalTypeMapping()
+                    .StoreType
+            }}
+            """;
+
+        if (native is not null)
+        {
+            field += _dialect.CollationSql(native, _sql);
+        }
+
+        return field
+            + true switch
+            {
+                _ when property.Name == "Sequence" => " NOT NULL PRIMARY KEY",
+                _ when property.IsNullable => " NULL",
+                _ => " NOT NULL",
+            };
+    }
+
+    internal override string RelationSql(
+        string address
+    )
+    {
+        var role = Require(address);
+
+        return $$"""
+            SELECT {{string.Join(", ", Metadata.GetProperties().Select(property => Quote(property.Name)))}}
+            FROM {{address}}
+            WHERE {{ScopePredicate()}}{{string.Concat(role.UnindexedLookups)}}
+            """;
+    }
+
+    internal override IQueryable<Dictionary<string, object>> Root(
+        string address
+    ) => RootSql(RelationSql(address));
+
+    internal override IQueryable<Dictionary<string, object>> RootSql(
+        string sql
+    )
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _session.Validate(_execution, CancellationToken.None);
+        using var command = _session
+            .Context
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        var parameters = ScopeParameters()
+            .Select(parameter => parameter.Create(command))
+            .Cast<object>()
+            .ToArray();
+
+        var query = _session
+            .Context
+            .Set<Dictionary<string, object>>(Metadata.Name)
+            .FromSqlRaw(sql, parameters)
+            .AsNoTracking();
+
+        if (_published)
+        {
+            new RootReceipts(_knownRoots).Visit(query.Expression);
+        }
+
+        return query;
+    }
+}

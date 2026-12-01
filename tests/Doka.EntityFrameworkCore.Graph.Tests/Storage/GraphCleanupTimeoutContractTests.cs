@@ -114,10 +114,10 @@ public sealed class GraphCleanupTimeoutContractTests
             IProperty? installedColumn = null
         ) => throw new NotSupportedException("The timeout unit contract cannot qualify native column facts.");
 
-        internal override ValueTask RequireReadViewAsync(
+        internal override Task RequireReadViewAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
-        ) => ValueTask.CompletedTask;
+        ) => Task.CompletedTask;
 
         public override ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }

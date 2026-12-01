@@ -92,7 +92,7 @@ internal sealed partial class SqlServerGraphReadPlatform
             return result ?? throw DomainConflict();
         }
 
-        protected override ValueTask ValidateDeclaredCoordinateAsync(
+        protected override Task ValidateDeclaredCoordinateAsync(
             GraphPropertyDescriptor declaration,
             GraphRelationalCoordinateFacts actual,
             CancellationToken cancellationToken
@@ -111,7 +111,7 @@ internal sealed partial class SqlServerGraphReadPlatform
                 }
             }
 
-            return ValueTask.CompletedTask;
+            return Task.CompletedTask;
         }
 
         protected override async ValueTask<GraphRelationalCoordinateFacts> CaptureVirtualCoordinateAsync(

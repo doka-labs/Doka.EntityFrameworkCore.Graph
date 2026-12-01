@@ -1,35 +1,5 @@
 namespace Doka.Graph;
 
-/// <summary>Loads bounded raw source addresses without examining or validating their eventual edge facts.</summary>
-internal interface IGraphEdgePrefetchSource<in TNodeKey>
-    where TNodeKey : notnull
-{
-    /// <summary>Gets whether this request selected actual early-source reading.</summary>
-    bool IsPrefetchEnabled { get; }
-
-    /// <summary>Prepares only future frontier sources in their existing operation and native read view.</summary>
-    ValueTask PrefetchEdgesAsync(
-        IEnumerable<TNodeKey> nodes,
-        GraphTraversalDirection direction,
-        GraphExecutionScope execution,
-        CancellationToken cancellationToken
-    );
-}
-
-/// <summary>Can retain one raw address page before normal demand charges and projects its edge facts.</summary>
-internal interface IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey> : IGraphEdgeCursor<TNodeKey, TEdgeKey>
-    where TNodeKey : notnull
-    where TEdgeKey : notnull
-{
-    /// <summary>Gets raw-address backing slots, excluding native provider buffers.</summary>
-    int PreparedCapacity { get; }
-
-    /// <summary>Closes its native reader before returning; no transition or feature is examined.</summary>
-    ValueTask PrepareAsync(
-        CancellationToken cancellationToken
-    );
-}
-
 // WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
 // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
 // offers only DisposeAsync.
@@ -118,7 +88,7 @@ internal sealed class GraphEdgePrefetchCache<TNodeKey, TEdgeKey> : IAsyncDisposa
     }
 
     /// <summary>Loads at most the configured future-source bound without overlapping any native reader.</summary>
-    internal async ValueTask PrepareAsync(
+    internal async Task PrepareAsync(
         IEnumerable<TNodeKey> nodes,
         GraphTraversalDirection direction,
         int maximum,

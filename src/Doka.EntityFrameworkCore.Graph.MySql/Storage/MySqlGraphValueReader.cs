@@ -46,51 +46,7 @@ internal static class MySqlGraphValueReader
             or "year"
             or "bit")
         {
-            decimal integer = value switch
-            {
-                sbyte number => number,
-                byte number => number,
-                short number => number,
-                ushort number => number,
-                int number => number,
-                uint number => number,
-                long number => number,
-                ulong number => number,
-                _ => throw InvalidWire(),
-            };
-
-            try
-            {
-                return Type.GetTypeCode(provider) switch
-                {
-                    TypeCode.SByte => checked((sbyte)integer),
-                    TypeCode.Byte => checked((byte)integer),
-                    TypeCode.Int16 => checked((short)integer),
-                    TypeCode.UInt16 => checked((ushort)integer),
-                    TypeCode.Int32 => checked((int)integer),
-                    TypeCode.UInt32 => checked((uint)integer),
-                    TypeCode.Int64 => checked((long)integer),
-                    TypeCode.UInt64 => checked((ulong)integer),
-                    TypeCode.Decimal => integer,
-                    TypeCode.Boolean when integer is 0 or 1 => integer == 1,
-
-                    // WHY: Boolean accepts only its guarded binary domain; other codes are not integer transports.
-                    TypeCode.Boolean
-                        or TypeCode.Empty
-                        or TypeCode.Object
-                        or TypeCode.DBNull
-                        or TypeCode.Char
-                        or TypeCode.Single
-                        or TypeCode.Double
-                        or TypeCode.DateTime
-                        or TypeCode.String => throw InvalidWire(),
-                    _ => throw InvalidWire(),
-                };
-            }
-            catch (OverflowException)
-            {
-                throw InvalidWire();
-            }
+            return IntegerValue(value, provider);
         }
 
         if (provider == typeof(DateOnly)
@@ -117,6 +73,61 @@ internal static class MySqlGraphValueReader
         }
 
         throw InvalidWire();
+    }
+
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
+    /// <summary>Converts a native integer transport into its provider integer or boolean domain.</summary>
+    private static object IntegerValue(
+        object value,
+        Type provider
+    )
+    {
+        decimal integer = value switch
+        {
+            sbyte number => number,
+            byte number => number,
+            short number => number,
+            ushort number => number,
+            int number => number,
+            uint number => number,
+            long number => number,
+            ulong number => number,
+            _ => throw InvalidWire(),
+        };
+
+        try
+        {
+            return Type.GetTypeCode(provider) switch
+            {
+                TypeCode.SByte => checked((sbyte)integer),
+                TypeCode.Byte => checked((byte)integer),
+                TypeCode.Int16 => checked((short)integer),
+                TypeCode.UInt16 => checked((ushort)integer),
+                TypeCode.Int32 => checked((int)integer),
+                TypeCode.UInt32 => checked((uint)integer),
+                TypeCode.Int64 => checked((long)integer),
+                TypeCode.UInt64 => checked((ulong)integer),
+                TypeCode.Decimal => integer,
+                TypeCode.Boolean when integer is 0 or 1 => integer == 1,
+
+                // WHY: Boolean accepts only its guarded binary domain; other codes are not integer transports.
+                TypeCode.Boolean
+                    or TypeCode.Empty
+                    or TypeCode.Object
+                    or TypeCode.DBNull
+                    or TypeCode.Char
+                    or TypeCode.Single
+                    or TypeCode.Double
+                    or TypeCode.DateTime
+                    or TypeCode.String => throw InvalidWire(),
+                _ => throw InvalidWire(),
+            };
+        }
+        catch (OverflowException)
+        {
+            throw InvalidWire();
+        }
     }
 
     private static GraphQueryException InvalidWire() => new(

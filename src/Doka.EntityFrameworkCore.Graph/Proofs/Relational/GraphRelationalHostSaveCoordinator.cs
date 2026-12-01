@@ -151,10 +151,14 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                                 ? GraphNodeIndexHostSave.Create(
                                     plan,
 
+                                    // WHY: The synchronous index callback reads targets.Binding before the targets are
+                                    // released.
                                     // ReSharper disable once AccessToDisposedClosure
                                     targets.Binding,
                                     (change, _, _) => ValueTask.FromResult<IReadOnlyList<GraphInstanceKey>>(
 
+                                        // WHY: The synchronous index callback reads targets before the targets are
+                                        // released.
                                         // ReSharper disable once AccessToDisposedClosure
                                         targets
                                             .ForEntry(change.Entry)

@@ -96,7 +96,7 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
         )
             : base(lease) { }
 
-        internal async ValueTask RequireNativeDatabaseAsync(
+        internal async Task RequireNativeDatabaseAsync(
             CancellationToken cancellationToken
         )
         {
@@ -128,7 +128,7 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
             Validate(Lease.Execution, cancellationToken);
         }
 
-        internal override async ValueTask RequireReadViewAsync(
+        internal override async Task RequireReadViewAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )

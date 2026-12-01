@@ -17,7 +17,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
         private MySqlGraphMutationScope Frame => _owner.Frame;
 
-        internal async ValueTask PrepareAsync(
+        internal async Task PrepareAsync(
             GraphPrivateProofSchema.Binding expected,
             CancellationToken cancellationToken
         )

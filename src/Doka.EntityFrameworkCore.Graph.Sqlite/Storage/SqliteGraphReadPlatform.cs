@@ -94,7 +94,7 @@ internal sealed partial class SqliteGraphReadPlatform : GraphRelationalReadPlatf
         )
             : base(lease) { }
 
-        internal async ValueTask RequireNativeLibraryAsync(
+        internal async Task RequireNativeLibraryAsync(
             CancellationToken cancellationToken
         )
         {
@@ -138,7 +138,7 @@ internal sealed partial class SqliteGraphReadPlatform : GraphRelationalReadPlatf
             }
         }
 
-        internal override async ValueTask RequireReadViewAsync(
+        internal override async Task RequireReadViewAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )

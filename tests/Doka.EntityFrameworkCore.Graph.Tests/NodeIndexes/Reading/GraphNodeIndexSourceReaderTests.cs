@@ -257,9 +257,9 @@ public sealed class GraphNodeIndexSourceReaderTests
         var selection = Selection(source, row => row.Active);
 
         // Act
-        // WHY: Record.Exception invokes this validation callback synchronously before context disposal.
         var failure = Record.Exception(() =>
 
+            // WHY: Record.Exception invokes this validation callback synchronously before context disposal.
             // ReSharper disable once AccessToDisposedClosure
             GraphNodeIndexSourceReader.Project<Guid>(context, source, selection, GraphInstanceKey.Of(1), 0, null));
 

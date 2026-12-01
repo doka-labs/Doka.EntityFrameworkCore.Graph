@@ -1,32 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Describes one exact typed staging cell, including its mapped native comparison origin.</summary>
-internal sealed record GraphRelationalMutationInputColumn(
-    string Name,
-    RelationalTypeMapping Mapping,
-    GraphSourceDescriptor? Source,
-    IProperty? Property,
-    GraphRelationalCoordinateFacts? NativeFacts = null
-);
-
-// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
-// exchange them as object.
-/// <summary>Retains one bounded native input row and its exact insertion ordinal.</summary>
-internal sealed record GraphRelationalMutationInputRow(
-    long Ordinal,
-    object?[] Values
-);
-
-/// <summary>Supplies the genuine native correlation relation joined to generated output ordinals.</summary>
-
-// WHY: SqlQueryRaw materializes this row from the native correlation columns.
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed record GraphBulkCorrelationRow<TCorrelation>(
-    long Ordinal,
-    TCorrelation Value
-)
-    where TCorrelation : notnull;
-
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 // WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
 // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
 // offers only DisposeAsync.
@@ -37,7 +13,7 @@ internal abstract class GraphRelationalMutationInputStage : IAsyncDisposable
     public abstract ValueTask DisposeAsync();
 
     /// <summary>Moves captured cells into private native storage, optionally sealing their complete input.</summary>
-    internal abstract ValueTask ForceDatabaseAsync(
+    internal abstract Task ForceDatabaseAsync(
         CancellationToken cancellationToken,
         bool seal = true
     );
@@ -45,7 +21,7 @@ internal abstract class GraphRelationalMutationInputStage : IAsyncDisposable
     // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
     // object.
     /// <summary>Appends one snapshotted input using each cell's actual mapped native transport.</summary>
-    internal abstract ValueTask AppendAsync(
+    internal abstract Task AppendAsync(
         object?[] values,
         CancellationToken cancellationToken
     );
@@ -93,7 +69,7 @@ internal abstract class GraphRelationalMutationInputStage : IAsyncDisposable
         "This input stage cannot attribute a captured native physical identity to its insertion ordinal.");
 
     /// <summary>Marks a captured physical original as handled without depending on a surviving LIVE row.</summary>
-    internal abstract ValueTask MarkPhysicalHandledAsync(
+    internal abstract Task MarkPhysicalHandledAsync(
         GraphModelDescriptor definition,
         GraphRelationalMutationRow point,
         IReadOnlyList<(int ColumnOrdinal, IProperty Property)> locator,

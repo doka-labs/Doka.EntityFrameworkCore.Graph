@@ -12,7 +12,7 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
     internal override string ProviderName => "Microsoft.EntityFrameworkCore.Sqlite";
     internal override bool ProtectionSurvivesSavepointRollback => true;
 
-    internal override async ValueTask RequireTransactionAsync(
+    internal override async Task RequireTransactionAsync(
         GraphRelationalSessionLease lease,
         CancellationToken cancellationToken
     )
@@ -57,7 +57,7 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
         lease.Validate(lease.Execution, cancellationToken);
     }
 
-    internal override async ValueTask ProtectAsync(
+    internal override async Task ProtectAsync(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
         GraphInstanceKey graphKey,

@@ -123,7 +123,7 @@ internal abstract partial class GraphRelationalEfQueryExecutor
         }
     }
 
-    internal override async ValueTask PrepareHostAsync<TGraphKey, TNodeKey, TEdgeKey>(
+    internal override async Task PrepareHostAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         IQueryable source,
         GraphQueryReadContext context,
@@ -141,7 +141,7 @@ internal abstract partial class GraphRelationalEfQueryExecutor
             .ConfigureAwait(false);
     }
 
-    internal override async ValueTask PrepareResultQueryAsync<TGraphKey, TNodeKey, TEdgeKey>(
+    internal override async Task PrepareResultQueryAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         IQueryable query,
         GraphQueryReadContext context,

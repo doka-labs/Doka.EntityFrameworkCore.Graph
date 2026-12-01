@@ -5,7 +5,7 @@ internal static partial class MySqlGraphNodeWriter
     // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
     // ADO.NET exchange them as object.
     /// <summary>Lends the existing protected native session only when an actual live-index input changed.</summary>
-    private static async ValueTask PublishIndexesAsync(
+    private static async Task PublishIndexesAsync(
         MySqlGraphMutationScope scope,
         GraphBinding binding,
         GraphInstanceKey graphKey,

@@ -90,7 +90,7 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics
         }
 
         // WHY: Only rejection cleanup is asynchronous; cancellation cannot strand the intercepted reader.
-        internal async ValueTask ReadyReaderAsync(
+        internal async Task ReadyReaderAsync(
             InterceptionResult<DbDataReader> result
         )
         {
@@ -126,7 +126,7 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics
             }
         }
 
-        private async ValueTask ReleaseRejectedAsync(
+        private async Task ReleaseRejectedAsync(
             DbDataReader? reader
         )
         {

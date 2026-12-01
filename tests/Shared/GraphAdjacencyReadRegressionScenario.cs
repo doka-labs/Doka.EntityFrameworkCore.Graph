@@ -303,21 +303,3 @@ internal static class GraphAdjacencyReadRegressionScenario
         Assert.All(pairs, pair => Assert.True(pair.IsDirect));
     }
 }
-
-internal sealed class GraphOwnerWitnessAccess : GraphAccess<long, long, long>;
-
-internal sealed class GraphOwnerWitnessOriginal
-{
-    public long StorageId { get; set; }
-    public long GraphId { get; set; }
-    public long LogicalId { get; set; }
-    public long Source { get; set; }
-    public long Target { get; set; }
-    public bool Enabled { get; set; } = true;
-}
-
-internal sealed record GraphOwnerWitnessResult(
-    int Changed,
-    int AfterCount,
-    bool IsValid
-);

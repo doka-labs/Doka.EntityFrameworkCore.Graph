@@ -4,6 +4,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
 {
     internal NativeMaintenanceQualification? Qualification { get; private set; }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private protected override async Task VerifyAsync(
         CancellationToken cancellationToken
     )
@@ -49,31 +51,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
                     row => row.Active,
                     cancellationToken);
 
-            if (saved != 1
-                || active != Nodes - 1
-                || commands == 0
-                || !snapshot.IsValid
-                || snapshot.ObservedRetained != 0
-                || (Database.IsMySql && driverCommands is not > 0))
-            {
-                foreach (var role in snapshot.Roles)
-                {
-                    if (role.Current != 0
-                        || role.Acquired != role.Released)
-                    {
-                        Console.WriteLine(
-                            $"Role {role.Role}: current={role.Current}, "
-                            + $"acquired={role.Acquired}, released={role.Released}");
-                    }
-                }
-
-                throw new InvalidOperationException(
-                    $"""
-                    Native index maintenance did not preserve its exact Host ledger:
-                    saved={saved}, active={active}, commands={commands}, invalidity={snapshot.Invalidity},
-                    remaining={snapshot.ObservedRetained}, acquired={snapshot.Acquired}, released={snapshot.Released}.
-                    """);
-            }
+            RequireExactLedger(saved, active, commands, driverCommands, snapshot);
 
             if (!IsReference)
             {
@@ -97,25 +75,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
                 }
             }
 
-            Qualification = new NativeMaintenanceQualification(
-                saved,
-                active,
-                commands,
-                driverCommands,
-                snapshot.ObservedPeak,
-                snapshot.ObservedRetained,
-                snapshot.Work(GraphObservationMetric.ExaminedTransitions),
-                snapshot.IsValid);
-
-            // WHY: Diagnostic recording runs only during qualification; measured invocations carry no probe/collector.
-            Console.WriteLine(
-                $"""
-                Native maintenance: indexed={!IsReference}, storage={Storage}, nodes={Nodes}, saved={saved}
-                Intercepted commands={commands}, peak retained={snapshot.ObservedPeak}
-                Remaining retained={snapshot.ObservedRetained}
-                MySqlConnector Execute activities={driverCommands?.ToString(CultureInfo.InvariantCulture) ?? "n/a"}
-                Observed work={snapshot.Work(GraphObservationMetric.ExaminedTransitions)}
-                """);
+            Record(saved, active, commands, driverCommands, snapshot);
         }
         catch (Exception primary)
         {
@@ -151,16 +111,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
             .AsNoTracking()
             .SingleAsync(row => row.Id == Nodes / 2 + 1, cancellationToken);
 
-        if (activeAfterRollback != Nodes
-            || !original.Active
-
-            // WHY: Cleanup must restore the exact fixture coordinate; a tolerance would hide a partial restore.
-            // ReSharper disable once CompareOfFloatsByEqualityOperator
-            || original.X != original.Id
-            || original.Rank != original.Id)
-        {
-            throw new InvalidOperationException("Iteration cleanup did not restore the authoritative fixture values.");
-        }
+        RequireRestored(activeAfterRollback, original);
 
         if (!IsReference)
         {
@@ -177,16 +128,85 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
             }
         }
     }
-}
 
-/// <summary>Retains data-only correctness and work evidence outside the measured native operation.</summary>
-internal sealed record NativeMaintenanceQualification(
-    int SavedRows,
-    int ActiveRows,
-    int InterceptedCommands,
-    long? DriverExecuteActivities,
-    long PeakRetained,
-    long RemainingRetained,
-    long ExaminedWork,
-    bool Valid
-);
+    private void RequireExactLedger(
+        int saved,
+        int active,
+        int commands,
+        long? driverCommands,
+        GraphExecutionObservations.Snapshot snapshot
+    )
+    {
+        if (saved != 1
+            || active != Nodes - 1
+            || commands == 0
+            || !snapshot.IsValid
+            || snapshot.ObservedRetained != 0
+            || (Database.IsMySql && driverCommands is not > 0))
+        {
+            foreach (var role in snapshot.Roles)
+            {
+                if (role.Current != 0
+                    || role.Acquired != role.Released)
+                {
+                    Console.WriteLine(
+                        $"Role {role.Role}: current={role.Current}, "
+                        + $"acquired={role.Acquired}, released={role.Released}");
+                }
+            }
+
+            throw new InvalidOperationException(
+                $"""
+                Native index maintenance did not preserve its exact Host ledger:
+                saved={saved}, active={active}, commands={commands}, invalidity={snapshot.Invalidity},
+                remaining={snapshot.ObservedRetained}, acquired={snapshot.Acquired}, released={snapshot.Released}.
+                """);
+        }
+    }
+
+    private void Record(
+        int saved,
+        int active,
+        int commands,
+        long? driverCommands,
+        GraphExecutionObservations.Snapshot snapshot
+    )
+    {
+        Qualification = new NativeMaintenanceQualification(
+            saved,
+            active,
+            commands,
+            driverCommands,
+            snapshot.ObservedPeak,
+            snapshot.ObservedRetained,
+            snapshot.Work(GraphObservationMetric.ExaminedTransitions),
+            snapshot.IsValid);
+
+        // WHY: Diagnostic recording runs only during qualification; measured invocations carry no probe/collector.
+        Console.WriteLine(
+            $"""
+            Native maintenance: indexed={!IsReference}, storage={Storage}, nodes={Nodes}, saved={saved}
+            Intercepted commands={commands}, peak retained={snapshot.ObservedPeak}
+            Remaining retained={snapshot.ObservedRetained}
+            MySqlConnector Execute activities={driverCommands?.ToString(CultureInfo.InvariantCulture) ?? "n/a"}
+            Observed work={snapshot.Work(GraphObservationMetric.ExaminedTransitions)}
+            """);
+    }
+
+    private void RequireRestored(
+        int activeAfterRollback,
+        MaintenanceNode original
+    )
+    {
+        if (activeAfterRollback != Nodes
+            || !original.Active
+
+            // WHY: Cleanup must restore the exact fixture coordinate; a tolerance would hide a partial restore.
+            // ReSharper disable once CompareOfFloatsByEqualityOperator
+            || original.X != original.Id
+            || original.Rank != original.Id)
+        {
+            throw new InvalidOperationException("Iteration cleanup did not restore the authoritative fixture values.");
+        }
+    }
+}

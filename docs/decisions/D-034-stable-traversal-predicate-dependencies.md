@@ -235,7 +235,7 @@ delegate/expression representation alone does not change that semantic role.
 - [Structural request](../../src/Doka.EntityFrameworkCore.Graph/Queries/GraphStructuralRequest.cs)
   copies predicate lists; list isolation does not deep-freeze referenced state.
 - [Native EF source composition](../../src/Doka.EntityFrameworkCore.Graph.MySql/Traversal/MySqlGraphSourceQuery.cs)
-  and [native projection expressions](../../src/Doka.EntityFrameworkCore.Graph.MySql/Traversal/MySqlGraphProjection.cs)
+  and [native projection expressions](../../src/Doka.EntityFrameworkCore.Graph.MySql/Traversal/MySqlGraphEdgeRowProjection.cs)
   preserve the existing native translation boundary.
 - [Native admission controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphTraversalAdmissionTests.cs)
   contain the executed reusable-description captured-value regression and

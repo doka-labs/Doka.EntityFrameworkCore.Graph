@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
+// WHY: Releasing it runs database I/O (disposing the service provider that owns the database contexts), which this code
+// performs only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
 /// <summary>Shares compatible native roots across isolated databases until all assembly contexts have ended.</summary>
 internal sealed class NativeServiceProviderOwner : IAsyncDisposable
 {

@@ -1,14 +1,5 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Names only structural terminals implemented by the current execution boundary.</summary>
-internal enum GraphStructuralOperation { ContainsNode, Reachability, FindPath, ShortestPath }
-
-/// <summary>Retains an explicit mapped host-data admission predicate without compiling it in process.</summary>
-internal sealed record GraphTraversalDataPredicate(
-    Type EntityType,
-    LambdaExpression Predicate
-);
-
 /// <summary>Captures required pair operands separately from the shared graph read description.</summary>
 internal sealed class GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>
     : GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>

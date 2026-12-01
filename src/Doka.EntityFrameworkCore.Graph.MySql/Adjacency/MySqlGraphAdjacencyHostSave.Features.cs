@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphAdjacencyHostSave
 {
     /// <summary>Retains the actual declared feature ranges before the admitted Host persistence step.</summary>
-    internal async ValueTask PrepareFeaturesAsync(
+    internal async Task PrepareFeaturesAsync(
         CancellationToken cancellationToken
     )
     {
@@ -25,7 +25,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
     }
 
     /// <summary>Captures affected owners from the same frozen preflight entries before Host writes.</summary>
-    private async ValueTask PrepareAffectedFeaturesAsync(
+    private async Task PrepareAffectedFeaturesAsync(
         CancellationToken cancellationToken
     )
     {
@@ -84,7 +84,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
     }
 
     /// <summary>Checks complete affected owners after actual writes and before proof or effect publication.</summary>
-    internal async ValueTask ValidateFeaturesAsync(
+    internal async Task ValidateFeaturesAsync(
         GraphHostProofSaveAttempt attempt,
         CancellationToken cancellationToken
     )
@@ -147,7 +147,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
-    private static async ValueTask ValidateFeatureInputAsync(
+    private static async Task ValidateFeatureInputAsync(
         MySqlGraphWriteProtection protection,
         GraphSourceDescriptor source,
         Func<IProperty, object?> value,
@@ -237,6 +237,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                         // ReSharper disable once AccessToDisposedClosure
                         property => page.Root.Value(
 
+                            // WHY: The page indexer is read in the same validation call, before this iteration disposes
+                            // page.
                             // ReSharper disable once AccessToDisposedClosure
                             page[ordinal],
                             property),

@@ -134,15 +134,15 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             var origin = origins[index];
             var matches = await search.NearestAsync(new[] { origin }, 5, cancellationToken);
 
-            // WHY: Preserve iterator-specific ToArray materialization; spread allocation equivalence is unproved.
             actual.Add(
                 matches
                     .Select(match => match.Node.Key)
 
+                    // WHY: Preserve iterator-specific ToArray materialization; spread allocation equivalence is
+                    // unproved.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray());
 
-            // WHY: The independent oracle keeps its existing materialization rather than an unproved spread rewrite.
             expected.Add(
                 rows
                     .OrderBy(row => Math.Abs(row.Coordinates.Span[0] - origin))
@@ -150,6 +150,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
                     .Take(5)
                     .Select(row => row.Key)
 
+                    // WHY: The independent oracle keeps its existing materialization rather than an unproved spread
+                    // rewrite.
                     // ReSharper disable once UseCollectionExpression
                     .ToArray());
         }

@@ -195,9 +195,12 @@ implicitly choose a temporal view.
 
 ### Implementation References
 
-- [Public group and capture descriptions](../../src/Doka.EntityFrameworkCore.Graph/Mutations/GraphMutationGroups.cs).
+- [Public groups](../../src/Doka.EntityFrameworkCore.Graph/Mutations/GraphMutationWriter.Groups.cs) and
+  [capture descriptions](../../src/Doka.EntityFrameworkCore.Graph/Mutations/GraphMutationCapture.cs).
 - [Scoped effects](../../src/Doka.EntityFrameworkCore.Graph/Mutations/GraphMutationEffects.cs).
-- [Public version values](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Versioning/GraphVersion.cs).
+- Public version values for [nodes](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Versioning/GraphNodeVersion.cs),
+  [edges](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Versioning/GraphEdgeVersion.cs) and
+  [instances](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Versioning/GraphInstanceVersion.cs).
 - [Native mutation implementation](../../src/Doka.EntityFrameworkCore.Graph.MySql/Mutations).
 - [External public mutation acceptance](../../tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/PublicMutationContractTests.cs).
 - [SCIM Host integration](../../samples/Doka.Graph.Scim.Consumer/ScimMembershipService.cs).

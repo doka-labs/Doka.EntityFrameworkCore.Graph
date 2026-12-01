@@ -4,7 +4,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
-    private async ValueTask ReadNodeAsync(
+    private async Task ReadNodeAsync(
         CancellationToken cancellationToken
     )
     {
@@ -39,7 +39,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
         RecordCoverage(_nodeCursor.Coverage, ref _nodeCoverage, batch is null);
     }
 
-    private async ValueTask ReadEdgeAsync(
+    private async Task ReadEdgeAsync(
         CancellationToken cancellationToken
     )
     {
@@ -73,7 +73,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
         RecordCoverage(_edgeCursor.Coverage, ref _edgeCoverage, batch is null);
     }
 
-    private async ValueTask ReadDurationAsync(
+    private async Task ReadDurationAsync(
         CancellationToken cancellationToken
     )
     {
@@ -148,7 +148,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
         previous = current;
     }
 
-    private async ValueTask ExtendEdgeProofAsync(
+    private async Task ExtendEdgeProofAsync(
         CancellationToken cancellationToken
     )
     {

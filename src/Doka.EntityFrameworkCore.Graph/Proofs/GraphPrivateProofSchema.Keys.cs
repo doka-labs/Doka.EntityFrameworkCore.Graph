@@ -138,47 +138,7 @@ internal static partial class GraphPrivateProofSchema
                     continue;
                 }
 
-                var position = Array.FindIndex(
-                    coordinates,
-                    coordinate => coordinate.Slot == slot
-                        && coordinate.Index == index);
-
-                if (position < 0
-                    && component.Property is null
-                    && slot is 2 or 3
-                    && _owner?.Key is { } simpleKey)
-                {
-                    var prefix = slot == 2
-                        ? nameof(SimpleEdgeKey<>.First)
-                        : nameof(SimpleEdgeKey<>.Second);
-
-                    var original = simpleKey.Components.Single(candidate =>
-                        candidate.Path.Count == component.Path.Count + 1
-                        && candidate.Path[0] == prefix
-                        && candidate
-                            .Path
-                            .Skip(1)
-                            .SequenceEqual(component.Path));
-
-                    position = Array.FindIndex(
-                        coordinates,
-                        coordinate => coordinate.Slot == 1
-                            && coordinate.Index == original.Index);
-                }
-
-                var mapped = true switch
-                {
-                    _ when position >= 0 => _address[position],
-                    _ when component.Property is { } originalProperty => MapProperty(originalProperty.Metadata),
-                    _ => throw Invalid("A private proof projection lost a declared literal owner coordinate."),
-                };
-
-                components[index] = new GraphKeyComponentDescriptor(
-                    index,
-                    component.Path,
-                    component.ClrType,
-                    Property(mapped),
-                    null);
+                components[index] = RemapComponent(coordinates, component, index, slot);
             }
 
             return new GraphKeyDescriptor(
@@ -217,6 +177,57 @@ internal static partial class GraphPrivateProofSchema
                     : null,
                 declaredKey.CanonicalPaths,
                 components);
+        }
+
+        /// <summary>Maps one direct key coordinate onto its private address column or owner property.</summary>
+        private GraphKeyComponentDescriptor RemapComponent(
+            Coordinate<IProperty>[] coordinates,
+            GraphKeyComponentDescriptor component,
+            int index,
+            int slot
+        )
+        {
+            var position = Array.FindIndex(
+                coordinates,
+                coordinate => coordinate.Slot == slot
+                    && coordinate.Index == index);
+
+            if (position < 0
+                && component.Property is null
+                && slot is 2 or 3
+                && _owner?.Key is { } simpleKey)
+            {
+                var prefix = slot == 2
+                    ? nameof(SimpleEdgeKey<>.First)
+                    : nameof(SimpleEdgeKey<>.Second);
+
+                var original = simpleKey.Components.Single(candidate =>
+                    candidate.Path.Count == component.Path.Count + 1
+                    && candidate.Path[0] == prefix
+                    && candidate
+                        .Path
+                        .Skip(1)
+                        .SequenceEqual(component.Path));
+
+                position = Array.FindIndex(
+                    coordinates,
+                    coordinate => coordinate.Slot == 1
+                        && coordinate.Index == original.Index);
+            }
+
+            var mapped = true switch
+            {
+                _ when position >= 0 => _address[position],
+                _ when component.Property is { } originalProperty => MapProperty(originalProperty.Metadata),
+                _ => throw Invalid("A private proof projection lost a declared literal owner coordinate."),
+            };
+
+            return new GraphKeyComponentDescriptor(
+                index,
+                component.Path,
+                component.ClrType,
+                Property(mapped),
+                null);
         }
     }
 }

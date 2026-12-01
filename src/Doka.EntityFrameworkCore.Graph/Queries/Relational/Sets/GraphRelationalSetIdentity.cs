@@ -47,32 +47,3 @@ internal abstract class GraphRelationalSetIdentity<TGraphKey, TNodeKey, TEdgeKey
         Expression kind
     );
 }
-
-/// <summary>Keeps native endpoint existence, canonical identity, admission and ambiguity together.</summary>
-internal sealed record GraphRelationalSetEndpoint(
-    Expression Key,
-    Expression Exists,
-    Expression Admitted,
-    Expression Claims
-);
-
-/// <summary>Augments an original-edge relation with a qualified maintained-adjacency predicate.</summary>
-internal abstract class GraphRelationalSetAdjacency
-{
-    internal abstract Expression IncidentOriginal(
-        GraphSourceDescriptor source,
-        Expression edge,
-        IReadOnlyList<Expression> anchor,
-        GraphTraversalDirection direction
-    );
-}
-
-// WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
-// that type.
-// https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
-/// <summary>Retains an origin frontier row alongside its correlated original edge during EF translation.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed record GraphRelationalSetJoin<TEntity>(
-    Dictionary<string, object> Current,
-    TEntity Original
-);

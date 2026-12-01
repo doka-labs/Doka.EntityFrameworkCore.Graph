@@ -133,24 +133,3 @@ internal sealed class GraphSourceExplainObserver : DbCommandInterceptor
         return result;
     }
 }
-
-/// <summary>Retains the exact fixture parameter domain used for native plan compilation.</summary>
-internal sealed record GraphExplainParameter(
-    string Name,
-    string DbType,
-    string? NativeType,
-    int Size,
-    byte Precision,
-    byte Scale,
-    object? Value
-);
-
-/// <summary>Records a native source plan or its explicit diagnostic failure.</summary>
-internal sealed record GraphExplainDiagnostic(
-    string Shape,
-    string Sql,
-    IReadOnlyList<GraphExplainParameter> Parameters,
-    string? Json,
-    int? NativeError,
-    string? DiagnosticError
-);

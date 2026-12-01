@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Uses real typed EF tables while borrowing the caller's native session and mutation boundary.</summary>
 /// <typeparam name="TNodeKey">The complete canonical node key type.</typeparam>
 /// <remarks>
@@ -80,7 +83,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     }
 
     /// <summary>Qualifies the complete private read population once for this borrowed session.</summary>
-    private async ValueTask PrepareReadAsync(
+    private async Task PrepareReadAsync(
         CancellationToken cancellationToken
     )
     {
@@ -101,7 +104,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     }
 
     /// <summary>Creates the owner row only under the caller's existing protected mutation boundary.</summary>
-    internal async ValueTask EnsureHeaderAsync(
+    internal async Task EnsureHeaderAsync(
         CancellationToken cancellationToken
     )
     {
@@ -128,7 +131,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
     /// <summary>Stages one complete generation without changing the active reader generation.</summary>
-    internal async ValueTask WriteGenerationAsync(
+    internal async Task WriteGenerationAsync(
         Guid generation,
         long? root,
         long count,
@@ -148,33 +151,10 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         await EnsureHeaderAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var values = Scope(_generations);
-        values.Add(Property(_generations, "Generation"), generation);
-        values.Add(Property(_generations, "IndexSlot"), 0);
-        values.Add(Property(_generations, "Root"), root);
-        values.Add(Property(_generations, "Count"), count);
-        await InsertAsync(_generations, [values], cancellationToken)
+        await InsertAsync(_generations, [GenerationValues(generation, root, count)], cancellationToken)
             .ConfigureAwait(false);
 
-        var executor = _binding.Context.GetService<GraphQueryExecutor>();
-
-        if (executor is not IGraphNodeIndexReadExecutor native)
-        {
-            throw Invalid("The selected graph executor has no qualified native parameter budget.");
-        }
-
-        var maximumParameters = native.NodeIndexPlatform.WorkspaceDialect.MaximumParameters(_session);
-        var nativeCapacity = Math.Min(128, maximumParameters / _nodes.Properties.Count);
-
-        if (nativeCapacity < 1)
-        {
-            throw Invalid("The native parameter budget cannot carry one complete index node.");
-        }
-
-        var capacity = (int)Math.Clamp(
-            _session.Execution.RemainingRetainedRecords ?? nativeCapacity,
-            1,
-            nativeCapacity);
+        var capacity = BatchCapacity();
 
         var batch = new List<Dictionary<IProperty, object?>>(capacity);
         long written = 0;
@@ -244,6 +224,47 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         }
     }
 
+    // WHY: Generation values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+    // object.
+    private Dictionary<IProperty, object?> GenerationValues(
+        Guid generation,
+        long? root,
+        long count
+    )
+    {
+        var values = Scope(_generations);
+        values.Add(Property(_generations, "Generation"), generation);
+        values.Add(Property(_generations, "IndexSlot"), 0);
+        values.Add(Property(_generations, "Root"), root);
+        values.Add(Property(_generations, "Count"), count);
+
+        return values;
+    }
+
+    /// <summary>Bounds one node batch by the native parameter budget and the remaining retained records.</summary>
+    private int BatchCapacity()
+    {
+        var executor = _binding.Context.GetService<GraphQueryExecutor>();
+
+        if (executor is not IGraphNodeIndexReadExecutor native)
+        {
+            throw Invalid("The selected graph executor has no qualified native parameter budget.");
+        }
+
+        var maximumParameters = native.NodeIndexPlatform.WorkspaceDialect.MaximumParameters(_session);
+        var nativeCapacity = Math.Min(128, maximumParameters / _nodes.Properties.Count);
+
+        if (nativeCapacity < 1)
+        {
+            throw Invalid("The native parameter budget cannot carry one complete index node.");
+        }
+
+        return (int)Math.Clamp(
+            _session.Execution.RemainingRetainedRecords ?? nativeCapacity,
+            1,
+            nativeCapacity);
+    }
+
     /// <summary>Atomically replaces the expected active generation without committing the Host transaction.</summary>
     internal async ValueTask<bool> TryPublishAsync(
         Guid? expectedActive,
@@ -286,7 +307,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     }
 
     /// <summary>Retires an explicitly unreferenced nonactive generation; the caller owns reader retention.</summary>
-    internal async ValueTask RemoveGenerationAsync(
+    internal async Task RemoveGenerationAsync(
         Guid generation,
         CancellationToken cancellationToken
     )
@@ -308,7 +329,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
     }
 
     /// <summary>Removes the owner and cascading private generations after the caller quiesces readers.</summary>
-    internal async ValueTask DropAsync(
+    internal async Task DropAsync(
         CancellationToken cancellationToken
     )
     {

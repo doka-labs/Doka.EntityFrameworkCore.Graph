@@ -240,6 +240,9 @@ public sealed partial class ProviderVolatileProjectedInputTests
                     "The input cleanup oracle requires its actual Host transaction."))
             .GetDbTransaction();
 
+        // WHY: Every test session holds exclusive catalog locks on its own temporary tables until its transaction ends;
+        // a locking scan of tempdb.sys.tables then waits on parallel sessions doing the same and deadlocks (captured on
+        // SQL Server 2025). NOLOCK reads the catalog without those waits; the session filter keeps the count exact.
         command.CommandText = true switch
         {
             _ when target.IsSqlite =>
@@ -251,7 +254,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
             """,
             _ => """
                 SELECT COUNT_BIG(*)
-                FROM tempdb.sys.tables
+                FROM tempdb.sys.tables WITH (NOLOCK)
                 WHERE name LIKE '#dg[_]input[_]%' AND CHARINDEX('___', name) > 0 AND object_id =
                 OBJECT_ID(N'tempdb..' + LEFT(name, CHARINDEX('___', name) - 1))
                 """,

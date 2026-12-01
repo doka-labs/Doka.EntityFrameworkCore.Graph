@@ -9,7 +9,7 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
     internal override bool HasScalarAffectedCount => true;
     internal override bool RequiresPhysicalOutputDomain => true;
 
-    internal override async ValueTask RequireTransactionAsync(
+    internal override async Task RequireTransactionAsync(
         GraphRelationalSessionLease lease,
         CancellationToken cancellationToken
     )
@@ -48,7 +48,7 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
         lease.Validate(lease.Execution, cancellationToken);
     }
 
-    internal override async ValueTask ProtectAsync(
+    internal override async Task ProtectAsync(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
         GraphInstanceKey graphKey,

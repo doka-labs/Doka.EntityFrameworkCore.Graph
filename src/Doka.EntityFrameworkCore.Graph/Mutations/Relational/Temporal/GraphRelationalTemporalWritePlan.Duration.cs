@@ -2,35 +2,19 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalTemporalWritePlan
 {
-    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
-    // exchange them as object.
-    private async ValueTask DurationAsync(
-        string name,
-        GraphDurationProfile? profile,
-        TimeSpan? constant,
-        CancellationToken cancellationToken
-    )
+    private GraphRoleDescriptor DurationWriteRole(
+        string name
+    ) => _owner.Source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.DurationWrite
+            && role.Name == name)
+        ?? throw Unsupported("The selected duration authority has no scalar write destination.");
+
+    /// <summary>Selects the piecewise read role, its section sources and the one graph-owned destination.</summary>
+    private (GraphRoleDescriptor Read, GraphSourceDescriptor[] Sources, GraphSourceDescriptor[] Writable)
+        PiecewiseTargets(
+            string name,
+            GraphDurationProfile profile
+        )
     {
-        if (constant is { } value)
-        {
-            _ = GraphDurationArithmetic.ConstantTicks(value);
-            var role = _owner.Source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.DurationWrite
-                    && role.Name == name)
-                ?? throw Unsupported("The selected duration authority has no scalar write destination.");
-
-            var values = new Dictionary<IProperty, object?>();
-            Put(values, role, value);
-
-            if (!await _store
-                .MatchAsync(_owner, values, cancellationToken)
-                .ConfigureAwait(false))
-            {
-                Add(_owner.Source, _owner, values);
-            }
-
-            return;
-        }
-
         var read = _owner.Source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.DurationRead
                 && role.Name == name
                 && (role.Flags & GraphRoleFlags.Multiple) != 0)
@@ -38,7 +22,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
         if ((read.Flags & GraphRoleFlags.RequireFifo) != 0)
         {
-            profile!.RequireFifo();
+            profile.RequireFifo();
         }
 
         var sources = Children(_owner.Source)
@@ -56,6 +40,54 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         {
             throw Unsupported("Profile replacement requires one graph-owned section destination.");
         }
+
+        return (read, sources, writable);
+    }
+
+    private GraphWindowSet HostCoverage(
+        GraphDurationProfile host
+    )
+    {
+        using var hostWindows = new GraphRetainedValueBuffer<GraphTimeWindow>(_store.Execution, 4);
+
+        for (var index = 0; index < host.Count; index++)
+        {
+            hostWindows.Add(host.GetWindow(index));
+        }
+
+        return GraphWindowSet.Create(hostWindows.Span, Policy);
+    }
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
+    private async Task DurationAsync(
+        string name,
+        GraphDurationProfile? profile,
+        TimeSpan? constant,
+        CancellationToken cancellationToken
+    )
+    {
+        if (constant is { } value)
+        {
+            _ = GraphDurationArithmetic.ConstantTicks(value);
+            var role = DurationWriteRole(name);
+
+            var values = new Dictionary<IProperty, object?>();
+            Put(values, role, value);
+
+            if (!await _store
+                .MatchAsync(_owner, values, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                Add(_owner.Source, _owner, values);
+            }
+
+            return;
+        }
+
+        var (read, sources, writable) = PiecewiseTargets(name, profile!);
 
         using var sections = new GraphRetainedValueBuffer<GraphDurationSection>(_store.Execution, 5);
         using var independent = new GraphRetainedValueBuffer<GraphDurationSection>(_store.Execution, 5);
@@ -106,25 +138,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
             var host = GraphDurationProfile.Create(independent.Span, Policy);
             GraphTemporalWriteValues.RequireIndependent(profile!, host, _store.Execution);
-            using var hostWindows = new GraphRetainedValueBuffer<GraphTimeWindow>(_store.Execution, 4);
-
-            for (var index = 0; index < host.Count; index++)
-            {
-                hostWindows.Add(host.GetWindow(index));
-            }
-
-            var hostCoverage = GraphWindowSet.Create(hostWindows.Span, Policy);
-
-            // WHY: Keep ordered index access to record removal of graph-owned duration captures in their existing
-            // order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < captured.Count; index++)
-            {
-                if (captured[index].Source.GraphOwned)
-                {
-                    Add(captured[index].Source, captured[index], null);
-                }
-            }
+            var hostCoverage = HostCoverage(host);
+            RemoveOwned(captured);
 
             for (var index = 0; index < profile!.Count; index++)
             {

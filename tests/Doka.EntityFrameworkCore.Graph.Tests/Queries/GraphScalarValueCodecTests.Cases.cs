@@ -147,7 +147,7 @@ public sealed partial class GraphScalarValueCodecTests
         ScalarCase.SingleNaNPayload => BitConverter.Int32BitsToSingle(unchecked((int)0xffc01234)),
         ScalarCase.DoubleMaximum => double.MaxValue,
         ScalarCase.DoubleNaNPayload => BitConverter.Int64BitsToDouble(unchecked((long)0xfff8000012345678)),
-        ScalarCase.UnicodeText => "\0\u03bb\ud83d\ude80\\\"",
+        ScalarCase.UnicodeText => "\0\u03bb" + (char)0xD83D + (char)0xDE80 + "\\\"",
         ScalarCase.UnpairedSurrogate => (char)0xD800,
         ScalarCase.GuidValue => Guid.Parse("00112233-4455-6677-8899-aabbccddeeff"),
         ScalarCase.Binary => (byte[])[0, 1, 127, 128, 255],

@@ -24,6 +24,15 @@ public sealed class FamilyTreeContext : DbContext
         ModelBuilder modelBuilder
     )
     {
+        ConfigureFamiliesAndPeople(modelBuilder);
+        ConfigureParentages(modelBuilder);
+        modelBuilder.HasGraph<FamilyTreeGraph>(ConfigureGraph);
+    }
+
+    private static void ConfigureFamiliesAndPeople(
+        ModelBuilder modelBuilder
+    )
+    {
         var family = modelBuilder
             .Entity<Family>()
             .ToTable("Families");
@@ -64,7 +73,12 @@ public sealed class FamilyTreeContext : DbContext
             .WithMany()
             .HasForeignKey(row => row.FamilyId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
 
+    private static void ConfigureParentages(
+        ModelBuilder modelBuilder
+    )
+    {
         var parentage = modelBuilder
             .Entity<Parentage>()
             .ToTable("Parentages");
@@ -115,25 +129,27 @@ public sealed class FamilyTreeContext : DbContext
                 Id = row.ChildId,
             })
             .OnDelete(DeleteBehavior.Restrict);
+    }
 
-        modelBuilder.HasGraph<FamilyTreeGraph>(graph =>
-        {
-            // WHY: Parent -> child makes descendants forward reachability and ancestors reverse
-            // reachability. A child can have several parents without duplicating its Person row.
-            graph
-                .HasIdentity("family-tree.parentage")
-                .IsDirected();
+    private static void ConfigureGraph(
+        GraphModelBuilder<FamilyTreeGraph> graph
+    )
+    {
+        // WHY: Parent -> child makes descendants forward reachability and ancestors reverse
+        // reachability. A child can have several parents without duplicating its Person row.
+        graph
+            .HasIdentity("family-tree.parentage")
+            .IsDirected();
 
-            graph.Instances<Family>(source => source.HasGraphKey(row => row.Id));
-            graph.HostNodes<Person>(source => source
-                .HasGraphKey(row => row.FamilyId)
-                .HasNodeKey(row => row.Id)
-                .HasEntity(row => row));
+        graph.Instances<Family>(source => source.HasGraphKey(row => row.Id));
+        graph.HostNodes<Person>(source => source
+            .HasGraphKey(row => row.FamilyId)
+            .HasNodeKey(row => row.Id)
+            .HasEntity(row => row));
 
-            graph.Edges<Parentage>(source => source
-                .HasGraphKey(row => row.FamilyId)
-                .HasSource(row => row.ParentId)
-                .HasTarget(row => row.ChildId));
-        });
+        graph.Edges<Parentage>(source => source
+            .HasGraphKey(row => row.FamilyId)
+            .HasSource(row => row.ParentId)
+            .HasTarget(row => row.ChildId));
     }
 }

@@ -5,7 +5,7 @@ internal static class GraphNodeIndexDirectMutation
 {
     // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
     // ADO.NET exchange them as object.
-    internal static async ValueTask PublishAsync(
+    internal static async Task PublishAsync(
         GraphBinding binding,
         GraphInstanceKey graphKey,
         GraphRelationalReadSession session,
@@ -25,7 +25,7 @@ internal static class GraphNodeIndexDirectMutation
     }
 
     /// <summary>Consumes the captured input selection after a provider lends its protected native session.</summary>
-    internal static async ValueTask PublishAsync(
+    internal static async Task PublishAsync(
         GraphBinding binding,
         GraphInstanceKey graphKey,
         GraphRelationalReadSession session,
@@ -48,7 +48,7 @@ internal static class GraphNodeIndexDirectMutation
         }
     }
 
-    internal static async ValueTask EndAsync(
+    internal static async Task EndAsync(
         GraphBinding binding,
         GraphInstanceKey graphKey,
         GraphRelationalReadSession session,

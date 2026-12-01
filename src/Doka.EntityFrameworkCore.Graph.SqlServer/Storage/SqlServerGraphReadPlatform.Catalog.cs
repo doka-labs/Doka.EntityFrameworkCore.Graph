@@ -7,7 +7,7 @@ internal sealed partial class SqlServerGraphReadPlatform
         private HashSet<(string? Schema, string Table)>? _tables;
 
         /// <summary>Checks SQL Server sources without accepting synonyms or unqualified table engines.</summary>
-        private async ValueTask RequireTablesAsync(
+        private async Task RequireTablesAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )

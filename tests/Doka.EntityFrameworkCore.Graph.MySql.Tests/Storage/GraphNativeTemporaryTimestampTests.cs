@@ -296,6 +296,8 @@ public sealed class GraphNativeTemporaryTimestampTests
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    // WHY: Releasing it runs database I/O (dropping the temporary account), which this code performs only through
+    // asynchronous APIs; a synchronous Dispose could only block on that I/O.
     private sealed class TemporaryAccount
         : IAsyncDisposable
     {

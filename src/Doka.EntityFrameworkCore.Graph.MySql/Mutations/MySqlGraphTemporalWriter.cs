@@ -1,31 +1,5 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
-internal sealed partial class MySqlGraphMutationExecutor : IGraphTemporalMutationExecutor
-{
-    public GraphSupport InspectTemporalSupport<TGraphKey, TNodeKey, TEdgeKey>(
-        GraphMutationBinding<TGraphKey> binding,
-        bool node,
-        GraphAvailabilityMutationOperation operation,
-        string? durationName
-    )
-        where TGraphKey : notnull
-        where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => MySqlGraphTemporalWriter.Inspect<TGraphKey, TNodeKey, TEdgeKey>(binding, node, durationName);
-
-    public Task<GraphChangeReceipt> ChangeTemporalAsync<TGraphKey, TNodeKey, TEdgeKey>(
-        GraphTemporalMutationRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-        CancellationToken cancellationToken
-    )
-        where TGraphKey : notnull
-        where TNodeKey : notnull
-        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new MySqlGraphTemporalWriter.Unit<TGraphKey, TNodeKey, TEdgeKey>(
-            request,
-            cancellationToken),
-        cancellationToken);
-}
-
 /// <summary>Applies feature plans under the existing physical protection, version and proof owners.</summary>
 internal static class MySqlGraphTemporalWriter
 {
@@ -87,6 +61,8 @@ internal static class MySqlGraphTemporalWriter
             _request = request;
         }
 
+        // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+        // async helper would allocate that helper's state machine on every suspending call.
         public override async ValueTask<GraphChangeReceipt> ExecuteAsync(
             MySqlGraphMutationScope scope,
             CancellationToken cancellationToken

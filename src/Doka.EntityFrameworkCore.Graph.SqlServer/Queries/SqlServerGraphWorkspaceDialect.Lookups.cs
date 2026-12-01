@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 internal sealed partial class SqlServerGraphWorkspaceDialect
 {
     /// <inheritdoc />
-    internal override async ValueTask RequireLookupIndexesAsync(
+    internal override async Task RequireLookupIndexesAsync(
         GraphRelationalReadSession session,
         IEntityType row,
         CancellationToken cancellationToken

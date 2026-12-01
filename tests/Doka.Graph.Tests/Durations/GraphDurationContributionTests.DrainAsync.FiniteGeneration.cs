@@ -1,0 +1,400 @@
+namespace Doka.Graph.Tests;
+
+public sealed partial class GraphDurationContributionTests
+{
+    [Theory]
+    [MemberData(nameof(FiniteCases))]
+    public async Task DrainAsync_FiniteGeneration_MatchesIndependentRawOccurrenceAndRationalTickEnumeration(
+        int start,
+        int width,
+        int period,
+        int count,
+        int slope,
+        int lastStart,
+        int hardEnd
+    )
+    {
+        // Arrange
+        var expected = new BigInteger?[12];
+        var raw = new BigInteger?[12];
+        var conflict = false;
+
+        for (var occurrence = 0; occurrence < count; occurrence++)
+        {
+            var shift = occurrence * period;
+
+            if (lastStart >= 0
+                && start + shift > lastStart)
+            {
+                continue;
+            }
+
+            for (var tick = 0; tick < expected.Length; tick++)
+            {
+                if (tick < start + shift
+                    || tick >= start + width + shift
+                    || (hardEnd >= 0 && tick >= hardEnd))
+                {
+                    continue;
+                }
+
+                var numerator = new BigInteger(4 + slope * (tick - shift));
+                conflict |= raw[tick] is { } prior && prior != numerator;
+                raw[tick] = numerator;
+                expected[tick] = (numerator + 1) / 2;
+            }
+        }
+
+        var template = Template(
+            new GraphDurationSection.Affine(
+                new GraphTimeWindow(Utc(start), Utc(start + width)),
+                TimeSpan.FromTicks(2),
+                Utc(0),
+                slope,
+                2));
+
+        var source = new GraphRecurringDurationSource(
+            template,
+            Rule(
+                start,
+                start + width,
+                period,
+                count,
+                lastStart < 0
+                    ? null
+                    : lastStart,
+                hardEnd < 0
+                    ? null
+                    : hardEnd));
+
+        GraphDurationContribution[]? rows = null;
+
+        // Act
+        var error = await Record.ExceptionAsync(async () =>
+            rows = (await DurationContributionFixture.DrainAsync(
+                source,
+                new GraphTickRange(0, 12),
+                cancellationToken: TestContext.Current.CancellationToken)).Rows);
+
+        // Assert
+        if (conflict)
+        {
+            Assert.Equal(
+                GraphDurationFailureReason.ConflictingSections,
+                Assert.IsType<GraphDurationException>(error)
+                    .DurationReason);
+        }
+        else
+        {
+            Assert.Null(error);
+            Assert.Equal(
+                expected,
+                DurationContributionFixture.Values(
+                    Assert.IsType<GraphDurationContribution[]>(rows),
+                    0,
+                    12));
+        }
+    }
+
+    [Fact]
+    public async Task DrainAsync_Operationally_EmptyPrototypeContributesAfterTheSecondShift()
+    {
+        // Arrange
+        var template =
+            Template(new GraphDurationSection.Constant(new GraphTimeWindow(null, Utc(0)), TimeSpan.FromTicks(1)));
+
+        var source = new GraphRecurringDurationSource(template, Rule(null, 0, 1, 2));
+
+        // Act
+        var result = await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 1),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([1], DurationContributionFixture.Values(result.Rows, 0, 1));
+        Assert.True(result.Coverage.IsComplete);
+        Assert.Equal(0, result.Retained);
+    }
+
+    [Fact]
+    public async Task DrainAsync_ShiftedPrototype_ConflictCannotBeHiddenByOrdinaryPreparation()
+    {
+        // Arrange
+        var template = Template(
+            new GraphDurationSection.Constant(new GraphTimeWindow(null, Utc(0)), TimeSpan.FromTicks(1)),
+            new GraphDurationSection.Constant(new GraphTimeWindow(Utc(0), Utc(1)), TimeSpan.FromTicks(2)));
+
+        var source = new GraphRecurringDurationSource(template, Rule(null, 1, 1, 2));
+
+        // Act
+        var error = await Record.ExceptionAsync(async () =>
+            await DurationContributionFixture.DrainAsync(
+                source,
+                new GraphTickRange(0, 1),
+                cancellationToken: TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(
+            GraphDurationFailureReason.ConflictingSections,
+            Assert.IsType<GraphDurationException>(error)
+                .DurationReason);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DrainAsync_OnlySurvivingSignedRawData_IsValidated(
+        bool masked
+    )
+    {
+        // Arrange
+        var template =
+            Template(new GraphDurationSection.Constant(new GraphTimeWindow(null, Utc(0)), TimeSpan.FromTicks(-1)));
+
+        var cuts = masked
+            ? new JourneyLiteralAvailability([new GraphJourneyTemporalRange(null, null)])
+            : null;
+
+        var source = new GraphRecurringDurationSource(template, Rule(null, 0, 1, 2), cuts);
+        GraphDurationContribution[]? rows = null;
+
+        // Act
+        var error = await Record.ExceptionAsync(async () =>
+            rows = (await DurationContributionFixture.DrainAsync(
+                source,
+                new GraphTickRange(0, 1),
+                cancellationToken: TestContext.Current.CancellationToken)).Rows);
+
+        // Assert
+        if (masked)
+        {
+            Assert.Null(error);
+            Assert.Empty(Assert.IsType<GraphDurationContribution[]>(rows));
+        }
+        else
+        {
+            Assert.Equal(
+                GraphDurationFailureReason.NegativeDuration,
+                Assert.IsType<GraphDurationException>(error)
+                    .DurationReason);
+        }
+    }
+
+    [Fact]
+    public async Task DrainAsync_TouchingAvailability_DoesNotResetOrMergeDifferentAffinePhases()
+    {
+        // Arrange
+        var template = Template(
+            new GraphDurationSection.Affine(
+                new GraphTimeWindow(Utc(0), Utc(3)),
+                TimeSpan.FromTicks(1),
+                Utc(0),
+                1,
+                1));
+
+        var source = new GraphRecurringDurationSource(template, Rule(0, 3, 3, 2));
+
+        // Act
+        var result = await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 6),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            [1, 2, 3, 1, 2, 3],
+            DurationContributionFixture.Values(result.Rows, 0, 6));
+
+        Assert.Collection(
+            result.Rows,
+            row => Assert.Equal(BigInteger.Zero, row.OriginShift),
+            row => Assert.Equal(new BigInteger(3), row.OriginShift));
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(1, false)]
+    [InlineData(-1, true)]
+    [InlineData(1, true)]
+    public async Task DrainAsync_InfiniteSelectedPrefix_RequiresAnAnalyticSurvivingProof(
+        int slope,
+        bool masked
+    )
+    {
+        // Arrange
+        var template = Template(
+            new GraphDurationSection.Affine(
+                new GraphTimeWindow(null, Utc(0)),
+                TimeSpan.FromTicks(10),
+                Utc(0),
+                slope,
+                1));
+
+        var source = new GraphRecurringDurationSource(
+            template,
+            Rule(null, 0, 1),
+            masked
+                ? new JourneyLiteralAvailability([new GraphJourneyTemporalRange(null, null)])
+                : null);
+
+        // Act
+        var error = await Record.ExceptionAsync(async () =>
+            await DurationContributionFixture.DrainAsync(
+                source,
+                new GraphTickRange(0, 2),
+                cancellationToken: TestContext.Current.CancellationToken));
+
+        // Assert
+        if (masked)
+        {
+            Assert.Null(error);
+        }
+        else
+        {
+            Assert.Equal(
+                slope > 0
+                    ? GraphDurationFailureReason.NegativeDuration
+                    : GraphDurationFailureReason.ConflictingSections,
+                Assert.IsType<GraphDurationException>(error)
+                    .DurationReason);
+        }
+    }
+
+    [Fact]
+    public async Task DrainAsync_InfiniteIdenticalConstants_CloseWithoutInventingGlobalExhaustion()
+    {
+        // Arrange
+        var source = new GraphRecurringDurationSource(
+            Template(new GraphDurationSection.Constant(new GraphTimeWindow(null, Utc(0)), TimeSpan.FromTicks(7))),
+            Rule(null, 0, 1));
+
+        // Act
+        var result = await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 3),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        var row = Assert.Single(result.Rows);
+        Assert.True(row.Domain.IsUnbounded);
+        Assert.True(result.Coverage.IsComplete);
+        Assert.False(result.Coverage.IsSourceExhausted);
+        Assert.Equal([7, 7, 7], DurationContributionFixture.Values(result.Rows, 0, 3));
+    }
+
+    [Fact]
+    public async Task DrainAsync_GeneratedFiniteK_DoesNotBecomePositiveInfinity()
+    {
+        // Arrange
+        var maximum = DateTime.MaxValue.Ticks;
+        var template = Template(
+            new GraphDurationSection.Constant(
+                new GraphTimeWindow(Utc(maximum - 1), Utc(maximum)),
+                TimeSpan.Zero));
+
+        var source = new GraphRecurringDurationSource(template, Rule(maximum - 1, maximum, 1, 2));
+
+        // Act
+        var result = await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(maximum, maximum + 1),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            new BigInteger(maximum + 1),
+            Assert.Single(result.Rows)
+                .Domain.EndExclusive);
+
+        Assert.False(result.Coverage.IsSourceExhausted);
+    }
+
+    [Fact]
+    public async Task DrainAsync_QueryAndExceptionFragments_KeepThePrototypeOrigin()
+    {
+        // Arrange
+        var source = new GraphRecurringDurationSource(
+            Template(
+                new GraphDurationSection.Affine(
+                    new GraphTimeWindow(Utc(0), Utc(10)),
+                    TimeSpan.FromTicks(10),
+                    Utc(0),
+                    1,
+                    2)),
+            Rule(0, 10, 20, 1),
+            new JourneyLiteralAvailability([new GraphJourneyTemporalRange(4, 6)]));
+
+        // Act
+        var result = await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(2, 8),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            [11, 12, null, null, 13, 14],
+            DurationContributionFixture.Values(result.Rows, 2, 6));
+
+        Assert.All(result.Rows, row => Assert.Equal(BigInteger.Zero, row.OriginShift));
+        Assert.Equal(new BigInteger(0), result.Rows[0].Domain.StartInclusive);
+        Assert.Equal(new BigInteger(10), result.Rows[1].Domain.EndExclusive);
+    }
+
+    [Fact]
+    public async Task DrainAsync_ArbitraryRawCutOrder_IsUnitedBeforeEitherProducerUsesIt()
+    {
+        // Arrange
+        var cuts = new JourneyLiteralAvailability(
+        [
+            new GraphJourneyTemporalRange(7, 9), new GraphJourneyTemporalRange(2, 4),
+            new GraphJourneyTemporalRange(3, 7),
+        ]);
+
+        var rule = Rule(0, 10, 20, 1);
+        var source = new GraphRecurringDurationSource(
+            Template(new GraphDurationSection.Constant(new GraphTimeWindow(Utc(0), Utc(10)), TimeSpan.FromTicks(2))),
+            rule,
+            cuts);
+
+        // Act
+        var result = await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 10),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        var availability = await DurationContributionFixture.WindowsAsync(
+            new GraphRecurrenceAvailabilitySource(rule, cuts),
+            new GraphTickRange(0, 10),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            [2, 2, null, null, null, null, null, null, null, 2],
+            DurationContributionFixture.Values(result.Rows, 0, 10));
+
+        Assert.Equal(new GraphJourneyTemporalRange[] { new(0, 2), new(9, 10) }, availability);
+    }
+
+    [Fact]
+    public async Task DrainAsync_CountStartAndHard_EndDoNotRefillRemovedOccurrences()
+    {
+        // Arrange
+        var source = new GraphRecurringDurationSource(
+            Template(new GraphDurationSection.Constant(new GraphTimeWindow(Utc(0), Utc(2)), TimeSpan.FromTicks(1))),
+            Rule(0, 2, 4, 2, 4, 5),
+            new JourneyLiteralAvailability([new GraphJourneyTemporalRange(0, 2)]));
+
+        // Act
+        var result = await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 12),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            new GraphJourneyTemporalRange(4, 5),
+            Assert.Single(result.Rows)
+                .Domain);
+    }
+}

@@ -294,27 +294,3 @@ internal sealed class GraphReadSourceFixture<TNodeKey> : IGraphReadSource<string
         }
     }
 }
-
-/// <summary>Describes original test relation facts independently of the traversal implementation.</summary>
-internal readonly record struct TestEdge<TNodeKey>(
-    int Key,
-    TNodeKey Source,
-    TNodeKey Target,
-    EdgeKind Kind = EdgeKind.Directed,
-    bool IsAdmitted = true
-)
-    where TNodeKey : notnull;
-
-/// <summary>Supplies deterministic monotonic ticks without sleeps or hardware timing assumptions.</summary>
-internal sealed class TraversalTestClock : TimeProvider
-{
-    private long _timestamp;
-
-    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-    public override long GetTimestamp() => _timestamp;
-
-    internal void Advance(
-        long ticks
-    ) => _timestamp += ticks;
-}

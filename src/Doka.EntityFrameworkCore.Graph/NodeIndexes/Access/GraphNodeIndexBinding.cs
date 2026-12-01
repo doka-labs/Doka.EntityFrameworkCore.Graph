@@ -66,15 +66,3 @@ internal sealed partial class GraphNodeIndexBinding<TGraphKey, TNodeKey>
         string message
     ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 }
-
-/// <summary>Shares an actual provider reader with optional index terminals.</summary>
-internal interface IGraphNodeIndexReadExecutor
-{
-    GraphRelationalReadPlatform NodeIndexPlatform { get; }
-}
-
-internal abstract partial class GraphRelationalEfQueryExecutor : IGraphNodeIndexReadExecutor
-{
-    /// <summary>Shares the provider platform with explicit optional index operations.</summary>
-    GraphRelationalReadPlatform IGraphNodeIndexReadExecutor.NodeIndexPlatform => ReadPlatform;
-}

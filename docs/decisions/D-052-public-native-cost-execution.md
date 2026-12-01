@@ -240,7 +240,7 @@ edge's structural identity.
 - [Public nonnegative terminals](../../src/Doka.EntityFrameworkCore.Graph/Costs/GraphCostQuery.cs).
 - [Public signed terminals](../../src/Doka.EntityFrameworkCore.Graph/Costs/GraphSignedCostQuery.cs).
 - [Exact traversal dispatch and coordination](../../src/Doka.Graph/Paths/GraphCostTraversal.cs).
-- [Exact numeric authorities](../../src/Doka.Graph/Costs/GraphCostArithmetic.cs).
+- [Exact numeric authorities](../../src/Doka.Graph/Costs/IGraphCostArithmetic.cs).
 - [Native selected-cost source](../../src/Doka.EntityFrameworkCore.Graph/Traversal/Relational/Features/GraphRelationalCostReadSource.cs).
 - [Shared bounded native feature projection][cost-ref-1].
 - [Typed public setter](../../src/Doka.EntityFrameworkCore.Graph/Costs/GraphEdgeMutation.Costs.cs).

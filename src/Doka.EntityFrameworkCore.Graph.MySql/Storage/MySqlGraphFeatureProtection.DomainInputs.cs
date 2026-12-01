@@ -3,6 +3,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Binds complete typed feature-domain inputs through their captured native comparison rules.</summary>
 internal static partial class MySqlGraphFeatureProtection
 {
+    // WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls):
+    // a synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+    // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
     // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
     // and ADO.NET accept them only as object.
     private sealed partial class Builder
@@ -81,7 +84,7 @@ internal static partial class MySqlGraphFeatureProtection
             return values;
         }
 
-        private async ValueTask AddScopeAsync(
+        private async Task AddScopeAsync(
             GraphSourceDescriptor source,
             GraphInstanceKey? graph,
             Dictionary<IProperty, object?> values,
@@ -128,7 +131,7 @@ internal static partial class MySqlGraphFeatureProtection
             }
         }
 
-        private async ValueTask AddAsync(
+        private async Task AddAsync(
             Dictionary<IProperty, object?> values,
             IProperty property,
             object? value,
@@ -160,7 +163,7 @@ internal static partial class MySqlGraphFeatureProtection
             values.Add(property, MySqlGraphNativeParameter.SnapshotMappedValue(property, value));
         }
 
-        private async ValueTask AddMappedAsync(
+        private async Task AddMappedAsync(
             GraphKeyDescriptor key,
             object?[] parts,
             Dictionary<IProperty, object?> values,
@@ -177,7 +180,7 @@ internal static partial class MySqlGraphFeatureProtection
             }
         }
 
-        private async ValueTask AddDomainAsync(
+        private async Task AddDomainAsync(
             GraphKeyDescriptor key,
             object?[] parts,
             CancellationToken cancellationToken
@@ -238,7 +241,7 @@ internal static partial class MySqlGraphFeatureProtection
             }
         }
 
-        private ValueTask AddFixedDomainAsync(
+        private Task AddFixedDomainAsync(
             object value,
             CancellationToken operationCancellationToken
         )
@@ -261,7 +264,7 @@ internal static partial class MySqlGraphFeatureProtection
                 }
             }
 
-            return ValueTask.CompletedTask;
+            return Task.CompletedTask;
         }
 
         private GraphSourceDescriptor Declared(

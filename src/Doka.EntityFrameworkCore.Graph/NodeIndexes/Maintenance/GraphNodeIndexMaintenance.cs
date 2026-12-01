@@ -7,7 +7,7 @@ internal static class GraphNodeIndexMaintenance
 {
     private static readonly ConditionalWeakTable<GraphModelDescriptor, Dispatch> s_dispatches = new();
 
-    internal static ValueTask PublishAsync(
+    internal static Task PublishAsync(
         GraphBinding binding,
         GraphNodeIndexDescriptor index,
         GraphInstanceKey graphKey,
@@ -30,7 +30,7 @@ internal static class GraphNodeIndexMaintenance
             .Publish(binding, index, graphKey, session, ending: false, cancellationToken);
     }
 
-    internal static ValueTask EndAsync(
+    internal static Task EndAsync(
         GraphBinding binding,
         GraphNodeIndexDescriptor index,
         GraphInstanceKey graphKey,
@@ -47,7 +47,7 @@ internal static class GraphNodeIndexMaintenance
     }
 
     [UsedImplicitly]
-    private static async ValueTask PublishTypedAsync<TGraphKey, TNodeKey, TSortKey>(
+    private static async Task PublishTypedAsync<TGraphKey, TNodeKey, TSortKey>(
         GraphBinding host,
         GraphNodeIndexDescriptor index,
         GraphInstanceKey graphKey,
@@ -139,7 +139,7 @@ internal static class GraphNodeIndexMaintenance
     {
         private readonly Dictionary<GraphNodeIndexDescriptor,
             Func<GraphBinding, GraphNodeIndexDescriptor, GraphInstanceKey, GraphRelationalReadSession,
-                bool, CancellationToken, ValueTask>> _publishers = new();
+                bool, CancellationToken, Task>> _publishers = new();
 
         internal Dispatch(
             GraphModelDescriptor definition
@@ -161,11 +161,11 @@ internal static class GraphNodeIndexMaintenance
                 _publishers.Add(
                     index,
                     typed.CreateDelegate<Func<GraphBinding, GraphNodeIndexDescriptor,
-                        GraphInstanceKey, GraphRelationalReadSession, bool, CancellationToken, ValueTask>>());
+                        GraphInstanceKey, GraphRelationalReadSession, bool, CancellationToken, Task>>());
             }
         }
 
-        internal ValueTask Publish(
+        internal Task Publish(
             GraphBinding binding,
             GraphNodeIndexDescriptor index,
             GraphInstanceKey graphKey,

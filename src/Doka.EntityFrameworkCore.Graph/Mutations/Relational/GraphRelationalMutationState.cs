@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Coordinates owner validation, proof lifetimes and derived state on the original native store.</summary>
 internal static partial class GraphRelationalMutationState
 {
-    internal static async ValueTask FinishAsync(
+    internal static async Task FinishAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? before,
         GraphRelationalMutationRow? after,
@@ -38,7 +38,7 @@ internal static partial class GraphRelationalMutationState
         lifecycle?.Record(before, after);
     }
 
-    internal static ValueTask RequireVersionsAsync(
+    internal static Task RequireVersionsAsync(
         GraphRelationalMutationStore store,
         IReadOnlyList<GraphVersionState> versions,
         GraphVersionRole role,
@@ -46,7 +46,7 @@ internal static partial class GraphRelationalMutationState
         CancellationToken cancellationToken
     ) => GraphRelationalVersions.RequireAsync(store, versions, role, ownerKey, cancellationToken);
 
-    internal static ValueTask RecordChangedAsync(
+    internal static Task RecordChangedAsync(
         GraphRelationalMutationStore store,
         GraphSourceKind kind,
         GraphSourceKey ownerKey,
@@ -59,14 +59,14 @@ internal static partial class GraphRelationalMutationState
     }
 
     /// <summary>Records a direct change of an owner whose key type the typed caller supplies statically.</summary>
-    internal static ValueTask RecordChangedAsync<TKey>(
+    internal static Task RecordChangedAsync<TKey>(
         GraphRelationalMutationStore store,
         GraphSourceKind kind,
         CancellationToken cancellationToken
     )
         where TKey : notnull => RecordChangedAsync(store, kind, typeof(TKey), cancellationToken);
 
-    private static ValueTask RecordChangedAsync(
+    private static Task RecordChangedAsync(
         GraphRelationalMutationStore store,
         GraphSourceKind kind,
         Type ownerKeyType,
@@ -93,7 +93,7 @@ internal static partial class GraphRelationalMutationState
     }
 
     /// <summary>Records an actual direct change of the store's own graph instance.</summary>
-    internal static async ValueTask RecordInstanceChangedAsync(
+    internal static async Task RecordInstanceChangedAsync(
         GraphRelationalMutationStore store,
         CancellationToken cancellationToken
     )

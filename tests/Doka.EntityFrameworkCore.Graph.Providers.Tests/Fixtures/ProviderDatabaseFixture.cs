@@ -295,8 +295,3 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
         }
     }
 }
-
-internal sealed record ProviderServer(
-    IContainer Container,
-    string Administration
-);

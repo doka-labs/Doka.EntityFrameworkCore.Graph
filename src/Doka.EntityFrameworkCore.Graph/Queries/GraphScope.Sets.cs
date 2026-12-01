@@ -226,44 +226,8 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request
     )
     {
-        var domain = Binding.ReferenceDomain;
-        var address = domain.StoreAddress;
-        var fields = new[]
-        {
-            domain.DefinitionIdentity,
-            address.Format.ToString(CultureInfo.InvariantCulture),
-            address.Provider,
-            address.Transport,
-            address.Endpoint,
-            address.Port?.ToString(CultureInfo.InvariantCulture)
-            ?? "",
-            address.Database,
-            request.Kind.ToString(),
-            request.Direction.ToString(),
-            request.IncludeAnchor.ToString(),
-            request.ExplicitStructural.ToString(),
-            request.AsOfUtc?.Ticks.ToString(CultureInfo.InvariantCulture) ?? "",
-            typeof(TGraphKey).FullName ?? "",
-            typeof(TNodeKey).FullName ?? "",
-            typeof(TEdgeKey).FullName ?? "",
-        };
-
-        var root = string.Concat(
-            fields.Select(value => value.Length.ToString(CultureInfo.InvariantCulture)
-                + ":"
-                + value));
-
-        List<LambdaExpression> expressions = [];
-
-        if (request.AnchorPredicate is { } predicate)
-        {
-            expressions.Add(predicate);
-        }
-
-        expressions.AddRange(request.NodePredicates);
-        expressions.AddRange(request.EdgePredicates);
-        expressions.AddRange(request.NodeDataPredicates.Select(value => value.Predicate));
-        expressions.AddRange(request.EdgeDataPredicates.Select(value => value.Predicate));
+        var root = SetRoot(request);
+        var expressions = SetExpressions(request);
         var provider = request.Binding.Context.GetService<IAsyncQueryProvider>();
 
         var descriptor = request.Binding.Descriptor;
@@ -308,7 +272,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
             request.Binding.Context,
             provider,
             root,
-            expressions.AsReadOnly(),
+            expressions,
             request.Binding.Validate,
             operation => request
                 .Binding
@@ -323,19 +287,75 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
                 .Binding
                 .ResolveExecutor()
                 .QualifyHost(request, source),
-            (source, context, cancellationToken) => request
-                .Binding
-                .ResolveExecutor()
-                .PrepareHostAsync(request, source, context, cancellationToken),
-            (query, context, cancellationToken) => request
-                .Binding
-                .ResolveExecutor()
-                .PrepareResultQueryAsync(request, query, context, cancellationToken),
+            (source, context, cancellationToken) => new ValueTask(
+                request
+                    .Binding
+                    .ResolveExecutor()
+                    .PrepareHostAsync(request, source, context, cancellationToken)),
+            (query, context, cancellationToken) => new ValueTask(
+                request
+                    .Binding
+                    .ResolveExecutor()
+                    .PrepareResultQueryAsync(request, query, context, cancellationToken)),
             () => request
                 .Binding
                 .ResolveExecutor()
                 .DescribeSet<TGraphKey, TNodeKey, TEdgeKey, T>(request),
             KeyFingerprint);
+    }
+
+    /// <summary>Builds the length-prefixed cache root of one set request over its actual store address.</summary>
+    private string SetRoot(
+        GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request
+    )
+    {
+        var domain = Binding.ReferenceDomain;
+        var address = domain.StoreAddress;
+        var fields = new[]
+        {
+            domain.DefinitionIdentity,
+            address.Format.ToString(CultureInfo.InvariantCulture),
+            address.Provider,
+            address.Transport,
+            address.Endpoint,
+            address.Port?.ToString(CultureInfo.InvariantCulture)
+            ?? "",
+            address.Database,
+            request.Kind.ToString(),
+            request.Direction.ToString(),
+            request.IncludeAnchor.ToString(),
+            request.ExplicitStructural.ToString(),
+            request.AsOfUtc?.Ticks.ToString(CultureInfo.InvariantCulture) ?? "",
+            typeof(TGraphKey).FullName ?? "",
+            typeof(TNodeKey).FullName ?? "",
+            typeof(TEdgeKey).FullName ?? "",
+        };
+
+        var root = string.Concat(
+            fields.Select(value => value.Length.ToString(CultureInfo.InvariantCulture)
+                + ":"
+                + value));
+
+        return root;
+    }
+
+    private static ReadOnlyCollection<LambdaExpression> SetExpressions(
+        GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request
+    )
+    {
+        List<LambdaExpression> expressions = [];
+
+        if (request.AnchorPredicate is { } predicate)
+        {
+            expressions.Add(predicate);
+        }
+
+        expressions.AddRange(request.NodePredicates);
+        expressions.AddRange(request.EdgePredicates);
+        expressions.AddRange(request.NodeDataPredicates.Select(value => value.Predicate));
+        expressions.AddRange(request.EdgeDataPredicates.Select(value => value.Predicate));
+
+        return expressions.AsReadOnly();
     }
 
     private static TNodeKey Required(

@@ -271,9 +271,11 @@ internal static class GraphPagingQuery
     [UsedImplicitly]
     private static bool NativeLessThan<T>(
 
+        // WHY: The SQL translator consumes this reflected left operand; client execution is rejected.
         // ReSharper disable once UnusedParameter.Local
         T left,
 
+        // WHY: The SQL translator consumes this reflected right operand; client execution is rejected.
         // ReSharper disable once UnusedParameter.Local
         T right
     ) => throw new InvalidOperationException("Native page comparison cannot be evaluated in the client process.");

@@ -68,31 +68,7 @@ internal static partial class GraphCompiledModelBindings
 
             consumed.Add(inventoryName);
 
-            // WHY: A type token is authorized only by its actual matching generated Type annotation.
-            for (var indexOrdinal = 0; indexOrdinal < records.Length; indexOrdinal++)
-            {
-                var typeName = GraphNodeIndexModelAnnotations.TypeName(accessOrdinal, indexOrdinal);
-                var actual = model.FindAnnotation(typeName);
-                var token = records[indexOrdinal][5];
-
-                if (token.ValueKind is JsonValueKind.Null)
-                {
-                    if (actual is not null)
-                    {
-                        throw Invalid("A k-d index cannot carry an ordered sort-key type annotation.");
-                    }
-
-                    continue;
-                }
-
-                if (actual?.Value is not Type keyType
-                    || TypeToken(keyType) != ProfileReader.Text(token))
-                {
-                    throw Invalid("An ordered sort-key token lacks its actual generated type authority.");
-                }
-
-                consumed.Add(typeName);
-            }
+            ValidateSortKeyTypes(model, records, accessOrdinal, consumed);
         }
 
         if (model
@@ -103,6 +79,40 @@ internal static partial class GraphCompiledModelBindings
                 && !consumed.Contains(annotation.Name)))
         {
             throw Invalid("The generated node-index inventory contains an extra or noncanonical entry.");
+        }
+    }
+
+    private static void ValidateSortKeyTypes(
+        IModel model,
+        JsonElement[] records,
+        int accessOrdinal,
+        HashSet<string> consumed
+    )
+    {
+        // WHY: A type token is authorized only by its actual matching generated Type annotation.
+        for (var indexOrdinal = 0; indexOrdinal < records.Length; indexOrdinal++)
+        {
+            var typeName = GraphNodeIndexModelAnnotations.TypeName(accessOrdinal, indexOrdinal);
+            var actual = model.FindAnnotation(typeName);
+            var token = records[indexOrdinal][5];
+
+            if (token.ValueKind is JsonValueKind.Null)
+            {
+                if (actual is not null)
+                {
+                    throw Invalid("A k-d index cannot carry an ordered sort-key type annotation.");
+                }
+
+                continue;
+            }
+
+            if (actual?.Value is not Type keyType
+                || TypeToken(keyType) != ProfileReader.Text(token))
+            {
+                throw Invalid("An ordered sort-key token lacks its actual generated type authority.");
+            }
+
+            consumed.Add(typeName);
         }
     }
 }

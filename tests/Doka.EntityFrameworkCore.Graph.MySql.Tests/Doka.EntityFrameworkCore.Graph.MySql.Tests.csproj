@@ -22,13 +22,31 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/GraphSourceExplainObserver.cs" Link="Diagnostics/GraphSourceExplainObserver.cs" />
+    <Compile Include="../Shared/GraphExplainParameter.cs" Link="Diagnostics/GraphExplainParameter.cs" />
+    <Compile Include="../Shared/GraphExplainDiagnostic.cs" Link="Diagnostics/GraphExplainDiagnostic.cs" />
     <Compile Include="../Shared/GraphScalabilityScenario.cs" Link="Scalability/GraphScalabilityScenario.cs" />
+    <Compile Include="../Shared/GraphScalabilityIsolation.cs" Link="Scalability/GraphScalabilityIsolation.cs" />
     <Compile Include="../Shared/GraphScalabilityWorkload.cs" Link="Scalability/GraphScalabilityWorkload.cs" />
+    <Compile Include="../Shared/GraphScalabilityAccess.cs" Link="Scalability/GraphScalabilityAccess.cs" />
+    <Compile Include="../Shared/GraphScaleInstance.cs" Link="Scalability/GraphScaleInstance.cs" />
+    <Compile Include="../Shared/GraphScaleNode.cs" Link="Scalability/GraphScaleNode.cs" />
+    <Compile Include="../Shared/GraphScaleEdge.cs" Link="Scalability/GraphScaleEdge.cs" />
+    <Compile Include="../Shared/GraphScaleRead.cs" Link="Scalability/GraphScaleRead.cs" />
+    <Compile Include="../Shared/GraphScaleOutcome.cs" Link="Scalability/GraphScaleOutcome.cs" />
+    <Compile Include="../Shared/GraphScaleStage.cs" Link="Scalability/GraphScaleStage.cs" />
+    <Compile Include="../Shared/GraphScaleExpectations.cs" Link="Scalability/GraphScaleExpectations.cs" />
     <Compile Include="../Shared/ComparisonWorkloads/NativeDynamicReachabilityStudy.cs" Link="Studies/NativeDynamicReachabilityStudy.cs" />
     <Compile Include="../Shared/ComparisonWorkloads/NativeStudyModel.cs" Link="Studies/NativeStudyModel.cs" />
     <Compile Include="../Shared/GraphPopulationRegressionScenario.cs" Link="Scalability/GraphPopulationRegressionScenario.cs" />
+    <Compile Include="../Shared/GraphPopulationRepairResult.cs" Link="Scalability/GraphPopulationRepairResult.cs" />
     <Compile Include="../Shared/GraphAdjacencyReadRegressionScenario.cs"
              Link="Scalability/GraphAdjacencyReadRegressionScenario.cs" />
+    <Compile Include="../Shared/GraphOwnerWitnessAccess.cs"
+             Link="Scalability/GraphOwnerWitnessAccess.cs" />
+    <Compile Include="../Shared/GraphOwnerWitnessOriginal.cs"
+             Link="Scalability/GraphOwnerWitnessOriginal.cs" />
+    <Compile Include="../Shared/GraphOwnerWitnessResult.cs"
+             Link="Scalability/GraphOwnerWitnessResult.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- WHY: Process studies build and copy their actual helper in Debug and Release alike. -->
@@ -41,7 +59,17 @@
   <ItemGroup>
     <!-- WHY: Reuse the actual compiler protocol; a copied driver would let provider checks drift. -->
     <Compile Include="../Shared/Compiler/GraphCompilerDriver.cs" Link="Compiler/GraphCompilerDriver.cs" />
+    <Compile Include="../Shared/Compiler/CompilationResult.cs" Link="Compiler/CompilationResult.cs" />
     <Compile Include="../Shared/GraphFeatureOwnerIndexModel.cs" Link="Fixtures/GraphFeatureOwnerIndexModel.cs" />
+    <Compile Include="../Shared/FeatureScope.cs" Link="Fixtures/FeatureScope.cs" />
+    <Compile Include="../Shared/FeatureGraph.cs" Link="Fixtures/FeatureGraph.cs" />
+    <Compile Include="../Shared/FeatureInstance.cs" Link="Fixtures/FeatureInstance.cs" />
+    <Compile Include="../Shared/FeatureNode.cs" Link="Fixtures/FeatureNode.cs" />
+    <Compile Include="../Shared/FeatureEdge.cs" Link="Fixtures/FeatureEdge.cs" />
+    <Compile Include="../Shared/FeatureWindow.cs" Link="Fixtures/FeatureWindow.cs" />
+    <Compile Include="../Shared/FeatureRule.cs" Link="Fixtures/FeatureRule.cs" />
+    <Compile Include="../Shared/FeatureExclusion.cs" Link="Fixtures/FeatureExclusion.cs" />
+    <Compile Include="../Shared/FeatureDuration.cs" Link="Fixtures/FeatureDuration.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- WHY: Both pure and native studies execute the same paper-derived candidate implementations. -->
@@ -52,14 +80,44 @@
     <!-- WHY: Native and coexistence cases consume one shared fixture source owner. -->
     <Compile Include="../Shared/MySql/Imports.cs" Link="Imports.cs" />
     <Compile Include="../Shared/MySql/GraphDatabaseFixture.cs" Link="Fixtures/GraphDatabaseFixture.cs" />
+    <Compile Include="../Shared/MySql/NativeDatabase.cs" Link="Fixtures/NativeDatabase.cs" />
+    <Compile Include="../Shared/MySql/NativeDatabase.Name.cs" Link="Fixtures/NativeDatabase.Name.cs" />
     <Compile Include="../Shared/MySql/NativeServiceProviderOwner.cs" Link="Fixtures/NativeServiceProviderOwner.cs" />
     <Compile Include="../Shared/MySql/MariaDbGraphServer.cs" Link="Fixtures/MariaDbGraphServer.cs" />
+    <Compile Include="../Shared/MySql/NativeServerFacts.cs" Link="Fixtures/NativeServerFacts.cs" />
     <Compile Include="../Shared/MySql/NativeCleanupDiagnostics.cs" Link="Fixtures/NativeCleanupDiagnostics.cs" />
     <Compile Include="../Shared/MySql/MariaDbTarget.cs" Link="Fixtures/MariaDbTarget.cs" />
     <Compile Include="../Shared/MySql/NativeCommandProbe.cs" Link="Fixtures/NativeCommandProbe.cs" />
+    <Compile Include="../Shared/MySql/NativeParameterObservation.cs" Link="Fixtures/NativeParameterObservation.cs" />
+    <Compile Include="../Shared/MySql/NativeCommandObservation.cs" Link="Fixtures/NativeCommandObservation.cs" />
     <Compile Include="../Shared/MySql/NativeNullInterceptors.cs" Link="Fixtures/NativeNullInterceptors.cs" />
     <Compile Include="../Shared/MySql/NativeGraphDefinitions.cs" Link="Fixtures/NativeGraphDefinitions.cs" />
-    <Compile Include="../Shared/MySql/NativeHostModels.cs" Link="Fixtures/NativeHostModels.cs" />
+    <Compile Include="../Shared/MySql/NativeGraphDefinitions.ConfigureScalar.cs" Link="Fixtures/NativeGraphDefinitions.ConfigureScalar.cs" />
+    <Compile Include="../Shared/MySql/NativeGraphDefinitions.ConfigureShadow.cs" Link="Fixtures/NativeGraphDefinitions.ConfigureShadow.cs" />
+    <Compile Include="../Shared/MySql/INativeHostEntity.cs" Link="Fixtures/INativeHostEntity.cs" />
+    <Compile Include="../Shared/MySql/NativeContext.cs" Link="Fixtures/NativeContext.cs" />
+    <Compile Include="../Shared/MySql/NativeModelCacheKeyFactory.cs" Link="Fixtures/NativeModelCacheKeyFactory.cs" />
+    <Compile Include="../Shared/MySql/NativeDirectedGraph.cs" Link="Fixtures/NativeDirectedGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeGraphInstance.cs" Link="Fixtures/NativeGraphInstance.cs" />
+    <Compile Include="../Shared/MySql/NativeNode.cs" Link="Fixtures/NativeNode.cs" />
+    <Compile Include="../Shared/MySql/NativeEdge.cs" Link="Fixtures/NativeEdge.cs" />
+    <Compile Include="../Shared/MySql/NativeScopeKey.cs" Link="Fixtures/NativeScopeKey.cs" />
+    <Compile Include="../Shared/MySql/NativeNodeKey.cs" Link="Fixtures/NativeNodeKey.cs" />
+    <Compile Include="../Shared/MySql/NativeCode.cs" Link="Fixtures/NativeCode.cs" />
+    <Compile Include="../Shared/MySql/NativeCodeConverter.cs" Link="Fixtures/NativeCodeConverter.cs" />
+    <Compile Include="../Shared/MySql/NativeCompositeGraph.cs" Link="Fixtures/NativeCompositeGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeConvertedGraph.cs" Link="Fixtures/NativeConvertedGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeJoinedGraph.cs" Link="Fixtures/NativeJoinedGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeCompositeInstance.cs" Link="Fixtures/NativeCompositeInstance.cs" />
+    <Compile Include="../Shared/MySql/NativeCompositeNode.cs" Link="Fixtures/NativeCompositeNode.cs" />
+    <Compile Include="../Shared/MySql/NativeCompositeEdge.cs" Link="Fixtures/NativeCompositeEdge.cs" />
+    <Compile Include="../Shared/MySql/NativeConvertedNode.cs" Link="Fixtures/NativeConvertedNode.cs" />
+    <Compile Include="../Shared/MySql/NativeConvertedEdge.cs" Link="Fixtures/NativeConvertedEdge.cs" />
+    <Compile Include="../Shared/MySql/NativeJoinedNode.cs" Link="Fixtures/NativeJoinedNode.cs" />
+    <Compile Include="../Shared/MySql/NativeJoinedEdge.cs" Link="Fixtures/NativeJoinedEdge.cs" />
+    <Compile Include="../Shared/MySql/NativeHostGraph.cs" Link="Fixtures/NativeHostGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeFieldNode.cs" Link="Fixtures/NativeFieldNode.cs" />
+    <Compile Include="../Shared/MySql/NativeAccessRule.cs" Link="Fixtures/NativeAccessRule.cs" />
   </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
@@ -83,6 +141,333 @@
     </Compile>
     <Compile Update="Queries/GraphSetCandidateTests.*.cs">
       <DependentUpon>GraphSetCandidateTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/GraphAdjacencyIntegrationTests.*.cs">
+      <DependentUpon>GraphAdjacencyIntegrationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/GraphAdjacencySchemaTests.*.cs">
+      <DependentUpon>GraphAdjacencySchemaTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/GraphCompactReferenceTests.*.cs">
+      <DependentUpon>GraphCompactReferenceTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/GraphNativeCollationFactsTests.*.cs">
+      <DependentUpon>GraphNativeCollationFactsTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/GraphScalabilityTests.*.cs">
+      <DependentUpon>GraphScalabilityTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="FeatureReads/GraphFeatureReadTests.*.cs">
+      <DependentUpon>GraphFeatureReadTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphAdjacencyRebuildTests.*.cs">
+      <DependentUpon>GraphAdjacencyRebuildTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphConfiguredValueValidationTests.*.cs">
+      <DependentUpon>GraphConfiguredValueValidationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphGuardCoverageTests.*.cs">
+      <DependentUpon>GraphGuardCoverageTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphObservedRelationTests.*.cs">
+      <DependentUpon>GraphObservedRelationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphOnlineCleanupRegressionTests.*.cs">
+      <DependentUpon>GraphOnlineCleanupRegressionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphOwnerImageClassReceiptTests.*.cs">
+      <DependentUpon>GraphOwnerImageClassReceiptTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphPrivateProofEndpointDomainTests.*.cs">
+      <DependentUpon>GraphPrivateProofEndpointDomainTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphPrivateProofLiteralDomainTests.*.cs">
+      <DependentUpon>GraphPrivateProofLiteralDomainTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphPrivateProofSharedCoordinateTests.*.cs">
+      <DependentUpon>GraphPrivateProofSharedCoordinateTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphPrivateProofStorageTests.*.cs">
+      <DependentUpon>GraphPrivateProofStorageTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/GraphNativeFacetCopyDdlTests.*.cs">
+      <DependentUpon>GraphNativeFacetCopyDdlTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/GraphWorksetConventionParityTests.*.cs">
+      <DependentUpon>GraphWorksetConventionParityTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/GraphWorksetConventionTests.*.cs">
+      <DependentUpon>GraphWorksetConventionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/GraphWorksetModelTests.*.cs">
+      <DependentUpon>GraphWorksetModelTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphExtendedEdgeMutationTests.*.cs">
+      <DependentUpon>GraphExtendedEdgeMutationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphHostEdgeEffectTests.*.cs">
+      <DependentUpon>GraphHostEdgeEffectTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphHostNodeBirthTests.*.cs">
+      <DependentUpon>GraphHostNodeBirthTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphLocalEdgeMutationTests.*.cs">
+      <DependentUpon>GraphLocalEdgeMutationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphMutationComparisonTests.*.cs">
+      <DependentUpon>GraphMutationComparisonTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphMutationGroupTests.*.cs">
+      <DependentUpon>GraphMutationGroupTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphMutationRollbackTests.*.cs">
+      <DependentUpon>GraphMutationRollbackTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphNodeLifecycleTests.*.cs">
+      <DependentUpon>GraphNodeLifecycleTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphPairGuardConcurrencyTests.*.cs">
+      <DependentUpon>GraphPairGuardConcurrencyTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphPublicVersionTests.*.cs">
+      <DependentUpon>GraphPublicVersionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphTemporalMutationTests.*.cs">
+      <DependentUpon>GraphTemporalMutationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphWriterProtectionTests.*.cs">
+      <DependentUpon>GraphWriterProtectionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphWriterReadBasisTests.*.cs">
+      <DependentUpon>GraphWriterReadBasisTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphWriterSourceShapeTests.*.cs">
+      <DependentUpon>GraphWriterSourceShapeTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphAdjacencyHostSaveTests.*.cs">
+      <DependentUpon>GraphAdjacencyHostSaveTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphCanonicalPrincipalProofTests.*.cs">
+      <DependentUpon>GraphCanonicalPrincipalProofTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphCurrentPointVisibilityTests.*.cs">
+      <DependentUpon>GraphCurrentPointVisibilityTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphFiniteColumnObservationTests.*.cs">
+      <DependentUpon>GraphFiniteColumnObservationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostAuxiliaryParticipationTests.*.cs">
+      <DependentUpon>GraphHostAuxiliaryParticipationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostAuxiliaryProofTests.*.cs">
+      <DependentUpon>GraphHostAuxiliaryProofTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostDomainProtectionTests.*.cs">
+      <DependentUpon>GraphHostDomainProtectionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostOwnerAbsenceTests.*.cs">
+      <DependentUpon>GraphHostOwnerAbsenceTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostProofEpochTests.*.cs">
+      <DependentUpon>GraphHostProofEpochTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostProofInheritanceApplicabilityTests.*.cs">
+      <DependentUpon>GraphHostProofInheritanceApplicabilityTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostProofNormalPathTests.*.cs">
+      <DependentUpon>GraphHostProofNormalPathTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostProofSaveTests.*.cs">
+      <DependentUpon>GraphHostProofSaveTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostProofStoreTests.*.cs">
+      <DependentUpon>GraphHostProofStoreTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostProofUnrelatedSaveTests.*.cs">
+      <DependentUpon>GraphHostProofUnrelatedSaveTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphHostReadProofQualificationTests.*.cs">
+      <DependentUpon>GraphHostReadProofQualificationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphNativeFaultOriginTests.*.cs">
+      <DependentUpon>GraphNativeFaultOriginTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphNativeMetadataOriginTests.*.cs">
+      <DependentUpon>GraphNativeMetadataOriginTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphAsOfTests.*.cs">
+      <DependentUpon>GraphAsOfTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphCostExecutionTests.*.cs">
+      <DependentUpon>GraphCostExecutionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphDirectReadTests.*.cs">
+      <DependentUpon>GraphDirectReadTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphEntityProjectionSingleRootTests.*.cs">
+      <DependentUpon>GraphEntityProjectionSingleRootTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphLiteralNodeIdentityTests.*.cs">
+      <DependentUpon>GraphLiteralNodeIdentityTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphNativeBudgetTests.*.cs">
+      <DependentUpon>GraphNativeBudgetTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphNativeContinuationTests.*.cs">
+      <DependentUpon>GraphNativeContinuationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphNativeIdentityTests.*.cs">
+      <DependentUpon>GraphNativeIdentityTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphNativeQualificationGapTests.*.cs">
+      <DependentUpon>GraphNativeQualificationGapTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphPagingIntegrationTests.*.cs">
+      <DependentUpon>GraphPagingIntegrationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphPathExecutionTests.*.cs">
+      <DependentUpon>GraphPathExecutionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphReferenceNativeEqualityTests.*.cs">
+      <DependentUpon>GraphReferenceNativeEqualityTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphReferenceStoreBindingTests.*.cs">
+      <DependentUpon>GraphReferenceStoreBindingTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphSetCandidateComparisonTests.*.cs">
+      <DependentUpon>GraphSetCandidateComparisonTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphSetLookupTests.*.cs">
+      <DependentUpon>GraphSetLookupTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphSetQueryIntegrationTests.*.cs">
+      <DependentUpon>GraphSetQueryIntegrationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphTemporalAdmissionMaskTests.*.cs">
+      <DependentUpon>GraphTemporalAdmissionMaskTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphTemporalStructuralIsolationTests.*.cs">
+      <DependentUpon>GraphTemporalStructuralIsolationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphTraversalAdmissionTests.*.cs">
+      <DependentUpon>GraphTraversalAdmissionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphMutationScopeTests.*.cs">
+      <DependentUpon>GraphMutationScopeTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeAdmittedStageDomainTests.*.cs">
+      <DependentUpon>GraphNativeAdmittedStageDomainTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeColumnDomainTests.*.cs">
+      <DependentUpon>GraphNativeColumnDomainTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeDiagnosticsSettlementTests.*.cs">
+      <DependentUpon>GraphNativeDiagnosticsSettlementTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeEndpointColumnDomainTests.*.cs">
+      <DependentUpon>GraphNativeEndpointColumnDomainTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeInstalledStageDomainTests.*.cs">
+      <DependentUpon>GraphNativeInstalledStageDomainTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeInstalledStageOracleTests.*.cs">
+      <DependentUpon>GraphNativeInstalledStageOracleTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeLongUniqueDictionaryTests.*.cs">
+      <DependentUpon>GraphNativeLongUniqueDictionaryTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeMarkerBoundaryTests.*.cs">
+      <DependentUpon>GraphNativeMarkerBoundaryTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeObservationLifetimeTests.*.cs">
+      <DependentUpon>GraphNativeObservationLifetimeTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeOwnerInputDomainTests.*.cs">
+      <DependentUpon>GraphNativeOwnerInputDomainTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativePhysicalNullTests.*.cs">
+      <DependentUpon>GraphNativePhysicalNullTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativePhysicalSourceTests.*.cs">
+      <DependentUpon>GraphNativePhysicalSourceTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativePrefixPointTests.*.cs">
+      <DependentUpon>GraphNativePrefixPointTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeProtectionReadLifetimeTests.*.cs">
+      <DependentUpon>GraphNativeProtectionReadLifetimeTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeRawBinaryCarrierTests.*.cs">
+      <DependentUpon>GraphNativeRawBinaryCarrierTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeRuntimeFactsOriginTests.*.cs">
+      <DependentUpon>GraphNativeRuntimeFactsOriginTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeStageDomainTests.*.cs">
+      <DependentUpon>GraphNativeStageDomainTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeTemporaryDomainAlternativeTests.*.cs">
+      <DependentUpon>GraphNativeTemporaryDomainAlternativeTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeTemporaryDomainTests.*.cs">
+      <DependentUpon>GraphNativeTemporaryDomainTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphNativeWorkspaceCommandTests.*.cs">
+      <DependentUpon>GraphNativeWorkspaceCommandTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphPhysicalParentInputTests.*.cs">
+      <DependentUpon>GraphPhysicalParentInputTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphReadScopeTests.*.cs">
+      <DependentUpon>GraphReadScopeTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphReferenceProviderTests.*.cs">
+      <DependentUpon>GraphReferenceProviderTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphSessionCleanupTests.*.cs">
+      <DependentUpon>GraphSessionCleanupTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphSessionLeaseTests.*.cs">
+      <DependentUpon>GraphSessionLeaseTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphVirtualSourceLiteralTests.*.cs">
+      <DependentUpon>GraphVirtualSourceLiteralTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/GraphWriteReadBasisTests.*.cs">
+      <DependentUpon>GraphWriteReadBasisTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/SharedTableReadBasisTests.*.cs">
+      <DependentUpon>SharedTableReadBasisTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Studies/DynamicReachabilityNativeStudyTests.*.cs">
+      <DependentUpon>DynamicReachabilityNativeStudyTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/GraphObservedProjectionTests.*.cs">
+      <DependentUpon>GraphObservedProjectionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/GraphRawSourceLineageTests.*.cs">
+      <DependentUpon>GraphRawSourceLineageTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/GraphTypedPointReaderOwnershipTests.*.cs">
+      <DependentUpon>GraphTypedPointReaderOwnershipTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/GraphBroadWorksetTests.*.cs">
+      <DependentUpon>GraphBroadWorksetTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/GraphInstalledWorksetTests.*.cs">
+      <DependentUpon>GraphInstalledWorksetTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/GraphTemporaryWorksetTests.*.cs">
+      <DependentUpon>GraphTemporaryWorksetTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/GraphUnsignedWorksetIdentityTests.*.cs">
+      <DependentUpon>GraphUnsignedWorksetIdentityTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/GraphWorksetReaderCleanupTests.*.cs">
+      <DependentUpon>GraphWorksetReaderCleanupTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/WriterReadBasisFixture.*.cs">
+      <DependentUpon>WriterReadBasisFixture.cs</DependentUpon>
     </Compile>
   </ItemGroup>
   <ItemGroup Label="Shared native assembly declarations">

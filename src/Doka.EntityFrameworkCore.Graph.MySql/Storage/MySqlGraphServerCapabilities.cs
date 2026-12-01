@@ -47,6 +47,17 @@ internal readonly struct MySqlGraphServerCapabilities
     /// </remarks>
     internal bool SupportsNativeInputDictionary => HasSupportedBaseline && IsMariaDb;
 
+    /// <summary>Gets whether foreign key checks and cascades default to the SQL layer instead of InnoDB.</summary>
+    /// <remarks>The server option <c>innodb_native_foreign_keys</c> decides the actual handling.</remarks>
+
+    // WHY: MySQL 9.6.0 moved foreign key constraints and cascade operations from InnoDB to the SQL layer; the
+    // startup-only option innodb_native_foreign_keys restores InnoDB handling. MariaDB is not affected.
+    // https://dev.mysql.com/doc/relnotes/mysql/9.6/en/news-9-6-0.html
+    // https://dev.mysql.com/doc/refman/9.7/en/create-table-foreign-keys.html
+    internal bool HasSqlLayerForeignKeys => HasSupportedBaseline
+        && !IsMariaDb
+        && _version is { Major: > 9 } or { Major: 9, Minor: >= 6 };
+
     /// <summary>Parses server identity once without selecting behavior from a catalog of test-image versions.</summary>
     internal static MySqlGraphServerCapabilities FromVersion(
         string versionText

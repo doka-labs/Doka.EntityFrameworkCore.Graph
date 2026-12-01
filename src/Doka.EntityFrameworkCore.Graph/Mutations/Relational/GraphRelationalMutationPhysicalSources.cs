@@ -56,6 +56,21 @@ internal static class GraphRelationalMutationPhysicalSources
                 Add(source.Metadata);
             }
 
+            AddHostAliases(definition, model);
+            AddProofSources(definition);
+            AddStorageEntities(definition, model);
+        }
+
+        internal List<GraphSourceDescriptor> AllSources { get; } = [];
+
+        internal Dictionary<IEntityType, GraphSourceDescriptor> Sources { get; } =
+            new(ReferenceEqualityComparer.Instance);
+
+        private void AddHostAliases(
+            GraphModelDescriptor definition,
+            IModel model
+        )
+        {
             var hostIndex = GraphModelMapping.GetHostSaveIndex(model);
 
             // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their existing
@@ -90,7 +105,12 @@ internal static class GraphRelationalMutationPhysicalSources
                     }
                 }
             }
+        }
 
+        private void AddProofSources(
+            GraphModelDescriptor definition
+        )
+        {
             // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their existing
             // order.
             // ReSharper disable once ForCanBeConvertedToForeach
@@ -126,7 +146,13 @@ internal static class GraphRelationalMutationPhysicalSources
                             .Source.Metadata);
                 }
             }
+        }
 
+        private void AddStorageEntities(
+            GraphModelDescriptor definition,
+            IModel model
+        )
+        {
             if (definition.Adjacency is { } adjacency)
             {
                 // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their
@@ -158,11 +184,6 @@ internal static class GraphRelationalMutationPhysicalSources
                 }
             }
         }
-
-        internal List<GraphSourceDescriptor> AllSources { get; } = [];
-
-        internal Dictionary<IEntityType, GraphSourceDescriptor> Sources { get; } =
-            new(ReferenceEqualityComparer.Instance);
 
         private static bool CapturesAlias(
             GraphHostAdjacencyBinding binding,

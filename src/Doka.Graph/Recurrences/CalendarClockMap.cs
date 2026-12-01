@@ -138,60 +138,8 @@ internal sealed class CalendarClockMap
         try
         {
             partition = CalendarZonePartition.Create(_snapshot, _execution, utcStart, utcEnd, cancellationToken);
-            Int128? left = null;
-            Int128? right = null;
-
-            for (var index = 0; index < partition.Count; index++)
-            {
-                _execution.Checkpoint(cancellationToken);
-                var cell = partition[index];
-
-                if (cell.Fault is not null)
-                {
-                    continue;
-                }
-
-                if (cell.LocalEnd <= localTicks
-                    && (left is null || cell.LocalEnd > left.Value))
-                {
-                    left = cell.LocalEnd;
-                }
-
-                if (cell.LocalStart > localTicks
-                    && (right is null || cell.LocalStart < right.Value))
-                {
-                    right = cell.LocalStart;
-                }
-            }
-
-            // WHY: Only an exact possible coefficient image can affect the component being proved.
-            // A continuous min/max envelope would falsely fill the holes between sparse coefficients.
-            for (var index = 0; index < partition.Count; index++)
-            {
-                _execution.Checkpoint(cancellationToken);
-                var cell = partition[index];
-
-                if (cell.Fault is null)
-                {
-                    continue;
-                }
-
-                var offsets = _snapshot.Offsets;
-
-                // WHY: Probe each exact coefficient image before deciding whether this cell's fault is relevant.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var offsetIndex = 0; offsetIndex < offsets.Length; offsetIndex++)
-                {
-                    _execution.Checkpoint(cancellationToken);
-                    var offset = offsets[offsetIndex];
-
-                    if ((left is null || (Int128)cell.End + offset > left.Value)
-                        && (right is null || (Int128)cell.Start + offset < right.Value))
-                    {
-                        GraphReadCleanup.Throw(cell.Fault);
-                    }
-                }
-            }
+            var (left, right) = NearestImages(partition, localTicks, cancellationToken);
+            RequireNoRelevantFault(partition, left, right, cancellationToken);
 
             if (left is null
                 || right is null
@@ -211,6 +159,80 @@ internal sealed class CalendarClockMap
         GraphReadCleanup.Throw(GraphReadCleanup.Capture(partition, primary));
 
         return gap;
+    }
+
+    /// <summary>Finds the nearest valid local image ends on both sides of the local value.</summary>
+    private (Int128? Left, Int128? Right) NearestImages(
+        CalendarZonePartition partition,
+        long localTicks,
+        CancellationToken cancellationToken
+    )
+    {
+        Int128? left = null;
+        Int128? right = null;
+
+        for (var index = 0; index < partition.Count; index++)
+        {
+            _execution.Checkpoint(cancellationToken);
+            var cell = partition[index];
+
+            if (cell.Fault is not null)
+            {
+                continue;
+            }
+
+            if (cell.LocalEnd <= localTicks
+                && (left is null || cell.LocalEnd > left.Value))
+            {
+                left = cell.LocalEnd;
+            }
+
+            if (cell.LocalStart > localTicks
+                && (right is null || cell.LocalStart < right.Value))
+            {
+                right = cell.LocalStart;
+            }
+        }
+
+        return (left, right);
+    }
+
+    /// <summary>Rethrows a faulted cell whose exact image could reach into the candidate gap.</summary>
+    private void RequireNoRelevantFault(
+        CalendarZonePartition partition,
+        Int128? left,
+        Int128? right,
+        CancellationToken cancellationToken
+    )
+    {
+        // WHY: Only an exact possible coefficient image can affect the component being proved.
+        // A continuous min/max envelope would falsely fill the holes between sparse coefficients.
+        for (var index = 0; index < partition.Count; index++)
+        {
+            _execution.Checkpoint(cancellationToken);
+            var cell = partition[index];
+
+            if (cell.Fault is null)
+            {
+                continue;
+            }
+
+            var offsets = _snapshot.Offsets;
+
+            // WHY: Probe each exact coefficient image before deciding whether this cell's fault is relevant.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var offsetIndex = 0; offsetIndex < offsets.Length; offsetIndex++)
+            {
+                _execution.Checkpoint(cancellationToken);
+                var offset = offsets[offsetIndex];
+
+                if ((left is null || (Int128)cell.End + offset > left.Value)
+                    && (right is null || (Int128)cell.Start + offset < right.Value))
+                {
+                    GraphReadCleanup.Throw(cell.Fault);
+                }
+            }
+        }
     }
 
     private static GraphRecurrenceException RangeFailure() => new(

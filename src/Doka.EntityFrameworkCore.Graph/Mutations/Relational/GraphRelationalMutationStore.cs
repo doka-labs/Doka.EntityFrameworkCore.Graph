@@ -1,24 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Creates the native storage owner used by shared mutation semantics.</summary>
-internal abstract class GraphRelationalMutationStoreFactory
-{
-    /// <summary>Gets the actual registered EF database provider name.</summary>
-    internal abstract string ProviderName { get; }
-
-    /// <summary>Creates an empty native evidence owner before opening can fail.</summary>
-    internal abstract GraphRelationalMutationBoundary CreateBoundary();
-
-    /// <summary>Acquires one original Host transaction without saving or committing Host work.</summary>
-    internal abstract ValueTask<GraphRelationalMutationStore> OpenAsync(
-        GraphBinding binding,
-        GraphInstanceKey graphKey,
-        GraphExecutionScope execution,
-        GraphRelationalMutationBoundary boundary,
-        CancellationToken cancellationToken
-    );
-}
-
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
 // ADO.NET accept them only as object.
 /// <summary>Exposes source/property operations under the same protected native transaction.</summary>
@@ -67,20 +51,20 @@ internal abstract class GraphRelationalMutationStore
     public abstract ValueTask DisposeAsync();
 
     /// <summary>Protects the complete source/dependency closure before any possible effect.</summary>
-    internal abstract ValueTask ProtectDefinitionAsync(
+    internal abstract Task ProtectDefinitionAsync(
         GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     );
 
     /// <summary>Establishes the existing private rollback marker before a borrowed private-table writer runs.</summary>
-    internal virtual ValueTask PreparePrivateEffectsAsync(
+    internal virtual Task PreparePrivateEffectsAsync(
         CancellationToken cancellationToken
     ) => throw new GraphQueryException(
         GraphQueryFailureReason.UnsupportedCombination,
         "This native mutation store does not lend its private-table effect boundary.");
 
     /// <summary>Closes the finite planned Host-save definition envelope before any possible native effect.</summary>
-    internal abstract ValueTask BindHostDefinitionsAsync(
+    internal abstract Task BindHostDefinitionsAsync(
         IReadOnlyList<GraphRelationalMutationStoreBinding> bindings,
         CancellationToken cancellationToken
     );
@@ -93,19 +77,19 @@ internal abstract class GraphRelationalMutationStore
     );
 
     /// <summary>Closes additional selected Host scalar fields before native database-image capture.</summary>
-    internal abstract ValueTask RegisterDatabaseImageColumnsAsync(
+    internal abstract Task RegisterDatabaseImageColumnsAsync(
         IEntityType metadata,
         IReadOnlyList<IProperty> properties,
         CancellationToken cancellationToken
     );
 
     /// <summary>Captures protected source/column before-images in native storage before the effect marker.</summary>
-    internal abstract ValueTask PrepareDatabaseBeforeImagesAsync(
+    internal abstract Task PrepareDatabaseBeforeImagesAsync(
         CancellationToken cancellationToken
     );
 
     /// <summary>Marks the actual Host EF dispatch boundary before its first possible selected write.</summary>
-    internal abstract ValueTask BeforeHostEffectsAsync(
+    internal abstract Task BeforeHostEffectsAsync(
         CancellationToken cancellationToken
     );
 
@@ -171,7 +155,7 @@ internal abstract class GraphRelationalMutationStore
         "The native row store does not provide bounded online capture population.");
 
     /// <summary>Closes ordinary writer admission for one bounded online phase without copying graph state.</summary>
-    internal virtual ValueTask ProtectOnlinePhaseAsync(
+    internal virtual Task ProtectOnlinePhaseAsync(
         CancellationToken cancellationToken
     ) => throw new GraphQueryException(
         GraphQueryFailureReason.UnsupportedCombination,
@@ -281,14 +265,14 @@ internal abstract class GraphRelationalMutationStore
     );
 
     /// <summary>Atomically maintains derived adjacency and validates affected Host proof domains.</summary>
-    internal abstract ValueTask FinishDerivedStateAsync(
+    internal abstract Task FinishDerivedStateAsync(
         GraphRelationalMutationRow? before,
         GraphRelationalMutationRow? after,
         CancellationToken cancellationToken
     );
 
     /// <summary>Verifies requested native versions before any effect under this same protection.</summary>
-    internal abstract ValueTask RequireVersionsAsync(
+    internal abstract Task RequireVersionsAsync(
         IReadOnlyList<GraphVersionState> versions,
         GraphVersionRole role,
         GraphSourceKey? ownerKey,
@@ -296,21 +280,21 @@ internal abstract class GraphRelationalMutationStore
     );
 
     /// <summary>Records an actual direct change for the operation-local group and version owner.</summary>
-    internal abstract ValueTask RecordChangedAsync(
+    internal abstract Task RecordChangedAsync(
         GraphSourceKind kind,
         GraphSourceKey ownerKey,
         CancellationToken cancellationToken
     );
 
     /// <summary>Records an actual direct change of an owner whose key type the typed caller knows.</summary>
-    internal ValueTask RecordChangedAsync<TKey>(
+    internal Task RecordChangedAsync<TKey>(
         GraphSourceKind kind,
         CancellationToken cancellationToken
     )
         where TKey : notnull => GraphRelationalMutationState.RecordChangedAsync<TKey>(this, kind, cancellationToken);
 
     /// <summary>Records an actual direct change of this store's own graph instance.</summary>
-    internal abstract ValueTask RecordInstanceChangedAsync(
+    internal abstract Task RecordInstanceChangedAsync(
         CancellationToken cancellationToken
     );
 
@@ -326,204 +310,3 @@ internal abstract class GraphRelationalMutationStore
         CancellationToken cleanupCancellationToken
     );
 }
-
-/// <summary>Retains fresh same-scope native facts without turning inactivity into rollback proof.</summary>
-internal abstract class GraphRelationalMutationStoreWitness : IGraphRelationalMutationWitness
-{
-    /// <inheritdoc />
-    public abstract bool Active { get; }
-
-    /// <inheritdoc />
-    public abstract Exception? AddressFailure { get; }
-}
-
-/// <summary>Owns detached model-value snapshots and their explicit retained-state reservations.</summary>
-internal sealed class GraphRelationalMutationRow : IDisposable
-{
-    private readonly GraphExecutionScope _execution;
-
-    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
-    // exchange them as object.
-    private readonly Dictionary<IProperty, object?> _values;
-    private EdgeKind? _capturedKind;
-    private bool _disposed;
-
-    private long _keyReservations;
-
-    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
-    // exchange them as object.
-    private Dictionary<GraphKeyDescriptor, object>? _keys;
-
-    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
-    // ADO.NET exchange them as object.
-    /// <summary>Captures one complete physical row without retaining a Host entity or change tracker entry.</summary>
-    internal GraphRelationalMutationRow(
-        GraphSourceDescriptor source,
-        IReadOnlyDictionary<IProperty, object?> values,
-        GraphExecutionScope execution
-    )
-    {
-        Source = source;
-        _execution = execution;
-        _values = new Dictionary<IProperty, object?>(values.Count);
-        execution.Retain(1);
-
-        try
-        {
-            foreach (var pair in values)
-            {
-                execution.Retain(1);
-
-                try
-                {
-                    _values.Add(pair.Key, GraphRelationalProjection.Snapshot(pair.Key, pair.Value));
-                }
-                catch
-                {
-                    execution.Release(1);
-
-                    throw;
-                }
-            }
-        }
-        catch
-        {
-            execution.Release(_values.Count + 1L);
-            _values.Clear();
-
-            throw;
-        }
-    }
-
-    /// <summary>Gets the exact declared source whose physical row was protected.</summary>
-    internal GraphSourceDescriptor Source { get; }
-
-    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
-    // ADO.NET exchange them as object.
-    /// <summary>Gets detached mapped values while this row owns its reservation.</summary>
-    internal IReadOnlyDictionary<IProperty, object?> Values
-    {
-        get
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-
-            return _values;
-        }
-    }
-
-    /// <summary>Gets whether the actual private proof was retired before a restricted physical owner delete.</summary>
-    internal bool PrivateRetired { get; private set; }
-
-    /// <summary>Gets the original native structural kind captured before its owner can change.</summary>
-    internal EdgeKind? CapturedKind
-    {
-        get
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-
-            return _capturedKind;
-        }
-    }
-
-    /// <summary>Releases client snapshots only; native protection remains with the original Host transaction.</summary>
-    public void Dispose()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
-        _execution.Release(_values.Count + 1L + _keyReservations);
-        _keyReservations = 0;
-        _keys?.Clear();
-        _values.Clear();
-    }
-
-    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
-    // exchange them as object.
-    /// <summary>Reads a retained mapped component; omission is an invariant failure.</summary>
-    internal object? Value(
-        IProperty property
-    ) => Values.TryGetValue(property, out var value)
-        ? value
-        : throw new GraphMutationRejectedException(
-            GraphMutationRejectionReason.StateInvariantViolation,
-            "The protected physical row omitted a required mapped component.");
-
-    /// <summary>Records only the completed shared private-retirement producer on this original row witness.</summary>
-    internal void MarkPrivateRetired() => PrivateRetired = true;
-
-    /// <summary>Retains only the actual resolved directed or undirected kind of this frozen row.</summary>
-    internal void CaptureKind(
-        EdgeKind kind
-    )
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        if (kind is not (EdgeKind.Directed or EdgeKind.Undirected)
-            || (_capturedKind is { } captured && captured != kind))
-        {
-            throw GraphRelationalMutationRows.Invariant(
-                "A frozen original cannot change its captured structural kind.");
-        }
-
-        _capturedKind = kind;
-    }
-
-    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
-    // object.
-    /// <summary>Gets an original canonical-key witness already observed before an owner mutation.</summary>
-    internal bool TryGetKey(
-        GraphKeyDescriptor key,
-        out object? value
-    )
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        value = null;
-
-        return _keys?.TryGetValue(key, out value) is true;
-    }
-
-    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
-    // object.
-    /// <summary>Captures native canonical coordinates before their original owner can change or disappear.</summary>
-    internal object CaptureKey(
-        GraphKeyDescriptor key,
-        object value
-    )
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        if (TryGetKey(key, out var existing))
-        {
-            return existing ?? throw GraphRelationalMutationRows.Invariant("A required canonical key is null.");
-        }
-
-        var count = key.Components.Count + 1L;
-        _execution.Retain(count);
-
-        try
-        {
-            var snapshot = GraphRelationalProjection.Compose(key, GraphRelationalProjection.Split(key, value));
-            (_keys ??= new Dictionary<GraphKeyDescriptor, object>(ReferenceEqualityComparer.Instance))
-                .Add(key, snapshot);
-
-            _keyReservations += count;
-
-            return snapshot;
-        }
-        catch
-        {
-            _execution.Release(count);
-
-            throw;
-        }
-    }
-}
-
-/// <summary>Captures one actual Host-save graph definition and its complete instance operand.</summary>
-internal sealed record GraphRelationalMutationStoreBinding(
-    GraphBinding Binding,
-    GraphInstanceKey GraphKey
-);

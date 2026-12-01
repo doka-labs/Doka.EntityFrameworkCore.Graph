@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal static partial class MySqlGraphAdjacencyStore
 {
     /// <summary>Admits an isolated actual node to every retained compact-node population.</summary>
-    internal static async ValueTask PutLifecycleNodeAsync(
+    internal static async Task PutLifecycleNodeAsync(
         MySqlGraphWriteProtection protection,
         MySqlGraphWriteProtection.ProtectedRow node,
         CancellationToken cancellationToken,
@@ -52,7 +52,7 @@ internal static partial class MySqlGraphAdjacencyStore
     }
 
     /// <summary>Withdraws the actual compact node only after explicit incident originals were removed.</summary>
-    internal static async ValueTask RemoveLifecycleNodeAsync(
+    internal static async Task RemoveLifecycleNodeAsync(
         MySqlGraphWriteProtection protection,
         MySqlGraphWriteProtection.ProtectedRow node,
         CancellationToken cancellationToken
@@ -119,7 +119,7 @@ internal static partial class MySqlGraphAdjacencyStore
     }
 
     /// <summary>Retires derived instance storage after actual original, node and owner retirement.</summary>
-    internal static async ValueTask EndLifecycleAsync(
+    internal static async Task EndLifecycleAsync(
         MySqlGraphWriteProtection protection,
         CancellationToken cancellationToken
     )
@@ -144,7 +144,7 @@ internal static partial class MySqlGraphAdjacencyStore
     }
 
     /// <summary>Clears only derived rows after the rebuild owner qualified the exact generation.</summary>
-    internal static ValueTask ClearGenerationRowsAsync(
+    internal static Task ClearGenerationRowsAsync(
         MySqlGraphWriteProtection protection,
         ulong generation,
         CancellationToken cancellationToken
@@ -154,7 +154,7 @@ internal static partial class MySqlGraphAdjacencyStore
         cancellationToken);
 
     /// <summary>Withdraws a nonactive target through the same dependency-ordered retirement protocol.</summary>
-    internal static ValueTask RetireGenerationAsync(
+    internal static Task RetireGenerationAsync(
         MySqlGraphWriteProtection protection,
         ulong generation,
         CancellationToken cancellationToken

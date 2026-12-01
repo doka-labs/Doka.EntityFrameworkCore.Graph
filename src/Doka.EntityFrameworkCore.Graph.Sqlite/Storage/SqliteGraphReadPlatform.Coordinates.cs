@@ -2,6 +2,46 @@ namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 internal sealed partial class SqliteGraphReadPlatform
 {
+    /// <summary>Applies SQLite's ordered declared-type affinity rules to a column type name.</summary>
+    /// <remarks>https://www.sqlite.org/datatype3.html#determination_of_column_affinity</remarks>
+    internal static string Affinity(
+        string? type
+    )
+    {
+        var normalized = NormalizeAscii(type ?? string.Empty);
+
+        return true switch
+        {
+            _ when normalized.Contains("INT", StringComparison.Ordinal) => "sqlite:INTEGER",
+            _ when normalized.Contains("CHAR", StringComparison.Ordinal)
+                || normalized.Contains("CLOB", StringComparison.Ordinal)
+                || normalized.Contains("TEXT", StringComparison.Ordinal) => "sqlite:TEXT",
+            _ when normalized.Length == 0 || normalized.Contains("BLOB", StringComparison.Ordinal) => "sqlite:BLOB",
+            _ when normalized.Contains("REAL", StringComparison.Ordinal)
+                || normalized.Contains("FLOA", StringComparison.Ordinal)
+                || normalized.Contains("DOUB", StringComparison.Ordinal) => "sqlite:REAL",
+            _ => "sqlite:NUMERIC",
+        };
+    }
+
+    private static string NormalizeAscii(
+        string name
+    ) => string.Create(
+        name.Length,
+        name,
+        static (characters, source) =>
+        {
+            // WHY: SQLite compares collation identifiers using ASCII folding; Unicode
+            // OrdinalIgnoreCase could equate names that its actual registry distinguishes.
+            for (var index = 0; index < characters.Length; index++)
+            {
+                var value = source[index];
+                characters[index] = value is >= 'a' and <= 'z'
+                    ? (char)(value - ('a' - 'A'))
+                    : value;
+            }
+        });
+
     private sealed partial class Session
     {
         protected override ValueTask<GraphRelationalCoordinateFacts> CaptureNativeCoordinateAsync(
@@ -60,7 +100,7 @@ internal sealed partial class SqliteGraphReadPlatform
             return ValueTask.FromResult(result ?? throw DomainConflict());
         }
 
-        protected override ValueTask ValidateDeclaredCoordinateAsync(
+        protected override Task ValidateDeclaredCoordinateAsync(
             GraphPropertyDescriptor declaration,
             GraphRelationalCoordinateFacts actual,
             CancellationToken cancellationToken
@@ -79,7 +119,7 @@ internal sealed partial class SqliteGraphReadPlatform
                 }
             }
 
-            return ValueTask.CompletedTask;
+            return Task.CompletedTask;
         }
 
         protected override ValueTask<GraphRelationalCoordinateFacts> CaptureVirtualCoordinateAsync(
@@ -97,43 +137,5 @@ internal sealed partial class SqliteGraphReadPlatform
                     Affinity(mapping.StoreType),
                     NormalizeAscii(collation)));
         }
-
-        private static string Affinity(
-            string? type
-        )
-        {
-            var normalized = NormalizeAscii(type ?? string.Empty);
-
-            return true switch
-            {
-                _ when normalized.Contains("INT", StringComparison.Ordinal) => "sqlite:INTEGER",
-                _ when normalized.Contains("CHAR", StringComparison.Ordinal)
-                    || normalized.Contains("CLOB", StringComparison.Ordinal)
-                    || normalized.Contains("TEXT", StringComparison.Ordinal) => "sqlite:TEXT",
-                _ when normalized.Length == 0 || normalized.Contains("BLOB", StringComparison.Ordinal) => "sqlite:BLOB",
-                _ when normalized.Contains("REAL", StringComparison.Ordinal)
-                    || normalized.Contains("FLOA", StringComparison.Ordinal)
-                    || normalized.Contains("DOUB", StringComparison.Ordinal) => "sqlite:REAL",
-                _ => "sqlite:NUMERIC",
-            };
-        }
-
-        private static string NormalizeAscii(
-            string name
-        ) => string.Create(
-            name.Length,
-            name,
-            static (characters, source) =>
-            {
-                // WHY: SQLite compares collation identifiers using ASCII folding; Unicode
-                // OrdinalIgnoreCase could equate names that its actual registry distinguishes.
-                for (var index = 0; index < characters.Length; index++)
-                {
-                    var value = source[index];
-                    characters[index] = value is >= 'a' and <= 'z'
-                        ? (char)(value - ('a' - 'A'))
-                        : value;
-                }
-            });
     }
 }

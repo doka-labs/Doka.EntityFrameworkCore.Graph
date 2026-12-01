@@ -2,7 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalDbMutationStore
 {
-    private async ValueTask PrepareImageScopeAsync(
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
+    private async Task PrepareImageScopeAsync(
         DatabaseImage image,
         CancellationToken cancellationToken
     )
@@ -27,21 +29,12 @@ internal sealed partial class GraphRelationalDbMutationStore
         var ownerKey = GraphSourceScope.OwnerRole(source)
             .KeyBinding!;
 
-        var properties = (ownerKey.BindingKind is GraphEndpointBindingKind.PrincipalJoin
-                ? ownerKey.DependentForeignKey
-                : ownerKey.Properties)
-            .Select(property => property.Metadata)
-            .ToArray();
+        var properties = OwnerKeyProperties(ownerKey);
 
         image.OwnerProperties = properties;
         var sql = Binding.Context.GetService<ISqlGenerationHelper>();
         var declarations = new string[Math.Max(1, properties.Length)];
-        image.OwnerTable = sql.DelimitIdentifier(
-            ReadPlatform.WorkspaceDialect.TemporaryName(
-                "dg_owners_"
-                + Guid
-                    .NewGuid()
-                    .ToString("N")));
+        image.OwnerTable = OwnerTableName(sql);
 
         if (properties.Length == 0)
         {
@@ -115,28 +108,57 @@ internal sealed partial class GraphRelationalDbMutationStore
                 await AppendImageOwnerAsync(image, ownerKey, key, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (!Binding.Descriptor.IsMultigraph
-                    && parent.Kind is GraphSourceKind.Edge)
+                if (ReversedOwner(parent, ownerKey, key) is { } reversed)
                 {
-                    var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(key);
-
-                    if (parts.Kind is EdgeKind.Undirected)
-                    {
-                        var reversed = GraphRelationalCanonicalIdentity.CreateSimpleKey(
-                            ownerKey.CanonicalType,
-                            parts.Second,
-                            parts.First,
-                            parts.Kind);
-
-                        await AppendImageOwnerAsync(image, ownerKey, reversed, cancellationToken)
-                            .ConfigureAwait(false);
-                    }
+                    await AppendImageOwnerAsync(image, ownerKey, reversed, cancellationToken)
+                        .ConfigureAwait(false);
                 }
             }
         }
     }
 
-    private async ValueTask AppendImageOwnerAsync(
+    private static IProperty[] OwnerKeyProperties(
+        GraphKeyDescriptor ownerKey
+    ) => (ownerKey.BindingKind is GraphEndpointBindingKind.PrincipalJoin
+            ? ownerKey.DependentForeignKey
+            : ownerKey.Properties)
+        .Select(property => property.Metadata)
+        .ToArray();
+
+    private string OwnerTableName(
+        ISqlGenerationHelper sql
+    ) => sql.DelimitIdentifier(
+        ReadPlatform.WorkspaceDialect.TemporaryName(
+            "dg_owners_"
+            + Guid
+                .NewGuid()
+                .ToString("N")));
+
+    /// <summary>Returns the reverse owner key of an undirected simple edge; null for every other owner.</summary>
+    private GraphSourceKey? ReversedOwner(
+        GraphSourceDescriptor parent,
+        GraphKeyDescriptor ownerKey,
+        GraphSourceKey key
+    )
+    {
+        if (Binding.Descriptor.IsMultigraph
+            || parent.Kind is not GraphSourceKind.Edge)
+        {
+            return null;
+        }
+
+        var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(key);
+
+        return parts.Kind is EdgeKind.Undirected
+            ? GraphRelationalCanonicalIdentity.CreateSimpleKey(
+                ownerKey.CanonicalType,
+                parts.Second,
+                parts.First,
+                parts.Kind)
+            : null;
+    }
+
+    private async Task AppendImageOwnerAsync(
         DatabaseImage image,
         GraphKeyDescriptor ownerKey,
         GraphSourceKey key,
@@ -187,7 +209,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         Validate(cancellationToken);
     }
 
-    private async ValueTask FillOwnedDatabaseImageAsync(
+    private async Task FillOwnedDatabaseImageAsync(
         DatabaseImage image,
         string destination,
         bool cleanup,

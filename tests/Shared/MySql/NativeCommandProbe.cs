@@ -327,21 +327,3 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
         }
     }
 }
-
-internal sealed record NativeParameterObservation(
-    string Name,
-    DbType DbType,
-    string NativeType,
-    int Size,
-    byte Precision,
-    byte Scale,
-    object? Value
-);
-
-internal sealed record NativeCommandObservation(
-    string Kind,
-    string Sql,
-    IReadOnlyList<NativeParameterObservation> Parameters,
-    bool HasTransaction,
-    int OpenReadersAtStart
-);

@@ -27,64 +27,7 @@ internal static partial class GraphModelCompiler
             {
                 var declaration = declarations[index];
                 ValidateNodeIndexDeclaration(declaration);
-                var inputs = new HashSet<IConventionProperty>();
-                var key = BindKey(source, declaration.SortKey);
-
-                if (declaration.Kind is GraphNodeIndexKind.Ordered
-                    && (key is null || key.CanonicalType != declaration.SortKeyType))
-                {
-                    throw new GraphMappingException("An ordered node index requires its complete mapped sort key.");
-                }
-
-                if (key is not null)
-                {
-                    inputs.UnionWith(key.Properties);
-
-                    if (key.Properties.Any(property => property.IsNullable)
-                        && declaration.NullOrder is GraphNodeIndexNullOrder.Unspecified)
-                    {
-                        throw new GraphMappingException(
-                            "Nullable node-index sort components require explicit null order.");
-                    }
-
-                    source.Roles.Add(
-                        new GraphBoundRole(
-                            GraphRoleKind.NodeIndexSortKey,
-                            key.Properties,
-                            declaration.Name,
-                            key.Read,
-                            ValueType: declaration.SortKeyType,
-                            KeyBinding: key));
-                }
-
-                // WHY: Axis ordinals are part of the declared geometric contract, not a property-name sort.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var axis = 0; axis < declaration.Coordinates.Count; axis++)
-                {
-                    var coordinate = declaration.Coordinates[axis];
-                    var properties = IndexInputs(source, coordinate);
-                    inputs.UnionWith(properties);
-                    source.Roles.Add(
-                        new GraphBoundRole(
-                            GraphRoleKind.NodeIndexCoordinate,
-                            properties,
-                            declaration.Name + ":" + axis.ToString(CultureInfo.InvariantCulture),
-                            coordinate,
-                            ValueType: typeof(double)));
-                }
-
-                if (declaration.Membership is { } membership)
-                {
-                    var properties = IndexInputs(source, membership);
-                    inputs.UnionWith(properties);
-                    source.Roles.Add(
-                        new GraphBoundRole(
-                            GraphRoleKind.NodeIndexMembership,
-                            properties,
-                            declaration.Name,
-                            membership,
-                            ValueType: typeof(bool)));
-                }
+                var (key, inputs) = BindNodeIndexInputs(source, declaration);
 
                 if (!grouped.TryGetValue(declaration.Name, out var contributions))
                 {
@@ -92,24 +35,7 @@ internal static partial class GraphModelCompiler
                     grouped.Add(declaration.Name, contributions);
                 }
 
-                if (contributions.Count > 0)
-                {
-                    var first = contributions[0].Declaration;
-
-                    if (first.Kind != declaration.Kind
-                        || first.Storage != declaration.Storage
-                        || first.Visibility != declaration.Visibility
-                        || first.SortKeyType != declaration.SortKeyType
-                        || first.Coordinates.Count != declaration.Coordinates.Count
-                        || first.Descending != declaration.Descending
-                        || first.NullOrder != declaration.NullOrder
-                        || first.TablePrefix != declaration.TablePrefix
-                        || first.Schema != declaration.Schema)
-                    {
-                        throw new GraphMappingException(
-                            "Node sources declare incompatible contracts for one index name.");
-                    }
-                }
+                RequireCompatible(contributions, declaration);
 
                 contributions.Add(
                     new GraphBoundNodeIndexSource(
@@ -131,6 +57,101 @@ internal static partial class GraphModelCompiler
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
                 .ToArray());
+    }
+
+    /// <summary>
+    /// Adds the sort-key, coordinate and membership roles of one declaration and collects its inputs.
+    /// </summary>
+    private static (GraphBoundKey? Key, HashSet<IConventionProperty> Inputs) BindNodeIndexInputs(
+        GraphBoundSource source,
+        GraphNodeIndexDeclaration declaration
+    )
+    {
+        var inputs = new HashSet<IConventionProperty>();
+        var key = BindKey(source, declaration.SortKey);
+
+        if (declaration.Kind is GraphNodeIndexKind.Ordered
+            && (key is null || key.CanonicalType != declaration.SortKeyType))
+        {
+            throw new GraphMappingException("An ordered node index requires its complete mapped sort key.");
+        }
+
+        if (key is not null)
+        {
+            inputs.UnionWith(key.Properties);
+
+            if (key.Properties.Any(property => property.IsNullable)
+                && declaration.NullOrder is GraphNodeIndexNullOrder.Unspecified)
+            {
+                throw new GraphMappingException(
+                    "Nullable node-index sort components require explicit null order.");
+            }
+
+            source.Roles.Add(
+                new GraphBoundRole(
+                    GraphRoleKind.NodeIndexSortKey,
+                    key.Properties,
+                    declaration.Name,
+                    key.Read,
+                    ValueType: declaration.SortKeyType,
+                    KeyBinding: key));
+        }
+
+        // WHY: Axis ordinals are part of the declared geometric contract, not a property-name sort.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var axis = 0; axis < declaration.Coordinates.Count; axis++)
+        {
+            var coordinate = declaration.Coordinates[axis];
+            var properties = IndexInputs(source, coordinate);
+            inputs.UnionWith(properties);
+            source.Roles.Add(
+                new GraphBoundRole(
+                    GraphRoleKind.NodeIndexCoordinate,
+                    properties,
+                    declaration.Name + ":" + axis.ToString(CultureInfo.InvariantCulture),
+                    coordinate,
+                    ValueType: typeof(double)));
+        }
+
+        if (declaration.Membership is { } membership)
+        {
+            var properties = IndexInputs(source, membership);
+            inputs.UnionWith(properties);
+            source.Roles.Add(
+                new GraphBoundRole(
+                    GraphRoleKind.NodeIndexMembership,
+                    properties,
+                    declaration.Name,
+                    membership,
+                    ValueType: typeof(bool)));
+        }
+
+        return (key, inputs);
+    }
+
+    private static void RequireCompatible(
+        List<GraphBoundNodeIndexSource> contributions,
+        GraphNodeIndexDeclaration declaration
+    )
+    {
+        if (contributions.Count > 0)
+        {
+            var first = contributions[0].Declaration;
+
+            if (first.Kind != declaration.Kind
+                || first.Storage != declaration.Storage
+                || first.Visibility != declaration.Visibility
+                || first.SortKeyType != declaration.SortKeyType
+                || first.Coordinates.Count != declaration.Coordinates.Count
+                || first.Descending != declaration.Descending
+                || first.NullOrder != declaration.NullOrder
+                || first.TablePrefix != declaration.TablePrefix
+                || first.Schema != declaration.Schema)
+            {
+                throw new GraphMappingException(
+                    "Node sources declare incompatible contracts for one index name.");
+            }
+        }
     }
 
     /// <summary>Rejects implicit storage/visibility defaults before any private table is declared.</summary>

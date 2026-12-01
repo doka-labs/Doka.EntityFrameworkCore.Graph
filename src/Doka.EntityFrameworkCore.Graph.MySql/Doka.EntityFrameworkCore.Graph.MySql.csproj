@@ -23,6 +23,21 @@
     <Compile Update="Proofs/MySqlGraphHostSaveCoordinator.*.cs">
       <DependentUpon>MySqlGraphHostSaveCoordinator.cs</DependentUpon>
     </Compile>
+    <Compile Update="Proofs/MySqlGraphNativeProofGuard.*.cs">
+      <DependentUpon>MySqlGraphNativeProofGuard.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/MySqlGraphNativeColumnFacts.*.cs">
+      <DependentUpon>MySqlGraphNativeColumnFacts.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/MySqlGraphCheckGrammar.*.cs">
+      <DependentUpon>MySqlGraphCheckGrammar.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphMutationScope.*.cs">
+      <DependentUpon>MySqlGraphMutationScope.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphCommandDiagnosticsForwarder.*.cs">
+      <DependentUpon>MySqlGraphCommandDiagnosticsForwarder.cs</DependentUpon>
+    </Compile>
     <Compile Update="Worksets/MySqlGraphWorkset.*.cs">
       <DependentUpon>MySqlGraphWorkset.cs</DependentUpon>
     </Compile>
@@ -85,6 +100,117 @@
     </Compile>
     <Compile Update="Worksets/MySqlGraphWorksetModelPolicy.*.cs">
       <DependentUpon>MySqlGraphWorksetModelPolicy.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/MySqlGraphDirectQuery.*.cs">
+      <DependentUpon>MySqlGraphDirectQuery.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/MySqlGraphHostProofAuthority.*.cs">
+      <DependentUpon>MySqlGraphHostProofAuthority.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/MySqlGraphTemporalWritePlan.*.cs">
+      <DependentUpon>MySqlGraphTemporalWritePlan.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/MySqlGraphPrivateProofAddressAgreement.*.cs">
+      <DependentUpon>MySqlGraphPrivateProofAddressAgreement.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/MySqlGraphFiniteTextFacetReader.*.cs">
+      <DependentUpon>MySqlGraphFiniteTextFacetReader.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/MySqlGraphNativeTableFacts.*.cs">
+      <DependentUpon>MySqlGraphNativeTableFacts.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/MySqlGraphMutationGroup.*.cs">
+      <DependentUpon>MySqlGraphMutationGroup.cs</DependentUpon>
+    </Compile>
+    <Compile Update="PrivateProofInitialization/MySqlGraphPrivateProofInitializationScope.*.cs">
+      <DependentUpon>MySqlGraphPrivateProofInitializationScope.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/MySqlGraphHostProofTransactionObserver.*.cs">
+      <DependentUpon>MySqlGraphHostProofTransactionObserver.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Reachability/MySqlGraphRecursiveQuery.*.cs">
+      <DependentUpon>MySqlGraphRecursiveQuery.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphHostProofStore.*.cs">
+      <DependentUpon>MySqlGraphHostProofStore.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphNativeIndexQualification.*.cs">
+      <DependentUpon>MySqlGraphNativeIndexQualification.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphNativeMarkerDiagnostics.*.cs">
+      <DependentUpon>MySqlGraphNativeMarkerDiagnostics.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphNativeReadDependency.*.cs">
+      <DependentUpon>MySqlGraphNativeReadDependency.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphPrivateProofStorage.*.cs">
+      <DependentUpon>MySqlGraphPrivateProofStorage.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphSessionLease.*.cs">
+      <DependentUpon>MySqlGraphSessionLease.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/MySqlGraphFeatureReadSource.*.cs">
+      <DependentUpon>MySqlGraphFeatureReadSource.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/MySqlGraphSourceQuery.*.cs">
+      <DependentUpon>MySqlGraphSourceQuery.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/MySqlGraphObservedQueryPlan.*.cs">
+      <DependentUpon>MySqlGraphObservedQueryPlan.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/MySqlGraphObservedRelation.*.cs">
+      <DependentUpon>MySqlGraphObservedRelation.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/MySqlGraphWorksetQuery.*.cs">
+      <DependentUpon>MySqlGraphWorksetQuery.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/MySqlGraphConfiguredProofValidation.*.cs">
+      <DependentUpon>MySqlGraphConfiguredProofValidation.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/MySqlGraphConfiguredValueValidation.*.cs">
+      <DependentUpon>MySqlGraphConfiguredValueValidation.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphOrdinarySourceRead.*.cs">
+      <DependentUpon>MySqlGraphOrdinarySourceRead.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/MySqlGraphFeatureSource.*.cs">
+      <DependentUpon>MySqlGraphFeatureSource.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/Results/MySqlGraphSetTable.*.cs">
+      <DependentUpon>MySqlGraphSetTable.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphNativeReaderView.*.cs">
+      <DependentUpon>MySqlGraphNativeReaderView.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphIdentityResolution.*.cs">
+      <DependentUpon>MySqlGraphIdentityResolution.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphNativeParameter.*.cs">
+      <DependentUpon>MySqlGraphNativeParameter.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/MySqlGraphAdjacencyRead.*.cs">
+      <DependentUpon>MySqlGraphAdjacencyRead.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/MySqlGraphBulkInputStage.*.cs">
+      <DependentUpon>MySqlGraphBulkInputStage.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/Results/MySqlGraphSetRelation.*.cs">
+      <DependentUpon>MySqlGraphSetRelation.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphOriginalIdentity.*.cs">
+      <DependentUpon>MySqlGraphOriginalIdentity.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/MySqlGraphAddressQuery.*.cs">
+      <DependentUpon>MySqlGraphAddressQuery.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/MySqlGraphEdgeCursor.*.cs">
+      <DependentUpon>MySqlGraphEdgeCursor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/MySqlGraphTemporalAdmission.*.cs">
+      <DependentUpon>MySqlGraphTemporalAdmission.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/MySqlGraphIdentityFacts.*.cs">
+      <DependentUpon>MySqlGraphIdentityFacts.cs</DependentUpon>
     </Compile>
   </ItemGroup>
   <ItemGroup Label="Optional node-index topic partials">

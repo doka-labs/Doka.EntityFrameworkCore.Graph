@@ -69,6 +69,8 @@ internal abstract partial class GraphRelationalMutationExecutor
             ]);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     protected override Task<GraphAddBatchReceipt>
         ExecuteBulkCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
             GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
@@ -214,14 +216,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                     .PublishDirectRelationAsync(callbackCancellationToken)
                     .ConfigureAwait(false);
 
-                var correlated = relation.Join(
-                    correlations
-                    ?? throw GraphRelationalMutationRows.Invariant("The staged correlation relation disappeared."),
-                    change => change.OperationIndex,
-                    input => input.Ordinal,
-                    (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
-                        input.Value,
-                        change.Edge));
+                var correlated = Correlated(relation, correlations);
 
                 var frame = _active ?? throw GraphRelationalMutationRows.Invariant("The bulk owner disappeared.");
                 var lifetime = frame.EffectLifetime ??= new GraphEffectLifetime();
@@ -247,7 +242,70 @@ internal abstract partial class GraphRelationalMutationExecutor
         },
         cancellationToken);
 
-    private static async ValueTask FillAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
+    private static GraphQueryRelation<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>
+        Correlated<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
+            GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>> relation,
+            IQueryable<GraphBulkCorrelationRow<TCorrelation>>? correlations
+        )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+        where TCorrelation : notnull => relation.Join(
+        correlations
+        ?? throw GraphRelationalMutationRows.Invariant("The staged correlation relation disappeared."),
+        change => change.OperationIndex,
+        input => input.Ordinal,
+        (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
+            input.Value,
+            change.Edge));
+
+    private static async Task AppendAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
+        GraphRelationalMutationStore store,
+        GraphRelationalMutationInputStage stage,
+        GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> layout,
+        TInput input,
+        CancellationToken cancellationToken
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+        where TCorrelation : notnull
+    {
+        store.Execution.Checkpoint(cancellationToken);
+        store.Execution.AcquireTransition();
+        var values = layout.Read(input, store.Execution);
+        store.Execution.Retain(values.Length);
+
+        try
+        {
+            await stage
+                .AppendAsync(values, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            store.Execution.Release(values.Length);
+            Array.Clear(values);
+        }
+    }
+
+    private static Exception Captured(
+        GraphRelationalMutationStore store,
+        Exception? primary,
+        Exception cleanup
+    )
+    {
+        if (primary is null)
+        {
+            return cleanup;
+        }
+
+        store.Boundary.RecordCleanup(cleanup);
+
+        return primary;
+    }
+
+    private static async Task FillAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
         GraphRelationalMutationStore store,
         GraphRelationalMutationInputStage stage,
         GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> layout,
@@ -280,7 +338,7 @@ internal abstract partial class GraphRelationalMutationExecutor
 
                 while (synchronous.MoveNext())
                 {
-                    await AppendAsync(synchronous.Current, cancellationToken)
+                    await AppendAsync(store, stage, layout, synchronous.Current, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -292,7 +350,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                     .MoveNextAsync()
                     .ConfigureAwait(false))
                 {
-                    await AppendAsync(asynchronous.Current, cancellationToken)
+                    await AppendAsync(store, stage, layout, asynchronous.Current, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -314,7 +372,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
         catch (Exception cleanup)
         {
-            Capture(cleanup);
+            primary = Captured(store, primary, cleanup);
         }
 
         if (asynchronous is not null)
@@ -327,50 +385,11 @@ internal abstract partial class GraphRelationalMutationExecutor
             }
             catch (Exception cleanup)
             {
-                Capture(cleanup);
+                primary = Captured(store, primary, cleanup);
             }
         }
 
         GraphReadCleanup.Throw(primary);
-
-        return;
-
-        async ValueTask AppendAsync(
-            TInput input,
-            CancellationToken operationCancellationToken
-        )
-        {
-            store.Execution.Checkpoint(operationCancellationToken);
-            store.Execution.AcquireTransition();
-            var values = layout.Read(input, store.Execution);
-            store.Execution.Retain(values.Length);
-
-            try
-            {
-                await stage
-                    .AppendAsync(values, operationCancellationToken)
-                    .ConfigureAwait(false);
-            }
-            finally
-            {
-                store.Execution.Release(values.Length);
-                Array.Clear(values);
-            }
-        }
-
-        void Capture(
-            Exception cleanup
-        )
-        {
-            if (primary is null)
-            {
-                primary = cleanup;
-            }
-            else
-            {
-                store.Boundary.RecordCleanup(cleanup);
-            }
-        }
     }
 
     private static void ValidateEffects(

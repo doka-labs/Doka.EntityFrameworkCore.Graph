@@ -9,16 +9,3 @@ public sealed record GraphData<TData>(string Name)
     /// <summary>Gets the nonempty role name; it is not an inferred host property name.</summary>
     public string Name { get; } = GraphRoleName.Validate(Name);
 }
-
-/// <summary>Validates shared named-role syntax without changing case-sensitive role identity.</summary>
-internal static class GraphRoleName
-{
-    internal static string Validate(
-        string name
-    )
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
-        return name;
-    }
-}

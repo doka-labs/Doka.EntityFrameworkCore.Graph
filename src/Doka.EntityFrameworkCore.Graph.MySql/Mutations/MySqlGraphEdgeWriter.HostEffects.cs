@@ -1,25 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
-/// <summary>Retains only an actual typed original reference frozen before the selected Host save.</summary>
-internal interface IMySqlGraphHostEdgeBefore;
-
-/// <summary>Uses the active typed direct-result owner without runtime generic dispatch.</summary>
-internal interface IMySqlGraphHostChangePublisher
-{
-    ValueTask<IMySqlGraphHostEdgeBefore?> CaptureHostBeforeAsync(
-        MySqlGraphWriteProtection protection,
-        MySqlGraphWriteProtection.ProtectedRow before,
-        CancellationToken cancellationToken
-    );
-
-    ValueTask PublishHostChangeAsync(
-        MySqlGraphWriteProtection protection,
-        IMySqlGraphHostEdgeBefore? before,
-        MySqlGraphWriteProtection.ProtectedRow? current,
-        CancellationToken cancellationToken
-    );
-}
-
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal static partial class MySqlGraphEdgeWriter
 {
     internal static ValueTask<IMySqlGraphHostEdgeBefore?> CaptureHostBeforeAsync(
@@ -31,6 +14,7 @@ internal static partial class MySqlGraphEdgeWriter
         ? publisher.CaptureHostBeforeAsync(protection, before, cancellationToken)
         : ValueTask.FromResult<IMySqlGraphHostEdgeBefore?>(null);
 
+    // WHY: Returns the ValueTask of the IMySqlGraphHostChangePublisher contract unchanged.
     internal static ValueTask PublishHostChangeAsync(
         MySqlGraphWriteProtection protection,
         IMySqlGraphHostEdgeBefore? before,
@@ -69,7 +53,7 @@ internal static partial class MySqlGraphEdgeWriter
         return new HostEdgeBefore<TGraphKey, TNodeKey, TEdgeKey>(protection, before, reference);
     }
 
-    internal static async ValueTask PublishHostChangeAsync<TGraphKey, TNodeKey, TEdgeKey>(
+    internal static async Task PublishHostChangeAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         MySqlGraphWriteProtection protection,
         IMySqlGraphHostEdgeBefore? before,
@@ -86,22 +70,17 @@ internal static partial class MySqlGraphEdgeWriter
             return;
         }
 
-        var previous = before as HostEdgeBefore<TGraphKey, TNodeKey, TEdgeKey>;
-
-        if (before is not null
-            && (previous is null || !ReferenceEquals(previous.Protection, protection)))
-        {
-            throw Invalid("A Host direct event belongs to another actual typed protection owner.");
-        }
+        var previous = Previous<TGraphKey, TNodeKey, TEdgeKey>(before, protection);
 
         if (current is null)
         {
             if (previous is not null)
             {
                 await PublishAsync(
+                        protection,
                         GraphDirectEdgeChangeKind.Removed,
                         previous.Reference,
-                        operationCancellationToken: cancellationToken)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -123,9 +102,10 @@ internal static partial class MySqlGraphEdgeWriter
         if (previous is null)
         {
             await PublishAsync(
+                    protection,
                     GraphDirectEdgeChangeKind.Added,
                     reference,
-                    operationCancellationToken: cancellationToken)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             return;
@@ -135,50 +115,78 @@ internal static partial class MySqlGraphEdgeWriter
             .ConfigureAwait(false))
         {
             await PublishAsync(
+                    protection,
                     GraphDirectEdgeChangeKind.Removed,
                     previous.Reference,
-                    operationCancellationToken: cancellationToken)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             await PublishAsync(
+                    protection,
                     GraphDirectEdgeChangeKind.Added,
                     reference,
-                    operationCancellationToken: cancellationToken)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             return;
         }
 
-        var data = current
-            .Source
-            .Roles
-            .Where(role => role.Kind is GraphRoleKind.DataAssignment)
-            .SelectMany(role => role.Properties)
-            .Select(property => property.Metadata)
-            .Distinct()
-            .ToArray();
+        var data = DataProperties(current.Source);
 
         if (!await HostPropertiesMatchAsync(protection, previous.Row, current, data, cancellationToken)
             .ConfigureAwait(false))
         {
             await PublishAsync(
+                    protection,
                     GraphDirectEdgeChangeKind.DataChanged,
                     reference,
-                    operationCancellationToken: cancellationToken)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
-
-        return;
-
-        ValueTask PublishAsync(
-            GraphDirectEdgeChangeKind kind,
-            EdgeReference<TGraphKey, TNodeKey, TEdgeKey> edge,
-            CancellationToken operationCancellationToken
-        ) => MySqlGraphMutationGroup.Record(
-            protection.Frame,
-            new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(0, kind, edge),
-            operationCancellationToken: operationCancellationToken);
     }
+
+    // WHY: Returns the ValueTask of the IMySqlGraphDirectEffects contract unchanged.
+    private static ValueTask PublishAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        MySqlGraphWriteProtection protection,
+        GraphDirectEdgeChangeKind kind,
+        EdgeReference<TGraphKey, TNodeKey, TEdgeKey> edge,
+        CancellationToken cancellationToken
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull => MySqlGraphMutationGroup.Record(
+        protection.Frame,
+        new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(0, kind, edge),
+        operationCancellationToken: cancellationToken);
+
+    private static HostEdgeBefore<TGraphKey, TNodeKey, TEdgeKey>? Previous<TGraphKey, TNodeKey, TEdgeKey>(
+        IMySqlGraphHostEdgeBefore? before,
+        MySqlGraphWriteProtection protection
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        var previous = before as HostEdgeBefore<TGraphKey, TNodeKey, TEdgeKey>;
+
+        if (before is not null
+            && (previous is null || !ReferenceEquals(previous.Protection, protection)))
+        {
+            throw Invalid("A Host direct event belongs to another actual typed protection owner.");
+        }
+
+        return previous;
+    }
+
+    private static IProperty[] DataProperties(
+        GraphSourceDescriptor source
+    ) => source
+        .Roles
+        .Where(role => role.Kind is GraphRoleKind.DataAssignment)
+        .SelectMany(role => role.Properties)
+        .Select(property => property.Metadata)
+        .Distinct()
+        .ToArray();
 
     private static async ValueTask<bool> HostStructureMatchesAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,

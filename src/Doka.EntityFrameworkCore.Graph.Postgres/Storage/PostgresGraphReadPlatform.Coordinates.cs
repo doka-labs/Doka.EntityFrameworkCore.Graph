@@ -100,7 +100,7 @@ internal sealed partial class PostgresGraphReadPlatform
             return result ?? throw DomainConflict();
         }
 
-        protected override async ValueTask ValidateDeclaredCoordinateAsync(
+        protected override async Task ValidateDeclaredCoordinateAsync(
             GraphPropertyDescriptor declaration,
             GraphRelationalCoordinateFacts actual,
             CancellationToken cancellationToken

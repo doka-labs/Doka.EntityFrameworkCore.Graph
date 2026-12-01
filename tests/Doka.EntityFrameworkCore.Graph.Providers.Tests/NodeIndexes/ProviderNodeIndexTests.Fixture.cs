@@ -106,6 +106,8 @@ public sealed partial class ProviderNodeIndexTests
         }
     }
 
+    // WHY: Releasing it runs database I/O (ending the transaction and closing the context and database), which this
+    // code performs only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
     private sealed class OwnedFixture : IAsyncDisposable
     {
         private readonly ProviderDatabase _database;

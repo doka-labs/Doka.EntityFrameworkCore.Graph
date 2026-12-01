@@ -230,6 +230,41 @@ public partial class GraphQuery<TResult>
         GraphQueryFailureReason.QualificationUndetermined,
         "The native page order differs from its declared scalar and comparison contract.");
 
+    private static SetQueryOperation PageOperation(
+        bool exploratory
+    ) => exploratory
+        ? SetQueryOperation.ExplorePage
+        : SetQueryOperation.Page;
+
+    /// <summary>Builds the page with one provider-domain boundary position per returned row.</summary>
+    private static GraphPage<TResult> Page(
+        List<GraphQueryPageRow<TResult>> rows,
+        long? count,
+        string binding,
+        IReadOnlyList<GraphQueryOrder> rawOrder
+    )
+    {
+        var positions = rows
+            .Select(row => new GraphPagePosition(
+                binding,
+                row.Keys.Select((value, index) => rawOrder[index].PositionConverter is { } converter
+                    ? converter.ConvertToProvider(value)
+                    : value)))
+            .ToArray();
+
+        return new GraphPage<TResult>(
+            rows
+                .Select(row => row.Item)
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray(),
+            count,
+            positions);
+    }
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private async Task<GraphPageExploration<TResult>> ReadPageAsync(
         GraphPageRequest request,
         bool exploratory,
@@ -244,12 +279,7 @@ public partial class GraphQuery<TResult>
             GraphTelemetryOperation.SetPage,
             Plan.BindingIdentity as DbContext);
 
-        var context = new GraphQueryReadContext(
-            Plan.Options,
-            cancellationToken,
-            exploratory
-                ? SetQueryOperation.ExplorePage
-                : SetQueryOperation.Page);
+        var context = new GraphQueryReadContext(Plan.Options, cancellationToken, PageOperation(exploratory));
 
         List<GraphQueryPageRow<TResult>> rows = [];
         GraphPage<TResult>? page = null;
@@ -260,11 +290,7 @@ public partial class GraphQuery<TResult>
 
         try
         {
-            GraphQueryQualification.EnsureExecutable(
-                Plan.InspectSupport(
-                    exploratory
-                        ? SetQueryOperation.ExplorePage
-                        : SetQueryOperation.Page));
+            GraphQueryQualification.EnsureExecutable(Plan.InspectSupport(PageOperation(exploratory)));
 
             var description = Plan.Describe();
             RequirePageOrder(description);
@@ -335,23 +361,7 @@ public partial class GraphQuery<TResult>
             // WHY: Boundary snapshots are separate retained helper rows until the raw output rows are released.
             context.Execution.Retain(rows.Count);
             retained += rows.Count;
-            var positions = rows
-                .Select(row => new GraphPagePosition(
-                    binding,
-                    row.Keys.Select((value, index) => relation.RawOrder[index].PositionConverter is { } converter
-                        ? converter.ConvertToProvider(value)
-                        : value)))
-                .ToArray();
-
-            page = new GraphPage<TResult>(
-                rows
-                    .Select(row => row.Item)
-
-                    // WHY: Keep this eager materialization explicit instead of using a spread.
-                    // ReSharper disable once UseCollectionExpression
-                    .ToArray(),
-                count,
-                positions);
+            page = Page(rows, count, binding, relation.RawOrder);
         }
         catch (FormatException exception)
         {

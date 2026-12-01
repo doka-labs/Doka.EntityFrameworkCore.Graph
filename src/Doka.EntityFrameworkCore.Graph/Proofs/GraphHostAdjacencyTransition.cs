@@ -6,7 +6,7 @@ internal sealed class GraphHostAdjacencyTransition
     private byte _phase;
 
     /// <summary>Freezes every affected before-image before any adapter withdraws its derived witnesses.</summary>
-    internal async ValueTask PrepareAsync(
+    internal async Task PrepareAsync(
         IGraphHostAdjacencyPreparation owner,
         CancellationToken cancellationToken
     )
@@ -31,7 +31,7 @@ internal sealed class GraphHostAdjacencyTransition
     }
 
     /// <summary>Publishes verified Host effects in the same principal/dependent order for every adapter.</summary>
-    internal async ValueTask CompleteAsync(
+    internal async Task CompleteAsync(
         IGraphHostAdjacencyPublication owner,
         CancellationToken cancellationToken
     )
@@ -159,56 +159,4 @@ internal sealed class GraphHostAdjacencyTransition
     private static GraphMutationRejectedException Invalid() => new(
         GraphMutationRejectionReason.StateInvariantViolation,
         "Host adjacency maintenance requires one complete before transition and one verified after transition.");
-}
-
-/// <summary>Supplies native before capture and withdrawal under the already admitted operation boundary.</summary>
-internal interface IGraphHostAdjacencyPreparation
-{
-    /// <summary>Captures all applicable before witnesses without withdrawing a later capture's baseline.</summary>
-    ValueTask CaptureBeforeAsync(
-        CancellationToken cancellationToken
-    );
-
-    /// <summary>Withdraws only captured dependents before the Host can change authoritative owners.</summary>
-    ValueTask WithdrawBeforeAsync(
-        CancellationToken cancellationToken
-    );
-}
-
-/// <summary>Supplies native after-image verification and ordered publication without owning Host persistence.</summary>
-internal interface IGraphHostAdjacencyPublication
-{
-    /// <summary>Verifies persisted Host outputs before any shared publication phase runs.</summary>
-    ValueTask CaptureAfterAsync(
-        CancellationToken cancellationToken
-    );
-
-    /// <summary>Publishes the adapter's contribution to one shared principal/dependent phase.</summary>
-    ValueTask PublishAfterAsync(
-        GraphHostAdjacencyPublicationPhase phase,
-        CancellationToken cancellationToken
-    );
-
-    /// <summary>Completes selected auxiliary maintenance and final graph revision accounting.</summary>
-    ValueTask CompleteAfterAsync(
-        CancellationToken cancellationToken
-    );
-}
-
-internal enum GraphHostAdjacencyPublicationPhase : byte
-{
-    Instance,
-    Node,
-    Original,
-    Auxiliary,
-}
-
-internal enum GraphHostAdjacencyImpact : byte
-{
-    Point,
-    NodeBirth,
-    Incident,
-    Original,
-    Instance,
-    Auxiliary,
 }

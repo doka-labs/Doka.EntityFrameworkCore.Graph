@@ -1,5 +1,8 @@
 namespace Doka.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Finds a necessary immediate continuation without opening any outgoing duration authority.</summary>
 internal static class GraphJourneyContinuation
 {
@@ -53,6 +56,8 @@ internal static class GraphJourneyContinuation
         return candidate?.First ?? latestArrival + 1;
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     internal static async ValueTask<GraphJourneyTickInterval?> FindAsync<TGraphKey, TNodeKey, TEdgeKey>(
         IGraphJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey> source,
         TNodeKey node,
@@ -69,37 +74,11 @@ internal static class GraphJourneyContinuation
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
-        if (earliestAvailabilityPrefix
-            && (initialFastest
-                || !duration.Domain.IsUnbounded
-                || duration.Function.Intercept != 0
-                || duration.Function.ChangeTicks != 0))
-        {
-            throw new ArgumentException("Earliest-prefix proof requires the unbounded identity departure axis.");
-        }
-
-        var firstArrival = range.First
-            + GraphDurationArithmetic.EvaluateTicks(
-                duration.Function,
-                range.First,
-                duration.OriginShift);
-
-        var lastArrival = range.Last
-            + GraphDurationArithmetic.EvaluateTicks(
-                duration.Function,
-                range.Last,
-                duration.OriginShift);
-
-        var lower = BigInteger.Min(firstArrival, lastArrival);
-        var upper = BigInteger.Max(firstArrival, lastArrival);
-
-        if (lower < DateTime.MinValue.Ticks
-            || upper > DateTime.MaxValue.Ticks)
+        if (Demand(range, in duration, initialFastest, earliestAvailabilityPrefix) is not { } demand)
         {
             return range;
         }
 
-        var demand = new GraphTickRange((long)lower, (long)upper + 1);
         var preferred = GraphJourneyTickIntervals.BestEndpoint(
             range,
             in duration,
@@ -130,16 +109,7 @@ internal static class GraphJourneyContinuation
                     .ReadAsync(cancellationToken)
                     .ConfigureAwait(false);
 
-                execution.Observations?.RecordWork(
-                    batch is null
-                        ? GraphObservationMetric.EdgeSourceEofs
-                        : GraphObservationMetric.EdgeRowsReturned,
-                    batch?.Count ?? 1);
-
-                if (diagnostics is not null)
-                {
-                    diagnostics.SourceReads++;
-                }
+                RecordRead(execution, diagnostics, batch?.Count);
 
                 if (batch is null)
                 {
@@ -216,6 +186,73 @@ internal static class GraphJourneyContinuation
         GraphReadCleanup.Throw(GraphReadCleanup.Release(execution, 1, failure, GraphRetainedRole.SourceCursor));
 
         return best;
+    }
+
+    /// <summary>
+    /// Returns the arrival demand of the departure range; null when it leaves the representable ticks.
+    /// </summary>
+    private static GraphTickRange? Demand(
+        GraphJourneyTickInterval range,
+        in GraphDurationContribution duration,
+
+        // WHY: An initial fastest search cannot also prove an earliest-availability prefix.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
+        bool initialFastest,
+
+        // WHY: An earliest-availability prefix is valid only on the unbounded identity departure axis.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
+        bool earliestAvailabilityPrefix
+    )
+    {
+        if (earliestAvailabilityPrefix
+            && (initialFastest
+                || !duration.Domain.IsUnbounded
+                || duration.Function.Intercept != 0
+                || duration.Function.ChangeTicks != 0))
+        {
+            throw new ArgumentException("Earliest-prefix proof requires the unbounded identity departure axis.");
+        }
+
+        var firstArrival = range.First
+            + GraphDurationArithmetic.EvaluateTicks(
+                duration.Function,
+                range.First,
+                duration.OriginShift);
+
+        var lastArrival = range.Last
+            + GraphDurationArithmetic.EvaluateTicks(
+                duration.Function,
+                range.Last,
+                duration.OriginShift);
+
+        var lower = BigInteger.Min(firstArrival, lastArrival);
+        var upper = BigInteger.Max(firstArrival, lastArrival);
+
+        if (lower < DateTime.MinValue.Ticks
+            || upper > DateTime.MaxValue.Ticks)
+        {
+            return null;
+        }
+
+        return new GraphTickRange((long)lower, (long)upper + 1);
+    }
+
+    private static void RecordRead(
+        GraphExecutionScope execution,
+        GraphJourneyDiagnostics? diagnostics,
+        int? count
+    )
+    {
+        execution.Observations?.RecordWork(
+            count is null
+                ? GraphObservationMetric.EdgeSourceEofs
+                : GraphObservationMetric.EdgeRowsReturned,
+            count ?? 1);
+
+        if (diagnostics is not null)
+        {
+            diagnostics.SourceReads++;
+        }
     }
 
     private static async ValueTask<GraphJourneyTickInterval?> WindowsAsync(

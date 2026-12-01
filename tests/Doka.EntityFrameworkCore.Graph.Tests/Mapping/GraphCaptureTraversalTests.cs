@@ -250,11 +250,12 @@ public sealed class GraphCaptureTraversalTests
     private sealed class CaptureNode
     {
         // WHY: Graph's capture traversal reads these fields through reflection; that read is under test.
-        // ReSharper disable NotAccessedField.Local
+        // ReSharper disable once NotAccessedField.Local
         internal CaptureNode? Next;
-        internal object? Value;
 
-        // ReSharper restore NotAccessedField.Local
+        // WHY: Graph's capture traversal reads this field through reflection; that read is under test.
+        // ReSharper disable once NotAccessedField.Local
+        internal object? Value;
     }
 
     /// <summary>Hides its retained managed object in a base-class field rather than a readable property.</summary>

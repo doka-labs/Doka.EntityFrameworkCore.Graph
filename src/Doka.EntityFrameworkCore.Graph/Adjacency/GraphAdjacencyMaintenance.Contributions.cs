@@ -1,61 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Carries actual per-row effects together with exact tuple evidence from its native boundary.</summary>
-internal readonly record struct GraphAdjacencyPublishedRow(
-    int Inserted,
-    GraphAdjacencyEffectProof Proof
-);
-
-/// <summary>Records one owner and the complete set of distinct expected orientations.</summary>
-internal readonly record struct GraphAdjacencyContributionEvidence(
-    bool Owner,
-    int Count,
-    uint Orientations
-);
-
-/// <summary>Pairs raw relation evidence with its compiler-qualified structural orientation count.</summary>
-internal readonly record struct GraphAdjacencyContributionProof(
-    int Expected,
-    GraphAdjacencyContributionEvidence Evidence
-);
-
-/// <summary>Reads mapped physical owner and orientation evidence without choosing completeness policy.</summary>
-internal interface IGraphAdjacencyContributionRows
-{
-    int OrientationCount { get; }
-
-    ValueTask<bool> ReadOwnerAsync(
-        GraphAdjacencyOriginalReferences references,
-        CancellationToken cancellationToken
-    );
-
-    ValueTask<GraphAdjacencyContributionEvidence> ReadOrientationsAsync(
-        GraphAdjacencyOriginalReferences references,
-        CancellationToken cancellationToken
-    );
-}
-
-/// <summary>Retains raw set-based owner, orientation and compact-map evidence without provider
-/// interpretation.</summary>
-internal readonly record struct GraphAdjacencyAggregateEvidence(
-    long Orientations,
-    long FirstOrientation,
-    long SecondOrientation,
-    long WrongOrientations,
-    long Owners,
-    long WrongOwners,
-    long OriginalMaps,
-    long PositiveOriginalMaps
-);
-
-[Flags]
-internal enum GraphAdjacencyContributionDefect
-{
-    None = 0,
-    Orientations = 1,
-    OwnerOrMap = 2,
-}
-
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal static partial class GraphAdjacencyMaintenance
 {
     internal static GraphAdjacencyContributionEvidence ObservePublication(

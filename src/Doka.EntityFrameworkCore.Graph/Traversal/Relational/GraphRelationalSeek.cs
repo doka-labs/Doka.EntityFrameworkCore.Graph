@@ -33,12 +33,50 @@ internal static class GraphRelationalSeek
 
         var table = StoreObjectIdentifier.Table(tableName, source.Metadata.GetSchema());
         var sql = context.GetService<ISqlGenerationHelper>();
-        var predicate = new StringBuilder();
         var parameters = new object[locator.Count];
         using var command = context
             .Database
             .GetDbConnection()
             .CreateCommand();
+
+        var predicate = SeekPredicate(sql, table, locator, last, command, parameters);
+
+        var text = $$"""
+            SELECT * FROM {{sql.DelimitIdentifier(tableName, source.Metadata.GetSchema())}}
+            WHERE {{predicate}}
+            """;
+
+        try
+        {
+            var seek = (IQueryable)s_createMethod
+                .MakeGenericMethod(root.ElementType)
+                .Invoke(
+                    null,
+                    [context, source.Metadata, text, parameters])!;
+
+            return ScopeToSeek(root, seek, locator);
+        }
+        catch (TargetInvocationException error) when (error.InnerException is { } primary)
+        {
+            GraphReadCleanup.Throw(primary);
+
+            throw;
+        }
+    }
+
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
+    /// <summary>Renders the lexicographic native key range and binds every value through its mapped codec.</summary>
+    private static StringBuilder SeekPredicate(
+        ISqlGenerationHelper sql,
+        StoreObjectIdentifier table,
+        IReadOnlyList<IProperty> locator,
+        IReadOnlyList<object?> last,
+        DbCommand command,
+        object[] parameters
+    )
+    {
+        var predicate = new StringBuilder();
 
         // WHY: CLR operators cannot reproduce native GUID, binary or collated text ordering.
         // Keep every comparison on the mapped column and bind values through its actual codec.
@@ -80,47 +118,36 @@ internal static class GraphRelationalSeek
                 .Append(')');
         }
 
-        var text = $$"""
-            SELECT * FROM {{sql.DelimitIdentifier(tableName, source.Metadata.GetSchema())}}
-            WHERE {{predicate}}
-            """;
+        return predicate;
+    }
 
-        try
+    private static IQueryable ScopeToSeek(
+        IQueryable root,
+        IQueryable seek,
+        IReadOnlyList<IProperty> locator
+    )
+    {
+        var row = Expression.Parameter(root.ElementType, "seekOuter");
+        var candidate = Expression.Parameter(root.ElementType, "seekCandidate");
+        Expression equal = Expression.Constant(true);
+
+        // WHY: Compose seek-candidate equality by physical locator index in its existing expression shape.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
+        for (var index = 0; index < locator.Count; index++)
         {
-            var seek = (IQueryable)s_createMethod
-                .MakeGenericMethod(root.ElementType)
-                .Invoke(
-                    null,
-                    [context, source.Metadata, text, parameters])!;
-
-            var row = Expression.Parameter(root.ElementType, "seekOuter");
-            var candidate = Expression.Parameter(root.ElementType, "seekCandidate");
-            Expression equal = Expression.Constant(true);
-
-            // WHY: Compose seek-candidate equality by physical locator index in its existing expression shape.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            // ReSharper disable once LoopCanBeConvertedToQuery
-            for (var index = 0; index < locator.Count; index++)
-            {
-                equal = Expression.AndAlso(
-                    equal,
-                    GraphRelationalProjection.Equal(
-                        GraphRelationalProjection.Property(row, locator[index]),
-                        GraphRelationalProjection.Property(candidate, locator[index])));
-            }
-
-            return GraphRelationalSourceQuery.Where(
-                root,
-                Expression.Lambda(
-                    GraphRelationalSourceQuery.Any(seek, Expression.Lambda(equal, candidate)),
-                    row));
+            equal = Expression.AndAlso(
+                equal,
+                GraphRelationalProjection.Equal(
+                    GraphRelationalProjection.Property(row, locator[index]),
+                    GraphRelationalProjection.Property(candidate, locator[index])));
         }
-        catch (TargetInvocationException error) when (error.InnerException is { } primary)
-        {
-            GraphReadCleanup.Throw(primary);
 
-            throw;
-        }
+        return GraphRelationalSourceQuery.Where(
+            root,
+            Expression.Lambda(
+                GraphRelationalSourceQuery.Any(seek, Expression.Lambda(equal, candidate)),
+                row));
     }
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET

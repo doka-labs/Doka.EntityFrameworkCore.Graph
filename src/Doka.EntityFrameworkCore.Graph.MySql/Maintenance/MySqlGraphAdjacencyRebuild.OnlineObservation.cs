@@ -35,29 +35,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 .OpenAsync(binding.HostBinding, execution, false, cancellationToken)
                 .ConfigureAwait(false);
 
-            var descriptor = binding.Descriptor.Adjacency?.Tables.Single(table =>
-                    table.Role is GraphAdjacencyTableRole.Scope)
-                ?? throw Invalid("Online observation requires its explicitly installed adjacency scope.");
-
-            var metadata = binding.Context.Model.FindEntityType(descriptor.EntityName)
-                ?? throw Invalid("The online scope has no actual model binding.");
-
-            var table = new MySqlGraphMutationTable(metadata, binding.Context.GetService<ISqlGenerationHelper>());
-            var values = OnlineScopeValues(binding, table);
-            var names = new string[GraphAdjacencyOnlineState.ColumnCount];
-
-            for (var index = 0; index < names.Length; index++)
-            {
-                var coordinate = (GraphAdjacencyOnlineCoordinate)index;
-                names[index] = table.Column(table.Property(GraphAdjacencyOnlineState.ColumnName(coordinate)));
-            }
-
             List<MySqlGraphParameter> parameters = [];
-            var columns = string.Join(", ", names);
-            var sql = $$"""
-                SELECT {{columns}} FROM {{table.Address}} WHERE {{table.Match(values, parameters)}}
-                """;
-
+            var (table, sql) = OnlineScopeQuery(binding, parameters);
             reader = await MySqlGraphCommand
                 .ReadAsync(session.ReadScope.Lease, execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
@@ -67,20 +46,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 .ReadAsync(cancellationToken)
                 .ConfigureAwait(false))
             {
-                var row = new object?[names.Length];
-
-                for (var index = 0; index < row.Length; index++)
-                {
-                    row[index] = MySqlGraphValueReader.ReadValue(
-                        reader.DbDataReader,
-                        index,
-                        table
-                            .Property(GraphAdjacencyOnlineState.ColumnName((GraphAdjacencyOnlineCoordinate)index))
-                            .GetRelationalTypeMapping());
-                }
-
                 result = GraphAdjacencyOnlineState.TryObserve(
-                    new ObservedOnlineValues(row),
+                    new ObservedOnlineValues(OnlineRow(reader.DbDataReader, table)),
                     operation,
                     out var observed)
                     ? observed
@@ -111,6 +78,60 @@ internal static partial class MySqlGraphAdjacencyRebuild
         GraphReadCleanup.Throw(failure);
 
         return result;
+    }
+
+    /// <summary>Selects every online coordinate of the complete graph scope header.</summary>
+    private static (MySqlGraphMutationTable Table, string Sql) OnlineScopeQuery<TGraphKey>(
+        GraphMutationBinding<TGraphKey> binding,
+        List<MySqlGraphParameter> parameters
+    )
+        where TGraphKey : notnull
+    {
+        var descriptor = binding.Descriptor.Adjacency?.Tables.Single(table =>
+                table.Role is GraphAdjacencyTableRole.Scope)
+            ?? throw Invalid("Online observation requires its explicitly installed adjacency scope.");
+
+        var metadata = binding.Context.Model.FindEntityType(descriptor.EntityName)
+            ?? throw Invalid("The online scope has no actual model binding.");
+
+        var table = new MySqlGraphMutationTable(metadata, binding.Context.GetService<ISqlGenerationHelper>());
+        var values = OnlineScopeValues(binding, table);
+        var names = new string[GraphAdjacencyOnlineState.ColumnCount];
+
+        for (var index = 0; index < names.Length; index++)
+        {
+            var coordinate = (GraphAdjacencyOnlineCoordinate)index;
+            names[index] = table.Column(table.Property(GraphAdjacencyOnlineState.ColumnName(coordinate)));
+        }
+
+        var columns = string.Join(", ", names);
+        var sql = $$"""
+            SELECT {{columns}} FROM {{table.Address}} WHERE {{table.Match(values, parameters)}}
+            """;
+
+        return (table, sql);
+    }
+
+    // WHY: Online coordinates carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+    // object.
+    private static object?[] OnlineRow(
+        DbDataReader reader,
+        MySqlGraphMutationTable table
+    )
+    {
+        var row = new object?[GraphAdjacencyOnlineState.ColumnCount];
+
+        for (var index = 0; index < row.Length; index++)
+        {
+            row[index] = MySqlGraphValueReader.ReadValue(
+                reader,
+                index,
+                table
+                    .Property(GraphAdjacencyOnlineState.ColumnName((GraphAdjacencyOnlineCoordinate)index))
+                    .GetRelationalTypeMapping());
+        }
+
+        return row;
     }
 
     // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and

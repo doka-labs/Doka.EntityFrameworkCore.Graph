@@ -267,7 +267,7 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [Weighted traversal and native arithmetic binding](../../src/Doka.Graph/Paths/GraphCostTraversal.cs).
 - [Native cost terminal dispatch](../../src/Doka.EntityFrameworkCore.Graph/Queries/Relational/GraphRelationalQueryExecutor.Costs.cs).
 - [Worklist and witness proof](../../src/Doka.Graph/Paths/GraphWorklistCostSearch.cs).
-- [Integrated relevance](../../src/Doka.Graph/Paths/GraphCostRelevance.cs).
+- [Integrated relevance](../../src/Doka.Graph/Paths/GraphIntegratedCostRelevance.cs).
 - [Two-sided weighted search](../../src/Doka.Graph/Paths/GraphBidirectionalCostSearch.cs).
 - [Immutable weighted owner](../../src/Doka.Graph/Paths/GraphWeightedState.cs).
 - [Indexed frontier](../../src/Doka.Graph/Paths/GraphIndexedFrontier.cs).

@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Resolves finite frozen Host coordinates while preserving native equality and graph identity.</summary>
-internal sealed class GraphRelationalHostSaveTargets : IDisposable
+internal sealed partial class GraphRelationalHostSaveTargets : IDisposable
 {
     private readonly Dictionary<GraphModelDescriptor, GraphBinding> _bindings;
 
@@ -48,7 +48,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
         return binding;
     }
 
-    internal async ValueTask ResolveAsync(
+    internal async Task ResolveAsync(
         GraphRelationalReadPlatform platform,
         GraphRelationalMutationStore? active,
         CancellationToken cancellationToken
@@ -105,19 +105,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                     var mapped = entry.AdjacencyBindings[selected];
                     var binding = Binding(mapped.Definition);
 
-                    if (binding.Descriptor.FixedInstanceKey is { } fixedKey)
-                    {
-                        Add(binding, fixedKey.UntypedValue, entry);
-
-                        continue;
-                    }
-
-                    var key = mapped.Source.GraphKey
-                        ?? (mapped.Source.Kind is GraphSourceKind.Instance
-                            ? mapped.Source.Key
-                            : null);
-
-                    if (key is null)
+                    if (!TryAddDirect(binding, mapped, entry))
                     {
                         // WHY: Inherited graph scopes are resolved by their declared proof-domain links.
                         // Auxiliary feature/adjacency owners are resolved from their actual parent below.
@@ -131,18 +119,6 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
 
                         await ResolveInheritedEntryAsync(session, platform, binding, mapped, entry, cancellationToken)
                             .ConfigureAwait(false);
-
-                        continue;
-                    }
-
-                    if (entry.State is not EntityState.Added)
-                    {
-                        Add(binding, Compose(entry, mapped.Properties, key, original: true), entry);
-                    }
-
-                    if (entry.State is not EntityState.Deleted)
-                    {
-                        Add(binding, Compose(entry, mapped.Properties, key, original: false), entry);
                     }
                 }
             }
@@ -158,76 +134,46 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
         }
     }
 
-    private async ValueTask ResolveParentAsync(
-        GraphRelationalReadSession session,
-        GraphRelationalReadPlatform platform,
-        GraphHostMutationPlan.DomainSnapshot domain,
-        CancellationToken cancellationToken
-    )
-    {
-        var selected = domain.Binding;
-        var chain = selected.SourceScope;
-
-        if (chain.Count < 2)
-        {
-            throw GraphHostProofSavePlan.Invalid("An inherited Host domain has no declared complete owner chain.");
-        }
-
-        await ResolveAsync(
-                session,
-                platform,
-                Binding(selected.Definition),
-                chain,
-                domain.Components,
-                domain.Entry,
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    private async ValueTask ResolveInheritedEntryAsync(
-        GraphRelationalReadSession session,
-        GraphRelationalReadPlatform platform,
+    /// <summary>Adds the fixed or directly keyed graph targets; false when the scope is inherited.</summary>
+    private bool TryAddDirect(
         GraphBinding binding,
         GraphHostAdjacencyBinding mapped,
-        GraphHostMutationPlan.EntrySnapshot entry,
-        CancellationToken cancellationToken
+        GraphHostMutationPlan.EntrySnapshot entry
     )
     {
-        var chain = GraphSourceScope.Resolve(binding.Descriptor, mapped.Source);
-        var input = GraphSourceScope.OwnerRole(mapped.Source)
-                .KeyBinding
-            ?? throw GraphHostProofSavePlan.Invalid("An inherited Host source omits its canonical owner key.");
+        if (binding.Descriptor.FixedInstanceKey is { } fixedKey)
+        {
+            Add(binding, fixedKey.UntypedValue, entry);
+
+            return true;
+        }
+
+        var key = mapped.Source.GraphKey
+            ?? (mapped.Source.Kind is GraphSourceKind.Instance
+                ? mapped.Source.Key
+                : null);
+
+        if (key is null)
+        {
+            return false;
+        }
 
         if (entry.State is not EntityState.Added)
         {
-            await ResolveAsync(
-                    session,
-                    platform,
-                    binding,
-                    chain,
-                    GraphRelationalProjection.Split(input, Compose(entry, mapped.Properties, input, original: true)),
-                    entry,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            Add(binding, Compose(entry, mapped.Properties, key, original: true), entry);
         }
 
         if (entry.State is not EntityState.Deleted)
         {
-            await ResolveAsync(
-                    session,
-                    platform,
-                    binding,
-                    chain,
-                    GraphRelationalProjection.Split(input, Compose(entry, mapped.Properties, input, original: false)),
-                    entry,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            Add(binding, Compose(entry, mapped.Properties, key, original: false), entry);
         }
+
+        return true;
     }
 
     // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
     // object.
-    private async ValueTask ResolveAsync(
+    private async Task ResolveAsync(
         GraphRelationalReadSession session,
         GraphRelationalReadPlatform platform,
         GraphBinding binding,
@@ -323,87 +269,6 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                 .ToArray();
         }
     }
-
-    private Expression GraphComponent(
-        GraphModelDescriptor definition,
-        IReadOnlyList<GraphSourceDescriptor> chain,
-        int position,
-        Expression row,
-        int component
-    )
-    {
-        var source = chain[position];
-
-        if (source.GraphKey is { } graphKey)
-        {
-            return GraphRelationalProjection.Component(graphKey, component, row);
-        }
-
-        if (position + 1 == chain.Count)
-        {
-            throw GraphHostProofSavePlan.Invalid("A Host owner chain ended without its graph coordinate.");
-        }
-
-        var parent = chain[position + 1];
-        var root = Unfiltered(_plan.Rental.Context, parent.Metadata);
-        var candidate = Expression.Parameter(root.ElementType, "hostDomainPrincipal");
-        var match = GraphRelationalCanonicalIdentity.FeatureOwner(
-            definition,
-            parent,
-            candidate,
-            GraphSourceScope.OwnerRole(source),
-            row,
-            selected => Unfiltered(_plan.Rental.Context, selected.Metadata));
-
-        root = GraphRelationalSourceQuery.Where(root, Expression.Lambda(match, candidate));
-
-        return GraphRelationalSourceQuery.First(
-            root,
-            Expression.Lambda(GraphComponent(definition, chain, position + 1, candidate, component), candidate));
-    }
-
-    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
-    // exchange them as object.
-    private static object Compose(
-        GraphHostMutationPlan.EntrySnapshot entry,
-        IReadOnlyDictionary<IProperty, IProperty> aliases,
-        GraphKeyDescriptor key,
-        bool original
-    )
-    {
-        var values = new object?[key.Components.Count];
-
-        for (var index = 0; index < values.Length; index++)
-        {
-            var component = key.Components[index];
-            values[index] = component.Property is { } property
-                ? entry.Value(aliases[property.Metadata], original)
-                : component.Literal!.Value;
-        }
-
-        return GraphRelationalProjection.Compose(key, values);
-    }
-
-    private static IQueryable Unfiltered(
-        DbContext context,
-        IEntityType metadata
-    )
-    {
-        var root = GraphRelationalSourceQuery.Root(context, metadata);
-
-        return root.Provider.CreateQuery(
-            Expression.Call(
-                typeof(EntityFrameworkQueryableExtensions),
-                nameof(EntityFrameworkQueryableExtensions.IgnoreQueryFilters),
-                [metadata.ClrType],
-                root.Expression));
-    }
-
-    internal IReadOnlyList<GraphRelationalMutationStoreBinding> ForEntry(
-        GraphHostMutationPlan.EntrySnapshot entry
-    ) => _entries.TryGetValue(entry, out var targets)
-        ? targets
-        : Array.Empty<GraphRelationalMutationStoreBinding>();
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.

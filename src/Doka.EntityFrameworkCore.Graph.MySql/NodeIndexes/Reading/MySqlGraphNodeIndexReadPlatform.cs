@@ -27,10 +27,3 @@ internal sealed class MySqlGraphNodeIndexReadPlatform : GraphRelationalReadPlatf
         GraphKeyDescriptor key
     ) => MySqlGraphCanonicalComparer<T>.Get(key);
 }
-
-internal sealed partial class MySqlGraphQueryExecutor : IGraphNodeIndexReadExecutor
-{
-    /// <inheritdoc />
-    GraphRelationalReadPlatform IGraphNodeIndexReadExecutor.NodeIndexPlatform => MySqlGraphNodeIndexReadPlatform
-        .Instance;
-}

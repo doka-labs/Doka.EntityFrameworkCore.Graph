@@ -13,6 +13,16 @@ internal static class GraphScalarValueCodec
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
 
+        return NumericTag(type)
+            ?? TextTag(type)
+            ?? TemporalTag(type)
+            ?? throw new FormatException("The value type is outside the closed graph scalar contract.");
+    }
+
+    private static string? NumericTag(
+        Type type
+    )
+    {
         if (type == typeof(bool))
         {
             return "bool";
@@ -73,6 +83,13 @@ internal static class GraphScalarValueCodec
             return "f64";
         }
 
+        return null;
+    }
+
+    private static string? TextTag(
+        Type type
+    )
+    {
         if (type == typeof(string))
         {
             return "string";
@@ -93,6 +110,13 @@ internal static class GraphScalarValueCodec
             return "bytes";
         }
 
+        return null;
+    }
+
+    private static string? TemporalTag(
+        Type type
+    )
+    {
         if (type == typeof(DateTime))
         {
             return "datetime";
@@ -118,7 +142,7 @@ internal static class GraphScalarValueCodec
             return "duration";
         }
 
-        throw new FormatException("The value type is outside the closed graph scalar contract.");
+        return null;
     }
 
     internal static object? Clone(

@@ -209,7 +209,7 @@ internal static partial class GraphIndexPlanner
                         use.Witness,
                         endpoint.PrincipalEntity,
                         use.Principal,
-                        DeleteBehavior.Cascade);
+                        GraphAdjacencyEndpointDeletion.For(_policy.ProviderName, _adjacency.CompactNodes));
                 }
             }
         }

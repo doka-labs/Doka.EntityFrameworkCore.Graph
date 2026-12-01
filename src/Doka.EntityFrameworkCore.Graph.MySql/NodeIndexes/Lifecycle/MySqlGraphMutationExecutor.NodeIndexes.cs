@@ -92,7 +92,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphNodeIndexLifecy
 
         // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
         // ADO.NET exchange them as object.
-        private async ValueTask ProtectPrivateRowsAsync(
+        private async Task ProtectPrivateRowsAsync(
             MySqlGraphMutationScope scope,
             CancellationToken cancellationToken
         )

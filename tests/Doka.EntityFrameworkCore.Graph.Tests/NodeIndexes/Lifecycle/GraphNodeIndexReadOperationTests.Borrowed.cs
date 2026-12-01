@@ -27,6 +27,7 @@ public sealed partial class GraphNodeIndexReadOperationTests
                 // ReSharper disable once AccessToDisposedClosure
                 probe.Execution,
 
+                // WHY: The nested stream reads the cursor before the probe's outer using ends.
                 // ReSharper disable once AccessToDisposedClosure
                 _ => probe.Cursor,
                 _ => throw primary,

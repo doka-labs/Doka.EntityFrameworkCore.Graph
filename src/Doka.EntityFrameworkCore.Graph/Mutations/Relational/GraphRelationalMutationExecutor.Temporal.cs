@@ -40,6 +40,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
                     [new GraphSupportRequirement("MappedWritableTemporalRoleRequired")]));
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <inheritdoc />
     public Task<GraphChangeReceipt> ChangeTemporalAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphTemporalMutationRequest<TGraphKey, TNodeKey, TEdgeKey> request,

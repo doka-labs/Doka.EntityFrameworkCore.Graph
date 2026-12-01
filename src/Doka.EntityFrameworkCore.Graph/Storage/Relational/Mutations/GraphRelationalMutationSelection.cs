@@ -40,69 +40,7 @@ internal static class GraphRelationalMutationSelection
                 }
 
                 var selected = new HashSet<IReadOnlyProperty>(ReferenceEqualityComparer.Instance);
-                var hostSource = false;
-
-                // WHY: Search indexed source declarations for the exact metadata object admitted by this selection.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var index = 0; index < _definition.Sources.Count; index++)
-                {
-                    var source = _definition.Sources[index];
-
-                    if (!ReferenceEquals(source.Metadata, metadata))
-                    {
-                        continue;
-                    }
-
-                    hostSource = true;
-                    var roles = source
-                        .Roles
-                        .Where(role => role.Kind is not (GraphRoleKind.DataAssignment
-                            or GraphRoleKind.EntityProjection
-                            or GraphRoleKind.DefaultOrder))
-                        .ToArray();
-
-                    var footprint = new GraphSourceDescriptor(
-                        source.Path,
-                        metadata,
-                        source.Kind,
-                        source.GraphOwned,
-                        source.OwnerPath,
-                        source.GraphKey,
-                        source.Key,
-                        source.SourceKey,
-                        source.TargetKey,
-                        source.EdgeKind,
-                        [],
-                        roles,
-                        source.PrivateProofs,
-                        []);
-
-                    selected.UnionWith(GraphModelFactSelection.SelectedProperties(footprint));
-                }
-
-                // WHY: Inspect indexed Host proof declarations before resolving their exact dependency object.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var index = 0; index < _definition.HostReadProofs.Count; index++)
-                {
-                    var proof = _definition.HostReadProofs[index];
-
-                    // WHY: Search indexed proof dependencies for the exact requested metadata object.
-                    // ReSharper disable once ForCanBeConvertedToForeach
-                    for (var dependencyIndex = 0; dependencyIndex < proof.Dependencies.Count; dependencyIndex++)
-                    {
-                        var dependency = proof.Dependencies[dependencyIndex];
-
-                        if (!ReferenceEquals(dependency.Metadata, metadata))
-                        {
-                            continue;
-                        }
-
-                        hostSource = true;
-                        selected.UnionWith(dependency.WriteProperties.Select(property => property.Metadata));
-                        selected.UnionWith(dependency.PhysicalLocator.Select(property => property.Metadata));
-                        selected.UnionWith(dependency.DomainKey.Properties.Select(property => property.Metadata));
-                    }
-                }
+                var hostSource = AddHostSelection(metadata, selected);
 
                 if (!hostSource)
                 {
@@ -131,6 +69,81 @@ internal static class GraphRelationalMutationSelection
 
                 return result;
             }
+        }
+
+        /// <summary>
+        /// Adds the declared source and dependency footprint of the metadata; reports whether one exists.
+        /// </summary>
+        private bool AddHostSelection(
+            IEntityType metadata,
+            HashSet<IReadOnlyProperty> selected
+        )
+        {
+            var hostSource = false;
+
+            // WHY: Search indexed source declarations for the exact metadata object admitted by this selection.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < _definition.Sources.Count; index++)
+            {
+                var source = _definition.Sources[index];
+
+                if (!ReferenceEquals(source.Metadata, metadata))
+                {
+                    continue;
+                }
+
+                hostSource = true;
+                var roles = source
+                    .Roles
+                    .Where(role => role.Kind is not (GraphRoleKind.DataAssignment
+                        or GraphRoleKind.EntityProjection
+                        or GraphRoleKind.DefaultOrder))
+                    .ToArray();
+
+                var footprint = new GraphSourceDescriptor(
+                    source.Path,
+                    metadata,
+                    source.Kind,
+                    source.GraphOwned,
+                    source.OwnerPath,
+                    source.GraphKey,
+                    source.Key,
+                    source.SourceKey,
+                    source.TargetKey,
+                    source.EdgeKind,
+                    [],
+                    roles,
+                    source.PrivateProofs,
+                    []);
+
+                selected.UnionWith(GraphModelFactSelection.SelectedProperties(footprint));
+            }
+
+            // WHY: Inspect indexed Host proof declarations before resolving their exact dependency object.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < _definition.HostReadProofs.Count; index++)
+            {
+                var proof = _definition.HostReadProofs[index];
+
+                // WHY: Search indexed proof dependencies for the exact requested metadata object.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var dependencyIndex = 0; dependencyIndex < proof.Dependencies.Count; dependencyIndex++)
+                {
+                    var dependency = proof.Dependencies[dependencyIndex];
+
+                    if (!ReferenceEquals(dependency.Metadata, metadata))
+                    {
+                        continue;
+                    }
+
+                    hostSource = true;
+                    selected.UnionWith(dependency.WriteProperties.Select(property => property.Metadata));
+                    selected.UnionWith(dependency.PhysicalLocator.Select(property => property.Metadata));
+                    selected.UnionWith(dependency.DomainKey.Properties.Select(property => property.Metadata));
+                }
+            }
+
+            return hostSource;
         }
     }
 }

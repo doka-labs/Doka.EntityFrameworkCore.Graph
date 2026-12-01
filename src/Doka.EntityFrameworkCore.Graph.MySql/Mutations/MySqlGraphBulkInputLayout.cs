@@ -20,7 +20,7 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
     internal string Columns => _columns ?? throw Invalid("Prepare the actual typed input domains before staging.");
     internal string Names => string.Join(", ", Fields.Select(column => $$"""`{{column.Name}}`"""));
 
-    internal async ValueTask PrepareDomainsAsync(
+    internal async Task PrepareDomainsAsync(
         MySqlGraphWriteProtection protection,
         CancellationToken cancellationToken
     )

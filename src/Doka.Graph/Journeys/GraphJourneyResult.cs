@@ -1,16 +1,5 @@
 namespace Doka.Graph;
 
-/// <summary>Distinguishes a completed positive journey proof from completed proof of no admissible journey.</summary>
-[PublicAPI]
-public enum GraphJourneyOutcome
-{
-    /// <summary>The requested positive proof completed.</summary>
-    Found,
-
-    /// <summary>Complete relevant exhaustion proved absence.</summary>
-    NoRoute,
-}
-
 /// <summary>Owns a completed requested proof without labeling an arbitrary witness as an optimum.</summary>
 /// <typeparam name="TGraphKey">The complete graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete canonical node key.</typeparam>

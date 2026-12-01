@@ -2,7 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 
 internal sealed partial class SqlServerGraphMutationDialect
 {
-    internal override ValueTask ProtectDatabaseImagesAsync(
+    internal override Task ProtectDatabaseImagesAsync(
         GraphRelationalSessionLease lease,
         GraphModelDescriptor definition,
         GraphInstanceKey graphKey,
@@ -13,7 +13,7 @@ internal sealed partial class SqlServerGraphMutationDialect
         lease.Validate(lease.Execution, cancellationToken);
 
         // WHY: Existing SERIALIZABLE update/range protection was acquired before any effect marker.
-        return ValueTask.CompletedTask;
+        return Task.CompletedTask;
     }
 
     internal override string ImageColumnType(

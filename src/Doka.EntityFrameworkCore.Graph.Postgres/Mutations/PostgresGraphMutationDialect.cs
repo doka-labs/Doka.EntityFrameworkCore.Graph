@@ -11,7 +11,7 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
     // lock acquired later before comparing its genuine stored before-image.
     internal override bool ProtectionSurvivesSavepointRollback => true;
 
-    internal override async ValueTask RequireTransactionAsync(
+    internal override async Task RequireTransactionAsync(
         GraphRelationalSessionLease lease,
         CancellationToken cancellationToken
     )
@@ -60,7 +60,7 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
         lease.Validate(lease.Execution, cancellationToken);
     }
 
-    internal override async ValueTask ProtectAsync(
+    internal override async Task ProtectAsync(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
         GraphInstanceKey graphKey,

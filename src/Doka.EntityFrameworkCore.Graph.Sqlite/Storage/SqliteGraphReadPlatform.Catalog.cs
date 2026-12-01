@@ -7,7 +7,7 @@ internal sealed partial class SqliteGraphReadPlatform
         private HashSet<string>? _tables;
 
         /// <summary>Checks actual SQLite table kind and rejects an unqualified temporary name shadow.</summary>
-        private async ValueTask RequireTablesAsync(
+        private async Task RequireTablesAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )

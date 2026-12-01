@@ -1,45 +1,5 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Connects declarations to convention metadata for the bounded schema pass only.</summary>
-internal sealed class GraphBoundDefinition
-{
-    internal GraphBoundDefinition(
-        GraphDefinitionDeclaration declaration,
-        Type graphKeyType,
-        Type nodeKeyType,
-        Type edgeKeyType,
-        IReadOnlyList<GraphBoundSource> sources,
-        GraphPrivateProofDescriptor? privateInstanceProofs
-    )
-    {
-        Declaration = declaration;
-        GraphKeyType = graphKeyType;
-        NodeKeyType = nodeKeyType;
-        EdgeKeyType = edgeKeyType;
-        Sources = sources;
-        PrivateInstanceProofs = privateInstanceProofs;
-    }
-
-    internal GraphDefinitionDeclaration Declaration { get; }
-    internal Type AccessType => Declaration.AccessType;
-    internal string Identity => Declaration.Identity ?? AccessType.FullName ?? AccessType.Name;
-
-    internal GraphKind Kind => Declaration.Kind
-        ?? throw new GraphMappingException("A graph definition must select its structural kind explicitly.");
-
-    internal bool IsMultigraph => Declaration.IsMultigraph;
-    internal bool AllowSelfEdges => Declaration.AllowSelfEdges;
-    internal Type GraphKeyType { get; }
-    internal Type NodeKeyType { get; }
-    internal Type EdgeKeyType { get; }
-    internal GraphInstanceKey? FixedInstanceKey => Declaration.FixedInstance?.Instance;
-    internal IReadOnlyList<GraphBoundSource> Sources { get; }
-    internal GraphPrivateProofDescriptor? PrivateInstanceProofs { get; }
-    internal GraphBoundAdjacency? Adjacency { get; set; }
-    internal IReadOnlyList<GraphBoundHostReadProof> HostReadProofs { get; set; } = [];
-    internal IReadOnlyList<GraphBoundNodeIndex> NodeIndexes { get; set; } = [];
-}
-
 /// <summary>Owns a finalized model binding without a context, tenant, connection, or operation cache.</summary>
 internal sealed class GraphModelDescriptor
 {
@@ -105,13 +65,7 @@ internal sealed class GraphModelDescriptor
             : Array.Empty<GraphHostReadProofDescriptor>();
 
         GraphModelValidator.ValidateHostReadProofs(this);
-        var retainedStorage = HostReadProofs.Count > 0
-            || NodeIndexes.Any(index => index.Tables is not null || index.RevisionOwner is not null)
-            || GraphManifestCodeGenerator.HasNativeCreation(this)
-            || GraphManifestCodeGenerator.HasPrivateProofs(this)
-            || GraphManifestCodeGenerator.HasLiteralCarriers(this)
-            || GraphManifestCodeGenerator.HasInstalledObserved(this)
-            || GraphManifestCodeGenerator.HasInstalledResults(this);
+        var retainedStorage = RetainsStorage();
 
         // WHY: The current manifest carries one complete storage record for adjacency too.
         // Its CHECK inventory must be retained even without an independent read-proof feature.
@@ -181,6 +135,14 @@ internal sealed class GraphModelDescriptor
         .Metadata
         .GetKeyValueComparer();
 
+    private bool RetainsStorage() => HostReadProofs.Count > 0
+        || NodeIndexes.Any(index => index.Tables is not null || index.RevisionOwner is not null)
+        || GraphManifestCodeGenerator.HasNativeCreation(this)
+        || GraphManifestCodeGenerator.HasPrivateProofs(this)
+        || GraphManifestCodeGenerator.HasLiteralCarriers(this)
+        || GraphManifestCodeGenerator.HasInstalledObserved(this)
+        || GraphManifestCodeGenerator.HasInstalledResults(this);
+
     /// <summary>
     /// Uses the existing mapped private instance address as the fixed canonical key comparison authority.
     /// </summary>
@@ -244,7 +206,12 @@ internal sealed class GraphModelDescriptor
             TimeConverter,
             HasOpaqueTimeConverter,
             IntegrityObligations,
-            Adjacency?.Rebind(model),
+            Adjacency?.Rebind(
+                model,
+                NativeFacts?.ProviderName
+                ?? throw new GraphMappingException(
+                    GraphMappingFailureReason.InvalidManifest,
+                    "An adjacency binding requires its captured native provider facts.")),
             HostReadProofs
                 .Select(proof => proof.Rebind(model))
                 .ToArray(),

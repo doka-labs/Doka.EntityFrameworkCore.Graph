@@ -85,93 +85,127 @@ internal static partial class MySqlGraphAdjacencyValidation
 
             if (role is GraphAdjacencyTableRole.CompactNode)
             {
-                Expression result = Expression.Constant(false);
-
-                // WHY: Present folds adjacency.Endpoints operands into the native expression tree in their current
-                // order.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var index = 0; index < adjacency.Endpoints.Count; index++)
-                {
-                    var endpoint = adjacency.Endpoints[index];
-
-                    if (endpoint.Side is not GraphAdjacencyEndpointSide.Node)
-                    {
-                        continue;
-                    }
-
-                    var source = _scope.Protection.Descriptor.Sources.Single(candidate =>
-                        candidate.Path == endpoint.NodeSourcePath);
-
-                    var root = Source(source);
-                    var node = Expression.Parameter(root.ElementType, "node");
-                    var predicate = Witness(source, node, endpoint.PrincipalTuple, endpoint.WitnessTuple, value);
-
-                    for (var component = 0; component < source.Key!.Components.Count; component++)
-                    {
-                        predicate = Expression.AndAlso(
-                            predicate,
-                            MySqlGraphProjection.Equal(
-                                MySqlGraphProjection.Component(source.Key, component, node),
-                                value(table.Property("N" + component.ToString(CultureInfo.InvariantCulture)))));
-                    }
-
-                    result = Expression.OrElse(
-                        result,
-                        MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, node)));
-                }
-
-                return result;
+                return PresentNode(adjacency, table, value);
             }
 
             if (role is GraphAdjacencyTableRole.MultiArc)
             {
-                var owner = Role(GraphAdjacencyTableRole.MultiOwner);
-                var ownerRow = Expression.Parameter(owner.Query.ElementType, "owner");
-                var predicate = MySqlGraphProjection.Equal(
-                    MySqlGraphProjection.Property(ownerRow, owner.Cursor.Table.Property("Kind")),
-                    value(table.Property("Kind")));
-
-                var edge = _scope.Protection.Descriptor.Sources.First(source => source.Kind is GraphSourceKind.Edge);
-
-                for (var component = 0; component < edge.Key!.Components.Count; component++)
-                {
-                    var name = "L" + component.ToString(CultureInfo.InvariantCulture);
-                    predicate = Expression.AndAlso(
-                        predicate,
-                        MySqlGraphProjection.Equal(
-                            MySqlGraphProjection.Property(ownerRow, owner.Cursor.Table.Property(name)),
-                            value(table.Property(name))));
-                }
-
-                predicate = Expression.AndAlso(
-                    predicate,
-                    Present(
-                        GraphAdjacencyTableRole.MultiOwner,
-                        owner.Cursor.Table,
-                        property => MySqlGraphProjection.Property(ownerRow, property)));
-
-                return MySqlGraphSourceQuery.Any(owner.Query, Expression.Lambda(predicate, ownerRow));
+                return PresentMultiArc(table, value);
             }
 
             if (role is not GraphAdjacencyTableRole.CompactOriginal
                 && adjacency.Tables.Any(candidate => candidate.Role is GraphAdjacencyTableRole.CompactOriginal))
             {
-                var map = Role(GraphAdjacencyTableRole.CompactOriginal);
-                var mapRow = Expression.Parameter(map.Query.ElementType, "originalMap");
-                var predicate = MySqlGraphProjection.Equal(
-                    MySqlGraphProjection.Property(mapRow, map.Cursor.Table.Property("Original")),
-                    value(table.Property("Original")));
-
-                predicate = Expression.AndAlso(
-                    predicate,
-                    Present(
-                        GraphAdjacencyTableRole.CompactOriginal,
-                        map.Cursor.Table,
-                        property => MySqlGraphProjection.Property(mapRow, property)));
-
-                return MySqlGraphSourceQuery.Any(map.Query, Expression.Lambda(predicate, mapRow));
+                return PresentMapped(table, value);
             }
 
+            return PresentOriginal(adjacency, table, value);
+        }
+
+        private Expression PresentNode(
+            GraphAdjacencyDescriptor adjacency,
+            MySqlGraphMutationTable table,
+            Func<IProperty, Expression> value
+        )
+        {
+            Expression result = Expression.Constant(false);
+
+            // WHY: Present folds adjacency.Endpoints operands into the native expression tree in their current
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < adjacency.Endpoints.Count; index++)
+            {
+                var endpoint = adjacency.Endpoints[index];
+
+                if (endpoint.Side is not GraphAdjacencyEndpointSide.Node)
+                {
+                    continue;
+                }
+
+                var source = _scope.Protection.Descriptor.Sources.Single(candidate =>
+                    candidate.Path == endpoint.NodeSourcePath);
+
+                var root = Source(source);
+                var node = Expression.Parameter(root.ElementType, "node");
+                var predicate = Witness(source, node, endpoint.PrincipalTuple, endpoint.WitnessTuple, value);
+
+                for (var component = 0; component < source.Key!.Components.Count; component++)
+                {
+                    predicate = Expression.AndAlso(
+                        predicate,
+                        MySqlGraphProjection.Equal(
+                            MySqlGraphProjection.Component(source.Key, component, node),
+                            value(table.Property("N" + component.ToString(CultureInfo.InvariantCulture)))));
+                }
+
+                result = Expression.OrElse(
+                    result,
+                    MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, node)));
+            }
+
+            return result;
+        }
+
+        private Expression PresentMultiArc(
+            MySqlGraphMutationTable table,
+            Func<IProperty, Expression> value
+        )
+        {
+            var owner = Role(GraphAdjacencyTableRole.MultiOwner);
+            var ownerRow = Expression.Parameter(owner.Query.ElementType, "owner");
+            var predicate = MySqlGraphProjection.Equal(
+                MySqlGraphProjection.Property(ownerRow, owner.Cursor.Table.Property("Kind")),
+                value(table.Property("Kind")));
+
+            var edge = _scope.Protection.Descriptor.Sources.First(source => source.Kind is GraphSourceKind.Edge);
+
+            for (var component = 0; component < edge.Key!.Components.Count; component++)
+            {
+                var name = "L" + component.ToString(CultureInfo.InvariantCulture);
+                predicate = Expression.AndAlso(
+                    predicate,
+                    MySqlGraphProjection.Equal(
+                        MySqlGraphProjection.Property(ownerRow, owner.Cursor.Table.Property(name)),
+                        value(table.Property(name))));
+            }
+
+            predicate = Expression.AndAlso(
+                predicate,
+                Present(
+                    GraphAdjacencyTableRole.MultiOwner,
+                    owner.Cursor.Table,
+                    property => MySqlGraphProjection.Property(ownerRow, property)));
+
+            return MySqlGraphSourceQuery.Any(owner.Query, Expression.Lambda(predicate, ownerRow));
+        }
+
+        private Expression PresentMapped(
+            MySqlGraphMutationTable table,
+            Func<IProperty, Expression> value
+        )
+        {
+            var map = Role(GraphAdjacencyTableRole.CompactOriginal);
+            var mapRow = Expression.Parameter(map.Query.ElementType, "originalMap");
+            var predicate = MySqlGraphProjection.Equal(
+                MySqlGraphProjection.Property(mapRow, map.Cursor.Table.Property("Original")),
+                value(table.Property("Original")));
+
+            predicate = Expression.AndAlso(
+                predicate,
+                Present(
+                    GraphAdjacencyTableRole.CompactOriginal,
+                    map.Cursor.Table,
+                    property => MySqlGraphProjection.Property(mapRow, property)));
+
+            return MySqlGraphSourceQuery.Any(map.Query, Expression.Lambda(predicate, mapRow));
+        }
+
+        private Expression PresentOriginal(
+            GraphAdjacencyDescriptor adjacency,
+            MySqlGraphMutationTable table,
+            Func<IProperty, Expression> value
+        )
+        {
             Expression exists = Expression.Constant(false);
 
             // WHY: Present folds adjacency.Originals operands into the native expression tree in their current order.

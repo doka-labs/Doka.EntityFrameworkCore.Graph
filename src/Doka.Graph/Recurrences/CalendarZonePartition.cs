@@ -87,29 +87,7 @@ internal sealed class CalendarZonePartition : IDisposable
             {
                 execution.Checkpoint(cancellationToken);
 
-                try
-                {
-                    Net10CalendarZoneMetadata.AddDaylightCuts(snapshot, cuts, cuts[index], cuts[index + 1]);
-                }
-                catch (Exception failure) when (failure is ArgumentOutOfRangeException
-                    or OverflowException)
-                {
-                    // WHY: A source expression that faults for this fixed rule/year slab is deferred
-                    // to its actual native label below. It must not reject a different valid cell.
-                    try
-                    {
-                        snapshot.Zone.GetUtcOffset(new DateTime(cuts[index], DateTimeKind.Utc));
-                    }
-                    catch (Exception native) when (native is ArgumentOutOfRangeException
-                        or OverflowException)
-                    {
-                        continue;
-                    }
-
-                    // A symbolic failure with a successful native path is an implementation defect,
-                    // not evidence that a native fault cell may replace the omitted comparisons.
-                    throw;
-                }
+                AddDaylightCuts(snapshot, cuts, index);
             }
 
             cuts.SortDistinct();
@@ -117,56 +95,7 @@ internal sealed class CalendarZonePartition : IDisposable
             for (var index = 0; index < cuts.Count - 1; index++)
             {
                 execution.Checkpoint(cancellationToken);
-                var cellStart = cuts[index];
-                var cellEnd = cuts[index + 1];
-                long offset = 0;
-                Exception? fault = null;
-
-                try
-                {
-                    // WHY: Symbolic source comparisons prove constancy; native UTC evaluation supplies
-                    // the label. Local invalid/ambiguous classifiers never participate in this map.
-                    offset = snapshot.Zone.GetUtcOffset(new DateTime(cellStart, DateTimeKind.Utc))
-                        .Ticks;
-                }
-                catch (Exception failure) when (failure is ArgumentOutOfRangeException
-                    or OverflowException)
-                {
-                    fault = failure;
-                }
-
-                execution.Retain(1, GraphRetainedRole.ZoneCell);
-                var observations = execution.Observations;
-                var capacity = observations is null
-                    ? 0
-                    : partition._cells.Capacity;
-
-                try
-                {
-                    partition._cells.Add(new Cell(cellStart, cellEnd, offset, fault));
-                    observations?.RecordWork(GraphObservationMetric.ZoneCellsCreated);
-
-                    if (observations is not null)
-                    {
-                        var first = new BigInteger(cellStart);
-                        var last = new BigInteger(cellEnd);
-                        observations.ObserveMagnitude(GraphObservationNumeric.TemporalBound, in first);
-                        observations.ObserveMagnitude(GraphObservationNumeric.TemporalBound, in last);
-                    }
-                }
-                catch (Exception failure)
-                {
-                    GraphReadCleanup.Throw(GraphReadCleanup.Release(execution, 1, failure, GraphRetainedRole.ZoneCell));
-
-                    throw;
-                }
-                finally
-                {
-                    observations?.ChangeCapacity(
-                        GraphObservationStorage.ZoneCells,
-                        capacity,
-                        partition._cells.Capacity);
-                }
+                partition.AddCell(snapshot, execution, cuts[index], cuts[index + 1]);
             }
 
             return partition;
@@ -176,6 +105,96 @@ internal sealed class CalendarZonePartition : IDisposable
             GraphReadCleanup.Throw(GraphReadCleanup.Capture(partition, failure));
 
             throw;
+        }
+    }
+
+    /// <summary>Adds one selection slab's DST cuts, deferring a source fault that also faults natively.</summary>
+    private static void AddDaylightCuts(
+        CalendarZoneSnapshot snapshot,
+        Builder cuts,
+        int index
+    )
+    {
+        try
+        {
+            Net10CalendarZoneMetadata.AddDaylightCuts(snapshot, cuts, cuts[index], cuts[index + 1]);
+        }
+        catch (Exception failure) when (failure is ArgumentOutOfRangeException
+            or OverflowException)
+        {
+            // WHY: A source expression that faults for this fixed rule/year slab is deferred
+            // to the native label of its cell. It must not reject a different valid cell.
+            try
+            {
+                snapshot.Zone.GetUtcOffset(new DateTime(cuts[index], DateTimeKind.Utc));
+            }
+            catch (Exception native) when (native is ArgumentOutOfRangeException
+                or OverflowException)
+            {
+                return;
+            }
+
+            // A symbolic failure with a successful native path is an implementation defect,
+            // not evidence that a native fault cell may replace the omitted comparisons.
+            throw;
+        }
+    }
+
+    /// <summary>Labels one constant cell with its native offset or its deferred native failure.</summary>
+    private void AddCell(
+        CalendarZoneSnapshot snapshot,
+        GraphExecutionScope execution,
+        long cellStart,
+        long cellEnd
+    )
+    {
+        long offset = 0;
+        Exception? fault = null;
+
+        try
+        {
+            // WHY: Symbolic source comparisons prove constancy; native UTC evaluation supplies
+            // the label. Local invalid/ambiguous classifiers never participate in this map.
+            offset = snapshot.Zone.GetUtcOffset(new DateTime(cellStart, DateTimeKind.Utc))
+                .Ticks;
+        }
+        catch (Exception failure) when (failure is ArgumentOutOfRangeException
+            or OverflowException)
+        {
+            fault = failure;
+        }
+
+        execution.Retain(1, GraphRetainedRole.ZoneCell);
+        var observations = execution.Observations;
+        var capacity = observations is null
+            ? 0
+            : _cells.Capacity;
+
+        try
+        {
+            _cells.Add(new Cell(cellStart, cellEnd, offset, fault));
+            observations?.RecordWork(GraphObservationMetric.ZoneCellsCreated);
+
+            if (observations is not null)
+            {
+                var first = new BigInteger(cellStart);
+                var last = new BigInteger(cellEnd);
+                observations.ObserveMagnitude(GraphObservationNumeric.TemporalBound, in first);
+                observations.ObserveMagnitude(GraphObservationNumeric.TemporalBound, in last);
+            }
+        }
+        catch (Exception failure)
+        {
+            GraphReadCleanup.Throw(GraphReadCleanup.Release(execution, 1, failure, GraphRetainedRole.ZoneCell));
+
+            throw;
+        }
+        finally
+        {
+            observations?.ChangeCapacity(
+                GraphObservationStorage.ZoneCells,
+                capacity,
+                _cells.Capacity);
         }
     }
 

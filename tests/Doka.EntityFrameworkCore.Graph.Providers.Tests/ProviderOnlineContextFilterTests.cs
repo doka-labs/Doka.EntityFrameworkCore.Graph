@@ -181,7 +181,11 @@ public sealed class ProviderOnlineContextFilterTests
                 Visibility = 1,
             });
 
-        await origin.SaveGraphHostChangesAsync(origin.SaveChangesAsync, cancellationToken);
+        await ProviderExplicitKeys.SaveAsync<FilterEdge>(
+            origin,
+            () => origin.SaveGraphHostChangesAsync(origin.SaveChangesAsync, cancellationToken),
+            cancellationToken);
+
         await seed.CommitAsync(cancellationToken);
 
         return database;

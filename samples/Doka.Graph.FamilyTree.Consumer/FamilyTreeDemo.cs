@@ -17,6 +17,9 @@ public static class FamilyTreeDemo
     /// <param name="output">The borrowed destination for ancestry, distinctness, and rollback results.</param>
     /// <param name="cancellationToken">The signal for ordinary demonstration work.</param>
     /// <returns>Completion after the fresh-context rollback verification.</returns>
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     public static async Task RunAsync(
         string connectionString,
         MySqlServerVersion version,

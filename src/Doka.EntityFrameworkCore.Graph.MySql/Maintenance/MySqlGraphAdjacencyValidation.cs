@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Checks both directions of actual derived data under one complete native maintenance acquisition.</summary>
 internal static partial class MySqlGraphAdjacencyValidation
 {
@@ -51,6 +54,8 @@ internal static partial class MySqlGraphAdjacencyValidation
             cancellationToken);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private static async ValueTask<Inspection<TGraphKey, TNodeKey, TEdgeKey>> InspectCoreAsync<
         TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,

@@ -4,6 +4,7 @@ global using System.Data;
 global using System.Data.Common;
 global using System.Globalization;
 global using System.Linq;
+global using System.Runtime.CompilerServices;
 global using System.Threading;
 global using System.Threading.Tasks;
 global using Doka.EntityFrameworkCore.Graph.Postgres;

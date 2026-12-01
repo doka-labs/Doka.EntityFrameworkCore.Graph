@@ -4,7 +4,7 @@ internal static partial class MySqlGraphAdjacencyValidation
 {
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
-    private static async ValueTask InspectStoredAsync<TGraphKey, TNodeKey, TEdgeKey>(
+    private static async Task InspectStoredAsync<TGraphKey, TNodeKey, TEdgeKey>(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         ulong generation,
         Collector<TGraphKey, TNodeKey, TEdgeKey> collector,
@@ -42,48 +42,10 @@ internal static partial class MySqlGraphAdjacencyValidation
                     break;
                 }
 
-                var candidates = new MySqlGraphCandidate[page.Count];
                 var locator = cursor.Table.Metadata.FindPrimaryKey()!.Properties;
-
-                for (var rowIndex = 0; rowIndex < page.Count; rowIndex++)
-                {
-                    var values = new object?[locator.Count];
-
-                    for (var component = 0; component < values.Length; component++)
-                    {
-                        values[component] = page[rowIndex][Array.IndexOf(cursor.Table.Properties, locator[component])];
-                    }
-
-                    candidates[rowIndex] = new MySqlGraphCandidate(values);
-                }
-
+                var candidates = PageCandidates(page, cursor.Table, locator);
                 var root = MySqlGraphSourceQuery.Addresses(cursor.CurrentQuery(), locator, candidates);
-                var parameter = Expression.Parameter(root.ElementType, "stored");
-                var present = membership.Present(
-                    role,
-                    cursor.Table,
-                    property => MySqlGraphProjection.Property(parameter, property));
-
-                Expression positive = Expression.Constant(true);
-
-                if (role is GraphAdjacencyTableRole.CompactNode or GraphAdjacencyTableRole.CompactOriginal)
-                {
-                    var identity = cursor.Table.Property(
-                        role is GraphAdjacencyTableRole.CompactNode
-                            ? "Node"
-                            : "Original");
-
-                    var value = MySqlGraphProjection.Property(parameter, identity);
-                    positive = Expression.GreaterThan(value, Expression.Constant(0UL, value.Type));
-                }
-
-                // WHY: The stored role remains a native query row. Literal family coordinates
-                // compare against real mapped columns, never a CLR-folded constant-to-parameter test.
-                var flags = MySqlGraphSourceQuery.Select<bool[]>(
-                    root,
-                    Expression.Lambda(
-                        Expression.NewArrayInit(typeof(bool), present, positive),
-                        parameter));
+                var flags = StoredFlags(root, membership, role, cursor.Table);
 
                 using var answers = await MySqlGraphRows<bool[]>
                     .ReadAsync(
@@ -94,28 +56,105 @@ internal static partial class MySqlGraphAdjacencyValidation
                         cancellationToken)
                     .ConfigureAwait(false);
 
-                if (answers is null
-                    || answers.Count != page.Count)
-                {
-                    throw Invalid("A protected stored page lost its complete native inspection correspondence.");
-                }
+                ReportFlags(collector, answers, page.Count);
+            }
+        }
+    }
 
-                for (var answer = 0; answer < answers.Count; answer++)
-                {
-                    if (!answers[answer][0])
-                    {
-                        collector.Add(
-                            GraphValidationCode.DerivedState,
-                            "A stored derived row has no matching current participating authoritative source.");
-                    }
+    // WHY: Locator values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as object.
+    private static MySqlGraphCandidate[] PageCandidates(
+        MySqlGraphRows<object?[]> page,
+        MySqlGraphMutationTable table,
+        IReadOnlyList<IProperty> locator
+    )
+    {
+        var candidates = new MySqlGraphCandidate[page.Count];
 
-                    if (!answers[answer][1])
-                    {
-                        collector.Add(
-                            GraphValidationCode.DerivedState,
-                            "A stored compact mapping has a nonpositive usable identity.");
-                    }
-                }
+        for (var rowIndex = 0; rowIndex < page.Count; rowIndex++)
+        {
+            var values = new object?[locator.Count];
+
+            for (var component = 0; component < values.Length; component++)
+            {
+                values[component] = page[rowIndex][Array.IndexOf(table.Properties, locator[component])];
+            }
+
+            candidates[rowIndex] = new MySqlGraphCandidate(values);
+        }
+
+        return candidates;
+    }
+
+    /// <summary>
+    /// Projects whether each stored row has a current source and, for compact maps, a usable identity.
+    /// </summary>
+    private static IQueryable<bool[]> StoredFlags(
+        IQueryable root,
+        Membership membership,
+        GraphAdjacencyTableRole role,
+        MySqlGraphMutationTable table
+    )
+    {
+        var parameter = Expression.Parameter(root.ElementType, "stored");
+        var present = membership.Present(
+            role,
+            table,
+            property => MySqlGraphProjection.Property(parameter, property));
+
+        Expression positive = Expression.Constant(true);
+
+        if (role is GraphAdjacencyTableRole.CompactNode or GraphAdjacencyTableRole.CompactOriginal)
+        {
+            var identity = table.Property(
+                role is GraphAdjacencyTableRole.CompactNode
+                    ? "Node"
+                    : "Original");
+
+            var value = MySqlGraphProjection.Property(parameter, identity);
+            positive = Expression.GreaterThan(value, Expression.Constant(0UL, value.Type));
+        }
+
+        // WHY: The stored role remains a native query row. Literal family coordinates
+        // compare against real mapped columns, never a CLR-folded constant-to-parameter test.
+        return MySqlGraphSourceQuery.Select<bool[]>(
+            root,
+            Expression.Lambda(
+                Expression.NewArrayInit(typeof(bool), present, positive),
+                parameter));
+    }
+
+    private static void ReportFlags<TGraphKey, TNodeKey, TEdgeKey>(
+        Collector<TGraphKey, TNodeKey, TEdgeKey> collector,
+        MySqlGraphRows<bool[]>? answers,
+
+        // WHY: The stored page size is the exact number of native inspection answers expected.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
+        int count
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        if (answers is null
+            || answers.Count != count)
+        {
+            throw Invalid("A protected stored page lost its complete native inspection correspondence.");
+        }
+
+        for (var answer = 0; answer < answers.Count; answer++)
+        {
+            if (!answers[answer][0])
+            {
+                collector.Add(
+                    GraphValidationCode.DerivedState,
+                    "A stored derived row has no matching current participating authoritative source.");
+            }
+
+            if (!answers[answer][1])
+            {
+                collector.Add(
+                    GraphValidationCode.DerivedState,
+                    "A stored compact mapping has a nonpositive usable identity.");
             }
         }
     }

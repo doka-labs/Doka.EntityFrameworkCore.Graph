@@ -68,7 +68,11 @@ public sealed class ProviderPayloadProjectionTests
                 Payload = payload,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        await ProviderExplicitKeys.SaveAsync<PayloadEdge>(
+            host,
+            () => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken),
+            cancellationToken);
+
         host.ChangeTracker.Clear();
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,

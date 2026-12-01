@@ -99,11 +99,11 @@ public sealed class DynamicReachabilityProcessStudyTests
         using var child = Start(context, "crash-before-commit");
 
         // WHY: Arrange declares the results that Act assigns, partly inside try blocks or closures, and Assert reads.
-        // ReSharper disable JoinDeclarationAndInitializer
         string? ready;
-        bool reached;
 
-        // ReSharper restore JoinDeclarationAndInitializer
+        // WHY: Arrange declares reached so the sections stay separate; Act assigns it and Assert reads it.
+        // ReSharper disable once JoinDeclarationAndInitializer
+        bool reached;
 
         // Act
         try

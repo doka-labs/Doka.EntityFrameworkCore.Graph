@@ -2,6 +2,7 @@ using Version = System.Version;
 
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
+// WHY: Releasing it removes the database container, which Testcontainers exposes only as DisposeAsync.
 /// <summary>Owns one assembly-shared native MySQL/MariaDB container and its observed server facts.</summary>
 internal sealed class MariaDbGraphServer : IAsyncDisposable
 {
@@ -49,8 +50,15 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
             GraphTestExecutionPolicy.ContainerWaitTimeout;
     }
 
+    internal static Task<MariaDbGraphServer> StartAsync(
+        MariaDbTarget target,
+        CancellationToken cancellationToken
+    ) => StartAsync(target, target.HasSqlLayerForeignKeys, cancellationToken);
+
+    /// <summary>Starts a server whose InnoDB foreign key handling is selected explicitly on MySQL 9.6 and later.</summary>
     internal static async Task<MariaDbGraphServer> StartAsync(
         MariaDbTarget target,
+        bool nativeForeignKeys,
         CancellationToken cancellationToken
     )
     {
@@ -82,7 +90,10 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
                 .Build()
             : new ContainerBuilder(target.Image)
                 .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
-                .WithCommand(GraphContainerPolicy.MySqlArguments(mariaDb: false))
+                .WithCommand(
+                    GraphContainerPolicy.MySqlArguments(
+                        mariaDb: false,
+                        nativeForeignKeys && target.HasSqlLayerForeignKeys))
                 .WithEnvironment("MALLOC_ARENA_MAX", GraphContainerPolicy.NativeAllocatorArenaLimit)
                 .WithEnvironment("MYSQL_DATABASE", "graph_bootstrap")
                 .WithEnvironment("MYSQL_ROOT_PASSWORD", password)
@@ -274,14 +285,3 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
             reader.GetString(7));
     }
 }
-
-internal sealed record NativeServerFacts(
-    string Version,
-    int InnoDbPageSize,
-    string InnoDbDefaultRowFormat,
-    string CharacterSet,
-    string Collation,
-    string Isolation,
-    string SqlMode,
-    string ReadOnlyMode
-);

@@ -9,3 +9,5 @@ global using Doka.EntityFrameworkCore.MySql;
 global using Doka.Graph.Testing.Containers;
 global using JetBrains.Annotations;
 global using Microsoft.EntityFrameworkCore;
+global using Microsoft.EntityFrameworkCore.ChangeTracking;
+global using Microsoft.EntityFrameworkCore.Metadata.Builders;

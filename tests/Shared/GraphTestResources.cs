@@ -1,5 +1,6 @@
 namespace Doka.Graph.Testing;
 
+// WHY: It releases arranged resources that may offer only DisposeAsync; a synchronous Dispose could only block on them.
 /// <summary>Owns the resources a test's Arrange phase creates until the test ends.</summary>
 /// <remarks>
 /// Arrange helpers register each resource as they create it, so a failing Arrange still releases everything already

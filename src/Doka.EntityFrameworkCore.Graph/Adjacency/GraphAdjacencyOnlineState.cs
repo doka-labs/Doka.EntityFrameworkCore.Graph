@@ -1,41 +1,5 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Names the complete stored online ownership tuple and its publication coordinates.</summary>
-internal enum GraphAdjacencyOnlineCoordinate
-{
-    /// <summary>Opaque binary ownership token.</summary>
-    Token,
-
-    /// <summary>Replacement generation owned by the online operation.</summary>
-    Generation,
-
-    /// <summary>Complete active generation preceding the replacement.</summary>
-    PreviousGeneration,
-
-    /// <summary>Durably committed online stage.</summary>
-    Phase,
-
-    /// <summary>Nonzero commit receipt revision.</summary>
-    Revision,
-
-    /// <summary>Currently published generation, independent of online ownership.</summary>
-    ActiveGeneration,
-
-    /// <summary>Currently allocated unfinished generation.</summary>
-    TargetGeneration,
-}
-
-// WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
-// exchange them as object.
-/// <summary>Reads already decoded native scalars without allocating a callback for tuple interpretation.</summary>
-internal interface IGraphAdjacencyOnlineValues
-{
-    /// <summary>Gets one mapped native scalar in the shared durable tuple.</summary>
-    object? Read(
-        GraphAdjacencyOnlineCoordinate coordinate
-    );
-}
-
 /// <summary>Decodes durable ownership once while retaining provider-specific malformed-row handling.</summary>
 internal static class GraphAdjacencyOnlineState
 {

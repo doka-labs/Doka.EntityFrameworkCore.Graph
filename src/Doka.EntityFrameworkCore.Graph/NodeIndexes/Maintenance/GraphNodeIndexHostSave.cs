@@ -53,7 +53,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
         : null;
 
     /// <summary>Captures original domains before the Host may change or delete their selected source rows.</summary>
-    internal async ValueTask PrepareAsync(
+    internal async Task PrepareAsync(
         CancellationToken cancellationToken
     )
     {
@@ -86,7 +86,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
     }
 
     /// <summary>Publishes affected canonical domains once after persisted outputs and proofs are verified.</summary>
-    internal async ValueTask CompleteAsync(
+    internal async Task CompleteAsync(
         GraphHostProofSaveAttempt attempt,
         GraphRelationalReadSession session,
         CancellationToken cancellationToken
@@ -132,7 +132,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
         }
     }
 
-    private async ValueTask CaptureDomainsAsync(
+    private async Task CaptureDomainsAsync(
         GraphNodeIndexChange change,
         GraphHostProofSaveAttempt? attempt,
         CancellationToken cancellationToken
