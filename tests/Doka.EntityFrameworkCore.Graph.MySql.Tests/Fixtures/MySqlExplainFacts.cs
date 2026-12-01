@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Selects native diagnostic formats and preserves the inspected session's original configuration.</summary>
 internal static class MySqlExplainFacts
 {
+    private const string StatementSwitch = "SET STATEMENT optimizer_switch='semijoin=off' FOR ";
+
     /// <summary>Requests actual tabular fields explicitly when MySQL's default may instead be JSON.</summary>
     internal static string TraditionalPrefix(
         DbContext context
@@ -45,13 +47,29 @@ internal static class MySqlExplainFacts
     ) => rows.Any(row =>
         row.SelectType is "SIMPLE" or "PRIMARY" && !string.IsNullOrEmpty(row.Table));
 
+    /// <summary>
+    /// Explains a Graph wire statement as JSON; a MariaDB statement-scoped optimizer switch stays the outer clause so the
+    /// plan is the one the statement actually runs with.
+    /// </summary>
+    internal static string LinearJsonText(
+        string statement
+    ) => statement.StartsWith(StatementSwitch, StringComparison.Ordinal)
+        ? StatementSwitch + "EXPLAIN FORMAT=JSON " + statement[StatementSwitch.Length..]
+        : "EXPLAIN FORMAT=JSON " + statement;
+
     /// <summary>Reads exact legacy index-part metadata and restores the actual session's JSON schema setting.</summary>
     internal static async Task<string> ReadLinearJsonAsync(
         DbCommand command,
         CancellationToken cancellationToken
     )
     {
-        Assert.StartsWith("EXPLAIN FORMAT=JSON ", command.CommandText, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "EXPLAIN FORMAT=JSON ",
+            command.CommandText.StartsWith(StatementSwitch, StringComparison.Ordinal)
+                ? command.CommandText[StatementSwitch.Length..]
+                : command.CommandText,
+            StringComparison.Ordinal);
+
         var connection = command.Connection
             ?? throw new InvalidOperationException("The native EXPLAIN command has no actual connection.");
 

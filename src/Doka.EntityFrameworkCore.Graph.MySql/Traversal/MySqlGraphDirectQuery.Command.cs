@@ -3,7 +3,10 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphDirectQuery
 {
     /// <summary>Prepares the closed query with its actual parameters and bounded native access path.</summary>
-    internal DbCommand CreateDbCommand()
+    /// <param name="mariaDb">Whether the actual server of this frame reported the MariaDB family.</param>
+    internal DbCommand CreateDbCommand(
+        bool mariaDb
+    )
     {
         Frame.Validate(Frame.Execution.CancellationToken);
         RequireDependency();
@@ -15,7 +18,27 @@ internal sealed partial class MySqlGraphDirectQuery
             var helper = Frame.Lease.Context.GetService<ISqlGenerationHelper>();
             var alias = helper.DelimitIdentifier("wire");
             var modelAlias = helper.DelimitIdentifier("model");
-            var sql = new StringBuilder("SELECT ");
+            var sql = new StringBuilder();
+
+            if (mariaDb
+                && HasUnsignedAboveSignedRange(command.Parameters))
+            {
+                // WHY: MariaDB 10.11.19, 11.4.13, 11.8.9 and 12.3.3 return no row for a key above 2^63 when an EXISTS
+                // over derived tables nests a filtered derived table, a shape owner-membership reads produce:
+                // SELECT COUNT(*) FROM (SELECT id AS L0 FROM s WHERE id = 18000000000000000001) d WHERE EXISTS (
+                // SELECT 1 FROM (SELECT id FROM s WHERE id = 18000000000000000001) d0 WHERE EXISTS (SELECT 1 FROM (
+                // SELECT id FROM s WHERE (1=1)) d1 WHERE d0.id = d1.id) AND d0.id = d.L0) with s.id BIGINT UNSIGNED
+                // returns 0 instead of 1 ("Impossible WHERE noticed after reading const tables"); the same shape with
+                // 9000000000 returns 1, and MySQL 8.4.13 and 9.7.4 return 1 for both. With semijoin=off MariaDB
+                // returns the correct row. The switch is limited to commands that bind such a value because on
+                // MariaDB 10.11.19 it turns the ordinary wire read's primary-key point access into a materialized
+                // full scan. SET STATEMENT confines it to this one statement and leaves the Host session unchanged.
+                // https://mariadb.com/kb/en/set-statement/
+                // https://mariadb.com/kb/en/optimizer-switch/
+                sql.Append("SET STATEMENT optimizer_switch='semijoin=off' FOR ");
+            }
+
+            sql.Append("SELECT ");
             var table = SingleTable(Source);
             AppendColumns(sql, helper, alias, modelAlias, table);
 
@@ -59,6 +82,23 @@ internal sealed partial class MySqlGraphDirectQuery
 
             throw;
         }
+    }
+
+    private static bool HasUnsignedAboveSignedRange(
+        DbParameterCollection parameters
+    )
+    {
+        // WHY: HasUnsignedAboveSignedRange stops at the first bound value above the signed 64-bit range.
+        // ReSharper disable once LoopCanBeConvertedToQuery
+        foreach (DbParameter parameter in parameters)
+        {
+            if (parameter.Value is ulong and > long.MaxValue)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void AppendColumns(

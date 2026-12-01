@@ -17,10 +17,15 @@ internal static partial class MySqlGraphCommand
 
         try
         {
+            var facts = await query
+                .Frame
+                .GetRuntimeFactsAsync(cancellationToken)
+                .ConfigureAwait(false);
+
             query.Frame.Validate(cancellationToken);
             query.RequireDependency();
             query.RequireSourceColumns();
-            prepared = query.CreateDbCommand();
+            prepared = query.CreateDbCommand(facts.IsMariaDb);
             query.RequireDependency();
             query.RequireSourceColumns();
             query.Frame.Validate(cancellationToken);

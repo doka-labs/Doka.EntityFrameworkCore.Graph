@@ -64,6 +64,11 @@ public sealed partial class GraphAdjacencyModelTests
             GraphKind kind
         ) => _native.OwnerKindCheckSql(entity, property, kind);
 
+        public bool ForeignKeyColumnsMatch(
+            IConventionProperty dependent,
+            IConventionProperty principal
+        ) => _native.ForeignKeyColumnsMatch(dependent, principal);
+
         public bool OwnerKindColumnsMatch(
             IConventionProperty owner,
             IConventionProperty principal,

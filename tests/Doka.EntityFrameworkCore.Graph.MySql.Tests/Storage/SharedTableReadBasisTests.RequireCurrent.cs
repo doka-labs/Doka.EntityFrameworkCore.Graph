@@ -54,7 +54,8 @@ public sealed partial class SharedTableReadBasisTests
             MySqlGraphSourceQuery.Locator(source),
             1);
 
-        await using var command = direct.CreateDbCommand();
+        var facts = await frame.GetRuntimeFactsAsync(cancellationToken);
+        await using var command = direct.CreateDbCommand(facts.IsMariaDb);
 
         // Act
         // WHY: Record.Exception completes this check before the captured frame or other live callback owners are
@@ -108,7 +109,7 @@ public sealed partial class SharedTableReadBasisTests
         // ReSharper disable once DisposeOnUsingVariable
         direct.Dispose();
         await CompleteGuardAsync(frame, guard, cancellationToken);
-        command.CommandText = $$"""EXPLAIN FORMAT=JSON {{command.CommandText}}""";
+        command.CommandText = MySqlExplainFacts.LinearJsonText(command.CommandText);
         var json = await MySqlExplainFacts.ReadLinearJsonAsync(command, cancellationToken);
         using var plan = JsonDocument.Parse(json);
         var tables = PlanTables(plan.RootElement)

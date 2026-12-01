@@ -309,6 +309,9 @@ internal static class MySqlGraphInstanceWriter
                 // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < owners.Count; index++)
                 {
+                    await DeleteOwnedFeaturesAsync(owners[index], cancellationToken)
+                        .ConfigureAwait(false);
+
                     await MySqlGraphVersions
                         .RetirePrivateAsync(protection, owners[index], cancellationToken)
                         .ConfigureAwait(false);

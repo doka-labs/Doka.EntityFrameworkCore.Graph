@@ -336,7 +336,7 @@ public sealed partial class GraphAdjacencyComparisonTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = $$"""EXPLAIN FORMAT=JSON {{candidate.Sql}}""";
+        command.CommandText = MySqlExplainFacts.LinearJsonText(candidate.Sql);
 
         // WHY: Replay the selected command parameters in their captured binding order.
         // ReSharper disable once ForCanBeConvertedToForeach

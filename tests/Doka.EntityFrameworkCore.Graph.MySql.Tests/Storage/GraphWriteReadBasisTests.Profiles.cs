@@ -241,7 +241,7 @@ public sealed partial class GraphWriteReadBasisTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = $$"""EXPLAIN FORMAT=JSON {{page.Sql}}""";
+        command.CommandText = MySqlExplainFacts.LinearJsonText(page.Sql);
 
         // WHY: Replay the captured page parameters in their original native binding order.
         // ReSharper disable once ForCanBeConvertedToForeach

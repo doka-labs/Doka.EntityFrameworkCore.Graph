@@ -127,6 +127,9 @@ internal static partial class MySqlGraphNodeWriter
 
             if (_request.HostChange is { } hostChange)
             {
+                await DeleteOwnedFeaturesAsync(node, cancellationToken)
+                    .ConfigureAwait(false);
+
                 await MySqlGraphVersions
                     .RetirePrivateAsync(protection, node, cancellationToken)
                     .ConfigureAwait(false);

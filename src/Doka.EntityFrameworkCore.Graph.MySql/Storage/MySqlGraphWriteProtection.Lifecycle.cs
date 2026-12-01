@@ -58,14 +58,27 @@ internal sealed partial class MySqlGraphWriteProtection
     }
 
     /// <summary>Requires actual instance-source withdrawal while permitting retained Host history rows.</summary>
-    internal async Task RequireLifecycleInstanceAbsentAsync(
+    internal Task RequireLifecycleInstanceAbsentAsync(
+        CancellationToken cancellationToken
+    ) => RequireInstanceAbsentAsync(true, cancellationToken);
+
+    /// <summary>
+    /// Requires actual instance-source withdrawal after the proof guard verified its owners; the guard admits no
+    /// further guarded reads, so this readback binds the ordinary share-locked scope.
+    /// </summary>
+    internal Task RequireVerifiedInstanceAbsentAsync(
+        CancellationToken cancellationToken
+    ) => RequireInstanceAbsentAsync(false, cancellationToken);
+
+    private async Task RequireInstanceAbsentAsync(
+        bool guarded,
         CancellationToken cancellationToken
     )
     {
         Validate();
 
-        // WHY: RequireLifecycleInstanceAbsentAsync walks Descriptor.Sources in stored order, completing each native
-        // operation before advancing.
+        // WHY: RequireInstanceAbsentAsync walks Descriptor.Sources in stored order, completing each native operation
+        // before advancing.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
@@ -76,7 +89,9 @@ internal sealed partial class MySqlGraphWriteProtection
                 continue;
             }
 
-            var root = SourceWitnesses.BindScope(source, MySqlGraphWriterLock.Share);
+            var root = guarded
+                ? SourceWitnesses.BindScope(source, MySqlGraphWriterLock.Share)
+                : MySqlGraphWriterSourceQuery.BindScope(this, source, MySqlGraphWriterLock.Share);
 
             var current = await CaptureRootAsync(
                     source,

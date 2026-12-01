@@ -104,6 +104,15 @@ internal interface IGraphProviderModelPolicy
         GraphConstantValue undirected
     );
 
+    /// <summary>Checks whether the native server accepts a foreign key between two mapped columns.</summary>
+    /// <param name="dependent">The referencing column.</param>
+    /// <param name="principal">The referenced column.</param>
+    /// <returns>Whether a native foreign key between their actual store domains can be satisfied.</returns>
+    bool ForeignKeyColumnsMatch(
+        IConventionProperty dependent,
+        IConventionProperty principal
+    );
+
     /// <summary>Identifies the provider-qualified mapping shape used to distinguish compatible layouts.</summary>
     /// <param name="descriptor">The finalized descriptor whose native shape contributes to the identity.</param>
     /// <returns>The deterministic provider fingerprint; it does not prove current database state.</returns>

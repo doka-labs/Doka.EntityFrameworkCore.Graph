@@ -8,6 +8,10 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
     where TGraphKey : notnull
 {
     private readonly List<MySqlGraphNativeProofGuard.Observation> _affected = [];
+
+    private readonly Dictionary<MySqlGraphWriteProtection.ProtectedRow, MySqlGraphTemporalWritePlan> _ownedFeatures =
+        new(ReferenceEqualityComparer.Instance);
+
     private bool _retiring;
 
     protected MySqlGraphLifecycleUnit(
@@ -123,6 +127,36 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
         CancellationToken cancellationToken
     )
     {
+        var protection = Protection ?? throw Invalid("Lifecycle retirement has no actual protection.");
+
+        // WHY: PrepareLifecycleRetirementsAsync walks rows in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < rows.Count; index++)
+        {
+            var plan = await MySqlGraphTemporalWritePlan
+                .CreateOwnerRemovalAsync(protection, rows[index], cancellationToken)
+                .ConfigureAwait(false);
+
+            Own(plan);
+
+            if (!plan.Changed)
+            {
+                continue;
+            }
+
+            _ownedFeatures[rows[index]] = plan;
+            await plan
+                .RequireAffectedAsync(
+                    async (source, values, operationCancellationToken) =>
+                    {
+                        await AffectAsync(source, values, operationCancellationToken)
+                            .ConfigureAwait(false);
+                    },
+                    operationCancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         await PrepareRetiredProofsAsync(rows, cancellationToken)
             .ConfigureAwait(false);
 
@@ -246,12 +280,33 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
         return MySqlGraphProjection.Compose<TKey>(key, row.Root.Components(key, row.Values));
     }
 
+    /// <summary>
+    /// Deletes the graph-owned feature rows planned for a retiring owner before the owner itself, or before the Host
+    /// callback that removes it.
+    /// </summary>
+    protected async Task DeleteOwnedFeaturesAsync(
+        MySqlGraphWriteProtection.ProtectedRow row,
+        CancellationToken cancellationToken
+    )
+    {
+        if (_ownedFeatures.Remove(row, out var plan))
+        {
+            await plan
+                .ApplyAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
     protected async Task DeleteAsync(
         MySqlGraphWriteProtection.ProtectedRow row,
         CancellationToken cancellationToken
     )
     {
         var protection = Protection ?? throw Invalid("A lifecycle deletion has no actual protection.");
+
+        await DeleteOwnedFeaturesAsync(row, cancellationToken)
+            .ConfigureAwait(false);
+
         var table = new MySqlGraphMutationTable(
             row.Source.Metadata,
             Binding.Context.GetService<ISqlGenerationHelper>());

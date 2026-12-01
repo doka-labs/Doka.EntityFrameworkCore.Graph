@@ -37,7 +37,7 @@ internal sealed partial class MySqlGraphMutationScope
         }
 
         await protection
-            .RequireLifecycleInstanceAbsentAsync(cancellationToken)
+            .RequireVerifiedInstanceAbsentAsync(cancellationToken)
             .ConfigureAwait(false);
 
         Ended = new EndedInstance(this, protection);
@@ -219,7 +219,7 @@ internal sealed partial class MySqlGraphMutationScope
             }
 
             await _protection
-                .RequireLifecycleInstanceAbsentAsync(cancellationToken)
+                .RequireVerifiedInstanceAbsentAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
     }

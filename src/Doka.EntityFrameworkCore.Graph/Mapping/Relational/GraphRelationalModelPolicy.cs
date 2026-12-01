@@ -211,6 +211,12 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
     }
 
     /// <inheritdoc />
+    public virtual bool ForeignKeyColumnsMatch(
+        IConventionProperty dependent,
+        IConventionProperty principal
+    ) => true;
+
+    /// <inheritdoc />
     public bool OwnerKindColumnsMatch(
         IConventionProperty owner,
         IConventionProperty principal,

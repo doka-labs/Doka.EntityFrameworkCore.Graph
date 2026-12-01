@@ -220,6 +220,18 @@ internal static partial class GraphIndexPlanner
                 return;
             }
 
+            var policy = _policy;
+
+            if (dependentProperties
+                .Where((property, index) => !policy.ForeignKeyColumnsMatch(property, principalProperties[index]))
+                .Any())
+            {
+                // WHY: The native server cannot satisfy a foreign key between differing store domains; the
+                // relationship is then verified natively, as for differing CLR types.
+                _obligations.Add(GraphSchemaIntegrityObligation.NativeRelationshipIntegrity);
+                return;
+            }
+
             if (principalIsFiltered && !hasPrincipal)
             {
                 return;

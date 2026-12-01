@@ -50,7 +50,8 @@ public sealed partial class GraphRawSourceLineageTests
             MySqlGraphSourceQuery.Locator(source),
             1);
 
-        await using var command = direct.CreateDbCommand();
+        var facts = await frame.GetRuntimeFactsAsync(cancellationToken);
+        await using var command = direct.CreateDbCommand(facts.IsMariaDb);
 
         // WHY: Release the producer's page, reader, features and scope before the frame completes and the same native
         // command runs EXPLAIN; the using declarations still release them on a failure path.
@@ -73,7 +74,8 @@ public sealed partial class GraphRawSourceLineageTests
         // Act
         // WHY: EXPLAIN owns no Graph evidence and runs after its producer frame has completed.
         // The Host transaction still owns the exact prepared connection, parameters and snapshot.
-        command.CommandText = $$"""EXPLAIN FORMAT=JSON {{command.CommandText}}""";
+        var ordinary = command.CommandText;
+        command.CommandText = MySqlExplainFacts.LinearJsonText(command.CommandText);
         var json = await MySqlExplainFacts.ReadLinearJsonAsync(command, cancellationToken);
         using var plan = JsonDocument.Parse(json);
         var tables = PlanTables(plan.RootElement)
@@ -106,6 +108,7 @@ public sealed partial class GraphRawSourceLineageTests
                     ?.StartsWith("<derived", StringComparison.Ordinal) is true),
             table => Assert.True(!table.TryGetProperty("rows", out var rows) || rows.GetInt64() <= 2));
 
+        Assert.DoesNotContain("SET STATEMENT", ordinary, StringComparison.Ordinal);
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Empty(context.ChangeTracker.Entries());
     }

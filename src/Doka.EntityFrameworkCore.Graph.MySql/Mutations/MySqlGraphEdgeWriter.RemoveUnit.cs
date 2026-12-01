@@ -124,6 +124,27 @@ internal static partial class MySqlGraphEdgeWriter
                     cancellationToken)
                 .ConfigureAwait(false);
 
+            using var ownedFeatures = await MySqlGraphTemporalWritePlan
+                .CreateOwnerRemovalAsync(Protection, original, cancellationToken)
+                .ConfigureAwait(false);
+
+            List<MySqlGraphNativeProofGuard.Observation> proofs = [.. affectedProofs];
+            await ownedFeatures
+                .RequireAffectedAsync(
+                    async (source, values, operationCancellationToken) => proofs.AddRange(
+                        await RequireAffectedAsync(
+                                source,
+                                values,
+                                static (row, property) => row.TryGetValue(property, out var value)
+                                    ? value
+                                    : throw new GraphQueryException(
+                                        GraphQueryFailureReason.UnsupportedCombination,
+                                        "A removed feature omitted a required affected proof-domain coordinate."),
+                                operationCancellationToken)
+                            .ConfigureAwait(false)),
+                    operationCancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+
             RequireAtomicEffects(scope);
             EdgeReference<TGraphKey, TNodeKey, TEdgeKey>? removedReference = null;
 
@@ -159,6 +180,10 @@ internal static partial class MySqlGraphEdgeWriter
             var (table, address) = DeleteTarget(original);
 
             SealSourceBefore();
+            await ownedFeatures
+                .ApplyAsync(cancellationToken)
+                .ConfigureAwait(false);
+
             var affected = await table
                 .DeleteAsync(Protection, address, cancellationToken)
                 .ConfigureAwait(false);
@@ -175,7 +200,7 @@ internal static partial class MySqlGraphEdgeWriter
                 .VerifyMappedInstanceAsync(Protection, cancellationToken)
                 .ConfigureAwait(false);
 
-            await VerifyProofsAsync(affectedProofs, cancellationToken)
+            await VerifyProofsAsync(proofs, cancellationToken)
                 .ConfigureAwait(false);
 
             MySqlGraphMutationGroup.MarkChanged(scope);

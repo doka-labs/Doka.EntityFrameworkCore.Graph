@@ -284,6 +284,10 @@ internal sealed partial class MySqlGraphWriteProtection
         CancellationToken cancellationToken
     )
     {
+        // WHY: Without an explicit source selection, a private proof address that reads an endpoint coordinate from
+        // its referenced principal still needs that principal bound under this acquisition's barriers.
+        selected ??= PrivateProofPrincipalOwners(Descriptor);
+
         if (selected is null)
         {
             return;
@@ -324,6 +328,22 @@ internal sealed partial class MySqlGraphWriteProtection
                     throw;
                 }
             }
+        }
+
+        static GraphSourceDescriptor[]? PrivateProofPrincipalOwners(
+            GraphModelDescriptor descriptor
+        )
+        {
+            var owners = descriptor
+                .Sources
+                .Where(source => source.PrivateProofs is not null
+                    && Endpoints(source)
+                        .Any(endpoint => endpoint.PrincipalSourcePath is not null))
+                .ToArray();
+
+            return owners.Length == 0
+                ? null
+                : owners;
         }
 
         static IEnumerable<GraphKeyDescriptor> Endpoints(

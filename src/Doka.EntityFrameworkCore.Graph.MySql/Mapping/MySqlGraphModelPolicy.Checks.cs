@@ -80,6 +80,49 @@ internal sealed partial class MySqlGraphModelPolicy
         return $$"""{{column}} IS NOT NULL AND {{predicate}}""";
     }
 
+    // WHY: MySQL requires the same size and sign for fixed precision types in a foreign key; both servers accept a
+    // differing DECIMAL size or sign, but no row can then satisfy the constraint (measured on MySQL 8.4/9.7 and
+    // MariaDB 12.3).
+    // https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html
+    public bool ForeignKeyColumnsMatch(
+        IConventionProperty dependent,
+        IConventionProperty principal
+    )
+    {
+        var left = Mapping(dependent);
+        var right = Mapping(principal);
+        var scalar = MySqlGraphIdentityFacts.ScalarTypeNameBase(left);
+
+        if (!StringComparer.OrdinalIgnoreCase.Equals(scalar, MySqlGraphIdentityFacts.ScalarTypeNameBase(right)))
+        {
+            return false;
+        }
+
+        if (scalar is not ("tinyint"
+            or "smallint"
+            or "mediumint"
+            or "int"
+            or "integer"
+            or "bigint"
+            or "decimal"
+            or "numeric"))
+        {
+            return true;
+        }
+
+        return Unsigned(left) == Unsigned(right)
+            && (scalar is not ("decimal" or "numeric")
+                || ((left.Precision ?? 10) == (right.Precision ?? 10) && (left.Scale ?? 0) == (right.Scale ?? 0)));
+
+        static bool Unsigned(
+            RelationalTypeMapping mapping
+        ) => mapping
+            .StoreType
+            .AsSpan()
+            .TrimEnd()
+            .EndsWith(" unsigned", StringComparison.OrdinalIgnoreCase);
+    }
+
     public bool OwnerKindColumnsMatch(
         IConventionProperty owner,
         IConventionProperty principal,
