@@ -22,6 +22,7 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon-128.png</PackageIcon>
     <RepositoryUrl>https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/</PackageProjectUrl>
@@ -47,6 +48,12 @@
   <ItemGroup Label="Package documentation">
     <None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="/" Visible="false" />
     <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="/" />
+
+    <!-- WHY: Each package carries its own icon from assets/<project name>, and the project name is the package ID.
+         NuGet takes JPEG or PNG up to 1 MB and recommends 128x128.
+         https://learn.microsoft.com/nuget/reference/msbuild-targets -->
+    <None Include="$(MSBuildThisFileDirectory)../assets/$(MSBuildProjectName)/icon-128.png" Pack="true" PackagePath="/"
+          Visible="false" />
   </ItemGroup>
 
   <PropertyGroup Label="Symbols and source linkage">
