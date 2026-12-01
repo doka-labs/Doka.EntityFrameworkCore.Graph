@@ -76,7 +76,8 @@ internal sealed class GraphRelationalMutationTable
     internal string Bind(
         DbCommand command,
         IProperty property,
-        object? value
+        object? value,
+        bool exactComparison = false
     )
     {
         if (!Properties.Contains(property))
@@ -93,6 +94,11 @@ internal sealed class GraphRelationalMutationTable
                 name,
                 snapshot,
                 property.IsNullable);
+
+        if (exactComparison)
+        {
+            WidenDecimal(parameter);
+        }
 
         command.Parameters.Add(parameter);
 
@@ -116,12 +122,49 @@ internal sealed class GraphRelationalMutationTable
             parts.Add(
                 pair.Value is null
                     ? $$"""{{Column(pair.Key)}} IS NULL"""
-                    : $$"""{{Column(pair.Key)}} = {{Bind(command, pair.Key, pair.Value)}}""");
+                    : $$"""{{Column(pair.Key)}} = {{Bind(command, pair.Key, pair.Value, exactComparison: true)}}""");
         }
 
         return parts.Count == 0
             ? "1 = 1"
             : string.Join(" AND ", parts);
+    }
+
+    // WHY: A column mapping gives decimal parameters the column's precision and scale, and SqlClient resolves the
+    // value to that scale before sending it (measured on SQL Server 2025: 0.1234567890123456789 with decimal(18,2) was
+    // sent as 0.12). An equality claim must compare the requested value itself, so its parameter keeps the value's own
+    // scale and enough digits; a wider comparison type cannot change numeric equality.
+    // https://learn.microsoft.com/dotnet/api/microsoft.data.sqlclient.sqlparameter.scale
+    private static void WidenDecimal(
+        DbParameter parameter
+    )
+    {
+        if (parameter.Value is not decimal value)
+        {
+            return;
+        }
+
+        var scale = value.Scale;
+        var integral = decimal.Truncate(decimal.Abs(value));
+        var digits = 0;
+
+        while (integral >= 1m)
+        {
+            integral = decimal.Truncate(integral / 10m);
+            digits++;
+        }
+
+        var precision = (byte)Math.Max(1, digits + scale);
+
+        if (parameter.Scale < scale)
+        {
+            parameter.Scale = scale;
+        }
+
+        if (parameter.Precision < precision)
+        {
+            parameter.Precision = precision;
+        }
     }
 
     private static GraphMutationRejectedException Invariant(

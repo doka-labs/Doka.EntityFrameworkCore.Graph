@@ -1,7 +1,7 @@
 ---
 id: D-049
 status: implemented
-date: 2026-11-29
+date: 2026-11-30
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -137,6 +137,17 @@ This composition implements the existing candidates and boundaries from
 [D-047](D-047-current-source-and-host-read-views.md).
 It does not introduce a cache of database coverage across operations or a second traversal engine.
 
+### Endpoint witness delete actions
+
+Original witnesses cascade from their authoritative original on every provider. Endpoint witnesses
+cascade from their node on MariaDB, MySQL, PostgreSQL and SQLite. On the arc table both endpoint
+witnesses reference the same node table, which SQL Server rejects as multiple cascade paths, so on
+SQL Server the arc endpoint witnesses use NO ACTION. SQL Server applies all cascades of a delete
+before it checks NO ACTION, so a Host cascade from a node through its edges still removes their arcs.
+The compact node map keeps one cascading witness per node table on every provider. A uniform NO ACTION
+or RESTRICT was rejected: a raw Host delete of a node whose edges cascade from it then fails on
+MariaDB and PostgreSQL. The node deletion regressions keep this visible on every engine.
+
 ### Runtime and allocation confirmation
 
 Use the [BenchmarkDotNet measurement contract](../../benchmarks/README.md)
@@ -187,6 +198,9 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   decision is unchanged.
 - 2026-11-29: Updated the link to the benchmark guide, which moved to
   `benchmarks/README.md`; the decision is unchanged.
+- 2026-11-30: Recorded the provider-specific endpoint witness delete actions after SQL Server
+  rejected the cascading arc endpoint witnesses as multiple cascade paths; the composition is
+  otherwise unchanged.
 
 ### Implementation References
 
@@ -198,7 +212,9 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [Public workload comparison](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphAdjacencyComparisonTests.cs).
 - [Native read regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphAdjacencyIntegrationTests.cs).
 - [Host-save regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphAdjacencyHostSaveTests.cs).
+- [Endpoint witness delete actions](../../src/Doka.EntityFrameworkCore.Graph/Adjacency/GraphAdjacencyEndpointDeletion.cs).
+- [Provider node deletion regressions](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderAdjacencyNodeDeletionTests.cs).
 
 ### Sources
 
-- No external sources; repository evidence only.
+- [Primary and foreign key constraints, cascading referential integrity](https://learn.microsoft.com/sql/relational-databases/tables/primary-and-foreign-key-constraints).
