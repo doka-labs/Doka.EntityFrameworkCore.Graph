@@ -508,13 +508,16 @@ The later two-session cycle and the smaller-host native victim assertions remain
 real. An adversarial test forces the scan and observes any writer lock wait
 before the intentional conflict update is dispatched, independently of the
 preparation SQL text. A separately blocked ballast row proves that this observer
-actually detects a premature wait and drains cancellation. Readers of
-`INNODB_TRX` share the server's diagnostic gate and a 125-ms quiet interval:
+actually detects a premature wait and drains cancellation. On MariaDB, readers
+of `INNODB_TRX` share the server's diagnostic gate and a 125-ms quiet interval:
 the pinned [MySQL cache](https://github.com/mysql/mysql-server/blob/mysql-8.4.13/storage/innobase/trx/trx0i_s.cc#L627)
 and [MariaDB cache](https://github.com/MariaDB/server/blob/mariadb-12.3.3/storage/innobase/trx/trx0i_s.cc)
 require more than 100 ms since the last read before refreshing. This is cache
-coordination, without an elapsed-time failure condition. MySQL's existing live
-`performance_schema` observer keeps its direct path. A missing-cycle control
+coordination, without an elapsed-time failure condition. On MySQL, every lock
+observer reads the live `performance_schema` wait rows directly. Measured on
+MySQL 9.7.4, any `INNODB_TRX` read fails with error 3854 while another session
+waits on a statement whose text is not valid UTF-8, such as an inline binary
+parameter; a regression test holds such a waiter. A missing-cycle control
 verifies rejection and transaction cleanup.
 
 ### Owned server resource profiles
