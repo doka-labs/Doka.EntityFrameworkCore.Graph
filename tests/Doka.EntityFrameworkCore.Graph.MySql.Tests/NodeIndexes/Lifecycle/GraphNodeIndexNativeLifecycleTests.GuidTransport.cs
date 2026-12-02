@@ -104,7 +104,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             index,
             async (session, _, currentCancellationToken) =>
             {
-                var store = new GraphNodeIndexGenerationStore<long>(host, index, 7L, session);
+                var store = new GraphNodeIndexGenerationStore<long>(host, index, GraphInstanceKey.Of(7L), session);
                 await store.WriteGenerationAsync(
                     s_controlGeneration,
                     0,

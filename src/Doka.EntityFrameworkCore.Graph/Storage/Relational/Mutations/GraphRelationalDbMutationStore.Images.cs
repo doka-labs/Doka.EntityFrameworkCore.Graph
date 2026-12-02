@@ -10,7 +10,7 @@ internal sealed partial class GraphRelationalDbMutationStore
     private bool _databaseImagesReady;
 
     /// <inheritdoc />
-    internal override ValueTask RegisterDatabaseImageColumnsAsync(
+    internal override Task RegisterDatabaseImageColumnsAsync(
         IEntityType metadata,
         IReadOnlyList<IProperty> properties,
         CancellationToken cancellationToken
@@ -33,7 +33,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 && image.Properties.Any(captured =>
                     captured.GetColumnName(table.Store) == property.GetColumnName(table.Store)))))
         {
-            return ValueTask.CompletedTask;
+            return Task.CompletedTask;
         }
 
         if (!_owner._databaseImageColumns.TryGetValue(metadata, out var selected))
@@ -44,7 +44,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         if (properties.All(selected.Contains))
         {
-            return ValueTask.CompletedTask;
+            return Task.CompletedTask;
         }
 
         if (_boundary.MarkerCreationAttempted
@@ -56,11 +56,11 @@ internal sealed partial class GraphRelationalDbMutationStore
         selected.UnionWith(properties);
         _owner._databaseImagesReady = false;
 
-        return ValueTask.CompletedTask;
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    internal override async ValueTask PrepareDatabaseBeforeImagesAsync(
+    internal override async Task PrepareDatabaseBeforeImagesAsync(
         CancellationToken cancellationToken
     )
     {
@@ -124,12 +124,14 @@ internal sealed partial class GraphRelationalDbMutationStore
         _databaseImagesReady = true;
     }
 
-    private async ValueTask<DatabaseImage> CreateDatabaseImageAsync(
+    /// <summary>
+    /// Selects one property per physical column for every fact, locator, creation and generated value.
+    /// </summary>
+    private IProperty[] ImageProperties(
         DatabaseImageScope scope,
-        CancellationToken cancellationToken
+        GraphRelationalMutationTable table
     )
     {
-        var table = Table(scope.Source);
         var selected = new HashSet<IProperty>(
             GraphModelFactSelection
                 .SelectedProperties(Binding.Descriptor)
@@ -157,473 +159,23 @@ internal sealed partial class GraphRelationalDbMutationStore
             selected.UnionWith(extra);
         }
 
-        var properties = table
+        return table
             .Properties
             .Where(selected.Contains)
             .GroupBy(property => property.GetColumnName(table.Store), StringComparer.Ordinal)
             .Select(group => group.First())
             .ToArray();
-
-        var sql = Binding.Context.GetService<ISqlGenerationHelper>();
-        var workspace = ReadPlatform.WorkspaceDialect;
-        var suffix = Guid
-            .NewGuid()
-            .ToString("N");
-
-        var before = sql.DelimitIdentifier(workspace.TemporaryName("dg_before_" + suffix));
-        var current = sql.DelimitIdentifier(workspace.TemporaryName("dg_current_" + suffix));
-        var columns = new string[properties.Length];
-        var declarations = new string[properties.Length];
-
-        for (var index = 0; index < properties.Length; index++)
-        {
-            columns[index] = sql.DelimitIdentifier("c" + index.ToString(CultureInfo.InvariantCulture));
-            var facts = await _session
-                .CapturePhysicalCoordinateAsync(
-                    Binding.Descriptor,
-                    properties[index],
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            declarations[index] = $$"""
-                {{columns[index]}} {{_dialect.ImageColumnType(facts.Value)}}{{
-                    workspace.CollationSql(facts.Value, sql)
-                }} NULL
-                """;
-        }
-
-        var image = new DatabaseImage(
-            this,
-            scope,
-            properties,
-            columns,
-            before,
-            current,
-            Execution);
-
-        _owner._databaseImages.Add(image);
-
-        await CreateImageObjectAsync(
-                workspace.CreateTemporaryTableSql(before, string.Join(", ", declarations)),
-                () => image.BeforeCreated = true,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        await CreateImageObjectAsync(
-                workspace.CreateTemporaryTableSql(current, string.Join(", ", declarations)),
-                () => image.CurrentCreated = true,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        var locatorColumns = table.Locator.Select(property => columns[Array.FindIndex(
-            properties,
-            selectedProperty => selectedProperty.GetColumnName(table.Store) == property.GetColumnName(table.Store))]);
-
-        var indexColumns = string.Join(", ", locatorColumns);
-        await CommandAsync(
-                $$"""
-                CREATE INDEX {{sql.DelimitIdentifier("dg_before_pk_" + suffix)}}
-                ON {{before}} ({{indexColumns}})
-                """,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        await CommandAsync(
-                $$"""
-                CREATE INDEX {{sql.DelimitIdentifier("dg_current_pk_" + suffix)}}
-                ON {{current}} ({{indexColumns}})
-                """,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        await PrepareImageScopeAsync(image, cancellationToken)
-            .ConfigureAwait(false);
-
-        return image;
     }
 
-    private async ValueTask FillDatabaseImageAsync(
-        DatabaseImage image,
-        string destination,
-        bool cleanup,
-        CancellationToken cancellationToken
-    )
-    {
-        if (image.OwnerTable is not null)
-        {
-            await FillOwnedDatabaseImageAsync(image, destination, cleanup, cancellationToken)
-                .ConfigureAwait(false);
-
-            return;
-        }
-
-        var root = image.Root ?? throw Invariant("A native database image omitted its prepared source query.");
-        var row = Expression.Parameter(root.ElementType, "databaseImage");
-        var values = Expression.NewArrayInit(
-            typeof(object),
-            image.Properties.Select(property =>
-                Expression.Convert(GraphRelationalProjection.Property(row, property), typeof(object))));
-
-        var projected = GraphRelationalSourceQuery.Select<object?[]>(root, Expression.Lambda(values, row));
-        await using var command = projected.CreateDbCommand();
-
-        if (!ReferenceEquals(command.Connection, Lease.NativeConnection))
-        {
-            throw Invariant("A database image projection left its captured native connection.");
-        }
-
-        command.Transaction = Lease.NativeTransaction;
-        command.CommandText = $$"""
-            INSERT INTO {{destination}} ({{string.Join(", ", image.Columns)}}) {{command.CommandText}}
-            """;
-
-        if (cleanup)
-        {
-            Lease.ValidateWitness(cancellationToken);
-        }
-        else
-        {
-            Validate(cancellationToken);
-        }
-
-        await command
-            .ExecuteNonQueryAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        Lease.ValidateWitness(cancellationToken);
-    }
-
-    private async ValueTask<bool> VerifyDatabaseImagesAsync(
-        CancellationToken cleanupCancellationToken
-    )
-    {
-        // WHY: Build native image comparisons directly from the indexed database-image inventory.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < _owner._databaseImages.Count; index++)
-        {
-            var image = _owner._databaseImages[index];
-            var view = image.View;
-            var table = view.Table(image.Scope.Source);
-            var original = new List<string>(image.Properties.Count + table.Locator.Count);
-
-            // WHY: Resolve each indexed locator's image column before appending its native equality condition.
-            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
-            for (var locatorIndex = 0; locatorIndex < table.Locator.Count; locatorIndex++)
-            {
-                var locator = table.Locator[locatorIndex];
-                var imageIndex = ImagePropertyIndex(image, table, locator);
-                original.Add(
-                    $$"""
-                    {{table.Column(locator, "live")}} = before_image.{{image.Columns[imageIndex]}}
-                    """);
-            }
-
-            // WHY: Pair each image property with the stored image column at the same component position.
-            // ReSharper disable once LoopCanBeConvertedToQuery
-            for (var component = 0; component < image.Properties.Count; component++)
-            {
-                original.Add(
-                    _dialect.ExactImageValueSql(
-                        table.Column(image.Properties[component], "live"),
-                        $$"""before_image.{{image.Columns[component]}}"""));
-            }
-
-            // WHY: The expected relation matches the raw table, not a current membership join.
-            // A changed/deleted principal must not hide an original that moved out of the graph.
-            var missing = $$"""
-                SELECT CASE WHEN EXISTS (SELECT 1
-                FROM {{image.Before}} before_image
-                WHERE NOT EXISTS (SELECT 1
-                FROM {{table.Address}} live
-                WHERE {{string.Join(" AND ", original)}}))
-                THEN 1
-                ELSE 0 END
-                """;
-
-            if (await CleanupScalarTrueAsync(missing, cleanupCancellationToken)
-                .ConfigureAwait(false))
-            {
-                return false;
-            }
-
-            await view
-                .FillDatabaseImageAsync(
-                    image,
-                    image.Current,
-                    cleanup: true,
-                    cancellationToken: cleanupCancellationToken)
-                .ConfigureAwait(false);
-
-            var current = table
-                .Locator
-                .Select(property => image.Columns[ImagePropertyIndex(image, table, property)])
-                .Select(column => $$"""current_image.{{column}} = before_image.{{column}}""")
-                .Concat(
-                    image.Columns.Select(column =>
-                        _dialect.ExactImageValueSql(
-                            $$"""current_image.{{column}}""",
-                            $$"""
-                            before_image.{{column}}
-                            """)));
-
-            var additional = $$"""
-                SELECT CASE WHEN EXISTS (SELECT 1
-                FROM {{image.Current}} current_image
-                WHERE NOT EXISTS (SELECT 1
-                FROM {{image.Before}} before_image
-                WHERE {{string.Join(" AND ", current)}}))
-                THEN 1
-                ELSE 0 END
-                """;
-
-            if (await CleanupScalarTrueAsync(additional, cleanupCancellationToken)
-                .ConfigureAwait(false))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private async ValueTask CreateImageObjectAsync(
-        string sql,
-        Action created,
-        CancellationToken cancellationToken
-    )
-    {
-        var acknowledged = false;
-
-        try
-        {
-            await using var command = Lease.CreateCommand(sql, cancellationToken);
-            await command
-                .ExecuteNonQueryAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            acknowledged = true;
-            created();
-            Validate(cancellationToken);
-        }
-        catch (Exception failure) when (!acknowledged)
-        {
-            // WHY: A failed CREATE response does not prove whether native creation dispatched.
-            // Without a successful ownership receipt, guessing DROP could remove an existing object.
-            // Require whole-Host rollback, which also undoes this engine's transactional TEMP DDL.
-            _boundary.RecordCleanup(
-                new InvalidOperationException(
-                    "Private database-image creation has no established native ownership receipt.",
-                    failure));
-
-            throw;
-        }
-    }
-
-    private async ValueTask<bool> CleanupScalarTrueAsync(
-        string sql,
-        CancellationToken cleanupCancellationToken
-    )
-    {
-        await using var command = Lease.CreateCleanupCommand(sql, cleanupCancellationToken);
-        var value = await command
-            .ExecuteScalarAsync(cleanupCancellationToken)
-            .ConfigureAwait(false);
-
-        Lease.ValidateWitness(cleanupCancellationToken);
-
-        return value is not null and not DBNull && Convert.ToInt64(value, CultureInfo.InvariantCulture) == 1;
-    }
-
-    private async ValueTask DropDatabaseImagesAsync(
-        CancellationToken cleanupCancellationToken
-    )
-    {
-        Exception? failure = null;
-        _owner._databaseImagesReady = false;
-
-        for (var index = _owner._databaseImages.Count - 1; index >= 0; index--)
-        {
-            var image = _owner._databaseImages[index];
-
-            if (image.OwnerCreated)
-            {
-                try
-                {
-                    await CleanupCommandAsync(
-                            ReadPlatform.WorkspaceDialect.DropTemporaryTableSql(
-                                image.OwnerTable ?? throw Invariant("A created owner image lost its private name.")),
-                            cleanupCancellationToken)
-                        .ConfigureAwait(false);
-
-                    image.OwnerCreated = false;
-                }
-                catch (Exception cleanup)
-                {
-                    failure = failure is null
-                        ? cleanup
-                        : new AggregateException(failure, cleanup);
-                }
-            }
-
-            foreach (var before in new[] { false, true })
-            {
-                if (!(before
-                    ? image.BeforeCreated
-                    : image.CurrentCreated))
-                {
-                    continue;
-                }
-
-                try
-                {
-                    await CleanupCommandAsync(
-                            ReadPlatform.WorkspaceDialect.DropTemporaryTableSql(
-                                before
-                                    ? image.Before
-                                    : image.Current),
-                            cleanupCancellationToken)
-                        .ConfigureAwait(false);
-
-                    if (before)
-                    {
-                        image.BeforeCreated = false;
-                    }
-                    else
-                    {
-                        image.CurrentCreated = false;
-                    }
-                }
-                catch (Exception cleanup)
-                {
-                    failure = failure is null
-                        ? cleanup
-                        : new AggregateException(failure, cleanup);
-                }
-            }
-
-            if (image is { BeforeCreated: false, CurrentCreated: false, OwnerCreated: false })
-            {
-                image.Dispose();
-                _owner._databaseImages.RemoveAt(index);
-            }
-        }
-
-        GraphReadCleanup.Throw(failure);
-    }
-
-    private void RequireImageColumns(
-        IEntityType metadata,
-        IEnumerable<IProperty>? properties
-    )
-    {
-        var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
-        var table = Table(source);
-        var images = _owner._databaseImages;
-        var capturedStore = false;
-
-        // WHY: Search indexed captured images and stop when the requested physical store is found.
-        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
-        for (var index = 0; index < images.Count; index++)
-        {
-            if (images[index]
-                    .View
-                    .Table(images[index].Scope.Source)
-                    .Store
-                == table.Store)
-            {
-                capturedStore = true;
-
-                break;
-            }
-        }
-
-        if (!_owner._databaseImagesReady
-            || !capturedStore)
-        {
-            throw Invariant("An effect is outside the complete protected native before-image envelope.");
-        }
-
-        if (properties is null)
-        {
-            return;
-        }
-
-        foreach (var property in properties)
-        {
-            var captured = false;
-            var column = property.GetColumnName(table.Store);
-
-            for (var index = 0; index < images.Count && !captured; index++)
-            {
-                var image = images[index];
-
-                if (image.View.Table(image.Scope.Source)
-                        .Store
-                    != table.Store)
-                {
-                    continue;
-                }
-
-                // WHY: Inspect indexed image properties and stop at the first exact native column match.
-                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
-                for (var field = 0; field < image.Properties.Count; field++)
-                {
-                    if (image
-                            .Properties[field]
-                            .GetColumnName(table.Store)
-                        == column)
-                    {
-                        captured = true;
-
-                        break;
-                    }
-                }
-            }
-
-            if (!captured)
-            {
-                throw Invariant("An effect requires an uncaptured native column after image-envelope closure.");
-            }
-        }
-    }
-
-    private static int ImagePropertyIndex(
-        DatabaseImage image,
+    private static string LocatorColumns(
         GraphRelationalMutationTable table,
-        IProperty property
-    )
-    {
-        for (var index = 0; index < image.Properties.Count; index++)
-        {
-            if (image
-                    .Properties[index]
-                    .GetColumnName(table.Store)
-                == property.GetColumnName(table.Store))
-            {
-                return index;
-            }
-        }
-
-        throw Invariant("A native image omitted part of its complete physical locator.");
-    }
-
-    private void ClearPointImages()
-    {
-        // WHY: Dispose each indexed point image before releasing its charge and clearing the shared inventory.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < _before.Count; index++)
-        {
-            _before[index]
-                .Dispose();
-
-            Execution.Release(1);
-        }
-
-        _before.Clear();
-        _beforeBuckets.Clear();
-        Execution.Release(_owner._beforeBucketReservations);
-        _owner._beforeBucketReservations = 0;
-    }
+        IProperty[] properties,
+        string[] columns
+    ) => string.Join(
+        ", ",
+        table.Locator.Select(property => columns[Array.FindIndex(
+            properties,
+            selectedProperty => selectedProperty.GetColumnName(table.Store) == property.GetColumnName(table.Store))]));
 
     private sealed class DatabaseImage : IDisposable
     {

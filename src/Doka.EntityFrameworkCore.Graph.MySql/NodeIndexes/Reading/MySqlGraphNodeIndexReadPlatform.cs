@@ -13,6 +13,8 @@ internal sealed class MySqlGraphNodeIndexReadPlatform : GraphRelationalReadPlatf
         CancellationToken cancellationToken
     ) => MySqlGraphNodeIndexReadSession.OpenAsync(binding, execution, cancellationToken);
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal override IQueryable SeekAfter(
         DbContext context,
         IQueryable root,
@@ -24,11 +26,4 @@ internal sealed class MySqlGraphNodeIndexReadPlatform : GraphRelationalReadPlatf
     internal override IEqualityComparer<T> CanonicalComparer<T>(
         GraphKeyDescriptor key
     ) => MySqlGraphCanonicalComparer<T>.Get(key);
-}
-
-internal sealed partial class MySqlGraphQueryExecutor : IGraphNodeIndexReadExecutor
-{
-    /// <inheritdoc />
-    GraphRelationalReadPlatform IGraphNodeIndexReadExecutor.NodeIndexPlatform => MySqlGraphNodeIndexReadPlatform
-        .Instance;
 }

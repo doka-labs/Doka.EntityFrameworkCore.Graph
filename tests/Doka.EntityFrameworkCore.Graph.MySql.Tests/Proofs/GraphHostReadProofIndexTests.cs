@@ -69,7 +69,7 @@ public sealed class GraphHostReadProofIndexTests
 
         // WHY: Range borrowing requires this exact fixture binding in the frame's finite envelope.
         scope.BindHostDefinitions([binding]);
-        var storage = MySqlGraphHostProofStore.Bind(binding, proof, 7L);
+        var storage = MySqlGraphHostProofStore.Bind(binding, proof, GraphInstanceKey.Of(7L));
         var range = storage.Ranges.Single(item => item.Table.Metadata == proof.Dependencies[0].Metadata);
         var tableName = second
             ? "HostNoOpRulesB"
@@ -130,7 +130,7 @@ public sealed class GraphHostReadProofIndexTests
         parameter.Value = table;
         command.Parameters.Add(parameter);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var result = new List<IndexColumn>();
+        List<IndexColumn> result = [];
 
         while (await reader.ReadAsync(cancellationToken))
         {

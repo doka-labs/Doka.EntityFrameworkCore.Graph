@@ -219,6 +219,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         // ReSharper disable once DisposeOnUsingVariable
         kd.Dispose();
 
+        // WHY: The ordered reader is released before publications are dropped and fresh opens are checked.
         // ReSharper disable once DisposeOnUsingVariable
         ordered.Dispose();
 
@@ -269,6 +270,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         // ReSharper disable once DisposeOnUsingVariable
         previous.Dispose();
 
+        // WHY: The current reader is released before active-generation refusal and retirement are checked.
         // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
 
@@ -349,7 +351,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         await foreach (var match in snapshot
             .Nearest(s_origin, 10)
@@ -371,7 +373,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         await foreach (var entry in snapshot
             .Enumerate(false)

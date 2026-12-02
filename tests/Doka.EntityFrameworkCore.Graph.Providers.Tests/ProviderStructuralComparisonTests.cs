@@ -44,19 +44,8 @@ public sealed partial class ProviderStructuralComparisonTests
         }
     }
 
-    /// <summary>Checks duplicate/cyclic literal answers, original paths and native cleanup.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
-    [MemberData(nameof(Cases))]
-    public Task ExerciseAsync_NativeCandidates_PreservePublicAnswersAndActualWorkspaceOwnership(
-        string target,
-        bool installed,
-        string strategy
-    ) => installed
-        ? ExerciseAsync<PairInstalledContext>(target, true, strategy, TestContext.Current.CancellationToken)
-        : ExerciseAsync<PairTemporaryContext>(target, false, strategy, TestContext.Current.CancellationToken);
-
-    private async Task ExerciseAsync<TContext>(
+    private async Task<Comparison> ArrangeAsync<TContext>(
+        GraphTestResources resources,
         string target,
         bool installed,
         string strategy,
@@ -64,13 +53,13 @@ public sealed partial class ProviderStructuralComparisonTests
     )
         where TContext : PairContext
     {
-        // Arrange
-        var localCancellationToken = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
+        var database = resources.Own(
+            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+
         var cleanup = new PairProbe(database.Target, installed);
-        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, localCancellationToken);
+        var native = resources.Own(await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken));
         var commands = new CandidateCommands();
-        await using var host = database.CreateContext<TContext>(
+        var host = database.CreateContext<TContext>(
             options =>
             {
                 var observed = new DbContextOptionsBuilder(options).AddInterceptors(commands)
@@ -84,7 +73,8 @@ public sealed partial class ProviderStructuralComparisonTests
             },
             sharedConnection: native.Connection);
 
-        await host.Database.EnsureCreatedAsync(localCancellationToken);
+        resources.Own(host);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         host.Add(new PairInstance { Id = 1 });
 
         for (var index = 0; index < PairContext.Keys.Length; index++)
@@ -106,10 +96,10 @@ public sealed partial class ProviderStructuralComparisonTests
             Edge(15, "gamma", "delta"),
             Edge(16, "delta", "alpha"));
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, localCancellationToken);
+        var transaction = resources.Own(
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken));
 
         var graph = host
             .Graph<PairGraph>()
@@ -129,48 +119,92 @@ public sealed partial class ProviderStructuralComparisonTests
         var candidate = graph.WithQueryOptions(Options(algorithms));
         commands.Enabled = true;
 
-        // Act
-        var referenceNativeStart = native.Capture();
-        var first = await reference.CanReachAsync("alpha", "delta", localCancellationToken);
-        var referenceNative = native
+        return new Comparison(
+            target,
+            installed,
+            strategy,
+            host,
+            cleanup,
+            native,
+            commands,
+            transaction,
+            graph,
+            reference,
+            candidate,
+            algorithms,
+            referenceCounters,
+            candidateCounters);
+    }
+
+    /// <summary>Runs the reference and the candidate proof on the same native view and captures their costs.</summary>
+    private static async Task<ComparisonObservation> CompareAsync(
+        Comparison comparison,
+        CancellationToken cancellationToken
+    )
+    {
+        var referenceNativeStart = comparison.Native.Capture();
+        var first = await comparison.Reference.CanReachAsync("alpha", "delta", cancellationToken);
+        var referenceNative = comparison
+            .Native
             .Capture()
             .Since(referenceNativeStart);
 
-        var referenceCommands = commands.Drain();
-        var candidateNativeStart = native.Capture();
-        var second = await candidate.CanReachAsync("alpha", "delta", localCancellationToken);
-        var candidateNative = native
+        var referenceCommands = comparison.Commands.Drain();
+        var candidateNativeStart = comparison.Native.Capture();
+        var second = await comparison.Candidate.CanReachAsync("alpha", "delta", cancellationToken);
+        var candidateNative = comparison
+            .Native
             .Capture()
             .Since(candidateNativeStart);
 
-        var candidateCommands = commands.Drain();
-        var path = await graph
-            .WithQueryOptions(Options(algorithms with { StructuralObservations = null }))
+        var candidateCommands = comparison.Commands.Drain();
+        var path = await comparison
+            .Graph
+            .WithQueryOptions(Options(comparison.Algorithms with { StructuralObservations = null }))
             .PathsBetween("alpha", "delta")
-            .ShortestAsync(localCancellationToken);
+            .ShortestAsync(cancellationToken);
 
-        var absent = await graph
-            .WithQueryOptions(Options(algorithms with { StructuralObservations = null }))
-            .CanReachAsync("alpha", "omega", localCancellationToken);
+        var absent = await comparison
+            .Graph
+            .WithQueryOptions(Options(comparison.Algorithms with { StructuralObservations = null }))
+            .CanReachAsync("alpha", "omega", cancellationToken);
 
-        commands.Enabled = false;
-        var residue = await cleanup.CountRemainingAsync(
-            host.Database.GetDbConnection(),
-            transaction.GetDbTransaction(),
-            localCancellationToken);
+        comparison.Commands.Enabled = false;
+        var residue = await comparison.Cleanup.CountRemainingAsync(
+            comparison.Host.Database.GetDbConnection(),
+            comparison.Transaction.GetDbTransaction(),
+            cancellationToken);
 
-        var referenceSnapshot = referenceCounters.Capture();
-        var candidateSnapshot = candidateCounters.Capture();
+        var referenceSnapshot = comparison.ReferenceCounters.Capture();
+        var candidateSnapshot = comparison.CandidateCounters.Capture();
 
-        // Assert
-        Assert.True(first);
-        Assert.True(second);
-        Assert.False(absent);
-        Assert.Equal(2, path.Path!.Count);
-        Assert.Equal("alpha", path.Path.Start.Key);
-        Assert.Equal("delta", path.Path.End.Key);
+        return new ComparisonObservation(
+            first,
+            second,
+            path,
+            absent,
+            residue,
+            referenceSnapshot,
+            candidateSnapshot,
+            referenceCommands,
+            candidateCommands,
+            referenceNative,
+            candidateNative);
+    }
+
+    private static void AssertComparison(
+        Comparison comparison,
+        ComparisonObservation observed
+    )
+    {
+        Assert.True(observed.First);
+        Assert.True(observed.Second);
+        Assert.False(observed.Absent);
+        Assert.Equal(2, observed.Path.Path!.Count);
+        Assert.Equal("alpha", observed.Path.Path.Start.Key);
+        Assert.Equal("delta", observed.Path.Path.End.Key);
         Assert.All(
-            path.Path,
+            observed.Path.Path,
             step => Assert.Contains(
                 step.Edge.Key,
                 new long[]
@@ -182,82 +216,85 @@ public sealed partial class ProviderStructuralComparisonTests
                     15,
                 }));
 
-        Assert.True(referenceSnapshot.IsValid);
-        Assert.True(candidateSnapshot.IsValid);
-        Assert.Equal(0, referenceSnapshot.ObservedRetained);
-        Assert.Equal(0, candidateSnapshot.ObservedRetained);
-        Assert.Equal(0, residue);
-        Assert.Same(transaction, host.Database.CurrentTransaction);
-        Assert.Empty(host.ChangeTracker.Entries());
+        Assert.True(observed.ReferenceSnapshot.IsValid);
+        Assert.True(observed.CandidateSnapshot.IsValid);
+        Assert.Equal(0, observed.ReferenceSnapshot.ObservedRetained);
+        Assert.Equal(0, observed.CandidateSnapshot.ObservedRetained);
+        Assert.Equal(0, observed.Residue);
+        Assert.Same(comparison.Transaction, comparison.Host.Database.CurrentTransaction);
+        Assert.Empty(comparison.Host.ChangeTracker.Entries());
 
-        if (strategy == "discovery")
+        if (comparison.Strategy == "discovery")
         {
             Assert.DoesNotContain(
-                candidateCommands,
+                observed.CandidateTrace,
                 command => command.Sql.Contains(
                         "dg_pair_current_",
                         StringComparison.Ordinal)
                     || command.Sql.Contains("dg_pair_next_", StringComparison.Ordinal));
 
             Assert.Contains(
-                candidateCommands,
+                observed.CandidateTrace,
                 command => command.Sql.Contains(
-                    installed
+                    comparison.Installed
                         ? "PairWorkVisited"
                         : "dg_pair_visited_",
                     StringComparison.Ordinal));
         }
 
-        if (strategy == "prefetch")
+        if (comparison.Strategy == "prefetch")
         {
-            var gamma = Array.FindIndex(candidateCommands, command => command.Values.Contains("gamma"));
-            var beta = Array.FindIndex(candidateCommands, command => command.Values.Contains("beta"));
+            var gamma = Array.FindIndex(observed.CandidateTrace, command => command.Values.Contains("gamma"));
+            var beta = Array.FindIndex(observed.CandidateTrace, command => command.Values.Contains("beta"));
             Assert.True(
                 gamma >= 0 && beta >= 0 && gamma < beta,
                 "The future gamma source must actually be read before the demanded beta source.");
 
             Assert.True(
-                candidateSnapshot.Capacity(GraphObservationStorage.StructuralPrefetchRows)
+                observed.CandidateSnapshot.Capacity(GraphObservationStorage.StructuralPrefetchRows)
                     .Peak
                 > 0);
         }
-
-        _output.WriteLine(
-            JsonSerializer.Serialize(
-                new
-                {
-                    Comparison = strategy,
-                    Target = target,
-                    Installed = installed,
-                    Graph = new
-                    {
-                        Nodes = 5,
-                        Originals = 6,
-                        Parallel = 1,
-                        Cyclic = true,
-                    },
-                    Reference = new
-                    {
-                        Commands = referenceCommands.Length,
-                        SqlCharacters = referenceCommands.Sum(c => c.Sql.Length),
-                        referenceSnapshot.ObservedPeak,
-                        referenceSnapshot.Acquired,
-                        referenceSnapshot.Released,
-                        Native = referenceNative,
-                    },
-                    Candidate = new
-                    {
-                        Commands = candidateCommands.Length,
-                        SqlCharacters = candidateCommands.Sum(c => c.Sql.Length),
-                        candidateSnapshot.ObservedPeak,
-                        candidateSnapshot.Acquired,
-                        candidateSnapshot.Released,
-                        Native = candidateNative,
-                    },
-                    Caveat = "EF commands are a subset; Native counts include direct ADO under the stated granularity. "
-                        + "DB engine memory is unmeasured.",
-                }));
     }
+
+    private static string Report(
+        Comparison comparison,
+        ComparisonObservation observed
+    ) => JsonSerializer.Serialize(
+        new
+        {
+            Comparison = comparison.Strategy,
+            comparison.Target,
+            comparison.Installed,
+            Graph = new
+            {
+                Nodes = 5,
+                Originals = 6,
+                Parallel = 1,
+                Cyclic = true,
+            },
+            Reference = new
+            {
+                Commands = observed.ReferenceTrace.Length,
+                SqlCharacters = observed.ReferenceTrace.Sum(c => c.Sql.Length),
+                observed.ReferenceSnapshot.ObservedPeak,
+                observed.ReferenceSnapshot.Acquired,
+                observed.ReferenceSnapshot.Released,
+                Native = observed.ReferenceNative,
+            },
+            Candidate = new
+            {
+                Commands = observed.CandidateTrace.Length,
+                SqlCharacters = observed.CandidateTrace.Sum(c => c.Sql.Length),
+                observed.CandidateSnapshot.ObservedPeak,
+                observed.CandidateSnapshot.Acquired,
+                observed.CandidateSnapshot.Released,
+                Native = observed.CandidateNative,
+            },
+            Caveat =
+                "EF comparison.Commands are a subset; Native counts include direct ADO under the stated granularity. "
+                + "DB engine memory is unmeasured.",
+        });
 
     private static GraphQueryOptions Options(
         GraphAlgorithmOptions algorithms
@@ -280,92 +317,41 @@ public sealed partial class ProviderStructuralComparisonTests
         To = target,
     };
 
+    /// <summary>Holds one seeded pair graph with its reference and candidate proof configurations.</summary>
+    private sealed record Comparison(
+        string Target,
+        bool Installed,
+        string Strategy,
+        PairContext Host,
+        PairProbe Cleanup,
+        ProviderNativeCommandProbe Native,
+        CandidateCommands Commands,
+        IDbContextTransaction Transaction,
+        GraphScope<long, string, long> Graph,
+        GraphScope<long, string, long> Reference,
+        GraphScope<long, string, long> Candidate,
+        GraphAlgorithmOptions Algorithms,
+        GraphExecutionObservations ReferenceCounters,
+        GraphExecutionObservations CandidateCounters
+    );
+
+    /// <summary>Holds the answers, counters and command traces of one comparison run.</summary>
+    private sealed record ComparisonObservation(
+        bool First,
+        bool Second,
+        GraphPathResult<long, string, long> Path,
+        bool Absent,
+        long Residue,
+        GraphExecutionObservations.Snapshot ReferenceSnapshot,
+        GraphExecutionObservations.Snapshot CandidateSnapshot,
+        Command[] ReferenceTrace,
+        Command[] CandidateTrace,
+        ProviderNativeCommandProbe.Sample ReferenceNative,
+        ProviderNativeCommandProbe.Sample CandidateNative
+    );
+
     internal sealed record Command(
         string Sql,
         string[] Values
     );
-
-    internal sealed class CandidateCommands : DbCommandInterceptor
-    {
-        private readonly List<Command> _commands = [];
-        internal bool Enabled { get; set; }
-        internal CancellationTokenSource? CancelAfterVisited { get; set; }
-        internal bool CanceledAfterExecution { get; private set; }
-
-        public override ValueTask<DbDataReader> ReaderExecutedAsync(
-            DbCommand command,
-            CommandExecutedEventData eventData,
-            DbDataReader result,
-            CancellationToken cancellationToken = default
-        )
-        {
-            if (Enabled
-                && !CanceledAfterExecution
-                && CancelAfterVisited is { } cancellation
-                && command.CommandText.Contains("Sequence", StringComparison.Ordinal)
-                && (command.CommandText.Contains("dg_pair_visited_", StringComparison.Ordinal)
-                    || command.CommandText.Contains("PairWorkVisited", StringComparison.Ordinal)))
-            {
-                CanceledAfterExecution = true;
-                cancellation.Cancel();
-            }
-
-            return ValueTask.FromResult(result);
-        }
-
-        internal Command[] Drain()
-        {
-            var result = _commands.ToArray();
-            _commands.Clear();
-
-            return result;
-        }
-
-        public override ValueTask<InterceptionResult<DbDataReader>>
-            ReaderExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken = default
-            )
-        {
-            Record(command);
-
-            return ValueTask.FromResult(result);
-        }
-
-        public override ValueTask<InterceptionResult<int>>
-            NonQueryExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<int> result,
-                CancellationToken cancellationToken = default
-            )
-        {
-            Record(command);
-
-            return ValueTask.FromResult(result);
-        }
-
-        private void Record(
-            DbCommand command
-        )
-        {
-            if (Enabled)
-            {
-                _commands.Add(
-                    new Command(
-                        command.CommandText,
-                        command
-                            .Parameters
-                            .Cast<DbParameter>()
-                            .Select(parameter => parameter.Value)
-                            .OfType<string>()
-
-                            // WHY: Keep this eager materialization explicit instead of using a spread.
-                            // ReSharper disable once UseCollectionExpression
-                            .ToArray()));
-            }
-        }
-    }
 }

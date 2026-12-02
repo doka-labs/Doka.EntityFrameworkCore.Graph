@@ -24,7 +24,7 @@ internal sealed class PostgresGraphHostProofRegistration : IGraphHostProofRegist
     }
 
     /// <summary>Accepts actual provider implementations, independently of Host-supplied wrapper names.</summary>
-    private sealed class Platform : GraphRelationalHostProofPlatform
+    internal sealed class Platform : GraphRelationalHostProofPlatform
     {
         internal override GraphRelationalReadPlatform ReadPlatform => PostgresGraphReadPlatform.Instance;
 

@@ -78,7 +78,7 @@ public sealed class GraphPrivateProofFilterTests
                 .GetDbConnection()
                 .CreateCommand();
 
-            var values = new object?[] { 7L, owner, Guid.Empty };
+            object?[] values = [7L, owner, Guid.Empty];
             var properties = binding
                 .Address
                 .Concat(binding.Components)

@@ -1,8 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
-/// <summary>Selects the actual native row lock; neither choice certifies absent rows or other dependencies.</summary>
-internal enum MySqlGraphWriterLock { Share, Update }
-
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>
 /// Reads current full scalar rows through qualified locking roots and ordinary EF participation filters.
 /// </summary>
@@ -39,7 +38,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             source.Metadata,
             frame.Lease.Context.GetService<ISqlGenerationHelper>());
 
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var sql = new StringBuilder(
             MySqlGraphSourceQuery.SqlRootLiteral(
                 SelectSql(table, table.Properties)
@@ -100,7 +99,7 @@ internal static partial class MySqlGraphWriterSourceQuery
     internal static BoundRoot BindAddress(
         MySqlGraphMutationScope frame,
         GraphSourceDescriptor source,
-        object graphKey,
+        GraphInstanceKey graphKey,
         IReadOnlyList<IProperty> nativeProperties,
         IReadOnlyList<object?> modelValues,
         MySqlGraphWriterLock locking
@@ -162,7 +161,7 @@ internal static partial class MySqlGraphWriterSourceQuery
     internal static BoundRoot BindScope(
         MySqlGraphMutationScope frame,
         GraphSourceDescriptor source,
-        object graphKey,
+        GraphInstanceKey graphKey,
         MySqlGraphWriterLock locking
     ) => BoundRoot.Create(frame, source, graphKey, [], [], locking);
 

@@ -1,5 +1,8 @@
 namespace Doka.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Shares admission, bounded expansion and canonical discovery across structural terminals.</summary>
 /// <remarks>
 /// Current is borrowed until the next move. The explicit enumerator permits cleanup to preserve a
@@ -68,6 +71,8 @@ internal sealed class BreadthFirstSearch<TGraphKey, TNodeKey, TEdgeKey>
         ? _current
         : throw new InvalidOperationException("The search has no current borrowed event.");
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <inheritdoc />
     public async ValueTask<bool> MoveNextAsync()
     {
@@ -228,7 +233,7 @@ internal sealed class BreadthFirstSearch<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Closes the source cursor before relinquishing its separately reserved administration record.</summary>
-    private async ValueTask CloseCursorAsync()
+    private async Task CloseCursorAsync()
     {
         var cursor = _cursor;
         _cursor = null;

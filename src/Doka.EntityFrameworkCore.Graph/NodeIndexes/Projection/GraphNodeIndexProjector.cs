@@ -16,7 +16,6 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
         _binding = binding;
         _projection = projection;
 
-        // WHY: Preserve the LINQ iterator's specialized ToArray materialization and existing allocation strategy.
         _sources = binding
             .Index
             .Sources
@@ -24,6 +23,7 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
                 .Single(source => source.Path == input.SourcePath))
             .Where(source => typeof(TEntity).IsAssignableFrom(source.Metadata.ClrType))
 
+            // WHY: Preserve the LINQ iterator's specialized ToArray materialization and existing allocation strategy.
             // ReSharper disable once UseCollectionExpression
             .ToArray();
 
@@ -48,10 +48,11 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
             operationCancellationToken),
         cancellationToken);
 
-    internal async IAsyncEnumerable<GraphNodeIndexResolution<TResult, TProjection>> ReadInSessionAsync(
+    /// <summary>Requires the bound session and collects every Host root and projection dependency.</summary>
+    private GraphRelationalSourceDependencies ReadDependencies(
         GraphRelationalReadSession session,
         GraphExecutionScope execution,
-        [EnumeratorCancellation] CancellationToken cancellationToken
+        CancellationToken cancellationToken
     )
     {
         _binding.Host.ValidateReferenceAddress();
@@ -81,6 +82,19 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
         }
 
         dependencies.Visit(_projection);
+
+        return dependencies;
+    }
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
+    internal async IAsyncEnumerable<GraphNodeIndexResolution<TResult, TProjection>> ReadInSessionAsync(
+        GraphRelationalReadSession session,
+        GraphExecutionScope execution,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        var dependencies = ReadDependencies(session, execution, cancellationToken);
         await session
             .RequireReadViewAsync(dependencies.Entities, cancellationToken)
             .ConfigureAwait(false);
@@ -203,7 +217,7 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
         }
     }
 
-    private async ValueTask ResolveBatchAsync(
+    private async Task ResolveBatchAsync(
         GraphRelationalReadSession session,
         GraphRelationalNativeGraphDomains? domains,
         List<TResult> batch,

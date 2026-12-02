@@ -127,7 +127,7 @@ public sealed class ProviderCorrelationDomainTests
 
         List<decimal> captured = [];
         var selected = 0L;
-        var controls = new List<NativeDecimalControl>();
+        List<NativeDecimalControl> controls = [];
 
         if (database.Target.IsPostgres)
         {

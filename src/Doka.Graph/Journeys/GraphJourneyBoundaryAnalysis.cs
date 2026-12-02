@@ -1,19 +1,5 @@
 namespace Doka.Graph;
 
-/// <summary>Preserves a proved departure piece without collapsing different phases into one minimum.</summary>
-internal readonly record struct GraphJourneyBoundaryFamily(
-    GraphJourneyTickInterval Range,
-    GraphDurationContribution Duration,
-    BigInteger? ThroughEnd,
-    bool RequiresAnotherHop
-);
-
-/// <summary>Retains one classified exact lower pair without materializing an unprojectable state.</summary>
-internal readonly record struct GraphJourneyBoundaryCandidate(
-    GraphJourneyPriority Priority,
-    bool Duration
-);
-
 /// <summary>Owns the shared pure lifted bounds for ordinary and deferred wide-family work.</summary>
 internal static class GraphJourneyBoundaryAnalysis
 {

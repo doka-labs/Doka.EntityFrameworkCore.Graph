@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Observes executed EF commands, reader overlap and actual host-object construction.</summary>
 internal sealed class NativeCommandProbe : DbCommandInterceptor
 {
+    // WHY: Entity constructors and the shared interceptor reach this probe without a test parameter; AsyncLocal scopes
+    // it to the current test's asynchronous flow.
     private static readonly AsyncLocal<NativeCommandProbe?> s_current = new();
     private readonly List<NativeCommandObservation> _commands = [];
     private readonly Lock _gate = new();
@@ -325,21 +327,3 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
         }
     }
 }
-
-internal sealed record NativeParameterObservation(
-    string Name,
-    DbType DbType,
-    string NativeType,
-    int Size,
-    byte Precision,
-    byte Scale,
-    object? Value
-);
-
-internal sealed record NativeCommandObservation(
-    string Kind,
-    string Sql,
-    IReadOnlyList<NativeParameterObservation> Parameters,
-    bool HasTransaction,
-    int OpenReadersAtStart
-);

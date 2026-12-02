@@ -1,44 +1,5 @@
 namespace Doka.Graph;
 
-/// <summary>Selects whether the first actual traversal starts exactly at readiness or may start later.</summary>
-[PublicAPI]
-public enum GraphJourneyStartMode
-{
-    /// <summary>Require the first actual departure to equal the reference time.</summary>
-    Exact,
-
-    /// <summary>Permit a first departure at or after the reference time.</summary>
-    AtOrAfter,
-}
-
-/// <summary>Selects whether a completed intermediate visit may wait before its next traversal.</summary>
-[PublicAPI]
-public enum GraphJourneyWaitMode
-{
-    /// <summary>Allow waiting subject to every independently present visit and total constraint.</summary>
-    Allowed,
-
-    /// <summary>Require each intermediate departure to equal that visit's arrival.</summary>
-    Forbidden,
-}
-
-/// <summary>Identifies the requested temporal proof, independently of the algorithm used to obtain it.</summary>
-[PublicAPI]
-public enum GraphJourneyObjective
-{
-    /// <summary>Prove existence without requiring a reconstructed witness.</summary>
-    Existence,
-
-    /// <summary>Return one complete admissible timed witness without an optimization promise.</summary>
-    Any,
-
-    /// <summary>Minimize arrival, then original edge count.</summary>
-    EarliestArrival,
-
-    /// <summary>Minimize arrival minus first actual departure, then original edge count.</summary>
-    Fastest,
-}
-
 /// <summary>Owns immutable journey semantics without creating an execution clock or a planning horizon.</summary>
 [PublicAPI]
 public sealed class GraphJourneyRequest

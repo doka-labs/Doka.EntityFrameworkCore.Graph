@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphWriteProtection
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Resolves complete generated originals with explicit native locator/ordinal attribution.</summary>
     internal async IAsyncEnumerable<(long Ordinal, ProtectedRow Row)> ReadGeneratedBatchAsync(
         GraphSourceDescriptor source,
@@ -17,27 +19,7 @@ internal sealed partial class MySqlGraphWriteProtection
             .PrepareCurrentQueryAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var row = Expression.Parameter(query.ElementType, "generatedBatchOriginal");
-        var attribution = GraphGeneratedLocator.Predicate(row, locators);
-        query = MySqlGraphSourceQuery.Where(query, Expression.Lambda(attribution.Match, row));
-        var cells = new Expression[root.Properties.Count + 1];
-        cells[0] = Expression.Convert(attribution.Ordinal, typeof(object));
-
-        for (var index = 0; index < root.Properties.Count; index++)
-        {
-            var property = root.Properties[index];
-            cells[index + 1] = Expression.Convert(
-                MySqlGraphBinaryProjection.Wrap(
-                    MySqlGraphProjection.Property(row, property),
-                    property.GetRelationalTypeMapping()),
-                typeof(object));
-        }
-
-        var projected = MySqlGraphSourceQuery
-            .Select<object?[]>(
-                query,
-                Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
-            .TagWith("doka-graph-generated-batch");
+        var projected = GeneratedProjection(query, root, locators);
 
         using var page = await MySqlGraphRows<object?[]>
             .ReadAsync(
@@ -71,23 +53,7 @@ internal sealed partial class MySqlGraphWriteProtection
             for (var index = 0; index < page.Count; index++)
             {
                 var ordinal = (long)page[index][0]!;
-                var selected = -1;
-
-                for (var input = 0; input < locators.Count; input++)
-                {
-                    if (locators[input].Ordinal == ordinal)
-                    {
-                        selected = input;
-
-                        break;
-                    }
-                }
-
-                if (selected < 0
-                    || !seen.Add(ordinal))
-                {
-                    throw Invariant("Bundled output has missing or duplicate native input attribution.");
-                }
+                var selected = AttributedInput(locators, ordinal, seen);
 
                 Frame.Execution.Retain(1);
                 reserved++;
@@ -116,13 +82,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     throw;
                 }
 
-                var table = SourceWitnesses.ModelTable(source.Metadata);
-                Frame.Execution.Retain(1);
-                _hostAddressReservations++;
-                (_hostOriginalAddresses ??=
-                    new Dictionary<object?[], OriginalAddress>(ReferenceEqualityComparer.Instance)).Add(
-                    original.Values,
-                    new OriginalAddress(table, locators[selected].Values, null, null));
+                RecordGeneratedAddress(source, original, locators[selected]);
 
                 yield return (ordinal, original);
             }
@@ -131,5 +91,79 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             Frame.Execution.Release(reserved + 1L);
         }
+    }
+
+    // WHY: Mapped column values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+    // object.
+    /// <summary>Selects each attributed original with its native receipt ordinal and every mapped column.</summary>
+    private static IQueryable<object?[]> GeneratedProjection(
+        IQueryable query,
+        MySqlGraphWriterSourceQuery.BoundRoot root,
+        IReadOnlyList<GraphGeneratedLocator> locators
+    )
+    {
+        var row = Expression.Parameter(query.ElementType, "generatedBatchOriginal");
+        var attribution = GraphGeneratedLocator.Predicate(row, locators);
+        query = MySqlGraphSourceQuery.Where(query, Expression.Lambda(attribution.Match, row));
+        var cells = new Expression[root.Properties.Count + 1];
+        cells[0] = Expression.Convert(attribution.Ordinal, typeof(object));
+
+        for (var index = 0; index < root.Properties.Count; index++)
+        {
+            var property = root.Properties[index];
+            cells[index + 1] = Expression.Convert(
+                MySqlGraphBinaryProjection.Wrap(
+                    MySqlGraphProjection.Property(row, property),
+                    property.GetRelationalTypeMapping()),
+                typeof(object));
+        }
+
+        return MySqlGraphSourceQuery
+            .Select<object?[]>(
+                query,
+                Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
+            .TagWith("doka-graph-generated-batch");
+    }
+
+    private static int AttributedInput(
+        IReadOnlyList<GraphGeneratedLocator> locators,
+        long ordinal,
+        HashSet<long> seen
+    )
+    {
+        var selected = -1;
+
+        for (var input = 0; input < locators.Count; input++)
+        {
+            if (locators[input].Ordinal == ordinal)
+            {
+                selected = input;
+
+                break;
+            }
+        }
+
+        if (selected < 0
+            || !seen.Add(ordinal))
+        {
+            throw Invariant("Bundled output has missing or duplicate native input attribution.");
+        }
+
+        return selected;
+    }
+
+    private void RecordGeneratedAddress(
+        GraphSourceDescriptor source,
+        ProtectedRow original,
+        GraphGeneratedLocator locator
+    )
+    {
+        var table = SourceWitnesses.ModelTable(source.Metadata);
+        Frame.Execution.Retain(1);
+        _hostAddressReservations++;
+        (_hostOriginalAddresses ??=
+            new Dictionary<object?[], OriginalAddress>(ReferenceEqualityComparer.Instance)).Add(
+            original.Values,
+            new OriginalAddress(table, locator.Values, null, null));
     }
 }

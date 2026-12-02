@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal static partial class MySqlGraphAdjacencyStore
 {
     /// <summary>Withdraws addressed obsolete contributions after strict active before-image validation.</summary>
-    private static async ValueTask WithdrawRetiringOriginalAsync(
+    private static async Task WithdrawRetiringOriginalAsync(
         MySqlGraphWriteProtection protection,
         MySqlGraphWriteProtection.ProtectedRow captured,
         CancellationToken cancellationToken
@@ -35,7 +35,7 @@ internal static partial class MySqlGraphAdjacencyStore
     }
 
     /// <summary>Releases obsolete FK dependencies before a strong node-retirement boundary.</summary>
-    internal static async ValueTask WithdrawRetiringNodeAsync(
+    internal static async Task WithdrawRetiringNodeAsync(
         MySqlGraphWriteProtection protection,
         MySqlGraphWriteProtection.ProtectedRow node,
         CancellationToken cancellationToken

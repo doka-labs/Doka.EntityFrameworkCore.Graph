@@ -24,6 +24,8 @@ internal static partial class MySqlGraphEdgeWriter
             _layout = layout;
         }
 
+        // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+        // async helper would allocate that helper's state machine on every suspending call.
         public override async ValueTask<IReadOnlyList<(long Ordinal,
             EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge)>> ExecuteAsync(
             MySqlGraphMutationScope scope,

@@ -126,7 +126,8 @@ internal static class GraphContainerPolicy
 
     /// <summary>Uses each engine's supported maximum; only MariaDB's InnoDB value denotes actual infinity.</summary>
     internal static string[] MySqlArguments(
-        bool mariaDb
+        bool mariaDb,
+        bool nativeForeignKeys = false
     )
     {
         var common = new[]
@@ -165,7 +166,18 @@ internal static class GraphContainerPolicy
                 "--table-definition-cache=400",
                 "--aria-pagecache-buffer-size=16777216",
             ]
-            : [.. common, "--temptable-max-ram=33554432", "--temptable-max-mmap=0"];
+            : nativeForeignKeys
+                ?
+                [
+                    .. common,
+                    "--temptable-max-ram=33554432",
+                    "--temptable-max-mmap=0",
+
+                    // WHY: Graph adjacency requires InnoDB foreign key handling on MySQL 9.6 and later; the
+                    // default SQL-layer handling can leave rows of a cascading delete behind.
+                    "--innodb-native-foreign-keys=ON",
+                ]
+                : [.. common, "--temptable-max-ram=33554432", "--temptable-max-mmap=0"];
     }
 
     /// <summary>Rejects a silently clamped or ignored native startup configuration before cases run.</summary>

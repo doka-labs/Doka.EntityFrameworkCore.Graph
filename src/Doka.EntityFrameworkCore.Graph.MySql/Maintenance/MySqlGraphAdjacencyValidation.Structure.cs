@@ -2,7 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphAdjacencyValidation
 {
-    private static async ValueTask InspectStructurePageAsync<TGraphKey, TNodeKey, TEdgeKey>(
+    private static async Task InspectStructurePageAsync<TGraphKey, TNodeKey, TEdgeKey>(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         MySqlGraphWriteProtection.CurrentPage page,
         string sql,
@@ -56,20 +56,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             {
                 execution.AcquireTransition();
                 inputs.Dependency.RequireCurrent(protection.Frame, protection.Descriptor);
-                var ordinal = native.GetInt32(0);
-
-                if ((uint)ordinal >= (uint)seen.Length
-                    || seen[ordinal])
-                {
-                    collector.Add(
-                        GraphValidationCode.ReferenceIntegrity,
-                        "An authoritative original resolves to multiple complete native physical endpoint tuples.");
-
-                    continue;
-                }
-
-                seen[ordinal] = true;
-                ReadArcs(native, protection.Descriptor.Rules, collector, page, ordinal);
+                CollectRow(native, protection.Descriptor.Rules, collector, page, seen);
             }
 
             if (await native
@@ -81,15 +68,7 @@ internal static partial class MySqlGraphAdjacencyValidation
 
             inputs.Dependency.RequireCurrent(protection.Frame, protection.Descriptor);
 
-            foreach (var present in seen)
-            {
-                if (!present)
-                {
-                    collector.Add(
-                        GraphValidationCode.ReferenceIntegrity,
-                        "An authoritative original has an absent physical endpoint or principal tuple.");
-                }
-            }
+            ReportAbsent(collector, seen);
         }
         catch (Exception primary)
         {
@@ -100,18 +79,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             .DisposeAsync(protection.Frame.Boundary, reader, failure)
             .ConfigureAwait(false);
 
-        if (failure is null)
-        {
-            try
-            {
-                processing.RequireScalarCurrent(protection.Frame, cancellationToken);
-                inputs.Dependency.RequireCurrent(protection.Frame, protection.Descriptor);
-            }
-            catch (Exception validation)
-            {
-                failure = validation;
-            }
-        }
+        failure ??= CurrentFailure(protection, inputs, processing, cancellationToken);
 
         if (reserved)
         {
@@ -124,6 +92,72 @@ internal static partial class MySqlGraphAdjacencyValidation
 
         GraphReadCleanup.Throw(failure);
         protection.Validate();
+    }
+
+    private static Exception? CurrentFailure(
+        MySqlGraphWriteProtection protection,
+        MySqlGraphNativeReadDependency.RowInputs inputs,
+        MySqlGraphMutationScope.NativeObservation processing,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            processing.RequireScalarCurrent(protection.Frame, cancellationToken);
+            inputs.Dependency.RequireCurrent(protection.Frame, protection.Descriptor);
+
+            return null;
+        }
+        catch (Exception validation)
+        {
+            return validation;
+        }
+    }
+
+    private static void CollectRow<TGraphKey, TNodeKey, TEdgeKey>(
+        DbDataReader native,
+        GraphRules rules,
+        Collector<TGraphKey, TNodeKey, TEdgeKey> collector,
+        MySqlGraphWriteProtection.CurrentPage page,
+        bool[] seen
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        var ordinal = native.GetInt32(0);
+
+        if ((uint)ordinal >= (uint)seen.Length
+            || seen[ordinal])
+        {
+            collector.Add(
+                GraphValidationCode.ReferenceIntegrity,
+                "An authoritative original resolves to multiple complete native physical endpoint tuples.");
+
+            return;
+        }
+
+        seen[ordinal] = true;
+        ReadArcs(native, rules, collector, page, ordinal);
+    }
+
+    private static void ReportAbsent<TGraphKey, TNodeKey, TEdgeKey>(
+        Collector<TGraphKey, TNodeKey, TEdgeKey> collector,
+        bool[] seen
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        foreach (var present in seen)
+        {
+            if (!present)
+            {
+                collector.Add(
+                    GraphValidationCode.ReferenceIntegrity,
+                    "An authoritative original has an absent physical endpoint or principal tuple.");
+            }
+        }
     }
 
     private static GraphArcSet? ReadArcs<TGraphKey, TNodeKey, TEdgeKey>(

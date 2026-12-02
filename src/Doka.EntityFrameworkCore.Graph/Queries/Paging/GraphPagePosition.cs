@@ -9,6 +9,8 @@ public sealed class GraphPagePosition
     internal const int MaximumEncodedBytes = 1_048_576;
     internal const int MaximumComponents = 256;
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal GraphPagePosition(
         string binding,
         IEnumerable<object?> values
@@ -30,6 +32,9 @@ public sealed class GraphPagePosition
     }
 
     internal string Binding { get; }
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal object?[] Values { get; }
 
     /// <summary>Exports independent UTF-8 JSON bytes in graph-position format version 1.</summary>
@@ -83,6 +88,8 @@ public sealed class GraphPagePosition
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal static GraphPagePosition Import(
         ReadOnlyMemory<byte> bytes,
         string expectedBinding,

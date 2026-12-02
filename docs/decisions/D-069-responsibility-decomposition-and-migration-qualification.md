@@ -78,8 +78,7 @@ Both suites reuse existing container ownership and compiler infrastructure.
 - Execute populated upgrade, downgrade, reapply, retirement and unchanged
   rescaffolding scenarios against actual native catalogs and migration history.
 - Exercise both optional registration orders, replay, drift and script contracts.
-- Keep unexecuted native targets and external driver defects visible. Runtime
-  evidence belongs in the coverage ledger, not in a blanket compatibility claim.
+- Keep unexecuted native targets and external driver defects visible. Runtime evidence is the TRX results of the CI and release runs, not a blanket compatibility claim.
 
 ## Pros and Cons of the Options
 
@@ -143,6 +142,9 @@ public API, or a mandatory SafeMigrations dependency.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 

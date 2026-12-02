@@ -94,7 +94,7 @@ public sealed class GraphDefaultOrderQueryTests
             .Nodes
             .Select(node => node.Key);
 
-        var values = new List<long>();
+        List<long> values = [];
         using var observation = database.Probe.Observe();
 
         // Act

@@ -1,213 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Classifies already qualified generations by the maintenance they may consume.</summary>
-internal enum GraphAdjacencyGenerationParticipation
-{
-    /// <summary>Coverage requires every participating before contribution.</summary>
-    Complete,
-
-    /// <summary>The current owned online target can still lack uncopied contributions.</summary>
-    Partial,
-
-    /// <summary>Inactive cleanup storage may only lose contributions.</summary>
-    Retiring,
-}
-
-/// <summary>Distinguishes protected before-images from cleanup after Host cascades or retirement.</summary>
-internal enum GraphAdjacencyWithdrawalIntent
-{
-    /// <summary>The authoritative original still exists and its complete contribution is mandatory.</summary>
-    ProtectedBeforeHost,
-
-    /// <summary>Preparation proved coverage before Host foreign keys could cascade derived rows.</summary>
-    PreparedAfterHost,
-
-    /// <summary>Inactive cleanup storage may only lose contributions.</summary>
-    Retiring,
-}
-
-/// <summary>Names the dependent population retired inside an already acquired write boundary.</summary>
-internal enum GraphAdjacencyRetirementScope
-{
-    /// <summary>Release orientations and original owners/maps before node retirement.</summary>
-    OriginalDependencies,
-
-    /// <summary>Clear rows while retaining generations and their scope.</summary>
-    DerivedRows,
-
-    /// <summary>Remove derived rows and the addressed nonactive generation.</summary>
-    Generation,
-
-    /// <summary>Withdraw lifetime fences and retire the entire derived scope.</summary>
-    Instance,
-}
-
-/// <summary>Carries allocated references without mutating an asynchronous value-type adapter.</summary>
-internal readonly record struct GraphAdjacencyOriginalReferences(
-    ulong? Original,
-    ulong? FromNode,
-    ulong? ToNode
-);
-
-/// <summary>Keeps physical before-image facts separate from the shared withdrawal order.</summary>
-internal readonly record struct GraphAdjacencyWithdrawal<TState>(
-    bool Present,
-    TState State
-);
-
-/// <summary>Supplies mapped row operations without deciding reference or contribution policy.</summary>
-internal interface IGraphAdjacencyPublicationRows
-{
-    bool IsMultigraph { get; }
-    int OrientationCount { get; }
-
-    bool HasRole(
-        GraphAdjacencyTableRole role
-    );
-
-    ValueTask<ulong> ResolveReferenceAsync(
-        GraphAdjacencyTableRole role,
-        int endpoint,
-        CancellationToken cancellationToken
-    );
-
-    ValueTask<GraphAdjacencyContributionEvidence> ReadContributionAsync(
-        GraphAdjacencyOriginalReferences references,
-        GraphAdjacencyContributionEvidence published,
-        CancellationToken cancellationToken
-    );
-}
-
-/// <summary>Returns native IO outcomes without allocating a conversion wrapper for another provider's result
-/// type.</summary>
-internal interface IGraphAdjacencyPublicationRows<TResult> : IGraphAdjacencyPublicationRows
-{
-    ValueTask<TResult> InsertOwnerAsync(
-        GraphAdjacencyOriginalReferences references,
-        CancellationToken cancellationToken
-    );
-
-    ValueTask<TResult> InsertOrientationAsync(
-        GraphAdjacencyOriginalReferences references,
-        int orientation,
-        CancellationToken cancellationToken
-    );
-
-    GraphAdjacencyPublishedRow ObserveInsertedRow(
-        TResult result
-    );
-}
-
-/// <summary>Supplies addressed native facts and effects without deciding withdrawal strictness.</summary>
-internal interface IGraphAdjacencyWithdrawalRows<TState>
-{
-    bool IsMultigraph { get; }
-
-    Exception Failure(
-        string message
-    );
-
-    ValueTask<GraphAdjacencyWithdrawal<TState>> ReadAddressAsync(
-        bool retiring,
-        CancellationToken cancellationToken
-    );
-
-    ValueTask<bool> OwnerExistsAsync(
-        TState state,
-        CancellationToken cancellationToken
-    );
-
-    ValueTask<GraphAdjacencyContributionProof> ReadOrientationsAsync(
-        TState state,
-        CancellationToken cancellationToken
-    );
-
-    ValueTask<GraphAdjacencyDeleteEvidence> DeleteAsync(
-        TState state,
-        GraphAdjacencyTableRole role,
-        bool observeAbsence,
-        CancellationToken cancellationToken
-    );
-
-    bool HasOriginalMap(
-        TState state
-    );
-
-    ValueTask<bool> MapReferencedAsync(
-        TState state,
-        CancellationToken cancellationToken
-    );
-}
-
-/// <summary>Withdraws incident compact-node dependencies inside an admitted retiring generation.</summary>
-internal interface IGraphAdjacencyNodeWithdrawal
-{
-    /// <summary>Removes one incoming or outgoing incident relation using the native endpoint coordinate.</summary>
-    ValueTask RemoveIncidentAsync(
-        ulong node,
-        string endpoint,
-        CancellationToken cancellationToken
-    );
-
-    /// <summary>Removes the node map only after both incident directions were withdrawn.</summary>
-    ValueTask RemoveNodeMapAsync(
-        ulong node,
-        CancellationToken cancellationToken
-    );
-}
-
-/// <summary>Reports the native scope row effect and its complete fence readback.</summary>
-internal readonly record struct GraphAdjacencyFenceEvidence(
-    bool Present,
-    long Changed,
-    GraphAdjacencyEffectProof Proof
-);
-
-/// <summary>Names evidence established under the backend's qualified physical write boundary.</summary>
-internal enum GraphAdjacencyEffectProof
-{
-    Unproven,
-    ExactProtectedStatement,
-    ExhaustedProtectedRows,
-    Readback,
-}
-
-/// <summary>Keeps the native effect count together with its actual absence proof.</summary>
-internal readonly record struct GraphAdjacencyDeleteEvidence(
-    long Removed,
-    GraphAdjacencyEffectProof Proof
-);
-
-/// <summary>Supplies physical lifetime retirement without owning locks or the Host transaction.</summary>
-internal interface IGraphAdjacencyRetirementRows
-{
-    /// <summary>Restricts retirement to roles present in the captured mapping.</summary>
-    bool HasRole(
-        GraphAdjacencyTableRole role
-    );
-
-    /// <summary>Withdraws actual nullable generation references before mutually referenced rows.</summary>
-    ValueTask<GraphAdjacencyFenceEvidence> WithdrawScopeFencesAsync(
-        CancellationToken cancellationToken
-    );
-
-    /// <summary>Uses a qualified set-based physical clear when it covers every derived role in this scope.</summary>
-    ValueTask<bool> TryClearDerivedRowsAsync(
-        CancellationToken cancellationToken
-    );
-
-    /// <summary>Deletes one role within the backend's already protected scope and evidence rules.</summary>
-    ValueTask<GraphAdjacencyDeleteEvidence> DeleteRoleAsync(
-        GraphAdjacencyTableRole role,
-        bool observeAbsence,
-        CancellationToken cancellationToken
-    );
-
-    Exception Failure(
-        string message
-    );
-}
-
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Owns the shared adjacency maintenance order and admitted generation/online transitions.</summary>
 internal static partial class GraphAdjacencyMaintenance
 {
@@ -325,7 +120,7 @@ internal static partial class GraphAdjacencyMaintenance
     }
 
     /// <summary>Withdraws orientations before their owner and its now-unreferenced compact map.</summary>
-    internal static async ValueTask WithdrawOriginalAsync<TAdapter, TState>(
+    internal static async Task WithdrawOriginalAsync<TAdapter, TState>(
         TAdapter adapter,
         GraphAdjacencyGenerationParticipation participation,
         GraphAdjacencyWithdrawalIntent intent,
@@ -424,7 +219,7 @@ internal static partial class GraphAdjacencyMaintenance
         }
     }
 
-    private static async ValueTask DeleteOriginalRoleAsync<TAdapter, TState>(
+    private static async Task DeleteOriginalRoleAsync<TAdapter, TState>(
         TAdapter adapter,
         TState state,
         GraphAdjacencyTableRole role,
@@ -450,7 +245,7 @@ internal static partial class GraphAdjacencyMaintenance
     }
 
     /// <summary>Withdraws both incident directions before their referenced compact-node principal.</summary>
-    internal static async ValueTask WithdrawNodeAsync<TAdapter>(
+    internal static async Task WithdrawNodeAsync<TAdapter>(
         TAdapter adapter,
         ulong node,
         CancellationToken cancellationToken
@@ -471,7 +266,7 @@ internal static partial class GraphAdjacencyMaintenance
     }
 
     /// <summary>Clears nullable fences before child-first physical retirement.</summary>
-    internal static async ValueTask RetireAsync<TAdapter>(
+    internal static async Task RetireAsync<TAdapter>(
         TAdapter adapter,
         GraphAdjacencyRetirementScope scope,
         CancellationToken cancellationToken

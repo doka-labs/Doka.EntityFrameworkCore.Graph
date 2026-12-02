@@ -168,8 +168,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             .Count(entity => entity.GetTableName()
                 is "CompareAdjCompactNode" or "CompareAdjCompactOriginal");
 
-        var headers = new List<LifecycleHeader> { await ReadLifecycleHeaderAsync(caller, cancellationToken) };
-        var valid = new List<bool> { await ValidateLifecycleAsync(database, scope, named, cancellationToken) };
+        List<LifecycleHeader> headers = [await ReadLifecycleHeaderAsync(caller, cancellationToken)];
+        List<bool> valid = [await ValidateLifecycleAsync(database, scope, named, cancellationToken)];
         await scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(

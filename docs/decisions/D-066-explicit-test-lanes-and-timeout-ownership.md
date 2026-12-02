@@ -206,8 +206,9 @@ Resource qualification uses actual server facts, Docker memory/swap settings,
 OOM outcomes, representative loads and overlapping execution. It does not
 promote observed time, CPU or RAM values into portable performance gates.
 System-dependent measurements stay out of this decision record. The current
-profile requirements and [capacity model](../../tests/README.md#owned-server-resource-profiles)
-are documented separately from the [executed evidence](../evidence/coverage.md).
+profile requirements and [capacity
+model](../../tests/README.md#owned-server-resource-profiles) are documented
+separately from the executed results.
 
 ### Consequences
 
@@ -246,7 +247,7 @@ Cancellation of one waiting case must not poison another case's shared startup;
 assembly cancellation and teardown must still reach owned startup and drain
 acquired resources. Retain every known provider/driver failure in the reported scope.
 
-Executed scope and residual boundaries belong in the linked coverage ledger.
+Executed scope is the TRX results of the CI and release runs.
 This record makes no claim that a listed command has passed, that every provider
 is qualified or that runtime is below a fixed duration.
 
@@ -296,7 +297,7 @@ by a claim that all dependency timeouts were eliminated.
 
 ### Runtime and allocation confirmation
 
-Use the [BenchmarkDotNet measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+Use the [BenchmarkDotNet measurement contract](../../benchmarks/README.md)
 for repeated .NET 10 runtime and managed-allocation evidence. xUnit supplies
 structural/correctness evidence. Superseded one-shot timings and shared-process
 GC/RSS samples are not authority for this choice. Existing status and user
@@ -355,10 +356,15 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
+- 2026-11-29: Updated the link to the benchmark guide, which moved to
+  `benchmarks/README.md`; the decision is unchanged.
 
 ### Implementation References
 
-- [Test execution guide](../../tests/README.md) and [coverage ledger](../evidence/coverage.md).
+- [Test execution guide](../../tests/README.md).
 - [Shared test policy](../../tests/Shared/GraphTestExecutionPolicy.cs) and
   [policy tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Storage/GraphTestExecutionPolicyTests.cs).
 - [Native fixture and owned EF services](../../tests/Shared/MySql/GraphDatabaseFixture.cs)

@@ -14,7 +14,7 @@ public sealed partial class GraphOnlineRebuildTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var expected = new InvalidOperationException("The native online fixture deliberately interrupts this phase.");
         var observation = ObservationFault.Attach(caller, expected);
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> phases = [];
         Exception? caught = null;
         var abortCanceled = false;
         var failure = await Record.ExceptionAsync(() => scope(caller, 7L)

@@ -85,6 +85,7 @@ internal static partial class Net10CalendarZoneMetadata
             Type type
         ) => type;
 
+        // WHY: ISerializationSurrogateProvider declares object in this signature.
         /// <inheritdoc />
         public object GetObjectToSerialize(
             object obj,
@@ -109,6 +110,7 @@ internal static partial class Net10CalendarZoneMetadata
             return obj;
         }
 
+        // WHY: ISerializationSurrogateProvider declares object in this signature.
         /// <inheritdoc />
         public object GetDeserializedObject(
             object obj,

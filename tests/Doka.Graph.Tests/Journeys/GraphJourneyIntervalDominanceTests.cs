@@ -29,12 +29,12 @@ public sealed class GraphJourneyIntervalDominanceTests
             0,
             DateTimeKind.Utc);
 
-        var edges = new List<JourneyTestEdge<string>>
-        {
+        List<JourneyTestEdge<string>> edges =
+        [
             Profile(11, "S", "V", TimeSpan.FromMinutes(2 * scale)),
             Profile(12, "V", "T", TimeSpan.FromMinutes(2 * scale)),
             Profile(13, "S", "T", TimeSpan.FromMinutes(10 * scale)),
-        };
+        ];
 
         if (parallel)
         {
@@ -228,8 +228,8 @@ public sealed class GraphJourneyIntervalDominanceTests
                 ? 2
                 : null);
 
-        var edges = new List<JourneyOracleEdge>
-        {
+        List<JourneyOracleEdge> edges =
+        [
             new(11, "S", "V", [new JourneyOracleWindow(0, 7)], [duration]),
             new(14, "S", "V", [new JourneyOracleWindow(0, 7)], [duration]),
             new(
@@ -238,7 +238,7 @@ public sealed class GraphJourneyIntervalDominanceTests
                 "T",
                 [new JourneyOracleWindow(6, 10)],
                 [new JourneyOracleSection(new JourneyOracleWindow(6, 10), 1, 0, 1)]),
-        };
+        ];
 
         if (control is 0 or 10)
         {

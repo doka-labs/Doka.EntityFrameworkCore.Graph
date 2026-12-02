@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>
 /// Reads stable bounded original pages, charges candidates, then evaluates native admission in batches.
 /// </summary>
-internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
+internal sealed partial class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
     : IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>, IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -16,7 +16,11 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
     private readonly GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> _request;
     private readonly GraphRelationalReadSession _session;
     private readonly GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> _source;
+
     private bool _disposed;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private object?[]? _last;
     private GraphRelationalRows<GraphRelationalCandidate>? _prefetched;
     private bool _preparing;
@@ -45,6 +49,8 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
 
     IGraphFeaturePage<TNodeKey>? IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>.CurrentFeatures => CurrentFeatures;
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     public async ValueTask<GraphEdgeBatch<TNodeKey, TEdgeKey>?> ReadAsync(
         CancellationToken cancellationToken
     )
@@ -60,14 +66,7 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
 
             var row = Expression.Parameter(edge.Metadata.ClrType, "edge");
             var kind = Kind(edge, row);
-            var forward = _source.Identity.Matches(edge.SourceKey!, row, _current);
-            var reverse = _source.Identity.Matches(edge.TargetKey!, row, _current);
-            var undirected = Expression.Equal(kind, Expression.Constant(EdgeKind.Undirected));
-            var incident = _direction is GraphTraversalDirection.Forward
-                ? Expression.OrElse(forward, Expression.AndAlso(undirected, reverse))
-                : Expression.OrElse(reverse, Expression.AndAlso(undirected, forward));
-
-            var root = GraphRelationalSourceQuery.Where(_source.Identity.Root(edge), Expression.Lambda(incident, row));
+            var root = IncidentRoot(edge, row, kind);
             var adjacency = await _source
                 .AdjacencyAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -78,22 +77,7 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
             }
 
             var locator = GraphRelationalSourceQuery.Locator(edge);
-
-            if (_last is not null)
-            {
-                root = _source.Platform.SeekAfter(_session.Context, root, edge, locator, _last);
-            }
-
-            root = GraphRelationalSourceQuery.Ordered(root, locator);
-            var candidateProjection = Expression.New(
-                typeof(GraphRelationalCandidate)
-                    .GetConstructors()
-                    .Single(),
-                GraphRelationalProjection.Locator(row, locator));
-
-            var candidatesQuery = GraphRelationalSourceQuery.Select<GraphRelationalCandidate>(
-                root,
-                Expression.Lambda(candidateProjection, row));
+            var candidatesQuery = CandidatesQuery(edge, row, root, locator);
 
             var capacity = Capacity();
 
@@ -104,30 +88,14 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
                     .ConfigureAwait(false);
 
                 _session.Validate(_session.Execution, cancellationToken);
-
-                if (hasCandidate)
-                {
-                    if (_session.Execution.RemainingTransitions is 0)
-                    {
-                        _session.Execution.AcquireTransition();
-                    }
-
-                    throw _session.Execution.CreateBudgetExceededException(GraphBudgetKind.RetainedSearchStates);
-                }
+                RequireNoCandidate(hasCandidate);
 
                 AdvanceSource();
 
                 continue;
             }
 
-            if (_prefetched is { } cached
-                && cached.Count > capacity)
-            {
-                // WHY: Earlier real work can reduce the next admissible page below a speculative page.
-                // Discard that raw read and replay bounded demand; never charge unused prefetched rows.
-                cached.Dispose();
-                _prefetched = null;
-            }
+            DiscardOversizedPrefetch(capacity);
 
             var candidates = _prefetched
                 ?? await GraphRelationalRows<GraphRelationalCandidate>
@@ -164,7 +132,7 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
                 _session.Execution.AcquireTransition();
             }
 
-            using var admitted = await GraphRelationalRows<GraphRelationalEdgeRow<TNodeKey>>
+            using var read = await GraphRelationalRows<GraphRelationalEdgeRow<TNodeKey>>
                 .ReadAsync(
                     AdmissionQuery(edge, row, kind, locator, candidates.Rows),
                     _session.Execution,
@@ -173,14 +141,7 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
                 .ConfigureAwait(false);
 
             _session.Validate(_session.Execution, cancellationToken);
-
-            if (admitted is null
-                || admitted.Count != candidates.Count)
-            {
-                throw new GraphQueryException(
-                    GraphQueryFailureReason.SessionChanged,
-                    "The bounded original relation changed within one graph read view.");
-            }
+            var admitted = Admitted(read, candidates.Count);
 
             var batch = new GraphEdgeBatch<TNodeKey, TEdgeKey>(_session.Execution, admitted.Count);
 
@@ -188,15 +149,7 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
             {
                 AppendAdmitted(batch, admitted);
 
-                _session.Execution.Retain(1);
-                var previous = _last;
-                _last = candidates[^1].Locator;
-
-                if (previous is not null)
-                {
-                    Array.Clear(previous);
-                    _session.Execution.Release(1);
-                }
+                AdvancePosition(candidates[^1]);
 
                 if (_roles is not null)
                 {
@@ -260,188 +213,73 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
         }
     }
 
-    /// <summary>Projects admission only for already charged physical original rows.</summary>
-    private IQueryable<GraphRelationalEdgeRow<TNodeKey>> AdmissionQuery(
+    private IQueryable IncidentRoot(
         GraphSourceDescriptor edge,
         ParameterExpression row,
-        Expression kind,
-        IReadOnlyList<IProperty> locator,
-        IReadOnlyList<GraphRelationalCandidate> candidates
+        Expression kind
     )
     {
-        // WHY: Admission is a second bounded query over already charged originals. Moving
-        // its predicates into the candidate WHERE would hide rejected transition work.
-        var admittedRoot = GraphRelationalSourceQuery.Addresses(
-            _source.Identity.Root(edge),
-            locator,
-            candidates);
+        var forward = _source.Identity.Matches(edge.SourceKey!, row, _current);
+        var reverse = _source.Identity.Matches(edge.TargetKey!, row, _current);
+        var undirected = Expression.Equal(kind, Expression.Constant(EdgeKind.Undirected));
+        var incident = _direction is GraphTraversalDirection.Forward
+            ? Expression.OrElse(forward, Expression.AndAlso(undirected, reverse))
+            : Expression.OrElse(reverse, Expression.AndAlso(undirected, forward));
 
-        admittedRoot = GraphRelationalSourceQuery.Ordered(admittedRoot, locator);
-        var sourceEndpoint = _source.Identity.Endpoint(edge.SourceKey!, row);
-        var targetEndpoint = _source.Identity.Endpoint(edge.TargetKey!, row);
-        var key = EdgeKey(edge, row, kind, sourceEndpoint, targetEndpoint);
-        var admission = _source.Identity.EdgeAdmission(
-            edge,
-            row,
-            sourceEndpoint.Key,
-            targetEndpoint.Key,
-            key,
-            kind);
-
-        Expression projection = _request.Binding.Descriptor.IsMultigraph
-            ? Expression.New(
-                typeof(GraphRelationalEdgeRow<TNodeKey, TEdgeKey>)
-                    .GetConstructors()
-                    .Single(),
-                sourceEndpoint.Key,
-                targetEndpoint.Key,
-                key,
-                kind,
-                sourceEndpoint.Exists,
-                targetEndpoint.Exists,
-                sourceEndpoint.Admitted,
-                targetEndpoint.Admitted,
-                admission,
-                sourceEndpoint.Claims,
-                targetEndpoint.Claims)
-            : Expression.New(
-                typeof(GraphRelationalEdgeRow<TNodeKey>)
-                    .GetConstructors()
-                    .Single(),
-                sourceEndpoint.Key,
-                targetEndpoint.Key,
-                kind,
-                sourceEndpoint.Exists,
-                targetEndpoint.Exists,
-                sourceEndpoint.Admitted,
-                targetEndpoint.Admitted,
-                admission,
-                sourceEndpoint.Claims,
-                targetEndpoint.Claims);
-
-        if (projection.Type != typeof(GraphRelationalEdgeRow<TNodeKey>))
-        {
-            projection = Expression.Convert(projection, typeof(GraphRelationalEdgeRow<TNodeKey>));
-        }
-
-        return GraphRelationalSourceQuery.Select<GraphRelationalEdgeRow<TNodeKey>>(
-            admittedRoot,
-            Expression.Lambda(projection, row));
+        return GraphRelationalSourceQuery.Where(_source.Identity.Root(edge), Expression.Lambda(incident, row));
     }
 
-    /// <summary>Validates native endpoint claims and writes the requested traversal orientation.</summary>
-    private void AppendAdmitted(
-        GraphEdgeBatch<TNodeKey, TEdgeKey> batch,
-        GraphRelationalRows<GraphRelationalEdgeRow<TNodeKey>> admitted
+    /// <summary>Orders the incident candidates after the last returned locator and projects their locators.</summary>
+    private IQueryable<GraphRelationalCandidate> CandidatesQuery(
+        GraphSourceDescriptor edge,
+        ParameterExpression row,
+        IQueryable root,
+        IReadOnlyList<IProperty> locator
     )
     {
-        var simpleKey = _request.Binding.Descriptor.IsMultigraph
-            ? null
-            : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor;
-
-        for (var index = 0; index < admitted.Count; index++)
+        if (_last is not null)
         {
-            var value = admitted[index];
-
-            if (!value.SourceExists
-                || !value.TargetExists)
-            {
-                throw new GraphQueryException(
-                    GraphQueryFailureReason.EndpointIntegrityViolation,
-                    "A stored edge has no required scoped participating endpoint.");
-            }
-
-            if (value.SourceClaims != 1
-                || value.TargetClaims != 1)
-            {
-                throw new GraphQueryException(
-                    GraphQueryFailureReason.SourceIdentityConflict,
-                    "A stored endpoint resolves to multiple original graph node claims.");
-            }
-
-            var reversed = value.Kind is EdgeKind.Directed
-                ? _direction is GraphTraversalDirection.Reverse
-                : !_source.NodeComparer.Equals(_current, value.Source);
-
-            var edgeKey = simpleKey is null
-                ? ((GraphRelationalEdgeRow<TNodeKey, TEdgeKey>)value).Key
-                : simpleKey(value.Source, value.Target, value.Kind);
-
-            batch.Append(
-                reversed
-                    ? value.Source
-                    : value.Target,
-                edgeKey,
-                value.Kind,
-                reversed,
-                reversed
-                    ? value.SourceAdmitted
-                    : value.TargetAdmitted,
-                value.EdgeAdmitted,
-                true);
-        }
-    }
-
-    /// <summary>Selects feature facts only when this previously raw-prefetched source is demanded.</summary>
-    internal void SelectFeatures(
-        Func<GraphSourceDescriptor, IReadOnlyList<GraphRoleDescriptor>> roles
-    ) => _roles = roles;
-
-    private int Capacity()
-    {
-        var capacity = MaximumBatchSize;
-
-        if (_session.Execution.RemainingTransitions is { } transitions)
-        {
-            capacity = (int)Math.Min(capacity, transitions);
+            root = _source.Platform.SeekAfter(_session.Context, root, edge, locator, _last);
         }
 
-        if (_session.Execution.RemainingRetainedRecords is { } records)
-        {
-            capacity = (int)Math.Min(capacity, Math.Max(0, (records - 3) / 3));
-        }
-
-        return capacity;
-    }
-
-    private void AdvanceSource()
-    {
-        _sourceIndex++;
-
-        if (_last is { } last)
-        {
-            _last = null;
-            Array.Clear(last);
-            _session.Execution.Release(1);
-        }
-    }
-
-    private Expression Kind(
-        GraphSourceDescriptor source,
-        Expression row
-    ) => GraphRelationalProjection.EdgeKind(source, row, _request.Binding.Descriptor.Kind);
-
-    private Expression EdgeKey(
-        GraphSourceDescriptor source,
-        Expression row,
-        Expression kind,
-        GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey>.EndpointProjection from,
-        GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey>.EndpointProjection to
-    )
-    {
-        if (_request.Binding.Descriptor.IsMultigraph)
-        {
-            return GraphRelationalProjection.ReadKey(source.Key!, row);
-        }
-
-        // WHY: This expression is only a canonical predicate role. The actual simple
-        // identity is constructed outside EF after endpoint integrity has been checked.
-        return Expression.New(
-            typeof(SimpleEdgeKey<TNodeKey>)
+        root = GraphRelationalSourceQuery.Ordered(root, locator);
+        var candidateProjection = Expression.New(
+            typeof(GraphRelationalCandidate)
                 .GetConstructors()
                 .Single(),
-            from.Key,
-            to.Key,
-            kind);
+            GraphRelationalProjection.Locator(row, locator));
+
+        return GraphRelationalSourceQuery.Select<GraphRelationalCandidate>(
+            root,
+            Expression.Lambda(candidateProjection, row));
+    }
+
+    private void DiscardOversizedPrefetch(
+        int capacity
+    )
+    {
+        if (_prefetched is { } cached
+            && cached.Count > capacity)
+        {
+            // WHY: Earlier real work can reduce the next admissible page below a speculative page.
+            // Discard that raw read and replay bounded demand; never charge unused prefetched rows.
+            cached.Dispose();
+            _prefetched = null;
+        }
+    }
+
+    private void AdvancePosition(
+        GraphRelationalCandidate last
+    )
+    {
+        _session.Execution.Retain(1);
+        var previous = _last;
+        _last = last.Locator;
+
+        if (previous is not null)
+        {
+            Array.Clear(previous);
+            _session.Execution.Release(1);
+        }
     }
 }

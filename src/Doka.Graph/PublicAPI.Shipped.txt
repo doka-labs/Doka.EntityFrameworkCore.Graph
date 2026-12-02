@@ -1,1 +1,712 @@
 #nullable enable
+abstract Doka.Graph.GraphCalendarPattern.<Clone>$() -> Doka.Graph.GraphCalendarPattern!
+abstract Doka.Graph.GraphCalendarWindow.<Clone>$() -> Doka.Graph.GraphCalendarWindow!
+abstract Doka.Graph.GraphDurationSection.<Clone>$() -> Doka.Graph.GraphDurationSection!
+abstract Doka.Graph.GraphRecurrence.<Clone>$() -> Doka.Graph.GraphRecurrence!
+Doka.Graph.EdgeKind
+Doka.Graph.EdgeKind.Directed = 0 -> Doka.Graph.EdgeKind
+Doka.Graph.EdgeKind.Undirected = 1 -> Doka.Graph.EdgeKind
+Doka.Graph.EdgeReference
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.EdgeReference() -> void
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.EdgeReference(Doka.Graph.GraphReference<TGraphKey> graph, TEdgeKey key, TNodeKey source, TNodeKey target, Doka.Graph.EdgeKind kind) -> void
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.EnsureValid() -> void
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.Equals(Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> other) -> bool
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.Key.get -> TEdgeKey
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.Kind.get -> Doka.Graph.EdgeKind
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.Source.get -> TNodeKey
+Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.Target.get -> TNodeKey
+Doka.Graph.GraphBoundaryPairing
+Doka.Graph.GraphBoundaryPairing.Corresponding = 2 -> Doka.Graph.GraphBoundaryPairing
+Doka.Graph.GraphBoundaryPairing.Outer = 1 -> Doka.Graph.GraphBoundaryPairing
+Doka.Graph.GraphBoundaryPairing.Unspecified = 0 -> Doka.Graph.GraphBoundaryPairing
+Doka.Graph.GraphBudgetExceededException
+Doka.Graph.GraphBudgetExceededException.Budget.get -> Doka.Graph.GraphBudgetKind
+Doka.Graph.GraphBudgetExceededException.EffectiveLimits.get -> Doka.Graph.GraphQueryOptions!
+Doka.Graph.GraphBudgetExceededException.GraphBudgetExceededException(Doka.Graph.GraphBudgetKind budget, Doka.Graph.GraphQueryOptions! effectiveLimits, string! message) -> void
+Doka.Graph.GraphBudgetKind
+Doka.Graph.GraphBudgetKind.ElapsedTime = 0 -> Doka.Graph.GraphBudgetKind
+Doka.Graph.GraphBudgetKind.ExaminedTransitions = 1 -> Doka.Graph.GraphBudgetKind
+Doka.Graph.GraphBudgetKind.RetainedSearchStates = 2 -> Doka.Graph.GraphBudgetKind
+Doka.Graph.GraphCalendarPattern
+Doka.Graph.GraphCalendarPattern.Daily
+Doka.Graph.GraphCalendarPattern.Daily.Daily(int IntervalDays) -> void
+Doka.Graph.GraphCalendarPattern.Daily.Deconstruct(out int IntervalDays) -> void
+Doka.Graph.GraphCalendarPattern.Daily.Equals(Doka.Graph.GraphCalendarPattern.Daily? other) -> bool
+Doka.Graph.GraphCalendarPattern.Daily.IntervalDays.get -> int
+Doka.Graph.GraphCalendarPattern.Daily.IntervalDays.init -> void
+Doka.Graph.GraphCalendarPattern.GraphCalendarPattern() -> void
+Doka.Graph.GraphCalendarPattern.GraphCalendarPattern(Doka.Graph.GraphCalendarPattern! original) -> void
+Doka.Graph.GraphCalendarPattern.Monthly
+Doka.Graph.GraphCalendarPattern.Monthly.Day.get -> int
+Doka.Graph.GraphCalendarPattern.Monthly.Day.init -> void
+Doka.Graph.GraphCalendarPattern.Monthly.Deconstruct(out int IntervalMonths, out int Day, out Doka.Graph.GraphMissingDay MissingDay) -> void
+Doka.Graph.GraphCalendarPattern.Monthly.Equals(Doka.Graph.GraphCalendarPattern.Monthly? other) -> bool
+Doka.Graph.GraphCalendarPattern.Monthly.IntervalMonths.get -> int
+Doka.Graph.GraphCalendarPattern.Monthly.IntervalMonths.init -> void
+Doka.Graph.GraphCalendarPattern.Monthly.MissingDay.get -> Doka.Graph.GraphMissingDay
+Doka.Graph.GraphCalendarPattern.Monthly.MissingDay.init -> void
+Doka.Graph.GraphCalendarPattern.Monthly.Monthly(int IntervalMonths, int Day, Doka.Graph.GraphMissingDay MissingDay) -> void
+Doka.Graph.GraphCalendarPattern.Weekly
+Doka.Graph.GraphCalendarPattern.Weekly.Day.get -> System.DayOfWeek
+Doka.Graph.GraphCalendarPattern.Weekly.Day.init -> void
+Doka.Graph.GraphCalendarPattern.Weekly.Deconstruct(out int IntervalWeeks, out System.DayOfWeek Day) -> void
+Doka.Graph.GraphCalendarPattern.Weekly.Equals(Doka.Graph.GraphCalendarPattern.Weekly? other) -> bool
+Doka.Graph.GraphCalendarPattern.Weekly.IntervalWeeks.get -> int
+Doka.Graph.GraphCalendarPattern.Weekly.IntervalWeeks.init -> void
+Doka.Graph.GraphCalendarPattern.Weekly.Weekly(int IntervalWeeks, System.DayOfWeek Day) -> void
+Doka.Graph.GraphCalendarPattern.Yearly
+Doka.Graph.GraphCalendarPattern.Yearly.Day.get -> int
+Doka.Graph.GraphCalendarPattern.Yearly.Day.init -> void
+Doka.Graph.GraphCalendarPattern.Yearly.Deconstruct(out int IntervalYears, out int Month, out int Day, out Doka.Graph.GraphMissingDay MissingDay) -> void
+Doka.Graph.GraphCalendarPattern.Yearly.Equals(Doka.Graph.GraphCalendarPattern.Yearly? other) -> bool
+Doka.Graph.GraphCalendarPattern.Yearly.IntervalYears.get -> int
+Doka.Graph.GraphCalendarPattern.Yearly.IntervalYears.init -> void
+Doka.Graph.GraphCalendarPattern.Yearly.MissingDay.get -> Doka.Graph.GraphMissingDay
+Doka.Graph.GraphCalendarPattern.Yearly.MissingDay.init -> void
+Doka.Graph.GraphCalendarPattern.Yearly.Month.get -> int
+Doka.Graph.GraphCalendarPattern.Yearly.Month.init -> void
+Doka.Graph.GraphCalendarPattern.Yearly.Yearly(int IntervalYears, int Month, int Day, Doka.Graph.GraphMissingDay MissingDay) -> void
+Doka.Graph.GraphCalendarWindow
+Doka.Graph.GraphCalendarWindow.GraphCalendarWindow() -> void
+Doka.Graph.GraphCalendarWindow.GraphCalendarWindow(Doka.Graph.GraphCalendarWindow! original) -> void
+Doka.Graph.GraphCalendarWindow.LocalBoundaries
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.Deconstruct(out System.TimeSpan Start, out System.TimeSpan End, out int EndDayOffset, out Doka.Graph.GraphBoundaryPairing? Pairing) -> void
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.End.get -> System.TimeSpan
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.End.init -> void
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.EndDayOffset.get -> int
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.EndDayOffset.init -> void
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.Equals(Doka.Graph.GraphCalendarWindow.LocalBoundaries? other) -> bool
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.LocalBoundaries(System.TimeSpan Start, System.TimeSpan End, int EndDayOffset, Doka.Graph.GraphBoundaryPairing? Pairing = null) -> void
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.Pairing.get -> Doka.Graph.GraphBoundaryPairing?
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.Pairing.init -> void
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.Start.get -> System.TimeSpan
+Doka.Graph.GraphCalendarWindow.LocalBoundaries.Start.init -> void
+Doka.Graph.GraphCalendarWindow.StartWithDuration
+Doka.Graph.GraphCalendarWindow.StartWithDuration.Deconstruct(out System.TimeSpan Start, out System.TimeSpan Duration) -> void
+Doka.Graph.GraphCalendarWindow.StartWithDuration.Duration.get -> System.TimeSpan
+Doka.Graph.GraphCalendarWindow.StartWithDuration.Duration.init -> void
+Doka.Graph.GraphCalendarWindow.StartWithDuration.Equals(Doka.Graph.GraphCalendarWindow.StartWithDuration? other) -> bool
+Doka.Graph.GraphCalendarWindow.StartWithDuration.Start.get -> System.TimeSpan
+Doka.Graph.GraphCalendarWindow.StartWithDuration.Start.init -> void
+Doka.Graph.GraphCalendarWindow.StartWithDuration.StartWithDuration(System.TimeSpan Start, System.TimeSpan Duration) -> void
+Doka.Graph.GraphClockFold
+Doka.Graph.GraphClockFold.Both = 3 -> Doka.Graph.GraphClockFold
+Doka.Graph.GraphClockFold.Earlier = 1 -> Doka.Graph.GraphClockFold
+Doka.Graph.GraphClockFold.Error = 4 -> Doka.Graph.GraphClockFold
+Doka.Graph.GraphClockFold.Later = 2 -> Doka.Graph.GraphClockFold
+Doka.Graph.GraphClockFold.Unspecified = 0 -> Doka.Graph.GraphClockFold
+Doka.Graph.GraphClockGap
+Doka.Graph.GraphClockGap.Error = 4 -> Doka.Graph.GraphClockGap
+Doka.Graph.GraphClockGap.FirstValidAfter = 3 -> Doka.Graph.GraphClockGap
+Doka.Graph.GraphClockGap.ShiftForward = 2 -> Doka.Graph.GraphClockGap
+Doka.Graph.GraphClockGap.SkipOccurrence = 1 -> Doka.Graph.GraphClockGap
+Doka.Graph.GraphClockGap.Unspecified = 0 -> Doka.Graph.GraphClockGap
+Doka.Graph.GraphClockResolution
+Doka.Graph.GraphClockResolution.<Clone>$() -> Doka.Graph.GraphClockResolution!
+Doka.Graph.GraphClockResolution.Deconstruct(out Doka.Graph.GraphClockGap Gap, out Doka.Graph.GraphClockFold Fold) -> void
+Doka.Graph.GraphClockResolution.Equals(Doka.Graph.GraphClockResolution? other) -> bool
+Doka.Graph.GraphClockResolution.Fold.get -> Doka.Graph.GraphClockFold
+Doka.Graph.GraphClockResolution.Fold.init -> void
+Doka.Graph.GraphClockResolution.Gap.get -> Doka.Graph.GraphClockGap
+Doka.Graph.GraphClockResolution.Gap.init -> void
+Doka.Graph.GraphClockResolution.GraphClockResolution(Doka.Graph.GraphClockGap Gap, Doka.Graph.GraphClockFold Fold) -> void
+Doka.Graph.GraphCostContractException
+Doka.Graph.GraphCostContractException.CostReason.get -> Doka.Graph.GraphCostFailureReason
+Doka.Graph.GraphCostFailureReason
+Doka.Graph.GraphCostFailureReason.MissingValue = 0 -> Doka.Graph.GraphCostFailureReason
+Doka.Graph.GraphCostFailureReason.NegativeValue = 1 -> Doka.Graph.GraphCostFailureReason
+Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>
+Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>.Cost.get -> TCost
+Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>.Count.get -> int
+Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>.Path.get -> Doka.Graph.GraphPath<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.Graph.GraphCostPathExploration<TPath, TResult>
+Doka.Graph.GraphCostPathExploration<TPath, TResult>.Candidate.get -> TPath?
+Doka.Graph.GraphCostPathExploration<TPath, TResult>.IsComplete.get -> bool
+Doka.Graph.GraphCostPathExploration<TPath, TResult>.ProvenResult.get -> TResult?
+Doka.Graph.GraphCostPathExploration<TPath, TResult>.StopReason.get -> Doka.Graph.GraphStopReason
+Doka.Graph.GraphCostPathResult<TGraphKey, TNodeKey, TEdgeKey, TCost>
+Doka.Graph.GraphCostPathResult<TGraphKey, TNodeKey, TEdgeKey, TCost>.Outcome.get -> Doka.Graph.GraphPathOutcome
+Doka.Graph.GraphCostPathResult<TGraphKey, TNodeKey, TEdgeKey, TCost>.Path.get -> Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>?
+Doka.Graph.GraphCostPathResult<TGraphKey, TNodeKey, TEdgeKey, TCost>.TryGetPath(out Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>? path) -> bool
+Doka.Graph.GraphCostRangeException
+Doka.Graph.GraphDurationException
+Doka.Graph.GraphDurationException.DurationReason.get -> Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationFailureReason.ConflictingSections = 3 -> Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationFailureReason.ConflictingSources = 7 -> Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationFailureReason.InvalidRate = 1 -> Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationFailureReason.InvalidSection = 0 -> Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationFailureReason.MissingDuration = 4 -> Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationFailureReason.NegativeDuration = 2 -> Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationFailureReason.NonFifo = 5 -> Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationFailureReason.NotRepresentable = 6 -> Doka.Graph.GraphDurationFailureReason
+Doka.Graph.GraphDurationProfile
+Doka.Graph.GraphDurationProfile.Count.get -> int
+Doka.Graph.GraphDurationProfile.GetDuration(System.DateTime departure) -> System.TimeSpan
+Doka.Graph.GraphDurationProfile.GetWindow(int index) -> Doka.Graph.GraphTimeWindow
+Doka.Graph.GraphDurationProfile.IsFifo.get -> bool
+Doka.Graph.GraphDurationProfile.RequireCoverage(Doka.Graph.GraphWindowSet! availability) -> Doka.Graph.GraphDurationProfile!
+Doka.Graph.GraphDurationProfile.RequireFifo() -> Doka.Graph.GraphDurationProfile!
+Doka.Graph.GraphDurationSection
+Doka.Graph.GraphDurationSection.Affine
+Doka.Graph.GraphDurationSection.Affine.Affine(Doka.Graph.GraphTimeWindow Window, System.TimeSpan BaseDuration, System.DateTime OriginUtc, long ChangeTicks, long ElapsedTicks) -> void
+Doka.Graph.GraphDurationSection.Affine.BaseDuration.get -> System.TimeSpan
+Doka.Graph.GraphDurationSection.Affine.BaseDuration.init -> void
+Doka.Graph.GraphDurationSection.Affine.ChangeTicks.get -> long
+Doka.Graph.GraphDurationSection.Affine.ChangeTicks.init -> void
+Doka.Graph.GraphDurationSection.Affine.Deconstruct(out Doka.Graph.GraphTimeWindow Window, out System.TimeSpan BaseDuration, out System.DateTime OriginUtc, out long ChangeTicks, out long ElapsedTicks) -> void
+Doka.Graph.GraphDurationSection.Affine.ElapsedTicks.get -> long
+Doka.Graph.GraphDurationSection.Affine.ElapsedTicks.init -> void
+Doka.Graph.GraphDurationSection.Affine.Equals(Doka.Graph.GraphDurationSection.Affine? other) -> bool
+Doka.Graph.GraphDurationSection.Affine.OriginUtc.get -> System.DateTime
+Doka.Graph.GraphDurationSection.Affine.OriginUtc.init -> void
+Doka.Graph.GraphDurationSection.Constant
+Doka.Graph.GraphDurationSection.Constant.Constant(Doka.Graph.GraphTimeWindow Window, System.TimeSpan Duration) -> void
+Doka.Graph.GraphDurationSection.Constant.Deconstruct(out Doka.Graph.GraphTimeWindow Window, out System.TimeSpan Duration) -> void
+Doka.Graph.GraphDurationSection.Constant.Duration.get -> System.TimeSpan
+Doka.Graph.GraphDurationSection.Constant.Duration.init -> void
+Doka.Graph.GraphDurationSection.Constant.Equals(Doka.Graph.GraphDurationSection.Constant? other) -> bool
+Doka.Graph.GraphDurationSection.Deconstruct(out Doka.Graph.GraphTimeWindow Window) -> void
+Doka.Graph.GraphDurationSection.GraphDurationSection(Doka.Graph.GraphDurationSection! original) -> void
+Doka.Graph.GraphDurationSection.GraphDurationSection(Doka.Graph.GraphTimeWindow Window) -> void
+Doka.Graph.GraphDurationSection.Window.get -> Doka.Graph.GraphTimeWindow
+Doka.Graph.GraphDurationSection.Window.init -> void
+Doka.Graph.GraphEdgeAvailabilityRule
+Doka.Graph.GraphEdgeAvailabilityRule.AtDeparture = 0 -> Doka.Graph.GraphEdgeAvailabilityRule
+Doka.Graph.GraphEdgeAvailabilityRule.Throughout = 1 -> Doka.Graph.GraphEdgeAvailabilityRule
+Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.BudgetExceeded = 4 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.ConfigurationInvalid = 0 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.ExecutionPrerequisiteMissing = 3 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.InvalidData = 8 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.InvalidPosition = 6 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.InvalidVersionProof = 7 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.LifetimeExpired = 5 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.MutationRejected = 10 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.OperationUnsupported = 2 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.RequiredReferenceMissing = 1 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphErrorCode.ResultNotRepresentable = 9 -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphException
+Doka.Graph.GraphException.Code.get -> Doka.Graph.GraphErrorCode
+Doka.Graph.GraphException.GraphException(Doka.Graph.GraphErrorCode code, string! message, System.Exception? innerException = null) -> void
+Doka.Graph.GraphFailureInfo
+Doka.Graph.GraphFailureInfo.CleanupFailures.get -> System.Collections.Generic.IReadOnlyList<System.Exception!>!
+Doka.Graph.GraphFailureInfo.Disposition.get -> Doka.Graph.GraphRollbackDisposition
+Doka.Graph.GraphFailureInfo.OnlineRebuild.get -> Doka.Graph.GraphOnlineRebuildFailure?
+Doka.Graph.GraphFailures
+Doka.Graph.GraphGeneratedWindowPolicy
+Doka.Graph.GraphGeneratedWindowPolicy.Error = 2 -> Doka.Graph.GraphGeneratedWindowPolicy
+Doka.Graph.GraphGeneratedWindowPolicy.SkipOccurrence = 1 -> Doka.Graph.GraphGeneratedWindowPolicy
+Doka.Graph.GraphGeneratedWindowPolicy.Unspecified = 0 -> Doka.Graph.GraphGeneratedWindowPolicy
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.ArrivalUtc.get -> System.DateTime
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.Count.get -> int
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.Duration.get -> System.TimeSpan
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.End.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.FirstDepartureUtc.get -> System.DateTime?
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.GetEnumerator() -> System.Collections.Generic.IEnumerator<Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>>!
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.InitialDelay.get -> System.TimeSpan
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.ReferenceTimeUtc.get -> System.DateTime
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.Start.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.Steps.get -> System.ReadOnlySpan<Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>>
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.this[int index].get -> Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>.TotalWaiting.get -> System.TimeSpan
+Doka.Graph.GraphJourneyException
+Doka.Graph.GraphJourneyException.JourneyReason.get -> Doka.Graph.GraphJourneyFailureReason
+Doka.Graph.GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>.Incumbent.get -> Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>?
+Doka.Graph.GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>.IsComplete.get -> bool
+Doka.Graph.GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>.Result.get -> Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>?
+Doka.Graph.GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>.StopReason.get -> Doka.Graph.GraphStopReason
+Doka.Graph.GraphJourneyFailureReason
+Doka.Graph.GraphJourneyFailureReason.ArrivalNotRepresentable = 0 -> Doka.Graph.GraphJourneyFailureReason
+Doka.Graph.GraphJourneyFailureReason.WitnessNotRepresentable = 1 -> Doka.Graph.GraphJourneyFailureReason
+Doka.Graph.GraphJourneyObjective
+Doka.Graph.GraphJourneyObjective.Any = 1 -> Doka.Graph.GraphJourneyObjective
+Doka.Graph.GraphJourneyObjective.EarliestArrival = 2 -> Doka.Graph.GraphJourneyObjective
+Doka.Graph.GraphJourneyObjective.Existence = 0 -> Doka.Graph.GraphJourneyObjective
+Doka.Graph.GraphJourneyObjective.Fastest = 3 -> Doka.Graph.GraphJourneyObjective
+Doka.Graph.GraphJourneyOutcome
+Doka.Graph.GraphJourneyOutcome.Found = 0 -> Doka.Graph.GraphJourneyOutcome
+Doka.Graph.GraphJourneyOutcome.NoRoute = 1 -> Doka.Graph.GraphJourneyOutcome
+Doka.Graph.GraphJourneyRequest
+Doka.Graph.GraphJourneyRequest.EdgeAvailabilityRule.get -> Doka.Graph.GraphEdgeAvailabilityRule
+Doka.Graph.GraphJourneyRequest.GraphJourneyRequest(System.DateTime referenceTime, Doka.Graph.GraphJourneyStartMode startMode, Doka.Graph.GraphJourneyWaitMode waitMode, Doka.Graph.GraphJourneyObjective objective, System.TimeSpan? maximumWaitPerVisit = null, System.TimeSpan? maximumTotalWait = null, System.DateTime? latestFirstDeparture = null, System.DateTime? latestArrival = null, Doka.Graph.GraphEdgeAvailabilityRule edgeAvailabilityRule = Doka.Graph.GraphEdgeAvailabilityRule.AtDeparture, Doka.Graph.GraphTimePolicy? timePolicy = null) -> void
+Doka.Graph.GraphJourneyRequest.LatestArrivalUtc.get -> System.DateTime?
+Doka.Graph.GraphJourneyRequest.LatestFirstDepartureUtc.get -> System.DateTime?
+Doka.Graph.GraphJourneyRequest.MaximumTotalWait.get -> System.TimeSpan?
+Doka.Graph.GraphJourneyRequest.MaximumWaitPerVisit.get -> System.TimeSpan?
+Doka.Graph.GraphJourneyRequest.Objective.get -> Doka.Graph.GraphJourneyObjective
+Doka.Graph.GraphJourneyRequest.ReferenceTimeUtc.get -> System.DateTime
+Doka.Graph.GraphJourneyRequest.StartMode.get -> Doka.Graph.GraphJourneyStartMode
+Doka.Graph.GraphJourneyRequest.WaitMode.get -> Doka.Graph.GraphJourneyWaitMode
+Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>.Exists.get -> bool
+Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>.IsOptimal.get -> bool
+Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>.Journey.get -> Doka.Graph.GraphJourney<TGraphKey, TNodeKey, TEdgeKey>?
+Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>.Objective.get -> Doka.Graph.GraphJourneyObjective
+Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>.Outcome.get -> Doka.Graph.GraphJourneyOutcome
+Doka.Graph.GraphJourneyStartMode
+Doka.Graph.GraphJourneyStartMode.AtOrAfter = 1 -> Doka.Graph.GraphJourneyStartMode
+Doka.Graph.GraphJourneyStartMode.Exact = 0 -> Doka.Graph.GraphJourneyStartMode
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.ArrivalUtc.get -> System.DateTime
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.DepartureUtc.get -> System.DateTime
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.Duration.get -> System.TimeSpan
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.Edge.get -> Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.From.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.GraphJourneyStep() -> void
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.IsReversed.get -> bool
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.To.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.Traversal.get -> Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.VisitArrivalUtc.get -> System.DateTime
+Doka.Graph.GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>.Waiting.get -> System.TimeSpan
+Doka.Graph.GraphJourneyWaitMode
+Doka.Graph.GraphJourneyWaitMode.Allowed = 0 -> Doka.Graph.GraphJourneyWaitMode
+Doka.Graph.GraphJourneyWaitMode.Forbidden = 1 -> Doka.Graph.GraphJourneyWaitMode
+Doka.Graph.GraphKind
+Doka.Graph.GraphKind.Directed = 0 -> Doka.Graph.GraphKind
+Doka.Graph.GraphKind.Mixed = 2 -> Doka.Graph.GraphKind
+Doka.Graph.GraphKind.Undirected = 1 -> Doka.Graph.GraphKind
+Doka.Graph.GraphMissingDay
+Doka.Graph.GraphMissingDay.Error = 3 -> Doka.Graph.GraphMissingDay
+Doka.Graph.GraphMissingDay.LastDay = 2 -> Doka.Graph.GraphMissingDay
+Doka.Graph.GraphMissingDay.Skip = 1 -> Doka.Graph.GraphMissingDay
+Doka.Graph.GraphMissingDay.Unspecified = 0 -> Doka.Graph.GraphMissingDay
+Doka.Graph.GraphOnlineRebuildFailure
+Doka.Graph.GraphOnlineRebuildFailure.Activation.get -> Doka.Graph.GraphRebuildActivationState
+Doka.Graph.GraphOnlineRebuildFailure.FailedPhase.get -> Doka.Graph.GraphRebuildPhaseKind?
+Doka.Graph.GraphOnlineRebuildFailure.Recovery.get -> Doka.Graph.GraphRecoveryRequirement
+Doka.Graph.GraphPath<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphPath<TGraphKey, TNodeKey, TEdgeKey>.Count.get -> int
+Doka.Graph.GraphPath<TGraphKey, TNodeKey, TEdgeKey>.End.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphPath<TGraphKey, TNodeKey, TEdgeKey>.GetEnumerator() -> System.Collections.Generic.IEnumerator<Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>>!
+Doka.Graph.GraphPath<TGraphKey, TNodeKey, TEdgeKey>.Start.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphPath<TGraphKey, TNodeKey, TEdgeKey>.Steps.get -> System.ReadOnlySpan<Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>>
+Doka.Graph.GraphPath<TGraphKey, TNodeKey, TEdgeKey>.this[int index].get -> Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphPathExploration<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphPathExploration<TGraphKey, TNodeKey, TEdgeKey>.IsComplete.get -> bool
+Doka.Graph.GraphPathExploration<TGraphKey, TNodeKey, TEdgeKey>.Result.get -> Doka.Graph.GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>?
+Doka.Graph.GraphPathExploration<TGraphKey, TNodeKey, TEdgeKey>.StopReason.get -> Doka.Graph.GraphStopReason
+Doka.Graph.GraphPathOutcome
+Doka.Graph.GraphPathOutcome.Found = 0 -> Doka.Graph.GraphPathOutcome
+Doka.Graph.GraphPathOutcome.NoRoute = 1 -> Doka.Graph.GraphPathOutcome
+Doka.Graph.GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>.Outcome.get -> Doka.Graph.GraphPathOutcome
+Doka.Graph.GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>.Path.get -> Doka.Graph.GraphPath<TGraphKey, TNodeKey, TEdgeKey>?
+Doka.Graph.GraphQueryOptions
+Doka.Graph.GraphQueryOptions.<Clone>$() -> Doka.Graph.GraphQueryOptions!
+Doka.Graph.GraphQueryOptions.Equals(Doka.Graph.GraphQueryOptions? other) -> bool
+Doka.Graph.GraphQueryOptions.GraphQueryOptions() -> void
+Doka.Graph.GraphQueryOptions.MaxElapsedTime.get -> System.TimeSpan?
+Doka.Graph.GraphQueryOptions.MaxElapsedTime.init -> void
+Doka.Graph.GraphQueryOptions.MaxExaminedTransitions.get -> long?
+Doka.Graph.GraphQueryOptions.MaxExaminedTransitions.init -> void
+Doka.Graph.GraphQueryOptions.MaxRetainedSearchStates.get -> long?
+Doka.Graph.GraphQueryOptions.MaxRetainedSearchStates.init -> void
+Doka.Graph.GraphReachabilityExploration
+Doka.Graph.GraphReachabilityExploration.IsComplete.get -> bool
+Doka.Graph.GraphReachabilityExploration.IsReachable.get -> bool?
+Doka.Graph.GraphReachabilityExploration.StopReason.get -> Doka.Graph.GraphStopReason
+Doka.Graph.GraphRebuildActivationState
+Doka.Graph.GraphRebuildActivationState.NoReplacementActive = 1 -> Doka.Graph.GraphRebuildActivationState
+Doka.Graph.GraphRebuildActivationState.ReplacementActive = 2 -> Doka.Graph.GraphRebuildActivationState
+Doka.Graph.GraphRebuildActivationState.Unknown = 0 -> Doka.Graph.GraphRebuildActivationState
+Doka.Graph.GraphRebuildPhaseKind
+Doka.Graph.GraphRebuildPhaseKind.Abort = 4 -> Doka.Graph.GraphRebuildPhaseKind
+Doka.Graph.GraphRebuildPhaseKind.Activate = 2 -> Doka.Graph.GraphRebuildPhaseKind
+Doka.Graph.GraphRebuildPhaseKind.Build = 1 -> Doka.Graph.GraphRebuildPhaseKind
+Doka.Graph.GraphRebuildPhaseKind.Cleanup = 3 -> Doka.Graph.GraphRebuildPhaseKind
+Doka.Graph.GraphRebuildPhaseKind.PrepareCapture = 0 -> Doka.Graph.GraphRebuildPhaseKind
+Doka.Graph.GraphRecoveryRequirement
+Doka.Graph.GraphRecoveryRequirement.NotRequired = 1 -> Doka.Graph.GraphRecoveryRequirement
+Doka.Graph.GraphRecoveryRequirement.Required = 2 -> Doka.Graph.GraphRecoveryRequirement
+Doka.Graph.GraphRecoveryRequirement.Unknown = 0 -> Doka.Graph.GraphRecoveryRequirement
+Doka.Graph.GraphRecurrence
+Doka.Graph.GraphRecurrence.Calendar
+Doka.Graph.GraphRecurrence.Calendar.AnchorUtc.get -> System.DateTime
+Doka.Graph.GraphRecurrence.Calendar.AnchorUtc.init -> void
+Doka.Graph.GraphRecurrence.Calendar.Bounds.get -> Doka.Graph.GraphRecurrenceBounds
+Doka.Graph.GraphRecurrence.Calendar.Bounds.init -> void
+Doka.Graph.GraphRecurrence.Calendar.Calendar(Doka.Graph.GraphCalendarPattern! Pattern, string! TimeZoneId, System.DateTime AnchorUtc, Doka.Graph.GraphCalendarWindow! Window, Doka.Graph.GraphClockResolution! ClockResolution, Doka.Graph.GraphGeneratedWindowPolicy GeneratedWindowPolicy, Doka.Graph.GraphRecurrenceBounds Bounds = default(Doka.Graph.GraphRecurrenceBounds)) -> void
+Doka.Graph.GraphRecurrence.Calendar.ClockResolution.get -> Doka.Graph.GraphClockResolution!
+Doka.Graph.GraphRecurrence.Calendar.ClockResolution.init -> void
+Doka.Graph.GraphRecurrence.Calendar.Deconstruct(out Doka.Graph.GraphCalendarPattern! Pattern, out string! TimeZoneId, out System.DateTime AnchorUtc, out Doka.Graph.GraphCalendarWindow! Window, out Doka.Graph.GraphClockResolution! ClockResolution, out Doka.Graph.GraphGeneratedWindowPolicy GeneratedWindowPolicy, out Doka.Graph.GraphRecurrenceBounds Bounds) -> void
+Doka.Graph.GraphRecurrence.Calendar.Equals(Doka.Graph.GraphRecurrence.Calendar? other) -> bool
+Doka.Graph.GraphRecurrence.Calendar.GeneratedWindowPolicy.get -> Doka.Graph.GraphGeneratedWindowPolicy
+Doka.Graph.GraphRecurrence.Calendar.GeneratedWindowPolicy.init -> void
+Doka.Graph.GraphRecurrence.Calendar.Pattern.get -> Doka.Graph.GraphCalendarPattern!
+Doka.Graph.GraphRecurrence.Calendar.Pattern.init -> void
+Doka.Graph.GraphRecurrence.Calendar.TimeZoneId.get -> string!
+Doka.Graph.GraphRecurrence.Calendar.TimeZoneId.init -> void
+Doka.Graph.GraphRecurrence.Calendar.Window.get -> Doka.Graph.GraphCalendarWindow!
+Doka.Graph.GraphRecurrence.Calendar.Window.init -> void
+Doka.Graph.GraphRecurrence.GraphRecurrence() -> void
+Doka.Graph.GraphRecurrence.GraphRecurrence(Doka.Graph.GraphRecurrence! original) -> void
+Doka.Graph.GraphRecurrence.UtcPeriodic
+Doka.Graph.GraphRecurrence.UtcPeriodic.Bounds.get -> Doka.Graph.GraphRecurrenceBounds
+Doka.Graph.GraphRecurrence.UtcPeriodic.Bounds.init -> void
+Doka.Graph.GraphRecurrence.UtcPeriodic.Deconstruct(out Doka.Graph.GraphTimeWindow FirstWindow, out System.TimeSpan Period, out Doka.Graph.GraphRecurrenceBounds Bounds) -> void
+Doka.Graph.GraphRecurrence.UtcPeriodic.Equals(Doka.Graph.GraphRecurrence.UtcPeriodic? other) -> bool
+Doka.Graph.GraphRecurrence.UtcPeriodic.FirstWindow.get -> Doka.Graph.GraphTimeWindow
+Doka.Graph.GraphRecurrence.UtcPeriodic.FirstWindow.init -> void
+Doka.Graph.GraphRecurrence.UtcPeriodic.Period.get -> System.TimeSpan
+Doka.Graph.GraphRecurrence.UtcPeriodic.Period.init -> void
+Doka.Graph.GraphRecurrence.UtcPeriodic.UtcPeriodic(Doka.Graph.GraphTimeWindow FirstWindow, System.TimeSpan Period, Doka.Graph.GraphRecurrenceBounds Bounds = default(Doka.Graph.GraphRecurrenceBounds)) -> void
+Doka.Graph.GraphRecurrenceBounds
+Doka.Graph.GraphRecurrenceBounds.AvailabilityEndUtc.get -> System.DateTime?
+Doka.Graph.GraphRecurrenceBounds.AvailabilityEndUtc.init -> void
+Doka.Graph.GraphRecurrenceBounds.Deconstruct(out long? OccurrenceCount, out System.DateTime? LastWindowStartUtc, out System.DateTime? AvailabilityEndUtc) -> void
+Doka.Graph.GraphRecurrenceBounds.Equals(Doka.Graph.GraphRecurrenceBounds other) -> bool
+Doka.Graph.GraphRecurrenceBounds.GraphRecurrenceBounds() -> void
+Doka.Graph.GraphRecurrenceBounds.GraphRecurrenceBounds(long? OccurrenceCount, System.DateTime? LastWindowStartUtc, System.DateTime? AvailabilityEndUtc) -> void
+Doka.Graph.GraphRecurrenceBounds.LastWindowStartUtc.get -> System.DateTime?
+Doka.Graph.GraphRecurrenceBounds.LastWindowStartUtc.init -> void
+Doka.Graph.GraphRecurrenceBounds.OccurrenceCount.get -> long?
+Doka.Graph.GraphRecurrenceBounds.OccurrenceCount.init -> void
+Doka.Graph.GraphRecurrenceException
+Doka.Graph.GraphRecurrenceException.Reason.get -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.AmbiguousLocalTime = 8 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.ClockRange = 9 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.EmptyGeneratedWindow = 12 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.InvalidCalendarPattern = 3 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.InvalidCalendarWindow = 5 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.InvalidClockPolicy = 4 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.InvalidOccurrenceCount = 1 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.InvalidPeriod = 0 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.MissingCalendarDay = 6 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.NonexistentLocalTime = 7 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.ReversedGeneratedWindow = 13 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.UnsupportedClockMap = 11 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.UnsupportedRule = 2 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphRecurrenceFailureReason.UnsupportedZoneSchema = 10 -> Doka.Graph.GraphRecurrenceFailureReason
+Doka.Graph.GraphReference
+Doka.Graph.GraphReference<TGraphKey>
+Doka.Graph.GraphReference<TGraphKey>.EnsureValid() -> void
+Doka.Graph.GraphReference<TGraphKey>.Equals(Doka.Graph.GraphReference<TGraphKey> other) -> bool
+Doka.Graph.GraphReference<TGraphKey>.GraphReference() -> void
+Doka.Graph.GraphReference<TGraphKey>.GraphReference(TGraphKey key) -> void
+Doka.Graph.GraphReference<TGraphKey>.Key.get -> TGraphKey
+Doka.Graph.GraphReferenceException
+Doka.Graph.GraphReferenceException.GraphReferenceException(Doka.Graph.GraphReferenceRole role, string! message) -> void
+Doka.Graph.GraphReferenceException.Role.get -> Doka.Graph.GraphReferenceRole
+Doka.Graph.GraphReferenceRole
+Doka.Graph.GraphReferenceRole.Edge = 2 -> Doka.Graph.GraphReferenceRole
+Doka.Graph.GraphReferenceRole.Graph = 0 -> Doka.Graph.GraphReferenceRole
+Doka.Graph.GraphReferenceRole.Node = 1 -> Doka.Graph.GraphReferenceRole
+Doka.Graph.GraphRollbackDisposition
+Doka.Graph.GraphRollbackDisposition.HostAlreadyRolledBack = 3 -> Doka.Graph.GraphRollbackDisposition
+Doka.Graph.GraphRollbackDisposition.HostRollbackRequired = 2 -> Doka.Graph.GraphRollbackDisposition
+Doka.Graph.GraphRollbackDisposition.NoRollbackNeededHostUsable = 0 -> Doka.Graph.GraphRollbackDisposition
+Doka.Graph.GraphRollbackDisposition.ScopeRolledBackHostUsable = 1 -> Doka.Graph.GraphRollbackDisposition
+Doka.Graph.GraphRollbackDisposition.Unknown = 4 -> Doka.Graph.GraphRollbackDisposition
+Doka.Graph.GraphRules
+Doka.Graph.GraphRules.AllowSelfLoops.get -> bool
+Doka.Graph.GraphRules.GraphRules(Doka.Graph.GraphKind kind, bool allowSelfLoops = false, bool isMultigraph = false) -> void
+Doka.Graph.GraphRules.IsMultigraph.get -> bool
+Doka.Graph.GraphRules.Kind.get -> Doka.Graph.GraphKind
+Doka.Graph.GraphRules.ValidateEdge<TNodeKey>(TNodeKey source, TNodeKey target, Doka.Graph.EdgeKind kind, System.Collections.Generic.IEqualityComparer<TNodeKey>? comparer = null) -> void
+Doka.Graph.GraphSetExploration<T>
+Doka.Graph.GraphSetExploration<T>.Count.get -> int
+Doka.Graph.GraphSetExploration<T>.GetEnumerator() -> System.Collections.Generic.IEnumerator<T>!
+Doka.Graph.GraphSetExploration<T>.IsComplete.get -> bool
+Doka.Graph.GraphSetExploration<T>.StopReason.get -> Doka.Graph.GraphStopReason
+Doka.Graph.GraphSetExploration<T>.this[int index].get -> T
+Doka.Graph.GraphSignedCostOutcome
+Doka.Graph.GraphSignedCostOutcome.Found = 0 -> Doka.Graph.GraphSignedCostOutcome
+Doka.Graph.GraphSignedCostOutcome.NoFiniteMinimum = 2 -> Doka.Graph.GraphSignedCostOutcome
+Doka.Graph.GraphSignedCostOutcome.NoRoute = 1 -> Doka.Graph.GraphSignedCostOutcome
+Doka.Graph.GraphSignedCostResult<TGraphKey, TNodeKey, TEdgeKey, TCost>
+Doka.Graph.GraphSignedCostResult<TGraphKey, TNodeKey, TEdgeKey, TCost>.Outcome.get -> Doka.Graph.GraphSignedCostOutcome
+Doka.Graph.GraphSignedCostResult<TGraphKey, TNodeKey, TEdgeKey, TCost>.Path.get -> Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>?
+Doka.Graph.GraphSignedCostResult<TGraphKey, TNodeKey, TEdgeKey, TCost>.TryGetPath(out Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>? path) -> bool
+Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>.Edge.get -> Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>
+Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>.From.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>.GraphStep() -> void
+Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>.IsReversed.get -> bool
+Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>.To.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphStopReason
+Doka.Graph.GraphStopReason.Completed = 0 -> Doka.Graph.GraphStopReason
+Doka.Graph.GraphStopReason.ElapsedTimeLimit = 1 -> Doka.Graph.GraphStopReason
+Doka.Graph.GraphStopReason.RetainedStateLimit = 3 -> Doka.Graph.GraphStopReason
+Doka.Graph.GraphStopReason.TransitionLimit = 2 -> Doka.Graph.GraphStopReason
+Doka.Graph.GraphTimeException
+Doka.Graph.GraphTimeException.EffectiveValue.get -> System.DateTime?
+Doka.Graph.GraphTimeException.EffectiveWindow.get -> Doka.Graph.GraphTimeWindow?
+Doka.Graph.GraphTimeException.OriginalValue.get -> System.DateTime?
+Doka.Graph.GraphTimeException.OriginalWindow.get -> Doka.Graph.GraphTimeWindow?
+Doka.Graph.GraphTimeException.Reason.get -> Doka.Graph.GraphTimeFailureReason
+Doka.Graph.GraphTimeFailureReason
+Doka.Graph.GraphTimeFailureReason.CollapsedWindow = 2 -> Doka.Graph.GraphTimeFailureReason
+Doka.Graph.GraphTimeFailureReason.ConverterDidNotReturnUtc = 4 -> Doka.Graph.GraphTimeFailureReason
+Doka.Graph.GraphTimeFailureReason.EmptyWindow = 1 -> Doka.Graph.GraphTimeFailureReason
+Doka.Graph.GraphTimeFailureReason.PrecisionLoss = 3 -> Doka.Graph.GraphTimeFailureReason
+Doka.Graph.GraphTimeFailureReason.ReversedWindow = 0 -> Doka.Graph.GraphTimeFailureReason
+Doka.Graph.GraphTimePolicy
+Doka.Graph.GraphTimePolicy.GraphTimePolicy(Doka.Graph.GraphTimePrecision precision = Doka.Graph.GraphTimePrecision.Ticks, Doka.Graph.GraphTimePrecisionLoss precisionLoss = Doka.Graph.GraphTimePrecisionLoss.Floor, System.Func<System.DateTime, System.DateTime>? inputConverter = null) -> void
+Doka.Graph.GraphTimePolicy.NormalizeStored(System.DateTime value) -> System.DateTime
+Doka.Graph.GraphTimePolicy.NormalizeWindow(Doka.Graph.GraphTimeWindow window) -> Doka.Graph.GraphTimeWindow
+Doka.Graph.GraphTimePolicy.Precision.get -> Doka.Graph.GraphTimePrecision
+Doka.Graph.GraphTimePolicy.PrecisionLoss.get -> Doka.Graph.GraphTimePrecisionLoss
+Doka.Graph.GraphTimePolicy.ToUtc(System.DateTime value) -> System.DateTime
+Doka.Graph.GraphTimePrecision
+Doka.Graph.GraphTimePrecision.Microseconds = 1 -> Doka.Graph.GraphTimePrecision
+Doka.Graph.GraphTimePrecision.Ticks = 0 -> Doka.Graph.GraphTimePrecision
+Doka.Graph.GraphTimePrecisionLoss
+Doka.Graph.GraphTimePrecisionLoss.Floor = 0 -> Doka.Graph.GraphTimePrecisionLoss
+Doka.Graph.GraphTimePrecisionLoss.Reject = 1 -> Doka.Graph.GraphTimePrecisionLoss
+Doka.Graph.GraphTimeWindow
+Doka.Graph.GraphTimeWindow.Deconstruct(out System.DateTime? Start, out System.DateTime? End) -> void
+Doka.Graph.GraphTimeWindow.End.get -> System.DateTime?
+Doka.Graph.GraphTimeWindow.End.init -> void
+Doka.Graph.GraphTimeWindow.Equals(Doka.Graph.GraphTimeWindow other) -> bool
+Doka.Graph.GraphTimeWindow.GraphTimeWindow() -> void
+Doka.Graph.GraphTimeWindow.GraphTimeWindow(System.DateTime? Start, System.DateTime? End) -> void
+Doka.Graph.GraphTimeWindow.Start.get -> System.DateTime?
+Doka.Graph.GraphTimeWindow.Start.init -> void
+Doka.Graph.GraphValue
+Doka.Graph.GraphValue<T>
+Doka.Graph.GraphValue<T>.GraphValue() -> void
+Doka.Graph.GraphValue<T>.IsSpecified.get -> bool
+Doka.Graph.GraphValue<T>.Value.get -> T
+Doka.Graph.GraphWindowSet
+Doka.Graph.GraphWindowSet.Contains(System.DateTime utc) -> bool
+Doka.Graph.GraphWindowSet.Count.get -> int
+Doka.Graph.GraphWindowSet.Covers(System.DateTime departureUtc, System.DateTime arrivalUtc) -> bool
+Doka.Graph.GraphWindowSet.Except(Doka.Graph.GraphWindowSet! other) -> Doka.Graph.GraphWindowSet!
+Doka.Graph.GraphWindowSet.Intersect(Doka.Graph.GraphWindowSet! other) -> Doka.Graph.GraphWindowSet!
+Doka.Graph.GraphWindowSet.this[int index].get -> Doka.Graph.GraphTimeWindow
+Doka.Graph.GraphWindowSet.Union(Doka.Graph.GraphWindowSet! other) -> Doka.Graph.GraphWindowSet!
+Doka.Graph.GraphWindowSet.Windows.get -> System.ReadOnlySpan<Doka.Graph.GraphTimeWindow>
+Doka.Graph.NodeReference
+Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.NodeReference<TGraphKey, TNodeKey>.EnsureValid() -> void
+Doka.Graph.NodeReference<TGraphKey, TNodeKey>.Equals(Doka.Graph.NodeReference<TGraphKey, TNodeKey> other) -> bool
+Doka.Graph.NodeReference<TGraphKey, TNodeKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.Graph.NodeReference<TGraphKey, TNodeKey>.Key.get -> TNodeKey
+Doka.Graph.NodeReference<TGraphKey, TNodeKey>.NodeReference() -> void
+Doka.Graph.NodeReference<TGraphKey, TNodeKey>.NodeReference(Doka.Graph.GraphReference<TGraphKey> graph, TNodeKey key) -> void
+Doka.Graph.SimpleEdgeKey
+Doka.Graph.SimpleEdgeKey<TNodeKey>
+Doka.Graph.SimpleEdgeKey<TNodeKey>.EnsureValid() -> void
+Doka.Graph.SimpleEdgeKey<TNodeKey>.Equals(Doka.Graph.SimpleEdgeKey<TNodeKey> other) -> bool
+Doka.Graph.SimpleEdgeKey<TNodeKey>.First.get -> TNodeKey
+Doka.Graph.SimpleEdgeKey<TNodeKey>.Kind.get -> Doka.Graph.EdgeKind
+Doka.Graph.SimpleEdgeKey<TNodeKey>.Second.get -> TNodeKey
+Doka.Graph.SimpleEdgeKey<TNodeKey>.SimpleEdgeKey() -> void
+Doka.Graph.SimpleEdgeKey<TNodeKey>.SimpleEdgeKey(TNodeKey first, TNodeKey second, Doka.Graph.EdgeKind kind) -> void
+override Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.Equals(object? obj) -> bool
+override Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.GetHashCode() -> int
+override Doka.Graph.GraphCalendarPattern.Daily.<Clone>$() -> Doka.Graph.GraphCalendarPattern.Daily!
+override Doka.Graph.GraphCalendarPattern.Daily.Equals(object? obj) -> bool
+override Doka.Graph.GraphCalendarPattern.Daily.GetHashCode() -> int
+override Doka.Graph.GraphCalendarPattern.Daily.ToString() -> string!
+override Doka.Graph.GraphCalendarPattern.Equals(object? obj) -> bool
+override Doka.Graph.GraphCalendarPattern.GetHashCode() -> int
+override Doka.Graph.GraphCalendarPattern.Monthly.<Clone>$() -> Doka.Graph.GraphCalendarPattern.Monthly!
+override Doka.Graph.GraphCalendarPattern.Monthly.Equals(object? obj) -> bool
+override Doka.Graph.GraphCalendarPattern.Monthly.GetHashCode() -> int
+override Doka.Graph.GraphCalendarPattern.Monthly.ToString() -> string!
+override Doka.Graph.GraphCalendarPattern.ToString() -> string!
+override Doka.Graph.GraphCalendarPattern.Weekly.<Clone>$() -> Doka.Graph.GraphCalendarPattern.Weekly!
+override Doka.Graph.GraphCalendarPattern.Weekly.Equals(object? obj) -> bool
+override Doka.Graph.GraphCalendarPattern.Weekly.GetHashCode() -> int
+override Doka.Graph.GraphCalendarPattern.Weekly.ToString() -> string!
+override Doka.Graph.GraphCalendarPattern.Yearly.<Clone>$() -> Doka.Graph.GraphCalendarPattern.Yearly!
+override Doka.Graph.GraphCalendarPattern.Yearly.Equals(object? obj) -> bool
+override Doka.Graph.GraphCalendarPattern.Yearly.GetHashCode() -> int
+override Doka.Graph.GraphCalendarPattern.Yearly.ToString() -> string!
+override Doka.Graph.GraphCalendarWindow.Equals(object? obj) -> bool
+override Doka.Graph.GraphCalendarWindow.GetHashCode() -> int
+override Doka.Graph.GraphCalendarWindow.LocalBoundaries.<Clone>$() -> Doka.Graph.GraphCalendarWindow.LocalBoundaries!
+override Doka.Graph.GraphCalendarWindow.LocalBoundaries.Equals(object? obj) -> bool
+override Doka.Graph.GraphCalendarWindow.LocalBoundaries.GetHashCode() -> int
+override Doka.Graph.GraphCalendarWindow.LocalBoundaries.ToString() -> string!
+override Doka.Graph.GraphCalendarWindow.StartWithDuration.<Clone>$() -> Doka.Graph.GraphCalendarWindow.StartWithDuration!
+override Doka.Graph.GraphCalendarWindow.StartWithDuration.Equals(object? obj) -> bool
+override Doka.Graph.GraphCalendarWindow.StartWithDuration.GetHashCode() -> int
+override Doka.Graph.GraphCalendarWindow.StartWithDuration.ToString() -> string!
+override Doka.Graph.GraphCalendarWindow.ToString() -> string!
+override Doka.Graph.GraphClockResolution.Equals(object? obj) -> bool
+override Doka.Graph.GraphClockResolution.GetHashCode() -> int
+override Doka.Graph.GraphClockResolution.ToString() -> string!
+override Doka.Graph.GraphDurationSection.Affine.<Clone>$() -> Doka.Graph.GraphDurationSection.Affine!
+override Doka.Graph.GraphDurationSection.Affine.Equals(object? obj) -> bool
+override Doka.Graph.GraphDurationSection.Affine.GetHashCode() -> int
+override Doka.Graph.GraphDurationSection.Affine.ToString() -> string!
+override Doka.Graph.GraphDurationSection.Constant.<Clone>$() -> Doka.Graph.GraphDurationSection.Constant!
+override Doka.Graph.GraphDurationSection.Constant.Equals(object? obj) -> bool
+override Doka.Graph.GraphDurationSection.Constant.GetHashCode() -> int
+override Doka.Graph.GraphDurationSection.Constant.ToString() -> string!
+override Doka.Graph.GraphDurationSection.Equals(object? obj) -> bool
+override Doka.Graph.GraphDurationSection.GetHashCode() -> int
+override Doka.Graph.GraphDurationSection.ToString() -> string!
+override Doka.Graph.GraphQueryOptions.Equals(object? obj) -> bool
+override Doka.Graph.GraphQueryOptions.GetHashCode() -> int
+override Doka.Graph.GraphQueryOptions.ToString() -> string!
+override Doka.Graph.GraphRecurrence.Calendar.<Clone>$() -> Doka.Graph.GraphRecurrence.Calendar!
+override Doka.Graph.GraphRecurrence.Calendar.Equals(object? obj) -> bool
+override Doka.Graph.GraphRecurrence.Calendar.GetHashCode() -> int
+override Doka.Graph.GraphRecurrence.Calendar.ToString() -> string!
+override Doka.Graph.GraphRecurrence.Equals(object? obj) -> bool
+override Doka.Graph.GraphRecurrence.GetHashCode() -> int
+override Doka.Graph.GraphRecurrence.ToString() -> string!
+override Doka.Graph.GraphRecurrence.UtcPeriodic.<Clone>$() -> Doka.Graph.GraphRecurrence.UtcPeriodic!
+override Doka.Graph.GraphRecurrence.UtcPeriodic.Equals(object? obj) -> bool
+override Doka.Graph.GraphRecurrence.UtcPeriodic.GetHashCode() -> int
+override Doka.Graph.GraphRecurrence.UtcPeriodic.ToString() -> string!
+override Doka.Graph.GraphRecurrenceBounds.GetHashCode() -> int
+override Doka.Graph.GraphReference<TGraphKey>.Equals(object? obj) -> bool
+override Doka.Graph.GraphReference<TGraphKey>.GetHashCode() -> int
+override Doka.Graph.GraphTimeWindow.GetHashCode() -> int
+override Doka.Graph.NodeReference<TGraphKey, TNodeKey>.Equals(object? obj) -> bool
+override Doka.Graph.NodeReference<TGraphKey, TNodeKey>.GetHashCode() -> int
+override Doka.Graph.SimpleEdgeKey<TNodeKey>.Equals(object? obj) -> bool
+override Doka.Graph.SimpleEdgeKey<TNodeKey>.GetHashCode() -> int
+override sealed Doka.Graph.GraphCalendarPattern.Daily.Equals(Doka.Graph.GraphCalendarPattern? other) -> bool
+override sealed Doka.Graph.GraphCalendarPattern.Monthly.Equals(Doka.Graph.GraphCalendarPattern? other) -> bool
+override sealed Doka.Graph.GraphCalendarPattern.Weekly.Equals(Doka.Graph.GraphCalendarPattern? other) -> bool
+override sealed Doka.Graph.GraphCalendarPattern.Yearly.Equals(Doka.Graph.GraphCalendarPattern? other) -> bool
+override sealed Doka.Graph.GraphCalendarWindow.LocalBoundaries.Equals(Doka.Graph.GraphCalendarWindow? other) -> bool
+override sealed Doka.Graph.GraphCalendarWindow.StartWithDuration.Equals(Doka.Graph.GraphCalendarWindow? other) -> bool
+override sealed Doka.Graph.GraphDurationSection.Affine.Equals(Doka.Graph.GraphDurationSection? other) -> bool
+override sealed Doka.Graph.GraphDurationSection.Constant.Equals(Doka.Graph.GraphDurationSection? other) -> bool
+override sealed Doka.Graph.GraphRecurrence.Calendar.Equals(Doka.Graph.GraphRecurrence? other) -> bool
+override sealed Doka.Graph.GraphRecurrence.UtcPeriodic.Equals(Doka.Graph.GraphRecurrence? other) -> bool
+static Doka.Graph.EdgeReference.CreateComparer<TGraphKey, TNodeKey, TEdgeKey>(System.Collections.Generic.IEqualityComparer<TGraphKey>! graphComparer, System.Collections.Generic.IEqualityComparer<TEdgeKey>! edgeComparer) -> System.Collections.Generic.IEqualityComparer<Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>!
+static Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.operator !=(Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> left, Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> right) -> bool
+static Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>.operator ==(Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> left, Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> right) -> bool
+static Doka.Graph.GraphCalendarPattern.Daily.operator !=(Doka.Graph.GraphCalendarPattern.Daily? left, Doka.Graph.GraphCalendarPattern.Daily? right) -> bool
+static Doka.Graph.GraphCalendarPattern.Daily.operator ==(Doka.Graph.GraphCalendarPattern.Daily? left, Doka.Graph.GraphCalendarPattern.Daily? right) -> bool
+static Doka.Graph.GraphCalendarPattern.Monthly.operator !=(Doka.Graph.GraphCalendarPattern.Monthly? left, Doka.Graph.GraphCalendarPattern.Monthly? right) -> bool
+static Doka.Graph.GraphCalendarPattern.Monthly.operator ==(Doka.Graph.GraphCalendarPattern.Monthly? left, Doka.Graph.GraphCalendarPattern.Monthly? right) -> bool
+static Doka.Graph.GraphCalendarPattern.operator !=(Doka.Graph.GraphCalendarPattern? left, Doka.Graph.GraphCalendarPattern? right) -> bool
+static Doka.Graph.GraphCalendarPattern.operator ==(Doka.Graph.GraphCalendarPattern? left, Doka.Graph.GraphCalendarPattern? right) -> bool
+static Doka.Graph.GraphCalendarPattern.Weekly.operator !=(Doka.Graph.GraphCalendarPattern.Weekly? left, Doka.Graph.GraphCalendarPattern.Weekly? right) -> bool
+static Doka.Graph.GraphCalendarPattern.Weekly.operator ==(Doka.Graph.GraphCalendarPattern.Weekly? left, Doka.Graph.GraphCalendarPattern.Weekly? right) -> bool
+static Doka.Graph.GraphCalendarPattern.Yearly.operator !=(Doka.Graph.GraphCalendarPattern.Yearly? left, Doka.Graph.GraphCalendarPattern.Yearly? right) -> bool
+static Doka.Graph.GraphCalendarPattern.Yearly.operator ==(Doka.Graph.GraphCalendarPattern.Yearly? left, Doka.Graph.GraphCalendarPattern.Yearly? right) -> bool
+static Doka.Graph.GraphCalendarWindow.LocalBoundaries.operator !=(Doka.Graph.GraphCalendarWindow.LocalBoundaries? left, Doka.Graph.GraphCalendarWindow.LocalBoundaries? right) -> bool
+static Doka.Graph.GraphCalendarWindow.LocalBoundaries.operator ==(Doka.Graph.GraphCalendarWindow.LocalBoundaries? left, Doka.Graph.GraphCalendarWindow.LocalBoundaries? right) -> bool
+static Doka.Graph.GraphCalendarWindow.operator !=(Doka.Graph.GraphCalendarWindow? left, Doka.Graph.GraphCalendarWindow? right) -> bool
+static Doka.Graph.GraphCalendarWindow.operator ==(Doka.Graph.GraphCalendarWindow? left, Doka.Graph.GraphCalendarWindow? right) -> bool
+static Doka.Graph.GraphCalendarWindow.StartWithDuration.operator !=(Doka.Graph.GraphCalendarWindow.StartWithDuration? left, Doka.Graph.GraphCalendarWindow.StartWithDuration? right) -> bool
+static Doka.Graph.GraphCalendarWindow.StartWithDuration.operator ==(Doka.Graph.GraphCalendarWindow.StartWithDuration? left, Doka.Graph.GraphCalendarWindow.StartWithDuration? right) -> bool
+static Doka.Graph.GraphClockResolution.operator !=(Doka.Graph.GraphClockResolution? left, Doka.Graph.GraphClockResolution? right) -> bool
+static Doka.Graph.GraphClockResolution.operator ==(Doka.Graph.GraphClockResolution? left, Doka.Graph.GraphClockResolution? right) -> bool
+static Doka.Graph.GraphDurationProfile.Create(System.ReadOnlySpan<Doka.Graph.GraphDurationSection!> sections, Doka.Graph.GraphTimePolicy? policy = null, bool requireFifo = false) -> Doka.Graph.GraphDurationProfile!
+static Doka.Graph.GraphDurationProfile.Empty.get -> Doka.Graph.GraphDurationProfile!
+static Doka.Graph.GraphDurationSection.Affine.operator !=(Doka.Graph.GraphDurationSection.Affine? left, Doka.Graph.GraphDurationSection.Affine? right) -> bool
+static Doka.Graph.GraphDurationSection.Affine.operator ==(Doka.Graph.GraphDurationSection.Affine? left, Doka.Graph.GraphDurationSection.Affine? right) -> bool
+static Doka.Graph.GraphDurationSection.Constant.operator !=(Doka.Graph.GraphDurationSection.Constant? left, Doka.Graph.GraphDurationSection.Constant? right) -> bool
+static Doka.Graph.GraphDurationSection.Constant.operator ==(Doka.Graph.GraphDurationSection.Constant? left, Doka.Graph.GraphDurationSection.Constant? right) -> bool
+static Doka.Graph.GraphDurationSection.operator !=(Doka.Graph.GraphDurationSection? left, Doka.Graph.GraphDurationSection? right) -> bool
+static Doka.Graph.GraphDurationSection.operator ==(Doka.Graph.GraphDurationSection? left, Doka.Graph.GraphDurationSection? right) -> bool
+static Doka.Graph.GraphFailures.Inspect(System.Exception! exception) -> Doka.Graph.GraphFailureInfo?
+static Doka.Graph.GraphQueryOptions.operator !=(Doka.Graph.GraphQueryOptions? left, Doka.Graph.GraphQueryOptions? right) -> bool
+static Doka.Graph.GraphQueryOptions.operator ==(Doka.Graph.GraphQueryOptions? left, Doka.Graph.GraphQueryOptions? right) -> bool
+static Doka.Graph.GraphRecurrence.Calendar.operator !=(Doka.Graph.GraphRecurrence.Calendar? left, Doka.Graph.GraphRecurrence.Calendar? right) -> bool
+static Doka.Graph.GraphRecurrence.Calendar.operator ==(Doka.Graph.GraphRecurrence.Calendar? left, Doka.Graph.GraphRecurrence.Calendar? right) -> bool
+static Doka.Graph.GraphRecurrence.operator !=(Doka.Graph.GraphRecurrence? left, Doka.Graph.GraphRecurrence? right) -> bool
+static Doka.Graph.GraphRecurrence.operator ==(Doka.Graph.GraphRecurrence? left, Doka.Graph.GraphRecurrence? right) -> bool
+static Doka.Graph.GraphRecurrence.UtcPeriodic.operator !=(Doka.Graph.GraphRecurrence.UtcPeriodic? left, Doka.Graph.GraphRecurrence.UtcPeriodic? right) -> bool
+static Doka.Graph.GraphRecurrence.UtcPeriodic.operator ==(Doka.Graph.GraphRecurrence.UtcPeriodic? left, Doka.Graph.GraphRecurrence.UtcPeriodic? right) -> bool
+static Doka.Graph.GraphRecurrenceBounds.operator !=(Doka.Graph.GraphRecurrenceBounds left, Doka.Graph.GraphRecurrenceBounds right) -> bool
+static Doka.Graph.GraphRecurrenceBounds.operator ==(Doka.Graph.GraphRecurrenceBounds left, Doka.Graph.GraphRecurrenceBounds right) -> bool
+static Doka.Graph.GraphReference.CreateComparer<TGraphKey>(System.Collections.Generic.IEqualityComparer<TGraphKey>! keyComparer) -> System.Collections.Generic.IEqualityComparer<Doka.Graph.GraphReference<TGraphKey>>!
+static Doka.Graph.GraphReference<TGraphKey>.operator !=(Doka.Graph.GraphReference<TGraphKey> left, Doka.Graph.GraphReference<TGraphKey> right) -> bool
+static Doka.Graph.GraphReference<TGraphKey>.operator ==(Doka.Graph.GraphReference<TGraphKey> left, Doka.Graph.GraphReference<TGraphKey> right) -> bool
+static Doka.Graph.GraphTimePolicy.Microseconds.get -> Doka.Graph.GraphTimePolicy!
+static Doka.Graph.GraphTimePolicy.Ticks.get -> Doka.Graph.GraphTimePolicy!
+static Doka.Graph.GraphTimePolicy.ToUtc(System.DateTimeOffset value) -> System.DateTime
+static Doka.Graph.GraphTimeWindow.operator !=(Doka.Graph.GraphTimeWindow left, Doka.Graph.GraphTimeWindow right) -> bool
+static Doka.Graph.GraphTimeWindow.operator ==(Doka.Graph.GraphTimeWindow left, Doka.Graph.GraphTimeWindow right) -> bool
+static Doka.Graph.GraphValue.Omitted<T>() -> Doka.Graph.GraphValue<T>
+static Doka.Graph.GraphValue.Specified<T>(T value) -> Doka.Graph.GraphValue<T>
+static Doka.Graph.GraphWindowSet.Create(System.ReadOnlySpan<Doka.Graph.GraphTimeWindow> windows, Doka.Graph.GraphTimePolicy? policy = null) -> Doka.Graph.GraphWindowSet!
+static Doka.Graph.GraphWindowSet.Empty.get -> Doka.Graph.GraphWindowSet!
+static Doka.Graph.GraphWindowSet.Unbounded.get -> Doka.Graph.GraphWindowSet!
+static Doka.Graph.NodeReference.CreateComparer<TGraphKey, TNodeKey>(System.Collections.Generic.IEqualityComparer<TGraphKey>! graphComparer, System.Collections.Generic.IEqualityComparer<TNodeKey>! nodeComparer) -> System.Collections.Generic.IEqualityComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>!
+static Doka.Graph.NodeReference<TGraphKey, TNodeKey>.operator !=(Doka.Graph.NodeReference<TGraphKey, TNodeKey> left, Doka.Graph.NodeReference<TGraphKey, TNodeKey> right) -> bool
+static Doka.Graph.NodeReference<TGraphKey, TNodeKey>.operator ==(Doka.Graph.NodeReference<TGraphKey, TNodeKey> left, Doka.Graph.NodeReference<TGraphKey, TNodeKey> right) -> bool
+static Doka.Graph.SimpleEdgeKey.CreateComparer<TNodeKey>(System.Collections.Generic.IEqualityComparer<TNodeKey>! nodeComparer) -> System.Collections.Generic.IEqualityComparer<Doka.Graph.SimpleEdgeKey<TNodeKey>>!
+static Doka.Graph.SimpleEdgeKey<TNodeKey>.operator !=(Doka.Graph.SimpleEdgeKey<TNodeKey> left, Doka.Graph.SimpleEdgeKey<TNodeKey> right) -> bool
+static Doka.Graph.SimpleEdgeKey<TNodeKey>.operator ==(Doka.Graph.SimpleEdgeKey<TNodeKey> left, Doka.Graph.SimpleEdgeKey<TNodeKey> right) -> bool
+virtual Doka.Graph.GraphCalendarPattern.EqualityContract.get -> System.Type!
+virtual Doka.Graph.GraphCalendarPattern.Equals(Doka.Graph.GraphCalendarPattern? other) -> bool
+virtual Doka.Graph.GraphCalendarPattern.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Doka.Graph.GraphCalendarWindow.EqualityContract.get -> System.Type!
+virtual Doka.Graph.GraphCalendarWindow.Equals(Doka.Graph.GraphCalendarWindow? other) -> bool
+virtual Doka.Graph.GraphCalendarWindow.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Doka.Graph.GraphDurationSection.EqualityContract.get -> System.Type!
+virtual Doka.Graph.GraphDurationSection.Equals(Doka.Graph.GraphDurationSection? other) -> bool
+virtual Doka.Graph.GraphDurationSection.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Doka.Graph.GraphRecurrence.EqualityContract.get -> System.Type!
+virtual Doka.Graph.GraphRecurrence.Equals(Doka.Graph.GraphRecurrence? other) -> bool
+virtual Doka.Graph.GraphRecurrence.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~override Doka.Graph.GraphRecurrenceBounds.Equals(object obj) -> bool
+~override Doka.Graph.GraphRecurrenceBounds.ToString() -> string
+~override Doka.Graph.GraphTimeWindow.Equals(object obj) -> bool
+~override Doka.Graph.GraphTimeWindow.ToString() -> string
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Count.get -> int
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Dimensions.get -> int
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.GraphKdIndex(int dimensions, System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>!>! points, System.Collections.Generic.IComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! nodeOrder, System.Collections.Generic.IEqualityComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! equality, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> void
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.GraphKdIndex(int dimensions, System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>!>! points, System.Collections.Generic.IComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! nodeOrder, System.Collections.Generic.IEqualityComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! equality, System.Threading.CancellationToken cancellationToken) -> void
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Inspect(Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Inspect(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Nearest(System.ReadOnlySpan<double> point, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>?
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Nearest(System.ReadOnlySpan<double> point, System.Threading.CancellationToken cancellationToken) -> Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>?
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Nearest(System.ReadOnlySpan<double> point, int count, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Nearest(System.ReadOnlySpan<double> point, int count, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.RootOrdinal.get -> int?
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.WithinRadius(System.ReadOnlySpan<double> point, double radius, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.WithinRadius(System.ReadOnlySpan<double> point, double radius, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.WithinRange(System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.WithinRange(System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>.Coordinates.get -> System.ReadOnlyMemory<double>
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>.Distance.get -> double?
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>.GraphKdMatch() -> void
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>.Node.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Axis.get -> int
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Coordinates.get -> System.ReadOnlyMemory<double>
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.GraphKdNode() -> void
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.IsLeaf.get -> bool
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Left.get -> int?
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Node.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Ordinal.get -> int
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Right.get -> int?
+Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>.Coordinates.get -> System.ReadOnlyMemory<double>
+Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>.GraphKdPoint(Doka.Graph.NodeReference<TGraphKey, TNodeKey> node, System.ReadOnlySpan<double> coordinates) -> void
+Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>.Node.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>.GraphOrderedEntry() -> void
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>.GraphOrderedEntry(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, TSortKey sortKey) -> void
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>.Reference.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>.SortKey.get -> TSortKey
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Clone(System.Threading.CancellationToken cancellationToken) -> Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>!
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Count.get -> int
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Enumerate(bool reverse, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Find(TSortKey sortKey, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.GraphOrderedIndex(Doka.Graph.GraphReference<TGraphKey> graph, System.Collections.Generic.IComparer<TSortKey>! keyComparer, System.Collections.Generic.IComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! referenceOrder, System.Collections.Generic.IEqualityComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! referenceEquality, System.Collections.Generic.IEqualityComparer<TGraphKey>! graphEquality) -> void
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Range(TSortKey lowerKey, bool lowerInclusive, TSortKey upperKey, bool upperInclusive, bool reverse, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Remove(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Set(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, TSortKey sortKey, System.Threading.CancellationToken cancellationToken) -> void
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryGet(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryLowerBound(TSortKey sortKey, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryMaximum(out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryMinimum(out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryPredecessor(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TrySuccessor(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryUpperBound(TSortKey sortKey, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.EnumerateRadius(System.ReadOnlyMemory<double> point, double radius, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.EnumerateRange(System.ReadOnlyMemory<double> lower, System.ReadOnlyMemory<double> upper, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!

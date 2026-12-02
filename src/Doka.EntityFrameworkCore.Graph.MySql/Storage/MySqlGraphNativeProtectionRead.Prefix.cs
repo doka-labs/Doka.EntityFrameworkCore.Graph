@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Binds consumed native prefix evidence to its actual table, frame and parameter snapshots.</summary>
 internal sealed partial class MySqlGraphNativeProtectionRead
 {
+    // WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core
+    // and ADO.NET accept them only as object.
     /// <summary>Replays exact native prefix operands under their original completed read and frame.</summary>
     internal sealed class Prefix
     {

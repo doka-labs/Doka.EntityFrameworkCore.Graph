@@ -147,9 +147,9 @@ public sealed class ProviderDatabaseBeforeImageTests
 
                 // WHY: The awaited mutation group completes this cancellation callback before the token source is
                 // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 // WHY: Inject cancellation inline at this controlled callback phase before the boundary or pending
                 // read resumes.
+                // ReSharper disable once AccessToDisposedClosure
                 // ReSharper disable once MethodHasAsyncOverload
                 canceled.Cancel();
                 callbackCancellationToken.ThrowIfCancellationRequested();
@@ -260,7 +260,11 @@ public sealed class ProviderDatabaseBeforeImageTests
                 });
         }
 
-        await seed.SaveGraphHostChangesAsync(seed.SaveChangesAsync, cancellationToken);
+        await ProviderExplicitKeys.SaveAsync<ImageEdge>(
+            seed,
+            () => seed.SaveGraphHostChangesAsync(seed.SaveChangesAsync, cancellationToken),
+            cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -280,6 +284,10 @@ public sealed class ProviderDatabaseBeforeImageTests
                 "The temporary-storage oracle requires its original Host transaction.");
 
         command.Transaction = transaction.GetDbTransaction();
+
+        // WHY: Every test session holds exclusive catalog locks on its own temporary tables until its transaction ends;
+        // a locking scan of tempdb.sys.tables then waits on parallel sessions doing the same and deadlocks (captured on
+        // SQL Server 2025). NOLOCK reads the catalog without those waits; the session filter keeps the count exact.
         command.CommandText = true switch
         {
             _ when target.IsSqlite => """
@@ -296,7 +304,7 @@ public sealed class ProviderDatabaseBeforeImageTests
             """,
             _ => """
                 SELECT COUNT_BIG(*)
-                FROM tempdb.sys.tables
+                FROM tempdb.sys.tables WITH (NOLOCK)
                 WHERE (name LIKE '#dg[_]before[_]%' OR name LIKE '#dg[_]current[_]%' OR name
                 LIKE '#dg[_]owners[_]%') AND CHARINDEX('___', name) > 0 AND object_id =
                 OBJECT_ID(N'tempdb..' + LEFT(name, CHARINDEX('___', name) - 1))

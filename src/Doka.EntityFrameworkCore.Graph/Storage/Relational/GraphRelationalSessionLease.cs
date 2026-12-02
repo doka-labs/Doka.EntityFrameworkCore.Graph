@@ -1,12 +1,11 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Checks provider-owned physical session identity without interpreting native connection state.</summary>
-internal abstract class GraphRelationalSessionIdentity
-{
-    /// <summary>Rejects a replaced physical session or a provider-specific invalid native state.</summary>
-    internal abstract void Validate();
-}
-
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns one EF open reference and excludes overlapping use of a borrowed context and connection.</summary>
 /// <remarks>Native transaction usability and isolation remain facts of the selected provider.</remarks>
 internal sealed class GraphRelationalSessionLease : IAsyncDisposable
@@ -104,20 +103,7 @@ internal sealed class GraphRelationalSessionLease : IAsyncDisposable
         }
 
         var transaction = connection.CurrentTransaction;
-        var contextGate = s_contextGates.GetValue(binding.Context, static _ => new Gate());
-        var connectionGate = s_connectionGates.GetValue(native, static owner => new Gate(owner));
-        contextGate.Acquire();
-
-        try
-        {
-            connectionGate.Acquire();
-        }
-        catch
-        {
-            contextGate.Release();
-
-            throw;
-        }
+        var (contextGate, connectionGate) = AcquireGates(binding, native);
 
         var opened = false;
         GraphRelationalSessionLease? lease = null;
@@ -185,6 +171,30 @@ internal sealed class GraphRelationalSessionLease : IAsyncDisposable
 
             throw;
         }
+    }
+
+    /// <summary>Acquires the context gate, then the connection gate, releasing the first if the second fails.</summary>
+    private static (Gate Context, Gate Connection) AcquireGates(
+        GraphBinding binding,
+        DbConnection native
+    )
+    {
+        var contextGate = s_contextGates.GetValue(binding.Context, static _ => new Gate());
+        var connectionGate = s_connectionGates.GetValue(native, static owner => new Gate(owner));
+        contextGate.Acquire();
+
+        try
+        {
+            connectionGate.Acquire();
+        }
+        catch
+        {
+            contextGate.Release();
+
+            throw;
+        }
+
+        return (contextGate, connectionGate);
     }
 
     /// <summary>Checks the original rental, native epoch, database and both EF/native transaction identities.</summary>
@@ -269,7 +279,21 @@ internal sealed class GraphRelationalSessionLease : IAsyncDisposable
 
         try
         {
-            command.Transaction = NativeTransaction;
+            try
+            {
+                command.Transaction = NativeTransaction;
+            }
+            catch (InvalidOperationException failure)
+            {
+                // WHY: A provider can reject the captured transaction once its wire transaction completed behind
+                // the open Host wrapper (Npgsql 10.0.4 throws when IsCompleted reports an idle connector).
+                // https://github.com/npgsql/npgsql/blob/v10.0.4/src/Npgsql/NpgsqlCommand.cs
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.SessionChanged,
+                    "The captured Host transaction is no longer active on the native session.",
+                    failure);
+            }
+
             command.CommandText = sql;
 
             if (Connection.CommandTimeout is { } timeout)
@@ -288,7 +312,7 @@ internal sealed class GraphRelationalSessionLease : IAsyncDisposable
     }
 
     /// <summary>Closes only the Graph EF open reference while retaining both original operation gates.</summary>
-    internal ValueTask CloseOpenReferenceAsync()
+    internal Task CloseOpenReferenceAsync()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         RequireSerializedClose();
@@ -296,7 +320,7 @@ internal sealed class GraphRelationalSessionLease : IAsyncDisposable
         return CloseOpenReferenceCoreAsync();
     }
 
-    private ValueTask CloseOpenReferenceCoreAsync()
+    private Task CloseOpenReferenceCoreAsync()
     {
         if (_closeState is CloseState.NotStarted)
         {
@@ -318,9 +342,7 @@ internal sealed class GraphRelationalSessionLease : IAsyncDisposable
             }
         }
 
-        return _closeTask is { } close
-            ? new ValueTask(close)
-            : ValueTask.CompletedTask;
+        return _closeTask ?? Task.CompletedTask;
     }
 
     private void RequireSerializedClose()
@@ -383,36 +405,4 @@ internal sealed class GraphRelationalSessionLease : IAsyncDisposable
 
         internal void Release() => Volatile.Write(ref _held, 0);
     }
-}
-
-/// <summary>Shares lifetime delegation while native providers retain read-view qualification.</summary>
-internal abstract class GraphRelationalOwnedReadSession
-    : GraphRelationalCoordinateReadSession
-{
-    protected GraphRelationalOwnedReadSession(
-        GraphRelationalSessionLease lease
-    )
-    {
-        Lease = lease;
-    }
-
-    protected GraphRelationalSessionLease Lease { get; }
-
-    /// <summary>Shares this actual operation lease with admitted native mutation and workspace owners.</summary>
-    internal GraphRelationalSessionLease SessionLease => Lease;
-
-    internal override DbContext Context => Lease.Context;
-    internal override GraphExecutionScope Execution => Lease.Execution;
-
-    internal override void ValidateCleanup(
-        CancellationToken cancellationToken
-    ) => Lease.ValidateCleanup(cancellationToken);
-
-    internal override void Validate(
-        GraphExecutionScope execution,
-        CancellationToken cancellationToken
-    ) => Lease.Validate(execution, cancellationToken);
-
-    /// <inheritdoc />
-    public override ValueTask DisposeAsync() => Lease.DisposeAsync();
 }

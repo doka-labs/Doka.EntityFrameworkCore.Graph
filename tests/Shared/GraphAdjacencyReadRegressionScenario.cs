@@ -244,7 +244,7 @@ internal static class GraphAdjacencyReadRegressionScenario
                     .AppendJoin(",", columns.Select(sql.DelimitIdentifier))
                     .Append(") VALUES ");
 
-                var input = new List<object>();
+                List<object> input = [];
                 var end = Math.Min(count, offset + 128);
 
                 for (var index = offset; index < end; index++)
@@ -303,21 +303,3 @@ internal static class GraphAdjacencyReadRegressionScenario
         Assert.All(pairs, pair => Assert.True(pair.IsDirect));
     }
 }
-
-internal sealed class GraphOwnerWitnessAccess : GraphAccess<long, long, long>;
-
-internal sealed class GraphOwnerWitnessOriginal
-{
-    public long StorageId { get; set; }
-    public long GraphId { get; set; }
-    public long LogicalId { get; set; }
-    public long Source { get; set; }
-    public long Target { get; set; }
-    public bool Enabled { get; set; } = true;
-}
-
-internal sealed record GraphOwnerWitnessResult(
-    int Changed,
-    int AfterCount,
-    bool IsValid
-);

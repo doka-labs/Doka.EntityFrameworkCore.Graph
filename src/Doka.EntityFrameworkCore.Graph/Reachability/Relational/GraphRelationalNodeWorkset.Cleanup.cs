@@ -61,9 +61,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
             }
             catch (Exception error)
             {
-                failure = failure is null
-                    ? error
-                    : new AggregateException(failure, error);
+                failure = Combined(failure, error);
             }
         }
 
@@ -81,21 +79,34 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
             }
             catch (Exception error)
             {
-                failure = failure is null
-                    ? error
-                    : new AggregateException(failure, error);
+                failure = Combined(failure, error);
             }
         }
 
+        FinishCleanup(failure);
+    }
+
+    private static Exception Combined(
+        Exception? failure,
+        Exception error
+    ) => failure is null
+        ? error
+        : new AggregateException(failure, error);
+
+    /// <summary>
+    /// Releases the workspace's retained records and requires a Host abort after any cleanup failure.
+    /// </summary>
+    private void FinishCleanup(
+        Exception? failure
+    )
+    {
         if (_uncertainOwner || _uncertainTemporary)
         {
-            var uncertainty = new GraphQueryException(
-                GraphQueryFailureReason.CleanupRequiresHostAbort,
-                "A private workspace creation has no completion receipt; the Host must abort its work unit.");
-
-            failure = failure is null
-                ? uncertainty
-                : new AggregateException(failure, uncertainty);
+            failure = Combined(
+                failure,
+                new GraphQueryException(
+                    GraphQueryFailureReason.CleanupRequiresHostAbort,
+                    "A private workspace creation has no completion receipt; the Host must abort its work unit."));
         }
 
         _disposed = true;

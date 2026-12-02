@@ -95,62 +95,9 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
         GraphKeyDescriptor key
     )
     {
-        GraphKeyComparisonDescriptor?[]? declarations = null;
-        var physicalTextKnown = true;
-
-        // WHY: Check candidate graph keys directly from the indexed source description.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
+        if (!TryFamilyDeclarations(definition, key, out var declarations, out var physicalTextKnown))
         {
-            if (definition.Sources[sourceIndex].GraphKey is not { } candidate)
-            {
-                continue;
-            }
-
-            if (candidate.Components.Count != key.Components.Count)
-            {
-                return new GraphReferenceComparison<TKey>(_equals, null, s_conflict);
-            }
-
-            for (var index = 0; index < key.Components.Count; index++)
-            {
-                var component = candidate.Components[index];
-                var providerType = component.Converter?.ProviderClrType ?? component.ClrType;
-                var facts = component.Property?.NativeFacts;
-
-                if (providerType == typeof(string)
-                    && (facts is not { Count: > 0 }
-                        || facts.Any(fact => string.IsNullOrWhiteSpace(fact.Collation))))
-                {
-                    // WHY: A Host equality assertion cannot identify an otherwise unknown physical
-                    // text collation. Pure reference comparison must not open SQL to fill that gap.
-                    physicalTextKnown = false;
-                }
-
-                var other = component.Comparison;
-
-                if (other is null)
-                {
-                    continue;
-                }
-
-                declarations ??= new GraphKeyComparisonDescriptor?[key.Components.Count];
-                var selected = declarations[index];
-
-                if (selected is not null
-                    && (selected.ProviderType != other.ProviderType
-                        || !GraphKeyComparisonDescriptor.SameExpression(
-                            selected.EqualsExpression,
-                            other.EqualsExpression)
-                        || !GraphKeyComparisonDescriptor.SameExpression(
-                            selected.HashExpression,
-                            other.HashExpression)))
-                {
-                    return new GraphReferenceComparison<TKey>(_equals, null, s_conflict);
-                }
-
-                declarations[index] ??= other;
-            }
+            return new GraphReferenceComparison<TKey>(_equals, null, s_conflict);
         }
 
         if (!physicalTextKnown)
@@ -193,6 +140,75 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
             GraphSupport.Supported);
     }
 
+    /// <summary>Collects one consistent comparison declaration per component across the graph-key family.</summary>
+    private static bool TryFamilyDeclarations(
+        GraphModelDescriptor definition,
+        GraphKeyDescriptor key,
+        out GraphKeyComparisonDescriptor?[]? declarations,
+        out bool physicalTextKnown
+    )
+    {
+        declarations = null;
+        physicalTextKnown = true;
+
+        // WHY: Check candidate graph keys directly from the indexed source description.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
+        {
+            if (definition.Sources[sourceIndex].GraphKey is not { } candidate)
+            {
+                continue;
+            }
+
+            if (candidate.Components.Count != key.Components.Count)
+            {
+                return false;
+            }
+
+            for (var index = 0; index < key.Components.Count; index++)
+            {
+                var component = candidate.Components[index];
+                var providerType = component.Converter?.ProviderClrType ?? component.ClrType;
+                var facts = component.Property?.NativeFacts;
+
+                if (providerType == typeof(string)
+                    && (facts is not { Count: > 0 }
+                        || facts.Any(fact => string.IsNullOrWhiteSpace(fact.Collation))))
+                {
+                    // WHY: A Host equality assertion cannot identify an otherwise unknown physical
+                    // text collation. Pure reference comparison must not open SQL to fill that gap.
+                    physicalTextKnown = false;
+                }
+
+                var other = component.Comparison;
+
+                if (other is null)
+                {
+                    continue;
+                }
+
+                declarations ??= new GraphKeyComparisonDescriptor?[key.Components.Count];
+                var selected = declarations[index];
+
+                if (selected is not null
+                    && (selected.ProviderType != other.ProviderType
+                        || !GraphKeyComparisonDescriptor.SameExpression(
+                            selected.EqualsExpression,
+                            other.EqualsExpression)
+                        || !GraphKeyComparisonDescriptor.SameExpression(
+                            selected.HashExpression,
+                            other.HashExpression)))
+                {
+                    return false;
+                }
+
+                declarations[index] ??= other;
+            }
+        }
+
+        return true;
+    }
+
     private static (Func<TKey, TKey, bool> Equal, Func<TKey, int> Hash) Compose(
         GraphKeyDescriptor key,
         bool providerComparison,
@@ -224,69 +240,7 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
                 right = GraphRelationalProjection.Apply(converter.ConvertToProviderExpression, right);
             }
 
-            Expression atomEqual;
-            Expression atomHash;
-
-            if (providerComparison && declarations?[index] is { } declaration)
-            {
-                // WHY: The preferred physical source may have no declaration. The one family
-                // pass selects a consistent actual EF declaration, not untrusted stored callbacks.
-                var origin = declaration.Declaration.Metadata;
-                GraphModelValidator.ValidateSelectedMapping(origin);
-                var comparer = declaration.ResolveComparer(origin);
-
-                if (comparer.Type != left.Type)
-                {
-                    throw new GraphMappingException("The family comparer does not accept its converted key values.");
-                }
-
-                atomEqual = comparer.ExtractEqualsBody(left, right);
-                atomHash = comparer.ExtractHashCodeBody(left);
-            }
-            else if (providerComparison && component.Property is { } mapped)
-            {
-                GraphModelValidator.ValidateSelectedMapping(mapped.Metadata);
-                var comparer = mapped.Metadata.GetProviderValueComparer();
-
-                if (comparer.Type != left.Type)
-                {
-                    throw new GraphMappingException("The provider comparer does not accept its converted key values.");
-                }
-
-                atomEqual = comparer.ExtractEqualsBody(left, right);
-                atomHash = comparer.ExtractHashCodeBody(left);
-            }
-            else if (left.Type == typeof(byte[]))
-            {
-                var comparer = Expression.Constant(
-                    StructuralComparisons.StructuralEqualityComparer,
-                    typeof(IEqualityComparer));
-
-                atomEqual = Expression.Call(
-                    comparer,
-                    nameof(IEqualityComparer.Equals),
-                    null,
-                    left,
-                    right);
-
-                atomHash = Expression.Call(
-                    comparer,
-                    nameof(IEqualityComparer.GetHashCode),
-                    null,
-                    left);
-            }
-            else
-            {
-                var comparerType = typeof(EqualityComparer<>).MakeGenericType(left.Type);
-                var comparer = Expression.Property(null, comparerType.GetProperty("Default")!);
-                atomEqual = Expression.Call(
-                    comparer,
-                    comparerType.GetMethod("Equals", [left.Type, left.Type])!,
-                    left,
-                    right);
-
-                atomHash = Expression.Call(comparer, comparerType.GetMethod("GetHashCode", [left.Type])!, left);
-            }
+            var (atomEqual, atomHash) = Atom(component, left, right, providerComparison, declarations?[index]);
 
             if (!left.Type.IsValueType)
             {
@@ -306,6 +260,76 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
             Expression
                 .Lambda<Func<TKey, int>>(hash, first)
                 .Compile());
+    }
+
+    /// <summary>Selects the declared, provider or default equality and hash of one key component.</summary>
+    private static (Expression Equal, Expression Hash) Atom(
+        GraphKeyComponentDescriptor component,
+        Expression left,
+        Expression right,
+        bool providerComparison,
+        GraphKeyComparisonDescriptor? declaration
+    )
+    {
+        if (providerComparison && declaration is { } family)
+        {
+            // WHY: The preferred physical source may have no declaration. The one family
+            // pass selects a consistent actual EF declaration, not untrusted stored callbacks.
+            var origin = family.Declaration.Metadata;
+            GraphModelValidator.ValidateSelectedMapping(origin);
+            var comparer = family.ResolveComparer(origin);
+
+            if (comparer.Type != left.Type)
+            {
+                throw new GraphMappingException("The family comparer does not accept its converted key values.");
+            }
+
+            return (comparer.ExtractEqualsBody(left, right), comparer.ExtractHashCodeBody(left));
+        }
+
+        if (providerComparison && component.Property is { } mapped)
+        {
+            GraphModelValidator.ValidateSelectedMapping(mapped.Metadata);
+            var comparer = mapped.Metadata.GetProviderValueComparer();
+
+            if (comparer.Type != left.Type)
+            {
+                throw new GraphMappingException("The provider comparer does not accept its converted key values.");
+            }
+
+            return (comparer.ExtractEqualsBody(left, right), comparer.ExtractHashCodeBody(left));
+        }
+
+        if (left.Type == typeof(byte[]))
+        {
+            var comparer = Expression.Constant(
+                StructuralComparisons.StructuralEqualityComparer,
+                typeof(IEqualityComparer));
+
+            return (
+                Expression.Call(
+                    comparer,
+                    nameof(IEqualityComparer.Equals),
+                    null,
+                    left,
+                    right),
+                Expression.Call(
+                    comparer,
+                    nameof(IEqualityComparer.GetHashCode),
+                    null,
+                    left));
+        }
+
+        var comparerType = typeof(EqualityComparer<>).MakeGenericType(left.Type);
+        var defaultComparer = Expression.Property(null, comparerType.GetProperty("Default")!);
+
+        return (
+            Expression.Call(
+                defaultComparer,
+                comparerType.GetMethod("Equals", [left.Type, left.Type])!,
+                left,
+                right),
+            Expression.Call(defaultComparer, comparerType.GetMethod("GetHashCode", [left.Type])!, left));
     }
 
     /// <summary>Exposes full equality and hashing only for an entirely qualified native profile.</summary>

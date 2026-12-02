@@ -19,7 +19,7 @@ internal static class GraphRelationalSourceQuery
     internal static IQueryable Root(
         DbContext context,
         GraphSourceDescriptor source,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalNativeGraphDomains? domains = null
     )
     {
@@ -35,7 +35,7 @@ internal static class GraphRelationalSourceQuery
             _ when source.GraphKey is { } key => GraphRelationalProjection.EqualComponents(
                 key,
                 row,
-                GraphRelationalProjection.Split(key, graphKey)),
+                graphKey.Split(key)),
             _ => Expression.Constant(true),
         };
 
@@ -158,6 +158,8 @@ internal static class GraphRelationalSourceQuery
         return Where(source, Expression.Lambda(condition, row));
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Matches one complete physical key without reducing it to a string or CLR hash.</summary>
     internal static Expression Address(
         Expression row,
@@ -255,7 +257,3 @@ internal static class GraphRelationalSourceQuery
         internal Func<DbContext, IQueryable> Create { get; }
     }
 }
-
-/// <summary>Retains only a complete physical locator for one charged native candidate.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed record GraphRelationalCandidate(object?[] Locator);

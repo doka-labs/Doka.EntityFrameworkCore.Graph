@@ -177,7 +177,7 @@ public sealed class GraphMutationInputBatchTests
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
             cancellation.Token);
 
-        var cells = new object?[] { 7L };
+        object?[] cells = [7L];
         var forwardedCancellationToken = CancellationToken.None;
         var published = false;
 
@@ -309,8 +309,8 @@ public sealed class GraphMutationInputBatchTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         var expected = new InvalidOperationException("The second native input read failed.");
-        var first = new object?[]
-        {
+        object?[] first =
+        [
             1L,
             2L,
             3L,
@@ -319,7 +319,7 @@ public sealed class GraphMutationInputBatchTests
             6L,
             7L,
             8L,
-        };
+        ];
 
         var reads = 0;
         var published = false;

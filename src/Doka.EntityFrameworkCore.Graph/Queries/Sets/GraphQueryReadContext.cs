@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Owns the native read participants for one terminal, including all composed graph sources.</summary>
 internal sealed class GraphQueryReadContext : IAsyncDisposable
 {
@@ -86,13 +89,4 @@ internal sealed class GraphQueryReadContext : IAsyncDisposable
 
         return created;
     }
-}
-
-/// <summary>Validates actual borrowed native ownership without reacquiring or querying a participant.</summary>
-internal interface IGraphQueryReadParticipant
-{
-    void Validate(
-        GraphExecutionScope execution,
-        CancellationToken cancellationToken
-    );
 }

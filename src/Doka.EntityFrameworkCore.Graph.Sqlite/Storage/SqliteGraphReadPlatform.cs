@@ -7,6 +7,8 @@ internal sealed partial class SqliteGraphReadPlatform : GraphRelationalReadPlatf
 
     internal override GraphRelationalWorkspaceDialect WorkspaceDialect => SqliteGraphWorkspaceDialect.Instance;
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal override IQueryable SeekAfter(
         DbContext context,
         IQueryable root,
@@ -92,17 +94,21 @@ internal sealed partial class SqliteGraphReadPlatform : GraphRelationalReadPlatf
         )
             : base(lease) { }
 
-        internal async ValueTask RequireNativeLibraryAsync(
+        internal async Task RequireNativeLibraryAsync(
             CancellationToken cancellationToken
         )
         {
-            await using var command = Lease.CreateCommand(
+            var command = Lease.CreateCommand(
                 "SELECT sqlite_version(), sqlite_source_id()",
                 cancellationToken);
 
-            await using var reader = await command
+            await using var commandDisposal = command.ConfigureAwait(false);
+
+            var reader = await command
                 .ExecuteReaderAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+            await using var readerDisposal = reader.ConfigureAwait(false);
 
             if (!await reader
                     .ReadAsync(cancellationToken)
@@ -132,7 +138,7 @@ internal sealed partial class SqliteGraphReadPlatform : GraphRelationalReadPlatf
             }
         }
 
-        internal override async ValueTask RequireReadViewAsync(
+        internal override async Task RequireReadViewAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )
@@ -145,7 +151,8 @@ internal sealed partial class SqliteGraphReadPlatform : GraphRelationalReadPlatf
             }
 
             RequireActiveTransaction();
-            await using var command = Lease.CreateCommand("PRAGMA read_uncommitted", cancellationToken);
+            var command = Lease.CreateCommand("PRAGMA read_uncommitted", cancellationToken);
+            await using var commandDisposal = command.ConfigureAwait(false);
             var uncommitted = await command
                 .ExecuteScalarAsync(cancellationToken)
                 .ConfigureAwait(false);

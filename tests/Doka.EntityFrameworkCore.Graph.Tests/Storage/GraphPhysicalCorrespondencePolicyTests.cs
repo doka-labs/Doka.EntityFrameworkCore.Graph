@@ -44,7 +44,7 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
         using var second = fixture.Create(model => Configure<long>(model));
         var left = Source<long>(first);
         var right = Source<long>(second);
-        var selected = new List<IEntityType>();
+        List<IEntityType> selected = [];
 
         StoreObjectIdentifier[] Select(
             IEntityType metadata

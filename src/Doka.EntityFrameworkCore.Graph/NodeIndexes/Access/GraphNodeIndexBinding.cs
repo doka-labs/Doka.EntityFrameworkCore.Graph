@@ -34,6 +34,7 @@ internal sealed partial class GraphNodeIndexBinding<TGraphKey, TNodeKey>
     internal GraphNodeIndexDescriptor Descriptor { get; }
     internal GraphBinding Host => Execution.HostBinding;
     internal GraphReference<TGraphKey> Graph => Execution.Graph;
+    internal GraphInstanceKey<TGraphKey> GraphInstance => Execution.GraphInstance;
 
     /// <summary>
     /// Uses the exact selected executor's existing provider platform, not independent provider detection.
@@ -64,16 +65,4 @@ internal sealed partial class GraphNodeIndexBinding<TGraphKey, TNodeKey>
     private static GraphQueryException Invalid(
         string message
     ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
-}
-
-/// <summary>Shares an actual provider reader with optional index terminals.</summary>
-internal interface IGraphNodeIndexReadExecutor
-{
-    GraphRelationalReadPlatform NodeIndexPlatform { get; }
-}
-
-internal abstract partial class GraphRelationalEfQueryExecutor : IGraphNodeIndexReadExecutor
-{
-    /// <summary>Shares the provider platform with explicit optional index operations.</summary>
-    GraphRelationalReadPlatform IGraphNodeIndexReadExecutor.NodeIndexPlatform => ReadPlatform;
 }

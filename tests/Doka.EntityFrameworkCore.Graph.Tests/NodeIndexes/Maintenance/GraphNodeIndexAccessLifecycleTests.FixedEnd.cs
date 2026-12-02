@@ -59,7 +59,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
 
         var kdFailure = await Record.ExceptionAsync(() => kd.OpenAsync(cancellationToken));
         var orderedFailure = await Record.ExceptionAsync(() => ordered.OpenAsync(cancellationToken));
-        var remaining = new List<long>();
+        List<long> remaining = [];
 
         foreach (var entity in definition.NodeIndexes.SelectMany(index => index.StorageEntities(context.Model)))
         {

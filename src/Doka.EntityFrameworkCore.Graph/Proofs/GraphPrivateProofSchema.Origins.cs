@@ -35,7 +35,7 @@ internal static partial class GraphPrivateProofSchema
             IProperty stored
         )
         {
-            var uses = new List<AddressOrigin> { Origin(coordinate, stored) };
+            List<AddressOrigin> uses = [Origin(coordinate, stored)];
             var graphCoordinate = coordinate.Name.StartsWith("GraphAddress", StringComparison.Ordinal);
 
             if ((coordinate.Physical || graphCoordinate)

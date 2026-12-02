@@ -132,7 +132,9 @@ services:
       context: .
       dockerfile: database-images.Dockerfile
       target: mysql97
-    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    # WHY: Graph adjacency on MySQL 9.6 and later requires InnoDB foreign key handling; the default SQL-layer
+    # handling can leave rows of a cascading delete behind. The tests start this engine the same way.
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --innodb-native-foreign-keys=ON]
     environment:
       MYSQL_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
       MYSQL_USER: "${GRAPH_DEV_USER:-graph}"
@@ -225,9 +227,32 @@ services:
     ports:
       - "127.0.0.1:${GRAPH_DEV_POSTGRES18_PORT:-55418}:5432"
     volumes:
-      # WHY: PostgreSQL 18 images keep their data in a versioned directory below /var/lib/postgresql.
+      # WHY: PostgreSQL 18 and later images keep their data in a versioned directory below /var/lib/postgresql.
       # https://github.com/docker-library/postgres/pull/1259
       - postgres18-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  postgres19:
+    profiles: [postgres19]
+    build:
+      context: .
+      dockerfile: database-images.Dockerfile
+      target: postgres19
+    environment:
+      POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
+      POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
+      POSTGRES_PASSWORD: "${GRAPH_DEV_PASSWORD:-graph-local}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_POSTGRES19_PORT:-55419}:5432"
+    volumes:
+      # WHY: PostgreSQL 18 and later images keep their data in a versioned directory below /var/lib/postgresql.
+      # https://github.com/docker-library/postgres/pull/1259
+      - postgres19-data:/var/lib/postgresql
     healthcheck:
       test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
       interval: 5s
@@ -246,3 +271,4 @@ volumes:
   postgres16-data:
   postgres17-data:
   postgres18-data:
+  postgres19-data:

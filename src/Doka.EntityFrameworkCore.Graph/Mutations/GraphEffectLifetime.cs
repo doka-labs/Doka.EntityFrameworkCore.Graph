@@ -3,8 +3,14 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Closes borrowed native result readers before their handing callback releases the frame.</summary>
 internal sealed class GraphEffectLifetime
 {
+    // WHY: A tracked operation and the closing drain both await the same task; their continuations can run on
+    // different threads and register or remove readers at the same time.
+    private readonly Lock _gate = new();
     private readonly List<IAsyncDisposable> _readers = [];
     private bool _closed;
+
+    /// <summary>Gets whether the handing callback has released its borrowed effects.</summary>
+    internal bool IsClosed => _closed;
 
     internal IAsyncEnumerator<T> Own<T>(
         IAsyncEnumerator<T> reader
@@ -13,7 +19,7 @@ internal sealed class GraphEffectLifetime
         ObjectDisposedException.ThrowIf(_closed, this);
 
         var owner = new Reader<T>(this, reader);
-        _readers.Add(owner);
+        Register(owner);
 
         return owner;
     }
@@ -26,7 +32,7 @@ internal sealed class GraphEffectLifetime
     {
         ObjectDisposedException.ThrowIf(_closed, this);
         var pending = new Pending<T>(operation);
-        _readers.Add(pending);
+        Register(pending);
 
         try
         {
@@ -39,11 +45,11 @@ internal sealed class GraphEffectLifetime
         }
         finally
         {
-            _readers.Remove(pending);
+            Unregister(pending);
         }
     }
 
-    internal async ValueTask CloseAsync()
+    internal async Task CloseAsync()
     {
         if (_closed)
         {
@@ -53,19 +59,55 @@ internal sealed class GraphEffectLifetime
         _closed = true;
         Exception? failure = null;
 
-        while (_readers.Count != 0)
+        while (TryPeekLast(out var reader))
         {
-            var reader = _readers[^1];
             failure = await GraphReadCleanup
                 .CaptureAsync(reader, failure)
                 .ConfigureAwait(false);
 
-            _readers.Remove(reader);
+            Unregister(reader);
         }
 
         GraphReadCleanup.Throw(failure);
     }
 
+    private void Register(
+        IAsyncDisposable reader
+    )
+    {
+        lock (_gate)
+        {
+            _readers.Add(reader);
+        }
+    }
+
+    private void Unregister(
+        IAsyncDisposable reader
+    )
+    {
+        lock (_gate)
+        {
+            _readers.Remove(reader);
+        }
+    }
+
+    private bool TryPeekLast(
+        [NotNullWhen(true)] out IAsyncDisposable? reader
+    )
+    {
+        lock (_gate)
+        {
+            reader = _readers.Count == 0
+                ? null
+                : _readers[^1];
+
+            return reader is not null;
+        }
+    }
+
+    // WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+    // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+    // offers only DisposeAsync.
     private sealed class Pending<T> : IAsyncDisposable
     {
         private readonly Task<T> _operation;
@@ -141,7 +183,7 @@ internal sealed class GraphEffectLifetime
             }
             finally
             {
-                _lifetime._readers.Remove(this);
+                _lifetime.Unregister(this);
             }
 
             GraphReadCleanup.Throw(failure);

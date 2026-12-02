@@ -72,7 +72,7 @@ internal static class GraphResultLookupLayout
                 nameof(eligible));
         }
 
-        var selected = new List<int>();
+        List<int> selected = [];
 
         for (var index = 0; index < tuples.Count; index++)
         {
@@ -139,7 +139,7 @@ internal static class GraphResultLookupLayout
             ? Columns("E")
             : edge;
 
-        var tuples = new List<IReadOnlyList<string>>();
+        List<IReadOnlyList<string>> tuples = [];
 
         if (role is 0 or 2)
         {

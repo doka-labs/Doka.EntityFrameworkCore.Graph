@@ -46,18 +46,18 @@ public sealed class ProviderNativeCommandProbeTests
         // Assert
         Assert.Equal(23, Convert.ToInt32(value, CultureInfo.InvariantCulture));
 
-        if (database.Target.IsSqlServer)
-        {
-            Assert.Equal("unavailable", direct.Granularity);
-
-            return;
-        }
-
         // WHY: Positive controls test observer coverage, not a machine-dependent performance threshold.
         Assert.True(ef.Starts > 0);
         Assert.Equal(4, direct.Starts);
 
-        if (database.Target.IsSqlite)
+        if (database.Target.IsSqlServer)
+        {
+            Assert.Equal("sqlclient-command-execution", direct.Granularity);
+            Assert.Null(direct.Stops);
+            Assert.Null(direct.ProtocolBytesWritten);
+            Assert.Null(direct.Statements);
+        }
+        else if (database.Target.IsSqlite)
         {
             Assert.Null(direct.Stops);
             Assert.Null(direct.ProtocolBytesWritten);
@@ -106,10 +106,7 @@ public sealed class ProviderNativeCommandProbeTests
         Assert.Equal(before, afterUnrelated);
         Assert.Equal(detached, afterDetached);
 
-        if (!database.Target.IsSqlServer)
-        {
-            Assert.Equal(1, other.Starts);
-        }
+        Assert.Equal(1, other.Starts);
     }
 
     /// <summary>Distinguishes a stopped failed PostgreSQL command from a successful completion.</summary>

@@ -14,6 +14,8 @@ internal abstract partial class GraphRelationalMutationExecutor
         return QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(binding);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     internal override Task<GraphGroupReceipt> ExecuteGroupAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey> writer,
         Func<GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> work,

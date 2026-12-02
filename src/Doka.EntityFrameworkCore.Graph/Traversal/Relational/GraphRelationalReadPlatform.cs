@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Supplies native session and canonical-value facts to the shared bounded EF reader.</summary>
 /// <remarks>Database alias resolution belongs to SQL; the comparer consumes only stored canonical values.</remarks>
 internal abstract class GraphRelationalReadPlatform
@@ -14,6 +17,8 @@ internal abstract class GraphRelationalReadPlatform
         CancellationToken cancellationToken
     );
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Constrains a native ordered population after the complete preceding physical key.</summary>
     /// <remarks>Preserves native type ordering, collation and NULL rules without inferring CLR key order.</remarks>
     internal abstract IQueryable SeekAfter(
@@ -29,63 +34,4 @@ internal abstract class GraphRelationalReadPlatform
         GraphKeyDescriptor key
     )
         where T : notnull;
-}
-
-/// <summary>Owns provider read resources while borrowing the Host context and read transaction.</summary>
-internal abstract class GraphRelationalReadSession : IAsyncDisposable
-{
-    /// <summary>Gets the writer's mutation boundary when this read session is borrowed by a mutation.</summary>
-    internal GraphRelationalMutationBoundary? MutationBoundary { get; private set; }
-
-    /// <summary>Gets the borrowed context whose model and native session were validated at acquisition.</summary>
-    internal abstract DbContext Context { get; }
-
-    /// <summary>Gets the single operation whose budgets and native read view this owner serves.</summary>
-    internal abstract GraphExecutionScope Execution { get; }
-
-    /// <inheritdoc />
-    public abstract ValueTask DisposeAsync();
-
-    /// <summary>Binds one real writer boundary without allowing another scope to replace its DDL evidence.</summary>
-    internal void BindMutationBoundary(
-        GraphRelationalMutationBoundary boundary
-    )
-    {
-        ArgumentNullException.ThrowIfNull(boundary);
-
-        if (MutationBoundary is { } previous
-            && !ReferenceEquals(previous, boundary))
-        {
-            throw new GraphQueryException(
-                GraphQueryFailureReason.InvalidRequest,
-                "A native read session already belongs to another mutation boundary.");
-        }
-
-        MutationBoundary = boundary;
-    }
-
-    /// <summary>Rejects changed native ownership, another execution, cancellation and expired budgets.</summary>
-    internal abstract void Validate(
-        GraphExecutionScope execution,
-        CancellationToken cancellationToken
-    );
-
-    /// <summary>Validates captured native ownership during cleanup without an expired search budget.</summary>
-    internal abstract void ValidateCleanup(
-        CancellationToken cancellationToken
-    );
-
-    /// <summary>Captures the actual native coordinate domain for a same-session database workspace.</summary>
-    internal abstract ValueTask<GraphNativeValueFacts> QualifyWorkspaceCoordinateAsync(
-        GraphModelDescriptor definition,
-        GraphKeyComponentDescriptor component,
-        CancellationToken cancellationToken,
-        IProperty? installedColumn = null
-    );
-
-    /// <summary>Qualifies the native read view for the actual mapped populations consumed by this operation.</summary>
-    internal abstract ValueTask RequireReadViewAsync(
-        IReadOnlyList<IEntityType> consumedEntities,
-        CancellationToken cancellationToken
-    );
 }

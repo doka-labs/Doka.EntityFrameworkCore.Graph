@@ -1,0 +1,427 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
+
+internal sealed partial class NativeDatabase
+{
+    internal string Name { get; }
+
+    internal MariaDbTarget Target => _server.Target;
+
+    internal NativeServerFacts ServerFacts => _server.Facts;
+
+    internal SemaphoreSlim NativeLockObservationGate => _server.NativeLockObservationGate;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        DbContext[] contexts;
+        string[] pools;
+
+        lock (_gate)
+        {
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
+            contexts = _contexts.ToArray();
+
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
+            pools = _pools.ToArray();
+        }
+
+        List<Exception> failures = [];
+
+        foreach (var context in contexts)
+        {
+            try
+            {
+                await context.DisposeAsync();
+            }
+            catch (Exception error)
+            {
+                failures.Add(error);
+            }
+        }
+
+        foreach (var pool in pools)
+        {
+            try
+            {
+                await using var connection = new MySqlConnection(pool);
+
+                // WHY: This pool key contains the freshly claimed database; no unrelated host pool is cleared.
+                await MySqlConnection.ClearPoolAsync(connection, CancellationToken.None);
+            }
+            catch (Exception error)
+            {
+                failures.Add(error);
+            }
+        }
+
+        try
+        {
+            await using var connection = await _server.OpenAdministrationAsync(CancellationToken.None);
+            await using var command = connection.CreateCommand();
+            command.CommandText = $$"""DROP DATABASE `{{Name}}`""";
+            await command.ExecuteNonQueryAsync(CancellationToken.None);
+            _removed(this);
+        }
+        catch (Exception error)
+        {
+            failures.Add(error);
+        }
+
+        if (failures.Count != 0)
+        {
+            // WHY: The shared server is still owned here; its logs disappear when assembly teardown removes it.
+            throw await _server.CaptureCleanupFailureAsync(failures);
+        }
+    }
+
+    internal NativeContext CreateContext(
+        long tenant = 0,
+        bool pooling = false,
+        bool reset = true,
+        Action<GraphOptionsBuilder>? graphOptions = null,
+        IModel? model = null,
+        IInterceptor? interceptor = null
+    )
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        var builder = new DbContextOptionsBuilder<NativeContext>();
+        ConfigureOptions(builder, pooling, reset, graphOptions, ownedServices: true);
+
+        if (interceptor is not null and not ISingletonInterceptor)
+        {
+            builder.AddInterceptors(interceptor);
+        }
+
+        if (model is not null)
+        {
+            builder.UseModel(model);
+        }
+
+        // WHY: EF's explicit-root contract requires singleton interceptors in DI, while its immutable
+        // options comparison still provides the exact native/Graph profile identity for root reuse.
+        var profile = new DbContextOptionsBuilder<NativeContext>(builder.Options)
+            .AddInterceptors(NativeCommandProbe.SharedMaterialization, NativeCommandProbe.SharedCompilation);
+
+        if (interceptor is ISingletonInterceptor)
+        {
+            profile.AddInterceptors(interceptor);
+        }
+
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+            builder.UseInternalServiceProvider(_serviceProviders.GetOrCreate(profile.Options));
+            var context = new NativeContext(builder.Options)
+            {
+                Configuration = _configure,
+                UseHostFilters = _hostFilters,
+                UseAccessRuleFilter = _accessRuleFilter,
+                TenantId = tenant,
+                EngineVersion = Target.ServerVersion,
+            };
+
+            _contexts.Add(context);
+
+            return context;
+        }
+    }
+
+    /// <summary>Seeds one flat physical Host row using its actual scalar mappings, without claiming coverage.</summary>
+    internal static async Task InsertMappedFixtureRowAsync(
+        NativeContext context,
+        object row,
+        CancellationToken cancellationToken
+    )
+    {
+        var entity = context.Model.FindEntityType(row.GetType())
+            ?? throw new InvalidOperationException("The fixture row must have an actual mapped CLR entity type.");
+
+        if (entity
+                .GetTableMappings()
+                .Count()
+            != 1)
+        {
+            throw new InvalidOperationException("This fixture seed supports exactly one physical table.");
+        }
+
+        var values = new Dictionary<string, object?>();
+
+        foreach (var property in entity.GetProperties())
+        {
+            var member = property.PropertyInfo
+                ?? throw new InvalidOperationException("Fixture rows must explicitly supply every scalar property.");
+
+            values.Add(property.Name, member.GetValue(row));
+        }
+
+        await InsertMappedFixtureValuesAsync(context, entity, values, cancellationToken);
+    }
+
+    /// <summary>Seeds explicit private-table oracle values and optionally returns its actual native identity.</summary>
+    internal static async Task InsertMappedFixtureRowAsync(
+        NativeContext context,
+        string entityName,
+        Dictionary<string, object> row,
+        CancellationToken cancellationToken,
+        string? generatedProperty = null
+    )
+    {
+        var entity = context.Model.FindEntityType(entityName)!;
+
+        // WHY: Missing values deliberately use the installed DDL defaults. No coverage or
+        // generated identity is inferred from the test's insertion order.
+        var values = row.ToDictionary(pair => pair.Key, pair => (object?)pair.Value, StringComparer.Ordinal);
+        var generated = await InsertMappedFixtureValuesAsync(
+            context,
+            entity,
+            values,
+            cancellationToken,
+            generatedProperty);
+
+        if (generated is { } actual)
+        {
+            row.Add(generatedProperty!, actual);
+        }
+    }
+
+    private static async Task<ulong?> InsertMappedFixtureValuesAsync(
+        NativeContext context,
+        IEntityType entity,
+        IReadOnlyDictionary<string, object?> row,
+        CancellationToken cancellationToken,
+        string? generatedProperty = null
+    )
+    {
+        var table = StoreObjectIdentifier.Table(entity.GetTableName()!, entity.GetSchema());
+        var helper = context.GetService<ISqlGenerationHelper>();
+        List<string> columns = [];
+        List<string> values = [];
+        ulong? generated = null;
+        await context.Database.OpenConnectionAsync(cancellationToken);
+
+        try
+        {
+            await using var command = context
+                .Database
+                .GetDbConnection()
+                .CreateCommand();
+
+            command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
+
+            foreach (var (propertyName, value) in row)
+            {
+                var property = entity.FindProperty(propertyName)
+                    ?? throw new InvalidOperationException("The fixture supplied an unmapped scalar property.");
+
+                var column = property.GetColumnName(table)
+                    ?? throw new InvalidOperationException("Every fixture scalar must belong to its physical table.");
+
+                var name = "fixture" + values.Count.ToString(CultureInfo.InvariantCulture);
+                columns.Add(helper.DelimitIdentifier(column));
+                values.Add("@" + name);
+                command.Parameters.Add(
+                    property
+                        .GetRelationalTypeMapping()
+                        .CreateParameter(
+                            command,
+                            name,
+                            value,
+                            property.IsNullable));
+            }
+
+            // WHY: Initial/adversarial rows precede the independently constructed coverage oracle.
+            // Ordinary EF saves intentionally cannot establish or alter that private relation.
+            command.CommandText = $$"""
+                INSERT INTO {{helper.DelimitIdentifier(table.Name, table.Schema)}} ({{string.Join(", ", columns)}})
+                VALUES ({{string.Join(", ", values)}})
+                """;
+
+            if (await command.ExecuteNonQueryAsync(cancellationToken) != 1)
+            {
+                throw new InvalidOperationException("The fixture insert must persist exactly its supplied row.");
+            }
+
+            if (generatedProperty is not null)
+            {
+                var property = entity.FindProperty(generatedProperty)
+                    ?? throw new InvalidOperationException("The fixture identity property must be mapped.");
+
+                if (property.ClrType != typeof(ulong)
+                    || property.ValueGenerated is not ValueGenerated.OnAdd)
+                {
+                    throw new InvalidOperationException(
+                        "The fixture identity must be its declared unsigned native ID.");
+                }
+
+                command.Parameters.Clear();
+                command.CommandText = "SELECT LAST_INSERT_ID()";
+                generated = Convert.ToUInt64(
+                    await command.ExecuteScalarAsync(cancellationToken),
+                    CultureInfo.InvariantCulture);
+
+                if (generated is 0)
+                {
+                    throw new InvalidOperationException("The native fixture did not generate its actual identity.");
+                }
+            }
+        }
+        finally
+        {
+            await context.Database.CloseConnectionAsync();
+        }
+
+        return generated;
+    }
+
+    /// <summary>Includes a custom host context in this same database owner's eventual cleanup.</summary>
+    internal void TrackContext(
+        DbContext context
+    )
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+
+        lock (_gate)
+        {
+            // WHY: Disposal can snapshot ownership while this registration is waiting for the gate.
+            // Recheck under that same gate so a newly accepted context cannot escape its snapshot.
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
+            _contexts.Add(context);
+        }
+    }
+
+    internal void ConfigureOptions(
+        DbContextOptionsBuilder options,
+        bool pooling,
+        bool reset,
+        Action<GraphOptionsBuilder>? graphOptions = null,
+        Action<IServiceCollection>? configureServices = null,
+        bool observeSingletons = true
+    )
+    {
+        ConfigureOptions(options, pooling, reset, graphOptions, ownedServices: true);
+        UseOwnedServices(options, configureServices, observeSingletons);
+    }
+
+    /// <summary>Retains actual EF replacement APIs and fresh-cache controls in tests of their behavior.</summary>
+    internal void ConfigureAutomaticOptions(
+        DbContextOptionsBuilder options,
+        bool pooling,
+        bool reset
+    ) => ConfigureOptions(options, pooling, reset, graphOptions: null, ownedServices: false);
+
+    /// <summary>Owns native services without rewriting options or parsing EF replacement metadata.</summary>
+    internal void UseOwnedServices(
+        DbContextOptionsBuilder options,
+        Action<IServiceCollection>? configureServices = null,
+        bool observeSingletons = true
+    )
+    {
+        var profile = new DbContextOptionsBuilder(options.Options);
+
+        if (observeSingletons)
+        {
+            profile.AddInterceptors(NativeCommandProbe.SharedMaterialization, NativeCommandProbe.SharedCompilation);
+        }
+
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+            options.UseInternalServiceProvider(_serviceProviders.GetOrCreate(profile.Options, configureServices));
+        }
+    }
+
+    /// <summary>Keeps ordinary owned services separate from caller-controlled replacement profiles.</summary>
+    private void ConfigureOptions(
+        DbContextOptionsBuilder options,
+        bool pooling,
+        bool reset,
+        Action<GraphOptionsBuilder>? graphOptions,
+        bool ownedServices
+    )
+    {
+        ConfigureNativeOptions(
+            options,
+            pooling,
+            reset,
+            provider =>
+            {
+                if (graphOptions is null)
+                {
+                    provider.UseGraphs();
+                }
+                else
+                {
+                    provider.UseGraphs(graphOptions);
+                }
+            },
+            ownedServices);
+    }
+
+    /// <summary>Configures the owned transport while the caller selects the real native extension order.</summary>
+    internal void ConfigureNativeOptions(
+        DbContextOptionsBuilder options,
+        bool pooling,
+        bool reset,
+        Action<MySqlDbContextOptionsBuilder> configureProvider,
+        Action<IServiceCollection>? configureServices = null,
+        bool observeSingletons = true
+    )
+    {
+        ConfigureNativeOptions(options, pooling, reset, configureProvider, ownedServices: true);
+        UseOwnedServices(options, configureServices, observeSingletons);
+    }
+
+    /// <summary>Configures native transport while explicit roots receive their own singleton services.</summary>
+    private void ConfigureNativeOptions(
+        DbContextOptionsBuilder options,
+        bool pooling,
+        bool reset,
+        Action<MySqlDbContextOptionsBuilder> configureProvider,
+        bool ownedServices
+    )
+    {
+        ArgumentNullException.ThrowIfNull(configureProvider);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        var connectionString = _server.ConnectionString(Name, pooling, reset);
+
+        if (pooling)
+        {
+            lock (_gate)
+            {
+                // WHY: A pool key becomes owned only before disposal takes its protected snapshot.
+                ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
+                _pools.Add(connectionString);
+            }
+        }
+
+        options
+            .UseMySql(connectionString, Target.NativeVersion, configureProvider)
+            .AddInterceptors(Probe);
+
+        if (ownedServices)
+        {
+            return;
+        }
+
+        options.ReplaceService<IModelCacheKeyFactory, NativeModelCacheKeyFactory>();
+
+        var replacements = options.Options.FindExtension<CoreOptionsExtension>()
+            ?.ReplacedServices;
+
+        // WHY: This explicit Host profile disables every aggregate. Unreachable singleton observers
+        // would retain a second equivalent service container beside the ordinary no-callback profile.
+        if (replacements is null
+            || !replacements.TryGetValue((typeof(IInterceptors), null), out var selected)
+            || selected != typeof(NativeNullInterceptors))
+        {
+            options.AddInterceptors(NativeCommandProbe.SharedMaterialization, NativeCommandProbe.SharedCompilation);
+        }
+    }
+}

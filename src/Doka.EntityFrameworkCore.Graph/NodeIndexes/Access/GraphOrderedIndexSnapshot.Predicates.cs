@@ -7,6 +7,9 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     private GraphNodeIndexTables Tables => _binding.Descriptor.Tables
         ?? throw new GraphMappingException("The selected index has no database storage mapping.");
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private IQueryable<Dictionary<string, object>> Select(
         GraphNodeIndexGenerationStore<TNodeKey> store,
         Selection selection
@@ -33,6 +36,9 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         return source.Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(predicate, row));
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private IQueryable<Dictionary<string, object>> SelectNode(
         GraphNodeIndexGenerationStore<TNodeKey> store,
         TNodeKey nodeKey
@@ -64,6 +70,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
             .Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(predicate, row));
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private Expression Boundary(
         ParameterExpression row,
         ReadOnlySpan<object?> values,
@@ -152,18 +160,4 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
             .FindEntityType(Tables.NodeEntityName)
             ?.FindProperty(name)
         ?? throw new GraphMappingException("The ordered index storage coordinate is missing.");
-}
-
-/// <summary>Shares the same non-generic native marker metadata across every closed index facade.</summary>
-internal static class GraphNodeIndexComparisonMarkers
-{
-    internal static readonly MethodInfo GreaterThan = typeof(GraphPagingQuery).GetMethod(
-            nameof(GraphPagingQuery.NativeGreaterThan),
-            BindingFlags.Static | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException("The qualified native comparison marker is missing.");
-
-    internal static readonly MethodInfo LessThan = typeof(GraphPagingQuery).GetMethod(
-            "NativeLessThan",
-            BindingFlags.Static | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException("The qualified native comparison marker is missing.");
 }

@@ -1,12 +1,15 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Owns bounded native comparisons for selected virtual text coordinates in one graph request.</summary>
 /// <remarks>Pure nontext coordinates retain their existing expression and allocation path.</remarks>
 internal sealed class GraphRelationalNativeGraphDomains
 {
     private readonly GraphModelDescriptor _definition;
     private readonly Dictionary<GraphKeyComponentDescriptor, GraphNativeValueFacts> _facts = [];
-    private readonly object _graphKey;
+    private readonly GraphInstanceKey _graphKey;
     private readonly Dictionary<(GraphKeyComponentDescriptor, GraphKeyComponentDescriptor), Expression> _pairs = [];
     private readonly GraphRelationalReadPlatform _platform;
     private readonly Dictionary<GraphKeyComponentDescriptor, Expression> _predicates = [];
@@ -16,7 +19,7 @@ internal sealed class GraphRelationalNativeGraphDomains
     private GraphRelationalNativeGraphDomains(
         GraphRelationalReadSession session,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalReadPlatform platform
     )
     {
@@ -32,7 +35,7 @@ internal sealed class GraphRelationalNativeGraphDomains
     internal static async ValueTask<GraphRelationalNativeGraphDomains?> OpenAsync(
         GraphRelationalReadSession session,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalReadPlatform platform,
         CancellationToken cancellationToken,
         GraphSourceDescriptor? selectedSource = null
@@ -63,7 +66,7 @@ internal sealed class GraphRelationalNativeGraphDomains
     }
 
     /// <summary>Joins an explicitly selected feature source without activating unrelated temporal sources.</summary>
-    internal async ValueTask PrepareSourceAsync(
+    internal async Task PrepareSourceAsync(
         GraphSourceDescriptor source,
         CancellationToken cancellationToken
     )
@@ -74,7 +77,7 @@ internal sealed class GraphRelationalNativeGraphDomains
         }
 
         var key = source.GraphKey!;
-        var values = GraphRelationalProjection.Split(key, _graphKey);
+        var values = _graphKey.Split(key);
 
         for (var index = 0; index < key.Components.Count; index++)
         {
@@ -101,7 +104,7 @@ internal sealed class GraphRelationalNativeGraphDomains
     private Expression Predicate(
         GraphSourceDescriptor source,
         Expression row,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         if (source.GraphKey is not { } key)
@@ -109,7 +112,7 @@ internal sealed class GraphRelationalNativeGraphDomains
             return Expression.Constant(true);
         }
 
-        var values = GraphRelationalProjection.Split(key, graphKey);
+        var values = graphKey.Split(key);
 
         return GraphRelationalProjection.EqualComponents(
             key,
@@ -124,7 +127,7 @@ internal sealed class GraphRelationalNativeGraphDomains
     internal static Expression ScopePredicate(
         GraphSourceDescriptor source,
         Expression row,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalNativeGraphDomains? domains
     )
     {
@@ -138,7 +141,7 @@ internal sealed class GraphRelationalNativeGraphDomains
             return Expression.Constant(true);
         }
 
-        var values = GraphRelationalProjection.Split(key, graphKey);
+        var values = graphKey.Split(key);
 
         return GraphRelationalProjection.EqualComponents(
             key,
@@ -200,6 +203,8 @@ internal sealed class GraphRelationalNativeGraphDomains
             : new Comparison(component, null);
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private Expression Equality(
         object? literal,
         object? value,
@@ -311,11 +316,11 @@ internal sealed class GraphRelationalNativeGraphDomains
 
     private static bool NeedsNativeAlias(
         GraphSourceDescriptor source,
-        object graphKey
+        GraphInstanceKey graphKey
     )
     {
         var key = source.GraphKey!;
-        var values = GraphRelationalProjection.Split(key, graphKey);
+        var values = graphKey.Split(key);
 
         // WHY: Keep ordered index access to compare each key component with its corresponding supplied value.
         // ReSharper disable once LoopCanBeConvertedToQuery
@@ -331,6 +336,8 @@ internal sealed class GraphRelationalNativeGraphDomains
         return false;
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static bool Exact(
         GraphKeyComponentDescriptor component,
         object? value

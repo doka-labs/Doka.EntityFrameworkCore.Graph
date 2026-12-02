@@ -28,7 +28,7 @@ public sealed class GraphNodeIndexLifecycleTests
                 var store = new GraphNodeIndexGenerationStore<long>(
                     fixture.Binding.HostBinding,
                     fixture.Index,
-                    1,
+                    GraphInstanceKey.Of(1),
                     session);
 
                 await store.WriteGenerationAsync(generation, null, 0, new EmptyNodes(), currentCancellationToken);
@@ -75,9 +75,10 @@ public sealed class GraphNodeIndexLifecycleTests
                 var store = new GraphNodeIndexGenerationStore<long>(
                     fixture.Binding.HostBinding,
 
+                    // WHY: RunAsync awaits this callback before the fixture disposes its context.
                     // ReSharper disable once AccessToDisposedClosure
                     fixture.Index,
-                    1,
+                    GraphInstanceKey.Of(1),
                     session);
 
                 var generation = Guid.NewGuid();
@@ -128,6 +129,8 @@ public sealed class GraphNodeIndexLifecycleTests
         Assert.False(called);
     }
 
+    // WHY: Releasing it runs database I/O (ending the transaction and closing the context and connection), which this
+    // code performs only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
     private sealed class Fixture : IAsyncDisposable
     {
         private readonly SqliteConnection _connection;

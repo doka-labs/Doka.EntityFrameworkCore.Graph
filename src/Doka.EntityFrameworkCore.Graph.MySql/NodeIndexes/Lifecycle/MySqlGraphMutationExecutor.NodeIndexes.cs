@@ -53,7 +53,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphNodeIndexLifecy
                     .NodeIndexAsync(
                         scope,
                         Binding,
-                        OperationBinding.Graph.Key,
+                        OperationBinding.GraphInstance,
                         _index,
                         SourceGuard,
                         cancellationToken)
@@ -64,12 +64,14 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphNodeIndexLifecy
                 .ConfigureAwait(false);
 
             SealSourceBefore();
-            await using var session = await MySqlGraphNodeIndexReadSession
+            var session = await MySqlGraphNodeIndexReadSession
                 .BorrowAsync(
                     scope,
                     Binding,
                     cancellationToken)
                 .ConfigureAwait(false);
+
+            await using var sessionDisposal = session.ConfigureAwait(false);
 
             var result = await _action(session, scope.Boundary, cancellationToken)
                 .ConfigureAwait(false);
@@ -88,7 +90,9 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphNodeIndexLifecy
             return result;
         }
 
-        private async ValueTask ProtectPrivateRowsAsync(
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
+        private async Task ProtectPrivateRowsAsync(
             MySqlGraphMutationScope scope,
             CancellationToken cancellationToken
         )

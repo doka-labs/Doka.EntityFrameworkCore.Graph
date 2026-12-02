@@ -2,7 +2,11 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalTemporalWritePlan
 {
-    private async ValueTask AvailabilityAsync(
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
+    private async Task AvailabilityAsync(
         GraphAvailabilityMutationOperation operation,
         GraphWindowSet input,
         CancellationToken cancellationToken
@@ -72,27 +76,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
             if (!GraphTemporalWriteValues.SameAvailability(before, after))
             {
-                var assignments = new Dictionary<IProperty, object?>();
-                Put(
-                    assignments,
-                    start,
-                    after.Count == 0
-                        ? null
-                        : after[0].Start);
-
-                Put(
-                    assignments,
-                    end,
-                    after.Count == 0
-                        ? null
-                        : after[0].End);
-
-                if (presence is not null)
-                {
-                    Put(assignments, presence, after.Count != 0);
-                }
-
-                Add(_owner.Source, _owner, assignments);
+                Add(_owner.Source, _owner, SingleInterval(start, end, presence, after));
             }
         }
         else if (presence is null
@@ -111,7 +95,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
         using var owned = new GraphRetainedValueBuffer<GraphTimeWindow>(_store.Execution, 4);
         using var independent = new GraphRetainedValueBuffer<GraphTimeWindow>(_store.Execution, 4);
-        var captured = new List<GraphRelationalMutationRow>();
+        List<GraphRelationalMutationRow> captured = [];
 
         try
         {
@@ -150,17 +134,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
             var beforeOwned = GraphWindowSet.Create(owned.Span, Policy);
             var host = GraphWindowSet.Create(independent.Span, Policy);
 
-            if ((operation is GraphAvailabilityMutationOperation.Replace
-                    && host.Except(input)
-                        .Count
-                    != 0)
-                || (operation is GraphAvailabilityMutationOperation.Withdraw
-                    && host.Intersect(input)
-                        .Count
-                    != 0))
-            {
-                throw Invalid("The requested availability change would rewrite an independent Host contribution.");
-            }
+            RequireHostUntouched(operation, input, host);
 
             if (start is null)
             {
@@ -178,15 +152,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                         throw Unsupported("One graph-owned window destination is required for the new coverage.");
                     }
 
-                    // WHY: Keep ordered index access to record removal of graph-owned captures in their existing order.
-                    // ReSharper disable once ForCanBeConvertedToForeach
-                    for (var index = 0; index < captured.Count; index++)
-                    {
-                        if (captured[index].Source.GraphOwned)
-                        {
-                            Add(captured[index].Source, captured[index], null);
-                        }
-                    }
+                    RemoveOwned(captured);
 
                     for (var index = 0; index < after.Count; index++)
                     {
@@ -201,15 +167,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
             }
             else if (operation is GraphAvailabilityMutationOperation.Replace)
             {
-                // WHY: Keep ordered index access to record removal of graph-owned captures in their existing order.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var index = 0; index < captured.Count; index++)
-                {
-                    if (captured[index].Source.GraphOwned)
-                    {
-                        Add(captured[index].Source, captured[index], null);
-                    }
-                }
+                RemoveOwned(captured);
             }
             else if (windows.Length != 0
                 && input.Count != 0)
@@ -233,112 +191,72 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         }
     }
 
-    private async ValueTask RecurrencesAsync(
-        GraphSourceDescriptor source,
-        GraphAvailabilityMutationOperation operation,
-        GraphWindowSet input,
-        CancellationToken cancellationToken
+    // WHY: Mapped column values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+    // object.
+    private static Dictionary<IProperty, object?> SingleInterval(
+        GraphRoleDescriptor start,
+        GraphRoleDescriptor end,
+        GraphRoleDescriptor? presence,
+        GraphWindowSet after
     )
     {
-        await foreach (var row in GraphTemporalRows
-            .ReadOwnedAsync(_store, source, _owner, cancellationToken)
+        var assignments = new Dictionary<IProperty, object?>();
+        Put(
+            assignments,
+            start,
+            after.Count == 0
+                ? null
+                : after[0].Start);
 
-            // WHY: ReadOwnedAsync already receives the same token;
-            // keep the enumeration cancellation contract explicit.
-            // ReSharper disable once RedundantWithCancellation
-            .WithCancellation(cancellationToken)
-            .ConfigureAwait(false))
+        Put(
+            assignments,
+            end,
+            after.Count == 0
+                ? null
+                : after[0].End);
+
+        if (presence is not null)
         {
-            using (row)
-            {
-                if (operation is GraphAvailabilityMutationOperation.Replace)
-                {
-                    var clear = source
-                        .Roles
-                        .Where(role => role.Kind is GraphRoleKind.RecurrenceClear)
-                        .ToArray();
+            Put(assignments, presence, after.Count != 0);
+        }
 
-                    if (clear.Any(role => (role.Flags & GraphRoleFlags.DeleteOnClear) != 0))
-                    {
-                        await DeleteExceptionsAsync(row, true, cancellationToken)
-                            .ConfigureAwait(false);
+        return assignments;
+    }
 
-                        Add(source, row, null);
-                    }
-                    else if (clear.Length != 0)
-                    {
-                        await DeleteExceptionsAsync(row, false, cancellationToken)
-                            .ConfigureAwait(false);
+    private static void RequireHostUntouched(
+        GraphAvailabilityMutationOperation operation,
+        GraphWindowSet input,
+        GraphWindowSet host
+    )
+    {
+        var touched = operation switch
+        {
+            GraphAvailabilityMutationOperation.Replace => host.Except(input)
+                    .Count
+                != 0,
+            GraphAvailabilityMutationOperation.Withdraw => host.Intersect(input)
+                    .Count
+                != 0,
+            _ => false,
+        };
 
-                        var assignments = new Dictionary<IProperty, object?>();
-
-                        foreach (var assignment in clear)
-                        {
-                            Put(assignments, assignment, assignment.Constant!.Value);
-                        }
-
-                        if (!await _store
-                            .MatchAsync(row, assignments, cancellationToken)
-                            .ConfigureAwait(false))
-                        {
-                            Add(source, row, assignments);
-                        }
-                    }
-                    else
-                    {
-                        throw Invalid("The recurrence contribution declares no clear action.");
-                    }
-                }
-                else if (input.Count != 0)
-                {
-                    var exceptions = Children(source)
-                        .Where(child => child.Kind is GraphSourceKind.Window
-                            && child.GraphOwned)
-                        .ToArray();
-
-                    if (exceptions.Length != 1)
-                    {
-                        throw Unsupported("Recurrence withdrawal requires one graph-owned exception destination.");
-                    }
-
-                    for (var index = 0; index < input.Count; index++)
-                    {
-                        var values = await GraphTemporalRows
-                            .ChildValuesAsync(_store, exceptions[0], row, cancellationToken)
-                            .ConfigureAwait(false);
-
-                        PutWindow(values, exceptions[0], input[index]);
-                        Add(exceptions[0], null, values);
-                    }
-                }
-            }
+        if (touched)
+        {
+            throw Invalid("The requested availability change would rewrite an independent Host contribution.");
         }
     }
 
-    private async ValueTask DeleteExceptionsAsync(
-        GraphRelationalMutationRow rule,
-        bool deletingRule,
-        CancellationToken cancellationToken
+    private void RemoveOwned(
+        List<GraphRelationalMutationRow> captured
     )
     {
-        foreach (var source in Children(rule.Source))
+        // WHY: Keep ordered index access to record removal of graph-owned captures in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < captured.Count; index++)
         {
-            await foreach (var row in GraphTemporalRows
-                .ReadOwnedAsync(_store, source, rule, cancellationToken)
-
-                // WHY: ReadOwnedAsync already receives the same token;
-                // keep the enumeration cancellation contract explicit.
-                // ReSharper disable once RedundantWithCancellation
-                .WithCancellation(cancellationToken)
-                .ConfigureAwait(false))
+            if (captured[index].Source.GraphOwned)
             {
-                using (row)
-                {
-                    if (GraphTemporalWriteValues.ShouldDeleteExceptionOnClear(source.GraphOwned, deletingRule))
-                    {
-                        Add(source, row, null);
-                    }
-                }
+                Add(captured[index].Source, captured[index], null);
             }
         }
     }
@@ -385,6 +303,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         rows.Clear();
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     private static void PutWindow(
         Dictionary<IProperty, object?> values,
         GraphSourceDescriptor source,

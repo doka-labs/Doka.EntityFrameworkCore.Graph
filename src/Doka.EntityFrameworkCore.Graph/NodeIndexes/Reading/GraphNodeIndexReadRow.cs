@@ -6,6 +6,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal sealed class GraphNodeIndexReadRow<TNodeKey>
     where TNodeKey : notnull
 {
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal GraphNodeIndexReadRow(
         TNodeKey key,
         int sourceOrdinal,
@@ -23,7 +25,11 @@ internal sealed class GraphNodeIndexReadRow<TNodeKey>
 
     internal TNodeKey Key { get; private set; }
     internal int SourceOrdinal { get; }
+
     internal double[] Coordinates { get; }
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     internal object?[] SortValues { get; }
 
     /// <summary>Gets native absent, unique or ambiguous physical identity qualification before publication.</summary>

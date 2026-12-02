@@ -30,7 +30,7 @@ public sealed class CalendarClockMapTests
             new(origin + 3, DateTime.MaxValue.Ticks + 1, 0),
         ];
 
-        var observed = new List<(long[] Expected, long[] Actual)>();
+        List<(long[] Expected, long[] Actual)> observed = [];
 
         // Act
         for (var local = origin - 4; local <= origin + 8; local++)

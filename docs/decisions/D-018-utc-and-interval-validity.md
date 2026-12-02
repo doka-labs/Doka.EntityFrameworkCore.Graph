@@ -237,6 +237,9 @@ those are separate journey rules.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -246,12 +249,12 @@ those are separate journey rules.
 - [UTC tests](../../tests/Doka.Graph.Tests/Validity/GraphTimePolicyTests.cs) and [window-set tests](../../tests/Doka.Graph.Tests/Validity/GraphWindowSetTests.cs) include independent predicate and tick-set expectations.
 
 The independent pure execution results are recorded under Confirmation.
-Confirmation of the native adapter paths is still outstanding.
-Existing contract groups in [D-005](D-005-contract-and-acceptance-case-traceability.md)
-include V010, V014, V020-V021, V046, V050, V060, V070, V072, V074,
-V076-V078, V094, V102, V106, V114 and V118. The
-[coverage ledger](../evidence/coverage.md) distinguishes pure behavior from native
-mapping, storage, mutation and journey qualification.
+Confirmation of the native adapter paths is still outstanding. Existing contract
+groups in [D-005](D-005-contract-and-acceptance-case-traceability.md) include
+V010, V014, V020-V021, V046, V050, V060, V070, V072, V074, V076-V078, V094,
+V102, V106, V114 and V118. Pure behavior is tested in the core tests; native
+mapping, storage, mutation and journey behavior in the native and provider
+tests.
 
 ### Sources
 

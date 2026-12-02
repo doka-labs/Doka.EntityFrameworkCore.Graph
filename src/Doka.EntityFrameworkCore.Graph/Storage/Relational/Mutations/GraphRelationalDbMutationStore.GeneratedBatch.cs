@@ -19,29 +19,11 @@ internal sealed partial class GraphRelationalDbMutationStore
             .ConfigureAwait(false);
 
         var properties = GraphRelationalMutationSelection.Snapshot(Binding.Descriptor, source.Metadata);
-        var root = Root(source, GraphKey);
-        var row = Expression.Parameter(root.ElementType, "generatedBatchOriginal");
-        var attribution = GraphGeneratedLocator.Predicate(row, locators);
-        root = GraphRelationalSourceQuery.Where(root, Expression.Lambda(attribution.Match, row));
-        var cells = new Expression[properties.Count + 1];
-        cells[0] = Expression.Convert(attribution.Ordinal, typeof(object));
-
-        for (var index = 0; index < properties.Count; index++)
-        {
-            cells[index + 1] = Expression.Convert(
-                GraphRelationalProjection.Property(row, properties[index]),
-                typeof(object));
-        }
-
-        var query = GraphRelationalSourceQuery
-            .Select<object?[]>(
-                root,
-                Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
-            .TagWith("doka-graph-generated-batch");
+        var query = GeneratedQuery(source, locators, properties);
 
         // WHY: One extra row proves multiplicity instead of trusting result order or silently truncating
         // an ambiguous native locator. The complete reader closes before a caller maintains derived state.
-        using var page = await GraphRelationalRows<object?[]>
+        using var read = await GraphRelationalRows<object?[]>
             .ReadAsync(
                 query,
                 Execution,
@@ -51,17 +33,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         Validate(cancellationToken);
 
-        if (page is not null
-            && page.Capacity < locators.Count + 1)
-        {
-            throw Execution.CreateBudgetExceededException(GraphBudgetKind.RetainedSearchStates);
-        }
-
-        if (page is null
-            || page.Count != locators.Count)
-        {
-            throw Invariant("Bundled generated readback requires one actual physical original per receipt.");
-        }
+        var page = GeneratedPage(read, locators.Count);
 
         var seen = new HashSet<long>();
         var reserved = 0L;
@@ -81,14 +53,10 @@ internal sealed partial class GraphRelationalDbMutationStore
 
                 Execution.Retain(1);
                 reserved++;
-                var values = new Dictionary<IProperty, object?>(properties.Count);
-
-                for (var field = 0; field < properties.Count; field++)
-                {
-                    values.Add(properties[field], page[index][field + 1]);
-                }
-
-                var original = new GraphRelationalMutationRow(source, values, Execution);
+                var original = new GraphRelationalMutationRow(
+                    source,
+                    GeneratedValues(properties, page[index]),
+                    Execution);
 
                 try
                 {
@@ -110,5 +78,72 @@ internal sealed partial class GraphRelationalDbMutationStore
         {
             Execution.Release(reserved + 1L);
         }
+    }
+
+    /// <summary>Selects the attributed originals of every generated locator with their input ordinal.</summary>
+    private IQueryable<object?[]> GeneratedQuery(
+        GraphSourceDescriptor source,
+        IReadOnlyList<GraphGeneratedLocator> locators,
+        IReadOnlyList<IProperty> properties
+    )
+    {
+        var root = Root(source);
+        var row = Expression.Parameter(root.ElementType, "generatedBatchOriginal");
+        var attribution = GraphGeneratedLocator.Predicate(row, locators);
+        root = GraphRelationalSourceQuery.Where(root, Expression.Lambda(attribution.Match, row));
+        var cells = new Expression[properties.Count + 1];
+        cells[0] = Expression.Convert(attribution.Ordinal, typeof(object));
+
+        for (var index = 0; index < properties.Count; index++)
+        {
+            cells[index + 1] = Expression.Convert(
+                GraphRelationalProjection.Property(row, properties[index]),
+                typeof(object));
+        }
+
+        return GraphRelationalSourceQuery
+            .Select<object?[]>(
+                root,
+                Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
+            .TagWith("doka-graph-generated-batch");
+    }
+
+    private GraphRelationalRows<object?[]> GeneratedPage(
+        GraphRelationalRows<object?[]>? page,
+
+        // WHY: The receipt count is the exact page size that the bundled readback must return.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
+        int count
+    )
+    {
+        if (page is not null
+            && page.Capacity < count + 1)
+        {
+            throw Execution.CreateBudgetExceededException(GraphBudgetKind.RetainedSearchStates);
+        }
+
+        if (page is null
+            || page.Count != count)
+        {
+            throw Invariant("Bundled generated readback requires one actual physical original per receipt.");
+        }
+
+        return page;
+    }
+
+    // WHY: Row cells carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as object.
+    private static Dictionary<IProperty, object?> GeneratedValues(
+        IReadOnlyList<IProperty> properties,
+        object?[] row
+    )
+    {
+        var values = new Dictionary<IProperty, object?>(properties.Count);
+
+        for (var field = 0; field < properties.Count; field++)
+        {
+            values.Add(properties[field], row[field + 1]);
+        }
+
+        return values;
     }
 }

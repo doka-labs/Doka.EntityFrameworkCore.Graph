@@ -36,28 +36,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
         _pieceLast = last;
         var piece = new GraphJourneyTickInterval(_position, last);
 
-        var trueExclusion = BoundaryThrough(throughout, available);
-        var family = BoundaryFamily(trueExclusion);
-        var minimum = GraphJourneyBoundaryAnalysis.Minimum(
-            in State.Borrow(Parent),
-            _request,
-            in family,
-            observations: Execution.Observations);
-
-        _wideLower = null;
-        _wideEnvelope = null;
-        _wideAnalyzedRows = 0;
-        _wideCertified = false;
-
-        if (minimum is { } possible
-            && _edge.Target.Availability is { IsUnbounded: false })
-        {
-            _wideLower = possible.Priority;
-        }
-        else
-        {
-            PublishBoundary(minimum);
-        }
+        PrepareBoundary(throughout, available);
 
         _representable = GraphJourneyTickIntervals.Solve(
             piece,
@@ -83,6 +62,45 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
                 Execution.Observations);
         }
 
+        StartPiece();
+        UpdatePiecePriority();
+
+        return true;
+    }
+
+    /// <summary>Publishes the piece's lower boundary or defers it to the wide target envelope.</summary>
+    private void PrepareBoundary(
+        bool throughout,
+        GraphJourneyWindowEvidence available
+    )
+    {
+        var trueExclusion = BoundaryThrough(throughout, available);
+        var family = BoundaryFamily(trueExclusion);
+        var minimum = GraphJourneyBoundaryAnalysis.Minimum(
+            in State.Borrow(Parent),
+            _request,
+            in family,
+            observations: Execution.Observations);
+
+        _wideLower = null;
+        _wideEnvelope = null;
+        _wideAnalyzedRows = 0;
+        _wideCertified = false;
+
+        if (minimum is { } possible
+            && _edge.Target.Availability is { IsUnbounded: false })
+        {
+            _wideLower = possible.Priority;
+        }
+        else
+        {
+            PublishBoundary(minimum);
+        }
+    }
+
+    /// <summary>Resets the per-piece analysis state and the target coverage before its first slice.</summary>
+    private void StartPiece()
+    {
         _piece = true;
         _pendingLast = null;
         _analysisCharged = false;
@@ -106,10 +124,6 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
         {
             AddWindow(_targetWindows, default);
         }
-
-        UpdatePiecePriority();
-
-        return true;
     }
 
     /// <summary>Selects one active duration and proves agreement across the complete retained slice.</summary>

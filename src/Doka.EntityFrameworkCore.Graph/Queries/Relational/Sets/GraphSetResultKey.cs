@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Reconstructs complete typed result keys from native scalar coordinates before EF composition.</summary>
 internal static class GraphSetResultKey
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Expands the configured canonical constructor while retaining mapped scalar type conversion.</summary>
     internal static Expression Build(
         GraphKeyDescriptor key,

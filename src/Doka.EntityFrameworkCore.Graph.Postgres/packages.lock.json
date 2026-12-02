@@ -16,7 +16,7 @@
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
         "type": "Direct",
-        "requested": "[10.0.4, 11.0.0-0)",
+        "requested": "[10.0.4, 11.0.0)",
         "resolved": "10.0.4",
         "contentHash": "KRFbmHOn260bgSSQTKZsKtvEFW1k1AaZUtb/IPmW31M47qMkzAOglP7FHQgMeqpZeMJ2rjRwczfEUP5lyWUAdA==",
         "dependencies": {
@@ -122,8 +122,8 @@
       "doka.entityframeworkcore.graph": {
         "type": "Project",
         "dependencies": {
-          "Doka.Graph": "[10.0.0-rc.1, )",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0-0)"
+          "Doka.Graph": "[10.0.0-dev, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0)"
         }
       },
       "doka.graph": {

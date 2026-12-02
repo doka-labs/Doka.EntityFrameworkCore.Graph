@@ -7,7 +7,11 @@ internal static partial class MySqlGraphAdjacencyStore
     {
         private readonly MySqlGraphWriteProtection _protection;
         private readonly GraphSourceDescriptor _source;
+
         private readonly MySqlGraphWriterSourceQuery.BoundRoot _root;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[] _row;
         private readonly MySqlGraphWriteProtection.OriginalEndpoints _endpoints;
         private readonly ulong _generation;
@@ -16,6 +20,8 @@ internal static partial class MySqlGraphAdjacencyStore
         private readonly MySqlGraphWriteProtection.MaintenanceScope? _maintenance;
         private readonly MySqlGraphWriteProtection.CurrentPage? _page;
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         public NativePublicationRows(
             MySqlGraphWriteProtection protection,
             GraphSourceDescriptor source,
@@ -227,11 +233,17 @@ internal static partial class MySqlGraphAdjacencyStore
         private readonly MySqlGraphWriteProtection _protection;
         private readonly ulong _generation;
         private readonly GraphSourceDescriptor _source;
+
         private readonly MySqlGraphWriterSourceQuery.BoundRoot _root;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private readonly object?[] _row;
         private readonly EdgeKind _kind;
         private readonly GraphArcSet _arcs;
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         public NativeContributionRows(
             MySqlGraphWriteProtection protection,
             ulong generation,

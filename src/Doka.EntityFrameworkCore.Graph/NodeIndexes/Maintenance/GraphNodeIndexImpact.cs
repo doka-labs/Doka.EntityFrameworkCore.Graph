@@ -107,6 +107,8 @@ internal static class GraphNodeIndexImpact
             : changes.AsReadOnly();
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Selects live indexes affected by a protected direct node write without reading source rows.</summary>
     internal static IReadOnlyList<GraphNodeIndexDescriptor> Affected(
         GraphModelDescriptor definition,
@@ -195,7 +197,7 @@ internal static class GraphNodeIndexImpact
             for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
             {
                 var source = definition.Sources[sourceIndex];
-                var inputs = new List<Input>();
+                List<Input> inputs = [];
                 var participation = GraphModelFactSelection.ParticipationProperties(source);
 
                 // WHY: The definition supplies an indexed immutable index declaration collection.
@@ -248,62 +250,4 @@ internal static class GraphNodeIndexImpact
         GraphNodeIndexDescriptor Index,
         IReadOnlyList<IProperty> Properties
     );
-}
-
-/// <summary>Retains one finite impact and resolves domain values from frozen inputs or captured Host outputs.</summary>
-internal sealed record GraphNodeIndexChange(
-    GraphNodeIndexDescriptor Index,
-    GraphHostAdjacencyBinding Binding,
-    GraphHostMutationPlan.EntrySnapshot Entry
-)
-{
-    internal object?[] ReadDomain(
-        bool original,
-        GraphHostProofSaveAttempt? attempt = null
-    )
-    {
-        var key = Binding.Source.GraphKey
-            ?? (Binding.Source.Kind is GraphSourceKind.Instance
-                ? Binding.Source.Key
-                : null);
-
-        if (key is null)
-        {
-            return Binding.Definition.FixedInstanceKey is { } fixedKey
-                ? [fixedKey]
-                : throw GraphHostProofSavePlan.Invalid(
-                    "An inherited live index domain requires its existing native owner resolution.");
-        }
-
-        var values = new object?[key.Components.Count];
-
-        // WHY: Canonical domain components must retain their declared order and actual writer aliases.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < key.Components.Count; index++)
-        {
-            var component = key.Components[index];
-
-            if (component.Property is not { } property)
-            {
-                values[index] = component.Literal!.Value;
-
-                continue;
-            }
-
-            var actual = Binding.Properties[property.Metadata];
-
-            if (!original
-                && Entry.IsUnknown(actual)
-                && attempt is null)
-            {
-                throw GraphHostProofSavePlan.Invalid("A live index domain requires captured generated Host outputs.");
-            }
-
-            values[index] = !original && attempt is not null
-                ? Entry.FinalValue(actual, attempt)
-                : Entry.Value(actual, original);
-        }
-
-        return values;
-    }
 }

@@ -23,7 +23,7 @@ public sealed class GraphRecurrenceUnionTests
             new GraphRecurrenceSegment(9, 15));
 
         var ranges = new GraphRecurrenceUnion(source, new GraphTickRange(0, 10), execution, finite);
-        var output = new List<(Int128? Start, Int128? End)>();
+        List<(Int128? Start, Int128? End)> output = [];
         var role = finite
             ? GraphRetainedRole.Unclassified
             : GraphRetainedRole.AvailabilityWorkingRow;

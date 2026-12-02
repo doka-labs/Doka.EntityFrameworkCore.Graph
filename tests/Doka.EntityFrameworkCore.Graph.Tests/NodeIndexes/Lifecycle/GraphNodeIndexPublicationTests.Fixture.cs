@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed partial class GraphNodeIndexPublicationTests
 {
+    // WHY: Releasing it runs database I/O (ending the transaction and closing the context and connection), which this
+    // code performs only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
     private sealed class Fixture : IAsyncDisposable
     {
         private readonly SqliteConnection _connection;

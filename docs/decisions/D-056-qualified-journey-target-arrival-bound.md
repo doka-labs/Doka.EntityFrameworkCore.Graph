@@ -106,13 +106,14 @@ Unmodified range obligations remain conservative lower bounds.
 
 ### Confirmation
 
-Run the unchanged public cycle and source-revisit consumers. Verify seconds-scale
-cycles with and without an explicit deadline under deterministic work budgets,
-small exact-reference parity, arrival/hop ties, reverse and undirected input,
-unbounded fallback and periodic earliest-prefix completion. Verify that actual
-missing durations, cancellation, coverage failures and cleanup retain their
-meaning. Run the complete Core and affected native/public suites. Record actual
-results in the coverage ledger; no CPU or elapsed-time threshold is a gate.
+Run the unchanged public cycle and source-revisit consumers. Verify
+seconds-scale cycles with and without an explicit deadline under deterministic
+work budgets, small exact-reference parity, arrival/hop ties, reverse and
+undirected input, unbounded fallback and periodic earliest-prefix completion.
+Verify that actual missing durations, cancellation, coverage failures and
+cleanup retain their meaning. Run the complete Core and affected native/public
+suites. Actual results are the TRX results of the CI and release runs; no CPU or
+elapsed-time threshold is a gate.
 
 ## Pros and Cons of the Options
 
@@ -177,6 +178,9 @@ available for correctness and footprint comparisons.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 

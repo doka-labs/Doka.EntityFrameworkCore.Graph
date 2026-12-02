@@ -38,7 +38,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
             await foreach (var _ in GraphNodeIndexSourceReader
                 .ReadAsync<string>(
                     binding,
-                    1,
+                    GraphInstanceKey.Of(1),
                     descriptor,
                     platform,
                     session,

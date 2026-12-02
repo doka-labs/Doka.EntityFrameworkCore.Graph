@@ -1,50 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Resolves actual target columns without requiring source-row access.</summary>
-internal interface IGraphAdjacencyColumnValues
-{
-    /// <summary>Requires a mapped coordinate using the backend's existing failure contract.</summary>
-    IProperty Property(
-        string name
-    );
-}
-
-/// <summary>Reads selected physical witnesses without requiring canonical-key extraction.</summary>
-internal interface IGraphAdjacencyWitnessValues
-{
-    /// <summary>Resolves a selected witness to this target role without inventing absent columns.</summary>
-    IProperty? WitnessColumn(
-        IProperty selected
-    );
-
-    /// <summary>Reads a physical principal through its already qualified native representation.</summary>
-    object? PrincipalValue(
-        IProperty property,
-        StoreObjectIdentifier table
-    );
-}
-
-/// <summary>Reads captured row coordinates while retaining backend codec and mapping authority.</summary>
-internal interface IGraphAdjacencyRowValues : IGraphAdjacencyColumnValues, IGraphAdjacencyWitnessValues
-{
-    /// <summary>Finds an optional coordinate in the actual target role.</summary>
-    IProperty? FindProperty(
-        string name
-    );
-
-    /// <summary>Extracts canonical components only when logical or missing witness coordinates require them.</summary>
-    object?[] CanonicalValues();
-}
-
-/// <summary>Selects the physical endpoint decoder independently of shared row composition.</summary>
-internal interface IGraphAdjacencyEndpointValues : IGraphAdjacencyRowValues
-{
-    /// <summary>Gets the backend-qualified decoder for this node and the requested endpoint side.</summary>
-    GraphAdjacencyEndpointWitnessDescriptor Endpoint(
-        GraphAdjacencyEndpointSide side
-    );
-}
-
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Owns equivalent logical, witness and orientation row composition for every relational backend.</summary>
 internal static class GraphAdjacencyRowEncoding
 {

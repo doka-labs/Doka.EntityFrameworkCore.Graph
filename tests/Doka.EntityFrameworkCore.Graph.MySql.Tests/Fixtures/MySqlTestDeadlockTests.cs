@@ -193,32 +193,14 @@ public sealed class MySqlTestDeadlockTests
         CancellationToken cancellationToken
     )
     {
-        await using var command = observer
-            .Database
-            .GetDbConnection()
-            .CreateCommand();
-
-        command.CommandText = """
-        SELECT 1 FROM information_schema.INNODB_TRX
-        WHERE trx_mysql_thread_id = @thread AND trx_state = 'LOCK WAIT'
-        """;
-
-        var thread = command.CreateParameter();
-        thread.ParameterName = "@thread";
-        thread.Value = writerThread;
-        command.Parameters.Add(thread);
-
-        // WHY: ReadLockObservationAsync awaits this command read before the command owner can be disposed.
-        // ReSharper disable once AccessToDisposedClosure
-        Func<CancellationToken, Task<object?>> read = command.ExecuteScalarAsync;
-
         while (!execution.IsCompleted
             && !preparation.ConflictDispatched)
         {
-            var waiting = await MySqlTestSessionFacts.ReadLockObservationAsync(gate, read, cancellationToken);
+            var waiting =
+                await MySqlTestSessionFacts.ReadLockWaitingAsync(observer, gate, writerThread, cancellationToken);
 
             // WHY: The conflict update is expected to wait. Only preparation waits prove a broken fixture.
-            if (waiting is not null and not DBNull
+            if (waiting
                 && !preparation.ConflictDispatched)
             {
                 return true;

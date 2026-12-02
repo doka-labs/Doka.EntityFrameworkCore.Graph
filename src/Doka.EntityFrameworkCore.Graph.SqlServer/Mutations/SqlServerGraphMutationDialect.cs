@@ -9,7 +9,7 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
     internal override bool HasScalarAffectedCount => true;
     internal override bool RequiresPhysicalOutputDomain => true;
 
-    internal override async ValueTask RequireTransactionAsync(
+    internal override async Task RequireTransactionAsync(
         GraphRelationalSessionLease lease,
         CancellationToken cancellationToken
     )
@@ -27,10 +27,13 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
             WHERE session_id = @@SPID
             """;
 
-        await using var command = lease.CreateCommand(sql, cancellationToken);
-        await using var reader = await command
+        var command = lease.CreateCommand(sql, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
+        var reader = await command
             .ExecuteReaderAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        await using var readerDisposal = reader.ConfigureAwait(false);
 
         if (!await reader
                 .ReadAsync(cancellationToken)
@@ -45,10 +48,10 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
         lease.Validate(lease.Execution, cancellationToken);
     }
 
-    internal override async ValueTask ProtectAsync(
+    internal override async Task ProtectAsync(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken
     )
     {
@@ -56,12 +59,13 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
             source.Metadata,
             lease.Context.GetService<ISqlGenerationHelper>());
 
-        await using var command = lease.CreateCommand(string.Empty, cancellationToken);
+        var command = lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var values = new Dictionary<IProperty, object?>();
 
         if (source.GraphKey is { BindingKind: GraphEndpointBindingKind.Direct } scope)
         {
-            var components = GraphRelationalProjection.Split(scope, graphKey);
+            var components = graphKey.Split(scope);
 
             for (var index = 0; index < scope.Components.Count; index++)
             {
@@ -155,10 +159,13 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
         CancellationToken cancellationToken
     )
     {
-        await using var command = lease.CreateCleanupCommand("SELECT XACT_STATE(), @@TRANCOUNT", cancellationToken);
-        await using var reader = await command
+        var command = lease.CreateCleanupCommand("SELECT XACT_STATE(), @@TRANCOUNT", cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
+        var reader = await command
             .ExecuteReaderAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        await using var readerDisposal = reader.ConfigureAwait(false);
 
         var active = await reader
                 .ReadAsync(cancellationToken)

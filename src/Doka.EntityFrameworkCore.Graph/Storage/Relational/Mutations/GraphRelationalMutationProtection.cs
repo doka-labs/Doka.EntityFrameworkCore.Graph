@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal static class GraphRelationalMutationProtection
 {
     /// <summary>Drains a native protection reader without retaining rows or mapped Host entities.</summary>
-    internal static async ValueTask DrainAsync(
+    internal static async Task DrainAsync(
         DbCommand command,
         GraphRelationalSessionLease lease,
         CancellationToken cancellationToken
@@ -20,9 +20,11 @@ internal static class GraphRelationalMutationProtection
         }
 
         command.Transaction = lease.NativeTransaction;
-        await using var reader = await command
+        var reader = await command
             .ExecuteReaderAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        await using var readerDisposal = reader.ConfigureAwait(false);
 
         do
         {
@@ -39,11 +41,13 @@ internal static class GraphRelationalMutationProtection
         lease.Validate(lease.Execution, cancellationToken);
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Projects complete physical locators while retaining native source and scope predicates.</summary>
     internal static DbCommand LocatorCommand(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphRelationalNativeGraphDomains? domains = null
     )
     {

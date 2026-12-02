@@ -33,7 +33,7 @@ public sealed class DynamicReachabilityStudyTests
 
         var index = new StudyReachabilityIndex(graph, (StudyReachabilityStrategy)strategy, [0, 3]);
         var random = new Random(StudyReachabilityIndex.Seed);
-        var states = new List<(bool[] Actual, bool[] Expected)>();
+        List<(bool[] Actual, bool[] Expected)> states = [];
         long nextId = 1;
 
         // Act
@@ -161,8 +161,8 @@ public sealed class DynamicReachabilityStudyTests
     )
     {
         // Arrange
-        var results = new List<(bool[] Actual, bool[] Expected)>();
-        var reports = new List<string>();
+        List<(bool[] Actual, bool[] Expected)> results = [];
+        List<string> reports = [];
 
         // Act
         for (var strategy = 0; strategy < 5; strategy++)

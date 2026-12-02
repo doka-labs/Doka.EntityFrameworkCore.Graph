@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Captures one explicit index population under its existing operation and native read view.</summary>
 internal sealed class GraphNodeIndexPopulation<TGraphKey, TNodeKey> : IDisposable
     where TGraphKey : notnull
@@ -45,7 +48,7 @@ internal sealed class GraphNodeIndexPopulation<TGraphKey, TNodeKey> : IDisposabl
             await foreach (var row in GraphNodeIndexSourceReader
                 .ReadAsync<TNodeKey>(
                     binding.Host,
-                    binding.Graph.Key,
+                    binding.GraphInstance,
                     binding.Descriptor,
                     binding.Platform,
                     session,
@@ -141,7 +144,7 @@ internal sealed class GraphNodeIndexPopulation<TGraphKey, TNodeKey> : IDisposabl
             // WHY: A nullable scalar sort key is not a required node identity; its explicit null has no substitute.
             var sortKey = key.Compose is null && row.SortValues[0] is null
                 ? default!
-                : (TSortKey)GraphRelationalProjection.Compose(key, row.SortValues);
+                : GraphRelationalProjection.Compose<TSortKey>(key, row.SortValues);
 
             result.Set(
                 new NodeReference<TGraphKey, TNodeKey>(binding.Graph, row.Key),

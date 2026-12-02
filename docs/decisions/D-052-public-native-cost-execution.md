@@ -129,16 +129,16 @@ Run the native cost cases with the explicitly selected database profile:
 
 ```sh
 DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test \
-  tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj \
-  -c Release --filter FullyQualifiedName~GraphCostExecutionTests
+  --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests \
+  -c Release -- --filter-class "*GraphCostExecutionTests"
 ```
 
 Run the external public cost consumer independently:
 
 ```sh
 DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test \
-  tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests.csproj \
-  -c Release --filter FullyQualifiedName~RoutingCostConsumerTests
+  --project tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests \
+  -c Release -- --filter-class "*RoutingCostConsumerTests"
 ```
 
 The bounded executed evidence on 2026-11-02 contains nine passing native cost
@@ -151,9 +151,9 @@ after actual cost projection, original incarnation reuse and direct group effect
 
 These slices do not establish complete temporal/journey integration or
 acceptance of other provider profiles. Broader source, view, mutation, adjacency
-and full regression results remain separate evidence in the [coverage
-ledger](../evidence/coverage.md). Implementation and passing slices do not
-establish broader runtime qualification or replace personal source review.
+and full regression results are the TRX results of the CI and release runs.
+Implementation and passing slices do not establish broader runtime qualification
+or replace personal source review.
 
 ## Pros and Cons of the Options
 
@@ -226,6 +226,11 @@ edge's structural identity.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
+  the decision is unchanged.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -235,7 +240,7 @@ edge's structural identity.
 - [Public nonnegative terminals](../../src/Doka.EntityFrameworkCore.Graph/Costs/GraphCostQuery.cs).
 - [Public signed terminals](../../src/Doka.EntityFrameworkCore.Graph/Costs/GraphSignedCostQuery.cs).
 - [Exact traversal dispatch and coordination](../../src/Doka.Graph/Paths/GraphCostTraversal.cs).
-- [Exact numeric authorities](../../src/Doka.Graph/Costs/GraphCostArithmetic.cs).
+- [Exact numeric authorities](../../src/Doka.Graph/Costs/IGraphCostArithmetic.cs).
 - [Native selected-cost source](../../src/Doka.EntityFrameworkCore.Graph/Traversal/Relational/Features/GraphRelationalCostReadSource.cs).
 - [Shared bounded native feature projection][cost-ref-1].
 - [Typed public setter](../../src/Doka.EntityFrameworkCore.Graph/Costs/GraphEdgeMutation.Costs.cs).

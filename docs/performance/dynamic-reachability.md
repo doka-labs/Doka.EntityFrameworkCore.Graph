@@ -2,7 +2,7 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+The [BDN measurement contract](../../benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
 current repair status. xUnit retains structural and
@@ -83,7 +83,7 @@ acknowledgement, not a claimed injected MySqlConnector network fault.
 No process owns or publishes a durable shared closure index in this
 profile. Restart reconstructs from authoritative native input.
 
-## Running the study
+## Run the study
 
 Build the normal solution and the helper with .NET 10 in Release. The
 helper can be built explicitly:

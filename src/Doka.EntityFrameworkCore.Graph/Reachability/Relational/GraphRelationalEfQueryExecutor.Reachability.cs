@@ -47,7 +47,7 @@ internal abstract partial class GraphRelationalEfQueryExecutor
             CancellationToken factoryCancellationToken
         ) => GraphRelationalNodeWorkset<TNodeKey>.CreateAsync(
             request.Binding.HostBinding,
-            request.Binding.Graph.Key,
+            request.Binding.GraphInstance,
             source.GetInitializedSession(execution, factoryCancellationToken),
             ReadPlatform.WorkspaceDialect,
             factoryCancellationToken,

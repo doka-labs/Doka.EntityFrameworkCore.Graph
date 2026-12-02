@@ -175,8 +175,10 @@ included when comparing alternatives. Automatic pruning prevents unretained
 publications from accumulating an unlimited history; explicit retirement can
 reclaim an obsolete generation after its last local reader is disposed.
 
-The [benchmark project](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+The [benchmark
+project](../../benchmarks/README.md)
 contains independent linear/ordered references and actual native maintenance
 workloads. Measurement is opt-in. There are no CPU or elapsed-time pass/fail
-thresholds. See the [coverage ledger](../evidence/coverage.md) for executed qualification
-and the distinction between SQL Server model checks and native execution.
+thresholds. [Support and
+qualification](../support-and-qualification.md#platform-matrix) states which
+providers the tests run natively.

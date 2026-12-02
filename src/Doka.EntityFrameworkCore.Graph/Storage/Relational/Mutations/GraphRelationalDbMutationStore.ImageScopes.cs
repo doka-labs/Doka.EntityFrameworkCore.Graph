@@ -76,6 +76,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private DatabaseImageScope PrivateDatabaseImageScope(
         GraphPrivateProofSchema.Binding binding
     )
@@ -94,9 +96,9 @@ internal sealed partial class GraphRelationalDbMutationStore
                     values.Add(
                         coordinate.Stored,
                         graph.Key is null
-                            ? GraphKey
-                            : GraphRelationalProjection
-                                .Split(graph.Key, GraphKey)[graph.Component!.Index]);
+                            ? GraphKey.UntypedValue
+                            : GraphKey
+                                .Split(graph.Key)[graph.Component!.Index]);
 
                     break;
                 case GraphPrivateProofSchema.LiteralOrigin literal:
@@ -138,7 +140,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             _ when source.GraphKey is { } graph => GraphRelationalProjection.EqualComponents(
                 graph,
                 row,
-                GraphRelationalProjection.Split(graph, GraphKey)),
+                GraphKey.Split(graph)),
             _ => Expression.Constant(true),
         };
 
@@ -236,6 +238,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         yield return root;
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private sealed record DatabaseImageScope(
         GraphSourceDescriptor Source,
         IReadOnlyDictionary<IProperty, object?>? Predicates

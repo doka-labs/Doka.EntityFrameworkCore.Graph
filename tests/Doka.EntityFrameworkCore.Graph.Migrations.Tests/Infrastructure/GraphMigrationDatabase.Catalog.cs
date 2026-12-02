@@ -11,7 +11,7 @@ public sealed partial class GraphMigrationDatabase
     {
         await using var context = CreateContext(GraphMigrationStage.Baseline);
         await context.Database.OpenConnectionAsync(cancellationToken);
-        var rows = new List<string>();
+        List<string> rows = [];
 
         foreach (var (kind, sql) in CatalogQueries())
         {

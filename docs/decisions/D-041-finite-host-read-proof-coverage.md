@@ -125,7 +125,7 @@ Runtime locks/B/C/P/writer coverage and private/retained-generation producers re
 
 The existing substrate owns these responsibilities; the new coverage implementation remains pending:
 
-- [Graph builder](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelBuilder.cs) and [declarations](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphDeclarations.cs).
+- [Graph builder](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelBuilder.cs) and [declarations](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphDefinitionDeclaration.cs).
 - [Shared compiler](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelCompiler.cs) and [selected facts](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelFactSelection.cs).
 - [Manifest generation](../../src/Doka.EntityFrameworkCore.Graph/Design/GraphManifestCodeGenerator.cs) and [runtime binding](../../src/Doka.EntityFrameworkCore.Graph/Design/GraphCompiledModelBindings.cs).
 - [Model-wide proof index](../../src/Doka.EntityFrameworkCore.Graph/Proofs/GraphHostProofModelIndex.cs).

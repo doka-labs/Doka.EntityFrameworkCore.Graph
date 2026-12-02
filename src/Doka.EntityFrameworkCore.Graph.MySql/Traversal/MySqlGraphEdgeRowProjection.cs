@@ -33,11 +33,11 @@ internal static class MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>
         Expression? mask
     )
     {
-        var arguments = new List<Expression>
-        {
+        List<Expression> arguments =
+        [
             from.Key,
             to.Key,
-        };
+        ];
 
         if (multigraph)
         {

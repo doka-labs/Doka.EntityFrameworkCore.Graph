@@ -7,7 +7,7 @@ internal sealed partial class SqlServerGraphReadPlatform
         private HashSet<(string? Schema, string Table)>? _tables;
 
         /// <summary>Checks SQL Server sources without accepting synonyms or unqualified table engines.</summary>
-        private async ValueTask RequireTablesAsync(
+        private async Task RequireTablesAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )
@@ -41,14 +41,17 @@ internal sealed partial class SqlServerGraphReadPlatform
                     WHERE t.object_id = OBJECT_ID(@address, 'U')
                     """;
 
-                await using var command = Lease.CreateCommand(sql, cancellationToken);
+                var command = Lease.CreateCommand(sql, cancellationToken);
+                await using var commandDisposal = command.ConfigureAwait(false);
                 var parameter = command.CreateParameter();
                 parameter.ParameterName = "address";
                 parameter.Value = address;
                 command.Parameters.Add(parameter);
-                await using var reader = await command
+                var reader = await command
                     .ExecuteReaderAsync(cancellationToken)
                     .ConfigureAwait(false);
+
+                await using var readerDisposal = reader.ConfigureAwait(false);
 
                 if (!await reader
                         .ReadAsync(cancellationToken)

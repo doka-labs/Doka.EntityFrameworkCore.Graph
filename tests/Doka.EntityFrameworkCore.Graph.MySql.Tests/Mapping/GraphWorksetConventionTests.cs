@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks host-wide converters against private native workspace semantics.</summary>
-public sealed class GraphWorksetConventionTests
+public sealed partial class GraphWorksetConventionTests
 {
     private static readonly Guid s_hostToken = new("00112233-4455-6677-8899-aabbccddeeff");
     private readonly GraphDatabaseFixture _fixture;
@@ -12,172 +12,6 @@ public sealed class GraphWorksetConventionTests
     )
     {
         _fixture = fixture;
-    }
-
-    [Theory]
-    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SingleAsync_HostConverters_RoundTripWhilePrivateOperationalPropertiesKeepNativeTypes(
-        string target
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(
-            target,
-            static _ => { },
-            hostFilters: false,
-            accessRuleFilter: false,
-            cancellationToken: cancellationToken);
-
-        await using var context = CreateContext(database);
-        await SeedAsync(context, cancellationToken);
-
-        // Act
-        var stored = await context
-            .Set<ConventionNode>()
-            .AsNoTracking()
-            .SingleAsync(row => row.Id == 12, cancellationToken);
-
-        var descriptor = GraphModelMapping.Get(context.Model, typeof(ConventionGraph));
-        var host = context.Model.FindEntityType(typeof(ConventionNode))!;
-        var node = context.Model.FindEntityType(descriptor.Workset.NodeEntityName)!;
-        var header = context.Model.FindEntityType(descriptor.Workset.HeaderEntityName)!;
-
-        // Assert
-        Assert.Equal(7, stored.GraphId);
-        Assert.Equal(12, stored.Id);
-        Assert.True(stored.Enabled);
-        Assert.Equal(s_hostToken, stored.HostToken);
-        Assert.Equal(typeof(string), ProviderType(host.FindProperty(nameof(ConventionNode.GraphId))!));
-        Assert.Equal(typeof(string), ProviderType(host.FindProperty(nameof(ConventionNode.Id))!));
-        Assert.Equal(typeof(string), ProviderType(host.FindProperty(nameof(ConventionNode.Enabled))!));
-        Assert.Equal(typeof(string), ProviderType(host.FindProperty(nameof(ConventionNode.HostToken))!));
-        Assert.Equal(typeof(string), ProviderType(node.FindProperty("G0")!));
-        Assert.Equal(typeof(string), ProviderType(node.FindProperty("K0")!));
-        Assert.Equal(
-            "7",
-            node.FindProperty("G0")!.GetTypeMapping()
-                .Converter!.ConvertToProvider(7L));
-
-        Assert.Equal(
-            "12",
-            node.FindProperty("K0")!.GetTypeMapping()
-                .Converter!.ConvertToProvider(12L));
-
-        Assert.Equal(typeof(long), ProviderType(node.FindProperty("Sequence")!));
-        Assert.Equal(typeof(Guid), ProviderType(node.FindProperty("OperationId")!));
-        Assert.All(header.GetProperties(), property => Assert.Equal(typeof(bool), ProviderType(property)));
-    }
-
-    [Theory]
-    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CanReachAsync_NativeRecursiveHeader_DecodesAnswersIndependentlyOfHostBooleanConverter(
-        string target
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(
-            target,
-            static _ => { },
-            hostFilters: false,
-            accessRuleFilter: false,
-            cancellationToken: cancellationToken);
-
-        await using var context = CreateContext(database);
-        await SeedAsync(context, cancellationToken);
-        await using var transaction = await context.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
-            cancellationToken);
-
-        var graph = context
-            .Graph<ConventionGraph>()
-            .InGraph(7)
-            .Structural();
-
-        using var observation = database.Probe.Observe();
-
-        // Act
-        var reachable = await graph.CanReachAsync(1, 12, cancellationToken);
-        var unreachable = await graph.CanReachAsync(12, 1, cancellationToken);
-
-        // Assert
-        Assert.True(reachable);
-        Assert.False(unreachable);
-        Assert.Contains(
-            database.Probe.Commands,
-            command => command.Sql.Contains(
-                "WITH RECURSIVE",
-                StringComparison.OrdinalIgnoreCase));
-
-        Assert.Same(transaction, context.Database.CurrentTransaction);
-        Assert.Equal(0, database.Probe.OpenReaders);
-    }
-
-    [Theory]
-    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ReadFrontierAsync_TemporaryFrontier_KeepsNumericSequenceOrderAcrossNineToTenAndReachesEof(
-        string target
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(
-            target,
-            static _ => { },
-            hostFilters: false,
-            accessRuleFilter: false,
-            cancellationToken: cancellationToken);
-
-        await using var context = CreateContext(database);
-        await SeedAsync(context, cancellationToken);
-        await using var transaction = await context.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
-            cancellationToken);
-
-        using var observation = database.Probe.Observe();
-
-        // Act
-        var frontier = await ReadFrontierAsync(context, cancellationToken);
-
-        // Assert
-        Assert.Equal(new long[] { 1 }, frontier.Seed);
-        Assert.True(frontier.SeedExhausted);
-        Assert.Equal(11, frontier.Added);
-        Assert.True(frontier.Advanced);
-        Assert.Equal(
-            new long[]
-            {
-                2,
-                3,
-                4,
-                5,
-                6,
-                7,
-                8,
-                9,
-                10,
-                11,
-                12,
-            },
-            frontier.Nodes);
-
-        Assert.Equal(
-            new (long, long)[]
-            {
-                (2, 3),
-                (4, 5),
-                (6, 7),
-                (8, 9),
-                (10, 11),
-                (12, 12),
-            },
-            frontier.Sequences);
-
-        Assert.True(frontier.Exhausted);
-        Assert.Equal(0, frontier.RetainedRecords);
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
     /// <summary>Runs the same bounded native frontier against an ordinary or supplied compiled model.</summary>
@@ -198,11 +32,11 @@ public sealed class GraphWorksetConventionTests
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         await using var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
             session,
-            7L,
+            GraphInstanceKey.Of(7L),
             cancellationToken);
 
-        var next = new long[]
-        {
+        long[] next =
+        [
             2,
             3,
             4,
@@ -214,10 +48,10 @@ public sealed class GraphWorksetConventionTests
             10,
             11,
             12,
-        };
+        ];
 
-        var actual = new List<long>();
-        var sequences = new List<(long First, long Last)>();
+        List<long> actual = [];
+        List<(long First, long Last)> sequences = [];
         long[] seed;
         var exhausted = false;
 
@@ -347,98 +181,6 @@ public sealed class GraphWorksetConventionTests
         bool Exhausted,
         long? RetainedRecords
     );
-
-    /// <summary>Applies ordinary EF pre-conventions before declaring the independent host graph.</summary>
-    public sealed class ConventionContext : DbContext
-    {
-        /// <summary>Uses the uniquely owned test database's native provider configuration.</summary>
-        public ConventionContext(
-            DbContextOptions<ConventionContext> options
-        ) : base(options) { }
-
-        /// <inheritdoc />
-        protected override void ConfigureConventions(
-            ModelConfigurationBuilder configurationBuilder
-        )
-        {
-            configurationBuilder
-                .Properties<long>()
-                .HaveConversion<HostLongConverter>()
-                .HaveMaxLength(32);
-
-            configurationBuilder
-                .Properties<bool>()
-                .HaveConversion<HostBooleanConverter>()
-                .HaveMaxLength(3);
-
-            configurationBuilder
-                .Properties<Guid>()
-                .HaveConversion<HostGuidConverter>()
-                .HaveMaxLength(40);
-        }
-
-        /// <inheritdoc />
-        protected override void OnModelCreating(
-            ModelBuilder modelBuilder
-        )
-        {
-            var instance = modelBuilder.Entity<ConventionInstance>();
-            instance
-                .ToTable("ConventionGraphs")
-                .UseStorageEngine("InnoDB");
-
-            instance.HasKey(row => row.StorageId);
-            instance
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            instance
-                .Property(row => row.GraphId)
-                .ValueGeneratedNever();
-
-            var node = modelBuilder.Entity<ConventionNode>();
-            node
-                .ToTable("ConventionNodes")
-                .UseStorageEngine("InnoDB");
-
-            node.HasKey(row => row.StorageId);
-            node
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            node
-                .Property(row => row.Id)
-                .ValueGeneratedNever();
-
-            var edge = modelBuilder.Entity<ConventionEdge>();
-            edge
-                .ToTable("ConventionEdges")
-                .UseStorageEngine("InnoDB");
-
-            edge.HasKey(row => row.StorageId);
-            edge
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            modelBuilder.HasGraph<ConventionGraph>(graph =>
-            {
-                graph
-                    .HasIdentity("native.host-conventions")
-                    .IsDirected()
-                    .AllowSelfEdges();
-
-                graph.Instances<ConventionInstance>(source => source.HasGraphKey(row => row.GraphId));
-                graph.Nodes<ConventionNode>(source => source
-                    .HasGraphKey(row => row.GraphId)
-                    .HasNodeKey(row => row.Id));
-
-                graph.Edges<ConventionEdge>(source => source
-                    .HasGraphKey(row => row.GraphId)
-                    .HasSource(row => row.FromId)
-                    .HasTarget(row => row.ToId));
-            });
-        }
-    }
 
     /// <summary>Provides scalar logical long identities through the ordinary typed graph entry point.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

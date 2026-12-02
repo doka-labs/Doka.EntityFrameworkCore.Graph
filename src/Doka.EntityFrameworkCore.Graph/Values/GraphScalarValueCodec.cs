@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Owns the closed scalar wire values shared by positions and optimistic tokens.</summary>
 internal static class GraphScalarValueCodec
 {
@@ -11,6 +13,16 @@ internal static class GraphScalarValueCodec
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
 
+        return NumericTag(type)
+            ?? TextTag(type)
+            ?? TemporalTag(type)
+            ?? throw new FormatException("The value type is outside the closed graph scalar contract.");
+    }
+
+    private static string? NumericTag(
+        Type type
+    )
+    {
         if (type == typeof(bool))
         {
             return "bool";
@@ -71,6 +83,13 @@ internal static class GraphScalarValueCodec
             return "f64";
         }
 
+        return null;
+    }
+
+    private static string? TextTag(
+        Type type
+    )
+    {
         if (type == typeof(string))
         {
             return "string";
@@ -91,6 +110,13 @@ internal static class GraphScalarValueCodec
             return "bytes";
         }
 
+        return null;
+    }
+
+    private static string? TemporalTag(
+        Type type
+    )
+    {
         if (type == typeof(DateTime))
         {
             return "datetime";
@@ -116,7 +142,7 @@ internal static class GraphScalarValueCodec
             return "duration";
         }
 
-        throw new FormatException("The value type is outside the closed graph scalar contract.");
+        return null;
     }
 
     internal static object? Clone(

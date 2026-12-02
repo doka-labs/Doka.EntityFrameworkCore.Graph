@@ -5,6 +5,8 @@ internal static class MySqlGraphValueReader
 {
     private static readonly ConditionalWeakTable<RelationalTypeMapping, Reader> s_readers = new();
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     /// <summary>Decodes a closed native coordinate into its declared converter input.</summary>
     internal static object? ProviderValue(
         IProperty property,
@@ -44,51 +46,7 @@ internal static class MySqlGraphValueReader
             or "year"
             or "bit")
         {
-            decimal integer = value switch
-            {
-                sbyte number => number,
-                byte number => number,
-                short number => number,
-                ushort number => number,
-                int number => number,
-                uint number => number,
-                long number => number,
-                ulong number => number,
-                _ => throw InvalidWire(),
-            };
-
-            try
-            {
-                return Type.GetTypeCode(provider) switch
-                {
-                    TypeCode.SByte => checked((sbyte)integer),
-                    TypeCode.Byte => checked((byte)integer),
-                    TypeCode.Int16 => checked((short)integer),
-                    TypeCode.UInt16 => checked((ushort)integer),
-                    TypeCode.Int32 => checked((int)integer),
-                    TypeCode.UInt32 => checked((uint)integer),
-                    TypeCode.Int64 => checked((long)integer),
-                    TypeCode.UInt64 => checked((ulong)integer),
-                    TypeCode.Decimal => integer,
-                    TypeCode.Boolean when integer is 0 or 1 => integer == 1,
-
-                    // WHY: Boolean accepts only its guarded binary domain; other codes are not integer transports.
-                    TypeCode.Boolean
-                        or TypeCode.Empty
-                        or TypeCode.Object
-                        or TypeCode.DBNull
-                        or TypeCode.Char
-                        or TypeCode.Single
-                        or TypeCode.Double
-                        or TypeCode.DateTime
-                        or TypeCode.String => throw InvalidWire(),
-                    _ => throw InvalidWire(),
-                };
-            }
-            catch (OverflowException)
-            {
-                throw InvalidWire();
-            }
+            return IntegerValue(value, provider);
         }
 
         if (provider == typeof(DateOnly)
@@ -117,10 +75,67 @@ internal static class MySqlGraphValueReader
         throw InvalidWire();
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
+    /// <summary>Converts a native integer transport into its provider integer or boolean domain.</summary>
+    private static object IntegerValue(
+        object value,
+        Type provider
+    )
+    {
+        decimal integer = value switch
+        {
+            sbyte number => number,
+            byte number => number,
+            short number => number,
+            ushort number => number,
+            int number => number,
+            uint number => number,
+            long number => number,
+            ulong number => number,
+            _ => throw InvalidWire(),
+        };
+
+        try
+        {
+            return Type.GetTypeCode(provider) switch
+            {
+                TypeCode.SByte => checked((sbyte)integer),
+                TypeCode.Byte => checked((byte)integer),
+                TypeCode.Int16 => checked((short)integer),
+                TypeCode.UInt16 => checked((ushort)integer),
+                TypeCode.Int32 => checked((int)integer),
+                TypeCode.UInt32 => checked((uint)integer),
+                TypeCode.Int64 => checked((long)integer),
+                TypeCode.UInt64 => checked((ulong)integer),
+                TypeCode.Decimal => integer,
+                TypeCode.Boolean when integer is 0 or 1 => integer == 1,
+
+                // WHY: Boolean accepts only its guarded binary domain; other codes are not integer transports.
+                TypeCode.Boolean
+                    or TypeCode.Empty
+                    or TypeCode.Object
+                    or TypeCode.DBNull
+                    or TypeCode.Char
+                    or TypeCode.Single
+                    or TypeCode.Double
+                    or TypeCode.DateTime
+                    or TypeCode.String => throw InvalidWire(),
+                _ => throw InvalidWire(),
+            };
+        }
+        catch (OverflowException)
+        {
+            throw InvalidWire();
+        }
+    }
+
     private static GraphQueryException InvalidWire() => new(
         GraphQueryFailureReason.InvalidRequest,
         "The transported native coordinate is outside its declared closed provider representation.");
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Reads a mapped model value; DBNull is returned as null for the owning projection to validate.</summary>
     internal static object? ReadValue(
         DbDataReader reader,
@@ -130,6 +145,8 @@ internal static class MySqlGraphValueReader
         .GetValue(mapping, static value => new Reader(value))
         .Read(reader, ordinal);
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Preserves the actual ordinary scalar shape's nullable getter and converter semantics.</summary>
     internal static object? ReadModel(
         DbDataReader reader,
@@ -144,9 +161,15 @@ internal static class MySqlGraphValueReader
     private sealed class Reader
     {
         private readonly RelationalTypeMapping _mapping;
+
         private readonly Lock _modelGate = new();
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private Func<DbDataReader, int, bool, bool, object?>? _readModel;
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal Reader(
             RelationalTypeMapping mapping
         )
@@ -165,6 +188,8 @@ internal static class MySqlGraphValueReader
                 .Compile();
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal Func<DbDataReader, int, object?> Read { get; }
 
         private static Expression Value(
@@ -218,6 +243,8 @@ internal static class MySqlGraphValueReader
             return value;
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         internal object? ReadModel(
             DbDataReader reader,
             int ordinal,
@@ -257,6 +284,8 @@ internal static class MySqlGraphValueReader
                 !modelType.IsValueType || Nullable.GetUnderlyingType(modelType) is not null);
         }
 
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private Func<DbDataReader, int, bool, bool, object?> CompileModel()
         {
             var reader = Expression.Parameter(typeof(DbDataReader), "reader");

@@ -80,6 +80,50 @@ internal static class MySqlTestSessionFacts
         }
     }
 
+    /// <summary>Reports whether the given server thread currently waits for an InnoDB lock.</summary>
+    internal static async Task<bool> ReadLockWaitingAsync(
+        DbContext observer,
+        SemaphoreSlim gate,
+        int thread,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = observer
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "@thread";
+        parameter.Value = thread;
+        command.Parameters.Add(parameter);
+
+        if (!IsMariaDb(observer))
+        {
+            // WHY: Measured on MySQL 9.7.4: every INNODB_TRX read fails with error 3854 while any other session waits
+            // on a statement whose text is not valid UTF-8, such as an inline binary parameter; MySQL 8.4.13 and
+            // MariaDB read it. The live performance_schema wait rows carry no statement text on every MySQL.
+            command.CommandText = """
+            SELECT 1 FROM performance_schema.data_lock_waits AS w
+            JOIN performance_schema.threads AS t ON t.THREAD_ID = w.REQUESTING_THREAD_ID
+            WHERE t.PROCESSLIST_ID = @thread LIMIT 1
+            """;
+
+            return await command.ExecuteScalarAsync(cancellationToken) is not null and not DBNull;
+        }
+
+        command.CommandText = """
+        SELECT 1 FROM information_schema.INNODB_TRX
+        WHERE trx_mysql_thread_id = @thread AND trx_state = 'LOCK WAIT'
+        """;
+
+        // WHY: ReadLockObservationAsync awaits this command read before the command owner can be disposed.
+        // ReSharper disable once AccessToDisposedClosure
+        Func<CancellationToken, Task<object?>> read = command.ExecuteScalarAsync;
+
+        return await ReadLockObservationAsync(gate, read, cancellationToken) is not null and not DBNull;
+    }
+
     /// <summary>Reads the connected server handshake family, rather than inferring it from a version number.</summary>
     internal static bool IsMariaDb(
         DbContext context

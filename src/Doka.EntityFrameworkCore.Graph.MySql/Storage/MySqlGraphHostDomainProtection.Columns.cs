@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Collects and validates the declared native columns consumed by closed Host proof domains.</summary>
 internal sealed partial class MySqlGraphHostDomainProtection
 {
-    private static async ValueTask RequireColumnsAsync(
+    private static async Task RequireColumnsAsync(
         MySqlGraphMutationScope frame,
         IReadOnlyList<PreparedDomain> domains,
         CancellationToken cancellationToken,

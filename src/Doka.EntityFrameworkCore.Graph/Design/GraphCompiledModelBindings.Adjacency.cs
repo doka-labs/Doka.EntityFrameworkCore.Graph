@@ -11,17 +11,7 @@ internal static partial class GraphCompiledModelBindings
         {
             if (IsNull(value))
             {
-                if (_identity is not null
-                    && _model
-                        .GetEntityTypes()
-                        .Any(entity =>
-                            Enum
-                                .GetValues<GraphAdjacencyTableRole>()
-                                .Any(role => entity.Name
-                                    == GraphAdjacencyModelConvention.EntityName(_identity, role))))
-                {
-                    throw Invalid("A generated profile omitted its tagged adjacency family.");
-                }
+                RequireNoTaggedFamily();
 
                 return null;
             }
@@ -39,18 +29,7 @@ internal static partial class GraphCompiledModelBindings
                     .GetBoolean(),
             };
 
-            RequireArray(value[4], 6);
-
-            var shapeFormat = value[4][2]
-                .GetInt32();
-
-            if (value[4][0]
-                    .GetInt32()
-                != 1
-                || shapeFormat != GraphManifest.StorageFormat)
-            {
-                throw Invalid("The adjacency table or storage shape format is unknown.");
-            }
+            var shapeFormat = ShapeFormat(value[4]);
 
             var tables = value[4][1]
                 .EnumerateArray()
@@ -68,15 +47,7 @@ internal static partial class GraphCompiledModelBindings
 
             var shapeText = Text(value[4][3]);
             var digest = Text(value[4][4]);
-
-            var actualDigest = Convert.ToHexString(
-                SHA256.HashData(
-                    Encoding.UTF8.GetBytes(shapeText)));
-
-            if (digest != actualDigest)
-            {
-                throw Invalid("The adjacency storage digest does not match its complete UTF8 document.");
-            }
+            RequireDigest(shapeText, digest);
 
             using var shapeDocument = JsonDocument.Parse(
                 shapeText,
@@ -109,7 +80,59 @@ internal static partial class GraphCompiledModelBindings
                 originals,
                 endpoints,
                 new GraphStorageShape(shapeFormat, shapeText, digest),
-                checks).Rebind(_model);
+                checks).Rebind(
+                _model,
+                _native?.ProviderName ?? throw Invalid("An adjacency binding requires its native provider facts."));
+        }
+
+        private void RequireNoTaggedFamily()
+        {
+            if (_identity is not null
+                && _model
+                    .GetEntityTypes()
+                    .Any(entity =>
+                        Enum
+                            .GetValues<GraphAdjacencyTableRole>()
+                            .Any(role => entity.Name
+                                == GraphAdjacencyModelConvention.EntityName(_identity, role))))
+            {
+                throw Invalid("A generated profile omitted its tagged adjacency family.");
+            }
+        }
+
+        private static int ShapeFormat(
+            JsonElement shape
+        )
+        {
+            RequireArray(shape, 6);
+
+            var shapeFormat = shape[2]
+                .GetInt32();
+
+            if (shape[0]
+                    .GetInt32()
+                != 1
+                || shapeFormat != GraphManifest.StorageFormat)
+            {
+                throw Invalid("The adjacency table or storage shape format is unknown.");
+            }
+
+            return shapeFormat;
+        }
+
+        private static void RequireDigest(
+            string shapeText,
+            string digest
+        )
+        {
+            var actualDigest = Convert.ToHexString(
+                SHA256.HashData(
+                    Encoding.UTF8.GetBytes(shapeText)));
+
+            if (digest != actualDigest)
+            {
+                throw Invalid("The adjacency storage digest does not match its complete UTF8 document.");
+            }
         }
 
         /// <summary>Validates the complete native document before any decoder consumes its storage records.</summary>

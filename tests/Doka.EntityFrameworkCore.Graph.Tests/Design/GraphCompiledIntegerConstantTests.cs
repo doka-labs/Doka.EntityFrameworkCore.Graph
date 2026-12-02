@@ -40,7 +40,7 @@ public sealed class GraphCompiledIntegerConstantTests
         var restored = GraphCompiledModelBindings.Read(context.Model, typeof(IntegerGraph<TKey>));
 
         // Assert
-        Assert.Equal(expected, Assert.IsType<TKey>(restored.FixedInstanceKey));
+        Assert.Equal(expected, Assert.IsType<TKey>(restored.FixedInstanceKey?.UntypedValue));
         Assert.Equal(typeof(TKey), restored.GraphKeyType);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

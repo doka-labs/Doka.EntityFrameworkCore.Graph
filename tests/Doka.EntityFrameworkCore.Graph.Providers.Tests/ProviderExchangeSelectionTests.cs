@@ -12,7 +12,10 @@ public sealed class ProviderExchangeSelectionTests
         _fixture = fixture;
     }
 
-    /// <summary>Gets named creation, generated creation and existing named replacement variants.</summary>
+    /// <summary>
+    /// Gets named creation, generated creation and existing named replacement variants; SQL Server gets the generated
+    /// creation only.
+    /// </summary>
     public static TheoryData<string, int> Exchanges
     {
         get
@@ -30,6 +33,14 @@ public sealed class ProviderExchangeSelectionTests
 
                 for (var variant = 0; variant < 3; variant++)
                 {
+                    // WHY: Variants 0 and 2 supply edge keys; the shared SQL Server edge key is IDENTITY, whose
+                    // rejection ProviderSuppliedIdentityTests covers.
+                    if (target.IsSqlServer
+                        && variant != 1)
+                    {
+                        continue;
+                    }
+
                     data.Add(target.Alias, variant);
                 }
             }
@@ -136,8 +147,10 @@ public sealed class ProviderExchangeSelectionTests
     }
 
     /// <summary>A conflicting replacement claim preserves both existing originals and their prior version.</summary>
-    [Theory]
-    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(
+        nameof(ProviderSuppliedIdentityTests.SuppliedKeyTargets),
+        MemberType = typeof(ProviderSuppliedIdentityTests))]
     public async Task ReplaceWithNamedAsync_FailedTypedExchange_RestoresTheAddressedOriginalBeforeReturningConflict(
         string target
     )

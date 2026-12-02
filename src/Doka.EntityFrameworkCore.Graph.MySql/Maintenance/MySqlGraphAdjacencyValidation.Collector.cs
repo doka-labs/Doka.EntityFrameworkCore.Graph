@@ -87,7 +87,7 @@ internal static partial class MySqlGraphAdjacencyValidation
                     return null;
                 }
 
-                var key = (TNodeKey)MySqlGraphProjection.Compose(source.Key!, components);
+                var key = MySqlGraphProjection.Compose<TNodeKey>(source.Key!, components);
 
                 return new GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node(
                     new NodeReference<TGraphKey, TNodeKey>(_graph, key));
@@ -113,14 +113,14 @@ internal static partial class MySqlGraphAdjacencyValidation
                 return null;
             }
 
-            var from = (TNodeKey)MySqlGraphProjection.Compose(fromDescriptor, fromParts);
-            var to = (TNodeKey)MySqlGraphProjection.Compose(toDescriptor, toParts);
+            var from = MySqlGraphProjection.Compose<TNodeKey>(fromDescriptor, fromParts);
+            var to = MySqlGraphProjection.Compose<TNodeKey>(toDescriptor, toParts);
             var identity = source.Key is { } keyDescriptor
-                ? (TEdgeKey)MySqlGraphProjection.Compose(
+                ? MySqlGraphProjection.Compose<TEdgeKey>(
                     keyDescriptor,
                     namedParts
                     ?? throw Invalid("A named finding lost its complete actual key coordinates."))
-                : (TEdgeKey)(object)new SimpleEdgeKey<TNodeKey>(from, to, actualKind);
+                : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, actualKind);
 
             return new GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge(
                 new EdgeReference<TGraphKey, TNodeKey, TEdgeKey>(_graph, identity, from, to, actualKind));
@@ -131,7 +131,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             GraphValidationAreas validated
         )
         {
-            var counts = new List<GraphValidationIssueCount>();
+            List<GraphValidationIssueCount> counts = [];
 
             for (var index = 0; index < _counts.Length; index++)
             {

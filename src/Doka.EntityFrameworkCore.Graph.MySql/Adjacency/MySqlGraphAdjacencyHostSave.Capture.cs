@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphAdjacencyHostSave
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     async ValueTask IGraphHostAdjacencyPreparation.CaptureBeforeAsync(
         CancellationToken cancellationToken
     )
@@ -27,10 +29,15 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             // WHY: A declared nonlocal dependency can change source membership without a node
             // or edge tracker entry. Its complete declared domain is the available impact bound.
             var binding = _bind(domain.Binding.Definition);
-            var key = MySqlGraphHostProofStore.ComposeDomain(domain.Binding.InputKey, domain.Components);
+            var key = Instance(
+                binding,
+                MySqlGraphHostProofStore.ComposeDomain(domain.Binding.InputKey, domain.Components));
+
             var envelope = await EnvelopeAsync(binding, key, guard, cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
+            // are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < binding.Descriptor.Sources.Count; sourceIndex++)
             {
@@ -79,9 +86,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 var keys = await DomainsAsync(entry, selected, binding, cancellationToken)
                     .ConfigureAwait(false);
 
-                for (var keyIndex = 0; keyIndex < keys.Count; keyIndex++)
+                foreach (var key in keys)
                 {
-                    var key = keys[keyIndex];
                     var envelope = await EnvelopeAsync(binding, key, guard, cancellationToken)
                         .ConfigureAwait(false);
 
@@ -156,7 +162,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                                 .Lifecycle
                                 .ObserveAbsenceAsync(
                                     selected.Source,
-                                    canonical,
+                                    GraphSourceKey.FromTracked(binding.Descriptor.NodeKeyType, canonical),
                                     cancellationToken)
                                 .ConfigureAwait(false);
 

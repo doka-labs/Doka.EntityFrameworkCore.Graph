@@ -7,14 +7,3 @@ internal sealed partial class MySqlGraphCommandDiagnostics
         ? _lease
         : null;
 }
-
-internal sealed partial class MySqlGraphHostProofCommandDiagnostics
-{
-    /// <inheritdoc />
-    protected override MySqlGraphSessionLease? NodeIndexReadPreparationLease => MySqlGraphSessionLease
-        .HasAnyNodeIndexReadScope
-        ? MySqlGraphSessionLease.NodeIndexReadLease(
-            _services.GetRequiredService<ICurrentDbContext>()
-                .Context)
-        : null;
-}

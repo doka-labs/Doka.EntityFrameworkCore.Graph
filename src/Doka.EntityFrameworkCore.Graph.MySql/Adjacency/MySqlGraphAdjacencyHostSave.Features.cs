@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphAdjacencyHostSave
 {
     /// <summary>Retains the actual declared feature ranges before the admitted Host persistence step.</summary>
-    internal async ValueTask PrepareFeaturesAsync(
+    internal async Task PrepareFeaturesAsync(
         CancellationToken cancellationToken
     )
     {
@@ -25,7 +25,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
     }
 
     /// <summary>Captures affected owners from the same frozen preflight entries before Host writes.</summary>
-    private async ValueTask PrepareAffectedFeaturesAsync(
+    private async Task PrepareAffectedFeaturesAsync(
         CancellationToken cancellationToken
     )
     {
@@ -52,9 +52,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 var keys = await DomainsAsync(entry, selected, _bind(selected.Definition), cancellationToken)
                     .ConfigureAwait(false);
 
-                for (var index = 0; index < keys.Count; index++)
+                foreach (var key in keys)
                 {
-                    var envelope = await EnvelopeAsync(_bind(selected.Definition), keys[index], null, cancellationToken)
+                    var envelope = await EnvelopeAsync(_bind(selected.Definition), key, null, cancellationToken)
                         .ConfigureAwait(false);
 
                     if (entry.State is not EntityState.Added)
@@ -84,7 +84,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
     }
 
     /// <summary>Checks complete affected owners after actual writes and before proof or effect publication.</summary>
-    internal async ValueTask ValidateFeaturesAsync(
+    internal async Task ValidateFeaturesAsync(
         GraphHostProofSaveAttempt attempt,
         CancellationToken cancellationToken
     )
@@ -116,9 +116,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 var keys = await DomainsAsync(entry, selected, binding, cancellationToken)
                     .ConfigureAwait(false);
 
-                for (var keyIndex = 0; keyIndex < keys.Count; keyIndex++)
+                foreach (var key in keys)
                 {
-                    var envelope = await EnvelopeAsync(binding, keys[keyIndex], null, cancellationToken)
+                    var envelope = await EnvelopeAsync(binding, key, null, cancellationToken)
                         .ConfigureAwait(false);
 
                     if (entry.State is not EntityState.Added)
@@ -145,7 +145,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         }
     }
 
-    private static async ValueTask ValidateFeatureInputAsync(
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
+    private static async Task ValidateFeatureInputAsync(
         MySqlGraphWriteProtection protection,
         GraphSourceDescriptor source,
         Func<IProperty, object?> value,
@@ -202,7 +204,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 : component.Literal!.Value)
             .ToArray();
 
-        var owner = MySqlGraphProjection.Compose(key, parts);
+        var owner = GraphSourceKey.FromTracked(key.CanonicalType, MySqlGraphProjection.Compose(key, parts));
         using var borrowed = protection.BorrowVersionScope();
         using var current = await protection
             .OpenFeatureParentsAsync(borrowed, source, owner, cancellationToken)
@@ -235,6 +237,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                         // ReSharper disable once AccessToDisposedClosure
                         property => page.Root.Value(
 
+                            // WHY: The page indexer is read in the same validation call, before this iteration disposes
+                            // page.
                             // ReSharper disable once AccessToDisposedClosure
                             page[ordinal],
                             property),

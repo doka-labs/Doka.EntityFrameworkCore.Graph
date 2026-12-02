@@ -254,7 +254,7 @@ The [cost source](../../src/Doka.Graph/Costs/IGraphCostReadSource.cs) owns
 same-view qualification and its cleanup provenance.
 [Dijkstra](../../src/Doka.Graph/Paths/DijkstraSearch.cs) and
 [Bellman-Ford](../../src/Doka.Graph/Paths/BellmanFordSearch.cs) consume
-[exact arithmetic policies](../../src/Doka.Graph/Costs/GraphCostArithmetic.cs),
+[exact arithmetic policies](../../src/Doka.Graph/Costs/IGraphCostArithmetic.cs),
 [target relevance](../../src/Doka.Graph/Paths/GraphTargetRelevance.cs) and
 [stable weighted state](../../src/Doka.Graph/Paths/GraphWeightedState.cs).
 [The terminal coordinator](../../src/Doka.Graph/Paths/GraphCostTraversal.cs)

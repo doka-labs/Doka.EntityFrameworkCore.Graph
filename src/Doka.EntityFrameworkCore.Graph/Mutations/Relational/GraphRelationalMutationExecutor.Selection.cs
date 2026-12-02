@@ -7,6 +7,10 @@ internal abstract partial class GraphRelationalMutationExecutor
         CancellationToken cancellationToken
     ) => RunAsync(
         selection.Binding,
+
+        // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+        // that type.
+        // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
         async (store, callbackCancellationToken) =>
         {
             await store
@@ -98,13 +102,3 @@ internal abstract partial class GraphRelationalMutationExecutor
         },
         cancellationToken);
 }
-
-/// <summary>Retains one staged selected edge and its hidden native continuation coordinate.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed record GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>(
-    EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge,
-    long Sequence
-)
-    where TGraphKey : notnull
-    where TNodeKey : notnull
-    where TEdgeKey : notnull;

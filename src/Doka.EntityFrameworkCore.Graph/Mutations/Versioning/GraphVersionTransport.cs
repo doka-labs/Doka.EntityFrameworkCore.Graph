@@ -163,9 +163,9 @@ internal static class GraphVersionTransport
             or OverflowException
             or ArgumentException)
         {
-            throw new ArgumentException(
-                "The version transport is malformed or belongs to another domain.",
-                nameof(json),
+            throw new GraphException(
+                GraphErrorCode.InvalidVersionProof,
+                "The version proof is malformed or belongs to another role, definition or store.",
                 failure);
         }
     }

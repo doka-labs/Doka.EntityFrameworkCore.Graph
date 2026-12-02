@@ -107,7 +107,7 @@ resolution remains in source SQL; it does not add a query per node.
 - No-index controls verify absence of index metadata/IO in ordinary usage.
 - BenchmarkDotNet workloads execute real jobs, including native maintenance;
   CPU and wall-clock results remain diagnostic, with no pass/fail thresholds.
-- The coverage ledger distinguishes native execution from model-only checks.
+- The test names distinguish native execution from model-only checks.
 
 ## Pros and Cons of the Options
 
@@ -165,6 +165,9 @@ resolution remains in source SQL; it does not add a query per node.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -174,7 +177,6 @@ resolution remains in source SQL; it does not add a query per node.
 - [Generation construction](../../src/Doka.EntityFrameworkCore.Graph/NodeIndexes/Access/GraphNodeIndexGenerationBuilder.cs).
 - [Shared mutation publication](../../src/Doka.EntityFrameworkCore.Graph/NodeIndexes/Maintenance/GraphNodeIndexMaintenance.cs).
 - [Parameterized generation store](../../src/Doka.EntityFrameworkCore.Graph/NodeIndexes/Storage/GraphNodeIndexGenerationStore.cs).
-- [Executed qualification](../evidence/coverage.md).
 
 ### Sources
 

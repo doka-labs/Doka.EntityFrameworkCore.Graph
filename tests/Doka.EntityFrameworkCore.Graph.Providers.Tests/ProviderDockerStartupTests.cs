@@ -59,36 +59,88 @@ public sealed class ProviderDockerStartupTests
     /// <summary>The SCIM sample's actual console entry point configures its own first client.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task CheckSampleAsync_ScimSampleStartup_UsesTheUnlimitedClient() => CheckSampleAsync(
-        typeof(ScimGraphContext),
-        nameof(CheckSampleAsync_ScimSampleStartup_UsesTheUnlimitedClient),
-        TestContext.Current.CancellationToken);
+    public async Task RunAsync_ScimSampleStartup_UsesTheUnlimitedClient()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var entry = EntryPoint(typeof(ScimGraphContext));
+
+        // Act
+        var result = await GraphDockerStartupProcess.RunAsync(
+            typeof(ProviderDockerStartupTests),
+            nameof(RunAsync_ScimSampleStartup_UsesTheUnlimitedClient),
+            false,
+            currentCancellationToken => RunSampleAsync(entry, currentCancellationToken),
+            cancellationToken);
+
+        // Assert
+        Assert.True(result.ExitCode == 0, result.Output);
+    }
 
     /// <summary>The family sample cannot inherit initialization from the SCIM sample's process.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task CheckSampleAsync_FamilySampleStartup_UsesTheUnlimitedClient() => CheckSampleAsync(
-        typeof(FamilyTreeContext),
-        nameof(CheckSampleAsync_FamilySampleStartup_UsesTheUnlimitedClient),
-        TestContext.Current.CancellationToken);
+    public async Task RunAsync_FamilySampleStartup_UsesTheUnlimitedClient()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var entry = EntryPoint(typeof(FamilyTreeContext));
+
+        // Act
+        var result = await GraphDockerStartupProcess.RunAsync(
+            typeof(ProviderDockerStartupTests),
+            nameof(RunAsync_FamilySampleStartup_UsesTheUnlimitedClient),
+            false,
+            currentCancellationToken => RunSampleAsync(entry, currentCancellationToken),
+            cancellationToken);
+
+        // Assert
+        Assert.True(result.ExitCode == 0, result.Output);
+    }
 
     /// <summary>The routing sample exercises its console startup and full resource cleanup independently.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task CheckSampleAsync_RoutingSampleStartup_UsesTheUnlimitedClient() => CheckSampleAsync(
-        typeof(RoutingStop),
-        nameof(CheckSampleAsync_RoutingSampleStartup_UsesTheUnlimitedClient),
-        TestContext.Current.CancellationToken);
+    public async Task RunAsync_RoutingSampleStartup_UsesTheUnlimitedClient()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var entry = EntryPoint(typeof(RoutingStop));
+
+        // Act
+        var result = await GraphDockerStartupProcess.RunAsync(
+            typeof(ProviderDockerStartupTests),
+            nameof(RunAsync_RoutingSampleStartup_UsesTheUnlimitedClient),
+            false,
+            currentCancellationToken => RunSampleAsync(entry, currentCancellationToken),
+            cancellationToken);
+
+        // Assert
+        Assert.True(result.ExitCode == 0, result.Output);
+    }
 
     /// <summary>
     /// The index consumer initializes the actual Docker client before constructing its first builder.
     /// </summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task CheckSampleAsync_IndexSampleStartup_UsesTheUnlimitedClient() => CheckSampleAsync(
-        typeof(IndexCatalogContext),
-        nameof(CheckSampleAsync_IndexSampleStartup_UsesTheUnlimitedClient),
-        TestContext.Current.CancellationToken);
+    public async Task RunAsync_IndexSampleStartup_UsesTheUnlimitedClient()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var entry = EntryPoint(typeof(IndexCatalogContext));
+
+        // Act
+        var result = await GraphDockerStartupProcess.RunAsync(
+            typeof(ProviderDockerStartupTests),
+            nameof(RunAsync_IndexSampleStartup_UsesTheUnlimitedClient),
+            false,
+            currentCancellationToken => RunSampleAsync(entry, currentCancellationToken),
+            cancellationToken);
+
+        // Assert
+        Assert.True(result.ExitCode == 0, result.Output);
+    }
 
     private async Task StartProviderAsync(
         CancellationToken cancellationToken
@@ -97,34 +149,26 @@ public sealed class ProviderDockerStartupTests
         await using var database = await _fixture.CreateAsync("postgres18", cancellationToken, initializeSchema: false);
     }
 
-    private static async Task CheckSampleAsync(
-        Type sampleType,
-        string methodName,
+    private static MethodInfo EntryPoint(
+        Type sampleType
+    ) => sampleType.Assembly.EntryPoint
+        ?? throw new InvalidOperationException("The sample is not executable.");
+
+    private static Task RunSampleAsync(
+        MethodInfo entry,
         CancellationToken cancellationToken
     )
     {
-        // Arrange
-        var entry = sampleType.Assembly.EntryPoint
-            ?? throw new InvalidOperationException("The sample is not executable.");
+        cancellationToken.ThrowIfCancellationRequested();
 
-        // Act
-        var result = await GraphDockerStartupProcess.RunAsync(
-            typeof(ProviderDockerStartupTests),
-            methodName,
-            false,
-            currentCancellationToken =>
-            {
-                currentCancellationToken.ThrowIfCancellationRequested();
+        // WHY: Invoke the real console entry point without a sample hook or friend-only startup shortcut.
+        // Main owns its prescribed console cancellation; the parent owns cancellation of this process. A nonzero
+        // exit code fails the child run, which the parent test asserts.
+        var exitCode = entry.Invoke(null, [Array.Empty<string>()]) as int?
+            ?? throw new InvalidOperationException("The sample entry point must return an exit code.");
 
-                // WHY: Invoke the real console entry point without a sample hook or friend-only startup shortcut.
-                // Main owns its prescribed console cancellation; the parent owns cancellation of this process.
-                Assert.Equal(0, Assert.IsType<int>(entry.Invoke(null, [Array.Empty<string>()])));
-
-                return Task.CompletedTask;
-            },
-            cancellationToken);
-
-        // Assert
-        Assert.True(result.ExitCode == 0, result.Output);
+        return exitCode == 0
+            ? Task.CompletedTask
+            : throw new InvalidOperationException($"The sample exited with code {exitCode}.");
     }
 }

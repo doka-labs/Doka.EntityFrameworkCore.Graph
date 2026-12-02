@@ -149,7 +149,7 @@ internal static class GraphDockerStartupProcess
         string report
     )
     {
-        var failures = new List<Exception>();
+        List<Exception> failures = [];
 
         try
         {

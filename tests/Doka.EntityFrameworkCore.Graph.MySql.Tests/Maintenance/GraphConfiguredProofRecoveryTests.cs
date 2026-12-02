@@ -239,8 +239,8 @@ public sealed class GraphConfiguredProofRecoveryTests
             .GetDbConnection()
             .CreateCommand();
 
-        var parameters = new List<string>();
-        var columns = new List<string>();
+        List<string> parameters = [];
+        List<string> columns = [];
 
         foreach (var (property, value) in values)
         {

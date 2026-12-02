@@ -2,7 +2,7 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+The [BDN measurement contract](../../benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
 current repair status. xUnit retains structural and
@@ -387,9 +387,8 @@ DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet \
   -class Doka.EntityFrameworkCore.Graph.MySql.Tests.GraphAdjacencyComparisonTests
 ```
 
-Source availability is distinct from executed native qualification. Current
-executed outcomes belong in the [qualification ledger](../evidence/coverage.md), with
-actual binaries, selected engines, case counts and failures retained. These
-workloads do not establish universal layout superiority, isolated Graph peak
-memory, server buffer-pool residency, saturation behavior or cross-provider
-canonical-signature qualification merely by compiling.
+Source availability is distinct from executed native qualification. Executed
+outcomes are the TRX results of the CI and release runs. These workloads do not
+establish universal layout superiority, isolated Graph peak memory, server
+buffer-pool residency, saturation behavior or cross-provider canonical-signature
+qualification merely by compiling.

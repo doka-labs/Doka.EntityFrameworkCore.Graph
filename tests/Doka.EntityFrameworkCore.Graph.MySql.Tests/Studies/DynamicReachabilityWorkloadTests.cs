@@ -125,8 +125,8 @@ public sealed class DynamicReachabilityWorkloadTests
 
         var readCount = mix switch { "read-heavy" => 4, "balanced" => 2, _ => 1 };
         var writeCount = mix switch { "write-heavy" => 3, "balanced" => 2, _ => 1 };
-        var facts = new List<bool>();
-        var reports = new List<object>();
+        List<bool> facts = [];
+        List<object> reports = [];
 
         // Act
         for (var strategy = -1; strategy < 5; strategy++)

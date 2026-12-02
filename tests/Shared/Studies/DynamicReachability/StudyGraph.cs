@@ -77,6 +77,8 @@ internal sealed class StudyGraph
             incident.Add(outgoing[index].Id);
         }
 
+        // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
+        // are not arrays.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < incoming.Count; index++)
         {
@@ -138,10 +140,3 @@ internal sealed class StudyGraph
         return reached;
     }
 }
-
-/// <summary>Distinguishes an edge's storage identity from its endpoint pair.</summary>
-internal readonly record struct StudyEdge(
-    long Id,
-    long From,
-    long To
-);

@@ -243,6 +243,9 @@ introduced solely to manufacture counter statistics.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -251,7 +254,6 @@ introduced solely to manufacture counter statistics.
 - [GraphBudgetExceededException](../../src/Doka.Graph/Execution/GraphBudgetExceededException.cs) preserves Code=BudgetExceeded, the precise dimension and actual EffectiveLimits.
 - [Deterministic execution tests](../../tests/Doka.Graph.Tests/Execution/GraphExecutionScopeTests.cs) cover numeric, fake-clock, cleanup and concurrency boundaries.
 - [Failure contract tests](../../tests/Doka.Graph.Tests/Failures/GraphFailureContractTests.cs) check explicit limits, original failure identity and immutable metadata.
-- [Dated foundation evidence and integration limits](../evidence/coverage.md#failure-and-native-session-foundation).
 
 The shared normative counting proposal is
 [D-002](D-002-shared-search-resource-accounting.md); relevant accepted

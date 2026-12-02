@@ -1,5 +1,7 @@
 namespace Doka.Graph.Providers.Tests;
 
+// WHY: Releasing it runs database I/O (closing the native connection and its data source), which this code performs
+// only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
 /// <summary>
 /// Owns one real native connection and observes its test-local command activity without retaining SQL.
 /// </summary>
@@ -161,6 +163,13 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
                 // WHY: The native handle also sees direct ADO workspace commands which EF interceptors miss.
                 raw.sqlite3_trace(sqlite.Handle, (_, statement) => probe.Trace(statement), null);
             }
+            else if (connection is SqlConnection sqlServer)
+            {
+                // WHY: SqlClient counts prepared and unprepared command executions per connection once statistics are
+                // enabled, including direct ADO commands that EF interceptors miss.
+                // https://learn.microsoft.com/sql/connect/ado-net/sql/provider-statistics-sql-server
+                sqlServer.StatisticsEnabled = true;
+            }
 
             return probe;
         }
@@ -177,9 +186,12 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
         {
             _ when Connection is SqliteConnection => "sqlite-statement-start",
             _ when _dataSource is not null => "npgsql-command-execution",
+            _ when Connection is SqlConnection => "sqlclient-command-execution",
             _ => "unavailable",
         },
-        Interlocked.Read(ref _starts),
+        Connection is SqlConnection sqlServer
+            ? SqlClientExecutions(sqlServer)
+            : Interlocked.Read(ref _starts),
         _dataSource is not null
             ? Interlocked.Read(ref _stops)
             : null,
@@ -213,6 +225,12 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
         {
             raw.sqlite3_trace(sqlite.Handle, (strdelegate_trace?)null, null);
         }
+        else if (Connection is SqlConnection sqlServer)
+        {
+            // WHY: Disabled statistics keep the values collected up to this point.
+            // https://learn.microsoft.com/sql/connect/ado-net/sql/provider-statistics-sql-server
+            sqlServer.StatisticsEnabled = false;
+        }
 
         _listener?.Dispose();
     }
@@ -239,6 +257,16 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
         }
 
         return false;
+    }
+
+    private static long SqlClientExecutions(
+        SqlConnection connection
+    )
+    {
+        var statistics = connection.RetrieveStatistics();
+
+        return Convert.ToInt64(statistics["PreparedExecs"], CultureInfo.InvariantCulture)
+            + Convert.ToInt64(statistics["UnpreparedExecs"], CultureInfo.InvariantCulture);
     }
 
     private void Trace(

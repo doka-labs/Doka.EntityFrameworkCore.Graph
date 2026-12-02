@@ -53,8 +53,8 @@ public sealed class DynamicReachabilityOnlineStudyTests
         await using var caller = database.CreateContext();
         await using var observation = database.CreateContext();
         var study = new NativeDynamicReachabilityStudy(observation, (StudyReachabilityStrategy)strategy);
-        var comparisons = new List<(long[] Candidate, long[] Native)>();
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<(long[] Candidate, long[] Native)> comparisons = [];
+        List<GraphRebuildPhaseKind> phases = [];
 
         // Act
         var receipt = await caller
@@ -248,12 +248,14 @@ public sealed class DynamicReachabilityOnlineStudyTests
         start.Environment["DOKA_GRAPH_STUDY_ONLINE_CONNECTION"] = parent.Database.GetConnectionString()!;
 
         // WHY: Arrange declares the results that Act assigns, partly inside try blocks or closures, and Assert reads.
-        // ReSharper disable JoinDeclarationAndInitializer
+        // ReSharper disable once JoinDeclarationAndInitializer
         GraphOnlineRebuildStatus before;
+
+        // WHY: Arrange declares after so the sections stay separate; Act assigns it and Assert reads it.
+        // ReSharper disable once JoinDeclarationAndInitializer
         GraphOnlineRebuildStatus after;
         long[] reached;
 
-        // ReSharper restore JoinDeclarationAndInitializer
         using var deadline = TestExecutionPolicy.CreateWatchdog(cancellationToken);
 
         // Act

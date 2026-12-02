@@ -216,7 +216,7 @@ public sealed class GraphRequiredCancellationCompilationTests
     {
         // Arrange
         var assemblies = new[] { typeof(GraphAccess).Assembly, typeof(GraphValue<>).Assembly };
-        var checkedMembers = new List<string>();
+        List<string> checkedMembers = [];
 
         // Act
         var violations = CancellationDefaults(assemblies, checkedMembers);
@@ -232,7 +232,7 @@ public sealed class GraphRequiredCancellationCompilationTests
         List<string> checkedMembers
     )
     {
-        var violations = new List<string>();
+        List<string> violations = [];
 
         foreach (var assembly in assemblies)
         {

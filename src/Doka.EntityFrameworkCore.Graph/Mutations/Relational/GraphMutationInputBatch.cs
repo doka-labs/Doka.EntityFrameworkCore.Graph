@@ -88,7 +88,7 @@ internal sealed class GraphMutationInputBatch : IDisposable
     }
 
     /// <summary>Captures each bounded row once without transferring it to a writing consumer early.</summary>
-    internal async ValueTask CaptureAsync(
+    internal async Task CaptureAsync(
         Func<int, CancellationToken, ValueTask<GraphRelationalMutationInputRow>> read,
         CancellationToken cancellationToken
     )

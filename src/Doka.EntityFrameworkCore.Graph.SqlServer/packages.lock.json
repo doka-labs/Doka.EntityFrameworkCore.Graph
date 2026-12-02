@@ -16,7 +16,7 @@
       },
       "Microsoft.EntityFrameworkCore.SqlServer": {
         "type": "Direct",
-        "requested": "[10.0.15, 11.0.0-0)",
+        "requested": "[10.0.15, 11.0.0)",
         "resolved": "10.0.15",
         "contentHash": "qmeCoE17q6fetbYTXCYIUoyJku/omxxPhffGpJoeUsKCV2eljhb6v3nP/e64QjOe8aqKJwTudIV2VL0asUxhbw==",
         "dependencies": {
@@ -30,7 +30,7 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Direct",
-        "requested": "[10.0.15, 11.0.0-0)",
+        "requested": "[10.0.15, 11.0.0)",
         "resolved": "10.0.15",
         "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw=="
       },
@@ -304,8 +304,8 @@
       "doka.entityframeworkcore.graph": {
         "type": "Project",
         "dependencies": {
-          "Doka.Graph": "[10.0.0-rc.1, )",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0-0)"
+          "Doka.Graph": "[10.0.0-dev, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0)"
         }
       },
       "doka.graph": {

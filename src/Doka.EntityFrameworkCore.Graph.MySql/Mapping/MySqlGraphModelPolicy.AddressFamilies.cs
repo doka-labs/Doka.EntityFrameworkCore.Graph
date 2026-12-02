@@ -114,33 +114,11 @@ internal sealed partial class MySqlGraphModelPolicy
         }
         else if (scalar is "datetime" or "timestamp" or "time")
         {
-            precision = mappings.Max(mapping => MySqlGraphIdentityFacts.TemporalPrecision(mapping)
-                ?? throw Unsupported("A temporal address member has no resolved native precision."));
-
-            joined = prototype
-                .WithPrecisionAndScale(precision, prototype.Scale)
-                .WithStoreTypeAndSize(
-                    $$"""
-                    {{scalar}}({{
-                        precision.Value.ToString(CultureInfo.InvariantCulture)
-                    }}){{modifier}}
-                    """,
-                    prototype.Size);
+            (joined, precision) = JoinTemporalAddressMappings(mappings, prototype, scalar, modifier);
         }
         else if (scalar is "bit")
         {
-            size = mappings.Max(mapping => mapping.Size
-                ?? MySqlGraphIdentityFacts.DeclaredSize(mapping.StoreType)
-                ?? throw Unsupported("A BIT address member has no resolved positive native width."));
-
-            if (size is > 64)
-            {
-                throw Unsupported("The complete BIT family exceeds the native maximum width of 64 bits.");
-            }
-
-            joined = prototype.WithStoreTypeAndSize(
-                $$"""bit({{size.Value.ToString(CultureInfo.InvariantCulture)}})""",
-                size);
+            (joined, size) = JoinBitAddressMappings(mappings, prototype);
         }
         else if (scalar is "tinyint" or "smallint" or "mediumint" or "int" or "integer" or "bigint" or "year")
         {
@@ -150,42 +128,7 @@ internal sealed partial class MySqlGraphModelPolicy
         }
         else if (scalar is "enum" or "set")
         {
-            // WHY: Whole declarations contain case-sensitive data. An ENUM union can replace
-            // lettercase and a SET union can reorder values and change equality between sources.
-            var different = mappings.Any(mapping => !StringComparer.Ordinal.Equals(
-                mapping.StoreType,
-                prototype.StoreType));
-
-            if (different)
-            {
-                if (StringComparer.OrdinalIgnoreCase.Equals(characterSet?.Value, "binary")
-                    || StringComparer.OrdinalIgnoreCase.Equals(collation, "binary"))
-                {
-                    throw Unsupported("A binary finite character domain requires a qualified byte/string reader.");
-                }
-
-                size = 1;
-
-                // WHY: Fold the maximum finite character width, rejecting a missing facet at its original mapping
-                // position.
-                // ReSharper disable once LoopCanBeConvertedToQuery
-                foreach (var mapping in mappings)
-                {
-                    var facet = FiniteTextFacet(mapping)
-                        ?? throw Unsupported("A finite address family lost its qualified literal-list shape.");
-
-                    size = Math.Max(size.Value, facet.MaximumCharacters);
-                }
-
-                joined = prototype.WithStoreTypeAndSize(
-                    $$"""
-                    varchar({{
-                        size.Value.ToString(
-                            CultureInfo.InvariantCulture)
-                    }})
-                    """,
-                    size);
-            }
+            (joined, size) = JoinFiniteAddressMappings(mappings, prototype, collation, characterSet);
         }
         else if (scalar is "tinytext"
             or "text"
@@ -212,6 +155,99 @@ internal sealed partial class MySqlGraphModelPolicy
         }
 
         return (joined, size, precision, scale);
+    }
+
+    private static (RelationalTypeMapping Mapping, int? Precision) JoinTemporalAddressMappings(
+        RelationalTypeMapping[] mappings,
+        RelationalTypeMapping prototype,
+        string scalar,
+        string modifier
+    )
+    {
+        int? precision = mappings.Max(mapping => MySqlGraphIdentityFacts.TemporalPrecision(mapping)
+            ?? throw Unsupported("A temporal address member has no resolved native precision."));
+
+        var joined = prototype
+            .WithPrecisionAndScale(precision, prototype.Scale)
+            .WithStoreTypeAndSize(
+                $$"""
+                {{scalar}}({{
+                    precision.Value.ToString(CultureInfo.InvariantCulture)
+                }}){{modifier}}
+                """,
+                prototype.Size);
+
+        return (joined, precision);
+    }
+
+    private static (RelationalTypeMapping Mapping, int? Size) JoinBitAddressMappings(
+        RelationalTypeMapping[] mappings,
+        RelationalTypeMapping prototype
+    )
+    {
+        int? size = mappings.Max(mapping => mapping.Size
+            ?? MySqlGraphIdentityFacts.DeclaredSize(mapping.StoreType)
+            ?? throw Unsupported("A BIT address member has no resolved positive native width."));
+
+        if (size is > 64)
+        {
+            throw Unsupported("The complete BIT family exceeds the native maximum width of 64 bits.");
+        }
+
+        var joined = prototype.WithStoreTypeAndSize(
+            $$"""bit({{size.Value.ToString(CultureInfo.InvariantCulture)}})""",
+            size);
+
+        return (joined, size);
+    }
+
+    private static (RelationalTypeMapping Mapping, int? Size) JoinFiniteAddressMappings(
+        RelationalTypeMapping[] mappings,
+        RelationalTypeMapping prototype,
+        string? collation,
+        GraphNativeCharacterSetFacts? characterSet
+    )
+    {
+        // WHY: Whole declarations contain case-sensitive data. An ENUM union can replace
+        // lettercase and a SET union can reorder values and change equality between sources.
+        var different = mappings.Any(mapping => !StringComparer.Ordinal.Equals(
+            mapping.StoreType,
+            prototype.StoreType));
+
+        if (!different)
+        {
+            return (prototype, prototype.Size);
+        }
+
+        if (StringComparer.OrdinalIgnoreCase.Equals(characterSet?.Value, "binary")
+            || StringComparer.OrdinalIgnoreCase.Equals(collation, "binary"))
+        {
+            throw Unsupported("A binary finite character domain requires a qualified byte/string reader.");
+        }
+
+        int? size = 1;
+
+        // WHY: Fold the maximum finite character width, rejecting a missing facet at its original mapping
+        // position.
+        // ReSharper disable once LoopCanBeConvertedToQuery
+        foreach (var mapping in mappings)
+        {
+            var facet = FiniteTextFacet(mapping)
+                ?? throw Unsupported("A finite address family lost its qualified literal-list shape.");
+
+            size = Math.Max(size.Value, facet.MaximumCharacters);
+        }
+
+        var joined = prototype.WithStoreTypeAndSize(
+            $$"""
+            varchar({{
+                size.Value.ToString(
+                    CultureInfo.InvariantCulture)
+            }})
+            """,
+            size);
+
+        return (joined, size);
     }
 
     /// <summary>Widens finite string and binary storage while preserving fixed-width source values.</summary>

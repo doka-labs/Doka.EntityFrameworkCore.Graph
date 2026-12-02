@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Migrations.Tests;
 
+// WHY: Releasing it runs database I/O (dropping the migration database), which this code performs only through
+// asynchronous APIs; a synchronous Dispose could only block on that I/O.
 /// <summary>Owns an empty database and composes actual provider, Graph, and optional migration services.</summary>
 public sealed partial class GraphMigrationDatabase : IAsyncDisposable
 {

@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Owns a bounded raw principal read tied to one genuine current owner-page occurrence.</summary>
 internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
 {
@@ -54,6 +57,8 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
         return _stagedPage!.ProviderOperand(0, _property);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Reads at most two indexed staged principals without exporting a canonical SourceRead root.</summary>
     internal static async ValueTask<MySqlGraphPrivateProofPrincipalRead> OpenObservedAsync(
         MySqlGraphWriteProtection.MaintenanceScope scope,
@@ -84,19 +89,7 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
         var projection = selected.Projection;
         var key = selected.Key;
         var property = selected.Property;
-        frame.Execution.Retain(1);
-        MySqlGraphPrivateProofPrincipalRead read;
-
-        try
-        {
-            read = new MySqlGraphPrivateProofPrincipalRead(scope, ownerPage, ownerOrdinal, property);
-        }
-        catch (Exception primary)
-        {
-            GraphReadCleanup.Throw(MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, 1, primary));
-
-            throw;
-        }
+        var read = Create(scope, ownerPage, ownerOrdinal, property);
 
         try
         {
@@ -123,27 +116,8 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
                 : GraphRelationalEndpointMembership.Match(key, source, owner, principal);
 
             var mapped = MySqlGraphSourceQuery.RemapObserved(population.Layout, principal, carrier, predicate);
-            var participation = Expression.Lambda(
-                MySqlGraphSourceQuery.Any(
-                    owners,
-                    Expression.Lambda(mapped, owner)),
-                carrier);
-
-            read._stagedInputs = MySqlGraphObservedRelation.ObservedQueryInputs.FromOwner(
-                frame,
-                protection.Binding,
-                ownerPage.NativeRelation,
-                read._relations);
-
-            read._staged = MySqlGraphObservedCursor.Open(
-                population,
-                read._stagedInputs,
-                [property],
-                participation,
-                [owners]);
-
-            read._stagedPage = await read
-                ._staged
+            var staged = read.OpenStaged(population, owners, Expression.Lambda(mapped, owner), carrier);
+            read._stagedPage = await staged
                 .ReadAsync(2, cancellationToken)
                 .ConfigureAwait(false);
 
@@ -201,6 +175,55 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
 
             return relation;
         }
+    }
+
+    private static MySqlGraphPrivateProofPrincipalRead Create(
+        MySqlGraphWriteProtection.MaintenanceScope scope,
+        MySqlGraphWriteProtection.CurrentPage ownerPage,
+        int ownerOrdinal,
+        IProperty property
+    )
+    {
+        var frame = scope.Protection.Frame;
+        frame.Execution.Retain(1);
+
+        try
+        {
+            return new MySqlGraphPrivateProofPrincipalRead(scope, ownerPage, ownerOrdinal, property);
+        }
+        catch (Exception primary)
+        {
+            GraphReadCleanup.Throw(MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, 1, primary));
+
+            throw;
+        }
+    }
+
+    /// <summary>Opens the staged cursor over principals that participate with this owner row.</summary>
+    private MySqlGraphObservedCursor OpenStaged(
+        MySqlGraphObservedRelation population,
+        IQueryable owners,
+        LambdaExpression member,
+        ParameterExpression carrier
+    )
+    {
+        var participation = Expression.Lambda(MySqlGraphSourceQuery.Any(owners, member), carrier);
+        _stagedInputs = MySqlGraphObservedRelation.ObservedQueryInputs.FromOwner(
+            _frame,
+            _scope.Protection.Binding,
+            _ownerPage.NativeRelation,
+            _relations);
+
+        var staged = MySqlGraphObservedCursor.Open(
+            population,
+            _stagedInputs,
+            [_property],
+            participation,
+            [owners]);
+
+        _staged = staged;
+
+        return staged;
     }
 
     /// <summary>Checks the owner occurrence and resolves its one join-backed principal projection.</summary>

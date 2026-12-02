@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphHostDomainProtection
 {
     /// <summary>Qualifies existing declared columns without creating an ordinary proof observation.</summary>
-    internal static ValueTask RequireInitializationColumnsAsync(
+    internal static Task RequireInitializationColumnsAsync(
         MySqlGraphMutationScope frame,
         IReadOnlyList<DomainRequest> requests,
         CancellationToken cancellationToken

@@ -56,7 +56,7 @@ internal static class GraphNodeIndexProcessOwner<TGraphKey, TNodeKey>
 
     internal sealed class Slot
     {
-        internal object? Generation { get; set; }
+        internal IGraphNodeIndexProcessGeneration? Generation { get; set; }
         internal Guid? Revision { get; set; }
     }
 

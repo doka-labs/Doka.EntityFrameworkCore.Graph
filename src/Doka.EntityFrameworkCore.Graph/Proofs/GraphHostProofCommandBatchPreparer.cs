@@ -76,7 +76,7 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
 
     /// <summary>Binds one actual ordinary carrier to its scope without granting proof permission.</summary>
     internal static bool TryBindOrdinary(
-        object batches,
+        [NoEnumeration] IEnumerable<ModificationCommandBatch> batches,
         GraphHostProofScopeState scope
     ) => batches is CheckedBatches source && source.TryBindOrdinary(scope);
 
@@ -233,6 +233,7 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
         }
     }
 
+    // WHY: The EF Core or BCL member this mirrors declares object in its signature.
     private sealed class CheckedEnumerator
         : IEnumerator<ModificationCommandBatch>
     {

@@ -2,7 +2,7 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+The [BDN measurement contract](../../benchmarks/README.md)
 defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
 execution and repeated measurements are separate evidence gates; see the
 current repair status. xUnit retains structural and
@@ -30,7 +30,7 @@ MariaDB 10k/100k cases, with other-provider and complete-suite qualification
 separately pending. Historical functional passes do not establish efficient
 large-neighbor query work or an invisible application footprint.
 
-## Using the integrated storage path
+## Use the integrated storage path
 
 An existing graph mapping opts into maintained adjacency through
 `graph.Adjacency(storage => storage.ToTables("MembershipAdj"))`. The existing mapped Host node
@@ -76,10 +76,10 @@ All projects target .NET 10. There are no elapsed-time or allocation pass/fail t
 
 ```sh
 dotnet build Doka.EntityFrameworkCore.Graph.slnx -c Release --no-restore
-dotnet test tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj \
-  -c Release --no-build --no-restore \
-  --filter FullyQualifiedName~GraphAdjacencyComparisonTests \
-  --logger 'trx;LogFileName=adjacency-comparison.trx'
+dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests \
+  -c Release --no-build --no-restore -- \
+  --explicit on --filter-class "*GraphAdjacencyComparisonTests" \
+  --report-xunit-trx --report-xunit-trx-filename adjacency-comparison.trx
 ```
 
 The fixed inputs are a 16-node/15-edge directed chain, an 8-node/10-edge branching graph with a
@@ -221,7 +221,5 @@ They support explicit workload-based selection and retaining the direct
 reference. The bounded lock observation remains one native schedule. Whole-process
 memory samples cannot establish isolated Graph peak memory or rank layouts.
 
-Baseline executed counts and bounded outcomes remain in the
-[qualification ledger](../evidence/coverage.md). Current repair and large-workload status
-are separated on the [scalability page](scalability.md). Remaining provider and product obligations retain their
-own status in the delivery matrix.
+Large-workload results are on the [scalability page](scalability.md). Remaining
+provider and product obligations retain their own status in the delivery matrix.

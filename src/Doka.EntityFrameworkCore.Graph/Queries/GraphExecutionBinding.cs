@@ -20,11 +20,16 @@ internal sealed class GraphExecutionBinding<TGraphKey>
 
         HostBinding = hostBinding;
         Graph = graph;
+        GraphInstance = GraphInstanceKey.Of(graph.Key);
         Options = GraphQueryOptions.Resolve(options, hostBinding.QueryDefaults, hostBinding.QueryLimits);
     }
 
     internal GraphBinding HostBinding { get; }
     internal GraphReference<TGraphKey> Graph { get; }
+
+    /// <summary>Gets the typed native carrier of the same graph-instance key.</summary>
+    internal GraphInstanceKey<TGraphKey> GraphInstance { get; }
+
     internal GraphQueryOptions Options { get; }
     internal DbContext Context => HostBinding.Context;
     internal GraphModelDescriptor Descriptor => HostBinding.Descriptor;

@@ -28,6 +28,44 @@ public sealed class GraphCheckInventoryTests
         false,
         false)]
     [InlineData("`Owner` > 0", "(`Owner` > 0", false, false, false)]
+    [InlineData("`Owner` = 0x6162", "(`Owner` = 0x6162)", false, false, true)]
+    [InlineData("`Owner` = 0x6162", "`Owner` = 0x6162", false, false, true)]
+    [InlineData("`Owner` = 0x6162", "(`Owner` = 0x6163)", false, false, false)]
+    [InlineData("`N` = 1e3", "(`N` = 1e3)", false, false, true)]
+    [InlineData("`N` = 1e3", "(`N` = 1e4)", false, false, false)]
+    [InlineData("`N` = 1.5E-3", "(`N` = 1.5E-3)", false, false, true)]
+    [InlineData("`N` = 1.5E-3", "(`N` = 1.5E+3)", false, false, false)]
+    [InlineData("`Owner` = char(97,98)", "(`Owner` = char(97,98))", false, false, true)]
+    [InlineData("`Owner` = char(97,98)", "`Owner` = char(97,99)", false, false, false)]
+    [InlineData("`Owner` = 0x6162", "(`Owner` = 0x)", false, false, false)]
+    [InlineData("`N` = 1e3", "(`N` = 1e)", false, false, false)]
+    [InlineData("`Owner` = char(97,98)", "(`Owner` = char 97)", false, false, false)]
+    [InlineData("`Owner` = char(97,98)", "(`Owner` = char(97,256))", false, false, false)]
+    [InlineData("`Owner` = char(97,98)", "(`Owner` = char(97,98)", false, false, false)]
+    [InlineData(
+        "`A` = 1 AND `B` = 2 OR `C` IS NOT NULL",
+        "(((`A` = 1) and (`B` = 2)) or (`C` is not null))",
+        false,
+        false,
+        true)]
+    [InlineData(
+        "`A` = 1 AND `B` = 2 OR `C` IS NOT NULL",
+        "`A` = 1 and `B` = 2 or `C` is not null",
+        false,
+        false,
+        true)]
+    [InlineData(
+        "`A` = 1 AND `B` = 2 OR `C` IS NOT NULL",
+        "((`A` = 1) and ((`B` = 2) or (`C` is not null)))",
+        false,
+        false,
+        false)]
+    [InlineData(
+        "`A` = 1 AND `B` = 2 OR `C` IS NOT NULL",
+        "`A` = 1 and (`B` = 2 or `C` is not null)",
+        false,
+        false,
+        false)]
     public void Observe_PreparedPredicates_PreserveTheDeclaredRepresentation(
         string expected,
         string actual,
@@ -62,6 +100,76 @@ public sealed class GraphCheckInventoryTests
         Assert.Equal(accepted, complete);
         Assert.Equal(0, execution.RetainedRecords);
     }
+
+    /// <summary>
+    /// Typed temporal literals, NULL, X'..' strings, COLLATE, at most two literal parentheses, signed numbers and
+    /// nested CONVERT keep their exact representation; another literal kind, value, collation or charset and incomplete
+    /// syntax are not the declared expression.
+    /// </summary>
+    [Theory]
+    [InlineData("`D` = DATE '2026-01-01'", "(`D` = DATE '2026-01-01')", true)]
+    [InlineData("`D` = DATE '2026-01-01'", "`D` = DATE '2026-01-02'", false)]
+    [InlineData("`D` = DATE '2026-01-01'", "`D` = '2026-01-01'", false)]
+    [InlineData("`T` = TIME '10:00:00'", "(`T` = TIME '10:00:00')", true)]
+    [InlineData("`T` = TIME '10:00:00'", "`T` = TIMESTAMP '10:00:00'", false)]
+    [InlineData("`S` = TIMESTAMP '2026-01-01 10:00:00'", "(`S` = TIMESTAMP '2026-01-01 10:00:00')", true)]
+    [InlineData("`S` = TIMESTAMP '2026-01-01 10:00:00'", "`S` = DATE '2026-01-01 10:00:00'", false)]
+    [InlineData("`A` = NULL", "(`A` = NULL)", true)]
+    [InlineData("`A` = NULL", "`A` = 0", false)]
+    [InlineData("`A` = NULL", "`A` IS NULL", false)]
+    [InlineData("`O` = X'6162'", "(`O` = X'6162')", true)]
+    [InlineData("`O` = X'6162'", "`O` = x'6162'", true)]
+    [InlineData("`O` = X'6162'", "`O` = X'6163'", false)]
+    [InlineData("`O` = X'6162'", "`O` = 0x6162", false)]
+    [InlineData("`O` = X'6162'", "`O` = X'616'", false)]
+    [InlineData("`O` = X'6162'", "`O` = X'6162", false)]
+    [InlineData("`N` = ((1))", "`N` = ((1))", true)]
+    [InlineData("`N` = 1", "`N` = ((1))", true)]
+    [InlineData("`N` = 1", "`N` = (((1)))", false)]
+    [InlineData("`N` = 1", "`N` = ((1)", false)]
+    [InlineData("`N` = -1", "`N` = - 1", true)]
+    [InlineData("`N` = -1", "`N` = -", false)]
+    [InlineData("`N` = 1", "`N` = ", false)]
+    [InlineData("`O` = 'a' COLLATE utf8mb4_bin", "(`O` = 'a' COLLATE utf8mb4_bin)", true)]
+    [InlineData("`O` = 'a' COLLATE utf8mb4_bin", "`O` = 'a' COLLATE utf8mb4_unicode_ci", false)]
+    [InlineData("`O` = 'a' COLLATE utf8mb4_bin", "`O` = 'a'", false)]
+    [InlineData(
+        "`O` = CONVERT(CONVERT(X'6162' USING binary) USING utf8mb4)",
+        "(`O` = CONVERT(CONVERT(0x6162 USING binary) USING utf8mb4))",
+        true)]
+    [InlineData(
+        "`O` = CONVERT(CONVERT(X'6162' USING binary) USING utf8mb4)",
+        "`O` = CONVERT(X'6162' USING utf8mb4)",
+        false)]
+    [InlineData("`O` = CONVERT(X'6162' USING utf8mb4)", "`O` = CONVERT X'6162' USING utf8mb4)", false)]
+    [InlineData("`O` = CONVERT(X'6162' USING utf8mb4)", "`O` = CONVERT(X'6162' utf8mb4)", false)]
+    [InlineData("`O` = CONVERT(X'6162' USING utf8mb4)", "`O` = CONVERT(X'6162' USING utf8mb4", false)]
+    [InlineData(
+        "`O` = CONVERT(X'6162' USING utf8mb4)",
+        "`O` = CONVERT(CONVERT X'6162' USING binary) USING utf8mb4)",
+        false)]
+    [InlineData("`O` = CONVERT(X'6162' USING utf8mb4)", "`O` = CONVERT('ab' USING utf8mb4)", false)]
+    [InlineData("`O` = char(97 USING utf8mb4)", "`O` = char(97 USING utf8mb4", false)]
+    [InlineData("`N` = 1.5", "(`N` = 1.5)", true)]
+    [InlineData("`N` = 1.5", "`N` = 1.50", false)]
+    [InlineData("`N` = +1", "(`N` = + 1)", true)]
+    [InlineData("`N` = +1", "`N` = 1", false)]
+    [InlineData("`N` = 0", "(`N` = 0)", true)]
+    [InlineData("`O` = char(97)", "`O` = char(97,", false)]
+    [InlineData("`O` = 0x6162", "(`O` = 0X6162)", true)]
+    [InlineData("`N` = +1", "`N` = +", false)]
+    [InlineData("`O` = CONVERT(X'6162' USING utf8mb4)", "(`O` = CONVERT(0X6162 USING utf8mb4))", true)]
+    [InlineData("`O` = CONVERT(X'6162' USING utf8mb4)", "`O` = CONVERT(x6162 USING utf8mb4)", false)]
+    [InlineData("`O` = CONVERT(X'6162' USING utf8mb4)", "`O` = CONVERT(0x616 USING utf8mb4)", false)]
+    [InlineData("`O` = char(NULL USING utf8mb4)", "(`O` = char(NULL USING utf8mb4))", true)]
+    [InlineData("`O` = char(NULL)", "(`O` = char(NULL))", true)]
+    [InlineData("`O` = char(97 USING utf8mb4)", "(`O` = char(97 USING utf8mb4))", true)]
+    [InlineData("`O` = char(97 USING utf8mb4)", "`O` = char(97)", false)]
+    public void Observe_LiteralForms_PreserveTheDeclaredRepresentation(
+        string expected,
+        string actual,
+        bool accepted
+    ) => Observe_PreparedPredicates_PreserveTheDeclaredRepresentation(expected, actual, false, false, accepted);
 
     /// <summary>Matches independent constraints in catalog order without consuming a declaration twice.</summary>
     [Fact]

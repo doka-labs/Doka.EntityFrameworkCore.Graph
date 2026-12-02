@@ -64,7 +64,8 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
             && bytes <= MaximumTupleBytes(limits.BlockSize);
     }
 
-    private static long? CompleteTupleBytes(
+    /// <summary>Sizes one complete uncompressed B-tree tuple, or null when a coordinate has no bounded width.</summary>
+    internal static long? CompleteTupleBytes(
         IReadOnlyList<GraphNativeValueFacts> coordinates,
         int maximumKeys,
         int maximumCharacterBytes

@@ -80,6 +80,17 @@ internal sealed partial class MySqlGraphMutationExecutor
 
         public bool CaptureDirect { get; }
 
+        private GraphSourceDescriptor[] GroupSources() => Binding
+            .Descriptor
+            .Sources
+            .Where(source => source.Kind is GraphSourceKind.Instance
+                or GraphSourceKind.Node
+                or GraphSourceKind.HostNode
+                or GraphSourceKind.Edge)
+            .ToArray();
+
+        // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+        // async helper would allocate that helper's state machine on every suspending call.
         public override async ValueTask<GraphGroupReceipt> ExecuteAsync(
             MySqlGraphMutationScope scope,
             CancellationToken cancellationToken
@@ -96,14 +107,7 @@ internal sealed partial class MySqlGraphMutationExecutor
                     scope,
                     Binding,
                     OperationBinding.Graph.Key,
-                    Binding
-                        .Descriptor
-                        .Sources
-                        .Where(source => source.Kind is GraphSourceKind.Instance
-                            or GraphSourceKind.Node
-                            or GraphSourceKind.HostNode
-                            or GraphSourceKind.Edge)
-                        .ToArray(),
+                    GroupSources(),
                     SourceGuard,
                     cancellationToken)
                 .ConfigureAwait(false);

@@ -127,10 +127,10 @@ public sealed partial class GraphNodeIndexReadOperationTests
             IProperty? installedColumn = null
         ) => ValueTask.FromException<GraphNativeValueFacts>(new NotSupportedException());
 
-        internal override ValueTask RequireReadViewAsync(
+        internal override Task RequireReadViewAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
-        ) => ValueTask.CompletedTask;
+        ) => Task.CompletedTask;
 
         public override ValueTask DisposeAsync()
         {

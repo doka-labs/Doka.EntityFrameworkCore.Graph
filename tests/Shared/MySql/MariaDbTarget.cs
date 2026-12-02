@@ -13,6 +13,10 @@ internal sealed record MariaDbTarget(
     internal Version ServerVersion => System.Version.Parse(Version);
     internal bool IsMariaDb => Alias.StartsWith("mariadb", StringComparison.Ordinal);
 
+    // WHY: MySQL 9.6.0 moved foreign key constraints and cascades to the SQL layer by default.
+    // https://dev.mysql.com/doc/relnotes/mysql/9.6/en/news-9-6-0.html
+    internal bool HasSqlLayerForeignKeys => !IsMariaDb && ServerVersion >= new Version(9, 6);
+
     internal MySqlServerVersion NativeVersion => IsMariaDb
         ? MySqlServerVersion.MariaDb(ServerVersion)
         : MySqlServerVersion.MySql(ServerVersion);

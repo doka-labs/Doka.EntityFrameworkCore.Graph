@@ -79,6 +79,20 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
             cancellationToken);
     }
 
+    /// <summary>
+    /// Selects the single recursive native query unless an explicit traversal algorithm is requested.
+    /// </summary>
+    private static MySqlGraphRecursiveShape? RecursivePlan<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull => request.Binding.Options.Algorithms?.DiscoveryRoundWorkset is not true
+        && request.Binding.Options.Algorithms?.BidirectionalPairs is not true
+        && request.Binding.Options.Algorithms?.PrefetchSourceCount is not > 0
+            ? MySqlGraphOperationQualification.SelectRecursive(request)
+            : null;
+
     private static async Task<GraphReachabilityExploration> RunReachabilityAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         CancellationToken cancellationToken
@@ -99,10 +113,7 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
 
         try
         {
-            if (request.Binding.Options.Algorithms?.DiscoveryRoundWorkset is not true
-                && request.Binding.Options.Algorithms?.BidirectionalPairs is not true
-                && request.Binding.Options.Algorithms?.PrefetchSourceCount is not > 0
-                && MySqlGraphOperationQualification.SelectRecursive(request) is { } recursive)
+            if (RecursivePlan(request) is { } recursive)
             {
                 result = await MySqlGraphRecursiveQuery
                     .ExecuteAsync(
@@ -126,12 +137,12 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
                     return request.Binding.Descriptor.Workset.IsInstalled
                         ? MySqlGraphInstalledWorkset<TNodeKey>.CreateAsync(
                             session,
-                            request.Binding.Graph.Key,
+                            request.Binding.GraphInstance,
                             operationCancellationToken,
                             request.Binding.Options.Algorithms?.DiscoveryRoundWorkset ?? false)
                         : MySqlGraphTemporaryWorkset<TNodeKey>.CreateAsync(
                             session,
-                            request.Binding.Graph.Key,
+                            request.Binding.GraphInstance,
                             operationCancellationToken,
                             request.Binding.Options.Algorithms?.DiscoveryRoundWorkset ?? false);
                 }

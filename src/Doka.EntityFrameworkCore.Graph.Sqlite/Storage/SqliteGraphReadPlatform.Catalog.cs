@@ -7,7 +7,7 @@ internal sealed partial class SqliteGraphReadPlatform
         private HashSet<string>? _tables;
 
         /// <summary>Checks actual SQLite table kind and rejects an unqualified temporary name shadow.</summary>
-        private async ValueTask RequireTablesAsync(
+        private async Task RequireTablesAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )
@@ -33,14 +33,17 @@ internal sealed partial class SqliteGraphReadPlatform
                     AND schema IN ('main', 'temp')
                     """;
 
-                await using var command = Lease.CreateCommand(sql, cancellationToken);
+                var command = Lease.CreateCommand(sql, cancellationToken);
+                await using var commandDisposal = command.ConfigureAwait(false);
                 var parameter = command.CreateParameter();
                 parameter.ParameterName = "name";
                 parameter.Value = table;
                 command.Parameters.Add(parameter);
-                await using var reader = await command
+                var reader = await command
                     .ExecuteReaderAsync(cancellationToken)
                     .ConfigureAwait(false);
+
+                await using var readerDisposal = reader.ConfigureAwait(false);
 
                 var found = false;
 

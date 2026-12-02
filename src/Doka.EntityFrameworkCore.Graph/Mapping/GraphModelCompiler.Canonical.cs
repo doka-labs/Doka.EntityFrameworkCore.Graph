@@ -196,6 +196,8 @@ internal static partial class GraphModelCompiler
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Reorders canonical components and reversible expressions while preserving native identity.</summary>
     private static GraphBoundKey ReorderCanonicalKey(
         GraphBoundKey key,

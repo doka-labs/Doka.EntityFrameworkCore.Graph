@@ -145,7 +145,7 @@ internal static partial class GraphModelValidator
                     || constant.Type != definition.GraphKeyType
                     || !definition
                         .FixedInstanceComparer()
-                        .Equals(constant.Value, fixedKey)))
+                        .Equals(constant.Value, fixedKey.UntypedValue)))
             {
                 throw new GraphMappingException(
                     GraphMappingFailureReason.InvalidManifest,

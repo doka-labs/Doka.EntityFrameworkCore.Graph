@@ -134,7 +134,7 @@ public sealed partial class GraphNodeIndexPublicationTests
             IProperty? installedColumn = null
         ) => _inner.QualifyWorkspaceCoordinateAsync(definition, component, cancellationToken, installedColumn);
 
-        internal override ValueTask RequireReadViewAsync(
+        internal override Task RequireReadViewAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         ) => _inner.RequireReadViewAsync(consumedEntities, cancellationToken);

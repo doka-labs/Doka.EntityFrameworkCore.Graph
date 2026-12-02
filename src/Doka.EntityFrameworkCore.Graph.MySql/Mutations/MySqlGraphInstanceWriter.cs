@@ -184,6 +184,44 @@ internal static class MySqlGraphInstanceWriter
 
         protected override bool EndsInstance => true;
 
+        private void RequireEndableOwners(
+            IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> owners
+        )
+        {
+            if (owners.Count == 0)
+            {
+                throw new GraphMutationRejectedException(
+                    GraphMutationRejectionReason.HostLifecycleRequired,
+                    "Instance end requires a declared persistent instance lifetime owner.");
+            }
+
+            if (_request.HostChange is null
+                && owners.Any(owner => !owner.Source.GraphOwned))
+            {
+                throw new GraphMutationRejectedException(
+                    GraphMutationRejectionReason.HostLifecycleRequired,
+                    "Ending a Host-owned instance requires the explicit Host lifecycle callback.");
+            }
+        }
+
+        private static List<MySqlGraphWriteProtection.ProtectedRow> Retiring(
+            IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> originals,
+            IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> nodes,
+            IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> owners
+        )
+        {
+            var retiring = new List<MySqlGraphWriteProtection.ProtectedRow>(
+                originals.Count + nodes.Count + owners.Count);
+
+            retiring.AddRange(originals);
+            retiring.AddRange(nodes);
+            retiring.AddRange(owners);
+
+            return retiring;
+        }
+
+        // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+        // async helper would allocate that helper's state machine on every suspending call.
         public override async ValueTask<GraphInstanceEndReceipt<TGraphKey>> ExecuteAsync(
             MySqlGraphMutationScope scope,
             CancellationToken cancellationToken
@@ -206,20 +244,7 @@ internal static class MySqlGraphInstanceWriter
             var owners = await CaptureSourcesAsync(GraphSourceKind.Instance, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (owners.Count == 0)
-            {
-                throw new GraphMutationRejectedException(
-                    GraphMutationRejectionReason.HostLifecycleRequired,
-                    "Instance end requires a declared persistent instance lifetime owner.");
-            }
-
-            if (_request.HostChange is null
-                && owners.Any(owner => !owner.Source.GraphOwned))
-            {
-                throw new GraphMutationRejectedException(
-                    GraphMutationRejectionReason.HostLifecycleRequired,
-                    "Ending a Host-owned instance requires the explicit Host lifecycle callback.");
-            }
+            RequireEndableOwners(owners);
 
             var originals = await CaptureSourcesAsync(GraphSourceKind.Edge, cancellationToken)
                 .ConfigureAwait(false);
@@ -251,12 +276,7 @@ internal static class MySqlGraphInstanceWriter
                     .ConfigureAwait(false);
             }
 
-            var retiring = new List<MySqlGraphWriteProtection.ProtectedRow>(
-                originals.Count + nodes.Count + owners.Count);
-
-            retiring.AddRange(originals);
-            retiring.AddRange(nodes);
-            retiring.AddRange(owners);
+            var retiring = Retiring(originals, nodes, owners);
             await PrepareLifecycleRetirementsAsync(retiring, cancellationToken)
                 .ConfigureAwait(false);
 
@@ -289,6 +309,9 @@ internal static class MySqlGraphInstanceWriter
                 // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < owners.Count; index++)
                 {
+                    await DeleteOwnedFeaturesAsync(owners[index], cancellationToken)
+                        .ConfigureAwait(false);
+
                     await MySqlGraphVersions
                         .RetirePrivateAsync(protection, owners[index], cancellationToken)
                         .ConfigureAwait(false);
@@ -336,17 +359,19 @@ internal static class MySqlGraphInstanceWriter
 
             if (Binding.Descriptor.NodeIndexes.Count != 0)
             {
-                await using var indexSession = await MySqlGraphNodeIndexReadSession
+                var indexSession = await MySqlGraphNodeIndexReadSession
                     .BorrowAsync(
                         scope,
                         Binding,
                         cancellationToken)
                     .ConfigureAwait(false);
 
+                await using var indexSessionDisposal = indexSession.ConfigureAwait(false);
+
                 await GraphNodeIndexDirectMutation
                     .EndAsync(
                         Binding,
-                        OperationBinding.Graph.Key,
+                        OperationBinding.GraphInstance,
                         indexSession,
                         cancellationToken)
                     .ConfigureAwait(false);

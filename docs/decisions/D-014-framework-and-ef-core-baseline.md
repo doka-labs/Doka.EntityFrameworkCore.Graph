@@ -209,13 +209,15 @@ package version numbers, and workflows/CI remain deferred as agreed.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
-[D-017](D-017-project-and-testing-baseline.md) documents the concrete
-build/test baseline. FB acceptance test status remains traceable in the
-[coverage overview](../evidence/coverage.md). Package metadata or a core build
-does not confirm executed provider qualification.
+[D-017](D-017-project-and-testing-baseline.md) documents the concrete build/test
+baseline. FB acceptance is recorded in the decision history below. Package
+metadata or a core build does not confirm executed provider qualification.
 
 ### Sources
 

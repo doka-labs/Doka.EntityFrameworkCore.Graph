@@ -611,15 +611,15 @@
         "type": "Project",
         "dependencies": {
           "Doka.Graph": "[10.0.0-dev, )",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0-0)"
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0)"
         }
       },
       "doka.entityframeworkcore.graph.mysql": {
         "type": "Project",
         "dependencies": {
           "Doka.EntityFrameworkCore.Graph": "[10.0.0-dev, )",
-          "Doka.EntityFrameworkCore.MySql": "[10.7.0, 10.8.0-0)",
-          "MySqlConnector": "[3.0.0, 4.0.0-0)"
+          "Doka.EntityFrameworkCore.MySql": "[10.7.0, 10.8.0)",
+          "MySqlConnector": "[3.0.0, 4.0.0)"
         }
       },
       "doka.graph": {

@@ -1,0 +1,117 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql;
+
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
+internal sealed partial class MySqlGraphMutationScope
+{
+    /// <summary>Captures the actual Host frame without creating a marker before native participation.</summary>
+    /// <remarks>The caller creates the facts before opening, so even acquisition failure has an outer owner.</remarks>
+    internal static async ValueTask<MySqlGraphMutationScope> OpenAsync(
+        GraphBinding binding,
+        GraphExecutionScope execution,
+        MySqlGraphMutationBoundary facts,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(facts);
+        facts.Claim();
+        MySqlGraphMutationScope? scope = null;
+
+        try
+        {
+            binding.Validate();
+            execution.Checkpoint(cancellationToken);
+            binding.ValidateReferenceAddress();
+            var transaction = binding.Context.GetService<IRelationalConnection>()
+                    .CurrentTransaction
+                ?? throw new GraphQueryException(
+                    GraphQueryFailureReason.IncompatibleReadView,
+                    "A graph mutation requires an existing host transaction.");
+
+            var lease = await MySqlGraphSessionLease
+                .OpenAsync(
+                    binding.Rental,
+                    execution,
+                    transaction,
+                    facts,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            facts.LeaseAcquired = true;
+            scope = new MySqlGraphMutationScope(binding, lease, execution, facts);
+            lease.BindMutationBoundary(facts);
+            scope.EnterNativeFrame();
+
+            var entry = await MySqlGraphRuntimeFacts
+                .ReadTransactionStateAsync(
+                    lease,
+                    execution,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            facts.EntryTransactionActive = entry.Active;
+            lease.HostProofAuthority?.ObserveActivity(entry.Active);
+            scope.ValidateAddress(entry.Database);
+
+            if (facts.EntryTransactionActive is not true)
+            {
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.IncompatibleReadView,
+                    "The required native host transaction is not active at mutation entry.");
+            }
+
+            var current = scope.CurrentTransaction();
+            facts.SupportsSavepoints = current.SupportsSavepoints;
+
+            if (binding.Descriptor.Adjacency is not null)
+            {
+                var runtime = await scope
+                    .GetRuntimeFactsAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+                runtime.RequireCompleteCascades();
+            }
+
+            scope.Validate(cancellationToken);
+
+            return scope;
+        }
+        catch (Exception primary)
+        {
+            facts.RecordPrimary(primary);
+
+            if (scope is not null)
+            {
+                // WHY: The canceled forward token cannot prevent compensation of an acquired marker.
+                await scope
+                    .CompensateAsync(primary, CancellationToken.None)
+                    .ConfigureAwait(false);
+
+                await scope
+                    .DisposeAsync()
+                    .ConfigureAwait(false);
+            }
+
+            throw;
+        }
+    }
+
+    private void EnterNativeFrame()
+    {
+        var authority = Lease.HostProofAuthority;
+
+        if (authority is { IsRetired: false }
+            && Lease.NativeTransaction is { } nativeTransaction
+            && authority.Matches(Lease.NativeConnection, nativeTransaction))
+        {
+            NativeFrame = authority.EnterFrame(this);
+        }
+        else
+        {
+            // WHY: An unrelated old proof epoch cannot prohibit an ordinary graph frame in a
+            // new Host transaction. Actual proof preparation separately requires a current epoch.
+            authority?.Retire();
+        }
+    }
+}

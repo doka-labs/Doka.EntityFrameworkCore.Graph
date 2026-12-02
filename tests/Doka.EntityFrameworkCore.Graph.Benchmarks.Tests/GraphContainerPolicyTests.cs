@@ -132,9 +132,9 @@ public sealed class GraphContainerPolicyTests
 
                 // WHY: ObserveAndDrainAsync awaits this observer before either cancellation source leaves its using
                 // scope.
-                // ReSharper disable once AccessToDisposedClosure
                 // WHY: Inject cancellation inline at this controlled callback phase before the boundary or pending
                 // read resumes.
+                // ReSharper disable once AccessToDisposedClosure
                 // ReSharper disable once MethodHasAsyncOverload
                 headerCancellation.Cancel();
                 await incomplete;
@@ -367,7 +367,7 @@ public sealed class GraphContainerPolicyTests
         TcpClient? accepted = null;
         StreamReader? reader = null;
         Exception? primary = null;
-        var cleanup = new List<Exception>();
+        List<Exception> cleanup = [];
 
         try
         {

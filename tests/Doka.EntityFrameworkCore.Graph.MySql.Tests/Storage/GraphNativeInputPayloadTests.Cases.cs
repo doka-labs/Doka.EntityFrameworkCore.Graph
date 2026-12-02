@@ -152,12 +152,19 @@ public sealed partial class GraphNativeInputPayloadTests
         NativeValueCase.Null => null,
         NativeValueCase.DatabaseNull => DBNull.Value,
         NativeValueCase.EmptyText => string.Empty,
-        NativeValueCase.MalformedUnicodeText => "A\uD800B\uDC00C\uD83D\uDE00\0",
+        NativeValueCase.MalformedUnicodeText => "A"
+            + (char)0xD800
+            + "B"
+            + (char)0xDC00
+            + "C"
+            + (char)0xD83D
+            + (char)0xDE00
+            + "\0",
         NativeValueCase.EmptyBinary => Array.Empty<byte>(),
         NativeValueCase.Binary => (byte[])[0, 1, 128, 255],
         NativeValueCase.False => false,
         NativeValueCase.True => true,
-        NativeValueCase.UnpairedSurrogate => '\uD800',
+        NativeValueCase.UnpairedSurrogate => (char)0xD800,
         NativeValueCase.SByteMinimum => sbyte.MinValue,
         NativeValueCase.ByteMaximum => byte.MaxValue,
         NativeValueCase.Int16Minimum => short.MinValue,

@@ -85,7 +85,7 @@ public sealed class GraphCleanupHostTimeoutTests
             true,
             forward.Token);
 
-        await using var tables = new MySqlGraphSetTable(session, 7L);
+        await using var tables = new MySqlGraphSetTable(session, GraphInstanceKey.Of(7L));
         capture.Address = await tables.CreateAsync(forward.Token);
         int nativeDefault;
 
@@ -109,6 +109,7 @@ public sealed class GraphCleanupHostTimeoutTests
         // ReSharper disable once DisposeOnUsingVariable
         await tables.DisposeAsync();
 
+        // WHY: Act closes the session before the assertions; the using declaration only covers failure paths.
         // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
 

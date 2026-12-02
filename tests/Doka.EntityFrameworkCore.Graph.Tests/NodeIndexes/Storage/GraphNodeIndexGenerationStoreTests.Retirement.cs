@@ -93,7 +93,12 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             cancellationToken);
 
         var generations = await PopulateAsync(fixture.Store, 5, cancellationToken);
-        var other = new GraphNodeIndexGenerationStore<long>(fixture.Binding, fixture.Index, 2, fixture.Session);
+        var other = new GraphNodeIndexGenerationStore<long>(
+            fixture.Binding,
+            fixture.Index,
+            GraphInstanceKey.Of(2),
+            fixture.Session);
+
         var otherGenerations = await PopulateAsync(other, 3, cancellationToken);
         using var cancellation = new CancellationTokenSource();
 

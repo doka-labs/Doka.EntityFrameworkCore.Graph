@@ -1,10 +1,13 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Runs private workspace commands under their existing native session and cleanup lifetime.</summary>
 internal static class GraphRelationalWorkspaceCommand
 {
     /// <summary>Publishes native completion before checking the forward budget again.</summary>
-    internal static async ValueTask ExecuteAsync(
+    internal static async Task ExecuteAsync(
         GraphRelationalReadSession session,
         GraphExecutionScope execution,
         string text,
@@ -15,7 +18,8 @@ internal static class GraphRelationalWorkspaceCommand
     )
     {
         Validate(session, execution, cleanup, cancellationToken);
-        await using var command = Create(session, text, parameters);
+        var command = Create(session, text, parameters);
+        await using var commandDisposal = command.ConfigureAwait(false);
         var count = await command
             .ExecuteNonQueryAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -36,7 +40,8 @@ internal static class GraphRelationalWorkspaceCommand
     )
     {
         Validate(session, execution, false, cancellationToken);
-        await using var command = Create(session, text, parameters);
+        var command = Create(session, text, parameters);
+        await using var commandDisposal = command.ConfigureAwait(false);
         DbDataReader? reader = null;
         Exception? failure = null;
         var result = false;
@@ -161,7 +166,7 @@ internal static class GraphRelationalWorkspaceCommand
     ) => maximumAffected > int.MaxValue;
 
     /// <summary>Keeps the Int32 native fast path and constructs count SQL only for genuinely large changes.</summary>
-    internal static ValueTask ExecuteOwnedAsync(
+    internal static Task ExecuteOwnedAsync(
         GraphRelationalReadSession session,
         GraphExecutionScope execution,
         GraphRelationalWorkspaceDialect dialect,
@@ -212,7 +217,7 @@ internal static class GraphRelationalWorkspaceCommand
     /// <summary>
     /// Proves a large owned-population change through native completion and Int64 counts, without RecordsAffected.
     /// </summary>
-    internal static async ValueTask ExecuteCountedAsync(
+    internal static async Task ExecuteCountedAsync(
         GraphRelationalReadSession session,
         GraphExecutionScope execution,
         string text,
@@ -228,7 +233,8 @@ internal static class GraphRelationalWorkspaceCommand
 
         cardinality.RequireBefore(before);
         Validate(session, execution, cleanup, cancellationToken);
-        await using var command = Create(session, text, parameters);
+        var command = Create(session, text, parameters);
+        await using var commandDisposal = command.ConfigureAwait(false);
         DbDataReader? reader = null;
         Exception? failure = null;
         var completionCancellationToken = cleanup
@@ -290,7 +296,8 @@ internal static class GraphRelationalWorkspaceCommand
     )
     {
         Validate(session, execution, cleanup, cancellationToken);
-        await using var command = Create(session, text, parameters);
+        var command = Create(session, text, parameters);
+        await using var commandDisposal = command.ConfigureAwait(false);
         DbDataReader? reader = null;
         Exception? failure = null;
         long count = 0;
@@ -301,6 +308,9 @@ internal static class GraphRelationalWorkspaceCommand
                 .ExecuteReaderAsync(cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does not
+            // block; the async overload would only add a state machine per cell.
+            // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
             if (reader.FieldCount != 1
                 || !await reader
                     .ReadAsync(cancellationToken)
@@ -342,80 +352,4 @@ internal static class GraphRelationalWorkspaceCommand
 
         return count;
     }
-}
-
-/// <summary>Defines one actual owned population whose native cardinality proves an append or complete drain.</summary>
-internal readonly record struct GraphRelationalWorkspaceCardinality(
-    string CountSql,
-    long MaximumAffected,
-    long? ExpectedBefore,
-    bool Appends
-)
-{
-    /// <summary>Checks tracked population evidence before any large native mutation is dispatched.</summary>
-    internal void RequireBefore(
-        long actual
-    )
-    {
-        if (MaximumAffected < 0
-            || actual < 0
-            || (!Appends && actual > MaximumAffected)
-            || (ExpectedBefore is { } expected && actual != expected))
-        {
-            throw ChangedPopulation();
-        }
-    }
-
-    /// <summary>Retains full Int64 differences and rejects partial drains, reversals or impossible counts.</summary>
-    internal long Changed(
-        long before,
-        long after
-    )
-    {
-        RequireBefore(before);
-
-        if (after < 0
-            || (Appends && after < before)
-            || (!Appends && after != 0))
-        {
-            throw ChangedPopulation();
-        }
-
-        var changed = Appends
-            ? after - before
-            : before;
-
-        if (changed > MaximumAffected)
-        {
-            throw ChangedPopulation();
-        }
-
-        return changed;
-    }
-
-    private static GraphQueryException ChangedPopulation() => new(
-        GraphQueryFailureReason.SessionChanged,
-        "The actual native workspace cardinality differs from its owned mutation contract.");
-}
-
-/// <summary>Identifies the exact existing owned population changed by one append or complete drain.</summary>
-internal readonly record struct GraphRelationalWorkspacePopulation(
-    string Address,
-    string Predicate,
-    long MaximumAffected,
-    long? ExpectedBefore,
-    bool Appends
-);
-
-/// <summary>Retains the existing native mapping responsible for a workspace command parameter.</summary>
-internal sealed record GraphRelationalWorkspaceParameter(
-    string Name,
-    RelationalTypeMapping Mapping,
-    object? Value,
-    bool Nullable
-)
-{
-    internal DbParameter Create(
-        DbCommand command
-    ) => Mapping.CreateParameter(command, $$"""@{{Name}}""", Value, Nullable);
 }

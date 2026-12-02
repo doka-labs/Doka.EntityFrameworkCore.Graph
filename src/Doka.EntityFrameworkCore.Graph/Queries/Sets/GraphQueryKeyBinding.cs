@@ -3,10 +3,13 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Reads registered canonical key coordinates and closed fixed-instance literals.</summary>
 internal static class GraphQueryKeyBinding
 {
-    internal static IReadOnlyList<object?> Read(
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
+    internal static IReadOnlyList<object?> Read<TKey>(
         GraphKeyDescriptor descriptor,
-        object key
+        TKey key
     )
+        where TKey : notnull
     {
         var values = new object?[descriptor.Components.Count];
 
@@ -22,10 +25,13 @@ internal static class GraphQueryKeyBinding
         return values;
     }
 
-    internal static IReadOnlyList<object?> ReadFixed(
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
+    internal static IReadOnlyList<object?> ReadFixed<TKey>(
         GraphNativeValueFacts? native,
-        object key
+        TKey key
     )
+        where TKey : notnull
     {
         // WHY: A proof-free fixed instance has a configured CLR literal without a native address codec.
         var value = native?.Converter is { } converter
@@ -35,6 +41,7 @@ internal static class GraphQueryKeyBinding
         return [GraphScalarValueCodec.Clone(value)];
     }
 
+    // WHY: Component paths are read through PropertyInfo and FieldInfo, which take and return values as object.
     private static object? ReadPath(
         Type canonicalType,
         object key,

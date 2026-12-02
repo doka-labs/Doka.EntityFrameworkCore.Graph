@@ -4,6 +4,8 @@ internal static partial class GraphManifestCodeGenerator
 {
     private sealed partial class ProfileWriter
     {
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Writes the optional closed node-index grammar using existing expression and key codecs.</summary>
         private object?[] NodeIndexes() => _descriptor
             .NodeIndexes

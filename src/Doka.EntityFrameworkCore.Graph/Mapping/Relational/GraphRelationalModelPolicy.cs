@@ -43,6 +43,17 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         IConventionProperty property
     );
 
+    /// <inheritdoc />
+    public abstract bool RejectsSuppliedIdentity(
+        IConventionProperty property
+    );
+
+    /// <inheritdoc />
+    public virtual string SqlLiteral(
+        RelationalTypeMapping mapping,
+        object? value
+    ) => mapping.GenerateSqlLiteral(value);
+
     /// <summary>Inserts reconciliation before relational constraints and provider final scalar capture.</summary>
     public virtual void AddFinalizingConvention(
         ConventionSet conventions,
@@ -175,7 +186,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         GraphModelValidator.ValidateSelectedMapping(property, mapping);
         var column = Column(entity, property);
 
-        return $"{column} IS NOT NULL AND {column} = {mapping.GenerateSqlLiteral(literal.Value)}";
+        return $"{column} IS NOT NULL AND {column} = {SqlLiteral(mapping, literal.Value)}";
     }
 
     /// <inheritdoc />
@@ -211,6 +222,12 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
     }
 
     /// <inheritdoc />
+    public virtual bool ForeignKeyColumnsMatch(
+        IConventionProperty dependent,
+        IConventionProperty principal
+    ) => true;
+
+    /// <inheritdoc />
     public bool OwnerKindColumnsMatch(
         IConventionProperty owner,
         IConventionProperty principal,
@@ -241,7 +258,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
     /// <inheritdoc />
     public IReadOnlyList<GraphAdjacencyCheckRequirement> AdjacencyChecks(
         GraphBoundAdjacency adjacency
-    ) => GraphRelationalAdjacencyChecks.Checks(adjacency, Mappings, Sql);
+    ) => GraphRelationalAdjacencyChecks.Checks(adjacency, Mappings, Sql, SqlLiteral);
 
     protected abstract GraphTimePrecision QualifyTimeMapping(
         RelationalTypeMapping mapping
@@ -345,6 +362,8 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
             ?? throw Unsupported("A native constraint requires its actual physical column."));
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private string? KindLiteral(
         IConventionProperty property,
         EdgeKind kind
@@ -380,7 +399,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         var mapping = Mapping(property);
         GraphModelValidator.ValidateSelectedMapping(property, mapping);
 
-        return mapping.GenerateSqlLiteral(value);
+        return SqlLiteral(mapping, value);
     }
 
     private string?[] Collations(

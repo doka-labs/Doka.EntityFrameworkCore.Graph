@@ -4,9 +4,14 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal sealed class GraphGeneratedLocator : IDisposable
 {
     private readonly GraphExecutionScope _execution;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly Dictionary<IProperty, object?> _values = [];
     private bool _disposed;
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     internal GraphGeneratedLocator(
         long ordinal,
         IReadOnlyDictionary<IProperty, object?> values,
@@ -46,6 +51,8 @@ internal sealed class GraphGeneratedLocator : IDisposable
     /// <summary>Gets the actual captured input ordinal, including any gaps in a native staging sequence.</summary>
     internal long Ordinal { get; }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Gets complete physical locator values returned by the actual one-row native insertion.</summary>
     internal IReadOnlyDictionary<IProperty, object?> Values => _values;
 
@@ -94,9 +101,3 @@ internal sealed class GraphGeneratedLocator : IDisposable
         return (match, ordinal);
     }
 }
-
-/// <summary>Transfers one bounded, explicitly attributed complete native generated original.</summary>
-internal sealed record GraphGeneratedOriginal(
-    long Ordinal,
-    GraphRelationalMutationRow Row
-);

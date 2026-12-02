@@ -235,10 +235,3 @@ internal static class GraphPopulationRegressionScenario
         return Convert.ToUInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
     }
 }
-
-internal sealed record GraphPopulationRepairResult(
-    bool BeforeValid,
-    bool AfterValid,
-    int? Hops,
-    long Originals
-);

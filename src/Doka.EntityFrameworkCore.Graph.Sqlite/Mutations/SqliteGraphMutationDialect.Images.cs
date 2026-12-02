@@ -2,10 +2,10 @@ namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 internal sealed partial class SqliteGraphMutationDialect
 {
-    internal override ValueTask ProtectDatabaseImagesAsync(
+    internal override Task ProtectDatabaseImagesAsync(
         GraphRelationalSessionLease lease,
         GraphModelDescriptor definition,
-        object graphKey,
+        GraphInstanceKey graphKey,
         CancellationToken cancellationToken,
         GraphRelationalNativeGraphDomains? domains = null
     )
@@ -13,7 +13,7 @@ internal sealed partial class SqliteGraphMutationDialect
         lease.Validate(lease.Execution, cancellationToken);
 
         // WHY: Initial protection has already acquired SQLite's sole native writer before a marker.
-        return ValueTask.CompletedTask;
+        return Task.CompletedTask;
     }
 
     internal override string ExactImageValueSql(

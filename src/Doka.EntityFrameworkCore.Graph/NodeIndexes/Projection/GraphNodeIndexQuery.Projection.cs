@@ -32,7 +32,7 @@ public sealed partial class GraphNodeIndexQuery<TResult>
             binding.GraphKey,
             binding.Index,
             binding.Platform,
-            value => binding.NodeKey(value.IndexValue),
+            (value, key) => binding.SplitNodeKey(value.IndexValue, key),
             projector.ReadInSessionAsync);
 
         return new GraphNodeIndexQuery<GraphNodeIndexResolution<TResult, TProjection>>(

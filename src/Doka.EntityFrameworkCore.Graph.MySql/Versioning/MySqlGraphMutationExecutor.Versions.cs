@@ -69,7 +69,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphVersionExecutor
     public Task<GraphVersionState> ReadVersionAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphVersionRole role,
-        object? key,
+        GraphSourceKey? key,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull
@@ -88,13 +88,13 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphVersionExecutor
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
-        private readonly object? _key;
+        private readonly GraphSourceKey? _key;
         private readonly GraphVersionRole _role;
 
         internal VersionUnit(
             GraphMutationBinding<TGraphKey> binding,
             GraphVersionRole role,
-            object? key,
+            GraphSourceKey? key,
             CancellationToken cancellationToken
         ) : base(binding, cancellationToken)
         {
@@ -118,7 +118,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphVersionExecutor
             {
                 var request = new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(
                     OperationBinding,
-                    _key is TEdgeKey edge
+                    _key is GraphSourceKey<TEdgeKey> { Value: var edge }
                         ? edge
                         : throw new ArgumentException("The edge key has another type."),
                     default);
@@ -141,7 +141,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphVersionExecutor
                     .HostAsync(
                         scope,
                         Binding,
-                        OperationBinding.Graph.Key,
+                        OperationBinding.GraphInstance,
                         this,
                         SourceGuard,
                         cancellationToken)

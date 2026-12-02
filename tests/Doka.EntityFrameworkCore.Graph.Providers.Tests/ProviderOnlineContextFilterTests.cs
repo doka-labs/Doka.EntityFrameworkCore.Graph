@@ -38,7 +38,7 @@ public sealed class ProviderOnlineContextFilterTests
             await read.CommitAsync(cancellationToken);
         }
 
-        var phases = new List<GraphRebuildPhaseKind>();
+        List<GraphRebuildPhaseKind> phases = [];
         var support = Adjacency(origin)
             .Maintenance()
             .InspectSupport(GraphMaintenanceOperation.RebuildOnline);
@@ -181,7 +181,11 @@ public sealed class ProviderOnlineContextFilterTests
                 Visibility = 1,
             });
 
-        await origin.SaveGraphHostChangesAsync(origin.SaveChangesAsync, cancellationToken);
+        await ProviderExplicitKeys.SaveAsync<FilterEdge>(
+            origin,
+            () => origin.SaveGraphHostChangesAsync(origin.SaveChangesAsync, cancellationToken),
+            cancellationToken);
+
         await seed.CommitAsync(cancellationToken);
 
         return database;

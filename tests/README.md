@@ -19,12 +19,11 @@ Run `dotnet tool restore` from the repository root. Normal test execution still
 does not collect coverage or invoke the report tool automatically. Dependabot
 configuration adds update proposals, not a CI or release workflow.
 
-The NestedSet coexistence project uses the published MySql adapter 10.4.0,
-whose provider range `[10.7.0,10.8.0)` admits the selected Doka 10.7.0 baseline.
-Its actual dependency graph selects MySqlConnector 3.0.0 and EF Core 10.0.15.
-The [completed qualification](../docs/evidence/coverage.md#nestedset-1040-coexistence-completion-november-22-2026)
-includes the full solution restore/build and both registration orders on all
-six native profiles, without range overrides or suppressed diagnostics.
+The NestedSet coexistence project uses the published MySql adapter 10.4.0, whose
+provider range `[10.7.0,10.8.0)` admits the selected Doka 10.7.0 baseline. Its
+actual dependency graph selects MySqlConnector 3.0.0 and EF Core 10.0.15. The
+coexistence tests run both registration orders on all six native profiles,
+without range overrides or suppressed diagnostics.
 
 ## Ordinary functional tests
 
@@ -42,7 +41,7 @@ The MySQL/MariaDB suite, consumer suite and NestedSet coexistence suite select
 MariaDB 12.3 when `DOKA_GRAPH_TEST_TARGET` is unset. This default belongs to
 the fixture resolver and applies equally to local, Rider, and direct executable
 runs without a redundant project runsettings file. The portable provider suite defaults to
-both SQLite forms and PostgreSQL 15, 16, 17 and 18. SQL Server remains an
+both SQLite forms and PostgreSQL 15, 16, 17, 18 and 19. SQL Server remains an
 explicit secondary target requiring a native x64 container host.
 
 Run the complete native MySQL/MariaDB functional matrix in six parallel
@@ -80,7 +79,7 @@ required. The `all` selector remains available for discovery and bounded combine
 controls; it is not the complete native automatic-EF contract qualification mode.
 Consumer and coexistence suites can retain their combined target selection.
 
-The six primary portable targets can run together in one process:
+The seven primary portable targets can run together in one process:
 
 ```sh
 DOKA_GRAPH_PROVIDER_TARGET=all dotnet test tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Doka.EntityFrameworkCore.Graph.Providers.Tests.csproj --configuration Release --no-build
@@ -89,9 +88,9 @@ DOKA_GRAPH_PROVIDER_TARGET=all dotnet test tests/Doka.EntityFrameworkCore.Graph.
 `DOKA_GRAPH_TEST_TARGET` accepts `mariadb1011`, `mariadb114`, `mariadb118`,
 `mariadb123`, `mysql84`, `mysql97`, `all-mariadb`, `all-mysql` or `all`.
 `DOKA_GRAPH_PROVIDER_TARGET` accepts `sqlite`, `sqlite-memory`, `postgres15`,
-`postgres16`, `postgres17`, `postgres18`, `all`, `sqlserver` or individual
+`postgres16`, `postgres17`, `postgres18`, `postgres19`, `all`, `sqlserver` or individual
 SQL Server aliases defined by `ProviderTarget`; comma-separated selections are
-supported there. `all` selects the six primary portable targets, excluding
+supported there. `all` selects the seven primary portable targets, excluding
 SQL Server. A result qualifies only its selected targets.
 The selection drives parameterized discovery. Fixed SQLite corruption controls
 retain their explicit catalog targets even in a PostgreSQL-only selection;
@@ -124,9 +123,7 @@ Inspect the resulting report to identify meaningful behavior gaps; a coverage
 percentage does not establish correctness or replace the independent numerical,
 native SQL, rollback, cancellation, and ownership controls.
 
-The [execution ledger](../docs/evidence/coverage.md) records actual completed
-qualification. Its name does not mean that every historical entry was a
-line/branch measurement.
+
 
 ## Migration qualification
 
@@ -163,24 +160,23 @@ negative control. The ordinary EF generator's rejection of cyclic private-table
 retirement is a separate exact boundary control. Positive SQLite lifecycle
 checks use SafeMigrations 10.7.3 for that optional cyclic schema and retain
 populated adjacency, host data, catalogs, history and registration-order checks.
-An expected ordinary-EF rejection does not qualify a successful retirement. See the
-[migration boundaries](../docs/guides/migrations.md#current-provider-limits) and the
-[actual run ledger](../docs/evidence/coverage.md#responsibility-and-migration-qualification-november-9-2026).
+An expected ordinary-EF rejection does not qualify a successful retirement. See
+the [migration
+boundaries](../docs/guides/migrations.md#current-provider-limits).
 
 <a id="known-external-transport-failures"></a>
 
 ## External transport qualification
 
 The selected dependency baseline uses Doka.EntityFrameworkCore.MySql 10.7.0 and
-MySqlConnector 3.0.0. Completed execution results retain their own exact package
-versions in the ledger; a dependency edit alone is not native qualification.
+MySqlConnector 3.0.0. A dependency edit alone is not native qualification.
 The earlier fixed `BINARY(16)`/`byte[]` provider mapping defect is repaired in
 Doka. Graph now requires exact-byte success for host and private-proof
 materialization, including tracking and retry-buffered
 queries. A separate public Graph scenario covers a composite graph-instance
 key with a fixed-binary component, user conversion, coordinated Host save and
 actual generated-model execution. It does not claim binary node/edge-key or
-compact-storage qualification. See the [current integration scope](../docs/evidence/coverage.md#doka-1064-integration-2026-11-05).
+compact-storage qualification.
 
 The binary GUID probe calls ADO.NET directly rather than a Graph operation.
 `ExecuteNonQueryAsync_AlignedNoBackslashEscapesGuidParameters_PreserveBytes`
@@ -269,12 +265,12 @@ cases. A trait filter alone does not enable explicit execution.
 For example, run only the native load lane:
 
 ```sh
-DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj --configuration Release --no-build --filter "Lane=Load" -- xUnit.Explicit=only
+DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests --configuration Release --no-build -- --explicit only --filter-trait "Lane=Load"
 ```
 
-Replace `Load` with `Comparison` or `Study`; use the portable test project for its
-load/comparison cases. To include ordinary and explicit cases together, omit the
-trait filter and pass `-- xUnit.Explicit=on`. A filter or target selection that
+Replace `Load` with `Comparison` or `Study`; use the portable test project for
+its load/comparison cases. To include ordinary and explicit cases together, omit
+the trait filter and pass `-- --explicit on`. A filter or target selection that
 finds no cases is not a successful qualification.
 
 The executable xUnit runner offers the same selection directly after building:
@@ -283,15 +279,15 @@ The executable xUnit runner offers the same selection directly after building:
 dotnet artifacts/bin/Doka.EntityFrameworkCore.Graph.MySql.Tests/release/Doka.EntityFrameworkCore.Graph.MySql.Tests.dll -explicit only -trait "Lane=Load"
 ```
 
-Through `dotnet test` on the Microsoft Testing Platform, the same selection is
-`-- --explicit only --filter-trait "Lane=Load"`. Rider's runner can apply its
-own selection; use the commands above when an explicit lane must be selected
-reproducibly. See xUnit's
-[runner configuration reference](https://xunit.net/docs/config-xunit-runner-json).
+The `dotnet test` commands above pass the same selection to the Microsoft
+Testing Platform after `--`. Rider's runner can apply its own selection; use the
+commands above when an explicit lane must be selected reproducibly. See xUnit's
+[runner configuration
+reference](https://xunit.net/docs/config-xunit-runner-json).
 
 ## Benchmark execution and local packages
 
-The [benchmark project](../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+The [benchmark project](../benchmarks/README.md)
 describes discovery, actual all-class Dry execution and measured reference/candidate
 jobs. Its ordinary test project checks declarations, model qualification and
 command policy without Docker. Actual generated-process smoke execution remains
@@ -303,7 +299,7 @@ with `--no-build --no-restore --configuration Release --output <directory>`.
 Use an empty directory containing exactly one artifact per package identity:
 
 ```sh
-DOKA_GRAPH_PACKAGE_DIRECTORY=/absolute/local/package-directory dotnet test tests/Doka.EntityFrameworkCore.Graph.Packaging.Tests/Doka.EntityFrameworkCore.Graph.Packaging.Tests.csproj --configuration Release --no-build --filter "Lane=Packaging" -- xUnit.Explicit=only
+DOKA_GRAPH_PACKAGE_DIRECTORY=/absolute/local/package-directory dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Packaging.Tests --configuration Release --no-build -- --explicit only --filter-trait "Lane=Packaging"
 ```
 
 The packaging lane inspects existing artifacts; it does not recursively build,
@@ -342,7 +338,7 @@ because its native diagnostic cache requires a quiet interval; this does not
 limit an operation's completion time.
 
 The Explicit lanes retain functional and structural comparisons only. Runtime
-and allocation measurement belongs to the separate [BenchmarkDotNet project](../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md), which never runs as part of an ordinary test invocation.
+and allocation measurement belongs to the separate [BenchmarkDotNet project](../benchmarks/README.md), which never runs as part of an ordinary test invocation.
 See xUnit's [parallel execution documentation](https://xunit.net/docs/running-tests-in-parallel).
 
 The [shared runner configuration](Shared/xunit.runner.json) contains
@@ -484,7 +480,7 @@ Unconfigurable upstream boundaries remain visible:
 | Dependency path in the pinned version | Boundary |
 | --- | --- |
 | Docker.DotNet.Enhanced 4.3.3 ordinary request default | 100 seconds; replaced by the adapter for owned container/version/inspect/log-preflight requests |
-| Testcontainers 4.16.0 endpoint autodiscovery ping | Its separate client precedes the public adapter and retains the upstream 100-second request default |
+| Testcontainers 4.17.0 endpoint autodiscovery ping | Its separate client precedes the public adapter and retains the upstream 100-second request default |
 | Testcontainers port-binding discovery | Internal 15-second wait, no public configuration hook |
 | Testcontainers Ryuk initialization/registration | Separate internal 60-second boundaries |
 
@@ -495,9 +491,9 @@ limits are not claimed to have disappeared.
 
 Primary implementation references: [Docker request options](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet.Handler.Abstractions/ClientOptions.cs),
 [request cancellation](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet/DockerClient.cs),
-[endpoint client cache](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Clients/DockerApiClient.cs),
-[endpoint discovery](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Builders/DockerEndpointAuthenticationProvider.cs),
-[resource reaper](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Containers/ResourceReaper.cs),
+[endpoint client cache](https://github.com/testcontainers/testcontainers-dotnet/blob/5edbe99a009d1d3bafaeec4ff4f45b85745b291f/src/Testcontainers/Clients/DockerApiClient.cs),
+[endpoint discovery](https://github.com/testcontainers/testcontainers-dotnet/blob/5edbe99a009d1d3bafaeec4ff4f45b85745b291f/src/Testcontainers/Builders/DockerEndpointAuthenticationProvider.cs),
+[resource reaper](https://github.com/testcontainers/testcontainers-dotnet/blob/5edbe99a009d1d3bafaeec4ff4f45b85745b291f/src/Testcontainers/Containers/ResourceReaper.cs),
 [MySQL server variables](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html),
 [MySQL InnoDB variables](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_lock_wait_timeout)
 and [MariaDB InnoDB variables](https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables#innodb_lock_wait_timeout)
@@ -512,13 +508,16 @@ The later two-session cycle and the smaller-host native victim assertions remain
 real. An adversarial test forces the scan and observes any writer lock wait
 before the intentional conflict update is dispatched, independently of the
 preparation SQL text. A separately blocked ballast row proves that this observer
-actually detects a premature wait and drains cancellation. Readers of
-`INNODB_TRX` share the server's diagnostic gate and a 125-ms quiet interval:
+actually detects a premature wait and drains cancellation. On MariaDB, readers
+of `INNODB_TRX` share the server's diagnostic gate and a 125-ms quiet interval:
 the pinned [MySQL cache](https://github.com/mysql/mysql-server/blob/mysql-8.4.13/storage/innobase/trx/trx0i_s.cc#L627)
 and [MariaDB cache](https://github.com/MariaDB/server/blob/mariadb-12.3.3/storage/innobase/trx/trx0i_s.cc)
 require more than 100 ms since the last read before refreshing. This is cache
-coordination, without an elapsed-time failure condition. MySQL's existing live
-`performance_schema` observer keeps its direct path. A missing-cycle control
+coordination, without an elapsed-time failure condition. On MySQL, every lock
+observer reads the live `performance_schema` wait rows directly. Measured on
+MySQL 9.7.4, any `INNODB_TRX` read fails with error 3854 while another session
+waits on a statement whose text is not valid UTF-8, such as an inline binary
+parameter; a regression test holds such a waiter. A missing-cycle control
 verifies rejection and transaction cleanup.
 
 ### Owned server resource profiles
@@ -646,8 +645,7 @@ docker stats --no-stream
 Resource observations qualify only the executed load/parallel combination.
 No elapsed-time, allocation or memory measurement becomes a portable performance
 pass/fail threshold. Container limit enforcement and actual OOM outcomes remain
-correctness/infrastructure facts. The [coverage ledger](../docs/evidence/coverage.md) distinguishes
-the executed resource qualification from unexecuted combinations.
+correctness/infrastructure facts. Only the executed combinations are qualified.
 
 Primary resource references: [Docker memory and swap limits](https://docs.docker.com/engine/containers/resource_constraints/),
 [PostgreSQL resource settings](https://www.postgresql.org/docs/18/runtime-config-resource.html)
@@ -687,10 +685,10 @@ interruption; it does not establish or repair that unreproduced incident's cause
 
 ## Qualification evidence
 
-The [coverage ledger](../docs/evidence/coverage.md) records executed scopes and remaining
-boundaries. Keep ordinary, explicit and complete results distinct, and retain
-raw failures. Runtime and memory observations support engineering comparisons;
-they do not establish portable speed guarantees or machine-dependent pass gates.
+The TRX results of the CI and release runs record executed scopes. Keep
+ordinary, explicit and complete results distinct, and retain raw failures.
+Runtime and memory observations support engineering comparisons; they do not
+establish portable speed guarantees or machine-dependent pass gates.
 
 ## Owned asynchronous work and protected cleanup
 
@@ -711,8 +709,7 @@ Deterministic cancellation controls cover buffered traversal, cancellation
 after cursor acquisition, final-batch publication, task draining, telemetry
 forwarding and asynchronous input between demands. Native reader cleanup uses
 gates to prove that a canceled operation cannot abandon pending cleanup;
-elapsed time is not the assertion. The [coverage ledger](../docs/evidence/coverage.md#owned-asynchronous-work-qualification-2026-11-04)
-separates current qualification from earlier matrix results.
+elapsed time is not the assertion.
 
 ## Shared cleanup profile
 

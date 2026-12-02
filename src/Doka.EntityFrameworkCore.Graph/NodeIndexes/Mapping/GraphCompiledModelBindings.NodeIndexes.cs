@@ -17,7 +17,7 @@ internal static partial class GraphCompiledModelBindings
             }
 
             var names = new HashSet<string>(StringComparer.Ordinal);
-            var result = new List<GraphNodeIndexDescriptor>();
+            List<GraphNodeIndexDescriptor> result = [];
 
             foreach (var value in values.EnumerateArray())
             {
@@ -46,53 +46,13 @@ internal static partial class GraphCompiledModelBindings
                     throw Invalid("A node-index name or algorithm shape is invalid or duplicated.");
                 }
 
-                var contributions = new List<GraphNodeIndexSourceDescriptor>();
+                List<GraphNodeIndexSourceDescriptor> contributions = [];
                 var sourceNames = new HashSet<string>(StringComparer.Ordinal);
 
                 foreach (var entry in value[8]
                     .EnumerateArray())
                 {
-                    RequireArray(entry, 5);
-                    var path = Text(entry[0]);
-                    var source = sources.SingleOrDefault(candidate => candidate.Path == path);
-                    var membership = Lambda(entry[1]);
-                    var coordinates = entry[2]
-                        .EnumerateArray()
-                        .Select(item => Lambda(item)
-                            ?? throw Invalid("An index coordinate expression is missing."))
-                        .ToArray();
-
-                    var key = Key(entry[3]);
-                    var properties = entry[4]
-                        .EnumerateArray()
-                        .Select(Property)
-                        .ToArray();
-
-                    if (source is null
-                        || source.Key is null
-                        || source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)
-                        || !sourceNames.Add(path)
-                        || coordinates.Length != dimensions
-                        || coordinates.Any(axis => axis.ReturnType != typeof(double)
-                            || axis.Parameters.Count != 1
-                            || axis.Parameters[0].Type != source.Metadata.ClrType)
-                        || (membership is not null
-                            && (membership.ReturnType != typeof(bool)
-                                || membership.Parameters.Count != 1
-                                || membership.Parameters[0].Type != source.Metadata.ClrType))
-                        || (kind is GraphNodeIndexKind.Ordered && key?.CanonicalType != sortKeyType)
-                        || (kind is GraphNodeIndexKind.Kd && key is not null))
-                    {
-                        throw Invalid("A node-index contribution differs from its qualified source shape.");
-                    }
-
-                    contributions.Add(
-                        new GraphNodeIndexSourceDescriptor(
-                            path,
-                            membership,
-                            Array.AsReadOnly(coordinates),
-                            key,
-                            Array.AsReadOnly(properties)));
+                    contributions.Add(NodeIndexSource(entry, sources, kind, dimensions, sortKeyType, sourceNames));
                 }
 
                 if (contributions.Count == 0)
@@ -134,6 +94,57 @@ internal static partial class GraphCompiledModelBindings
             return result.ToArray();
         }
 
+        private GraphNodeIndexSourceDescriptor NodeIndexSource(
+            JsonElement entry,
+            IReadOnlyList<GraphSourceDescriptor> sources,
+            GraphNodeIndexKind kind,
+            int dimensions,
+            Type? sortKeyType,
+            HashSet<string> sourceNames
+        )
+        {
+            RequireArray(entry, 5);
+            var path = Text(entry[0]);
+            var source = sources.SingleOrDefault(candidate => candidate.Path == path);
+            var membership = Lambda(entry[1]);
+            var coordinates = entry[2]
+                .EnumerateArray()
+                .Select(item => Lambda(item)
+                    ?? throw Invalid("An index coordinate expression is missing."))
+                .ToArray();
+
+            var key = Key(entry[3]);
+            var properties = entry[4]
+                .EnumerateArray()
+                .Select(Property)
+                .ToArray();
+
+            if (source is null
+                || source.Key is null
+                || source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)
+                || !sourceNames.Add(path)
+                || coordinates.Length != dimensions
+                || coordinates.Any(axis => axis.ReturnType != typeof(double)
+                    || axis.Parameters.Count != 1
+                    || axis.Parameters[0].Type != source.Metadata.ClrType)
+                || (membership is not null
+                    && (membership.ReturnType != typeof(bool)
+                        || membership.Parameters.Count != 1
+                        || membership.Parameters[0].Type != source.Metadata.ClrType))
+                || (kind is GraphNodeIndexKind.Ordered && key?.CanonicalType != sortKeyType)
+                || (kind is GraphNodeIndexKind.Kd && key is not null))
+            {
+                throw Invalid("A node-index contribution differs from its qualified source shape.");
+            }
+
+            return new GraphNodeIndexSourceDescriptor(
+                path,
+                membership,
+                Array.AsReadOnly(coordinates),
+                key,
+                Array.AsReadOnly(properties));
+        }
+
         /// <summary>Restores the actual mapped owner for transactional process-index freshness.</summary>
         private GraphNodeIndexRevisionOwnerDescriptor? NodeIndexRevisionOwner(
             JsonElement value,
@@ -173,6 +184,9 @@ internal static partial class GraphCompiledModelBindings
             return new GraphNodeIndexRevisionOwnerDescriptor(entityName, Array.AsReadOnly(columns));
         }
 
+        // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+        // that type.
+        // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
         /// <summary>Requires exact private entity names and genuine typed ownership columns.</summary>
         private GraphNodeIndexTables? NodeIndexTables(
             JsonElement value,

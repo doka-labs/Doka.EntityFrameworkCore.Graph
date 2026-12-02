@@ -8,7 +8,7 @@ dotnet run --project samples/Doka.Graph.Indexes.Consumer
 
 [Program.cs](Program.cs) uses the shared executable-sample infrastructure to start
 an isolated MariaDB 12.3, seed three ordinary Host points, and remove its database
-and container afterward. See [execution options](../../README.md#examples-and-operational-guides) for external
+and container afterward. See [execution options](../README.md) for external
 servers and cancellation. No service, background worker, or independent graph
 entities are required.
 

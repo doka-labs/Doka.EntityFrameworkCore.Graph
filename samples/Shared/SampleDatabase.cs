@@ -1,5 +1,7 @@
 namespace Doka.Graph.Samples;
 
+// WHY: Releasing it runs database I/O (dropping the sample database), which this code performs only through
+// asynchronous APIs; a synchronous Dispose could only block on that I/O.
 /// <summary>Owns a new isolated schema and, by default, its disposable MariaDB server.</summary>
 internal sealed class SampleDatabase : IAsyncDisposable
 {
@@ -54,41 +56,9 @@ internal sealed class SampleDatabase : IAsyncDisposable
     )
     {
         var external = Environment.GetEnvironmentVariable("DOKA_GRAPH_SAMPLE_CONNECTION");
-        MariaDbContainer? container = null;
-
-        if (string.IsNullOrWhiteSpace(external))
-        {
-            Console.WriteLine("Starting an isolated MariaDB 12.3 container...");
-
-            // WHY: Interactive runs have no hidden readiness deadline; Ctrl+C cancels startup instead.
-            TestcontainersSettings.WaitStrategyTimeout = Timeout.InfiniteTimeSpan;
-            GraphContainerPolicy.InitializeDocker();
-            container = new MariaDbBuilder(GraphDatabaseImages.Resolve("mariadb123"))
-                .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
-                .WithCommand(GraphContainerPolicy.MySqlArguments(mariaDb: true))
-                .WithEnvironment("MALLOC_ARENA_MAX", GraphContainerPolicy.NativeAllocatorArenaLimit)
-                .WithDatabase("sample_bootstrap")
-                .WithUsername("root")
-                .WithPassword(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)))
-                .WithLabel("io.doka.graph.sample", "interactive")
-                .WithCreateParameterModifier(parameters =>
-                {
-                    GraphContainerPolicy.ConfigureMemory(parameters, GraphContainerPolicy.NativeMemoryBytes);
-                    GraphContainerPolicy.ConfigureNativeLimits(parameters);
-                    var ports = parameters.HostConfig?.PortBindings
-                        ?? throw new InvalidOperationException("The sample database port was not published.");
-
-                    var bindings = ports["3306/tcp"];
-
-                    // WHY: Update the existing indexed binding records before publishing this owned server.
-                    // ReSharper disable once ForCanBeConvertedToForeach
-                    for (var index = 0; index < bindings.Count; index++)
-                    {
-                        bindings[index].HostIP = "127.0.0.1";
-                    }
-                })
-                .Build();
-        }
+        var container = string.IsNullOrWhiteSpace(external)
+            ? CreateContainer()
+            : null;
 
         SampleDatabase? database = null;
 
@@ -159,5 +129,39 @@ internal sealed class SampleDatabase : IAsyncDisposable
 
             throw;
         }
+    }
+
+    private static MariaDbContainer CreateContainer()
+    {
+        Console.WriteLine("Starting an isolated MariaDB 12.3 container...");
+
+        // WHY: Interactive runs have no hidden readiness deadline; Ctrl+C cancels startup instead.
+        TestcontainersSettings.WaitStrategyTimeout = Timeout.InfiniteTimeSpan;
+        GraphContainerPolicy.InitializeDocker();
+        return new MariaDbBuilder(GraphDatabaseImages.Resolve("mariadb123"))
+            .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
+            .WithCommand(GraphContainerPolicy.MySqlArguments(mariaDb: true))
+            .WithEnvironment("MALLOC_ARENA_MAX", GraphContainerPolicy.NativeAllocatorArenaLimit)
+            .WithDatabase("sample_bootstrap")
+            .WithUsername("root")
+            .WithPassword(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)))
+            .WithLabel("io.doka.graph.sample", "interactive")
+            .WithCreateParameterModifier(parameters =>
+            {
+                GraphContainerPolicy.ConfigureMemory(parameters, GraphContainerPolicy.NativeMemoryBytes);
+                GraphContainerPolicy.ConfigureNativeLimits(parameters);
+                var ports = parameters.HostConfig?.PortBindings
+                    ?? throw new InvalidOperationException("The sample database port was not published.");
+
+                var bindings = ports["3306/tcp"];
+
+                // WHY: Update the existing indexed binding records before publishing this owned server.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < bindings.Count; index++)
+                {
+                    bindings[index].HostIP = "127.0.0.1";
+                }
+            })
+            .Build();
     }
 }

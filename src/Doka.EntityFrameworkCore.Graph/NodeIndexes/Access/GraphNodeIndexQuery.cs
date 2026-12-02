@@ -37,11 +37,11 @@ public sealed partial class GraphNodeIndexQuery<TResult>
         CancellationToken cancellationToken
     ) => ReadCoreAsync(null, cancellationToken);
 
+    // WHY: Counting a process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 72 bytes less per completed call than Task.
     /// <summary>Counts the complete query independently of page boundaries.</summary>
     /// <param name="cancellationToken">Cancels counting.</param>
     /// <returns>The exact number of results.</returns>
-    // WHY: Counting a process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 72 bytes less per completed call than Task.
     public async ValueTask<long> CountAsync(
         CancellationToken cancellationToken
     )
@@ -369,12 +369,4 @@ public sealed partial class GraphNodeIndexQuery<TResult>
 
         rows.Enqueue((result, ordinal));
     }
-}
-
-/// <summary>Shares the fixed ordinal position schema independently of the index result type.</summary>
-internal static class GraphNodeIndexPositionShape
-{
-    // WHY: Both codecs consume this array read-only, avoiding one identical allocation per result type.
-    /// <summary>Contains the single ordinal component required by import and validation.</summary>
-    internal static readonly Type[] Types = [typeof(long)];
 }

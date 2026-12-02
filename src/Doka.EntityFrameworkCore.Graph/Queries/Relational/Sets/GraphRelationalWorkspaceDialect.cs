@@ -72,11 +72,17 @@ internal abstract class GraphRelationalWorkspaceDialect
     ) => CanIndexLookup(coordinates);
 
     /// <summary>Requires the exact installed private lookup inventory from the actual native catalog.</summary>
-    internal virtual ValueTask RequireLookupIndexesAsync(
+    internal virtual Task RequireLookupIndexesAsync(
         GraphRelationalReadSession session,
         IEntityType row,
         CancellationToken cancellationToken
-    ) => ValueTask.CompletedTask;
+    ) => Task.CompletedTask;
+
+    /// <summary>Declares one nonunique lookup inside its temporary table definition, or null to create it afterward.</summary>
+    internal virtual string? InlineLookupIndexSql(
+        string quotedIndex,
+        string quotedColumns
+    ) => null;
 
     /// <summary>Creates one nonunique native lookup only after its owned temporary table exists.</summary>
     internal virtual string CreateLookupIndexSql(

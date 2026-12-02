@@ -22,6 +22,8 @@
     <Compile Include="../Shared/MySql/MariaDbTarget.cs" Link="MariaDbTarget.cs" />
     <Compile Include="../Shared/MySql/MariaDbGraphServer.cs"
              Link="MariaDbGraphServer.cs" />
+    <Compile Include="../Shared/MySql/NativeServerFacts.cs"
+             Link="NativeServerFacts.cs" />
     <Compile Include="../Shared/MySql/NativeCleanupDiagnostics.cs"
              Link="NativeCleanupDiagnostics.cs" />
   </ItemGroup>
@@ -35,6 +37,18 @@
     </Compile>
     <Compile Update="RoutingJourneyConsumerTests.*.cs">
       <DependentUpon>RoutingJourneyConsumerTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="PublicMaintenanceConsumerTests.*.cs">
+      <DependentUpon>PublicMaintenanceConsumerTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="PublicMutationContractTests.*.cs">
+      <DependentUpon>PublicMutationContractTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="RoutingTemporalConsumerTests.*.cs">
+      <DependentUpon>RoutingTemporalConsumerTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="ScimMembershipConsumerTests.*.cs">
+      <DependentUpon>ScimMembershipConsumerTests.cs</DependentUpon>
     </Compile>
   </ItemGroup>
 </Project>

@@ -207,9 +207,9 @@ whether this qualification passes.
 These historical results qualified the internal producer and its integrated
 regressions at that checkpoint. Productive original/adjacency writers, protected
 absence, bootstrap/coverage, retained-generation Host transitions, failure
-publication and Host-proof/save coordination now have source consumers and
-separate qualification in the coverage ledger. The old probe results do not
-replace current operation-level acceptance.
+publication and Host-proof/save coordination now have source consumers and their
+own tests. The old probe results do not replace current operation-level
+acceptance.
 
 ## Pros and Cons of the Options
 
@@ -389,6 +389,9 @@ not complete those contracts or the mutation-schema acceptance cases.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -402,9 +405,8 @@ not complete those contracts or the mutation-schema acceptance cases.
 - [Current-source visibility, lock, cursor, unsigned-key and interrupted-reader controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphWriteReadBasisTests.cs).
 - [Existing pinned server and per-database fixture](../../tests/Shared/MySql/GraphDatabaseFixture.cs).
 - [Existing native command/materialization observer](../../tests/Shared/MySql/NativeCommandProbe.cs).
-- [Contract and evidence ledger](../evidence/coverage.md).
 - [Server-owned diagnostic observation gate](../../tests/Shared/MySql/MariaDbGraphServer.cs).
-- The original October 30 references above describe the pre-writer qualification stage. Productive single/bulk/group/Host writers now exist; their current integration and review-repair evidence is recorded in the [coverage ledger](../evidence/coverage.md). Test-only fixture APIs are not product capabilities, and the old probe result is not a substitute for current writer qualification.
+- The original October 30 references above describe the pre-writer qualification stage. Productive single/bulk/group/Host writers now exist; their current evidence is the TRX results of the CI and release runs. Test-only fixture APIs are not product capabilities, and the old probe result is not a substitute for current writer qualification.
 
 ### Sources
 

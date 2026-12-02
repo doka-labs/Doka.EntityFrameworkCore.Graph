@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Compares shared detached data claims through actual protected native MySQL columns.</summary>
 internal static class MySqlGraphEdgeValues
 {
@@ -9,6 +12,8 @@ internal static class MySqlGraphEdgeValues
         GraphMutationValues.Claims claims
     )
     {
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         /// <summary>Compares the actual current original through its mapped native columns and parameters.</summary>
         /// <param name="protection">The current native write-protection owner.</param>
         /// <param name="original">The protected original whose complete locator is retained.</param>
@@ -75,6 +80,10 @@ internal static class MySqlGraphEdgeValues
                 }
 
                 protection.Frame.Execution.AcquireTransition();
+
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 matches = !native.IsDBNull(0) && native.GetBoolean(0);
 
                 if (await native
@@ -104,7 +113,7 @@ internal static class MySqlGraphEdgeValues
         /// <param name="original">The protected original checked without changing its identity.</param>
         /// <param name="cancellationToken">Cancels forward comparison work.</param>
         /// <returns>The asynchronous comparison or its explicit data-conflict rejection.</returns>
-        internal async ValueTask RequireMatchAsync(
+        internal async Task RequireMatchAsync(
             MySqlGraphWriteProtection protection,
             MySqlGraphWriteProtection.ProtectedRow original,
             CancellationToken cancellationToken

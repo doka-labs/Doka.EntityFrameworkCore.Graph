@@ -310,7 +310,7 @@ public sealed partial class GraphNodeIndexProjectionTests
         CancellationToken cancellationToken
     )
     {
-        var rows = new List<T>();
+        List<T> rows = [];
 
         // WHY: Preserve explicit demand cancellation although ReadAsync already captures this same token.
         // ReSharper disable once RedundantWithCancellation

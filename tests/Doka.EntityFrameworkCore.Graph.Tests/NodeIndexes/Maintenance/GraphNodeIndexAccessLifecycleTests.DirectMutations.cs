@@ -161,7 +161,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             .Instance
             .EndAsync(cancellationToken);
 
-        var counts = new List<long>();
+        List<long> counts = [];
 
         foreach (var entity in definition.NodeIndexes.SelectMany(index => index.StorageEntities(fixture.Context.Model)))
         {
@@ -233,6 +233,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         bool Active
     );
 
+    // WHY: Releasing it runs database I/O (ending the transaction and closing the context and connection), which this
+    // code performs only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
     private sealed class DirectFixture : IAsyncDisposable
     {
         private readonly SqliteConnection _connection;

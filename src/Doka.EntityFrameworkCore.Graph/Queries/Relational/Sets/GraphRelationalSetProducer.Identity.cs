@@ -353,6 +353,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             root.Expression,
             Expression.Quote(Expression.Lambda(key, row))));
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private void ValidateEdge(
         object?[] row,
         int offset

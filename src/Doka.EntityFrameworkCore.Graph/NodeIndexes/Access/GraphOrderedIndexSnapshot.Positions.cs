@@ -19,6 +19,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         selection.AnchorOrdinal,
     ]);
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private string? BoundBinding(
         object?[]? values
     )

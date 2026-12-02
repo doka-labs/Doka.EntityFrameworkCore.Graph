@@ -40,6 +40,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
                     [new GraphSupportRequirement("MappedWritableTemporalRoleRequired")]));
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <inheritdoc />
     public Task<GraphChangeReceipt> ChangeTemporalAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphTemporalMutationRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -51,9 +53,9 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
         request.Binding,
         async (store, callbackCancellationToken) =>
         {
-            var key = request.Edge is { } edge
-                ? (object)edge.Key
-                : request.Node!.Key;
+            GraphSourceKey key = request.Edge is { } edge
+                ? GraphSourceKey.Of(edge.Key)
+                : GraphSourceKey.Of(request.Node!.Key);
 
             var role = request.Edge is not null
                 ? GraphVersionRole.Edge

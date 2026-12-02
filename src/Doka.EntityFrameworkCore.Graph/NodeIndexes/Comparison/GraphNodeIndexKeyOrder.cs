@@ -89,7 +89,7 @@ internal static partial class GraphNodeIndexKeyOrder
         var right = Expression.Parameter(typeof(TKey), "right");
         var result = Expression.Variable(typeof(int), "result");
         var done = Expression.Label(typeof(int), "done");
-        var body = new List<Expression>();
+        List<Expression> body = [];
 
         // WHY: Emit the declared component order once so each comparison short-circuits without leaf arrays.
         // ReSharper disable once ForCanBeConvertedToForeach

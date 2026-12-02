@@ -80,7 +80,7 @@ public sealed class GraphSetUniformBatchTests
             true,
             cancellationToken);
 
-        await using var tables = new MySqlGraphSetTable(session, 7L);
+        await using var tables = new MySqlGraphSetTable(session, GraphInstanceKey.Of(7L));
         var address = await tables.CreateAsync(cancellationToken);
         fault.Address = address;
         object?[][] input = schedule is "shape"
@@ -107,6 +107,7 @@ public sealed class GraphSetUniformBatchTests
         // ReSharper disable once DisposeOnUsingVariable
         await tables.DisposeAsync();
 
+        // WHY: The borrowed session is released before the batch results and the closed resource ledger are checked.
         // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
 

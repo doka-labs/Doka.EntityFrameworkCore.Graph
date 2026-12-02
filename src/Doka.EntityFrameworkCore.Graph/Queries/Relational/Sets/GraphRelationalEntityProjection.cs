@@ -1,25 +1,5 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Retains native result identity beside an explicitly requested detached Host entity.</summary>
-internal sealed class GraphRelationalEntityResult<TEntity>
-    where TEntity : class
-{
-    [UsedImplicitly]
-    public Dictionary<string, object> Result { get; init; } = null!;
-
-    [UsedImplicitly]
-    public TEntity Entity { get; init; } = null!;
-}
-
-/// <summary>Keeps a source's mapped Host projection beside its original native matching coordinates.</summary>
-internal sealed class GraphRelationalEntitySource<TSource, TEntity>
-    where TSource : class
-    where TEntity : class
-{
-    public TSource Original { get; init; } = null!;
-    public TEntity Entity { get; init; } = null!;
-}
-
 /// <summary>Composes explicit mapped Host entity projections without changing graph admission or tracking.</summary>
 internal static class GraphRelationalEntityProjection
 {
@@ -28,6 +8,9 @@ internal static class GraphRelationalEntityProjection
     private const string SourceOriginalMember = nameof(GraphRelationalEntitySource<,>.Original);
     private const string SourceEntityMember = nameof(GraphRelationalEntitySource<,>.Entity);
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     internal static GraphQueryRelation<TEntity> Select<TGraphKey, TNodeKey, TEdgeKey, TEntity>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         GraphQueryRelation<NodeReference<TGraphKey, TNodeKey>> nodes,
@@ -57,21 +40,13 @@ internal static class GraphRelationalEntityProjection
             : Expression.Property(reference, "Key");
 
         Expression previouslyMatched = Expression.Constant(false);
-        var preceding = singleResultRoot
+        List<ProjectionPopulation>? preceding = singleResultRoot
             ? null
-            : new List<ProjectionPopulation>();
+            : [];
 
         foreach (var source in populations)
         {
-            var projections = source
-                .Roles
-                .Where(role => role.Kind is GraphRoleKind.EntityProjection
-                    && role.ValueType == typeof(TEntity)
-                    && role.Expression is not null
-                    && !role.Flags.HasFlag(GraphRoleFlags.ConditionalProjection))
-                .ToArray();
-
-            foreach (var projection in projections)
+            foreach (var projection in Projections<TEntity>(source))
             {
                 var root = rootFactory(source);
                 var original = Expression.Parameter(root.ElementType, "entitySource");
@@ -83,32 +58,15 @@ internal static class GraphRelationalEntityProjection
 
                 if (singleResultRoot)
                 {
-                    var match = KeyMatch(source.Key!, nodeKey, original);
-
-                    if (conditional?.Expression is { } applies)
-                    {
-                        match = Expression.AndAlso(match, GraphRelationalProjection.Apply(applies, original));
-                    }
-
-                    match = Expression.AndAlso(Expression.Not(previouslyMatched), match);
-                    var admitted = GraphRelationalSourceQuery.Where(root, Expression.Lambda(match, original));
-                    var branch = GraphRelationalSourceQuery.Select<TEntity>(
-                            admitted,
-                            Expression.Lambda(entity, original))
-                        .Expression;
-
-                    correlatedEntities = correlatedEntities is null
-                        ? branch
-                        : Expression.Call(
-                            typeof(Queryable),
-                            nameof(Queryable.Concat),
-                            [typeof(TEntity)],
-                            correlatedEntities,
-                            branch);
-
-                    previouslyMatched = Expression.OrElse(
+                    (correlatedEntities, previouslyMatched) = AddCorrelated<TEntity>(
+                        correlatedEntities,
                         previouslyMatched,
-                        GraphRelationalSourceQuery.Any(root, Expression.Lambda(match, original)));
+                        root,
+                        source.Key!,
+                        nodeKey,
+                        original,
+                        conditional?.Expression,
+                        entity);
                 }
                 else
                 {
@@ -133,25 +91,7 @@ internal static class GraphRelationalEntityProjection
 
         if (correlatedEntities is not null)
         {
-            // WHY: MySQL cannot reopen a TEMPORARY result table in sibling UNION branches. Keep the result
-            // root outside the correlated Host union so native LATERAL translation reads it exactly once.
-            var entity = Expression.Parameter(typeof(TEntity), "projectedEntity");
-            var collection = Expression.Lambda<Func<Dictionary<string, object>, IEnumerable<TEntity>>>(
-                correlatedEntities,
-                result);
-
-            combined = raw.Provider.CreateQuery<GraphRelationalEntityResult<TEntity>>(
-                Expression.Call(
-                    typeof(Queryable),
-                    nameof(Queryable.SelectMany),
-                    [result.Type, typeof(TEntity), typeof(GraphRelationalEntityResult<TEntity>)],
-                    raw.Expression,
-                    Expression.Quote(collection),
-                    Expression.Quote(
-                        Expression.Lambda(
-                            EntityResult<TEntity>(result, entity),
-                            result,
-                            entity))));
+            combined = SelectCorrelated<TEntity>(raw, result, correlatedEntities);
         }
 
         if (combined is null)
@@ -161,6 +101,28 @@ internal static class GraphRelationalEntityProjection
                 "SelectEntities requires the explicitly mapped Host projection for this entity type.");
         }
 
+        return CreateRelation(combined, nodes);
+    }
+
+    private static GraphRoleDescriptor[] Projections<TEntity>(
+        GraphSourceDescriptor source
+    ) => source
+        .Roles
+        .Where(role => role.Kind is GraphRoleKind.EntityProjection
+            && role.ValueType == typeof(TEntity)
+            && role.Expression is not null
+            && !role.Flags.HasFlag(GraphRoleFlags.ConditionalProjection))
+        .ToArray();
+
+    /// <summary>Rebases the node orders onto the entity result row and exposes the projected entity.</summary>
+    private static GraphQueryRelation<TEntity> CreateRelation<TGraphKey, TNodeKey, TEntity>(
+        IQueryable<GraphRelationalEntityResult<TEntity>> combined,
+        GraphQueryRelation<NodeReference<TGraphKey, TNodeKey>> nodes
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEntity : class
+    {
         var row = Expression.Parameter(typeof(GraphRelationalEntityResult<TEntity>), "entityResult");
         var carrier = Expression.Property(row, ResultMember);
 
@@ -193,6 +155,78 @@ internal static class GraphRelationalEntityProjection
             order,
             defaults,
             nodes.AscendingNullsFirst);
+    }
+
+    /// <summary>Appends one correlated projection branch that admits only rows no earlier branch matched.</summary>
+    private static (Expression Entities, Expression PreviouslyMatched) AddCorrelated<TEntity>(
+        Expression? correlatedEntities,
+        Expression previouslyMatched,
+        IQueryable root,
+        GraphKeyDescriptor key,
+        Expression nodeKey,
+        ParameterExpression original,
+        LambdaExpression? conditional,
+        Expression entity
+    )
+        where TEntity : class
+    {
+        var match = KeyMatch(key, nodeKey, original);
+
+        if (conditional is { } applies)
+        {
+            match = Expression.AndAlso(match, GraphRelationalProjection.Apply(applies, original));
+        }
+
+        match = Expression.AndAlso(Expression.Not(previouslyMatched), match);
+        var admitted = GraphRelationalSourceQuery.Where(root, Expression.Lambda(match, original));
+        var branch = GraphRelationalSourceQuery.Select<TEntity>(
+                admitted,
+                Expression.Lambda(entity, original))
+            .Expression;
+
+        var entities = correlatedEntities is null
+            ? branch
+            : Expression.Call(
+                typeof(Queryable),
+                nameof(Queryable.Concat),
+                [typeof(TEntity)],
+                correlatedEntities,
+                branch);
+
+        return (entities, Expression.OrElse(
+            previouslyMatched,
+            GraphRelationalSourceQuery.Any(root, Expression.Lambda(match, original))));
+    }
+
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
+    private static IQueryable<GraphRelationalEntityResult<TEntity>> SelectCorrelated<TEntity>(
+        IQueryable<Dictionary<string, object>> raw,
+        ParameterExpression result,
+        Expression correlatedEntities
+    )
+        where TEntity : class
+    {
+        // WHY: MySQL cannot reopen a TEMPORARY result table in sibling UNION branches. Keep the result
+        // root outside the correlated Host union so native LATERAL translation reads it exactly once.
+        var entity = Expression.Parameter(typeof(TEntity), "projectedEntity");
+        var collection = Expression.Lambda<Func<Dictionary<string, object>, IEnumerable<TEntity>>>(
+            correlatedEntities,
+            result);
+
+        return raw.Provider.CreateQuery<GraphRelationalEntityResult<TEntity>>(
+            Expression.Call(
+                typeof(Queryable),
+                nameof(Queryable.SelectMany),
+                [result.Type, typeof(TEntity), typeof(GraphRelationalEntityResult<TEntity>)],
+                raw.Expression,
+                Expression.Quote(collection),
+                Expression.Quote(
+                    Expression.Lambda(
+                        EntityResult<TEntity>(result, entity),
+                        result,
+                        entity))));
     }
 
     /// <summary>Excludes earlier projection claims using the current source key without an outer result root.</summary>
@@ -233,6 +267,9 @@ internal static class GraphRelationalEntityProjection
         return GraphRelationalSourceQuery.Where(root, Expression.Lambda(predicate, original));
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Joins native canonical coordinates before selecting any detached Host entity.</summary>
     private static IQueryable<GraphRelationalEntityResult<TEntity>> JoinSource<TEntity>(
         IQueryable<Dictionary<string, object>> raw,

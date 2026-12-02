@@ -20,6 +20,9 @@ public static class IndexDemo
     /// <param name="output">The borrowed destination for fixed, live, and restored index results.</param>
     /// <param name="cancellationToken">The signal for ordinary demonstration work.</param>
     /// <returns>Completion after the restored live generation has been queried and committed.</returns>
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     public static async Task RunAsync(
         string connectionString,
         MySqlServerVersion version,
@@ -160,7 +163,7 @@ public static class IndexDemo
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         // WHY: ReadAsync already captures this token; explicit consumer demand deliberately carries the same token.
         // ReSharper disable once RedundantWithCancellation

@@ -1,0 +1,42 @@
+name: Migration tests
+
+# Runs the generated EF Core migration chains and the optional SafeMigrations
+# composition on their default targets. CI and the release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; locally both suites ran about a minute each.
+    timeout-minutes: 30
+    strategy:
+      # WHY: Every engine or project reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: EF Core migrations
+            artifact: migrations
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Migrations.Tests migrations true
+          - name: SafeMigrations
+            artifact: safemigrations
+            suites: |
+              Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests safemigrations true
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}

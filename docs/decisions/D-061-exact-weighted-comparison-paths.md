@@ -216,7 +216,7 @@ belong to the total-footprint comparison.
 
 ### Runtime and allocation confirmation
 
-Use the [BenchmarkDotNet measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+Use the [BenchmarkDotNet measurement contract](../../benchmarks/README.md)
 for repeated .NET 10 runtime and managed-allocation evidence. xUnit supplies
 structural/correctness evidence. Superseded one-shot timings and shared-process
 GC/RSS samples are not authority for this choice. Existing status and user
@@ -259,13 +259,15 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Updated the link to the benchmark guide, which moved to
+  `benchmarks/README.md`; the decision is unchanged.
 
 ### Implementation References
 
 - [Weighted traversal and native arithmetic binding](../../src/Doka.Graph/Paths/GraphCostTraversal.cs).
 - [Native cost terminal dispatch](../../src/Doka.EntityFrameworkCore.Graph/Queries/Relational/GraphRelationalQueryExecutor.Costs.cs).
 - [Worklist and witness proof](../../src/Doka.Graph/Paths/GraphWorklistCostSearch.cs).
-- [Integrated relevance](../../src/Doka.Graph/Paths/GraphCostRelevance.cs).
+- [Integrated relevance](../../src/Doka.Graph/Paths/GraphIntegratedCostRelevance.cs).
 - [Two-sided weighted search](../../src/Doka.Graph/Paths/GraphBidirectionalCostSearch.cs).
 - [Immutable weighted owner](../../src/Doka.Graph/Paths/GraphWeightedState.cs).
 - [Indexed frontier](../../src/Doka.Graph/Paths/GraphIndexedFrontier.cs).

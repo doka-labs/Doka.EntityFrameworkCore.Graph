@@ -2,7 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphAdjacencyValidation
 {
-    private static async ValueTask QualifyRolesAsync(
+    private static async Task QualifyRolesAsync(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         CancellationToken cancellationToken
     )
@@ -33,7 +33,7 @@ internal static partial class MySqlGraphAdjacencyValidation
         }
     }
 
-    private static async ValueTask InspectSourcesAsync<TGraphKey, TNodeKey, TEdgeKey>(
+    private static async Task InspectSourcesAsync<TGraphKey, TNodeKey, TEdgeKey>(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         ulong generation,
         Collector<TGraphKey, TNodeKey, TEdgeKey> collector,
@@ -76,7 +76,7 @@ internal static partial class MySqlGraphAdjacencyValidation
                 using var processing = protection.Frame.BeginNativeScalarObservation(cancellationToken);
                 var inputs = page.NativeInputs(page[0]);
                 var queries = new string[page.Count];
-                var parameters = new List<MySqlGraphParameter>();
+                List<MySqlGraphParameter> parameters = [];
 
                 for (var rowIndex = 0; rowIndex < page.Count; rowIndex++)
                 {
@@ -133,7 +133,7 @@ internal static partial class MySqlGraphAdjacencyValidation
     }
 
     // WHY: Reader adoption, post-read guards and reservations share one async frame; row decoding stays synchronous.
-    private static async ValueTask InspectSourcePageAsync<TGraphKey, TNodeKey, TEdgeKey>(
+    private static async Task InspectSourcePageAsync<TGraphKey, TNodeKey, TEdgeKey>(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         MySqlGraphWriteProtection.CurrentPage page,
         string sql,
@@ -214,18 +214,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             .DisposeAsync(protection.Frame.Boundary, reader, failure)
             .ConfigureAwait(false);
 
-        if (failure is null)
-        {
-            try
-            {
-                processing.RequireScalarCurrent(protection.Frame, cancellationToken);
-                inputs.Dependency.RequireCurrent(protection.Frame, protection.Descriptor);
-            }
-            catch (Exception validation)
-            {
-                failure = validation;
-            }
-        }
+        failure ??= CurrentFailure(protection, inputs, processing, cancellationToken);
 
         if (reserved)
         {

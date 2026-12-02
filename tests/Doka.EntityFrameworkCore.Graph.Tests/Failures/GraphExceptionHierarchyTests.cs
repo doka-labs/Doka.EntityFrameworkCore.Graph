@@ -60,7 +60,7 @@ public sealed class GraphExceptionHierarchyTests
     [InlineData(GraphQueryFailureReason.MissingExecutor, GraphErrorCode.ExecutionPrerequisiteMissing)]
     [InlineData(GraphQueryFailureReason.ProviderMismatch, GraphErrorCode.ExecutionPrerequisiteMissing)]
     [InlineData(GraphQueryFailureReason.InvalidRequest, GraphErrorCode.InvalidData)]
-    [InlineData(GraphQueryFailureReason.InvalidPosition, GraphErrorCode.InvalidData)]
+    [InlineData(GraphQueryFailureReason.InvalidPosition, GraphErrorCode.InvalidPosition)]
     [InlineData(GraphQueryFailureReason.IncompatibleReadView, GraphErrorCode.ExecutionPrerequisiteMissing)]
     [InlineData(GraphQueryFailureReason.OverlappingOperation, GraphErrorCode.ExecutionPrerequisiteMissing)]
     [InlineData(GraphQueryFailureReason.SessionChanged, GraphErrorCode.ExecutionPrerequisiteMissing)]

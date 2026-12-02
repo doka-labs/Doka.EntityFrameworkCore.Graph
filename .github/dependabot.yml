@@ -1,66 +1,12 @@
+# Generated from .github/dependabot-template.yml and .github/release-policy.json by
+# doka-labs/workflows; edit those files instead.
 version: 2
 updates:
-  - package-ecosystem: nuget
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: "06:00"
-      timezone: Europe/Berlin
-    cooldown:
-      default-days: 3
-    groups:
-      nuget-dependencies:
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-    ignore:
-      # WHY: Framework-aligned packages stay on .NET 10, including security
-      # proposals and prereleases. Independent tools retain their own majors.
-      - dependency-name: "Microsoft.EntityFrameworkCore.*"
-        versions: [">= 11.0.0-0"]
-      - dependency-name: "Microsoft.Extensions.*"
-        versions: [">= 11.0.0-0"]
-      - dependency-name: "Doka.EntityFrameworkCore.*"
-        versions: [">= 11.0.0-0"]
-      - dependency-name: "Doka.NestedSet"
-        versions: [">= 11.0.0-0"]
-      - dependency-name: "Npgsql*"
-        versions: [">= 11.0.0-0"]
-      - dependency-name: "System.*"
-        versions: [">= 11.0.0-0"]
-    open-pull-requests-limit: 2
-    commit-message:
-      prefix: chore
-      include: scope
-    labels:
-      - dependencies
-      - nuget
-
-  - package-ecosystem: dotnet-sdk
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: "06:00"
-      timezone: Europe/Berlin
-    cooldown:
-      default-days: 3
-    ignore:
-      # WHY: A servicing update must not replace the pinned .NET 10 toolchain.
-      - dependency-name: "*"
-        versions: [">= 11.0.0-0"]
-    open-pull-requests-limit: 1
-    commit-message:
-      prefix: chore
-      include: scope
-    labels:
-      - dependencies
-      - dotnet-sdk
-
   - package-ecosystem: docker
+    target-branch: main
+    # WHY: The database images in docker/database-images.Dockerfile are digest-pinned, so a fixed image
+    # reaches the tests only through a proposed new digest. Each engine line is a deliberate test target;
+    # only patches within a line are proposed.
     directory: /docker
     schedule:
       interval: monthly
@@ -71,8 +17,6 @@ updates:
         patterns:
           - "*"
     ignore:
-      # WHY: Each pinned stage qualifies a separate engine line. Routine
-      # image updates retain those lines and their existing OS suffixes.
       - dependency-name: mariadb
         update-types:
           - version-update:semver-major
@@ -81,9 +25,13 @@ updates:
         update-types:
           - version-update:semver-major
           - version-update:semver-minor
+      # WHY: PostgreSQL patch releases raise the second version number (15.20 to 15.21), which
+      # Dependabot reports as a minor update; only a new major is a new engine line.
       - dependency-name: postgres
         update-types:
           - version-update:semver-major
+      # WHY: Each SQL Server release year is a separate engine line, like the major of the other
+      # engines; cumulative updates within a line stay proposed.
       - dependency-name: mcr.microsoft.com/mssql/server
         update-types:
           - version-update:semver-major
@@ -91,6 +39,71 @@ updates:
     commit-message:
       prefix: chore
       include: scope
-    labels:
-      - dependencies
-      - docker
+  - package-ecosystem: github-actions
+    target-branch: main
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: dotnet-sdk
+    target-branch: main
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+  - package-ecosystem: nuget
+    target-branch: main
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    groups:
+      nuget-dependencies:
+        patterns:
+          - "*"
+        # WHY: A major upgrade needs its own compatibility decision.
+        update-types:
+          - minor
+          - patch
+    # WHY: Allow the routine group alongside an independent major proposal.
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      - dependency-name: "Microsoft.EntityFrameworkCore"
+        versions: [">=11.0.0-0", ">=11.0.0--"]
+      - dependency-name: "Microsoft.EntityFrameworkCore.*"
+        versions: [">=11.0.0-0", ">=11.0.0--"]
+      - dependency-name: "Microsoft.Extensions.*"
+        versions: [">=11.0.0-0", ">=11.0.0--"]
+      - dependency-name: "Npgsql"
+        versions: [">=11.0.0-0", ">=11.0.0--"]
+      - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
+        versions: [">=11.0.0-0", ">=11.0.0--"]
+      - dependency-name: "System.Security.Cryptography.Pkcs"
+        versions: [">=11.0.0-0", ">=11.0.0--"]
+      - dependency-name: "Doka.EntityFrameworkCore.*"
+        versions: [">=11.0.0-0", ">=11.0.0--"]

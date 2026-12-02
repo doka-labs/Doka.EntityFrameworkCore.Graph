@@ -1,7 +1,7 @@
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Observes owned lookup tuples and native access eligibility during public consumption.</summary>
-public sealed class ProviderResultLookupTests
+public sealed partial class ProviderResultLookupTests
 {
     private static readonly string[] s_expectedProviderResultLookup1 = ["S0", "T0", "E0", "Kind"];
 
@@ -17,45 +17,31 @@ public sealed class ProviderResultLookupTests
         _fixture = fixture;
     }
 
-    /// <summary>Pairs selected primary native targets with fixed and deliberately wide canonical domains.</summary>
-    public static TheoryData<string, string, bool> Cases
+    /// <summary>Pairs selected primary native targets with temporary and installed result storage.</summary>
+    public static TheoryData<string, bool> Cases
     {
         get
         {
-            var cases = new TheoryData<string, string, bool>();
+            var cases = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget
-                .Selected()
-                .Where(target => !target.IsSqlServer))
+            foreach (var target in PrimaryTargets())
             {
-                foreach (var shape in new[]
-                    {
-                        "long",
-                        "guid",
-                        "varchar",
-                        "composite",
-                        "wide",
-                    })
-                {
-                    cases.Add(target.Alias, shape, false);
-                    cases.Add(target.Alias, shape, true);
-                }
+                cases.Add(target.Alias, false);
+                cases.Add(target.Alias, true);
             }
 
             return cases;
         }
     }
 
-    /// <summary>Combines actual native providers with independently malformed private installed access paths.</summary>
+    /// <summary>Combines actual native providers with independently malformed text-key access paths.</summary>
     public static TheoryData<string, string> DriftCases
     {
         get
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in ProviderTarget
-                .Selected()
-                .Where(target => !target.IsSqlServer))
+            foreach (var target in PrimaryTargets())
             {
                 foreach (var drift in new[]
                     {
@@ -65,7 +51,6 @@ public sealed class ProviderResultLookupTests
                         "descending",
                         "collation",
                         "extra",
-                        "order",
                     })
                 {
                     cases.Add(target.Alias, drift);
@@ -76,150 +61,24 @@ public sealed class ProviderResultLookupTests
         }
     }
 
-    /// <summary>Finds fixed-key access paths and preserves wide identities with long common prefixes.</summary>
-    [Theory]
-    [MemberData(nameof(Cases))]
-    public Task ExerciseAsync_OwnedLookupInventoryAndNativeExplain_PreserveCompleteKeys(
-        string target,
-        string shape,
-        bool installed
-    ) => shape switch
+    /// <summary>Gets the selected primary native targets for the composite-key column-order drift.</summary>
+    public static TheoryData<string> OrderDriftCases
     {
-        "long" => ExerciseAsync(
-            target,
-            index => (long)index,
-            1,
-            installed,
-            null,
-            TestContext.Current.CancellationToken
-        ),
-        "guid" => ExerciseAsync(
-            target,
-            index => new Guid(index, 0, 0, new byte[8]),
-            1,
-            installed,
-            null,
-            TestContext.Current.CancellationToken
-        ),
-        "varchar" => ExerciseAsync(
-            target,
-            index => new LookupTextKey("key-" + index),
-            1,
-            installed,
-            null,
-            TestContext.Current.CancellationToken
-        ),
-        "composite" => ExerciseAsync(
-            target,
-            index => new LookupCompositeKey(17L, new Guid(index, 0, 0, new byte[8])),
-            2,
-            installed,
-            null,
-            TestContext.Current.CancellationToken
-        ),
-        "wide" => ExerciseAsync(
-            target,
-            index => new string('x', 5000) + index,
-            0,
-            installed,
-            null,
-            TestContext.Current.CancellationToken
-        ),
-        _ => throw new ArgumentOutOfRangeException(nameof(shape)),
-    };
+        get
+        {
+            var cases = new TheoryData<string>();
 
-    /// <summary>Rejects native index drift before publishing a result root and releases operation rows.</summary>
-    [Theory]
-    [MemberData(nameof(DriftCases))]
-    public Task ExerciseAsync_InstalledNativeIndexDrift_IsRejectedBeforePublication(
-        string target,
-        string drift
-    ) => drift == "order"
-        ? ExerciseAsync(
-            target,
-            index => new LookupCompositeKey(
-                17L,
-                new Guid(index, 0, 0, new byte[8])),
-            2,
-            true,
-            drift,
-            TestContext.Current.CancellationToken
-        )
-        : ExerciseAsync(
-            target,
-            index => new LookupTextKey("key-" + index),
-            1,
-            true,
-            drift,
-            TestContext.Current.CancellationToken
-        );
+            foreach (var target in PrimaryTargets())
+            {
+                cases.Add(target.Alias);
+            }
 
-    /// <summary>Qualifies secondary SQL Server schema generation without claiming a native engine execution.</summary>
-    [Fact]
-    public void GetService_SqlServerOfflineDdlDeclares_CompleteNonuniqueLookupKeys()
-    {
-        // Arrange
-        var options = new DbContextOptionsBuilder<InstalledResultLookupContext<Guid>>()
-            .UseSqlServer(
-                "Server=unused;Database=LookupOffline;Integrated Security=true",
-                native => native.UseGraphs())
-            .Options;
-
-        var probe = new ResultLookupProbe(new ProviderTarget("sqlserver-offline", null, 17), 1, true);
-        using var host = new InstalledResultLookupContext<Guid>(options, probe);
-
-        // Act
-        var model = host.GetService<IDesignTimeModel>()
-            .Model;
-
-        var operations = host
-            .GetService<IMigrationsModelDiffer>()
-            .GetDifferences(null, model.GetRelationalModel());
-
-        var indexes = operations
-            .OfType<CreateIndexOperation>()
-            .Where(index => index.Table == "LookupWorkResultVisited")
-            .ToArray();
-
-        var script = host.Database.GenerateCreateScript();
-
-        // Assert
-        Assert.Contains(
-            indexes,
-            index => index.Columns.SequenceEqual(new[] { "K0" })
-                && index is { IsUnique: false, Filter: null });
-
-        Assert.Equal(3, indexes.Length);
-        Assert.DoesNotContain(indexes, index => index.Columns.SequenceEqual(s_expectedProviderResultLookup1));
-        Assert.Contains(
-            indexes,
-            index => index
-                    .Columns
-                    .Take(4)
-                    .SequenceEqual(
-                        s_expectedProviderResultLookup1)
-                && index is { IsUnique: false, Filter: null });
-
-        Assert.Contains(
-            indexes,
-            index => index.Columns.SequenceEqual(
-                    new[]
-                    {
-                        "S0",
-                        "T0",
-                        "E0",
-                        "Kind",
-                        "O0",
-                        "K0",
-                    })
-                && index is { IsUnique: false, Filter: null });
-
-        Assert.All(indexes, index => Assert.StartsWith("DokaLookup_", index.Name, StringComparison.Ordinal));
-        Assert.Contains("CREATE INDEX [DokaLookup_", script, StringComparison.Ordinal);
-        Assert.Contains("[K0] uniqueidentifier", script, StringComparison.Ordinal);
+            return cases;
+        }
     }
 
-    private async Task ExerciseAsync<TKey>(
+    private async Task<Lookup<TKey>> ArrangeAsync<TKey>(
+        GraphTestResources resources,
         string target,
         Func<int, TKey> key,
         int indexedComponents,
@@ -229,20 +88,37 @@ public sealed class ProviderResultLookupTests
     )
         where TKey : notnull
     {
-        // Arrange
-        var localCancellationToken = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
-        var probe = new ResultLookupProbe(database.Target, indexedComponents, installed);
-        await using var host = installed
-            ? database.CreateContext<InstalledResultLookupContext<TKey>>(options =>
-                new InstalledResultLookupContext<TKey>(options, probe))
-            : database.CreateContext<ResultLookupContext<TKey>>(options =>
-                new ResultLookupContext<TKey>(options, probe));
+        var database = resources.Own(
+            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
 
-        await host.Database.EnsureCreatedAsync(localCancellationToken);
-        await using var transaction = await host.Database.BeginTransactionAsync(
-            ProviderTarget.MutationIsolation,
-            localCancellationToken);
+        var probe = new ResultLookupProbe(database.Target, indexedComponents, installed);
+        var host = resources.Own(
+            installed
+                ? database.CreateContext<InstalledResultLookupContext<TKey>>(options =>
+                    new InstalledResultLookupContext<TKey>(options, probe))
+                : database.CreateContext<ResultLookupContext<TKey>>(options =>
+                    new ResultLookupContext<TKey>(options, probe)));
+
+        var sourceDrift = drift?.StartsWith("source-", StringComparison.Ordinal) == true;
+
+        if (sourceDrift && database.Target.IsSqlite)
+        {
+            await CreateDriftedSourceAsync(host, drift!, cancellationToken);
+        }
+        else
+        {
+            await host.Database.EnsureCreatedAsync(cancellationToken);
+        }
+
+        if (sourceDrift && database.Target.IsPostgres)
+        {
+            await AlterPostgresSourceAsync(host, drift!, cancellationToken);
+        }
+
+        resources.Own(
+            await host.Database.BeginTransactionAsync(
+                ProviderTarget.MutationIsolation,
+                cancellationToken));
 
         host.AddRange(
             Enumerable
@@ -275,60 +151,79 @@ public sealed class ProviderResultLookupTests
                 ToId = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
 
         if (drift is not null)
         {
-            await AlterLookupAsync(host, database.Target, drift, localCancellationToken);
-            await RejectResultInsertsAsync(host, database.Target, localCancellationToken);
+            if (!sourceDrift)
+            {
+                await AlterLookupAsync(host, database.Target, drift, cancellationToken);
+            }
+
+            // WHY: A lowercase spelling of the actual collation is an equivalent index that must produce results.
+            // Temporary result storage has no installed table that a rejection trigger could guard.
+            if (drift != "lowercase" && installed)
+            {
+                await RejectResultInsertsAsync(host, database.Target, cancellationToken);
+            }
         }
 
         probe.Enabled = true;
-        var reached = new List<TKey>();
 
-        // Act
-        var failure = await Record.ExceptionAsync(async () => reached.AddRange(
-            (await host
+        return new Lookup<TKey>(
+            host,
+            probe,
+            key,
+            indexedComponents,
+            host
                 .Graph<ResultLookupGraph<TKey>>()
-                .InGraph(1L)
-                .ReachableFrom(key(1))
-                .ToListAsync(localCancellationToken))
-            .Select(node => node.Key)));
+                .InGraph(1L));
+    }
 
-        // Assert
-        if (drift is not null)
-        {
-            var rejection = Assert.IsType<GraphQueryException>(failure);
-            Assert.Equal(
-                GraphQueryFailureReason.UnsupportedCombination,
-                rejection.Reason);
-
-            Assert.Contains("lookup index inventory", rejection.Message, StringComparison.Ordinal);
-            Assert.False(probe.ObservedResult);
-            Assert.Equal(0L, await InstalledRowsAsync(host, localCancellationToken));
-
-            return;
-        }
-
-        Assert.Null(failure);
+    private static void AssertReached<TKey>(
+        Lookup<TKey> lookup,
+        IReadOnlyList<TKey> reached
+    )
+        where TKey : notnull
+    {
         Assert.Equal(2, reached.Count);
-        Assert.Contains(key(2), reached);
-        Assert.Contains(key(3), reached);
-        Assert.True(probe.ObservedResult, "No genuine owned result table reached the public native consumer.");
+        Assert.Contains(lookup.Key(2), reached);
+        Assert.Contains(lookup.Key(3), reached);
+        Assert.True(lookup.Probe.ObservedResult, "No genuine owned result table reached the public native consumer.");
 
-        if (indexedComponents == 0)
+        if (lookup.IndexedComponents == 0)
         {
-            Assert.False(probe.ObservedLookup);
-            Assert.True(probe.ObservedReference);
+            Assert.False(lookup.Probe.ObservedLookup);
+            Assert.True(lookup.Probe.ObservedReference);
         }
         else
         {
-            Assert.True(probe.ObservedLookup, "No full canonical K tuple exists in the actual native inventory.");
-            Assert.True(probe.ObservedIndexPlan, "EXPLAIN did not establish native lookup eligibility.");
+            Assert.True(
+                lookup.Probe.ObservedLookup,
+                "No full canonical K tuple exists in the actual native inventory.");
+
+            Assert.True(lookup.Probe.ObservedIndexPlan, "EXPLAIN did not establish native lookup eligibility.");
         }
 
-        Assert.Empty(host.ChangeTracker.Entries());
+        Assert.Empty(lookup.Host.ChangeTracker.Entries());
+    }
+
+    private static void AssertDriftRejected<TKey>(
+        Lookup<TKey> lookup,
+        Exception? failure,
+        long installedRows
+    )
+        where TKey : notnull
+    {
+        var rejection = Assert.IsType<GraphQueryException>(failure);
+        Assert.Equal(
+            GraphQueryFailureReason.UnsupportedCombination,
+            rejection.Reason);
+
+        Assert.Contains("lookup index inventory", rejection.Message, StringComparison.Ordinal);
+        Assert.False(lookup.Probe.ObservedResult);
+        Assert.Equal(0L, installedRows);
     }
 
     private static async Task AlterLookupAsync(
@@ -375,9 +270,12 @@ public sealed class ProviderResultLookupTests
             return;
         }
 
-        var key = drift == "order"
-            ? string.Join(", ", columns.Reverse())
-            : string.Join(", ", columns);
+        var key = drift switch
+        {
+            "order" => string.Join(", ", columns.Reverse()),
+            "expression" => "(" + columns[0] + " || '')",
+            _ => string.Join(", ", columns),
+        };
 
         key += drift switch
         {
@@ -389,6 +287,8 @@ public sealed class ProviderResultLookupTests
                         ? "BINARY"
                         : "POSIX")}}
                 """,
+            "rtrim" => " COLLATE RTRIM",
+            "lowercase" => " COLLATE nocase",
             _ => string.Empty,
         };
 
@@ -434,6 +334,62 @@ public sealed class ProviderResultLookupTests
             """;
 
         return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
+    }
+
+    // WHY: SQLite cannot alter a column's declared type or collation in place. EF's own creation script with one
+    // changed source column yields a genuine native domain that differs from the declared model.
+    private static async Task CreateDriftedSourceAsync(
+        DbContext host,
+        string drift,
+        CancellationToken cancellationToken
+    )
+    {
+        var script = host.Database.GenerateCreateScript();
+        var drifted = script.Replace(
+            "\"Key\" TEXT COLLATE NOCASE",
+            drift == "source-collation"
+                ? "\"Key\" TEXT"
+                : "\"Key\" BLOB",
+            StringComparison.Ordinal);
+
+        Assert.NotEqual(script, drifted);
+
+        await using var command = host
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        command.CommandText = drifted;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    // WHY: PostgreSQL alters the declared source key column in place; each change keeps the column readable while its
+    // native modifier, collation or type no longer matches the model's varchar(96) COLLATE "C" key domain.
+    private static async Task AlterPostgresSourceAsync(
+        DbContext host,
+        string drift,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = host.GetService<ISqlGenerationHelper>();
+        var node = host
+            .Model
+            .GetEntityTypes()
+            .Single(entity => entity.ClrType.Name.StartsWith("ResultLookupNode", StringComparison.Ordinal));
+
+        var table = sql.DelimitIdentifier(node.GetTableName()!);
+
+        var type = drift switch
+        {
+            "source-width" => "varchar(120) COLLATE \"C\"",
+            "source-collation" => "varchar(96) COLLATE \"POSIX\"",
+            "source-type" => "text COLLATE \"C\"",
+            _ => throw new ArgumentOutOfRangeException(nameof(drift)),
+        };
+
+        var statement = $$"""ALTER TABLE {{table}} ALTER COLUMN "Key" TYPE {{type}}""";
+        await host.Database.ExecuteSqlRawAsync(statement, cancellationToken);
     }
 
     private static async Task RejectResultInsertsAsync(
@@ -483,366 +439,30 @@ public sealed class ProviderResultLookupTests
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
     }
-}
 
-internal readonly record struct LookupCompositeKey(
-    long Part,
-    Guid GuidPart
-);
+    private static IEnumerable<ProviderTarget> PrimaryTargets() => ProviderTarget
+        .Selected()
+        .Where(target => !target.IsSqlServer);
 
-internal readonly record struct LookupTextKey(string Value);
-
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class ResultLookupGraph<TKey> : GraphAccess<long, TKey, long>
-    where TKey : notnull;
-
-internal class ResultLookupContext<TKey> : DbContext
-    where TKey : notnull
-{
-    private readonly ResultLookupProbe _probe;
-
-    public ResultLookupContext(
-        DbContextOptions options,
-        ResultLookupProbe probe
+    /// <summary>Holds one seeded result-lookup graph and the probe that observes its native consumption.</summary>
+    private sealed record Lookup<TKey>(
+        ResultLookupContext<TKey> Host,
+        ResultLookupProbe Probe,
+        Func<int, TKey> Key,
+        int IndexedComponents,
+        GraphScope<long, TKey, long> Graph
     )
-        : base(options)
+        where TKey : notnull
     {
-        _probe = probe;
-    }
+        internal async Task<IReadOnlyList<TKey>> ReachAsync(
+            CancellationToken cancellationToken
+        ) => (await Graph
+                .ReachableFrom(Key(1))
+                .ToListAsync(cancellationToken))
+            .Select(node => node.Key)
 
-    protected virtual bool Installed => false;
-
-    protected override void OnConfiguring(
-        DbContextOptionsBuilder optionsBuilder
-    ) => optionsBuilder.AddInterceptors(_probe);
-
-    protected override void OnModelCreating(
-        ModelBuilder model
-    )
-    {
-        var nodes = model.Entity<ResultLookupNode<TKey>>();
-        nodes
-            .ToTable("LookupNodes")
-            .HasKey(row => row.StorageId);
-
-        nodes
-            .Property(row => row.StorageId)
-            .ValueGeneratedNever();
-
-        if (typeof(TKey) == typeof(LookupCompositeKey))
-        {
-            nodes.Ignore(row => row.Key);
-        }
-        else
-        {
-            nodes
-                .Property(row => row.Key)
-                .ValueGeneratedNever();
-
-            if (typeof(TKey) == typeof(LookupTextKey))
-            {
-                nodes
-                    .Property<LookupTextKey>(nameof(ResultLookupNode<>.Key))
-                    .HasConversion(
-                        new ValueConverter<LookupTextKey, string>(
-                            value => value.Value,
-                            value => new LookupTextKey(value)))
-                    .HasMaxLength(96)
-                    .UseCollation(IdentityNativeCollation.For(Database.ProviderName));
-            }
-        }
-
-        var edges = model.Entity<ResultLookupEdge<TKey>>();
-        edges
-            .ToTable("LookupEdges")
-            .HasKey(row => row.Id);
-
-        edges
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        edges
-            .HasOne(row => row.From)
-            .WithMany()
-            .HasForeignKey(row => row.FromId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        edges
-            .HasOne(row => row.To)
-            .WithMany()
-            .HasForeignKey(row => row.ToId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        model.HasGraph<ResultLookupGraph<TKey>>(graph =>
-        {
-            graph
-                .HasIdentity("providers.result-lookup")
-                .FixedInstance(1L)
-                .IsDirected()
-                .IsMultigraph();
-
-            if (typeof(TKey) == typeof(LookupCompositeKey))
-            {
-                var key = GraphKey.Components(
-                    (LookupCompositeKey value) => new
-                    {
-                        value.Part,
-                        value.GuidPart,
-                    },
-                    parts => new LookupCompositeKey(parts.Part, parts.GuidPart));
-
-                graph.Nodes<ResultLookupNode<TKey>>(node => node.HasNodeKey(
-                    key,
-                    row => new
-                    {
-                        row.Part,
-                        row.GuidPart,
-                    }));
-            }
-            else
-            {
-                graph.Nodes<ResultLookupNode<TKey>>(node => node.HasNodeKey(row => row.Key));
-            }
-
-            graph.Edges<ResultLookupEdge<TKey>>(edge => edge
-                .HasEdgeKey(row => row.Id)
-                .HasSourceReference(row => row.From)
-                .HasTargetReference(row => row.To));
-
-            if (Installed)
-            {
-                graph.UseInstalledWorksets("LookupWork");
-            }
-        });
-    }
-}
-
-internal sealed class InstalledResultLookupContext<TKey> : ResultLookupContext<TKey>
-    where TKey : notnull
-{
-    public InstalledResultLookupContext(
-        DbContextOptions<InstalledResultLookupContext<TKey>> options,
-        ResultLookupProbe probe
-    )
-        : base(options, probe) { }
-
-    protected override bool Installed => true;
-}
-
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class ResultLookupNode<TKey>
-    where TKey : notnull
-{
-    public long StorageId { get; set; }
-    public TKey Key { get; set; } = default!;
-    public long Part { get; set; }
-    public Guid GuidPart { get; set; }
-}
-
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class ResultLookupEdge<TKey>
-    where TKey : notnull
-{
-    public long Id { get; set; }
-    public long FromId { get; set; }
-    public long ToId { get; set; }
-    public ResultLookupNode<TKey> From { get; set; } = null!;
-    public ResultLookupNode<TKey> To { get; set; } = null!;
-}
-
-internal sealed class ResultLookupProbe
-    : DbCommandInterceptor
-{
-    private readonly int _components;
-    private readonly bool _installed;
-    private readonly ProviderTarget _target;
-
-    public ResultLookupProbe(
-        ProviderTarget target,
-        int components,
-        bool installed
-    )
-    {
-        _target = target;
-        _components = components;
-        _installed = installed;
-    }
-
-    internal bool Enabled { get; set; }
-    internal bool ObservedResult { get; private set; }
-    internal bool ObservedLookup { get; private set; }
-    internal bool ObservedIndexPlan { get; private set; }
-    internal bool ObservedReference { get; private set; }
-
-    /// <inheritdoc />
-    public override async ValueTask<InterceptionResult<DbDataReader>>
-        ReaderExecutingAsync(
-            DbCommand command,
-            CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken = default
-        )
-    {
-        var tablePrefix = _installed
-            ? "LookupWorkResult"
-            : "dg_";
-
-        if (!Enabled
-            || ObservedIndexPlan
-            || !command.CommandText.Contains(tablePrefix, StringComparison.Ordinal))
-        {
-            return result;
-        }
-
-        ObservedReference |= command.CommandText.Contains("unindexed reference lookup", StringComparison.Ordinal);
-        await using var catalog = command.Connection!.CreateCommand();
-        catalog.Transaction = command.Transaction;
-        var schema = _installed
-            ? "main"
-            : "temp";
-
-        catalog.CommandText = _target.IsSqlite
-            ? $$"""
-            SELECT t.name, i.name, x.name, x.seqno
-            FROM {{schema}}.sqlite_master t
-            LEFT JOIN {{schema}}.sqlite_master i ON i.tbl_name = t.name AND i.type = 'index'
-            LEFT JOIN pragma_index_info(i.name, '{{schema}}') x ON 1 = 1
-            WHERE t.type = 'table' AND t.name LIKE '{{tablePrefix}}%'
-            ORDER BY t.name, i.name, x.seqno
-            """
-            : $$"""
-            SELECT t.relname, i.relname, a.attname, k.ordinality - 1
-            FROM pg_class t
-            LEFT JOIN pg_index ix ON ix.indrelid = t.oid AND ix.indisvalid AND ix.indisready
-            LEFT JOIN pg_class i ON i.oid = ix.indexrelid
-            LEFT JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY k(attnum, ordinality) ON true
-            LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum
-            WHERE t.relnamespace = {{
-                (_installed
-                    ? "current_schema()::regnamespace"
-                    : "pg_my_temp_schema()")
-            }} AND t.relkind = 'r' AND t.relname LIKE
-            '{{tablePrefix}}%'
-            ORDER BY t.relname, i.relname, k.ordinality
-            """;
-
-        var indexes = new Dictionary<(string Table, string Index), List<string>>();
-
-        await using (var reader = await catalog.ExecuteReaderAsync(cancellationToken))
-        {
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                var table = reader.GetString(0);
-
-                if (!command.CommandText.Contains(table, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                ObservedResult = true;
-
-                if (reader.IsDBNull(1)
-                    || reader.IsDBNull(2)
-                    || !reader
-                        .GetString(1)
-                        .StartsWith(
-                            _installed
-                                ? "DokaLookup_"
-                                : "dg_lk_",
-                            StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                var identity = (table, reader.GetString(1));
-
-                if (!indexes.TryGetValue(identity, out var columns))
-                {
-                    indexes.Add(identity, columns = []);
-                }
-
-                columns.Add(reader.GetString(2));
-            }
-        }
-
-        ObservedLookup |= indexes.Count != 0;
-        var expected = Enumerable
-            .Range(0, _components)
-            .Select(index => "K" + index)
+            // WHY: Keep this eager materialization explicit instead of using a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
-
-        foreach (var index in indexes.Where(index => _components > 0 && index.Value.SequenceEqual(expected)))
-        {
-            var table = Quote(index.Key.Table);
-            var predicate = string.Join(" AND ", expected.Select(column => $$"""{{Quote(column)}} IS NOT NULL"""));
-            await using var explain = command.Connection.CreateCommand();
-            explain.Transaction = command.Transaction;
-            string? previousSequentialScan = null;
-
-            if (_target.IsPostgres)
-            {
-                // WHY: This proves eligibility on a deliberately tiny fixture, not a cost-model speed claim.
-                explain.CommandText = "SHOW enable_seqscan";
-                previousSequentialScan = Convert.ToString(
-                    await explain.ExecuteScalarAsync(cancellationToken),
-                    CultureInfo.InvariantCulture);
-
-                explain.CommandText = "SET LOCAL enable_seqscan = off";
-                await explain.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            try
-            {
-                explain.CommandText = $$"""
-                    {{
-                        (_target.IsSqlite
-                            ? "EXPLAIN QUERY PLAN "
-                            : "EXPLAIN ")
-                    }}SELECT {{string.Join(", ", expected.Select(Quote))}}
-                    FROM {{table}}
-                    WHERE {{predicate}}
-                    """;
-
-                await using var reader = await explain.ExecuteReaderAsync(cancellationToken);
-
-                while (await reader.ReadAsync(cancellationToken))
-                {
-                    var plan = reader.GetString(
-                        _target.IsSqlite
-                            ? 3
-                            : 0);
-
-                    ObservedIndexPlan |= plan.Contains(index.Key.Index, StringComparison.Ordinal)
-                        && plan.Contains(
-                            _target.IsSqlite
-                                ? "INDEX"
-                                : "Index",
-                            StringComparison.Ordinal);
-                }
-            }
-            finally
-            {
-                if (_target.IsPostgres)
-                {
-                    explain.CommandText = $$"""
-                        SET LOCAL enable_seqscan = {{
-                            (previousSequentialScan == "off"
-                                ? "off"
-                                : "on")
-                        }}
-                        """;
-
-                    await explain.ExecuteNonQueryAsync(cancellationToken);
-                }
-            }
-        }
-
-        return result;
     }
-
-    private static string Quote(
-        string name
-    ) => $$"""
-        "{{name.Replace("\"", "\"\"", StringComparison.Ordinal)}}"
-        """;
 }

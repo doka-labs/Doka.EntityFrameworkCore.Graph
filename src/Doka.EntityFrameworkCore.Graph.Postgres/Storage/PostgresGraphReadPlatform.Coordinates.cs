@@ -41,13 +41,16 @@ internal sealed partial class PostgresGraphReadPlatform
                     AND NOT a.attisdropped
                     """;
 
-                await using var command = Lease.CreateCommand(sql, cancellationToken);
+                var command = Lease.CreateCommand(sql, cancellationToken);
+                await using var commandDisposal = command.ConfigureAwait(false);
                 AddParameter(command, "type", mapping.StoreType);
                 AddParameter(command, "table", qualified);
                 AddParameter(command, "column", address.Column);
-                await using var reader = await command
+                var reader = await command
                     .ExecuteReaderAsync(cancellationToken)
                     .ConfigureAwait(false);
+
+                await using var readerDisposal = reader.ConfigureAwait(false);
 
                 if (!await reader
                         .ReadAsync(cancellationToken)
@@ -59,6 +62,10 @@ internal sealed partial class PostgresGraphReadPlatform
 
                 var type = reader.GetInt64(0);
                 var modifier = reader.GetInt32(1);
+
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 var collation = reader.GetInt64(2);
                 RequireModifier(mapping, modifier);
                 var name = reader.IsDBNull(3)
@@ -93,7 +100,7 @@ internal sealed partial class PostgresGraphReadPlatform
             return result ?? throw DomainConflict();
         }
 
-        protected override async ValueTask ValidateDeclaredCoordinateAsync(
+        protected override async Task ValidateDeclaredCoordinateAsync(
             GraphPropertyDescriptor declaration,
             GraphRelationalCoordinateFacts actual,
             CancellationToken cancellationToken
@@ -108,9 +115,11 @@ internal sealed partial class PostgresGraphReadPlatform
                     continue;
                 }
 
-                await using var command = Lease.CreateCommand(
+                var command = Lease.CreateCommand(
                     "SELECT pg_catalog.to_regcollation(@collation)::oid::bigint",
                     cancellationToken);
+
+                await using var commandDisposal = command.ConfigureAwait(false);
 
                 // WHY: Npgsql treats the configured collation as one case-sensitive identifier.
                 // regcollation parses SQL names, so an unquoted C would resolve as lowercase c.
@@ -151,11 +160,14 @@ internal sealed partial class PostgresGraphReadPlatform
                 WHERE t.oid = pg_catalog.to_regtype(@type)
                 """;
 
-            await using var command = Lease.CreateCommand(sql, cancellationToken);
+            var command = Lease.CreateCommand(sql, cancellationToken);
+            await using var commandDisposal = command.ConfigureAwait(false);
             AddParameter(command, "type", mapping.StoreType);
-            await using var reader = await command
+            var reader = await command
                 .ExecuteReaderAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+            await using var readerDisposal = reader.ConfigureAwait(false);
 
             if (!await reader
                 .ReadAsync(cancellationToken)
@@ -164,6 +176,9 @@ internal sealed partial class PostgresGraphReadPlatform
                 throw DomainConflict();
             }
 
+            // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does not
+            // block; the async overload would only add a state machine per cell.
+            // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
             var type = reader.GetInt64(0);
             var collation = reader.GetInt64(1);
             var result = new GraphRelationalCoordinateFacts(

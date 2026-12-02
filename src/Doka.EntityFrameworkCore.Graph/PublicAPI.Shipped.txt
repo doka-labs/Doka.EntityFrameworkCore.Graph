@@ -1,1 +1,1181 @@
 #nullable enable
+abstract Doka.EntityFrameworkCore.Graph.GraphDataMutation<TData>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphDataMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+abstract Doka.EntityFrameworkCore.Graph.GraphDataMutation<TData>.ReplaceAsync(TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+abstract Doka.EntityFrameworkCore.Graph.GraphDataMutation<TData>.UpdateAsync(System.Func<Doka.EntityFrameworkCore.Graph.GraphDataChanges<TData>!, Doka.EntityFrameworkCore.Graph.GraphDataChanges<TData>!>! changes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+abstract Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>!
+abstract Doka.EntityFrameworkCore.Graph.GraphPageRequest.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphPageRequest!
+abstract Doka.EntityFrameworkCore.Graph.GraphPageRequest.IncludeCount.get -> bool
+abstract Doka.EntityFrameworkCore.Graph.GraphPageRequest.Take.get -> int
+const Doka.EntityFrameworkCore.Graph.GraphTelemetry.ActivitySourceName = "Doka.EntityFrameworkCore.Graph" -> string!
+const Doka.EntityFrameworkCore.Graph.GraphTelemetry.DurationInstrumentName = "doka.graph.operation.duration" -> string!
+const Doka.EntityFrameworkCore.Graph.GraphTelemetry.ExecutionCapacityInstrumentName = "doka.graph.execution.capacity" -> string!
+const Doka.EntityFrameworkCore.Graph.GraphTelemetry.ExecutionMagnitudeInstrumentName = "doka.graph.execution.magnitude" -> string!
+const Doka.EntityFrameworkCore.Graph.GraphTelemetry.ExecutionOwnershipInstrumentName = "doka.graph.execution.ownership" -> string!
+const Doka.EntityFrameworkCore.Graph.GraphTelemetry.ExecutionScopesInstrumentName = "doka.graph.execution.scopes" -> string!
+const Doka.EntityFrameworkCore.Graph.GraphTelemetry.ExecutionWorkInstrumentName = "doka.graph.execution.work" -> string!
+const Doka.EntityFrameworkCore.Graph.GraphTelemetry.MeterName = "Doka.EntityFrameworkCore.Graph" -> string!
+const Doka.EntityFrameworkCore.Graph.GraphTelemetry.OperationsInstrumentName = "doka.graph.operations" -> string!
+Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>
+Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>!
+Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.CorrelatedEdgeInput(TCorrelation Correlation, TInput Input) -> void
+Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.Correlation.get -> TCorrelation
+Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.Correlation.init -> void
+Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.Deconstruct(out TCorrelation Correlation, out TInput Input) -> void
+Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.Equals(Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>? other) -> bool
+Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.Input.get -> TInput
+Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.Input.init -> void
+Doka.EntityFrameworkCore.Graph.CostQueryOperation
+Doka.EntityFrameworkCore.Graph.CostQueryOperation.ExploreMinimum = 1 -> Doka.EntityFrameworkCore.Graph.CostQueryOperation
+Doka.EntityFrameworkCore.Graph.CostQueryOperation.Minimum = 0 -> Doka.EntityFrameworkCore.Graph.CostQueryOperation
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.Costs<TCost>(Doka.EntityFrameworkCore.Graph.GraphCosts<TCost>! mapping, System.Action<Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity!, TCost>!>! configure) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.Costs<TCost>(Doka.EntityFrameworkCore.Graph.GraphSignedCosts<TCost>! mapping, System.Action<Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity!, TCost>!>! configure) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.Durations(Doka.EntityFrameworkCore.Graph.GraphDurations! mapping, System.Action<Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity!>!>! configure) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasEdgeKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasEdgeKey<TKey>(string! existingProperty) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasEdgeKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasKind(System.Linq.Expressions.Expression<System.Func<TEntity!, Doka.Graph.EdgeKind>!>! property) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasKind<TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! property, TValue directed, TValue undirected) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasSource<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasSource<TKey>(string! existingProperty) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasSource<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasSourceReference<TNode>(System.Linq.Expressions.Expression<System.Func<TEntity!, TNode!>!>! navigation) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasTarget<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasTarget<TKey>(string! existingProperty) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasTarget<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.HasTargetReference<TNode>(System.Linq.Expressions.Expression<System.Func<TEntity!, TNode!>!>! navigation) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.JourneyAvailabilityRule(System.Linq.Expressions.Expression<System.Func<TEntity!, Doka.Graph.GraphEdgeAvailabilityRule>!>! property) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity>.Validity(System.Action<Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity!>!>! configure) -> Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.Deconstruct(out TNodeKey Source, out TNodeKey Target, out Doka.Graph.EdgeKind? Kind) -> void
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.EdgeInput(TNodeKey Source, TNodeKey Target, Doka.Graph.EdgeKind? Kind = null) -> void
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.Equals(Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>? other) -> bool
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.Kind.get -> Doka.Graph.EdgeKind?
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.Kind.init -> void
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.Source.get -> TNodeKey
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.Source.init -> void
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.Target.get -> TNodeKey
+Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.Target.init -> void
+Doka.EntityFrameworkCore.Graph.GraphAccess
+Doka.EntityFrameworkCore.Graph.GraphAccess.GraphAccess() -> void
+Doka.EntityFrameworkCore.Graph.GraphAccess<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphAccess<TGraphKey, TNodeKey, TEdgeKey>.GraphAccess() -> void
+Doka.EntityFrameworkCore.Graph.GraphAccess<TGraphKey, TNodeKey, TEdgeKey>.InGraph(TGraphKey key) -> Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphAccess<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphAccess<TGraphKey, TNodeKey>.GraphAccess() -> void
+Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt
+Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!
+Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.Added.get -> long
+Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.Added.init -> void
+Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.AlreadyPresent.get -> long
+Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.AlreadyPresent.init -> void
+Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.Deconstruct(out long Added, out long AlreadyPresent) -> void
+Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.Equals(Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.GraphAddBatchReceipt(long Added, long AlreadyPresent) -> void
+Doka.EntityFrameworkCore.Graph.GraphAddOutcome
+Doka.EntityFrameworkCore.Graph.GraphAddOutcome.Added = 0 -> Doka.EntityFrameworkCore.Graph.GraphAddOutcome
+Doka.EntityFrameworkCore.Graph.GraphAddOutcome.AlreadyPresent = 1 -> Doka.EntityFrameworkCore.Graph.GraphAddOutcome
+Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder
+Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder.CompactNodeReferences() -> Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder!
+Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder.CompactOriginalReferences() -> Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder!
+Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder.EnableOnlineRebuild() -> Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder!
+Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder.ToTables(string! tablePrefix, string? schema = null) -> Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder!
+Doka.EntityFrameworkCore.Graph.GraphAdjacencyMappingExtensions
+Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>.ExtendAsync(Doka.Graph.GraphWindowSet! windows, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>.ReplaceAsync(Doka.Graph.GraphWindowSet! windows, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>.WithdrawAsync(Doka.Graph.GraphWindowSet! windows, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutationOperation.Extend = 1 -> Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutationOperation.Replace = 0 -> Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutationOperation.Withdraw = 2 -> Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphBulkMutation<TReceipt>
+Doka.EntityFrameworkCore.Graph.GraphBulkMutation<TReceipt>.ExecuteAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TReceipt>!
+Doka.EntityFrameworkCore.Graph.GraphBulkMutation<TReceipt>.InspectSupport() -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphBulkMutationExtensions
+Doka.EntityFrameworkCore.Graph.GraphChangeOutcome
+Doka.EntityFrameworkCore.Graph.GraphChangeOutcome.Changed = 0 -> Doka.EntityFrameworkCore.Graph.GraphChangeOutcome
+Doka.EntityFrameworkCore.Graph.GraphChangeOutcome.Unchanged = 1 -> Doka.EntityFrameworkCore.Graph.GraphChangeOutcome
+Doka.EntityFrameworkCore.Graph.GraphChangeReceipt
+Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!
+Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.Deconstruct(out Doka.EntityFrameworkCore.Graph.GraphChangeOutcome Outcome) -> void
+Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.Equals(Doka.EntityFrameworkCore.Graph.GraphChangeReceipt? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.GraphChangeReceipt(Doka.EntityFrameworkCore.Graph.GraphChangeOutcome Outcome) -> void
+Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.Outcome.get -> Doka.EntityFrameworkCore.Graph.GraphChangeOutcome
+Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.Outcome.init -> void
+Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.Deconstruct(out Doka.Graph.NodeReference<TGraphKey, TNodeKey> Node, out bool IsDirect) -> void
+Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.Equals(Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey> other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.GraphConnection() -> void
+Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.GraphConnection(Doka.Graph.NodeReference<TGraphKey, TNodeKey> Node, bool IsDirect) -> void
+Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.IsDirect.get -> bool
+Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.IsDirect.init -> void
+Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.Node.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.Node.init -> void
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.Deconstruct(out Doka.Graph.NodeReference<TGraphKey, TNodeKey> Source, out Doka.Graph.NodeReference<TGraphKey, TNodeKey> Target, out bool IsDirect) -> void
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.Equals(Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey> other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.GraphConnectionPair() -> void
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.GraphConnectionPair(Doka.Graph.NodeReference<TGraphKey, TNodeKey> Source, Doka.Graph.NodeReference<TGraphKey, TNodeKey> Target, bool IsDirect) -> void
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.IsDirect.get -> bool
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.IsDirect.init -> void
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.Source.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.Source.init -> void
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.Target.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.Target.init -> void
+Doka.EntityFrameworkCore.Graph.GraphConnectionQuery<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphConnectionQuery<TGraphKey, TNodeKey>.IncludingSelfPairs() -> Doka.EntityFrameworkCore.Graph.GraphConnectionQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphContextExtensions
+Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity, TCost>
+Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity, TCost>.Constant(TCost value) -> Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity!, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity, TCost>.Read(System.Linq.Expressions.Expression<System.Func<TEntity!, TCost>!>! value) -> Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity!, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity, TCost>.WriteTo(System.Linq.Expressions.Expression<System.Func<TEntity!, TCost>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity!, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity, TCost>.WriteTo(System.Linq.Expressions.Expression<System.Func<TEntity!, TCost?>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphCostBuilder<TEntity!, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>
+Doka.EntityFrameworkCore.Graph.GraphCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>.ExploreMinimumAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphCostPathExploration<Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>!, Doka.Graph.GraphCostPathResult<TGraphKey, TNodeKey, TEdgeKey, TCost>!>!>!
+Doka.EntityFrameworkCore.Graph.GraphCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>.InspectSupport(Doka.EntityFrameworkCore.Graph.CostQueryOperation operation = Doka.EntityFrameworkCore.Graph.CostQueryOperation.Minimum) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>.MinimumAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphCostPathResult<TGraphKey, TNodeKey, TEdgeKey, TCost>!>!
+Doka.EntityFrameworkCore.Graph.GraphCosts
+Doka.EntityFrameworkCore.Graph.GraphCosts<TCost>
+Doka.EntityFrameworkCore.Graph.GraphCosts<TCost>.Name.get -> string!
+Doka.EntityFrameworkCore.Graph.GraphCostScope<TGraphKey, TNodeKey, TEdgeKey, TCost>
+Doka.EntityFrameworkCore.Graph.GraphCostScope<TGraphKey, TNodeKey, TEdgeKey, TCost>.PathsBetween(TNodeKey source, TNodeKey target) -> Doka.EntityFrameworkCore.Graph.GraphCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphCount
+Doka.EntityFrameworkCore.Graph.GraphCount.Accuracy.get -> Doka.EntityFrameworkCore.Graph.GraphCountAccuracy
+Doka.EntityFrameworkCore.Graph.GraphCount.Value.get -> long?
+Doka.EntityFrameworkCore.Graph.GraphCountAccuracy
+Doka.EntityFrameworkCore.Graph.GraphCountAccuracy.Estimated = 1 -> Doka.EntityFrameworkCore.Graph.GraphCountAccuracy
+Doka.EntityFrameworkCore.Graph.GraphCountAccuracy.Exact = 2 -> Doka.EntityFrameworkCore.Graph.GraphCountAccuracy
+Doka.EntityFrameworkCore.Graph.GraphCountAccuracy.Unknown = 0 -> Doka.EntityFrameworkCore.Graph.GraphCountAccuracy
+Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt
+Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt!
+Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.Created.get -> long
+Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.Created.init -> void
+Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.Deconstruct(out long Created) -> void
+Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.Equals(Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.GraphCreateBatchReceipt(long Created) -> void
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>!
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.Correlation.get -> TCorrelation
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.Correlation.init -> void
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.Deconstruct(out TCorrelation Correlation, out Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge) -> void
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.Edge.get -> Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.Edge.init -> void
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.Equals(Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.GraphCreatedEdge(TCorrelation Correlation, Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge) -> void
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.ExecuteWithReferencesAsync(System.Func<Doka.EntityFrameworkCore.Graph.GraphEffectSet<Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! consume, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.InspectReferencesSupport() -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphData<TData>
+Doka.EntityFrameworkCore.Graph.GraphData<TData>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphData<TData>!
+Doka.EntityFrameworkCore.Graph.GraphData<TData>.Deconstruct(out string! Name) -> void
+Doka.EntityFrameworkCore.Graph.GraphData<TData>.Equals(Doka.EntityFrameworkCore.Graph.GraphData<TData>? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphData<TData>.GraphData(string! Name) -> void
+Doka.EntityFrameworkCore.Graph.GraphData<TData>.Name.get -> string!
+Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity, TData>
+Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity, TData>.Map<TValue>(System.Linq.Expressions.Expression<System.Func<TData, TValue>!>! input, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity!, TData>!
+Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity, TData>.MapOptional<TValue>(System.Linq.Expressions.Expression<System.Func<TData, Doka.Graph.GraphValue<TValue>>!>! input, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity!, TData>!
+Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity, TData>.SetConstant<TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! property, TValue value) -> Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity!, TData>!
+Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity, TData>.Value(System.Linq.Expressions.Expression<System.Func<TEntity!, TData>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity!, TData>!
+Doka.EntityFrameworkCore.Graph.GraphDataChanges<TData>
+Doka.EntityFrameworkCore.Graph.GraphDataChanges<TData>.Set<TValue>(System.Linq.Expressions.Expression<System.Func<TData, TValue>!>! property, TValue value) -> Doka.EntityFrameworkCore.Graph.GraphDataChanges<TData>!
+Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>
+Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>!
+Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.Data.get -> Doka.Graph.GraphValue<TData>
+Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.Data.init -> void
+Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.Deconstruct(out TInput Input, out Doka.Graph.GraphValue<TData> Data) -> void
+Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.Equals(Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.GraphDataInput(TInput Input, Doka.Graph.GraphValue<TData> Data = default(Doka.Graph.GraphValue<TData>)) -> void
+Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.Input.get -> TInput
+Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.Input.init -> void
+Doka.EntityFrameworkCore.Graph.GraphDataMutation<TData>
+Doka.EntityFrameworkCore.Graph.GraphDataMutation<TData>.GraphDataMutation() -> void
+Doka.EntityFrameworkCore.Graph.GraphDataMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphDataMutationOperation.Replace = 0 -> Doka.EntityFrameworkCore.Graph.GraphDataMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphDataMutationOperation.Update = 1 -> Doka.EntityFrameworkCore.Graph.GraphDataMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphDerivedStructure
+Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphDerivedStructure!
+Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.Deconstruct(out string! Name) -> void
+Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.Equals(Doka.EntityFrameworkCore.Graph.GraphDerivedStructure? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.GraphDerivedStructure(string! Name) -> void
+Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.Name.get -> string!
+Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.Name.init -> void
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.Deconstruct(out long OperationIndex, out Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind Kind, out Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge) -> void
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.Edge.get -> Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.Edge.init -> void
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.Equals(Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.GraphDirectEdgeChange(long OperationIndex, Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind Kind, Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge) -> void
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.Kind.get -> Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.Kind.init -> void
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.OperationIndex.get -> long
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.OperationIndex.init -> void
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind.Added = 0 -> Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind.AvailabilityChanged = 3 -> Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind.CostChanged = 5 -> Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind.DataChanged = 2 -> Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind.DurationChanged = 4 -> Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind
+Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind.Removed = 1 -> Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChangeKind
+Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity>.Constant(System.TimeSpan duration) -> Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity>.Read(System.Linq.Expressions.Expression<System.Func<TEntity!, System.TimeSpan>!>! duration) -> Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity>.RequireFifo() -> Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity>.Segments<TSegment>(string! entityTypeName, System.Action<Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TSegment!>!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity>.Segments<TSegment>(System.Action<Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TSegment!>!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity>.WriteTo(System.Linq.Expressions.Expression<System.Func<TEntity!, System.TimeSpan>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphDurationBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity>.GraphOwnedRows() -> Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity>.HasBaseDuration(System.Linq.Expressions.Expression<System.Func<TEntity!, System.TimeSpan>!>! duration) -> Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity>.HasEdgeKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity>.HasEdgeKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity>.HasKind(System.Linq.Expressions.Expression<System.Func<TEntity!, Doka.EntityFrameworkCore.Graph.GraphDurationSectionKind>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity>.HasLinearOrigin(System.Linq.Expressions.Expression<System.Func<TEntity!, System.DateTime>!>! origin) -> Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity>.HasLinearRate(System.Linq.Expressions.Expression<System.Func<TEntity!, long>!>! changeTicks, System.Linq.Expressions.Expression<System.Func<TEntity!, long>!>! elapsedTicks) -> Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity>.HasWindow(System.Linq.Expressions.Expression<System.Func<TEntity!, System.DateTime?>!>! start, System.Linq.Expressions.Expression<System.Func<TEntity!, System.DateTime?>!>! end) -> Doka.EntityFrameworkCore.Graph.GraphDurationRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphDurations
+Doka.EntityFrameworkCore.Graph.GraphDurations.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphDurations!
+Doka.EntityFrameworkCore.Graph.GraphDurations.Deconstruct(out string! Name) -> void
+Doka.EntityFrameworkCore.Graph.GraphDurations.Equals(Doka.EntityFrameworkCore.Graph.GraphDurations? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphDurations.GraphDurations(string! Name) -> void
+Doka.EntityFrameworkCore.Graph.GraphDurations.Name.get -> string!
+Doka.EntityFrameworkCore.Graph.GraphDurationSectionKind
+Doka.EntityFrameworkCore.Graph.GraphDurationSectionKind.Constant = 0 -> Doka.EntityFrameworkCore.Graph.GraphDurationSectionKind
+Doka.EntityFrameworkCore.Graph.GraphDurationSectionKind.Linear = 1 -> Doka.EntityFrameworkCore.Graph.GraphDurationSectionKind
+Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>.Edge.get -> Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>.Outcome.get -> Doka.EntityFrameworkCore.Graph.GraphAddOutcome
+Doka.EntityFrameworkCore.Graph.GraphEdgeCostMutation<TGraphKey, TNodeKey, TEdgeKey, TCost>
+Doka.EntityFrameworkCore.Graph.GraphEdgeCostMutation<TGraphKey, TNodeKey, TEdgeKey, TCost>.InspectSupport() -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphEdgeCostMutation<TGraphKey, TNodeKey, TEdgeKey, TCost>.SetAsync(TCost value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.EnsureAsync(Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! structure, TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.IfVersion(Doka.EntityFrameworkCore.Graph.GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>! version) -> Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.ReadVersionAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.ReplaceWithNamedAsync(TEdgeKey newKey, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! replacement, TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.ReplaceWithNewAsync(Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! replacement, TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.AddNamedEdgeAsync(TEdgeKey key, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! structure, TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.AddNamedEdges(System.Collections.Generic.IAsyncEnumerable<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>!, TData>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.AddNamedEdges(System.Collections.Generic.IEnumerable<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>!, TData>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.AddNamedEdgesFrom(System.Linq.IQueryable<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>!, TData>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.CreateCorrelatedEdges<TCorrelation>(System.Collections.Generic.IAsyncEnumerable<Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TData>!, TCorrelation>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.CreateCorrelatedEdges<TCorrelation>(System.Collections.Generic.IEnumerable<Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TData>!, TCorrelation>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.CreateCorrelatedEdgesFrom<TCorrelation>(System.Linq.IQueryable<Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TData>!, TCorrelation>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.CreateEdgeAsync(Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! structure, TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.CreateEdges(System.Collections.Generic.IAsyncEnumerable<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TData>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.CreateEdges(System.Collections.Generic.IEnumerable<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TData>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.CreateEdgesFrom(System.Linq.IQueryable<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TData>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.IfVersion(Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>! version) -> Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>.ReadVersionAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport() -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>.ReplaceAsync(System.TimeSpan duration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>.ReplaceProfileAsync(Doka.Graph.GraphDurationProfile! profile, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.Availability.get -> Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.EnsureAsync(Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! structure, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.IfVersion(Doka.EntityFrameworkCore.Graph.GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>! version) -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.ReadVersionAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.RemoveAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.ReplaceWithNamedAsync(TEdgeKey newKey, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! replacement, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.ReplaceWithNewAsync(Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! replacement, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.WithCosts<TCost>(Doka.EntityFrameworkCore.Graph.GraphCosts<TCost>! costs) -> Doka.EntityFrameworkCore.Graph.GraphEdgeCostMutation<TGraphKey, TNodeKey, TEdgeKey, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.WithCosts<TCost>(Doka.EntityFrameworkCore.Graph.GraphSignedCosts<TCost>! costs) -> Doka.EntityFrameworkCore.Graph.GraphEdgeCostMutation<TGraphKey, TNodeKey, TEdgeKey, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.WithData<TData>(Doka.EntityFrameworkCore.Graph.GraphData<TData>! mapping) -> Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.WithDurations(Doka.EntityFrameworkCore.Graph.GraphDurations! mapping) -> Doka.EntityFrameworkCore.Graph.GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation.Ensure = 0 -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation.ReadVersion = 2 -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation.Remove = 1 -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation.ReplaceWithNamed = 3 -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation.ReplaceWithNew = 4 -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>.Key.get -> TEdgeKey
+Doka.EntityFrameworkCore.Graph.GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>.Outcome.get -> Doka.EntityFrameworkCore.Graph.GraphRemoveOutcome
+Doka.EntityFrameworkCore.Graph.GraphEdgeSelection<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphEdgeSelection<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport() -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphEdgeSelection<TGraphKey, TNodeKey, TEdgeKey>.RemoveAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeSelection<TGraphKey, TNodeKey, TEdgeKey>.WhereData<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphEdgeSelection<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>.EdgeKey.get -> TEdgeKey
+Doka.EntityFrameworkCore.Graph.GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>.Export() -> byte[]!
+Doka.EntityFrameworkCore.Graph.GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphEffectSet<T>
+Doka.EntityFrameworkCore.Graph.GraphEffectSet<T>.LongCountAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
+Doka.EntityFrameworkCore.Graph.GraphEffectSet<T>.ReadBatchesAsync(int maximumRows, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<System.Collections.Generic.IReadOnlyList<T>!>!
+Doka.EntityFrameworkCore.Graph.GraphEffectSet<T>.Select<TResult>(System.Linq.Expressions.Expression<System.Func<T, TResult>!>! selector) -> Doka.EntityFrameworkCore.Graph.GraphEffectSet<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphEffectSet<T>.ToListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.List<T>!>!
+Doka.EntityFrameworkCore.Graph.GraphEffectSet<T>.Where(System.Linq.Expressions.Expression<System.Func<T, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphEffectSet<T>!
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.Current.get -> Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.Current.init -> void
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.Deconstruct(out Doka.EntityFrameworkCore.Graph.GraphChangeOutcome Outcome, out Doka.EntityFrameworkCore.Graph.GraphAddOutcome ReplacementOutcome, out Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Previous, out Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Current) -> void
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.Equals(Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.GraphExchangeReceipt(Doka.EntityFrameworkCore.Graph.GraphChangeOutcome Outcome, Doka.EntityFrameworkCore.Graph.GraphAddOutcome ReplacementOutcome, Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Previous, Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Current) -> void
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.Outcome.get -> Doka.EntityFrameworkCore.Graph.GraphChangeOutcome
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.Outcome.init -> void
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.Previous.get -> Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.Previous.init -> void
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.ReplacementOutcome.get -> Doka.EntityFrameworkCore.Graph.GraphAddOutcome
+Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.ReplacementOutcome.init -> void
+Doka.EntityFrameworkCore.Graph.GraphGroupReceipt
+Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphGroupReceipt!
+Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.CompletedOperationCount.get -> long
+Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.CompletedOperationCount.init -> void
+Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.Deconstruct(out long CompletedOperationCount, out bool HasDirectChanges) -> void
+Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.Equals(Doka.EntityFrameworkCore.Graph.GraphGroupReceipt? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.GraphGroupReceipt(long CompletedOperationCount, bool HasDirectChanges) -> void
+Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.HasDirectChanges.get -> bool
+Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.HasDirectChanges.init -> void
+Doka.EntityFrameworkCore.Graph.GraphHostQueryExtensions
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.Dependency<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity!, TDomainKey>!>! domainKey, string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.DependencyComponents<TEntity, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TDomainKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! domainKey, string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.DurationSections<TEntity>(string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.Edges<TEntity>(string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.FixedDependency<TEntity>(string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.FromInstance<TEntity>(string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.FromPrivateInstance() -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.HostNodes<TEntity>(string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.Nodes<TEntity>(string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.Recurrences<TEntity>(string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>.Windows<TEntity>(string? entityTypeName = null) -> Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!
+Doka.EntityFrameworkCore.Graph.GraphHostSaveExtensions
+Doka.EntityFrameworkCore.Graph.GraphHostSaveExtensions.extension(Microsoft.EntityFrameworkCore.DbContext!)
+Doka.EntityFrameworkCore.Graph.GraphHostSaveExtensions.extension(Microsoft.EntityFrameworkCore.DbContext!).SaveGraphHostChangesAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<int>!>! saveChanges, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>!
+Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.Deconstruct(out Doka.Graph.GraphReference<TGraphKey> Graph) -> void
+Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.Equals(Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.Graph.init -> void
+Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.GraphInstanceEndReceipt(Doka.Graph.GraphReference<TGraphKey> Graph) -> void
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>.ClearEdgesAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>.EndAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>.EndUsingHostAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! hostChange, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>.IfVersion(Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>! version) -> Doka.EntityFrameworkCore.Graph.GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>.ReadVersionAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation.ClearEdges = 1 -> Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation.End = 2 -> Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation.EndUsingHost = 3 -> Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation.ReadVersion = 0 -> Doka.EntityFrameworkCore.Graph.GraphInstanceMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>.Export() -> byte[]!
+Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.Deconstruct(out Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Reference) -> void
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.Edge(Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Reference) -> void
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.Equals(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.Reference.get -> Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.Reference.init -> void
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.GraphIssueTarget(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>! original) -> void
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.Deconstruct(out Doka.Graph.GraphReference<TGraphKey> Reference) -> void
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.Equals(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.Instance(Doka.Graph.GraphReference<TGraphKey> Reference) -> void
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.Reference.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.Reference.init -> void
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.Deconstruct(out Doka.Graph.NodeReference<TGraphKey, TNodeKey> Reference) -> void
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.Equals(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.Node(Doka.Graph.NodeReference<TGraphKey, TNodeKey> Reference) -> void
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.Reference.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.Reference.init -> void
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.ArrivalNoLaterThan(System.DateTime? instant) -> Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.DepartAt(System.DateTime instant) -> Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.DepartNoEarlierThan(System.DateTime instant) -> Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.EarliestArrivalAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.EdgeAvailability(Doka.Graph.GraphEdgeAvailabilityRule rule) -> Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.ExistsAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.ExploreEarliestArrivalAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.ExploreExistsAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.ExploreFastestAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.ExploreFindAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.FastestAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.FindAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.FirstDepartureNoLaterThan(System.DateTime? instant) -> Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport(Doka.Graph.GraphJourneyObjective objective, bool exploratory = false) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>.Waiting(Doka.Graph.GraphJourneyWaitMode mode, System.TimeSpan? maximumWaitPerVisit = null, System.TimeSpan? maximumTotalWait = null) -> Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphKey
+Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.InitializePrivateProofsAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphPrivateProofInitializationReceipt<TGraphKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.InspectOnlineRebuildAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphOnlineRebuildStatus!>!
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.PlanRebuildAsync(Doka.EntityFrameworkCore.Graph.GraphRebuildMode mode, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.PlanRebuildAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.RebuildAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphRebuildReceipt<TGraphKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.RebuildOnlineAsync(Doka.EntityFrameworkCore.Graph.GraphRebuildPhaseRunner<TGraphKey, TNodeKey, TEdgeKey>! runHostPhase, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphRebuildReceipt<TGraphKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.RecoverOnlineRebuildAsync(Doka.EntityFrameworkCore.Graph.GraphRebuildPhaseRunner<TGraphKey, TNodeKey, TEdgeKey>! runHostPhase, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphOnlineRebuildStatus!>!
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.ValidateAsync(Doka.EntityFrameworkCore.Graph.GraphValidationOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>.ValidateAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceObservation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceObservation.Description.get -> string!
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceObservation.Kind.get -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceReadBasis
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation.InitializePrivateProofs = 4 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation.InspectOnlineRebuild = 6 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation.PlanOnlineRebuild = 2 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation.PlanRebuild = 1 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation.Rebuild = 3 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation.RebuildOnline = 5 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation.RecoverOnlineRebuild = 7 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation.Validate = 0 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceOperation
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceReadBasis
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceReadBasis.QualifiedHostReadScope = 1 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceReadBasis
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceReadBasis.QualifiedWriteScope = 2 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceReadBasis
+Doka.EntityFrameworkCore.Graph.GraphMaintenanceReadBasis.SingleStatement = 0 -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceReadBasis
+Doka.EntityFrameworkCore.Graph.GraphMappingException
+Doka.EntityFrameworkCore.Graph.GraphMappingException.DiagnosticCode.get -> string!
+Doka.EntityFrameworkCore.Graph.GraphMappingException.GraphMappingException(Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason reason, string! message) -> void
+Doka.EntityFrameworkCore.Graph.GraphMappingException.GraphMappingException(string! message) -> void
+Doka.EntityFrameworkCore.Graph.GraphMappingException.Reason.get -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.CanonicalKeyTypeMismatch = 2 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.CompiledProfileUnsupported = 11 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.ContextCapture = 14 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.EndpointIdentityMismatch = 4 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.InvalidManifest = 12 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.InvalidModel = 0 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.MissingMapping = 1 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.ModelChangedAfterQualification = 13 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.NativeFacetUnsupported = 9 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.PrivateProofConflict = 5 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.PrivateProofIncomplete = 6 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.ProtectedWrite = 7 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.RequiredValueMissing = 8 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.SchemaConflict = 10 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason.UnmappedProperty = 3 -> Doka.EntityFrameworkCore.Graph.GraphMappingFailureReason
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.AllowSelfEdges() -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.Edges<TEntity>(string! entityTypeName, System.Action<Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!>! configure) -> void
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.Edges<TEntity>(System.Action<Doka.EntityFrameworkCore.Graph.EdgeBuilder<TEntity!>!>! configure) -> void
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.FixedInstance<TKey>(TKey key) -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.HasHostReadProof<TDomainKey>(string! name, System.Action<Doka.EntityFrameworkCore.Graph.GraphHostReadProofBuilder<TDomainKey>!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.HasIdentity(string! identity) -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.HostNodes<TEntity>(string! entityTypeName, System.Action<Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!>! configure) -> void
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.HostNodes<TEntity>(System.Action<Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!>! configure) -> void
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.Instances<TEntity>(string! entityTypeName, System.Action<Doka.EntityFrameworkCore.Graph.InstanceBuilder<TEntity!>!>! configure) -> void
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.Instances<TEntity>(System.Action<Doka.EntityFrameworkCore.Graph.InstanceBuilder<TEntity!>!>! configure) -> void
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.IsDirected() -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.IsMixed() -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.IsMultigraph() -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.IsUndirected() -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.Nodes<TEntity>(string! entityTypeName, System.Action<Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!>! configure) -> void
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.Nodes<TEntity>(System.Action<Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!>! configure) -> void
+Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.Time(System.Action<Doka.EntityFrameworkCore.Graph.GraphTimeBuilder!>! configure) -> void
+Doka.EntityFrameworkCore.Graph.GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>.ExecuteAsync(System.Func<Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! work, System.Func<Doka.EntityFrameworkCore.Graph.GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! consume, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphGroupReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport() -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>.WithDirectChanges() -> Doka.EntityFrameworkCore.Graph.GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>.WithReachabilityDelta(Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>! request) -> Doka.EntityFrameworkCore.Graph.GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>.DirectEdges.get -> Doka.EntityFrameworkCore.Graph.GraphEffectSet<Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>!>?
+Doka.EntityFrameworkCore.Graph.GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>.Reachability.get -> Doka.EntityFrameworkCore.Graph.GraphReachabilityDelta<TGraphKey, TNodeKey>?
+Doka.EntityFrameworkCore.Graph.GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>.Receipt.get -> Doka.EntityFrameworkCore.Graph.GraphGroupReceipt!
+Doka.EntityFrameworkCore.Graph.GraphMutationExtensions
+Doka.EntityFrameworkCore.Graph.GraphMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphMutationOperation.AtomicGroup = 3 -> Doka.EntityFrameworkCore.Graph.GraphMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphMutationOperation.CreateEdge = 2 -> Doka.EntityFrameworkCore.Graph.GraphMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphMutationOperation.EnsureEdge = 0 -> Doka.EntityFrameworkCore.Graph.GraphMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphMutationOperation.EnsureNode = 1 -> Doka.EntityFrameworkCore.Graph.GraphMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectedException
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectedException.GraphMutationRejectedException(Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason reason, string! message) -> void
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectedException.Reason.get -> Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason.DataConflict = 1 -> Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason.HostLifecycleRequired = 4 -> Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason.IdentityConflict = 0 -> Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason.NodeHasEdges = 3 -> Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason.StateInvariantViolation = 2 -> Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason.UnrepresentableTemporalResult = 6 -> Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason
+Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason.VersionConflict = 5 -> Doka.EntityFrameworkCore.Graph.GraphMutationRejectionReason
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.AddNamedEdgeAsync(TEdgeKey key, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! structure, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.AddNamedEdges(System.Collections.Generic.IAsyncEnumerable<Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.AddNamedEdges(System.Collections.Generic.IEnumerable<Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.AddNamedEdgesFrom(System.Linq.IQueryable<Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.AddNodeAsync(TNodeKey key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeAddReceipt<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.AddNodeAsync<TData>(TNodeKey key, Doka.EntityFrameworkCore.Graph.GraphData<TData>! mapping, TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeAddReceipt<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.CreateCorrelatedEdges<TCorrelation>(System.Collections.Generic.IAsyncEnumerable<Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TCorrelation>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.CreateCorrelatedEdges<TCorrelation>(System.Collections.Generic.IEnumerable<Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TCorrelation>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.CreateCorrelatedEdgesFrom<TCorrelation>(System.Linq.IQueryable<Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TCorrelation>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.CreateEdgeAsync(Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! structure, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.CreateEdges(System.Collections.Generic.IAsyncEnumerable<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.CreateEdges(System.Collections.Generic.IEnumerable<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.CreateEdgesFrom(System.Linq.IQueryable<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.Edge(Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey> reference) -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.Edge(TEdgeKey key) -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.EdgesWhere(System.Linq.Expressions.Expression<System.Func<Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphEdgeSelection<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.ExecuteAsync(System.Func<Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! work, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphGroupReceipt!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.IfVersion(Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>! version) -> Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.ImportEdgeVersion(System.ReadOnlyMemory<byte> json) -> Doka.EntityFrameworkCore.Graph.GraphEdgeVersion<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.ImportInstanceVersion(System.ReadOnlyMemory<byte> json) -> Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.ImportNodeVersion(System.ReadOnlyMemory<byte> json) -> Doka.EntityFrameworkCore.Graph.GraphNodeVersion<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.Instance.get -> Doka.EntityFrameworkCore.Graph.GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.Node(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference) -> Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.Node(TNodeKey key) -> Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.ReachabilityDelta() -> Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.ReadVersionAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphInstanceVersion<TGraphKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.WithData<TData>(Doka.EntityFrameworkCore.Graph.GraphData<TData>! mapping) -> Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.WithDirectChanges() -> Doka.EntityFrameworkCore.Graph.GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.WithReachabilityDelta(Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>! request) -> Doka.EntityFrameworkCore.Graph.GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphNodeAddReceipt<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphNodeAddReceipt<TGraphKey, TNodeKey>.Node.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphNodeAddReceipt<TGraphKey, TNodeKey>.Outcome.get -> Doka.EntityFrameworkCore.Graph.GraphAddOutcome
+Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>
+Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.EnsureAsync(TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeAddReceipt<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.IfVersion(Doka.EntityFrameworkCore.Graph.GraphNodeVersion<TGraphKey, TNodeKey>! version) -> Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>!
+Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.ReadVersionAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeVersion<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.AddUsingHostAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! hostChange, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeAddReceipt<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.Availability.get -> Doka.EntityFrameworkCore.Graph.GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.DetachAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeRemoveReceipt<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.DetachUsingHostAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! hostChange, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeRemoveReceipt<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.EnsureAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeAddReceipt<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.IfVersion(Doka.EntityFrameworkCore.Graph.GraphNodeVersion<TGraphKey, TNodeKey>! version) -> Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.ReadVersionAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeVersion<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.RemoveAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeRemoveReceipt<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.RemoveUsingHostAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! hostChange, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphNodeRemoveReceipt<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>.WithData<TData>(Doka.EntityFrameworkCore.Graph.GraphData<TData>! mapping) -> Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>!
+Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation.AddUsingHost = 4 -> Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation.Detach = 3 -> Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation.DetachUsingHost = 6 -> Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation.Ensure = 1 -> Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation.ReadVersion = 0 -> Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation.Remove = 2 -> Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation.RemoveUsingHost = 5 -> Doka.EntityFrameworkCore.Graph.GraphNodeMutationOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeQuery<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphNodeQuery<TGraphKey, TNodeKey>.SelectEntities<TEntity>() -> Doka.EntityFrameworkCore.Graph.GraphQuery<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeRemoveReceipt<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphNodeRemoveReceipt<TGraphKey, TNodeKey>.Node.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphNodeRemoveReceipt<TGraphKey, TNodeKey>.Outcome.get -> Doka.EntityFrameworkCore.Graph.GraphRemoveOutcome
+Doka.EntityFrameworkCore.Graph.GraphNodeVersion<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphNodeVersion<TGraphKey, TNodeKey>.Export() -> byte[]!
+Doka.EntityFrameworkCore.Graph.GraphNodeVersion<TGraphKey, TNodeKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphNodeVersion<TGraphKey, TNodeKey>.NodeKey.get -> TNodeKey
+Doka.EntityFrameworkCore.Graph.GraphOnlineRebuildStatus
+Doka.EntityFrameworkCore.Graph.GraphOnlineRebuildStatus.Activation.get -> Doka.Graph.GraphRebuildActivationState
+Doka.EntityFrameworkCore.Graph.GraphOnlineRebuildStatus.Recovery.get -> Doka.Graph.GraphRecoveryRequirement
+Doka.EntityFrameworkCore.Graph.GraphOnlineRebuildStatus.RequiredPhase.get -> Doka.Graph.GraphRebuildPhaseKind?
+Doka.EntityFrameworkCore.Graph.GraphOptionsBuilder
+Doka.EntityFrameworkCore.Graph.GraphOptionsBuilder.QueryDefaults(Doka.Graph.GraphQueryOptions! defaults) -> Doka.EntityFrameworkCore.Graph.GraphOptionsBuilder!
+Doka.EntityFrameworkCore.Graph.GraphOptionsBuilder.QueryLimits(Doka.Graph.GraphQueryOptions! limits) -> Doka.EntityFrameworkCore.Graph.GraphOptionsBuilder!
+Doka.EntityFrameworkCore.Graph.GraphOrderBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.GraphOrderBuilder<TEntity>.Ascending<TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! key) -> Doka.EntityFrameworkCore.Graph.GraphOrderBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphOrderBuilder<TEntity>.Descending<TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! key) -> Doka.EntityFrameworkCore.Graph.GraphOrderBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedQuery<TResult>
+Doka.EntityFrameworkCore.Graph.GraphOrderedQuery<TResult>.ThenBy<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! key) -> Doka.EntityFrameworkCore.Graph.GraphOrderedQuery<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedQuery<TResult>.ThenByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! key) -> Doka.EntityFrameworkCore.Graph.GraphOrderedQuery<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphPage<T>
+Doka.EntityFrameworkCore.Graph.GraphPage<T>.After.get -> Doka.EntityFrameworkCore.Graph.GraphPagePosition?
+Doka.EntityFrameworkCore.Graph.GraphPage<T>.Before.get -> Doka.EntityFrameworkCore.Graph.GraphPagePosition?
+Doka.EntityFrameworkCore.Graph.GraphPage<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+Doka.EntityFrameworkCore.Graph.GraphPage<T>.PositionAt(int index) -> Doka.EntityFrameworkCore.Graph.GraphPagePosition!
+Doka.EntityFrameworkCore.Graph.GraphPage<T>.TotalCount.get -> long?
+Doka.EntityFrameworkCore.Graph.GraphPageExploration<T>
+Doka.EntityFrameworkCore.Graph.GraphPageExploration<T>.Candidates.get -> System.Collections.Generic.IReadOnlyList<T>!
+Doka.EntityFrameworkCore.Graph.GraphPageExploration<T>.IsComplete.get -> bool
+Doka.EntityFrameworkCore.Graph.GraphPageExploration<T>.ProvenPage.get -> Doka.EntityFrameworkCore.Graph.GraphPage<T>?
+Doka.EntityFrameworkCore.Graph.GraphPageExploration<T>.ProvenTotalCount.get -> long?
+Doka.EntityFrameworkCore.Graph.GraphPageExploration<T>.StopReason.get -> Doka.Graph.GraphStopReason
+Doka.EntityFrameworkCore.Graph.GraphPageExploration<T>.TotalCountRequested.get -> bool
+Doka.EntityFrameworkCore.Graph.GraphPagePosition
+Doka.EntityFrameworkCore.Graph.GraphPagePosition.Export() -> byte[]!
+Doka.EntityFrameworkCore.Graph.GraphPageRequest
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.GraphPageRequest(Doka.EntityFrameworkCore.Graph.GraphPageRequest! original) -> void
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.Deconstruct(out long Skip, out int Take, out bool IncludeCount) -> void
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.Equals(Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.Offset(long Skip, int Take, bool IncludeCount = false) -> void
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.Skip.get -> long
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.Skip.init -> void
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Deconstruct(out Doka.EntityFrameworkCore.Graph.GraphPagePosition? Position, out Doka.EntityFrameworkCore.Graph.SeekDirection Direction, out int Take, out bool IncludeCount) -> void
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Direction.get -> Doka.EntityFrameworkCore.Graph.SeekDirection
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Direction.init -> void
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Equals(Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Position.get -> Doka.EntityFrameworkCore.Graph.GraphPagePosition?
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Position.init -> void
+Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Seek(Doka.EntityFrameworkCore.Graph.GraphPagePosition? Position, Doka.EntityFrameworkCore.Graph.SeekDirection Direction, int Take, bool IncludeCount = false) -> void
+Doka.EntityFrameworkCore.Graph.GraphPathQuery<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphPathQuery<TGraphKey, TNodeKey, TEdgeKey>.ExploreFindAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphPathExploration<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphPathQuery<TGraphKey, TNodeKey, TEdgeKey>.ExploreShortestAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphPathExploration<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphPathQuery<TGraphKey, TNodeKey, TEdgeKey>.FindAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphPathQuery<TGraphKey, TNodeKey, TEdgeKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.PathQueryOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphPathQuery<TGraphKey, TNodeKey, TEdgeKey>.ShortestAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofBuilder
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofBuilder.Incarnation() -> Doka.EntityFrameworkCore.Graph.GraphPrivateProofBuilder!
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofBuilder.ToTable(string! name, string? schema = null) -> Doka.EntityFrameworkCore.Graph.GraphPrivateProofBuilder!
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofBuilder.Version() -> Doka.EntityFrameworkCore.Graph.GraphPrivateProofBuilder!
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofExtensions
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofInitializationReceipt<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofInitializationReceipt<TGraphKey>.ExistingOwners.get -> Doka.EntityFrameworkCore.Graph.GraphCount!
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofInitializationReceipt<TGraphKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofInitializationReceipt<TGraphKey>.InitializedOwners.get -> Doka.EntityFrameworkCore.Graph.GraphCount!
+Doka.EntityFrameworkCore.Graph.GraphPrivateProofInitializationReceipt<TGraphKey>.Observation.get -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceObservation!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.AnyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.ExploreAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphSetExploration<TResult>!>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.ExplorePageAsync(Doka.EntityFrameworkCore.Graph.GraphPageRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphPageExploration<TResult>!>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.HostJoin<TInner, TKey, TProjection>(System.Linq.IQueryable<TInner>! source, System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! outerKey, System.Linq.Expressions.Expression<System.Func<TInner, TKey>!>! innerKey, System.Linq.Expressions.Expression<System.Func<TResult, TInner, TProjection>!>! selector) -> Doka.EntityFrameworkCore.Graph.GraphQuery<TProjection>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.ImportPosition(System.ReadOnlyMemory<byte> values) -> Doka.EntityFrameworkCore.Graph.GraphPagePosition!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.InspectSupport(Doka.EntityFrameworkCore.Graph.SetQueryOperation operation, Doka.EntityFrameworkCore.Graph.GraphPageRequest? pageRequest = null) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.Join<TInner, TKey, TProjection>(System.Linq.IQueryable<TInner>! source, System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! outerKey, System.Linq.Expressions.Expression<System.Func<TInner, TKey>!>! innerKey, System.Linq.Expressions.Expression<System.Func<TResult, TInner, TProjection>!>! selector) -> Doka.EntityFrameworkCore.Graph.GraphQuery<TProjection>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.LongCountAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! key) -> Doka.EntityFrameworkCore.Graph.GraphOrderedQuery<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! key) -> Doka.EntityFrameworkCore.Graph.GraphOrderedQuery<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.Select<TProjection>(System.Linq.Expressions.Expression<System.Func<TResult, TProjection>!>! selector) -> Doka.EntityFrameworkCore.Graph.GraphQuery<TProjection>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.ToListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.List<TResult>!>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.ToPageAsync(Doka.EntityFrameworkCore.Graph.GraphPageRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphPage<TResult>!>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.WhereExists<TInner>(Doka.EntityFrameworkCore.Graph.GraphQuery<TInner>! source, System.Linq.Expressions.Expression<System.Func<TResult, TInner, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.WhereExists<TInner>(System.Linq.IQueryable<TInner>! source, System.Linq.Expressions.Expression<System.Func<TResult, TInner, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphQueryException
+Doka.EntityFrameworkCore.Graph.GraphQueryException.GraphQueryException(Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason reason, string! message) -> void
+Doka.EntityFrameworkCore.Graph.GraphQueryException.Reason.get -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.CleanupRequiresHostAbort = 10 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.EndpointIntegrityViolation = 9 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.IncompatibleReadView = 5 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.InvalidPosition = 11 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.InvalidRequest = 4 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.MissingExecutor = 2 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.OverlappingOperation = 6 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.ProviderMismatch = 3 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.QualificationUndetermined = 1 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.SessionChanged = 7 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.SourceIdentityConflict = 8 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason.UnsupportedCombination = 0 -> Doka.EntityFrameworkCore.Graph.GraphQueryFailureReason
+Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.Deconstruct(out Doka.Graph.NodeReference<TGraphKey, TNodeKey> Source, out Doka.Graph.NodeReference<TGraphKey, TNodeKey> Target) -> void
+Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.Equals(Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.GraphReachabilityChange(Doka.Graph.NodeReference<TGraphKey, TNodeKey> Source, Doka.Graph.NodeReference<TGraphKey, TNodeKey> Target) -> void
+Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.Source.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.Source.init -> void
+Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.Target.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.Target.init -> void
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDelta<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDelta<TGraphKey, TNodeKey>.Added.get -> Doka.EntityFrameworkCore.Graph.GraphEffectSet<Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDelta<TGraphKey, TNodeKey>.Removed.get -> Doka.EntityFrameworkCore.Graph.GraphEffectSet<Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>.AsOf(System.DateTime instant) -> Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>.AsOf(System.DateTimeOffset instant) -> Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>.IncludingSelfPairs() -> Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>.Sources(System.Linq.Expressions.Expression<System.Func<Doka.Graph.NodeReference<TGraphKey, TNodeKey>, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>.Structural() -> Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>.Targets(System.Linq.Expressions.Expression<System.Func<Doka.Graph.NodeReference<TGraphKey, TNodeKey>, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>.WithQueryOptions(Doka.Graph.GraphQueryOptions! options) -> Doka.EntityFrameworkCore.Graph.GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityQuery
+Doka.EntityFrameworkCore.Graph.GraphReachabilityQuery.ExecuteAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityQuery.ExploreAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphReachabilityExploration!>!
+Doka.EntityFrameworkCore.Graph.GraphReachabilityQuery.InspectSupport(bool exploratory = false) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>.IncludingAnchor() -> Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>.SelectConnections() -> Doka.EntityFrameworkCore.Graph.GraphQuery<Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphRebuildMode
+Doka.EntityFrameworkCore.Graph.GraphRebuildMode.Online = 1 -> Doka.EntityFrameworkCore.Graph.GraphRebuildMode
+Doka.EntityFrameworkCore.Graph.GraphRebuildMode.WritePaused = 0 -> Doka.EntityFrameworkCore.Graph.GraphRebuildMode
+Doka.EntityFrameworkCore.Graph.GraphRebuildPhase<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphRebuildPhase<TGraphKey, TNodeKey, TEdgeKey>.ExecuteAsync(Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>! phaseGraph, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Graph.GraphRebuildPhase<TGraphKey, TNodeKey, TEdgeKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphRebuildPhase<TGraphKey, TNodeKey, TEdgeKey>.Kind.get -> Doka.Graph.GraphRebuildPhaseKind
+Doka.EntityFrameworkCore.Graph.GraphRebuildPhase<TGraphKey, TNodeKey, TEdgeKey>.RequiredIsolation.get -> System.Data.IsolationLevel
+Doka.EntityFrameworkCore.Graph.GraphRebuildPhaseRunner<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.Blockers.get -> System.Collections.Generic.IReadOnlyList<Doka.EntityFrameworkCore.Graph.GraphValidationIssue<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.BlockersTruncated.get -> bool
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.DerivedEntryCount.get -> Doka.EntityFrameworkCore.Graph.GraphCount!
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.EdgeCount.get -> Doka.EntityFrameworkCore.Graph.GraphCount!
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.Mode.get -> Doka.EntityFrameworkCore.Graph.GraphRebuildMode
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.NodeCount.get -> Doka.EntityFrameworkCore.Graph.GraphCount!
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.Observation.get -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceObservation!
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.Readiness.get -> Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.Targets.get -> System.Collections.Generic.IReadOnlyList<Doka.EntityFrameworkCore.Graph.GraphDerivedStructure!>!
+Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>.TotalBlockerCount.get -> Doka.EntityFrameworkCore.Graph.GraphCount!
+Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness
+Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness.Blocked = 1 -> Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness
+Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness.NoConfiguredTargets = 3 -> Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness
+Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness.Ready = 0 -> Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness
+Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness.Undetermined = 2 -> Doka.EntityFrameworkCore.Graph.GraphRebuildReadiness
+Doka.EntityFrameworkCore.Graph.GraphRebuildReceipt<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphRebuildReceipt<TGraphKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphRebuildReceipt<TGraphKey>.Mode.get -> Doka.EntityFrameworkCore.Graph.GraphRebuildMode
+Doka.EntityFrameworkCore.Graph.GraphRebuildReceipt<TGraphKey>.Targets.get -> System.Collections.Generic.IReadOnlyList<Doka.EntityFrameworkCore.Graph.GraphDerivedStructure!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.Exceptions<TException>(string! entityTypeName, System.Action<Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TException!>!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.Exceptions<TException>(System.Action<Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TException!>!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.HasEdgeKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.HasEdgeKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.HasNodeKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.HasNodeKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.HasRuleKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.HasRuleKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.OnClearDeleteRow() -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.OnClearSet<TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! property, TValue value) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity>.Read(System.Linq.Expressions.Expression<System.Func<TEntity!, Doka.Graph.GraphRecurrence!>!>! rule) -> Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt
+Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt!
+Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.Deconstruct(out long Removed) -> void
+Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.Equals(Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.GraphRemoveBatchReceipt(long Removed) -> void
+Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.Removed.get -> long
+Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.Removed.init -> void
+Doka.EntityFrameworkCore.Graph.GraphRemoveOutcome
+Doka.EntityFrameworkCore.Graph.GraphRemoveOutcome.AlreadyAbsent = 1 -> Doka.EntityFrameworkCore.Graph.GraphRemoveOutcome
+Doka.EntityFrameworkCore.Graph.GraphRemoveOutcome.Removed = 0 -> Doka.EntityFrameworkCore.Graph.GraphRemoveOutcome
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.AsOf(System.DateTime instant) -> Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.AsOf(System.DateTimeOffset instant) -> Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.CanReachAsync(TNodeKey source, TNodeKey target, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.ConnectionsFrom(System.Linq.Expressions.Expression<System.Func<Doka.Graph.NodeReference<TGraphKey, TNodeKey>, bool>!>! sourceNodes) -> Doka.EntityFrameworkCore.Graph.GraphConnectionQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.ConnectionsTo(System.Linq.Expressions.Expression<System.Func<Doka.Graph.NodeReference<TGraphKey, TNodeKey>, bool>!>! targetNodes) -> Doka.EntityFrameworkCore.Graph.GraphConnectionQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.ContainsNodeAsync(TNodeKey key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.Edges.get -> Doka.EntityFrameworkCore.Graph.GraphQuery<Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.Host<THost>(System.Linq.IQueryable<THost>! source) -> System.Linq.IQueryable<THost>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.IncomingEdgesOf(TNodeKey target) -> Doka.EntityFrameworkCore.Graph.GraphQuery<Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.IncomingNeighborsOf(TNodeKey target) -> Doka.EntityFrameworkCore.Graph.GraphNodeQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.IncomingOrientedEdgesOf(TNodeKey target) -> Doka.EntityFrameworkCore.Graph.GraphQuery<Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.JourneysBetween(TNodeKey source, TNodeKey target, Doka.EntityFrameworkCore.Graph.GraphDurations! durations, Doka.Graph.GraphEdgeAvailabilityRule availability, Doka.EntityFrameworkCore.Graph.JourneyWaiting! waiting) -> Doka.EntityFrameworkCore.Graph.GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.Maintenance() -> Doka.EntityFrameworkCore.Graph.GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.Mutations() -> Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.NodeKey(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference) -> TNodeKey
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.Nodes.get -> Doka.EntityFrameworkCore.Graph.GraphNodeQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.OutgoingEdgesOf(TNodeKey start) -> Doka.EntityFrameworkCore.Graph.GraphQuery<Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.OutgoingNeighborsOf(TNodeKey start) -> Doka.EntityFrameworkCore.Graph.GraphNodeQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.OutgoingOrientedEdgesOf(TNodeKey start) -> Doka.EntityFrameworkCore.Graph.GraphQuery<Doka.Graph.GraphStep<TGraphKey, TNodeKey, TEdgeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.PathsBetween(TNodeKey source, TNodeKey target) -> Doka.EntityFrameworkCore.Graph.GraphPathQuery<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.PlanRebuildAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.ReachabilityBetween(TNodeKey source, TNodeKey target) -> Doka.EntityFrameworkCore.Graph.GraphReachabilityQuery!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.ReachableFrom(System.Collections.Generic.IReadOnlyList<TNodeKey>! starts) -> Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.ReachableFrom(TNodeKey start) -> Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.ReachableTo(System.Collections.Generic.IReadOnlyList<TNodeKey>! targets) -> Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.ReachableTo(TNodeKey target) -> Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.RebuildAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphRebuildReceipt<TGraphKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.Reference.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.Structural() -> Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.ValidateAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.WhereTraversalEdgeData<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.WhereTraversalEdges(System.Linq.Expressions.Expression<System.Func<Doka.Graph.EdgeReference<TGraphKey, TNodeKey, TEdgeKey>, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.WhereTraversalNodeData<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.WhereTraversalNodes(System.Linq.Expressions.Expression<System.Func<Doka.Graph.NodeReference<TGraphKey, TNodeKey>, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.WithCosts<TCost>(Doka.EntityFrameworkCore.Graph.GraphCosts<TCost>! costs) -> Doka.EntityFrameworkCore.Graph.GraphCostScope<TGraphKey, TNodeKey, TEdgeKey, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.WithCosts<TCost>(Doka.EntityFrameworkCore.Graph.GraphSignedCosts<TCost>! costs) -> Doka.EntityFrameworkCore.Graph.GraphSignedCostScope<TGraphKey, TNodeKey, TEdgeKey, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.WithQueryOptions(Doka.Graph.GraphQueryOptions! options) -> Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphSignedCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>
+Doka.EntityFrameworkCore.Graph.GraphSignedCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>.ExploreMinimumAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphCostPathExploration<Doka.Graph.GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>!, Doka.Graph.GraphSignedCostResult<TGraphKey, TNodeKey, TEdgeKey, TCost>!>!>!
+Doka.EntityFrameworkCore.Graph.GraphSignedCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>.InspectSupport(Doka.EntityFrameworkCore.Graph.CostQueryOperation operation = Doka.EntityFrameworkCore.Graph.CostQueryOperation.Minimum) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphSignedCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>.MinimumAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Graph.GraphSignedCostResult<TGraphKey, TNodeKey, TEdgeKey, TCost>!>!
+Doka.EntityFrameworkCore.Graph.GraphSignedCosts<TCost>
+Doka.EntityFrameworkCore.Graph.GraphSignedCosts<TCost>.Name.get -> string!
+Doka.EntityFrameworkCore.Graph.GraphSignedCostScope<TGraphKey, TNodeKey, TEdgeKey, TCost>
+Doka.EntityFrameworkCore.Graph.GraphSignedCostScope<TGraphKey, TNodeKey, TEdgeKey, TCost>.PathsBetween(TNodeKey source, TNodeKey target) -> Doka.EntityFrameworkCore.Graph.GraphSignedCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>!
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>.HasData<TData>(Doka.EntityFrameworkCore.Graph.GraphData<TData>! mapping, System.Action<Doka.EntityFrameworkCore.Graph.GraphDataBuilder<TEntity!, TData>!>! configure) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>.HasGraphKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>.HasGraphKey<TKey>(string! existingProperty) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>.HasGraphKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>.HasIncarnation<TValue>(string! existingProperty) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>.HasIncarnation<TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! property) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>.HasVersion<TValue>(string! existingProperty) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>.HasVersion<TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! property) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf, TEntity>.WhereSource(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! predicate) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphSupport
+Doka.EntityFrameworkCore.Graph.GraphSupport.Requirements.get -> System.Collections.Generic.IReadOnlyList<Doka.EntityFrameworkCore.Graph.GraphSupportRequirement!>!
+Doka.EntityFrameworkCore.Graph.GraphSupport.Status.get -> Doka.EntityFrameworkCore.Graph.GraphSupportStatus
+Doka.EntityFrameworkCore.Graph.GraphSupportRequirement
+Doka.EntityFrameworkCore.Graph.GraphSupportRequirement.Code.get -> string!
+Doka.EntityFrameworkCore.Graph.GraphSupportStatus
+Doka.EntityFrameworkCore.Graph.GraphSupportStatus.Conditional = 1 -> Doka.EntityFrameworkCore.Graph.GraphSupportStatus
+Doka.EntityFrameworkCore.Graph.GraphSupportStatus.Supported = 0 -> Doka.EntityFrameworkCore.Graph.GraphSupportStatus
+Doka.EntityFrameworkCore.Graph.GraphSupportStatus.Undetermined = 3 -> Doka.EntityFrameworkCore.Graph.GraphSupportStatus
+Doka.EntityFrameworkCore.Graph.GraphSupportStatus.Unsupported = 2 -> Doka.EntityFrameworkCore.Graph.GraphSupportStatus
+Doka.EntityFrameworkCore.Graph.GraphTelemetry
+Doka.EntityFrameworkCore.Graph.GraphTimeBuilder
+Doka.EntityFrameworkCore.Graph.GraphTimeBuilder.RejectPrecisionLoss() -> Doka.EntityFrameworkCore.Graph.GraphTimeBuilder!
+Doka.EntityFrameworkCore.Graph.GraphTimeBuilder.UseInputConverter(Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<System.DateTime, System.DateTime>! converter) -> Doka.EntityFrameworkCore.Graph.GraphTimeBuilder!
+Doka.EntityFrameworkCore.Graph.GraphTimeBuilder.UseInputConverter(System.Func<System.DateTime, System.DateTime>! converter) -> Doka.EntityFrameworkCore.Graph.GraphTimeBuilder!
+Doka.EntityFrameworkCore.Graph.GraphValidationAreas
+Doka.EntityFrameworkCore.Graph.GraphValidationAreas.AllConfigured = Doka.EntityFrameworkCore.Graph.GraphValidationAreas.Structure | Doka.EntityFrameworkCore.Graph.GraphValidationAreas.ConfiguredValues | Doka.EntityFrameworkCore.Graph.GraphValidationAreas.VersionProofs | Doka.EntityFrameworkCore.Graph.GraphValidationAreas.ConfiguredDerivedStructures -> Doka.EntityFrameworkCore.Graph.GraphValidationAreas
+Doka.EntityFrameworkCore.Graph.GraphValidationAreas.ConfiguredDerivedStructures = 8 -> Doka.EntityFrameworkCore.Graph.GraphValidationAreas
+Doka.EntityFrameworkCore.Graph.GraphValidationAreas.ConfiguredValues = 2 -> Doka.EntityFrameworkCore.Graph.GraphValidationAreas
+Doka.EntityFrameworkCore.Graph.GraphValidationAreas.Structure = 1 -> Doka.EntityFrameworkCore.Graph.GraphValidationAreas
+Doka.EntityFrameworkCore.Graph.GraphValidationAreas.VersionProofs = 4 -> Doka.EntityFrameworkCore.Graph.GraphValidationAreas
+Doka.EntityFrameworkCore.Graph.GraphValidationCode
+Doka.EntityFrameworkCore.Graph.GraphValidationCode.ConfiguredValues = 4 -> Doka.EntityFrameworkCore.Graph.GraphValidationCode
+Doka.EntityFrameworkCore.Graph.GraphValidationCode.DerivedState = 3 -> Doka.EntityFrameworkCore.Graph.GraphValidationCode
+Doka.EntityFrameworkCore.Graph.GraphValidationCode.EdgeIdentity = 1 -> Doka.EntityFrameworkCore.Graph.GraphValidationCode
+Doka.EntityFrameworkCore.Graph.GraphValidationCode.HostPrerequisite = 5 -> Doka.EntityFrameworkCore.Graph.GraphValidationCode
+Doka.EntityFrameworkCore.Graph.GraphValidationCode.ReferenceIntegrity = 0 -> Doka.EntityFrameworkCore.Graph.GraphValidationCode
+Doka.EntityFrameworkCore.Graph.GraphValidationCode.VersionProof = 2 -> Doka.EntityFrameworkCore.Graph.GraphValidationCode
+Doka.EntityFrameworkCore.Graph.GraphValidationIssue<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphValidationIssue<TGraphKey, TNodeKey, TEdgeKey>.Code.get -> Doka.EntityFrameworkCore.Graph.GraphValidationCode
+Doka.EntityFrameworkCore.Graph.GraphValidationIssue<TGraphKey, TNodeKey, TEdgeKey>.Message.get -> string!
+Doka.EntityFrameworkCore.Graph.GraphValidationIssue<TGraphKey, TNodeKey, TEdgeKey>.Target.get -> Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.GraphValidationIssueCount
+Doka.EntityFrameworkCore.Graph.GraphValidationIssueCount.Code.get -> Doka.EntityFrameworkCore.Graph.GraphValidationCode
+Doka.EntityFrameworkCore.Graph.GraphValidationIssueCount.Count.get -> Doka.EntityFrameworkCore.Graph.GraphCount!
+Doka.EntityFrameworkCore.Graph.GraphValidationOptions
+Doka.EntityFrameworkCore.Graph.GraphValidationOptions.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphValidationOptions!
+Doka.EntityFrameworkCore.Graph.GraphValidationOptions.Areas.get -> Doka.EntityFrameworkCore.Graph.GraphValidationAreas
+Doka.EntityFrameworkCore.Graph.GraphValidationOptions.Areas.init -> void
+Doka.EntityFrameworkCore.Graph.GraphValidationOptions.Equals(Doka.EntityFrameworkCore.Graph.GraphValidationOptions? other) -> bool
+Doka.EntityFrameworkCore.Graph.GraphValidationOptions.GraphValidationOptions() -> void
+Doka.EntityFrameworkCore.Graph.GraphValidationOptions.MaximumFindings.get -> int
+Doka.EntityFrameworkCore.Graph.GraphValidationOptions.MaximumFindings.init -> void
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>.FindingCounts.get -> System.Collections.Generic.IReadOnlyList<Doka.EntityFrameworkCore.Graph.GraphValidationIssueCount!>!
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>.Findings.get -> System.Collections.Generic.IReadOnlyList<Doka.EntityFrameworkCore.Graph.GraphValidationIssue<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>.FindingsTruncated.get -> bool
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>.IsValid.get -> bool
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>.Observation.get -> Doka.EntityFrameworkCore.Graph.GraphMaintenanceObservation!
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>.RequestedAreas.get -> Doka.EntityFrameworkCore.Graph.GraphValidationAreas
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>.TotalFindingCount.get -> Doka.EntityFrameworkCore.Graph.GraphCount!
+Doka.EntityFrameworkCore.Graph.GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>.ValidatedAreas.get -> Doka.EntityFrameworkCore.Graph.GraphValidationAreas
+Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity>.HasPresence(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! present) -> Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity>.Intervals<TRow>(string! entityTypeName, System.Action<Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TRow!>!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity>.Intervals<TRow>(System.Action<Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TRow!>!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity>.MultipleIntervals() -> Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity>.Recurring<TRow>(string! entityTypeName, System.Action<Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TRow!>!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity>.Recurring<TRow>(System.Action<Doka.EntityFrameworkCore.Graph.GraphRecurrenceRowBuilder<TRow!>!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity>.SingleInterval(System.Linq.Expressions.Expression<System.Func<TEntity!, System.DateTime?>!>! start, System.Linq.Expressions.Expression<System.Func<TEntity!, System.DateTime?>!>! end) -> Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity>.GraphOwnedRows() -> Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity>.HasEdgeKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity>.HasEdgeKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity>.HasNodeKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity>.HasNodeKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity>.HasRuleKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity>.HasRuleKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity>.HasWindow(System.Linq.Expressions.Expression<System.Func<TEntity!, System.DateTime?>!>! start, System.Linq.Expressions.Expression<System.Func<TEntity!, System.DateTime?>!>! end) -> Doka.EntityFrameworkCore.Graph.GraphWindowRowBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphWorksetMappingExtensions
+Doka.EntityFrameworkCore.Graph.InstanceBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.InstanceBuilder<TEntity>.GraphOwned() -> Doka.EntityFrameworkCore.Graph.InstanceBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.JourneyWaiting
+Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>
+Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.<Clone>$() -> Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>!
+Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.Deconstruct(out TEdgeKey Key, out Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! Structure) -> void
+Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.Equals(Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>? other) -> bool
+Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.Key.get -> TEdgeKey
+Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.Key.init -> void
+Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.NamedEdgeInput(TEdgeKey Key, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! Structure) -> void
+Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.Structure.get -> Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!
+Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.Structure.init -> void
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.DefaultOrder(System.Action<Doka.EntityFrameworkCore.Graph.GraphOrderBuilder<TEntity!>!>! configure) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasEntity<TProjection>(System.Linq.Expressions.Expression<System.Func<TEntity!, TProjection!>!>! entity) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasEntity<TProjection>(System.Linq.Expressions.Expression<System.Func<TEntity!, TProjection!>!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! appliesTo) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasNodeKey<TKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasNodeKey<TKey>(string! existingProperty) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasNodeKey<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! property) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasOptionalEntity<TProjection>(System.Linq.Expressions.Expression<System.Func<TEntity!, TProjection?>!>! entity) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasOptionalEntity<TProjection>(System.Linq.Expressions.Expression<System.Func<TEntity!, TProjection?>!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! appliesTo) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.TransferRules(System.Linq.Expressions.Expression<System.Func<TEntity!, System.TimeSpan>!>! minimum, System.Linq.Expressions.Expression<System.Func<TEntity!, System.TimeSpan?>!>! maximum) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.Validity(System.Action<Doka.EntityFrameworkCore.Graph.GraphValidityBuilder<TEntity!>!>! configure) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.PathQueryOperation
+Doka.EntityFrameworkCore.Graph.PathQueryOperation.ExploreFind = 2 -> Doka.EntityFrameworkCore.Graph.PathQueryOperation
+Doka.EntityFrameworkCore.Graph.PathQueryOperation.ExploreShortest = 3 -> Doka.EntityFrameworkCore.Graph.PathQueryOperation
+Doka.EntityFrameworkCore.Graph.PathQueryOperation.Find = 0 -> Doka.EntityFrameworkCore.Graph.PathQueryOperation
+Doka.EntityFrameworkCore.Graph.PathQueryOperation.Shortest = 1 -> Doka.EntityFrameworkCore.Graph.PathQueryOperation
+Doka.EntityFrameworkCore.Graph.SeekDirection
+Doka.EntityFrameworkCore.Graph.SeekDirection.Backward = 1 -> Doka.EntityFrameworkCore.Graph.SeekDirection
+Doka.EntityFrameworkCore.Graph.SeekDirection.Forward = 0 -> Doka.EntityFrameworkCore.Graph.SeekDirection
+Doka.EntityFrameworkCore.Graph.SetQueryOperation
+Doka.EntityFrameworkCore.Graph.SetQueryOperation.Any = 2 -> Doka.EntityFrameworkCore.Graph.SetQueryOperation
+Doka.EntityFrameworkCore.Graph.SetQueryOperation.Count = 3 -> Doka.EntityFrameworkCore.Graph.SetQueryOperation
+Doka.EntityFrameworkCore.Graph.SetQueryOperation.Explore = 5 -> Doka.EntityFrameworkCore.Graph.SetQueryOperation
+Doka.EntityFrameworkCore.Graph.SetQueryOperation.ExplorePage = 6 -> Doka.EntityFrameworkCore.Graph.SetQueryOperation
+Doka.EntityFrameworkCore.Graph.SetQueryOperation.List = 0 -> Doka.EntityFrameworkCore.Graph.SetQueryOperation
+Doka.EntityFrameworkCore.Graph.SetQueryOperation.Page = 4 -> Doka.EntityFrameworkCore.Graph.SetQueryOperation
+Doka.EntityFrameworkCore.Graph.SetQueryOperation.Stream = 1 -> Doka.EntityFrameworkCore.Graph.SetQueryOperation
+override Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphConnectionQuery<TGraphKey, TNodeKey>.Where(System.Linq.Expressions.Expression<System.Func<Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphConnectionQuery<TGraphKey, TNodeKey>!
+override Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphData<TData>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphData<TData>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphData<TData>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphDurations.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphDurations.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphDurations.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphDataMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+override Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.ReplaceAsync(TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+override Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.UpdateAsync(System.Func<Doka.EntityFrameworkCore.Graph.GraphDataChanges<TData>!, Doka.EntityFrameworkCore.Graph.GraphDataChanges<TData>!>! changes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+override Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge!
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance!
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node!
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphDataMutationOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+override Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.ReplaceAsync(TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+override Doka.EntityFrameworkCore.Graph.GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>.UpdateAsync(System.Func<Doka.EntityFrameworkCore.Graph.GraphDataChanges<TData>!, Doka.EntityFrameworkCore.Graph.GraphDataChanges<TData>!>! changes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphChangeReceipt!>!
+override Doka.EntityFrameworkCore.Graph.GraphNodeQuery<TGraphKey, TNodeKey>.Where(System.Linq.Expressions.Expression<System.Func<Doka.Graph.NodeReference<TGraphKey, TNodeKey>, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphNodeQuery<TGraphKey, TNodeKey>!
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset!
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.IncludeCount.get -> bool
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.Take.get -> int
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.<Clone>$() -> Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek!
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.IncludeCount.get -> bool
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Take.get -> int
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphPageRequest.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>.Where(System.Linq.Expressions.Expression<System.Func<Doka.Graph.NodeReference<TGraphKey, TNodeKey>, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphReachableQuery<TGraphKey, TNodeKey>!
+override Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.GraphValidationOptions.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.GraphValidationOptions.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.GraphValidationOptions.ToString() -> string!
+override Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.ToString() -> string!
+override sealed Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.Equals(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>? other) -> bool
+override sealed Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.Equals(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>? other) -> bool
+override sealed Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.Equals(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>? other) -> bool
+override sealed Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.Equals(Doka.EntityFrameworkCore.Graph.GraphPageRequest? other) -> bool
+override sealed Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.Equals(Doka.EntityFrameworkCore.Graph.GraphPageRequest? other) -> bool
+static Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.operator !=(Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>? left, Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>.operator ==(Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>? left, Doka.EntityFrameworkCore.Graph.CorrelatedEdgeInput<TInput, TCorrelation>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.operator !=(Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>? left, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>.operator ==(Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>? left, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.operator !=(Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt? left, Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt.operator ==(Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt? left, Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphAdjacencyMappingExtensions.Adjacency<TGraph>(this Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>! graph, System.Action<Doka.EntityFrameworkCore.Graph.GraphAdjacencyBuilder!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+static Doka.EntityFrameworkCore.Graph.GraphBulkMutationExtensions.AddEdges<TGraphKey, TNodeKey, TData>(this Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>, TData>! writer, System.Collections.Generic.IAsyncEnumerable<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TData>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+static Doka.EntityFrameworkCore.Graph.GraphBulkMutationExtensions.AddEdges<TGraphKey, TNodeKey, TData>(this Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>, TData>! writer, System.Collections.Generic.IEnumerable<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TData>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+static Doka.EntityFrameworkCore.Graph.GraphBulkMutationExtensions.AddEdges<TGraphKey, TNodeKey>(this Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>! writer, System.Collections.Generic.IAsyncEnumerable<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+static Doka.EntityFrameworkCore.Graph.GraphBulkMutationExtensions.AddEdges<TGraphKey, TNodeKey>(this Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>! writer, System.Collections.Generic.IEnumerable<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+static Doka.EntityFrameworkCore.Graph.GraphBulkMutationExtensions.AddEdgesFrom<TGraphKey, TNodeKey, TData>(this Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>, TData>! writer, System.Linq.IQueryable<Doka.EntityFrameworkCore.Graph.GraphDataInput<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!, TData>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+static Doka.EntityFrameworkCore.Graph.GraphBulkMutationExtensions.AddEdgesFrom<TGraphKey, TNodeKey>(this Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>! writer, System.Linq.IQueryable<Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>!>! source) -> Doka.EntityFrameworkCore.Graph.GraphBulkMutation<Doka.EntityFrameworkCore.Graph.GraphAddBatchReceipt!>!
+static Doka.EntityFrameworkCore.Graph.GraphBulkMutationExtensions.ReplaceWithAsync<TGraphKey, TNodeKey, TData>(this Doka.EntityFrameworkCore.Graph.GraphEdgeDataMutation<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>, TData>! edge, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! replacement, TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>!>!
+static Doka.EntityFrameworkCore.Graph.GraphBulkMutationExtensions.ReplaceWithAsync<TGraphKey, TNodeKey>(this Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>! edge, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! replacement, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>!>!
+static Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.operator !=(Doka.EntityFrameworkCore.Graph.GraphChangeReceipt? left, Doka.EntityFrameworkCore.Graph.GraphChangeReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphChangeReceipt.operator ==(Doka.EntityFrameworkCore.Graph.GraphChangeReceipt? left, Doka.EntityFrameworkCore.Graph.GraphChangeReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.operator !=(Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey> left, Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey> right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.operator ==(Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey> left, Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey> right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.operator !=(Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey> left, Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey> right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.operator ==(Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey> left, Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey> right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphContextExtensions.Graph<TAccess>(this Microsoft.EntityFrameworkCore.DbContext! context) -> TAccess!
+static Doka.EntityFrameworkCore.Graph.GraphContextExtensions.HasGraph<TGraph>(this Microsoft.EntityFrameworkCore.ModelBuilder! model, System.Action<Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!>! configure) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Doka.EntityFrameworkCore.Graph.GraphCosts.Decimal(string! name) -> Doka.EntityFrameworkCore.Graph.GraphCosts<decimal>!
+static Doka.EntityFrameworkCore.Graph.GraphCosts.Int64(string! name) -> Doka.EntityFrameworkCore.Graph.GraphCosts<long>!
+static Doka.EntityFrameworkCore.Graph.GraphCosts.SignedDecimal(string! name) -> Doka.EntityFrameworkCore.Graph.GraphSignedCosts<decimal>!
+static Doka.EntityFrameworkCore.Graph.GraphCosts.SignedInt64(string! name) -> Doka.EntityFrameworkCore.Graph.GraphSignedCosts<long>!
+static Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.operator !=(Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt? left, Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt.operator ==(Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt? left, Doka.EntityFrameworkCore.Graph.GraphCreateBatchReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.operator !=(Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>? left, Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>.operator ==(Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>? left, Doka.EntityFrameworkCore.Graph.GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphData<TData>.operator !=(Doka.EntityFrameworkCore.Graph.GraphData<TData>? left, Doka.EntityFrameworkCore.Graph.GraphData<TData>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphData<TData>.operator ==(Doka.EntityFrameworkCore.Graph.GraphData<TData>? left, Doka.EntityFrameworkCore.Graph.GraphData<TData>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.operator !=(Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>? left, Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>.operator ==(Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>? left, Doka.EntityFrameworkCore.Graph.GraphDataInput<TInput, TData>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.operator !=(Doka.EntityFrameworkCore.Graph.GraphDerivedStructure? left, Doka.EntityFrameworkCore.Graph.GraphDerivedStructure? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphDerivedStructure.operator ==(Doka.EntityFrameworkCore.Graph.GraphDerivedStructure? left, Doka.EntityFrameworkCore.Graph.GraphDerivedStructure? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.operator !=(Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>? left, Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>.operator ==(Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>? left, Doka.EntityFrameworkCore.Graph.GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphDurations.operator !=(Doka.EntityFrameworkCore.Graph.GraphDurations? left, Doka.EntityFrameworkCore.Graph.GraphDurations? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphDurations.operator ==(Doka.EntityFrameworkCore.Graph.GraphDurations? left, Doka.EntityFrameworkCore.Graph.GraphDurations? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.operator !=(Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>? left, Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>.operator ==(Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>? left, Doka.EntityFrameworkCore.Graph.GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.operator !=(Doka.EntityFrameworkCore.Graph.GraphGroupReceipt? left, Doka.EntityFrameworkCore.Graph.GraphGroupReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphGroupReceipt.operator ==(Doka.EntityFrameworkCore.Graph.GraphGroupReceipt? left, Doka.EntityFrameworkCore.Graph.GraphGroupReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphHostQueryExtensions.GraphWhereExists<THost, TGraph>(this System.Linq.IQueryable<THost>! source, Doka.EntityFrameworkCore.Graph.GraphQuery<TGraph>! graph, System.Linq.Expressions.Expression<System.Func<THost, TGraph, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphQuery<THost>!
+static Doka.EntityFrameworkCore.Graph.GraphHostSaveExtensions.SaveGraphHostChangesAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<int>!>! saveChanges, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.operator !=(Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>? left, Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>.operator ==(Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>? left, Doka.EntityFrameworkCore.Graph.GraphInstanceEndReceipt<TGraphKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.operator !=(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge? left, Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge.operator ==(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge? left, Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.operator !=(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance? left, Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance.operator ==(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance? left, Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Instance? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.operator !=(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node? left, Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node.operator ==(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node? left, Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Node? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.operator !=(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>? left, Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.operator ==(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>? left, Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphKey.Components<TKey, TParts>(System.Linq.Expressions.Expression<System.Func<TKey, TParts>!>! split, System.Linq.Expressions.Expression<System.Func<TParts, TKey>!>! compose) -> Doka.EntityFrameworkCore.Graph.GraphKeyShape<TKey, TParts>!
+static Doka.EntityFrameworkCore.Graph.GraphMutationExtensions.AddEdgeAsync<TGraphKey, TNodeKey, TData>(this Doka.EntityFrameworkCore.Graph.GraphEdgeDataWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>, TData>! writer, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! structure, TData values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>!>!
+static Doka.EntityFrameworkCore.Graph.GraphMutationExtensions.AddEdgeAsync<TGraphKey, TNodeKey>(this Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>! writer, Doka.EntityFrameworkCore.Graph.EdgeInput<TNodeKey>! structure, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>!>!
+static Doka.EntityFrameworkCore.Graph.GraphMutationExtensions.AddEdgeAsync<TGraphKey, TNodeKey>(this Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>! writer, TNodeKey source, TNodeKey target, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>!>!
+static Doka.EntityFrameworkCore.Graph.GraphMutationExtensions.AddEdgeAsync<TGraphKey, TNodeKey>(this Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>! scope, TNodeKey source, TNodeKey target, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeAddReceipt<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>!>!
+static Doka.EntityFrameworkCore.Graph.GraphMutationExtensions.Edge<TGraphKey, TNodeKey>(this Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>! writer, TNodeKey source, TNodeKey target, Doka.Graph.EdgeKind? kind = null) -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>!
+static Doka.EntityFrameworkCore.Graph.GraphMutationExtensions.RemoveEdgeAsync<TGraphKey, TNodeKey>(this Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>! scope, TNodeKey source, TNodeKey target, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, Doka.Graph.SimpleEdgeKey<TNodeKey>>!>!
+static Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.operator !=(Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset? left, Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset.operator ==(Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset? left, Doka.EntityFrameworkCore.Graph.GraphPageRequest.Offset? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphPageRequest.operator !=(Doka.EntityFrameworkCore.Graph.GraphPageRequest? left, Doka.EntityFrameworkCore.Graph.GraphPageRequest? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphPageRequest.operator ==(Doka.EntityFrameworkCore.Graph.GraphPageRequest? left, Doka.EntityFrameworkCore.Graph.GraphPageRequest? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.operator !=(Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek? left, Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek.operator ==(Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek? left, Doka.EntityFrameworkCore.Graph.GraphPageRequest.Seek? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphPrivateProofExtensions.PrivateInstanceProofs<TGraph>(this Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>! graph, System.Action<Doka.EntityFrameworkCore.Graph.GraphPrivateProofBuilder!>! configure) -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+static Doka.EntityFrameworkCore.Graph.GraphPrivateProofExtensions.PrivateProofs<TSelf, TEntity>(this Doka.EntityFrameworkCore.Graph.GraphSourceBuilder<TSelf!, TEntity!>! source, System.Action<Doka.EntityFrameworkCore.Graph.GraphPrivateProofBuilder!>! configure) -> TSelf!
+static Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.operator !=(Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>? left, Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>.operator ==(Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>? left, Doka.EntityFrameworkCore.Graph.GraphReachabilityChange<TGraphKey, TNodeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.operator !=(Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt? left, Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt.operator ==(Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt? left, Doka.EntityFrameworkCore.Graph.GraphRemoveBatchReceipt? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphValidationOptions.operator !=(Doka.EntityFrameworkCore.Graph.GraphValidationOptions? left, Doka.EntityFrameworkCore.Graph.GraphValidationOptions? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphValidationOptions.operator ==(Doka.EntityFrameworkCore.Graph.GraphValidationOptions? left, Doka.EntityFrameworkCore.Graph.GraphValidationOptions? right) -> bool
+static Doka.EntityFrameworkCore.Graph.GraphWorksetMappingExtensions.UseInstalledWorksets<TGraph>(this Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>! builder, string! tablePrefix, string? schema = null) -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
+static Doka.EntityFrameworkCore.Graph.JourneyWaiting.Allow(System.TimeSpan? maximumPerStop, System.TimeSpan? maximumTotal) -> Doka.EntityFrameworkCore.Graph.JourneyWaiting!
+static Doka.EntityFrameworkCore.Graph.JourneyWaiting.Forbidden.get -> Doka.EntityFrameworkCore.Graph.JourneyWaiting!
+static Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.operator !=(Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>? left, Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>? right) -> bool
+static Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>.operator ==(Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>? left, Doka.EntityFrameworkCore.Graph.NamedEdgeInput<TNodeKey, TEdgeKey>? right) -> bool
+virtual Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.EqualityContract.get -> System.Type!
+virtual Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Equals(Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>? other) -> bool
+virtual Doka.EntityFrameworkCore.Graph.GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Doka.EntityFrameworkCore.Graph.GraphPageRequest.EqualityContract.get -> System.Type!
+virtual Doka.EntityFrameworkCore.Graph.GraphPageRequest.Equals(Doka.EntityFrameworkCore.Graph.GraphPageRequest? other) -> bool
+virtual Doka.EntityFrameworkCore.Graph.GraphPageRequest.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>.Where(System.Linq.Expressions.Expression<System.Func<TResult, bool>!>! predicate) -> Doka.EntityFrameworkCore.Graph.GraphQuery<TResult>!
+virtual Doka.EntityFrameworkCore.Graph.GraphRebuildPhaseRunner<TGraphKey, TNodeKey, TEdgeKey>.Invoke(Doka.EntityFrameworkCore.Graph.GraphRebuildPhase<TGraphKey, TNodeKey, TEdgeKey>! phase, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+~override Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.Equals(object obj) -> bool
+~override Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.ToString() -> string
+~override Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.Equals(object obj) -> bool
+~override Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.ToString() -> string
+Doka.EntityFrameworkCore.Graph.GraphKdIndexBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.GraphKdIndexBuilder<TEntity>.Axis(System.Linq.Expressions.Expression<System.Func<TEntity!, double>!>! coordinate) -> Doka.EntityFrameworkCore.Graph.GraphKdIndexBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>.ToTables(string! tablePrefix, string? schema) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>.UseStorage(Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage storage) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>.Where(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! predicate) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>.WithVisibility(Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility visibility) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder.First = 1 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder.Last = 2 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder.Unspecified = 0 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage.Database = 1 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage.Process = 0 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility.Fixed = 0 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility.Synchronous = 1 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>.Descending(bool descending) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>.Key(System.Linq.Expressions.Expression<System.Func<TEntity!, TSortKey>!>! key) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>.Key<TComponentKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TComponentKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>.Nulls(Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder nullOrder) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasKdIndex(string! name, System.Action<Doka.EntityFrameworkCore.Graph.GraphKdIndexBuilder<TEntity!>!>! configure) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasOrderedIndex<TSortKey>(string! name, System.Action<Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!>! configure) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ReadAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.CountAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<long>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ImportPosition(System.ReadOnlyMemory<byte> encoded) -> Doka.EntityFrameworkCore.Graph.GraphPagePosition!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ToPageAsync(Doka.EntityFrameworkCore.Graph.GraphPageRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphPage<TResult>!>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Generation.get -> System.Guid
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Count.get -> long
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Nearest(System.ReadOnlyMemory<double> point, int count) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.WithinRadius(System.ReadOnlyMemory<double> point, double radius) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.WithinRange(System.ReadOnlyMemory<double> lower, System.ReadOnlyMemory<double> upper) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.KdIndex(string! name) -> Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.OrderedIndex<TSortKey>(string! name) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Generation.get -> System.Guid
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Count.get -> long
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.RefreshAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Enumerate(bool reverse) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Find(TSortKey sortKey) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.OpenAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.DropAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Range(TSortKey lowerKey, bool lowerInclusive, TSortKey upperKey, bool upperInclusive, bool reverse) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.MinimumAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.MaximumAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.PredecessorAsync(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.SuccessorAsync(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.LowerBoundAsync(TSortKey sortKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.UpperBoundAsync(TSortKey sortKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.RetireAsync(System.Guid generation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.RefreshAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.OpenAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.RetireAsync(System.Guid generation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.DropAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Dispose() -> void
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Inspect() -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Dispose() -> void
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation.Read = 0 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation.Refresh = 1 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation.Retire = 2 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation.Drop = 3 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TIndexValue, TCurrent>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TIndexValue, TCurrent>.GraphNodeIndexResolution() -> void
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TIndexValue, TCurrent>.IndexValue.get -> TIndexValue
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TIndexValue, TCurrent>.Current.get -> Doka.Graph.GraphValue<TCurrent>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ResolveCurrent<TEntity>() -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TResult, TEntity!>>!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ResolveCurrent<TEntity, TProjection>(System.Linq.Expressions.Expression<System.Func<TEntity!, TProjection>!>! projection) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TResult, TProjection>>!

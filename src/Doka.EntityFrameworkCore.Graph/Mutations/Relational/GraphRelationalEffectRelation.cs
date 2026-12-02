@@ -1,8 +1,15 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Stages requested mutation effects as bounded native relations within the actual mutation frame.</summary>
 /// <remarks>Publication borrows the frame; it never attaches Host entities or owns the Host transaction.</remarks>
-internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey> : IAsyncDisposable
+internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>
+    : GraphRelationalDirectEffects, IAsyncDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -31,7 +38,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
         _ascendingNullsFirst = platform.WorkspaceDialect.AscendingNullsFirst;
         _table = new GraphRelationalSetTable(
             binding.HostBinding,
-            binding.Graph.Key,
+            binding.GraphInstance,
             session,
             session.Execution,
             platform.WorkspaceDialect);
@@ -116,7 +123,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
     }
 
     /// <summary>Records an already verified native change; it does not infer a change from a request.</summary>
-    internal ValueTask RecordDirectAsync(
+    internal Task RecordDirectAsync(
         GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey> change,
         CancellationToken cancellationToken
     )
@@ -149,7 +156,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
 
         return _buffer.Count == BatchSize
             ? FlushAsync(cancellationToken)
-            : ValueTask.CompletedTask;
+            : Task.CompletedTask;
     }
 
     internal async ValueTask<GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>>
@@ -245,6 +252,8 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
     ) => _nodes.Components.Select((_, index) => prefix
         + index.ToString(CultureInfo.InvariantCulture));
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private void Retain(
         object?[] values
     )
@@ -276,7 +285,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
         }
     }
 
-    private async ValueTask PublishAsync(
+    private async Task PublishAsync(
         CancellationToken cancellationToken
     )
     {
@@ -287,7 +296,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
         _table.Publish();
     }
 
-    private async ValueTask FlushAsync(
+    private async Task FlushAsync(
         CancellationToken cancellationToken
     )
     {

@@ -28,6 +28,13 @@ public sealed class ProviderProjectedInputTests
             {
                 var target = targets[index];
 
+                // WHY: Every variant supplies edge keys; the shared SQL Server edge key is IDENTITY, whose rejection
+                // ProviderSuppliedIdentityTests covers.
+                if (target.IsSqlServer)
+                {
+                    continue;
+                }
+
                 data.Add(target.Alias, false);
                 data.Add(target.Alias, true);
             }
@@ -37,7 +44,7 @@ public sealed class ProviderProjectedInputTests
     }
 
     /// <summary>Copies each logical endpoint even when both are bound to the same SQL projection ordinal.</summary>
-    [Theory]
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Inputs))]
     public async Task ExecuteAsync_RepeatedColumnsAndConstants_PreserveEveryProjectedInputField(
         string target,

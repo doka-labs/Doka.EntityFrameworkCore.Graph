@@ -21,7 +21,7 @@ internal sealed class GraphRelationalDbMutationStoreFactory : GraphRelationalMut
 
     internal override async ValueTask<GraphRelationalMutationStore> OpenAsync(
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         GraphExecutionScope execution,
         GraphRelationalMutationBoundary boundary,
         CancellationToken cancellationToken

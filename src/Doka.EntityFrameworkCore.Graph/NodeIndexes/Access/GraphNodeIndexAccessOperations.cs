@@ -100,6 +100,8 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     internal static async Task<TSnapshot> OpenAsync<TSnapshot>(
         GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
         Func<GraphNodeIndexBinding<TGraphKey, TNodeKey>, GraphRelationalReadSession,
@@ -116,7 +118,7 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
         if (binding.Descriptor is
             { Storage: GraphNodeIndexStorage.Process, Visibility: GraphNodeIndexVisibility.Fixed })
         {
-            return Process();
+            return Process(binding, rebind);
         }
 
         var execution = new GraphExecutionScope(binding.Execution.Options, cancellationToken);
@@ -143,7 +145,7 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
                             var store = new GraphNodeIndexGenerationStore<TNodeKey>(
                                 binding.Host,
                                 binding.Descriptor,
-                                binding.Graph.Key,
+                                binding.GraphInstance,
                                 session);
 
                             var generation = await store
@@ -181,7 +183,7 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
                         }
                         else
                         {
-                            opened = Process();
+                            opened = Process(binding, rebind);
                         }
 
                         return opened;
@@ -202,16 +204,20 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
 
             throw;
         }
+    }
 
-        TSnapshot Process()
-        {
-            var current = GraphNodeIndexProcessOwner<TGraphKey, TNodeKey>.Get(binding)
-                .Generation;
+    private static TSnapshot Process<TSnapshot>(
+        GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
+        Func<GraphNodeIndexBinding<TGraphKey, TNodeKey>, TSnapshot, TSnapshot> rebind
+    )
+        where TSnapshot : class
+    {
+        var current = GraphNodeIndexProcessOwner<TGraphKey, TNodeKey>.Get(binding)
+            .Generation;
 
-            return current is TSnapshot snapshot
-                ? rebind(binding, snapshot)
-                : throw Inactive();
-        }
+        return current is TSnapshot snapshot
+            ? rebind(binding, snapshot)
+            : throw Inactive();
     }
 
     internal static async Task RetireAsync(
@@ -240,7 +246,7 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
                     var store = new GraphNodeIndexGenerationStore<TNodeKey>(
                         binding.Host,
                         binding.Descriptor,
-                        binding.Graph.Key,
+                        binding.GraphInstance,
                         session);
 
                     await store
@@ -283,7 +289,7 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
                         var store = new GraphNodeIndexGenerationStore<TNodeKey>(
                             binding.Host,
                             binding.Descriptor,
-                            binding.Graph.Key,
+                            binding.GraphInstance,
                             session);
 
                         await store

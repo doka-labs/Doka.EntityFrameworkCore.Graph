@@ -55,8 +55,8 @@ public sealed class GraphWeightedCandidateNativeTests
             GraphSignedCostResult<long, long, long, long> Finite,
             GraphSignedCostResult<long, long, long, long> Cycle, int Commands, int Strategy)>();
 
-        var ownerReports = new List<GraphExecutionObservations.Snapshot>();
-        var indexedReports = new List<GraphExecutionObservations.Snapshot>();
+        List<GraphExecutionObservations.Snapshot> ownerReports = [];
+        List<GraphExecutionObservations.Snapshot> indexedReports = [];
 
         // Act
         foreach (var selected in new[]

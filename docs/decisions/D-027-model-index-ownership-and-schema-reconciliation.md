@@ -81,12 +81,12 @@ instead of publishing stale facts.
 ### Confirmation
 
 The focused confirmation command is
-`dotnet test tests/Doka.EntityFrameworkCore.Graph.Tests/Doka.EntityFrameworkCore.Graph.Tests.csproj --configuration Release --filter FullyQualifiedName~GraphIndexAcceptanceTests`.
+`dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Tests --configuration Release -- --filter-class "*GraphIndexAcceptanceTests"`.
 Inspect the actual model and native Doka offline DDL, with no connection
 opening. Expect complete scope, correct principal `IKey`/FK tuples,
-forward/reverse leading access tuples, deterministic order suffixes and only
-the owner/range paths for enabled features. Repeating equivalent mapping
-must not duplicate schema objects.
+forward/reverse leading access tuples, deterministic order suffixes and only the
+owner/range paths for enabled features. Repeating equivalent mapping must not
+duplicate schema objects.
 
 Adversarial cases must reject uniqueness inference from an extra-column
 unique tuple, avoid using a filtered or prefixed host index as unconditional
@@ -294,6 +294,8 @@ qualifies that native hint; no new SHOW privilege or runtime index DDL is added.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
+  the decision is unchanged.
 
 ### Implementation References
 

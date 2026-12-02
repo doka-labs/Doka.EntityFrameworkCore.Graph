@@ -126,9 +126,10 @@ Reproduce this bounded matrix from the repository root with Docker available:
 
 ```sh
 DOKA_GRAPH_TEST_TARGET=all-mariadb dotnet test \
-  tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj \
-  --configuration Release \
-  --filter 'FullyQualifiedName~GraphFiniteColumnObservationTests|FullyQualifiedName~GraphNativeMetadataOriginTests|FullyQualifiedName~GraphNativeTableEpochTests'
+  --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests \
+  --configuration Release -- \
+  --filter-class "*GraphFiniteColumnObservationTests" --filter-class "*GraphNativeMetadataOriginTests" \
+  --filter-class "*GraphNativeTableEpochTests"
 ```
 
 Expected result: 123 passed, zero failed or skipped. This confirms the selected table/catalog/Host
@@ -196,6 +197,10 @@ grants, isolation, routing, transaction or temporary-table population automatica
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
+  the decision is unchanged.
+- 2026-11-29: Pointed the Host contract link to the provider setup guide, which
+  holds it; the decision is unchanged.
 
 ### Implementation References
 
@@ -205,7 +210,7 @@ grants, isolation, routing, transaction or temporary-table population automatica
 - [Native metadata origin tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphNativeMetadataOriginTests.cs).
 - [Native rollback cache-hit tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphNativeTableEpochTests.cs).
 - [Pinned native image manifest](../../docker/database-images.Dockerfile).
-- [Public Host contract](../../README.md#host-physical-mappings).
+- [Public Host contract](../guides/provider-setup.md#host-physical-mappings).
 
 The linked source and tests implement the bounded contract confirmed above. Native epoch coverage
 includes the tested official rollback schedule; it does not establish every other lifecycle transition.

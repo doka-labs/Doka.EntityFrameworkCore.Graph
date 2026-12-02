@@ -25,13 +25,13 @@ object and model for a new rental, and two contexts can share one native
 connection. Independent owner tables would permit overlap or let stale cleanup
 decrement a new rental's EF open reference.
 
-The shared implementation moves the existing two weak-table gates into one
-lease owner. Readonly rental/read adapters preserve strict read validation.
-Native callback reentry additionally needs a precise close/disposal contract:
-an interceptor can call back before EF publishes its close Task or while that
-Task is still incomplete. This record accepts the shared mechanism without extending DbContext thread
-safety. Current read, write, bootstrap and Host-save consumers retain their
-individual execution qualifications in the coverage ledger.
+The shared implementation moves the existing two weak-table gates into one lease
+owner. Readonly rental/read adapters preserve strict read validation. Native
+callback reentry additionally needs a precise close/disposal contract: an
+interceptor can call back before EF publishes its close Task or while that Task
+is still incomplete. This record accepts the shared mechanism without extending
+DbContext thread safety. Current read, write, bootstrap and Host-save consumers
+have their own tests.
 
 ## Decision Drivers
 
@@ -100,13 +100,12 @@ those four and the separately filtered 22-case lease run on MariaDB 12.3.3.
 That regression comparison does not count the old failures as successful
 native product executions.
 
-The separately composed 408-input foundation then built seven projects
-with zero warnings/errors and passed Core 58,041, common EF 187, main native
-1,669 and coexistence eight, with zero failures/skips. It retained the previous
-qualified model implementation; active adjacency/model changes were excluded.
-The [ledger](../evidence/coverage.md#failure-and-native-session-foundation) records the
-main 10.6.2 and isolated 10.6.3 provider profiles separately. The current whole
-product still needs one complete integrated gate.
+The separately composed 408-input foundation then built seven projects with zero
+warnings/errors and passed Core 58,041, common EF 187, main native 1,669 and
+coexistence eight, with zero failures/skips. It retained the previous qualified
+model implementation; active adjacency/model changes were excluded. The main
+10.6.2 and isolated 10.6.3 provider profiles were run separately. The current
+whole product still needs one complete integrated gate.
 
 The real NestedSet baseline runs both native registration orders on all four
 pinned MariaDB patches. It verifies NestedSetRelationalDatabase still owns
@@ -189,11 +188,11 @@ Maintaining one authority reduces semantic duplication; the distinct validation
 profiles and close states remain real review/test obligations.
 
 Productive mutation scopes consume raw lease failure facts and the outer
-boundary publishes [D-037](D-037-common-failures-and-boundary-metadata.md) metadata
-after required cleanup. Read acquisition can also aggregate primary/cleanup
-errors. Original/adjacency/maps/proof atomicity, guarded bootstrap, retained
-generations, Host proof lineage and generated output capture retain their own
-actual consumers and qualified runtime results in the coverage ledger.
+boundary publishes [D-037](D-037-common-failures-and-boundary-metadata.md)
+metadata after required cleanup. Read acquisition can also aggregate
+primary/cleanup errors. Original/adjacency/maps/proof atomicity, guarded
+bootstrap, retained generations, Host proof lineage and generated output capture
+retain their own actual consumers and tests.
 
 ### Re-evaluation Triggers
 
@@ -250,6 +249,9 @@ transaction, object incarnation or native database.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -258,9 +260,7 @@ transaction, object incarnation or native database.
 - [Native lease lifecycle controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphSessionLeaseTests.cs), [read-view controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphReadScopeTests.cs) and [session cleanup controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphSessionCleanupTests.cs).
 - [Real coexistence test](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Coexistence/GraphNestedSetCoexistenceTests.cs), [context](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Coexistence/GraphNestedSetCoexistenceContext.cs) and [isolated package profile](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests.csproj).
 - [Shared server/database fixture](../../tests/Shared/MySql/GraphDatabaseFixture.cs) and [pinned image catalog](../../docker/database-images.Dockerfile).
-- [Component qualification and remaining obligations](../evidence/coverage.md#failure-and-native-session-foundation).
-- Current productive integration is recorded in the [qualification ledger](../evidence/coverage.md);
-  the historical baseline read/package profile alone does not qualify later source.
+- Current productive integration is the TRX results of the CI and release runs; the historical baseline read/package profile alone does not qualify later source.
 
 ### Sources
 

@@ -63,6 +63,21 @@ internal interface IGraphProviderModelPolicy
         IConventionProperty property
     );
 
+    /// <summary>Renders a value as a native SQL literal of the given column mapping.</summary>
+    /// <param name="mapping">The selected mapping of the column the literal is compared with.</param>
+    /// <param name="value">The declared value.</param>
+    /// <returns>A literal that the server reads as the declared value.</returns>
+    string SqlLiteral(
+        RelationalTypeMapping mapping,
+        object? value
+    );
+
+    /// <summary>Identifies a server identity that refuses a supplied value in an ordinary insert.</summary>
+    /// <remarks>Graph never switches the server into accepting such values; it rejects the insert instead.</remarks>
+    bool RejectsSuppliedIdentity(
+        IConventionProperty property
+    );
+
     /// <summary>Captures a lossless native coordinate representation for a qualified address family.</summary>
     /// <remarks>Preserves native equality and every member's capacity; this is metadata, not row protection.</remarks>
     GraphNativeValueFacts CaptureAddressFamily(
@@ -102,6 +117,15 @@ internal interface IGraphProviderModelPolicy
         IConventionProperty principal,
         GraphConstantValue directed,
         GraphConstantValue undirected
+    );
+
+    /// <summary>Checks whether the native server accepts a foreign key between two mapped columns.</summary>
+    /// <param name="dependent">The referencing column.</param>
+    /// <param name="principal">The referenced column.</param>
+    /// <returns>Whether a native foreign key between their actual store domains can be satisfied.</returns>
+    bool ForeignKeyColumnsMatch(
+        IConventionProperty dependent,
+        IConventionProperty principal
     );
 
     /// <summary>Identifies the provider-qualified mapping shape used to distinguish compatible layouts.</summary>

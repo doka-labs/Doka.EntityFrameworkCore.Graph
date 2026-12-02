@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal static partial class GraphNodeIndexKeyOrder
 {
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Captures the native parameter representation before either storage form compares an operand.</summary>
     internal static void NormalizeInput(
         GraphKeyDescriptor key,
@@ -43,6 +45,8 @@ internal static partial class GraphNodeIndexKeyOrder
         }
     }
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     private static object NormalizeNativeClock(
         object value,
         string? storeType,
@@ -128,6 +132,8 @@ internal static partial class GraphNodeIndexKeyOrder
         return new DateTime(ticks, value.Kind);
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     /// <summary>Checks captured operands using their selected converter's native representation.</summary>
     private static void ValidateInput(
         GraphKeyDescriptor key,

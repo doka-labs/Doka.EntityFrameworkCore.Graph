@@ -2,12 +2,19 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphAdjacencyValidation
 {
+    // WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls):
+    // a synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+    // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
     /// <summary>Reads complete private-role scalar pages through their actual mapped primary order.</summary>
     internal sealed class RoleCursor : IDisposable
     {
         private readonly ulong _generation;
         private readonly IReadOnlyList<IProperty> _locator;
+
         private readonly MySqlGraphWriteProtection.MaintenanceScope _scope;
+
+        // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and
+        // ADO.NET exchange them as object.
         private object?[]? _after;
         private bool _disposed;
         private bool _ended;
@@ -50,6 +57,8 @@ internal static partial class MySqlGraphAdjacencyValidation
 
         internal IQueryable CurrentQuery() => Query(includePosition: false);
 
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         internal async ValueTask<MySqlGraphRows<object?[]>?> ReadAsync(
             CancellationToken cancellationToken
         )
@@ -113,7 +122,7 @@ internal static partial class MySqlGraphAdjacencyValidation
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             var protection = _scope.Protection;
-            var parameters = new List<MySqlGraphParameter>();
+            List<MySqlGraphParameter> parameters = [];
             var scope = protection.ScopeValues(Table);
             scope.Add(Table.Property("Generation"), _generation);
             var sql = $$"""

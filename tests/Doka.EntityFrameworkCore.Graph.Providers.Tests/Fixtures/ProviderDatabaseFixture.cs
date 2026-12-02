@@ -30,7 +30,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
             await lifetimeCancellation.CancelAsync();
         }
 
-        var failures = new List<Exception>();
+        List<Exception> failures = [];
 
         foreach (var database in _databases.Values)
         {
@@ -295,8 +295,3 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
         }
     }
 }
-
-internal sealed record ProviderServer(
-    IContainer Container,
-    string Administration
-);

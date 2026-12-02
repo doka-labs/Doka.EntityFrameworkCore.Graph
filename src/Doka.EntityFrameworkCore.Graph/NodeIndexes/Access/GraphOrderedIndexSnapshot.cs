@@ -1,12 +1,15 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Reads one captured ordered index generation without changing graph relationships.</summary>
 /// <typeparam name="TGraphKey">The complete graph-instance key.</typeparam>
 /// <typeparam name="TNodeKey">The complete node key.</typeparam>
 /// <typeparam name="TSortKey">The declared scalar or composite sort key.</typeparam>
 /// <remarks>Results contain captured index values and references, not historical Host entities.</remarks>
 [PublicAPI]
-public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey> : IDisposable
+public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>
+    : IDisposable, IGraphNodeIndexProcessGeneration
     where TGraphKey : notnull
     where TNodeKey : notnull
 {
@@ -70,6 +73,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         _stored = null;
         _pin?.Dispose();
     }
+
+    void IGraphNodeIndexProcessGeneration.Invalidate() => Invalidate();
 
     /// <summary>Retains captured data while applying the current call budgets to subsequent terminals.</summary>
     internal GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey> Rebind(
@@ -148,54 +153,54 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                 cancellationToken));
     }
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the first entry in the configured total order.</summary>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The minimum entry, or null for an empty generation.</returns>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> MinimumAsync(
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(false), Navigation.Minimum, default, cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the last entry in the configured total order.</summary>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The maximum entry, or null for an empty generation.</returns>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> MaximumAsync(
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(true), Navigation.Maximum, default, cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the preceding node, including duplicate keys resolved by the captured node order.</summary>
     /// <param name="reference">The required indexed node in this complete graph.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The predecessor, or null when the node is first.</returns>
     /// <exception cref="KeyNotFoundException">The required node is not indexed.</exception>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> PredecessorAsync(
         NodeReference<TGraphKey, TNodeKey> reference,
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(true), Navigation.Predecessor, reference, cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the following node, including duplicate keys resolved by the captured node order.</summary>
     /// <param name="reference">The required indexed node in this complete graph.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The successor, or null when the node is last.</returns>
     /// <exception cref="KeyNotFoundException">The required node is not indexed.</exception>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> SuccessorAsync(
         NodeReference<TGraphKey, TNodeKey> reference,
         CancellationToken cancellationToken
     ) => FirstAsync(new Selection(false), Navigation.Successor, reference, cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the first entry whose key is at or after the supplied key in configured order.</summary>
     /// <param name="sortKey">The declared boundary key.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The lower-bound entry, or null when no entry qualifies.</returns>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> LowerBoundAsync(
         TSortKey sortKey,
         CancellationToken cancellationToken
@@ -205,12 +210,12 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         default,
         cancellationToken);
 
+    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
+    // ValueTask allocates 112 bytes less per completed call than Task.
     /// <summary>Finds the first entry whose key is strictly after the supplied key in configured order.</summary>
     /// <param name="sortKey">The declared boundary key.</param>
     /// <param name="cancellationToken">Cancels navigation and database work.</param>
     /// <returns>The upper-bound entry, or null when no entry qualifies.</returns>
-    // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
-    // ValueTask allocates 112 bytes less per completed call than Task.
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> UpperBoundAsync(
         TSortKey sortKey,
         CancellationToken cancellationToken
@@ -230,10 +235,10 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         var positionBinding = PositionBinding(selection);
         var projection = new GraphNodeIndexProjectionBinding<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>(
             _binding.Host,
-            _binding.Graph.Key,
+            _binding.GraphInstance,
             _binding.Descriptor,
             _binding.Platform,
-            static value => value.Reference.Key,
+            static (value, key) => GraphRelationalProjection.Split(key, value.Reference.Key),
             (session, execution, cancellationToken) => _process is { } process
                 ? new GraphNodeIndexStreams<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>(
                     processRead(process, execution, cancellationToken))
@@ -290,7 +295,7 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
             return default!;
         }
 
-        return (TSortKey)GraphRelationalProjection.Compose(SortKey, values);
+        return GraphRelationalProjection.Compose<TSortKey>(SortKey, values);
     }
 
     private void Validate()
@@ -331,6 +336,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
 
     private sealed class Selection
     {
+        // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them
+        // as object.
         internal Selection(
             bool reverse,
             object?[]? lower = null,

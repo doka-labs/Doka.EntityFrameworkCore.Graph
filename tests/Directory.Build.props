@@ -19,8 +19,12 @@
     <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
 
-    <!-- WHY: One shared testconfig.json supplies the coverage filter and format to every test application.
-         Coverlet reads only active commandLineOptions; coverage still starts only with the coverlet switch. -->
+    <!-- WHY: One shared testconfig.json supplies the coverage filter and format to every test application;
+         coverage still starts only with the coverlet switch. The settings sit under platformOptions.Coverlet, which
+         coverlet.MTP treats as authoritative: as command-line options it would also exclude every assembly named
+         like a package in deps.json, and the Doka.EntityFrameworkCore.* packages there became the filter
+         [Doka.EntityFrameworkCore.*]*, which excluded five of the six product assemblies.
+         https://github.com/coverlet-coverage/coverlet/blob/v10.1.1/Documentation/Coverlet.MTP.Integration.md -->
     <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --config-file $(MSBuildThisFileDirectory)Shared/testconfig.json</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 

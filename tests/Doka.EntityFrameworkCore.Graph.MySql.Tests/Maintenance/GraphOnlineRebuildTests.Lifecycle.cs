@@ -110,8 +110,8 @@ public sealed partial class GraphOnlineRebuildTests
             .Count(table => table.Role is GraphAdjacencyTableRole.CompactNode
                 or GraphAdjacencyTableRole.CompactOriginal);
 
-        var headers = new List<OnlineHeader> { await ReadOnlineHeaderAsync(caller, cancellationToken) };
-        var valid = new List<bool> { await ValidateLifecycleAsync(database, scope, cancellationToken) };
+        List<OnlineHeader> headers = [await ReadOnlineHeaderAsync(caller, cancellationToken)];
+        List<bool> valid = [await ValidateLifecycleAsync(database, scope, cancellationToken)];
 
         await scope(caller, 7L)
             .Maintenance()

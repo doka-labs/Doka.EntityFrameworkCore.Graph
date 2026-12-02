@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks;
 
+// WHY: Releasing it runs database I/O (dropping the SQLite, MySQL and PostgreSQL benchmark databases), which this code
+// performs only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
 /// <summary>Owns one benchmark-case engine and isolated database outside the measured operation.</summary>
 internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
 {
@@ -110,37 +112,10 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
                 var target = ProviderTarget.Resolve(engine);
                 var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
                 GraphContainerPolicy.InitializeDocker();
-                database._postgres = new ContainerBuilder(target.Image!)
-                    .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
-                    .WithCommand(GraphContainerPolicy.PostgresArguments)
-                    .WithEnvironment("POSTGRES_USER", "graph")
-                    .WithEnvironment("POSTGRES_PASSWORD", password)
-                    .WithEnvironment("POSTGRES_DB", "graph_bootstrap")
-                    .WithPortBinding(5432, true)
-                    .WithCreateParameterModifier(parameters =>
-                    {
-                        GraphContainerPolicy.ConfigureMemory(parameters, GraphContainerPolicy.PostgresMemoryBytes);
-                        Loopback(parameters.HostConfig?.PortBindings, "5432/tcp");
-                    })
-                    .WithWaitStrategy(
-                        Wait
-                            .ForUnixContainer()
-                            .UntilMessageIsLogged("database system is ready to accept connections")
-                            .UntilInternalTcpPortIsAvailable(5432))
-                    .Build();
+                database._postgres = CreatePostgres(target.Image!, password);
 
                 await database._postgres.StartAsync(ct: cancellationToken);
-                var connection = new NpgsqlConnectionStringBuilder
-                {
-                    Host = database._postgres.Hostname,
-                    Port = database._postgres.GetMappedPublicPort(5432),
-                    Username = "graph",
-                    Password = password,
-                    Database = "graph_bootstrap",
-                    Pooling = false,
-                    Timeout = 0,
-                    CommandTimeout = GraphTestExecutionPolicy.CommandTimeoutSeconds,
-                };
+                var connection = PostgresConnection(database._postgres, password);
 
                 await using (var administration = new NpgsqlConnection(connection.ConnectionString))
                 {
@@ -192,6 +167,43 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
             throw;
         }
     }
+
+    private static IContainer CreatePostgres(
+        string image,
+        string password
+    ) => new ContainerBuilder(image)
+        .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
+        .WithCommand(GraphContainerPolicy.PostgresArguments)
+        .WithEnvironment("POSTGRES_USER", "graph")
+        .WithEnvironment("POSTGRES_PASSWORD", password)
+        .WithEnvironment("POSTGRES_DB", "graph_bootstrap")
+        .WithPortBinding(5432, true)
+        .WithCreateParameterModifier(parameters =>
+        {
+            GraphContainerPolicy.ConfigureMemory(parameters, GraphContainerPolicy.PostgresMemoryBytes);
+            Loopback(parameters.HostConfig?.PortBindings, "5432/tcp");
+        })
+        .WithWaitStrategy(
+            Wait
+                .ForUnixContainer()
+                .UntilMessageIsLogged("database system is ready to accept connections")
+                .UntilInternalTcpPortIsAvailable(5432))
+        .Build();
+
+    private static NpgsqlConnectionStringBuilder PostgresConnection(
+        IContainer container,
+        string password
+    ) => new()
+    {
+        Host = container.Hostname,
+        Port = container.GetMappedPublicPort(5432),
+        Username = "graph",
+        Password = password,
+        Database = "graph_bootstrap",
+        Pooling = false,
+        Timeout = 0,
+        CommandTimeout = GraphTestExecutionPolicy.CommandTimeoutSeconds,
+    };
 
     private static void ValidateEngine(
         string engine
@@ -361,57 +373,4 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
             bindings[index].HostIP = "127.0.0.1";
         }
     }
-}
-
-/// <summary>Binds one benchmark-case model using the ordinary provider service path.</summary>
-public sealed class GraphBenchmarkContext : DbContext
-{
-    private readonly Action<ModelBuilder> _configure;
-
-    /// <summary>Creates a benchmark Host over its case-owned options and model configuration.</summary>
-    public GraphBenchmarkContext(
-        DbContextOptions<GraphBenchmarkContext> options,
-        Action<ModelBuilder> configure
-    )
-        : base(options)
-    {
-        _configure = configure;
-    }
-
-    internal object ConfigurationIdentity => _configure;
-
-    /// <inheritdoc />
-    protected override void OnModelCreating(
-        ModelBuilder modelBuilder
-    )
-    {
-        _configure(modelBuilder);
-
-        if (Database.ProviderName is "Doka.EntityFrameworkCore.MySql")
-        {
-            // WHY: These owned native fixtures use transactional InnoDB tables. Declare that
-            // physical contract on each principal before Graph qualifies original/endpoint witnesses.
-            foreach (var entity in modelBuilder.Model.GetEntityTypes())
-            {
-                var builder = entity.HasSharedClrType
-                    ? modelBuilder.SharedTypeEntity(entity.Name, entity.ClrType)
-                    : modelBuilder.Entity(entity.ClrType);
-
-                builder.UseStorageEngine("InnoDB");
-            }
-        }
-    }
-}
-
-/// <summary>Keeps intentional representation profiles distinct within an ordinary EF service root.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class GraphBenchmarkModelCacheKey : IModelCacheKeyFactory
-{
-    /// <inheritdoc />
-    public object Create(
-        DbContext context,
-        bool designTime
-    ) => context is GraphBenchmarkContext graph
-        ? (context.GetType(), graph.ConfigurationIdentity, designTime)
-        : (context.GetType(), designTime);
 }

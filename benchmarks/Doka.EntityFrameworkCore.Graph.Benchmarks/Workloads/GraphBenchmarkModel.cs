@@ -27,6 +27,15 @@ internal static class GraphBenchmarkModel
         bool temporal = false
     )
     {
+        ConfigureHost(model);
+        ConfigureSections(model, temporal);
+        ConfigureGraph(model, installed, temporal);
+    }
+
+    private static void ConfigureHost(
+        ModelBuilder model
+    )
+    {
         var instance = model
             .Entity<BenchmarkInstance>()
             .ToTable("BenchmarkInstances");
@@ -88,7 +97,13 @@ internal static class GraphBenchmarkModel
             .Property(row => row.Payload)
             .HasMaxLength(80)
             .HasDefaultValue("seed");
+    }
 
+    private static void ConfigureSections(
+        ModelBuilder model,
+        bool temporal
+    )
+    {
         if (temporal)
         {
             var section = model
@@ -108,7 +123,14 @@ internal static class GraphBenchmarkModel
         {
             model.Ignore<BenchmarkDurationSection>();
         }
+    }
 
+    private static void ConfigureGraph(
+        ModelBuilder model,
+        bool installed,
+        bool temporal
+    )
+    {
         model.HasGraph<BenchmarkGraph>(graph =>
         {
             graph
@@ -201,61 +223,4 @@ internal static class GraphBenchmarkModel
                 cancellationToken);
         }
     }
-}
-
-/// <summary>Names the benchmark's explicitly mapped scalar graph.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class BenchmarkGraph : GraphAccess<long, long, long>
-{
-    /// <summary>Names the benchmark's explicitly mapped creation payload.</summary>
-    public static GraphData<BenchmarkPayload> Data { get; } = new("benchmark.payload");
-}
-
-/// <summary>Supplies typed creation data independently of its structural edge input.</summary>
-/// <param name="Payload">The Host value mapped onto the new original.</param>
-public sealed record BenchmarkPayload(string Payload);
-
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class BenchmarkInstance
-{
-    public long Id { get; set; }
-}
-
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class BenchmarkNode
-{
-    public long Id { get; set; }
-    public long GraphId { get; set; }
-}
-
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class BenchmarkEdge
-{
-    public long Id { get; set; }
-    public long GraphId { get; set; }
-    public long Source { get; set; }
-    public long Target { get; set; }
-    public long LongCost { get; set; } = 1;
-    public decimal DecimalCost { get; set; } = 1;
-    public long SignedCost { get; set; } = 1;
-    public decimal SignedDecimalCost { get; set; } = 1;
-    public long DurationTicks { get; set; } = 20;
-    public DateTime Start { get; set; } = GraphBenchmarkModel.Epoch;
-    public DateTime End { get; set; } = GraphBenchmarkModel.Epoch.AddDays(1);
-    public string Payload { get; set; } = "seed";
-}
-
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class BenchmarkDurationSection
-{
-    public long Id { get; set; }
-    public long GraphId { get; set; }
-    public long EdgeId { get; set; }
-    public DateTime Start { get; set; }
-    public DateTime End { get; set; }
-    public GraphDurationSectionKind Kind { get; set; }
-    public TimeSpan BaseDuration { get; set; }
-    public DateTime Origin { get; set; }
-    public long Change { get; set; }
-    public long Elapsed { get; set; } = 1;
 }

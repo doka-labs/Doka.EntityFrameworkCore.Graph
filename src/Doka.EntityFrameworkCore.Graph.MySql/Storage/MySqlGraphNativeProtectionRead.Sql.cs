@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Builds qualified native range and bounded page SQL from actual mapped operands.</summary>
 internal sealed partial class MySqlGraphNativeProtectionRead
 {
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static (string Sql, IReadOnlyList<MySqlGraphParameter> Parameters) BuildRead(
         MySqlGraphMutationScope scope,
         MySqlGraphMutationTable table,
@@ -17,7 +19,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         bool forceIndex = true
     )
     {
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var selected = Snapshot(values);
         var predicate = table.Match(selected, parameters);
         Dictionary<IProperty, object?>? alternative = null;
@@ -53,37 +55,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
 
         if (comparisons is { Count: > 0 })
         {
-            var comparedColumns = new StringBuilder(columns);
-
-            // WHY: Append comparisons SQL fragments in their current coordinate order within BuildRead.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var position = 0; position < comparisons.Count; position++)
-            {
-                var item = comparisons[position];
-
-                if (!table.Properties.Contains(item.Column)
-                    || !ReferenceEquals(item.ExpectedProperty.DeclaringType.Model, table.Metadata.Model))
-                {
-                    throw Invariant("A native comparison requires actual mapped table and expected properties.");
-                }
-
-                var name = "comparison" + parameters.Count.ToString(CultureInfo.InvariantCulture);
-                parameters.Add(
-                    new MySqlGraphParameter(
-                        name,
-                        item.ExpectedProperty.GetRelationalTypeMapping(),
-                        MySqlGraphProjection.Snapshot(item.ExpectedProperty, item.Value),
-                        item.ExpectedProperty.IsNullable));
-
-                comparedColumns
-                    .Append(", (")
-                    .Append(table.Column(item.Column))
-                    .Append(" <=> @")
-                    .Append(name)
-                    .Append(')');
-            }
-
-            columns = comparedColumns.ToString();
+            columns = AppendComparisons(table, columns, comparisons, parameters);
         }
 
         var index = forcedIndex is null
@@ -107,6 +79,48 @@ internal sealed partial class MySqlGraphNativeProtectionRead
             """;
 
         return (sql, parameters);
+    }
+
+    // WHY: Comparison operands carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+    // object.
+    private static string AppendComparisons(
+        MySqlGraphMutationTable table,
+        string columns,
+        IReadOnlyList<Comparison> comparisons,
+        List<MySqlGraphParameter> parameters
+    )
+    {
+        var comparedColumns = new StringBuilder(columns);
+
+        // WHY: Append comparisons SQL fragments in their current coordinate order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var position = 0; position < comparisons.Count; position++)
+        {
+            var item = comparisons[position];
+
+            if (!table.Properties.Contains(item.Column)
+                || !ReferenceEquals(item.ExpectedProperty.DeclaringType.Model, table.Metadata.Model))
+            {
+                throw Invariant("A native comparison requires actual mapped table and expected properties.");
+            }
+
+            var name = "comparison" + parameters.Count.ToString(CultureInfo.InvariantCulture);
+            parameters.Add(
+                new MySqlGraphParameter(
+                    name,
+                    item.ExpectedProperty.GetRelationalTypeMapping(),
+                    MySqlGraphProjection.Snapshot(item.ExpectedProperty, item.Value),
+                    item.ExpectedProperty.IsNullable));
+
+            comparedColumns
+                .Append(", (")
+                .Append(table.Column(item.Column))
+                .Append(" <=> @")
+                .Append(name)
+                .Append(')');
+        }
+
+        return comparedColumns.ToString();
     }
 
     private static void ValidatePage(
@@ -133,6 +147,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static (string Sql, IReadOnlyList<MySqlGraphParameter> Parameters) BuildPageSql(
         MySqlGraphMutationScope scope,
         MySqlGraphMutationTable table,

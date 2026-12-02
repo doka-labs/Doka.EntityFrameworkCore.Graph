@@ -53,7 +53,7 @@ internal static class GraphDurationTestFixtures
         int width
     )
     {
-        var sections = new List<GraphDurationSection>();
+        List<GraphDurationSection> sections = [];
 
         for (var tick = 0; tick < width; tick++)
         {
@@ -73,7 +73,7 @@ internal static class GraphDurationTestFixtures
         int width
     )
     {
-        var windows = new List<GraphTimeWindow>();
+        List<GraphTimeWindow> windows = [];
 
         for (var tick = 0; tick < width; tick++)
         {

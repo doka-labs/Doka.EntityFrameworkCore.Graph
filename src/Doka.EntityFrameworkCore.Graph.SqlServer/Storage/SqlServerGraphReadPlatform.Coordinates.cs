@@ -33,14 +33,20 @@ internal sealed partial class SqlServerGraphReadPlatform
                     AND c.name = @column
                     """;
 
-                await using var command = Lease.CreateCommand(sql, cancellationToken);
+                var command = Lease.CreateCommand(sql, cancellationToken);
+                await using var commandDisposal = command.ConfigureAwait(false);
                 AddParameter(command, "type", mapping.StoreTypeNameBase);
                 AddParameter(command, "table", qualified);
                 AddParameter(command, "column", address.Column);
-                await using var reader = await command
+                var reader = await command
                     .ExecuteReaderAsync(cancellationToken)
                     .ConfigureAwait(false);
 
+                await using var readerDisposal = reader.ConfigureAwait(false);
+
+                // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+                // not block; the async overload would only add a state machine per cell.
+                // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
                 if (!await reader
                         .ReadAsync(cancellationToken)
                         .ConfigureAwait(false)
@@ -86,7 +92,7 @@ internal sealed partial class SqlServerGraphReadPlatform
             return result ?? throw DomainConflict();
         }
 
-        protected override ValueTask ValidateDeclaredCoordinateAsync(
+        protected override Task ValidateDeclaredCoordinateAsync(
             GraphPropertyDescriptor declaration,
             GraphRelationalCoordinateFacts actual,
             CancellationToken cancellationToken
@@ -105,7 +111,7 @@ internal sealed partial class SqlServerGraphReadPlatform
                 }
             }
 
-            return ValueTask.CompletedTask;
+            return Task.CompletedTask;
         }
 
         protected override async ValueTask<GraphRelationalCoordinateFacts> CaptureVirtualCoordinateAsync(
@@ -121,11 +127,14 @@ internal sealed partial class SqlServerGraphReadPlatform
                 WHERE user_type_id = TYPE_ID(@type)
                 """;
 
-            await using var command = Lease.CreateCommand(sql, cancellationToken);
+            var command = Lease.CreateCommand(sql, cancellationToken);
+            await using var commandDisposal = command.ConfigureAwait(false);
             AddParameter(command, "type", mapping.StoreTypeNameBase);
-            await using var reader = await command
+            var reader = await command
                 .ExecuteReaderAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+            await using var readerDisposal = reader.ConfigureAwait(false);
 
             if (!await reader
                 .ReadAsync(cancellationToken)

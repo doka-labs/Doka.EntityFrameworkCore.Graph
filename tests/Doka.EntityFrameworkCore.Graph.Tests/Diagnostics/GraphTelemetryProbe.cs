@@ -1,16 +1,10 @@
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
-/// <summary>Serializes listener-sensitive tests without changing production instrumentation.</summary>
-[CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class GraphTelemetryIsolation
-{
-    /// <summary>Gets the isolated listener test collection name.</summary>
-    public const string Name = "Graph native telemetry";
-}
-
 /// <summary>Collects only this test's actual execution flow, never unrelated test payloads.</summary>
 internal sealed class GraphTelemetryProbe : IDisposable
 {
+    // WHY: The ActivitySource and Meter listeners are process-wide and receive no test context; AsyncLocal keeps this
+    // probe to the current test's asynchronous flow.
     private static readonly AsyncLocal<object?> s_owner = new();
     private readonly ActivityListener _activities;
     private readonly MeterListener _metrics;
@@ -88,49 +82,4 @@ internal sealed class GraphTelemetryProbe : IDisposable
         double Value,
         KeyValuePair<string, object?>[] Tags
     );
-}
-
-/// <summary>Injects actual framework callback failures after Activity has changed its ambient context.</summary>
-internal sealed class GraphTelemetryThrowingListener : IDisposable
-{
-    private readonly ActivityListener _listener;
-
-    internal GraphTelemetryThrowingListener(
-        bool failStarted,
-        bool failStopped
-    )
-    {
-        _listener = new ActivityListener
-        {
-            ShouldListenTo = static source => source.Name == GraphTelemetry.ActivitySourceName,
-            Sample = static (ref _) =>
-                ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStarted = activity =>
-            {
-                Started = activity;
-
-                if (failStarted)
-                {
-                    throw Failure;
-                }
-            },
-            ActivityStopped = activity =>
-            {
-                Stopped = activity;
-
-                if (failStopped)
-                {
-                    throw Failure;
-                }
-            },
-        };
-
-        ActivitySource.AddActivityListener(_listener);
-    }
-
-    internal Exception Failure { get; } = new InvalidOperationException("Host telemetry callback failure");
-    internal Activity? Started { get; private set; }
-    internal Activity? Stopped { get; private set; }
-
-    public void Dispose() => _listener.Dispose();
 }

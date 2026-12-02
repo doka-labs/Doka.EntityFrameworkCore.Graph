@@ -57,38 +57,7 @@ internal abstract partial class GraphRelationalModelPolicy
             ?? throw Unsupported("A native model fingerprint requires the captured source model.");
 
         var selected = GraphModelFactSelection.SelectedProperties(descriptor);
-        var selectedSet = selected.ToHashSet();
-        var names = descriptor
-            .Sources
-            .Select(source => source.Metadata.Name)
-            .Concat(
-                descriptor.HostReadProofs.Count == 0
-                    ? Enumerable.Empty<string>()
-                    : selected.Select(property => property.DeclaringType.Name))
-            .Concat(
-                descriptor
-                    .Sources
-                    .Where(source => source.PrivateProofs is not null)
-                    .Select(source => GraphConstraintReconciler.ProofEntityName(descriptor.Identity, source.Path)))
-            .Concat(descriptor.Workset.InstalledObservedEntities.Select(entity => entity.Name))
-            .Concat(descriptor.Workset.InstalledResultStorageEntities.Select(entity => entity.Name))
-            .Concat(descriptor.Adjacency?.Tables.Select(table => table.EntityName) ?? [])
-            .Distinct(StringComparer.Ordinal);
-
-        if (descriptor.PrivateInstanceProofs is not null)
-        {
-            names = names.Append(GraphConstraintReconciler.ProofEntityName(descriptor.Identity, null));
-        }
-
-        var entities = names
-
-            // WHY: The type pattern binds the checked value directly; an 'as' cast would hide the type test.
-            // ReSharper disable once ReplaceConditionalExpressionWithNullCoalescing
-            .Select(name => model.FindEntityType(name) is IConventionEntityType entity
-                ? entity
-                : throw Unsupported("A native fingerprint must inspect the original convention model."))
-            .ToArray();
-
+        var entities = GraphModelFingerprint.Entities(descriptor, model, selected);
         var facts = CaptureEntities(
             entities,
             selected,
@@ -106,7 +75,24 @@ internal abstract partial class GraphRelationalModelPolicy
                     .OfType<IConventionNavigation>()));
 
         var builder = new StringBuilder();
+        AppendProperties(builder, model, facts, selected.ToHashSet());
+        GraphModelFingerprint.AppendIndexes(builder, facts);
+        GraphModelFingerprint.Add(
+            builder,
+            facts.RequiresAccessPathQualification.ToString(CultureInfo.InvariantCulture));
 
+        GraphModelFingerprint.AppendChecks(builder, entities);
+
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+    }
+
+    private void AppendProperties(
+        StringBuilder builder,
+        IReadOnlyModel model,
+        GraphProviderModelFacts facts,
+        HashSet<IReadOnlyProperty> selectedSet
+    )
+    {
         foreach (var property in facts
             .Properties
             .OrderBy(property => property.EntityName, StringComparer.Ordinal)
@@ -114,108 +100,39 @@ internal abstract partial class GraphRelationalModelPolicy
             .ThenBy(property => property.Schema, StringComparer.Ordinal)
             .ThenBy(property => property.TableName, StringComparer.Ordinal))
         {
-            Add(property.EntityName);
-            Add(property.PropertyName);
-            Add(property.Schema);
-            Add(property.TableName);
-            Add(property.ColumnName);
-            Add(property.ColumnType);
-            Add(property.Collation);
-            Add(property.CharacterSet?.AnnotationName);
-            Add(property.CharacterSet?.Value);
-            Add(property.ProviderClrType?.AssemblyQualifiedName);
-            Add(property.IsNullable.ToString(CultureInfo.InvariantCulture));
-            Add(property.MaxLength?.ToString(CultureInfo.InvariantCulture));
-            Add(property.Precision?.ToString(CultureInfo.InvariantCulture));
-            Add(property.Scale?.ToString(CultureInfo.InvariantCulture));
-            Add(property.Unicode?.ToString(CultureInfo.InvariantCulture));
-            Add(property.ExpectedStagingDefaultSql);
+            GraphModelFingerprint.Add(builder, property.EntityName);
+            GraphModelFingerprint.Add(builder, property.PropertyName);
+            GraphModelFingerprint.Add(builder, property.Schema);
+            GraphModelFingerprint.Add(builder, property.TableName);
+            GraphModelFingerprint.Add(builder, property.ColumnName);
+            GraphModelFingerprint.Add(builder, property.ColumnType);
+            GraphModelFingerprint.Add(builder, property.Collation);
+            GraphModelFingerprint.Add(builder, property.CharacterSet?.AnnotationName);
+            GraphModelFingerprint.Add(builder, property.CharacterSet?.Value);
+            GraphModelFingerprint.Add(builder, property.ProviderClrType?.AssemblyQualifiedName);
+            GraphModelFingerprint.Add(builder, property.IsNullable.ToString(CultureInfo.InvariantCulture));
+            GraphModelFingerprint.Add(builder, property.MaxLength?.ToString(CultureInfo.InvariantCulture));
+            GraphModelFingerprint.Add(builder, property.Precision?.ToString(CultureInfo.InvariantCulture));
+            GraphModelFingerprint.Add(builder, property.Scale?.ToString(CultureInfo.InvariantCulture));
+            GraphModelFingerprint.Add(builder, property.Unicode?.ToString(CultureInfo.InvariantCulture));
+            GraphModelFingerprint.Add(builder, property.ExpectedStagingDefaultSql);
             var metadata = model
                     .FindEntityType(property.EntityName)
                     ?.FindProperty(property.PropertyName)
                 ?? throw Unsupported("A consumed native graph property was removed after capture.");
 
             var mapping = Mapping((IConventionProperty)metadata);
-            Add(
+            GraphModelFingerprint.Add(
+                builder,
                 selectedSet.Contains(metadata)
                     ? mapping.Converter?.ConvertToProviderExpression.ToString()
                     : null);
 
-            Add(
+            GraphModelFingerprint.Add(
+                builder,
                 selectedSet.Contains(metadata)
                     ? mapping.Converter?.ConvertFromProviderExpression.ToString()
                     : null);
-        }
-
-        foreach (var index in facts
-            .Indexes
-            .OrderBy(index => index.EntityName, StringComparer.Ordinal)
-            .ThenBy(index => index.IsPrincipalKey)
-            .ThenBy(index => index.Name, StringComparer.Ordinal))
-        {
-            Add(index.EntityName);
-            Add(index.Name);
-            Add(index.IsPrincipalKey.ToString(CultureInfo.InvariantCulture));
-            Add(index.IsUnique.ToString(CultureInfo.InvariantCulture));
-            Add(index.SupportsLeftPrefix.ToString(CultureInfo.InvariantCulture));
-            Add(index.HasPrefixLengths.ToString(CultureInfo.InvariantCulture));
-            Add(index.HasUnsupportedOptions.ToString(CultureInfo.InvariantCulture));
-            Add(index.Reason);
-            Add(string.Join("\0", index.Properties));
-            Add(
-                index.Descending is null
-                    ? null
-                    : string.Join(
-                        ",",
-                        index.Descending
-                            .Select(value => value.ToString(CultureInfo.InvariantCulture))));
-
-            Add(
-                index.PrefixLengths is null
-                    ? null
-                    : string.Join(
-                        ",",
-                        index.PrefixLengths
-                            .Select(value => value.ToString(CultureInfo.InvariantCulture))));
-
-            Add(index.Filter);
-            Add(index.FullText.ToString(CultureInfo.InvariantCulture));
-            Add(index.Spatial.ToString(CultureInfo.InvariantCulture));
-            Add(index.WithoutOverlaps.ToString(CultureInfo.InvariantCulture));
-        }
-
-        Add(facts.RequiresAccessPathQualification.ToString(CultureInfo.InvariantCulture));
-
-        foreach (var check in entities
-            .SelectMany(entity => entity.GetCheckConstraints())
-            .Where(check => check.ModelName.StartsWith("DGCK_", StringComparison.Ordinal)
-                || check.ModelName.StartsWith("DGAC_", StringComparison.Ordinal)
-                || check.ModelName.StartsWith("DGCL_", StringComparison.Ordinal))
-            .OrderBy(check => check.ModelName, StringComparer.Ordinal))
-        {
-            Add(check.ModelName);
-            Add(check.Name);
-            Add(check.Sql);
-        }
-
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
-
-        void Add(
-            string? value
-        )
-        {
-            if (value is null)
-            {
-                builder.Append("-;");
-
-                return;
-            }
-
-            builder
-                .Append(value.Length.ToString(CultureInfo.InvariantCulture))
-                .Append(':')
-                .Append(value)
-                .Append(';');
         }
     }
 
@@ -227,8 +144,8 @@ internal abstract partial class GraphRelationalModelPolicy
         IReadOnlyList<GraphNativePropertyFacts>? projectionFacts = null
     )
     {
-        var properties = new List<GraphNativePropertyFacts>();
-        var indexes = new List<GraphNativeIndexFacts>();
+        List<GraphNativePropertyFacts> properties = [];
+        List<GraphNativeIndexFacts> indexes = [];
         var selected = selectedProperties.ToHashSet();
         var conditional = false;
 
@@ -386,7 +303,7 @@ internal abstract partial class GraphRelationalModelPolicy
         IEnumerable<IConventionNavigation> navigations
     )
     {
-        var properties = new List<GraphNativePropertyFacts>();
+        List<GraphNativePropertyFacts> properties = [];
 
         foreach (var foreign in navigations
             .Select(navigation => navigation.ForeignKey)

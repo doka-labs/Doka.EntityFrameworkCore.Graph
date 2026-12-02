@@ -7,7 +7,7 @@ internal sealed partial class PostgresGraphReadPlatform
         private HashSet<(string? Schema, string Table)>? _tables;
 
         /// <summary>Checks the actual resolved source relations inside the existing native read view.</summary>
-        private async ValueTask RequireTablesAsync(
+        private async Task RequireTablesAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )
@@ -41,14 +41,17 @@ internal sealed partial class PostgresGraphReadPlatform
                     WHERE c.oid = pg_catalog.to_regclass(@address)
                     """;
 
-                await using var command = Lease.CreateCommand(sql, cancellationToken);
+                var command = Lease.CreateCommand(sql, cancellationToken);
+                await using var commandDisposal = command.ConfigureAwait(false);
                 var parameter = command.CreateParameter();
                 parameter.ParameterName = "address";
                 parameter.Value = address;
                 command.Parameters.Add(parameter);
-                await using var reader = await command
+                var reader = await command
                     .ExecuteReaderAsync(cancellationToken)
                     .ConfigureAwait(false);
+
+                await using var readerDisposal = reader.ConfigureAwait(false);
 
                 if (!await reader
                         .ReadAsync(cancellationToken)

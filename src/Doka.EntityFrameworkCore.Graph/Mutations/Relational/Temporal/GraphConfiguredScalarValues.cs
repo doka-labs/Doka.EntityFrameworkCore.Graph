@@ -15,6 +15,8 @@ internal static class GraphConfiguredScalarValues
         || (role.Kind is GraphRoleKind.DurationRead or GraphRoleKind.ValidityPresence
             && (role.Flags & GraphRoleFlags.Multiple) == 0);
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     internal static void Validate(
         GraphRoleDescriptor role,
         object? value

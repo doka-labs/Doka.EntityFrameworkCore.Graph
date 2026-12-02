@@ -73,7 +73,7 @@ internal sealed partial class MySqlGraphWriteProtection
             try
             {
                 var view = page.CurrentView;
-                var parameters = new List<MySqlGraphParameter>();
+                List<MySqlGraphParameter> parameters = [];
                 abandonedParameters = parameters;
                 var source = view.CopySourceSql(target, parameters);
                 var helper = frame.Lease.Context.GetService<ISqlGenerationHelper>();
@@ -232,6 +232,8 @@ internal sealed partial class MySqlGraphWriteProtection
             return sql.ToString();
         }
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         private static string Parameter(
             List<MySqlGraphParameter> parameters,
             IProperty property,

@@ -46,4 +46,30 @@ public sealed class GraphServerCapabilityTests
         Assert.Equal(mariaDbNativeInputs, capabilities.HasTemporaryStatusColumn);
         Assert.Equal(version.Contains("MariaDB", StringComparison.OrdinalIgnoreCase), capabilities.IsMariaDb);
     }
+
+    /// <summary>Only MySQL from 9.6 hands foreign keys to the SQL layer by default; MariaDB never does.</summary>
+    [Theory]
+    [InlineData("8.4.0", false)]
+    [InlineData("9.5.99", false)]
+    [InlineData("9.6.0", true)]
+    [InlineData("9.7.4", true)]
+    [InlineData("10.0.0", true)]
+    [InlineData("12.4.8-MariaDB", false)]
+    [InlineData("13.1.0-MariaDB", false)]
+    [InlineData("unknown-9.7.4", false)]
+    [InlineData("", false)]
+    public void FromVersion_ForeignKeyHandling_FollowsTheMySqlSqlLayerBoundary(
+        string version,
+        bool expected
+    )
+    {
+        // Arrange
+        var actualVersion = version;
+
+        // Act
+        var capabilities = MySqlGraphServerCapabilities.FromVersion(actualVersion);
+
+        // Assert
+        Assert.Equal(expected, capabilities.HasSqlLayerForeignKeys);
+    }
 }

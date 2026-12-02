@@ -4,6 +4,9 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     where TGraphKey : notnull
     where TNodeKey : notnull
 {
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     /// <summary>Closes each bounded native cursor before Host projection commands borrow the same session.</summary>
     private async IAsyncEnumerable<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> ReadInSessionAsync(
         Selection selection,
@@ -95,6 +98,9 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         }
     }
 
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private static async Task<List<Dictionary<string, object>>> ReadBoundedRowsAsync(
         IQueryable<Dictionary<string, object>> query,
         int capacity,

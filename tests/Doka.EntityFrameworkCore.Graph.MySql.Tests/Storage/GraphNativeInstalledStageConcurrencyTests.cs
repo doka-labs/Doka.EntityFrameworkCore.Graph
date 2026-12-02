@@ -75,7 +75,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
                         .ToArray(),
                 }));
 
-        var counts = new List<long>();
+        List<long> counts = [];
         foreach (var address in new[] { ownerAddress, rowsAddress })
         {
             await using var command = connection.CreateCommand();

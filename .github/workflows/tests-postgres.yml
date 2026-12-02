@@ -1,0 +1,60 @@
+name: PostgreSQL tests
+
+# Runs the provider suite once per PostgreSQL stage of
+# docker/database-images.Dockerfile. CI and the release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; locally one target ran about two minutes.
+    timeout-minutes: 30
+    strategy:
+      # WHY: Every engine or project reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: PostgreSQL 15
+            artifact: providers-postgres15
+            provider-target: postgres15
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-postgres15 true
+          - name: PostgreSQL 16
+            artifact: providers-postgres16
+            provider-target: postgres16
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-postgres16 true
+          - name: PostgreSQL 17
+            artifact: providers-postgres17
+            provider-target: postgres17
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-postgres17 true
+          - name: PostgreSQL 18
+            artifact: providers-postgres18
+            provider-target: postgres18
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-postgres18 true
+          - name: PostgreSQL 19
+            artifact: providers-postgres19
+            provider-target: postgres19
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Tests providers-postgres19 true
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}
+          provider-target: ${{ matrix.provider-target }}

@@ -50,6 +50,46 @@ internal static partial class MySqlGraphEdgeWriter
             };
         }
 
+        private static void RequireWritableClaims(
+            GraphSourceDescriptor source,
+            GraphMutationValues.Claims claims
+        )
+        {
+            var structural = (source.Key?.Properties ?? [])
+                .Concat(source.SourceKey!.Properties)
+                .Concat(source.TargetKey!.Properties)
+                .Concat(source.GraphKey?.Properties ?? [])
+                .Select(property => property.Metadata);
+
+            if (claims.Values.Keys.Any(property => property.IsPrimaryKey()
+                || structural.Contains(property)
+                || property.GetAfterSaveBehavior() is not PropertySaveBehavior.Save))
+            {
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.InvalidRequest,
+                    "Data updates cannot change structural identity or a nonwritable stored destination.");
+            }
+        }
+
+        // WHY: Locator values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
+        // object.
+        private (MySqlGraphMutationTable Table, Dictionary<IProperty, object?> Address) UpdateTarget(
+            MySqlGraphWriteProtection.ProtectedRow original
+        )
+        {
+            var table = new MySqlGraphMutationTable(
+                original.Source.Metadata,
+                Binding.Context.GetService<ISqlGenerationHelper>());
+
+            var address = MySqlGraphSourceQuery
+                .Locator(original.Source)
+                .ToDictionary(property => property, original.Value);
+
+            return (table, address);
+        }
+
+        // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+        // async helper would allocate that helper's state machine on every suspending call.
         public override async ValueTask<GraphChangeReceipt> ExecuteAsync(
             MySqlGraphMutationScope scope,
             CancellationToken cancellationToken
@@ -84,7 +124,7 @@ internal static partial class MySqlGraphEdgeWriter
                     Protection,
                     OperationBinding,
                     GraphVersionRole.Edge,
-                    _operation.Key,
+                    _operation.KeyCarrier,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -97,20 +137,7 @@ internal static partial class MySqlGraphEdgeWriter
 
             Claims = _readClaims(original.Source, Execution);
 
-            var structural = (original.Source.Key?.Properties ?? [])
-                .Concat(original.Source.SourceKey!.Properties)
-                .Concat(original.Source.TargetKey!.Properties)
-                .Concat(original.Source.GraphKey?.Properties ?? [])
-                .Select(property => property.Metadata);
-
-            if (Claims.Values.Keys.Any(property => property.IsPrimaryKey()
-                || structural.Contains(property)
-                || property.GetAfterSaveBehavior() is not PropertySaveBehavior.Save))
-            {
-                throw new GraphQueryException(
-                    GraphQueryFailureReason.InvalidRequest,
-                    "Data updates cannot change structural identity or a nonwritable stored destination.");
-            }
+            RequireWritableClaims(original.Source, Claims);
 
             if (await Claims
                 .MatchesAsync(Protection, original, cancellationToken)
@@ -171,13 +198,7 @@ internal static partial class MySqlGraphEdgeWriter
                     original,
                     async operationCancellationToken =>
                     {
-                        var table = new MySqlGraphMutationTable(
-                            original.Source.Metadata,
-                            Binding.Context.GetService<ISqlGenerationHelper>());
-
-                        var address = MySqlGraphSourceQuery
-                            .Locator(original.Source)
-                            .ToDictionary(property => property, original.Value);
+                        var (table, address) = UpdateTarget(original);
 
                         var affected = await table
                             .UpdateAsync(Protection, address, Claims.Values, operationCancellationToken)

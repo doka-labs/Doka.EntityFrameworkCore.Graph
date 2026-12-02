@@ -381,7 +381,7 @@ internal static class GraphRelationalOriginalIdentity
         GraphModelDescriptor descriptor,
         GraphKeyDescriptor endpoint,
         Expression original,
-        object typedValue,
+        GraphSourceKey typedValue,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
     )
     {
@@ -395,7 +395,7 @@ internal static class GraphRelationalOriginalIdentity
                 GraphRelationalProjection.EqualComponents(
                     principal.Key!,
                     row,
-                    GraphRelationalProjection.Split(principal.Key!, typedValue)));
+                    typedValue.Split(principal.Key!)));
 
             return GraphRelationalSourceQuery.Any(root, Expression.Lambda(predicate, row));
         }
@@ -403,7 +403,7 @@ internal static class GraphRelationalOriginalIdentity
         return GraphRelationalProjection.EqualComponents(
             endpoint,
             original,
-            GraphRelationalProjection.Split(endpoint, typedValue));
+            typedValue.Split(endpoint));
     }
 
     private static GraphQueryException Unqualified(

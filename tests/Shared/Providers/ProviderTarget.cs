@@ -17,6 +17,7 @@ internal sealed record ProviderTarget(
         new("postgres16", GraphDatabaseImages.Resolve("postgres16"), 16),
         new("postgres17", GraphDatabaseImages.Resolve("postgres17"), 17),
         new("postgres18", GraphDatabaseImages.Resolve("postgres18"), 18),
+        new("postgres19", GraphDatabaseImages.Resolve("postgres19"), 19),
     ];
 
     private static readonly ProviderTarget[] s_sqlServer =
@@ -120,7 +121,7 @@ internal sealed record ProviderTarget(
             return s_primary;
         }
 
-        var selected = new List<ProviderTarget>();
+        List<ProviderTarget> selected = [];
 
         foreach (var alias in value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {

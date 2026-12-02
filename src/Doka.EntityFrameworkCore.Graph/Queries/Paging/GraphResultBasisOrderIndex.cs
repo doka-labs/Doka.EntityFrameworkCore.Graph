@@ -19,8 +19,8 @@ internal static class GraphResultBasisOrderIndex
         }
 
         var physical = new HashSet<int>();
-        var facts = new List<GraphNativeValueFacts>();
-        var fields = new List<string>();
+        List<GraphNativeValueFacts> facts = [];
+        List<string> fields = [];
 
         for (var index = 0; index < order.Count; index++)
         {

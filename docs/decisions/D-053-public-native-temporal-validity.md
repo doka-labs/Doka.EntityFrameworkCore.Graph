@@ -115,9 +115,9 @@ For example, the native test classes can be selected with:
 
 ```sh
 DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test \
-  tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj \
-  -c Release --no-restore \
-  --filter 'FullyQualifiedName~GraphAsOf|FullyQualifiedName~GraphTemporalStructuralIsolationTests'
+  --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests \
+  -c Release --no-restore -- \
+  --filter-class "*GraphAsOf*" --filter-class "*GraphTemporalStructuralIsolationTests"
 ```
 
 ## Pros and Cons of the Options
@@ -250,6 +250,8 @@ validation does not call its scan-all entry point.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
+  the decision is unchanged.
 
 ### Implementation References
 

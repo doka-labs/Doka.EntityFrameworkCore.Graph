@@ -51,6 +51,26 @@ list the commands from a quick check to the full run. The
 coverage, the explicit load, comparison and study lanes, timeouts and the
 owned database servers.
 
+## Required engineering gates
+
+The required check `required / Required` judges these jobs of
+`.github/workflows/ci.yml`; `dependency-review / Review` is required as well.
+The commands reproduce them locally from the repository root.
+
+| Gate | Local command |
+| --- | --- |
+| Code style | `dotnet format Doka.EntityFrameworkCore.Graph.slnx style --severity warn --verify-no-changes --no-restore` and `dotnet format Doka.EntityFrameworkCore.Graph.slnx style --diagnostics IDE0005 --severity hidden --verify-no-changes --no-restore` |
+| Tests | the commands under [Tests](#tests), one per project, engine and provider target, as the `.github/workflows/tests-*.yml` workflows list them |
+| Coverage | run every test command with `--results-directory coverage -- --coverlet`, then from a checkout of `doka-labs/workflows`: `python3 -I tools/coverage/coverage.py --reports /path/to/Doka.EntityFrameworkCore.Graph/coverage --policy /path/to/Doka.EntityFrameworkCore.Graph/.github/coverage-policy.json --release-policy /path/to/Doka.EntityFrameworkCore.Graph/.github/release-policy.json` |
+| Decision records | `docker run --rm --network none --volume "${PWD}:/work:ro" ghcr.io/kdominic89/madr-check@sha256:9a43142724a448422d145a1695ff6adbbb7a9fab665a70c2c62b37ed727ab854 validate --profile doka docs/decisions` |
+| Architecture document | after the restore under [Build](#build): `docker run --rm --network none --volume "${PWD}:${PWD}:ro" --volume "${HOME}/.nuget/packages:${HOME}/.nuget/packages:ro" --workdir "${PWD}" ghcr.io/kdominic89/as-built-dotnet@sha256:88bbc7c38b970c9100a648435a6a383044885f0ea81ebef22d3cf98736e99ffd check docs/architecture.md`; with `write` instead of `check` and a writable mount of the checkout, it updates the blocks it owns |
+| Release policy | from a checkout of `doka-labs/workflows` next to this one: `python3 -E -s -m tools.release_lines check --root ../Doka.EntityFrameworkCore.Graph --line refs/heads/main` |
+| Workflow lint | `actionlint` and `zizmor --offline --persona=regular .github/workflows` |
+| Pack and package check | `dotnet pack src/<package>/<package>.csproj --configuration Release` for each of the six projects under `src/`; the package check itself runs only in CI |
+
+The release candidate also runs the explicit lanes that
+[the test documentation](tests/README.md) describes; a pull request does not.
+
 ## Product rules
 
 - The projects under `src/` take no dependency beyond the ones in the
@@ -62,5 +82,8 @@ owned database servers.
   in the same pull request.
 - A new error code is added to `GraphErrorCode` with its `<summary>` and
   documented in the [error guide](docs/guides/errors.md).
+- A change of the code that changes a block `as-built` owns in
+  `docs/architecture.md` updates the document with `as-built write` in the same
+  pull request.
 - A decision about a contract is recorded under `docs/decisions/` before the
   code that implements it.

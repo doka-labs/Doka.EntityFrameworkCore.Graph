@@ -148,8 +148,8 @@ including the unqualified-codec OFFSET fallback.
 All 227 cases in the recorded native profile were exercised. Additional
 mappings, native representations, engine configurations and failure sequences
 still require their own controls and must never turn incomplete work into an
-exact false or NoRoute. Whole-footprint comparisons and other-provider/contract
-qualification retain their exact current evidence in the coverage ledger.
+exact false or NoRoute. Whole-footprint comparisons are in the measurement
+reports, and other-provider and contract qualification in the provider tests.
 
 Two added controls pause and resume the same running temporary/installed
 search after actual Visited insertion, while a separate writer commits
@@ -302,6 +302,9 @@ last-step recovery after the complete answer's view is lost.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 

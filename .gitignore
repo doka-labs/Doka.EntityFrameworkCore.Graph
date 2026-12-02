@@ -28,6 +28,3 @@ coverage*/
 *.local
 appsettings.Local.json
 appsettings.*.Local.json
-
-# Local source-index model cache (never product input)
-**/.fastembed_cache/

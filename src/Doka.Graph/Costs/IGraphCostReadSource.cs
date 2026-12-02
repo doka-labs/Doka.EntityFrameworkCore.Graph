@@ -28,25 +28,3 @@ internal interface IGraphCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
         CancellationToken cancellationToken
     );
 }
-
-/// <summary>Retains qualification cleanup provenance even when validation fails before search state exists.</summary>
-internal sealed class GraphCostQualification
-{
-    /// <summary>Gets whether an actual qualification owner failed during disposal.</summary>
-    internal bool CleanupFailed { get; private set; }
-
-    /// <summary>Closes a concrete validation owner without wrapping a single original exception.</summary>
-    internal async ValueTask<Exception?> CloseAsync(
-        IAsyncDisposable? owner,
-        Exception? primary
-    )
-    {
-        var failure = await GraphReadCleanup
-            .CaptureAsync(owner, primary)
-            .ConfigureAwait(false);
-
-        CleanupFailed |= !ReferenceEquals(failure, primary);
-
-        return failure;
-    }
-}

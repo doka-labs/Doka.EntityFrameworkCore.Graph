@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal static partial class GraphRelationalVersions
 {
     /// <summary>Captures the actual mapped instance authority before a graph or coordinated Host effect.</summary>
-    internal static async ValueTask PrepareInstanceAsync(
+    internal static async Task PrepareInstanceAsync(
         GraphRelationalMutationStore store,
         CancellationToken cancellationToken
     )
@@ -32,8 +32,10 @@ internal static partial class GraphRelationalVersions
         }
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     /// <summary>Requires the real Host-generated successor and stable incarnation of a surviving instance.</summary>
-    internal static async ValueTask VerifyInstanceAsync(
+    internal static async Task VerifyInstanceAsync(
         GraphRelationalMutationStore store,
         CancellationToken cancellationToken
     )
@@ -103,10 +105,7 @@ internal static partial class GraphRelationalVersions
         before.Dispose();
         state.InstanceBefore = null;
     }
-}
 
-internal static partial class GraphRelationalVersions
-{
     /// <summary>Defers surviving-instance successor checks only inside explicit verified lifetime retirement.</summary>
     internal static InstanceEnd BeginInstanceEnd(
         GraphRelationalMutationStore store
@@ -145,7 +144,7 @@ internal static partial class GraphRelationalVersions
         }
 
         /// <summary>Requires genuine final absence before accepting retirement of the mapped owner.</summary>
-        internal async ValueTask CompleteAsync(
+        internal async Task CompleteAsync(
             CancellationToken cancellationToken
         )
         {

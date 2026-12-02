@@ -111,6 +111,8 @@ internal static class GraphPagingQuery
                 Expression.Constant(tag)));
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static IQueryable ApplyBoundary(
         IQueryable query,
         IReadOnlyList<GraphQueryOrder> order,
@@ -269,9 +271,11 @@ internal static class GraphPagingQuery
     [UsedImplicitly]
     private static bool NativeLessThan<T>(
 
+        // WHY: The SQL translator consumes this reflected left operand; client execution is rejected.
         // ReSharper disable once UnusedParameter.Local
         T left,
 
+        // WHY: The SQL translator consumes this reflected right operand; client execution is rejected.
         // ReSharper disable once UnusedParameter.Local
         T right
     ) => throw new InvalidOperationException("Native page comparison cannot be evaluated in the client process.");

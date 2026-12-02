@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal static partial class MySqlGraphEdgeWriter
 {
     internal static GraphSupport InspectBulk<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
@@ -56,6 +59,8 @@ internal static partial class MySqlGraphEdgeWriter
             ]);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     internal static Task<GraphAddBatchReceipt> BulkAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
         GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
         Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>,
@@ -92,16 +97,7 @@ internal static partial class MySqlGraphEdgeWriter
                     .ConfigureAwait(false);
             }
 
-            var bundled = !request.Named
-                && request.Binding.Options.Algorithms?.MutationComparison?.GeneratedCapture
-                    is GraphGeneratedCaptureStrategy.BundledReadback
-                && GraphGeneratedBatchQualification.IsLocal(
-                    request.Binding.HostBinding,
-                    request.Binding.VersionPreconditions.Count)
-                && MySqlGraphMutationGroup.Find(request.Binding.HostBinding)
-                    ?.CaptureDirect is not true;
-
-            if (bundled)
+            if (CanBundle(request))
             {
                 added = await CreateBatchesAsync(stage, request, consume is not null, callbackCancellationToken)
                     .ConfigureAwait(false);
@@ -179,13 +175,7 @@ internal static partial class MySqlGraphEdgeWriter
                     .PublishRelationAsync(callbackCancellationToken)
                     .ConfigureAwait(false);
 
-                var relation = created.Join(
-                    correlations!,
-                    change => change.OperationIndex,
-                    input => input.Ordinal,
-                    (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
-                        input.Value,
-                        change.Edge));
+                var relation = Correlated(created, correlations!);
 
                 var active = true;
                 var group = MySqlGraphMutationGroup.Find(request.Binding.HostBinding)
@@ -221,6 +211,37 @@ internal static partial class MySqlGraphEdgeWriter
             return new GraphAddBatchReceipt(added, existing);
         },
         cancellationToken);
+
+    private static bool CanBundle<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
+        GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+        where TCorrelation : notnull => !request.Named
+        && request.Binding.Options.Algorithms?.MutationComparison?.GeneratedCapture
+            is GraphGeneratedCaptureStrategy.BundledReadback
+        && GraphGeneratedBatchQualification.IsLocal(
+            request.Binding.HostBinding,
+            request.Binding.VersionPreconditions.Count)
+        && MySqlGraphMutationGroup.Find(request.Binding.HostBinding)
+            ?.CaptureDirect is not true;
+
+    private static GraphQueryRelation<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>
+        Correlated<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
+            GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>> created,
+            IQueryable<GraphBulkCorrelationRow<TCorrelation>> correlations
+        )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+        where TCorrelation : notnull => created.Join(
+        correlations,
+        change => change.OperationIndex,
+        input => input.Ordinal,
+        (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
+            input.Value,
+            change.Edge));
 
     /// <summary>Feeds bounded complete input groups to genuine native generated-original readback.</summary>
     private static async ValueTask<long> CreateBatchesAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
@@ -302,111 +323,5 @@ internal static partial class MySqlGraphEdgeWriter
         }
 
         return added;
-    }
-
-    private sealed class BulkStageUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>
-        : Unit<TGraphKey, MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>>
-        where TGraphKey : notnull
-        where TNodeKey : notnull
-        where TEdgeKey : notnull
-        where TCorrelation : notnull
-    {
-        private readonly bool _references;
-        private readonly GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> _request;
-        private MySqlGraphWriteProtection.MaintenanceScope? _inspection;
-        private MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>? _stage;
-
-        internal BulkStageUnit(
-            GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
-            bool references,
-            CancellationToken cancellationToken
-        ) : base(request.Binding, cancellationToken)
-        {
-            _request = request;
-            _references = references;
-        }
-
-        public override async ValueTask<MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData,
-            TCorrelation>> ExecuteAsync(
-            MySqlGraphMutationScope scope,
-            CancellationToken cancellationToken
-        )
-        {
-            await ReadRuntimeAsync(scope, cancellationToken)
-                .ConfigureAwait(false);
-
-            await ProtectSourceClosureAsync(scope, cancellationToken)
-                .ConfigureAwait(false);
-
-            _inspection = await MySqlGraphWriteProtection
-                .InspectAsync(
-                    scope,
-                    Binding,
-                    OperationBinding.Graph.Key,
-                    [],
-                    SourceGuard,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            Protection = _inspection.Protection;
-            await MySqlGraphVersions
-                .RequireAsync(
-                    scope,
-                    Protection,
-                    OperationBinding,
-                    GraphVersionRole.Instance,
-                    OperationBinding.Graph.Key,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            _stage = new MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
-                scope,
-                _request,
-                _references);
-
-            await _stage
-                .FillAsync(Protection, cancellationToken)
-                .ConfigureAwait(false);
-
-            SealSourceBefore();
-            await VerifyProofsAsync(null, cancellationToken)
-                .ConfigureAwait(false);
-
-            return _stage;
-        }
-
-        public override async ValueTask DisposeAsync()
-        {
-            Exception? failure = null;
-
-            try
-            {
-                if (_stage is not null)
-                {
-                    await _stage
-                        .DisposeAsync()
-                        .ConfigureAwait(false);
-                }
-            }
-            catch (Exception cleanup)
-            {
-                failure = cleanup;
-            }
-
-            failure = GraphReadCleanup.Capture(_inspection, failure);
-
-            try
-            {
-                await base
-                    .DisposeAsync()
-                    .ConfigureAwait(false);
-            }
-            catch (Exception cleanup)
-            {
-                failure = GraphReadCleanup.Combine(failure, cleanup);
-            }
-
-            GraphReadCleanup.Throw(failure);
-        }
     }
 }

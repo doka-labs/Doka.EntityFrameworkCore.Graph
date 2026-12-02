@@ -12,7 +12,9 @@ public static partial class GraphContextExtensions
     /// This method initializes EF model metadata when needed, performs no graph-data IO and saves no changes.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="context" /> is null.</exception>
-    /// <exception cref="ObjectDisposedException">The host context rental has ended.</exception>
+    /// <exception cref="ObjectDisposedException">
+    /// The host context has been disposed or returned to its pool.
+    /// </exception>
     /// <exception cref="GraphMappingException">The access definition or its key types are not qualified.</exception>
     /// <exception cref="InvalidOperationException">The matching graph services have not been registered.</exception>
     public static TAccess Graph<TAccess>(

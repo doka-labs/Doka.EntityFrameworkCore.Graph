@@ -12,12 +12,12 @@ public sealed class ProviderDiscoveryFailureTests
         _fixture = fixture;
     }
 
-    /// <summary>Exercises both storage lifetimes and failure boundaries on each native target.</summary>
-    public static TheoryData<string, bool, bool> Cases
+    /// <summary>Exercises both storage lifetimes on each native target.</summary>
+    public static TheoryData<string, bool> Cases
     {
         get
         {
-            var cases = new TheoryData<string, bool, bool>();
+            var cases = new TheoryData<string, bool>();
 
             var targets = ProviderTarget.Selected();
 
@@ -27,30 +27,84 @@ public sealed class ProviderDiscoveryFailureTests
             for (var index = 0; index < targets.Count; index++)
             {
                 var target = targets[index];
-
-                foreach (var installed in new[] { false, true })
-                {
-                    cases.Add(target.Alias, installed, false);
-                    cases.Add(target.Alias, installed, true);
-                }
+                cases.Add(target.Alias, false);
+                cases.Add(target.Alias, true);
             }
 
             return cases;
         }
     }
 
-    /// <summary>Preserves cancellation and undecided budget outcomes while releasing native state.</summary>
+    /// <summary>Preserves caller cancellation after a native execution while releasing native state.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public Task ExerciseAsync_FailedProofs_ReleaseTheActualCanonicalNativeRelation(
+    public async Task CanReachAsync_CanceledAfterNativeExecution_ReleasesTheActualCanonicalNativeRelation(
         string target,
-        bool installed,
-        bool cancel
-    ) => installed
-        ? ExerciseAsync<PairInstalledContext>(target, true, cancel, TestContext.Current.CancellationToken)
-        : ExerciseAsync<PairTemporaryContext>(target, false, cancel, TestContext.Current.CancellationToken);
+        bool installed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var discovery = installed
+            ? await ArrangeAsync<PairInstalledContext>(resources, target, true, true, cancellationToken)
+            : await ArrangeAsync<PairTemporaryContext>(resources, target, false, true, cancellationToken);
 
-    private async Task ExerciseAsync<TContext>(
+        // Act
+        var failure = await Record.ExceptionAsync(() =>
+            discovery.Graph.CanReachAsync("alpha", "omega", discovery.Cancellation.Token));
+
+        discovery.Commands.Enabled = false;
+        var residue = await discovery.RemainingAsync(cancellationToken);
+        var population = await discovery.PopulationAsync(cancellationToken);
+
+        // Assert
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
+        Assert.True(discovery.Commands.CanceledAfterExecution);
+        AssertReleased(discovery, residue, population);
+    }
+
+    /// <summary>Reports an undecided budget outcome for proof and exploration while releasing native state.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task CanReachAsync_ExhaustedTransitionBudget_ReleasesTheActualCanonicalNativeRelation(
+        string target,
+        bool installed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var resources = new GraphTestResources();
+        var discovery = installed
+            ? await ArrangeAsync<PairInstalledContext>(resources, target, true, false, cancellationToken)
+            : await ArrangeAsync<PairTemporaryContext>(resources, target, false, false, cancellationToken);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() =>
+            discovery.Graph.CanReachAsync("alpha", "omega", discovery.Cancellation.Token));
+
+        var exploration = await discovery
+            .Graph
+            .ReachabilityBetween("alpha", "omega")
+            .ExploreAsync(cancellationToken);
+
+        discovery.Commands.Enabled = false;
+        var residue = await discovery.RemainingAsync(cancellationToken);
+        var population = await discovery.PopulationAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(
+            GraphBudgetKind.ExaminedTransitions,
+            Assert.IsType<GraphBudgetExceededException>(failure)
+                .Budget);
+
+        Assert.Null(exploration.IsReachable);
+        Assert.Equal(GraphStopReason.TransitionLimit, exploration.StopReason);
+        AssertReleased(discovery, residue, population);
+    }
+
+    private async Task<Discovery> ArrangeAsync<TContext>(
+        GraphTestResources resources,
         string target,
         bool installed,
         bool cancel,
@@ -58,12 +112,12 @@ public sealed class ProviderDiscoveryFailureTests
     )
         where TContext : PairContext
     {
-        // Arrange
-        var localCancellationToken = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
+        var database = resources.Own(
+            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+
         var cleanup = new PairProbe(database.Target, installed);
         var commands = new ProviderStructuralComparisonTests.CandidateCommands();
-        await using var host = database.CreateContext<TContext>(options =>
+        var host = database.CreateContext<TContext>(options =>
         {
             var observed = new DbContextOptionsBuilder(options).AddInterceptors(commands)
                 .Options;
@@ -75,7 +129,8 @@ public sealed class ProviderDiscoveryFailureTests
             return (TContext)context;
         });
 
-        await host.Database.EnsureCreatedAsync(localCancellationToken);
+        resources.Own(host);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         host.Add(new PairInstance { Id = 1 });
         host.AddRange(
             new PairNode
@@ -106,12 +161,12 @@ public sealed class ProviderDiscoveryFailureTests
                 To = "beta",
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, localCancellationToken);
+        var transaction = resources.Own(
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken));
 
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(localCancellationToken);
+        var cancellation = resources.OwnSynchronous(CancellationTokenSource.CreateLinkedTokenSource(cancellationToken));
         commands.CancelAfterVisited = cancel
             ? cancellation
             : null;
@@ -131,49 +186,43 @@ public sealed class ProviderDiscoveryFailureTests
                     Algorithms = new GraphAlgorithmOptions { DiscoveryRoundWorkset = true },
                 });
 
-        GraphReachabilityExploration? exploration = null;
+        return new Discovery(host, cleanup, commands, transaction, cancellation, graph);
+    }
 
-        // Act
-        var failure = await Record.ExceptionAsync(() => graph.CanReachAsync("alpha", "omega", cancellation.Token));
-
-        if (!cancel)
-        {
-            exploration = await graph
-                .ReachabilityBetween("alpha", "omega")
-                .ExploreAsync(localCancellationToken);
-        }
-
-        commands.Enabled = false;
-        var residue = await cleanup.CountRemainingAsync(
-            host.Database.GetDbConnection(),
-            transaction.GetDbTransaction(),
-            localCancellationToken);
-
-        var population = await host
-            .Set<PairNode>()
-            .AsNoTracking()
-            .LongCountAsync(cancellationToken: localCancellationToken);
-
-        // Assert
+    private static void AssertReleased(
+        Discovery discovery,
+        long residue,
+        long population
+    )
+    {
         Assert.Equal(0, residue);
         Assert.Equal(3, population);
-        Assert.Same(transaction, host.Database.CurrentTransaction);
-        Assert.Empty(host.ChangeTracker.Entries());
+        Assert.Same(discovery.Transaction, discovery.Host.Database.CurrentTransaction);
+        Assert.Empty(discovery.Host.ChangeTracker.Entries());
+    }
 
-        if (cancel)
-        {
-            Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
-            Assert.True(commands.CanceledAfterExecution);
-        }
-        else
-        {
-            Assert.Equal(
-                GraphBudgetKind.ExaminedTransitions,
-                Assert.IsType<GraphBudgetExceededException>(failure)
-                    .Budget);
+    /// <summary>Holds one seeded pair graph whose native discovery is about to fail.</summary>
+    private sealed record Discovery(
+        PairContext Host,
+        PairProbe Cleanup,
+        ProviderStructuralComparisonTests.CandidateCommands Commands,
+        IDbContextTransaction Transaction,
+        CancellationTokenSource Cancellation,
+        GraphScope<long, string, long> Graph
+    )
+    {
+        internal Task<long> RemainingAsync(
+            CancellationToken cancellationToken
+        ) => Cleanup.CountRemainingAsync(
+            Host.Database.GetDbConnection(),
+            Transaction.GetDbTransaction(),
+            cancellationToken);
 
-            Assert.Null(exploration!.IsReachable);
-            Assert.Equal(GraphStopReason.TransitionLimit, exploration.StopReason);
-        }
+        internal Task<long> PopulationAsync(
+            CancellationToken cancellationToken
+        ) => Host
+            .Set<PairNode>()
+            .AsNoTracking()
+            .LongCountAsync(cancellationToken: cancellationToken);
     }
 }

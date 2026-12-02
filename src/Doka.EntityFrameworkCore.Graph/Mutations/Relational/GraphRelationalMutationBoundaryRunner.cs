@@ -1,8 +1,13 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Publishes one completed failure only after ordered native rollback and resource cleanup.</summary>
 internal static class GraphRelationalMutationBoundaryRunner
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Runs one protected unit while its provider retains authority over native evidence.</summary>
     internal static async Task<TResult> RunAsync<TUnit, TScope, TWitness, TResult>(
         TUnit unit,
@@ -60,34 +65,14 @@ internal static class GraphRelationalMutationBoundaryRunner
                 .DisposeAsync()
                 .ConfigureAwait(false);
 
-            if (boundary.CleanupFailures.Count != 0)
-            {
-                // WHY: Disposal can retain an independent failure without throwing. No receipt may
-                // escape that failed boundary; only the first occurrence becomes the primary.
-                promotedCleanup = true;
-                GraphReadCleanup.Throw(boundary.CleanupFailures[0]);
-            }
-
-            if (!boundary.GatesReleased)
-            {
-                throw new InvalidOperationException("The native mutation did not release its owned gates.");
-            }
-
-            boundary.CompleteProcessPublications();
+            promotedCleanup = boundary.CleanupFailures.Count != 0;
+            CompleteClean(boundary);
 
             return result;
         }
         catch (Exception failure)
         {
-            primary = boundary.PrimaryFailure ?? failure;
-
-            if (!ReferenceEquals(primary, failure))
-            {
-                boundary.RecordCleanup(failure);
-            }
-
-            boundary.RecordPrimary(primary);
-            boundary.RollbackProcessPublications();
+            primary = RecordFailure(boundary, failure);
         }
 
         var originating = primary
@@ -159,6 +144,44 @@ internal static class GraphRelationalMutationBoundaryRunner
         throw new InvalidOperationException("An original native mutation failure unexpectedly returned.");
     }
 
+    /// <summary>Publishes a successful boundary only when disposal kept no failure and released every gate.</summary>
+    private static void CompleteClean(
+        GraphRelationalMutationBoundary boundary
+    )
+    {
+        if (boundary.CleanupFailures.Count != 0)
+        {
+            // WHY: Disposal can retain an independent failure without throwing. No receipt may
+            // escape that failed boundary; only the first occurrence becomes the primary.
+            GraphReadCleanup.Throw(boundary.CleanupFailures[0]);
+        }
+
+        if (!boundary.GatesReleased)
+        {
+            throw new InvalidOperationException("The native mutation did not release its owned gates.");
+        }
+
+        boundary.CompleteProcessPublications();
+    }
+
+    private static Exception RecordFailure(
+        GraphRelationalMutationBoundary boundary,
+        Exception failure
+    )
+    {
+        var primary = boundary.PrimaryFailure ?? failure;
+
+        if (!ReferenceEquals(primary, failure))
+        {
+            boundary.RecordCleanup(failure);
+        }
+
+        boundary.RecordPrimary(primary);
+        boundary.RollbackProcessPublications();
+
+        return primary;
+    }
+
     private static async ValueTask<TWitness?> TryWitnessAsync<TScope, TWitness>(
         TScope scope,
         GraphRelationalMutationBoundary boundary
@@ -189,7 +212,7 @@ internal static class GraphRelationalMutationBoundaryRunner
         }
     }
 
-    private static async ValueTask CaptureCleanupAsync(
+    private static async Task CaptureCleanupAsync(
         GraphRelationalMutationBoundary boundary,
         Func<ValueTask> cleanup
     )

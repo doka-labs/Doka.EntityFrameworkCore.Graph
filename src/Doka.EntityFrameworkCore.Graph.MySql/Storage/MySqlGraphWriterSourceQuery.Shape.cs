@@ -158,6 +158,8 @@ internal static partial class MySqlGraphWriterSourceQuery
             var dependencies = MySqlGraphSourceDependencies.CollectSource(source);
             predicates.Dependencies = dependencies;
 
+            // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
+            // are not arrays.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < dependencies.Count; index++)
             {

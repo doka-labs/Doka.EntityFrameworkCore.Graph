@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal abstract partial class GraphRelationalMutationExecutor
 {
     protected override Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteExchangeCoreAsync<TGraphKey,
@@ -26,6 +29,8 @@ internal abstract partial class GraphRelationalMutationExecutor
             callbackCancellationToken),
         cancellationToken);
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private async ValueTask<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExchangeAsync<TGraphKey, TNodeKey,
         TEdgeKey>(
         GraphRelationalMutationStore store,
@@ -42,16 +47,16 @@ internal abstract partial class GraphRelationalMutationExecutor
             .RequireVersionsAsync(
                 previousRequest.Binding.VersionPreconditions,
                 GraphVersionRole.Edge,
-                previousRequest.Key,
+                previousRequest.KeyCarrier,
                 cancellationToken)
             .ConfigureAwait(false);
 
         using var previous = await GraphRelationalMutationRows
                 .FindAsync(
                     store,
-                    previousRequest.Binding.Graph.Key,
+                    previousRequest.Binding.GraphInstance,
                     GraphSourceKind.Edge,
-                    previousRequest.Key,
+                    previousRequest.KeyCarrier,
                     cancellationToken)
                 .ConfigureAwait(false)
             ?? throw new GraphReferenceException(
@@ -100,7 +105,12 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
 
         using var current = await GraphRelationalMutationRows
-                .FindAsync(store, binding.Graph.Key, GraphSourceKind.Edge, added.Edge.Key, cancellationToken)
+                .FindAsync(
+                    store,
+                    binding.GraphInstance,
+                    GraphSourceKind.Edge,
+                    GraphSourceKey.Of(added.Edge.Key),
+                    cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalMutationRows.Invariant("The replacement has no actual current owner.");
 

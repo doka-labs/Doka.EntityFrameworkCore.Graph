@@ -1,5 +1,10 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
+// WHY: This type exchanges mapped column values, which carry the CLR types of different EF Core properties; EF Core and
+// ADO.NET accept them only as object.
 /// <summary>Acquires and captures Host-save protection using the existing closed domain and native frame.</summary>
 internal sealed partial class MySqlGraphWriteProtection
 {
@@ -7,7 +12,7 @@ internal sealed partial class MySqlGraphWriteProtection
     internal static ValueTask<MySqlGraphWriteProtection> HostAsync(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         object operation,
         MySqlGraphNativeProofGuard? sourceGuard,
         CancellationToken cancellationToken
@@ -24,7 +29,7 @@ internal sealed partial class MySqlGraphWriteProtection
     internal static ValueTask<MySqlGraphWriteProtection> HostAsync(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         object operation,
         MySqlGraphNativeProofGuard? sourceGuard,
         MySqlGraphPendingInstance? pendingInstance,
@@ -50,7 +55,7 @@ internal sealed partial class MySqlGraphWriteProtection
     internal static async ValueTask<MySqlGraphWriteProtection> UninitializedHostAsync(
         MySqlGraphMutationScope frame,
         GraphBinding binding,
-        object graphKey,
+        GraphInstanceKey graphKey,
         object operation,
         CancellationToken cancellationToken
     )
@@ -58,7 +63,7 @@ internal sealed partial class MySqlGraphWriteProtection
         frame.RequireHostBinding(binding);
         binding.ValidateReferenceAddress();
 
-        if (!binding.Descriptor.GraphKeyType.IsInstanceOfType(graphKey)
+        if (!binding.Descriptor.GraphKeyType.IsInstanceOfType(graphKey.UntypedValue)
             || binding.Descriptor.Adjacency is null
             || binding.Descriptor.HostReadProofs.Count != 0)
         {
@@ -197,7 +202,7 @@ internal sealed partial class MySqlGraphWriteProtection
             throw Invariant("Incident Host capture requires this protection's genuine node witness.");
         }
 
-        var result = new List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)>();
+        List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)> result = [];
 
         // WHY: CaptureHostIncidentAddressesAsync walks Descriptor.Sources in stored order, completing each native
         // operation before advancing.
@@ -248,7 +253,7 @@ internal sealed partial class MySqlGraphWriteProtection
             throw Invariant("A nonlocal Host impact requires its actual declared proof-domain protection.");
         }
 
-        var result = new List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)>();
+        List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)> result = [];
         await CaptureHostAddressesAsync(source, ScopeValues(source), result, cancellationToken)
             .ConfigureAwait(false);
 
@@ -273,7 +278,7 @@ internal sealed partial class MySqlGraphWriteProtection
             throw Invariant("A structural instance impact requires its actual owned before point.");
         }
 
-        var result = new List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)>();
+        List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)> result = [];
         await CaptureHostAddressesAsync(
                 source,
                 ScopeValues(source),
@@ -285,7 +290,7 @@ internal sealed partial class MySqlGraphWriteProtection
         return result;
     }
 
-    private async ValueTask CaptureHostAddressesAsync(
+    private async Task CaptureHostAddressesAsync(
         GraphSourceDescriptor source,
         IReadOnlyDictionary<IProperty, object?> address,
         List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)> result,

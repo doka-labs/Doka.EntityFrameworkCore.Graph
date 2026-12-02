@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal static class MySqlGraphNativeIndexFacts
 {
     /// <summary>Consumes genuine catalog rows on the caller's existing frame and metadata lifetime.</summary>
-    internal static ValueTask ReadAsync(
+    internal static Task ReadAsync(
         MySqlGraphMutationScope frame,
         IEntityType metadata,
         Action<Row> consume,
@@ -12,7 +12,7 @@ internal static class MySqlGraphNativeIndexFacts
     ) => ReadCoreAsync(new MySqlGraphNativeMetadataReader(frame), metadata, consume, null, cancellationToken);
 
     /// <summary>Applies a complete-inventory policy before the original EF reader owner is released.</summary>
-    internal static ValueTask ReadAsync(
+    internal static Task ReadAsync(
         MySqlGraphMutationScope frame,
         IEntityType metadata,
         Action<Row> consume,
@@ -21,7 +21,7 @@ internal static class MySqlGraphNativeIndexFacts
     ) => ReadCoreAsync(new MySqlGraphNativeMetadataReader(frame), metadata, consume, complete, cancellationToken);
 
     /// <summary>Uses the same genuine inventory under an existing read-session metadata owner.</summary>
-    internal static ValueTask ReadAsync(
+    internal static Task ReadAsync(
         MySqlGraphSession session,
         IEntityType metadata,
         Action<Row> consume,
@@ -29,7 +29,7 @@ internal static class MySqlGraphNativeIndexFacts
         CancellationToken cancellationToken
     ) => ReadCoreAsync(new MySqlGraphNativeMetadataReader(session), metadata, consume, complete, cancellationToken);
 
-    private static async ValueTask ReadCoreAsync(
+    private static async Task ReadCoreAsync(
         MySqlGraphNativeMetadataReader owner,
         IEntityType metadata,
         Action<Row> consume,
@@ -104,33 +104,7 @@ internal static class MySqlGraphNativeIndexFacts
                     frame.Execution.AcquireTransition();
                 }
 
-                var visible = data.IsDBNull(7)
-                    ? null
-                    : data.GetString(7);
-
-                var ignored = (runtime.IsMariaDb, visible) switch
-                {
-                    (true, "NO") or (false, "YES") => "NO",
-                    (true, "YES") or (false, "NO") => "YES",
-                    _ => throw Unqualified("The actual native index visibility is not qualified."),
-                };
-
-                consume(
-                    new Row(
-                        data.GetString(0),
-                        data.GetInt32(1),
-                        data.IsDBNull(2)
-                            ? null
-                            : data.GetString(2),
-                        data.IsDBNull(3)
-                            ? null
-                            : data.GetInt64(3),
-                        data.GetInt32(4) == 0,
-                        data.GetString(5),
-                        data.IsDBNull(6)
-                            ? null
-                            : data.GetString(6),
-                        ignored));
+                consume(IndexRow(data, runtime.IsMariaDb));
             }
 
             if (await data
@@ -154,6 +128,42 @@ internal static class MySqlGraphNativeIndexFacts
 
         GraphReadCleanup.Throw(failure);
         owner.Validate(cancellationToken);
+    }
+
+    private static Row IndexRow(
+        MySqlDataReader data,
+        bool isMariaDb
+    )
+    {
+        // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter does
+        // not block; the async overload would only add a state machine per cell.
+        // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
+        var visible = data.IsDBNull(7)
+            ? null
+            : data.GetString(7);
+
+        var ignored = (isMariaDb, visible) switch
+        {
+            (true, "NO") or (false, "YES") => "NO",
+            (true, "YES") or (false, "NO") => "YES",
+            _ => throw Unqualified("The actual native index visibility is not qualified."),
+        };
+
+        return new Row(
+            data.GetString(0),
+            data.GetInt32(1),
+            data.IsDBNull(2)
+                ? null
+                : data.GetString(2),
+            data.IsDBNull(3)
+                ? null
+                : data.GetInt64(3),
+            data.GetInt32(4) == 0,
+            data.GetString(5),
+            data.IsDBNull(6)
+                ? null
+                : data.GetString(6),
+            ignored);
     }
 
     private static GraphQueryException Unqualified(

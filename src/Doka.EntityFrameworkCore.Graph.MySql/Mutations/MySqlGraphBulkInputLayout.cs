@@ -20,7 +20,7 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
     internal string Columns => _columns ?? throw Invalid("Prepare the actual typed input domains before staging.");
     internal string Names => string.Join(", ", Fields.Select(column => $$"""`{{column.Name}}`"""));
 
-    internal async ValueTask PrepareDomainsAsync(
+    internal async Task PrepareDomainsAsync(
         MySqlGraphWriteProtection protection,
         CancellationToken cancellationToken
     )
@@ -119,6 +119,8 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
         GraphReadCleanup.Throw(failure);
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal IReadOnlyList<MySqlGraphParameter> Parameters(
         object?[] values
     )
@@ -137,6 +139,8 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
         return result;
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal object?[] ReadNative(
         DbDataReader reader
     )

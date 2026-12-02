@@ -140,7 +140,8 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
 
                             // WHY: This work owner is disposed before its callback and the outer targets scope end.
                             // ReSharper disable once AccessToDisposedClosure
-                            await using var owner = new GraphRelationalHostSaveWork(plan, targets, store, Executor());
+                            var owner = new GraphRelationalHostSaveWork(plan, targets, store, Executor());
+                            await using var ownerDisposal = owner.ConfigureAwait(false);
                             await owner
                                 .PrepareAsync(currentCancellationToken)
                                 .ConfigureAwait(false);
@@ -150,10 +151,14 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                                 ? GraphNodeIndexHostSave.Create(
                                     plan,
 
+                                    // WHY: The synchronous index callback reads targets.Binding before the targets are
+                                    // released.
                                     // ReSharper disable once AccessToDisposedClosure
                                     targets.Binding,
-                                    (change, _, _) => ValueTask.FromResult<IReadOnlyList<object>>(
+                                    (change, _, _) => ValueTask.FromResult<IReadOnlyList<GraphInstanceKey>>(
 
+                                        // WHY: The synchronous index callback reads targets before the targets are
+                                        // released.
                                         // ReSharper disable once AccessToDisposedClosure
                                         targets
                                             .ForEntry(change.Entry)

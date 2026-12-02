@@ -5,9 +5,17 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed class MySqlGraphStoredRowIdentity : IEquatable<MySqlGraphStoredRowIdentity>
 {
     private readonly int _occurrence;
+
+    // WHY: The owner is an identity token of the borrowing reader, which differs per read kind; equality and
+    // hashing use only its reference.
     private readonly object _owner;
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private readonly object?[] _values;
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private MySqlGraphStoredRowIdentity(
         object owner,
         int occurrence,
@@ -44,6 +52,7 @@ internal sealed class MySqlGraphStoredRowIdentity : IEquatable<MySqlGraphStoredR
         return true;
     }
 
+    // WHY: This is an identity token of an owner whose type differs per caller; it is only compared by reference.
     internal static MySqlGraphStoredRowIdentity Create(
         object owner,
         int occurrence,
@@ -126,6 +135,8 @@ internal sealed class MySqlGraphStoredRowIdentity : IEquatable<MySqlGraphStoredR
         return hash.ToHashCode();
     }
 
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static bool ProviderEquals(
         object? first,
         object? second

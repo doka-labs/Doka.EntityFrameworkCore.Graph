@@ -5,7 +5,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
-    private async ValueTask ProduceAsync(
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
+    private async Task ProduceAsync(
         CancellationToken cancellationToken
     )
     {
@@ -148,7 +150,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         }
     }
 
-    private async ValueTask SeedNodesAsync(
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
+    private async Task SeedNodesAsync(
         bool anchors,
         CancellationToken cancellationToken
     )
@@ -209,6 +213,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                     root,
                     projection,
                     false,
+
+                    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF
+                    // Core and ADO.NET exchange them as object.
                     async (rows, operationCancellationToken) =>
                     {
                         var accepted = new List<object?[]>(rows.Count);
@@ -277,263 +284,5 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         }
 
         return selected;
-    }
-
-    private async ValueTask ReadEdgesAsync(
-        IQueryable<Dictionary<string, object>>? current,
-        CancellationToken cancellationToken
-    )
-    {
-        var adjacency = await AdjacencyAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        // WHY: Compose indexed edge populations sequentially with their original identity and admission rules.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var sourceIndex = 0; sourceIndex < EdgeSources.Count; sourceIndex++)
-        {
-            var source = EdgeSources[sourceIndex];
-            var original = Expression.Parameter(source.Metadata.ClrType, "original");
-            var root = EdgeSourceQuery(
-                source,
-                original,
-                current,
-                adjacency,
-                out var row,
-                out var edge,
-                out var anchor);
-
-            var from = Identity.Endpoint(source.SourceKey!, edge);
-            var to = Identity.Endpoint(source.TargetKey!, edge);
-            var kind = GraphRelationalProjection.EdgeKind(source, edge, Request.Binding.Descriptor.Kind);
-            var edgeKey = Request.Binding.Descriptor.IsMultigraph
-                ? GraphRelationalProjection.ReadKey(source.Key!, edge)
-                : Expression.New(
-                    typeof(SimpleEdgeKey<TNodeKey>)
-                        .GetConstructors()
-                        .Single(),
-                    from.Key,
-                    to.Key,
-                    kind);
-
-            var edgeAdmission = Identity.EdgeAdmission(source, edge, from.Key, to.Key, edgeKey, kind);
-            Expression reversed = anchor is null
-                ? Expression.Constant(false)
-                : Expression.Not(EndpointEquals(source.SourceKey!, edge, anchor, "K"));
-
-            var neighbor = Expression.Condition(reversed, from.Key, to.Key);
-            var members = new List<Expression>();
-            IReadOnlyList<string> columns;
-
-            if (current is null
-                || Request.Kind is GraphSetKind.OrientedEdges)
-            {
-                columns = EdgeColumns(current is not null);
-                members.AddRange(KeyParts(from.Key, NodeKey));
-                members.AddRange(KeyParts(to.Key, NodeKey));
-
-                if (Request.Binding.Descriptor.IsMultigraph)
-                {
-                    members.AddRange(KeyParts(edgeKey, source.Key!));
-                }
-
-                members.Add(kind);
-
-                if (current is not null)
-                {
-                    members.AddRange(
-                        Columns("O")
-                            .Select(column => Field(anchor!, column)));
-
-                    members.AddRange(KeyParts(neighbor, NodeKey));
-                }
-            }
-            else
-            {
-                columns = Columns("O")
-                    .Concat(Columns("K"))
-                    .Append("Direct")
-                    .ToArray();
-
-                members.AddRange(
-                    Columns("O")
-                        .Select(column => Field(anchor!, column)));
-
-                members.AddRange(KeyParts(neighbor, NodeKey));
-                members.Add(
-                    Expression.Condition(
-                        EqualKey(anchor!, "O", anchor!, "K"),
-                        Expression.Constant(1),
-                        Expression.Constant(0)));
-            }
-
-            var identityCount = members.Count;
-            var admissionMask = Identity.EndpointAdmissionMask(source, edge);
-            members.AddRange(
-                new[]
-                {
-                    from.Exists,
-                    to.Exists,
-                    from.Claims,
-                    to.Claims,
-                    admissionMask ?? from.Admitted,
-                    admissionMask is null
-                        ? to.Admitted
-                        : Expression.Constant(false),
-                    edgeAdmission,
-                    kind,
-                    DifferentClaim(source, edge),
-                    EqualEndpoint(source.SourceKey!, edge, source.TargetKey!, edge),
-                });
-
-            var projection = Expression.Lambda(
-                Expression.NewArrayInit(
-                    typeof(object),
-                    members.Select(member =>
-                        Expression.Convert(member, typeof(object)))),
-                row);
-
-            await ScanAsync(
-                    source,
-                    root,
-                    projection,
-                    true,
-                    (values, operationCancellationToken) => AppendAcceptedEdgesAsync(
-                        values,
-                        identityCount,
-                        admissionMask is not null,
-                        columns,
-                        operationCancellationToken),
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Builds one original edge population or its ordered join to the current native frontier.</summary>
-    private IQueryable EdgeSourceQuery(
-        GraphSourceDescriptor source,
-        ParameterExpression original,
-        IQueryable<Dictionary<string, object>>? current,
-        GraphRelationalSetAdjacency? adjacency,
-        out ParameterExpression row,
-        out Expression edge,
-        out Expression? anchor
-    )
-    {
-        var root = Identity.Root(source);
-        anchor = null;
-
-        if (current is null)
-        {
-            row = original;
-            edge = original;
-            root = OrderOriginal(root, source, original);
-        }
-        else
-        {
-            var joined = typeof(GraphRelationalSetJoin<>).MakeGenericType(original.Type);
-            var frontier = Expression.Parameter(current.ElementType, "current");
-            var selection = Expression.New(
-                joined
-                    .GetConstructors()
-                    .Single(),
-                [frontier, original],
-                joined.GetProperty("Current")!,
-                joined.GetProperty("Original")!);
-
-            var collection = Expression.Lambda(
-                typeof(Func<,>).MakeGenericType(
-                    frontier.Type,
-                    typeof(IEnumerable<>).MakeGenericType(original.Type)),
-                root.Expression,
-                frontier);
-
-            var call = Expression.Call(
-                typeof(Queryable),
-                nameof(Queryable.SelectMany),
-                [frontier.Type, original.Type, joined],
-                current.Expression,
-                Expression.Quote(collection),
-                Expression.Quote(Expression.Lambda(selection, frontier, original)));
-
-            root = current.Provider.CreateQuery(call);
-            row = Expression.Parameter(joined, "joined");
-            edge = Expression.Property(row, "Original");
-            var currentAnchor = Expression.Property(row, "Current");
-            anchor = currentAnchor;
-            var incident = Incident(source, edge, currentAnchor);
-
-            if (adjacency is not null)
-            {
-                incident = Expression.AndAlso(
-                    incident,
-                    adjacency.IncidentOriginal(
-                        source,
-                        edge,
-                        NodeKey
-                            .Components
-                            .Select((_, index) => Field(
-                                currentAnchor,
-                                "K"
-                                + index
-                                    .ToString(CultureInfo.InvariantCulture)))
-                            .ToArray(),
-                        Request.Direction));
-            }
-
-            root = GraphRelationalSourceQuery.Where(root, Expression.Lambda(incident, row));
-            root = Order(root, row, Field(currentAnchor, "Sequence"), false);
-
-            var locators = GraphRelationalSourceQuery.Locator(source);
-
-            // WHY: Extend the native query ordering with each indexed physical locator term.
-            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
-            for (var locatorIndex = 0; locatorIndex < locators.Count; locatorIndex++)
-            {
-                root = Order(root, row, GraphRelationalProjection.Property(edge, locators[locatorIndex]), true);
-            }
-        }
-
-        return root;
-    }
-
-    /// <summary>Validates already charged endpoint claims before appending admitted native edge results.</summary>
-    private async ValueTask AppendAcceptedEdgesAsync(
-        IReadOnlyList<object?[]> values,
-        int identityCount,
-        bool hasAdmissionMask,
-        IReadOnlyList<string> columns,
-        CancellationToken cancellationToken
-    )
-    {
-        var accepted = new List<object?[]>(values.Count);
-
-        // WHY: Validate indexed native edge rows before consuming their endpoint admission flags.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < values.Count; index++)
-        {
-            var value = values[index];
-            ValidateEdge(value, identityCount);
-
-            var sourceAdmitted = !hasAdmissionMask
-                ? (bool)value[identityCount + 4]!
-                : GraphEndpointAdmissionMask.Source((int)value[identityCount + 4]!);
-
-            var targetAdmitted = !hasAdmissionMask
-                ? (bool)value[identityCount + 5]!
-                : GraphEndpointAdmissionMask.Target((int)value[identityCount + 4]!);
-
-            if (sourceAdmitted
-                && targetAdmitted
-                && (bool)value[identityCount + 6]!)
-            {
-                accepted.Add(value);
-            }
-        }
-
-        await Tables
-            .AppendAsync(_next, columns, accepted, cancellationToken)
-            .ConfigureAwait(false);
-
-        _nextCount = checked(_nextCount + accepted.Count);
     }
 }

@@ -20,8 +20,7 @@ public sealed class GraphEffectLifetimeTests
         // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var closing = lifetime
-            .CloseAsync()
-            .AsTask();
+            .CloseAsync();
 
         var trackWaited = !tracked.IsCompleted;
         var closeWaited = !closing.IsCompleted;
@@ -58,8 +57,7 @@ public sealed class GraphEffectLifetimeTests
         // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var closing = lifetime
-            .CloseAsync()
-            .AsTask();
+            .CloseAsync();
 
         var closeWaited = !closing.IsCompleted;
         operation.SetException(primary);
@@ -70,6 +68,35 @@ public sealed class GraphEffectLifetimeTests
         Assert.True(closeWaited);
         Assert.Same(primary, failure);
         Assert.Same(primary, cleanup);
+    }
+
+    /// <summary>Concurrent completion and closing never corrupt the registered readers.</summary>
+    [Fact]
+    public async Task CloseAsync_ConcurrentTrackedCompletion_RemovesEveryRegistrationExactlyOnce()
+    {
+        // Arrange
+        const int iterations = 5000;
+        var cleanups = new List<Exception?>(iterations);
+        var primary = new IOException("The native count failed.");
+
+        // Act
+        for (var iteration = 0; iteration < iterations; iteration++)
+        {
+            var lifetime = new GraphEffectLifetime();
+            var operation = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var cancellation = new CancellationTokenSource();
+            var tracked = lifetime.TrackAsync(operation.Task, cancellation.Token);
+            await cancellation.CancelAsync();
+            var closing = lifetime
+                .CloseAsync();
+
+            operation.SetException(primary);
+            _ = await Record.ExceptionAsync(() => tracked);
+            cleanups.Add(await Record.ExceptionAsync(() => closing));
+        }
+
+        // Assert
+        Assert.All(cleanups, cleanup => Assert.Same(primary, cleanup));
     }
 
     /// <summary>A settled successful count preserves the original value when its caller is not canceled.</summary>

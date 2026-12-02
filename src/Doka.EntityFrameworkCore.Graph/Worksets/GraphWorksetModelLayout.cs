@@ -1,13 +1,5 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Separates native physical operation keys from complete graph and node equality values.</summary>
-/// <param name="ScopeKeyed">Whether complete graph scope fits the native owner and sequence key.</param>
-/// <param name="IdentityKeyed">Whether the complete node identity additionally fits the native key.</param>
-internal readonly record struct GraphWorksetIdentityLayout(
-    bool ScopeKeyed,
-    bool IdentityKeyed
-);
-
 /// <summary>Owns exact private workspace key and foreign-key reconciliation for every native provider.</summary>
 internal static class GraphWorksetModelLayout
 {
@@ -62,6 +54,30 @@ internal static class GraphWorksetModelLayout
             }
         }
 
+        var ownerKey = KeyOwner(owner, scope, invalid);
+
+        foreach (var row in children)
+        {
+            KeyChild(row, scope, owner, ownerKey, invalid);
+        }
+
+        foreach (var name in LogicalScope(query))
+        {
+            owner.FindProperty(name)!.SetIsNullable(false);
+
+            foreach (var row in children)
+            {
+                row.FindProperty(name)!.SetIsNullable(false);
+            }
+        }
+    }
+
+    private static IConventionKey KeyOwner(
+        IConventionEntityType owner,
+        IReadOnlyList<string> scope,
+        Func<string, Exception> invalid
+    )
+    {
         var ownerKey = owner.SetPrimaryKey(
                 scope
                     .Select(name => owner.FindProperty(name)!)
@@ -76,57 +92,56 @@ internal static class GraphWorksetModelLayout
             owner.RemoveKey(old);
         }
 
-        foreach (var row in children)
+        return ownerKey;
+    }
+
+    /// <summary>Keys one workspace row by operation scope and sequence and binds it to its owner.</summary>
+    private static void KeyChild(
+        IConventionEntityType row,
+        IReadOnlyList<string> scope,
+        IConventionEntityType owner,
+        IConventionKey ownerKey,
+        Func<string, Exception> invalid
+    )
+    {
+        // WHY: The existing globally unique operation token isolates this workspace. Full
+        // G/K values remain stored and compared natively, without an impossible text key.
+        var identity = scope
+            .Append("Sequence")
+            .Select(name => row.FindProperty(name)!)
+            .ToArray();
+
+        var primary = row.SetPrimaryKey(identity)
+            ?? throw invalid("The qualified sequence identity could not be declared.");
+
+        foreach (var old in row
+            .GetKeys()
+            .Where(key => key != primary)
+            .ToArray())
         {
-            // WHY: The existing globally unique operation token isolates this workspace. Full
-            // G/K values remain stored and compared natively, without an impossible text key.
-            var identity = scope
-                .Append("Sequence")
-                .Select(name => row.FindProperty(name)!)
-                .ToArray();
-
-            var primary = row.SetPrimaryKey(identity)
-                ?? throw invalid("The qualified sequence identity could not be declared.");
-
-            foreach (var old in row
-                .GetKeys()
-                .Where(key => key != primary)
-                .ToArray())
-            {
-                row.RemoveKey(old);
-            }
-
-            foreach (var index in row
-                .GetIndexes()
-                .Where(index => index.IsUnique
-                    && index.Properties[^1].Name == "Sequence")
-                .ToArray())
-            {
-                row.RemoveIndex(index);
-            }
-
-            var foreign = row.AddForeignKey(
-                    scope
-                        .Select(name => row.FindProperty(name)!)
-                        .ToArray(),
-                    ownerKey,
-                    owner,
-                    setComponentConfigurationSource: true)
-                ?? throw invalid("The exact operation-owner relationship could not be declared.");
-
-            foreign.SetIsRequired(true);
-            foreign.SetDeleteBehavior(DeleteBehavior.Cascade);
+            row.RemoveKey(old);
         }
 
-        foreach (var name in LogicalScope(query))
+        foreach (var index in row
+            .GetIndexes()
+            .Where(index => index.IsUnique
+                && index.Properties[^1].Name == "Sequence")
+            .ToArray())
         {
-            owner.FindProperty(name)!.SetIsNullable(false);
-
-            foreach (var row in children)
-            {
-                row.FindProperty(name)!.SetIsNullable(false);
-            }
+            row.RemoveIndex(index);
         }
+
+        var foreign = row.AddForeignKey(
+                scope
+                    .Select(name => row.FindProperty(name)!)
+                    .ToArray(),
+                ownerKey,
+                owner,
+                setComponentConfigurationSource: true)
+            ?? throw invalid("The exact operation-owner relationship could not be declared.");
+
+        foreign.SetIsRequired(true);
+        foreign.SetDeleteBehavior(DeleteBehavior.Cascade);
     }
 
     /// <summary>Qualifies complete model tuples through the selected provider's existing native authority.</summary>

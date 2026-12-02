@@ -53,8 +53,8 @@ public sealed class ProviderWeightedCandidateTests
             GraphSignedCostResult<long, long, long, long> Finite,
             GraphSignedCostResult<long, long, long, long> Cycle)>();
 
-        var ownerReports = new List<GraphExecutionObservations.Snapshot>();
-        var indexedReports = new List<GraphExecutionObservations.Snapshot>();
+        List<GraphExecutionObservations.Snapshot> ownerReports = [];
+        List<GraphExecutionObservations.Snapshot> indexedReports = [];
 
         commands.Enabled = true;
 

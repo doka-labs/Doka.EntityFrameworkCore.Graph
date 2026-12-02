@@ -134,7 +134,7 @@ public sealed class GraphTelemetryPublicTests
             cancellationToken);
 
         using var listener = new GraphTelemetryProbe();
-        var values = new List<long>();
+        List<long> values = [];
 
         // Act
         await foreach (var node in database

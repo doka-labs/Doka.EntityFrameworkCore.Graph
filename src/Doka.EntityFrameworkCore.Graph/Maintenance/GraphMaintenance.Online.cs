@@ -1,30 +1,5 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Reports current online recovery needs without exporting a resumable job or changing state.</summary>
-[PublicAPI]
-public sealed class GraphOnlineRebuildStatus
-{
-    internal GraphOnlineRebuildStatus(
-        GraphRebuildActivationState activation,
-        GraphRecoveryRequirement recovery,
-        GraphRebuildPhaseKind? requiredPhase
-    )
-    {
-        Activation = activation;
-        Recovery = recovery;
-        RequiredPhase = requiredPhase;
-    }
-
-    /// <summary>Gets the qualified committed replacement activation state.</summary>
-    public GraphRebuildActivationState Activation { get; }
-
-    /// <summary>Gets the independently observed need for remaining recovery.</summary>
-    public GraphRecoveryRequirement Recovery { get; }
-
-    /// <summary>Gets the explicit recovery phase, or null when no safe phase was established.</summary>
-    public GraphRebuildPhaseKind? RequiredPhase { get; }
-}
-
 [PublicAPI]
 public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
 {
@@ -266,7 +241,7 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             {
                 // WHY: A foreign phase context can still hold the header barrier. Starting fresh
                 // recovery against that Host-owned transaction can block on our own unfinished phase.
-                GraphFailures.AttachOnlineBoundary(
+                CompleteBoundary(
                     primary,
                     new GraphOnlineRebuildFailure(
                         failedPhase,
@@ -274,8 +249,6 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
                         GraphRecoveryRequirement.Required),
                     failures,
                     phaseBoundary);
-
-                GraphOperationDiagnostics.RecordCompletedBoundary(primary);
 
                 return;
             }
@@ -336,15 +309,21 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             }
         }
 
-        GraphFailures.AttachOnlineBoundary(
+        CompleteBoundary(
             primary,
-            new GraphOnlineRebuildFailure(
-                failedPhase,
-                observed.Activation,
-                observed.Recovery),
+            new GraphOnlineRebuildFailure(failedPhase, observed.Activation, observed.Recovery),
             failures,
             phaseBoundary);
+    }
 
+    private static void CompleteBoundary(
+        Exception primary,
+        GraphOnlineRebuildFailure online,
+        List<Exception> failures,
+        GraphFailureInfo? phaseBoundary
+    )
+    {
+        GraphFailures.AttachOnlineBoundary(primary, online, failures, phaseBoundary);
         GraphOperationDiagnostics.RecordCompletedBoundary(primary);
     }
 

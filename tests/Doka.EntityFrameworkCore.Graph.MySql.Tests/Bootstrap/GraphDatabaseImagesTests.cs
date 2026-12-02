@@ -18,7 +18,8 @@ public sealed class GraphDatabaseImagesTests
         string[] aliases =
         [
             "mariadb1011", "mariadb114", "mariadb118", "mariadb123", "mysql84", "mysql97",
-            "postgres15", "postgres16", "postgres17", "postgres18", "sqlserver2019", "sqlserver2022", "sqlserver2025",
+            "postgres15", "postgres16", "postgres17", "postgres18", "postgres19",
+            "sqlserver2019", "sqlserver2022", "sqlserver2025",
         ];
 
         // Act
@@ -31,10 +32,10 @@ public sealed class GraphDatabaseImagesTests
 
     /// <summary>Native selection keeps all six existing patch versions in the shared image source.</summary>
     [Theory]
-    [InlineData("mariadb1011", "10.11.19", true)]
-    [InlineData("mariadb114", "11.4.13", true)]
-    [InlineData("mariadb118", "11.8.9", true)]
-    [InlineData("mariadb123", "12.3.3", true)]
+    [InlineData("mariadb1011", "10.11.20", true)]
+    [InlineData("mariadb114", "11.4.14", true)]
+    [InlineData("mariadb118", "11.8.10", true)]
+    [InlineData("mariadb123", "12.3.4", true)]
     [InlineData("mysql84", "8.4.13", false)]
     [InlineData("mysql97", "9.7.4", false)]
     public void Resolve_NativeProfile_PreservesItsVersionAndFamily(

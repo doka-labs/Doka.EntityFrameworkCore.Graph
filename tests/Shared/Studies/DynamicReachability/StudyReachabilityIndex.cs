@@ -1,8 +1,5 @@
 namespace Doka.Graph.Studies;
 
-/// <summary>Names explicitly experimental strategies; no value changes the product default.</summary>
-internal enum StudyReachabilityStrategy { OnDemand, TargetedClosure, Sv, Sva, Svc }
-
 /// <summary>Consumes current single-source trees; inconclusive support decisions use exact residual search.</summary>
 internal sealed class StudyReachabilityIndex
 {
@@ -118,7 +115,7 @@ internal sealed class StudyReachabilityIndex
         bool reverse = false
     )
     {
-        var result = new List<long>();
+        List<long> result = [];
 
         // WHY: Accumulate answers in the owned result list before its final numeric ordering.
         // ReSharper disable once LoopCanBeConvertedToQuery

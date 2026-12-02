@@ -1,0 +1,52 @@
+name: Unit tests
+
+# Runs the test projects that need no database server once each. CI and the
+# release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; locally the core project ran under a minute and the EF Core project about one.
+    timeout-minutes: 30
+    strategy:
+      # WHY: Every engine or project reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Core
+            artifact: core
+            suites: |
+              Doka.Graph.Tests core true
+          - name: EF Core
+            artifact: entityframeworkcore
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Tests entityframeworkcore true
+          - name: Benchmarks
+            artifact: benchmarks
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Benchmarks.Tests benchmarks true
+          # WHY: Every packaging case is explicit and inspects packed artifacts, so the ordinary run executes no
+          # product code and would add an empty coverage report.
+          - name: Packaging
+            artifact: packaging
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Packaging.Tests packaging false
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}

@@ -5,5 +5,5 @@ global using System.Data;
 global using System.Globalization;
 global using System.Threading;
 global using System.Threading.Tasks;
-global using MySqlConnector;
 global using Doka.Graph.Testing;
+global using MySqlConnector;

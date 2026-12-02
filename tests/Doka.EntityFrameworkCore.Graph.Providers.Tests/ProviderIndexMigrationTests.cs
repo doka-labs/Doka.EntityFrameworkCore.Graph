@@ -174,7 +174,7 @@ public sealed class ProviderIndexMigrationTests
         CancellationToken cancellationToken
     )
     {
-        var rows = new List<IndexColumn>();
+        List<IndexColumn> rows = [];
 
         if (target.IsSqlite)
         {
@@ -293,7 +293,7 @@ public sealed class ProviderIndexMigrationTests
         CancellationToken cancellationToken
     )
     {
-        var rows = new List<ForeignKeyColumn>();
+        List<ForeignKeyColumn> rows = [];
 
         if (target.IsSqlite)
         {

@@ -140,7 +140,7 @@ public sealed partial class NodeIndexConsumerTests
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         // WHY: Query execution already captures the token; consumer demand deliberately preserves that same token.
         // ReSharper disable once RedundantWithCancellation
@@ -162,7 +162,7 @@ public sealed partial class NodeIndexConsumerTests
         CancellationToken cancellationToken
     )
     {
-        var keys = new List<long>();
+        List<long> keys = [];
 
         // WHY: Query execution already captures the token; consumer demand deliberately preserves that same token.
         // ReSharper disable once RedundantWithCancellation

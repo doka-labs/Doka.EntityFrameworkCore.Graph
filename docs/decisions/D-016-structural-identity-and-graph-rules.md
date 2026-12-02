@@ -82,8 +82,7 @@ independent identities and data.
 
 The required structural checks are the accepted V033-V045, V058,
 V083-V089, V104, V107, V117 and V126 contracts in
-[D-005](D-005-contract-and-acceptance-case-traceability.md), together with
-the initial [coverage ledger](../evidence/coverage.md). They include:
+[D-005](D-005-contract-and-acceptance-case-traceability.md). They include:
 
 - Construct each graph kind; reject unknown enum values and an edge kind
   that the definition does not permit.
@@ -203,6 +202,9 @@ mandatory public identity or an automatic write-on-read mechanism.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
@@ -211,7 +213,6 @@ mandatory public identity or an automatic write-on-read mechanism.
 - [Structural rule tests](../../tests/Doka.Graph.Tests/Structure/GraphRulesTests.cs) and [reference tests](../../tests/Doka.Graph.Tests/Identity/GraphReferenceTests.cs) exercise the initial value layer; they do not establish complete graph query or native integrity qualification.
 - [Structural contract and acceptance groups](D-005-contract-and-acceptance-case-traceability.md) retain the detailed accepted behavior and pending native/algorithm checks.
 - [Rule owners and consumers](../architecture.md) identify the shared structural responsibility.
-- [Coverage and evidence](../evidence/coverage.md) distinguish implemented values from complete graph runtime qualification.
 
 ### Sources
 

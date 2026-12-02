@@ -67,6 +67,8 @@ internal static class GraphTemporalWriteValues
         return graphOwned;
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Writes one normalized duration section and the deterministic image of its inactive fields.</summary>
     /// <param name="values">Pending scalar assignments, updated through their mapped property snapshots.</param>
     /// <param name="source">The section source with explicitly mapped duration roles.</param>
@@ -136,6 +138,8 @@ internal static class GraphTemporalWriteValues
         Put(values, source.Roles.Single(role => role.Kind is GraphRoleKind.DurationElapsed), function.ElapsedTicks);
     }
 
+    // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
+    // ADO.NET exchange them as object.
     /// <summary>Snapshots one nullable-compatible mapped scalar into the pending assignments.</summary>
     /// <param name="values">Assignments indexed by actual mapped properties.</param>
     /// <param name="role">The destination role, which must select exactly one scalar property.</param>

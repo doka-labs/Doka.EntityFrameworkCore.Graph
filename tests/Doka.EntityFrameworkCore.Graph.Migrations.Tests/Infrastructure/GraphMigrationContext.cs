@@ -1,30 +1,5 @@
 namespace Doka.EntityFrameworkCore.Graph.Migrations.Tests;
 
-/// <summary>Names the host schema before, during, and after an optional graph mapping's lifetime.</summary>
-public enum GraphMigrationStage
-{
-    /// <summary>The populated host schema before Graph owns any additional schema.</summary>
-    Baseline,
-
-    /// <summary>The same host schema with graph indexes and optional private storage.</summary>
-    Current,
-
-    /// <summary>The preserved host schema after the graph mapping is removed.</summary>
-    Retired,
-
-    /// <summary>The host explicitly owns complete parent keys before enabling Graph constraints.</summary>
-    PreparedParents,
-
-    /// <summary>Graph reuses previously migrated host-owned complete parent keys.</summary>
-    CurrentOnPreparedParents,
-
-    /// <summary>The graph mapping is retired while complete parent keys remain host-owned.</summary>
-    RetiredToPreparedParents,
-
-    /// <summary>Graph uses prepared host keys, private proofs and worksets without optional cyclic adjacency.</summary>
-    CurrentWithoutAdjacencyOnPreparedParents,
-}
-
 /// <summary>Maps one stable host shape while optional Graph schema ownership changes.</summary>
 public sealed class GraphMigrationContext : DbContext
 {
@@ -185,61 +160,4 @@ public sealed class GraphMigrationContext : DbContext
             graph.UseInstalledWorksets("MigrationWork");
         });
     }
-}
-
-/// <summary>Preserves the graph's typed identity through generated snapshots.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class GraphMigrationAccess : GraphAccess<long, long, long>;
-
-/// <summary>Separates historical Graph models without replacing EF model construction.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class GraphMigrationModelCacheKeyFactory : IModelCacheKeyFactory
-{
-    /// <inheritdoc />
-    public object Create(
-        DbContext context,
-        bool designTime
-    ) => (context.GetType(), ((GraphMigrationContext)context).Stage, designTime);
-}
-
-/// <summary>Represents an application-owned graph instance preserved across migrations.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class GraphMigrationInstance
-{
-    /// <summary>Gets or sets the stable graph identity.</summary>
-    public long Id { get; set; }
-}
-
-/// <summary>Represents an application-owned node preserved across migrations.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class GraphMigrationNode
-{
-    /// <summary>Gets or sets the application-assigned node identity.</summary>
-    public long Id { get; set; }
-
-    /// <summary>Gets or sets the owning graph identity.</summary>
-    public long GraphId { get; set; }
-
-    /// <summary>Gets or sets application data that must survive schema evolution.</summary>
-    public string Payload { get; set; } = string.Empty;
-}
-
-/// <summary>Represents an application-owned edge preserved across migrations.</summary>
-[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-public sealed class GraphMigrationEdge
-{
-    /// <summary>Gets or sets the application-assigned edge identity.</summary>
-    public long Id { get; set; }
-
-    /// <summary>Gets or sets the owning graph identity.</summary>
-    public long GraphId { get; set; }
-
-    /// <summary>Gets or sets the source node identity.</summary>
-    public long Source { get; set; }
-
-    /// <summary>Gets or sets the target node identity.</summary>
-    public long Target { get; set; }
-
-    /// <summary>Gets or sets application data that must survive schema evolution.</summary>
-    public string Payload { get; set; } = string.Empty;
 }

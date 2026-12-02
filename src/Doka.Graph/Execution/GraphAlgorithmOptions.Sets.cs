@@ -9,18 +9,3 @@ internal sealed partial record GraphAlgorithmOptions
     /// <summary>Chooses direct final-query evaluation or a qualified operation-local composed basis.</summary>
     internal GraphResultBasisStrategy ResultBasisStrategy { get; init; }
 }
-
-/// <summary>Identifies independently retained exact existential execution paths.</summary>
-internal enum GraphExistentialStrategy
-{
-    PairRelation,
-    CommonReverse,
-}
-
-/// <summary>Identifies independently retained exact final result evaluation paths.</summary>
-internal enum GraphResultBasisStrategy
-{
-    Direct,
-    Shared,
-    SharedIndexed,
-}

@@ -27,7 +27,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             .Set<Node>()
             .SingleAsync(row => row.Id == 1, cancellationToken);
 
-        var observed = new List<(int Spatial, int Ordered)>();
+        List<(int Spatial, int Ordered)> observed = [];
 
         // Act
         // WHY: Real coordinated Host saves must not turn automatic maintenance into an unbounded archive.
@@ -49,6 +49,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         // ReSharper disable once DisposeOnUsingVariable
         oldKd.Dispose();
 
+        // WHY: The old reader pin is released before the next publication; the using covers earlier failures.
         // ReSharper disable once DisposeOnUsingVariable
         oldOrdered.Dispose();
         var beforeNextPublication = (

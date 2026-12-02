@@ -5,6 +5,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// </summary>
 internal sealed partial class MySqlGraphCommandExecutionObservation
 {
+    // WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls):
+    // a synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+    // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
     /// <summary>Owns one actual producer lifetime without allocating a command wrapper.</summary>
     internal readonly struct Producer : IDisposable
     {
@@ -52,6 +55,8 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
 
         internal void BeginTypedCleanup() => _owner?.BeginTypedCleanup(_version);
 
+        // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+        // object.
         /// <summary>Copies one genuine sealed operand without sharing the observer's array or mutable value.</summary>
         internal object CaptureProtectionInput(
             DbCommand command,

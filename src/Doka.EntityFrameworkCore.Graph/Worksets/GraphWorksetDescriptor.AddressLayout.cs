@@ -199,7 +199,7 @@ internal sealed partial class GraphWorksetDescriptor
         bool includeDeclaredData = false
     )
     {
-        if (!definition.Sources.Any(candidate => ReferenceEquals(candidate, source))
+        if (definition.Sources.All(candidate => !ReferenceEquals(candidate, source))
             || !ReferenceEquals(source.Metadata.Model, definition.Workset.Model)
             || source.Metadata.FindPrimaryKey() is not { } primary)
         {

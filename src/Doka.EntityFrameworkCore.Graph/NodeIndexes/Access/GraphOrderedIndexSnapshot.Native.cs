@@ -1,5 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -172,7 +175,7 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         return new GraphNodeIndexGenerationStore<TNodeKey>(
             _binding.Host,
             _binding.Descriptor,
-            _binding.Graph.Key,
+            _binding.GraphInstance,
             session);
     }
 
@@ -188,7 +191,7 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         // WHY: Nullable scalar index keys are values, while the shared identity composer requires a nonnull key.
         var key = descriptor.Compose is null && values[0] is null
             ? default!
-            : (TSortKey)GraphRelationalProjection.Compose(descriptor, values);
+            : GraphRelationalProjection.Compose<TSortKey>(descriptor, values);
 
         return new GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>(
             new NodeReference<TGraphKey, TNodeKey>(_binding.Graph, node.Key),
@@ -208,6 +211,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         identity.RequireCompatible(reference.Graph, nameof(reference));
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     private static object?[] RequiredLower(
         Selection selection
     ) => selection.Lower ?? throw new InvalidOperationException("The navigation has no lower-bound key.");

@@ -310,14 +310,16 @@ public sealed class ProviderModelContractTests
     );
 
     // WHY: The members define the value domain of the mapped Kind columns.
-    // ReSharper disable UnusedMember.Local
     private enum ModelContractKind : byte
     {
+        // WHY: User is one value of the mapped Kind column domain; the test never names it directly.
+        // ReSharper disable once UnusedMember.Local
         User,
+
+        // WHY: Group is one value of the mapped Kind column domain; the test never names it directly.
+        // ReSharper disable once UnusedMember.Local
         Group,
     }
-
-    // ReSharper restore UnusedMember.Local
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class ModelContractNode

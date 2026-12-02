@@ -31,11 +31,11 @@ end. Open source readers can block subsequent write commands on the same
 connection. At the same time, a single valid record must not become invalid
 merely because it exceeds an internal preparation target.
 
-This ADR documents the accepted contract for chunking and buffer ownership.
-The implementation owners linked below provide the current implementation;
-concrete runtime evidence remains separate in the coverage ledger. Acceptance
-is no measured memory or throughput guarantee and establishes no further
-public numeric batch default.
+This ADR documents the accepted contract for chunking and buffer ownership. The
+implementation owners linked below provide the current implementation; concrete
+runtime evidence is the TRX results of the CI and release runs. Acceptance is no
+measured memory or throughput guarantee and establishes no further public
+numeric batch default.
 
 ## Decision Drivers
 
@@ -442,12 +442,15 @@ optimization, not a new bulk input semantics or public batch option.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
 
 ### Implementation References
 
 - [Shared input batch](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Relational/GraphMutationInputBatch.cs) and [typed layout](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Relational/GraphMutationInputLayout.cs) preserve presence and typed correlation.
 - [Database input stage](../../src/Doka.EntityFrameworkCore.Graph/Storage/Relational/Mutations/GraphRelationalDbMutationInputStage.cs) bounds captured input while retaining native staging/attribution responsibilities.
-- [Input reader tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputReaderTests.cs) and [batch tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputBatchTests.cs) cover source/correlation/cleanup behavior; current runtime scope is in [coverage](../evidence/coverage.md).
+- [Input reader tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputReaderTests.cs) and [batch tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Mutations/GraphMutationInputBatchTests.cs) cover source/correlation/cleanup behavior; their results are the TRX results of the CI and release runs.
 - [Shared query accounting](D-002-shared-search-resource-accounting.md) remains separate from internal payload-aware preparation; no public batch tuning or hardware-sensitive performance gate is introduced.
 
 ### Sources

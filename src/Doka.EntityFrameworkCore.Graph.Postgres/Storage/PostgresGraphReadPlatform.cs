@@ -19,6 +19,8 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
             : throw GraphRelationalLookupInventory.Invalid();
     }
 
+    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
+    // object.
     internal override IQueryable SeekAfter(
         DbContext context,
         IQueryable root,
@@ -106,11 +108,11 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
 
         internal PostgresGraphLookupLimits? LookupLimits { get; private set; }
 
-        internal async ValueTask RequireNativeDatabaseAsync(
+        internal async Task RequireNativeDatabaseAsync(
             CancellationToken cancellationToken
         )
         {
-            await using var command = Lease.CreateCommand(
+            var command = Lease.CreateCommand(
                 """
                 SELECT pg_backend_pid(), current_database(), current_setting('server_version_num'),
                 current_setting('block_size')::integer, current_setting('max_index_keys')::integer,
@@ -119,9 +121,13 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
                 """,
                 cancellationToken);
 
-            await using var reader = await command
+            await using var commandDisposal = command.ConfigureAwait(false);
+
+            var reader = await command
                 .ExecuteReaderAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+            await using var readerDisposal = reader.ConfigureAwait(false);
 
             if (!await reader
                     .ReadAsync(cancellationToken)
@@ -177,7 +183,7 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
             }
         }
 
-        internal override async ValueTask RequireReadViewAsync(
+        internal override async Task RequireReadViewAsync(
             IReadOnlyList<IEntityType> consumedEntities,
             CancellationToken cancellationToken
         )
@@ -197,7 +203,8 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
             // WHY: Npgsql's public IsolationLevel getter rejects the connector's completed native
             // transaction. SHOW additionally observes the actual current isolation without creating
             // a savepoint, changing isolation or leaving a marker behind after cancellation.
-            await using (var command = Lease.CreateCommand("SHOW transaction_isolation", cancellationToken))
+            var command = Lease.CreateCommand("SHOW transaction_isolation", cancellationToken);
+            await using (command.ConfigureAwait(false))
             {
                 var isolation = await command
                     .ExecuteScalarAsync(cancellationToken)
@@ -220,10 +227,3 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
             "Multi-step PostgreSQL graph reads require an active repeatable-read or serializable Host transaction.");
     }
 }
-
-/// <summary>Retains actual preset PostgreSQL index limits for precisely one owned native session.</summary>
-internal sealed record PostgresGraphLookupLimits(
-    int BlockSize,
-    int MaximumKeys,
-    int MaximumCharacterBytes
-);

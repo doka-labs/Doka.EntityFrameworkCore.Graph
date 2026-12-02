@@ -26,7 +26,7 @@ public sealed class GraphNodeIndexSourceReaderTests
 
         // Act
         var rows = await GraphNodeIndexSourceReader
-            .Project<long>(context, source, selection, 1, 0, null)
+            .Project<long>(context, source, selection, GraphInstanceKey.Of(1), 0, null)
             .ToArrayAsync(cancellationToken);
 
         // Assert
@@ -65,7 +65,14 @@ public sealed class GraphNodeIndexSourceReaderTests
             Array.Empty<GraphPropertyDescriptor>());
 
         // Act
-        var query = GraphNodeIndexSourceReader.Project<long>(context, source, selection, 1, 0, null);
+        var query = GraphNodeIndexSourceReader.Project<long>(
+            context,
+            source,
+            selection,
+            GraphInstanceKey.Of(1),
+            0,
+            null);
+
         var rows = await query.ToArrayAsync(cancellationToken);
 
         // Assert
@@ -123,7 +130,7 @@ public sealed class GraphNodeIndexSourceReaderTests
         var platform = SqliteGraphReadPlatform.Instance;
         await using var session = await platform.OpenSessionAsync(binding, execution, cancellationToken);
         await using var cursor = GraphNodeIndexSourceReader
-            .ReadAsync<long>(binding, 1, index, platform, session, forward.Token)
+            .ReadAsync<long>(binding, GraphInstanceKey.Of(1), index, platform, session, forward.Token)
             .GetAsyncEnumerator(forward.Token);
 
         // Act
@@ -185,7 +192,14 @@ public sealed class GraphNodeIndexSourceReaderTests
         var selection = Selection(source, row => row.Active);
 
         // Act
-        var query = GraphNodeIndexSourceReader.Project<long>(context, source, selection, 1, 0, null);
+        var query = GraphNodeIndexSourceReader.Project<long>(
+            context,
+            source,
+            selection,
+            GraphInstanceKey.Of(1),
+            0,
+            null);
+
         var sql = query.ToQueryString();
         var rows = await query.ToArrayAsync(cancellationToken);
 
@@ -216,7 +230,14 @@ public sealed class GraphNodeIndexSourceReaderTests
         var selection = Selection(source, row => ClientOnly(row.Id));
 
         // Act
-        var query = GraphNodeIndexSourceReader.Project<long>(context, source, selection, 1, 0, null);
+        var query = GraphNodeIndexSourceReader.Project<long>(
+            context,
+            source,
+            selection,
+            GraphInstanceKey.Of(1),
+            0,
+            null);
+
         var failure = await Record.ExceptionAsync(() => query.ToArrayAsync(cancellationToken));
 
         // Assert
@@ -236,11 +257,11 @@ public sealed class GraphNodeIndexSourceReaderTests
         var selection = Selection(source, row => row.Active);
 
         // Act
-        // WHY: Record.Exception invokes this validation callback synchronously before context disposal.
         var failure = Record.Exception(() =>
 
+            // WHY: Record.Exception invokes this validation callback synchronously before context disposal.
             // ReSharper disable once AccessToDisposedClosure
-            GraphNodeIndexSourceReader.Project<Guid>(context, source, selection, 1, 0, null));
+            GraphNodeIndexSourceReader.Project<Guid>(context, source, selection, GraphInstanceKey.Of(1), 0, null));
 
         // Assert
         var graph = Assert.IsType<GraphQueryException>(failure);

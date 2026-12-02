@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
+// WHY: Releasing it runs database I/O (closing the context and its in-memory database connection), which this code
+// performs only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
 /// <summary>Runs public terminals against an actual isolated SQLite Host, with native command capture.</summary>
 internal sealed class GraphTelemetryDatabase : IAsyncDisposable
 {

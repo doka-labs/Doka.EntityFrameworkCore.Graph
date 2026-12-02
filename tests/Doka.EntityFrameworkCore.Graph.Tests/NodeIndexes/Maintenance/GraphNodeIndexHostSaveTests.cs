@@ -96,8 +96,7 @@ public sealed class GraphNodeIndexHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => participant
-            .PrepareAsync(cancellation.Token)
-            .AsTask());
+            .PrepareAsync(cancellation.Token));
 
         // WHY: Release before ledger assertions; outer using still protects failed preparation.
         // ReSharper disable once DisposeOnUsingVariable

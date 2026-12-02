@@ -1,7 +1,7 @@
 ---
 id: D-049
 status: implemented
-date: 2026-11-29
+date: 2026-12-01
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -101,10 +101,11 @@ forward/reverse paths, simple/named edges, compact layouts, full-document reject
 outputs, endpoint changes, node/dependency participation, retained generations, rollback, budget
 cleanup and native concurrent aborts. Preserve independent fixture coverage oracles.
 
-Run [the matched comparison](../performance/adjacency-layouts.md) through public reads, local writes,
-explicit Host saves and rebuild. Record actual commands, native counters, tables,
-indexes, explain plans and observed lock waits; measure runtime/allocations with BDN. No timing/allocation thresholds gate correctness.
-Current executed counts and remaining failures belong in [the evidence ledger](../evidence/coverage.md).
+Run [the matched comparison](../performance/adjacency-layouts.md) through public
+reads, local writes, explicit Host saves and rebuild. Record actual commands,
+native counters, tables, indexes, explain plans and observed lock waits; measure
+runtime/allocations with BDN. No timing/allocation thresholds gate correctness.
+Executed counts and failures are the TRX results of the CI and release runs.
 
 ## Pros and Cons of the Options
 
@@ -136,9 +137,35 @@ This composition implements the existing candidates and boundaries from
 [D-047](D-047-current-source-and-host-read-views.md).
 It does not introduce a cache of database coverage across operations or a second traversal engine.
 
+### Endpoint witness delete actions
+
+Original witnesses cascade from their authoritative original on every provider. Endpoint witnesses
+cascade from their node on MariaDB, MySQL, PostgreSQL and SQLite. On the arc table both endpoint
+witnesses reference the same node table, which SQL Server rejects as multiple cascade paths, so on
+SQL Server the arc endpoint witnesses use NO ACTION. SQL Server applies all cascades of a delete
+before it checks NO ACTION, so a Host cascade from a node through its edges still removes their arcs.
+The compact node map keeps one cascading witness per node table on every provider. A uniform NO ACTION
+or RESTRICT was rejected: a raw Host delete of a node whose edges cascade from it then fails on
+MariaDB and PostgreSQL. The node deletion regressions keep this visible on every engine.
+
+### MySQL foreign key handling
+
+MySQL 9.6 moved foreign key checks and cascades from InnoDB to the SQL layer, and that is the
+default. Measured on MySQL 9.7.4: when a parent row is deleted, a child table has two
+`ON DELETE CASCADE` keys to that parent, and a grandchild table cascades from the child, only one of
+the two child rows is removed. The other stays and references the deleted parent. This happens even
+when the grandchild table is empty. Host edges with cascading source and target keys are such a
+child, and adjacency owners are such a grandchild. The same statements remove both rows on
+MySQL 8.4 and on MySQL 9.7.4 started with `innodb_native_foreign_keys=ON`.
+
+Graph therefore rejects adjacency reads, writes and maintenance on MySQL 9.6 and later unless the
+server reports `innodb_native_foreign_keys=ON`. The rejection happens before any adjacency table is
+read or written. Graphs without adjacency are unaffected, and MariaDB does not have this handling.
+MySQL 9.7.4 logs at startup that the option is deprecated and will be removed in a future release.
+
 ### Runtime and allocation confirmation
 
-Use the [BenchmarkDotNet measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+Use the [BenchmarkDotNet measurement contract](../../benchmarks/README.md)
 for repeated .NET 10 runtime and managed-allocation evidence. xUnit supplies
 structural/correctness evidence. Superseded one-shot timings and shared-process
 GC/RSS samples are not authority for this choice. Existing status and user
@@ -150,6 +177,7 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - Native plans fail to use the declared endpoint/owner indexes on a qualified shape.
 - A newly supported source/dependency cannot expose a bounded and genuine impact scope.
 - A provider needs different generation, rollback or isolation behavior to preserve the same contract.
+- MySQL fixes the SQL-layer cascade defect, or removes `innodb_native_foreign_keys`.
 
 ### Decision History
 
@@ -181,6 +209,17 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-11-29: Pointed the evidence references to the tests and the CI and release
+  runs instead of the repository evidence ledger, which is no longer kept; the
+  decision is unchanged.
+- 2026-11-29: Updated the link to the benchmark guide, which moved to
+  `benchmarks/README.md`; the decision is unchanged.
+- 2026-11-30: Recorded the provider-specific endpoint witness delete actions after SQL Server
+  rejected the cascading arc endpoint witnesses as multiple cascade paths; the composition is
+  otherwise unchanged.
+- 2026-12-01: Recorded the MySQL 9.6 foreign key requirement after the node deletion regression
+  left an orphaned Host edge on MySQL 9.7.4 with SQL-layer foreign key handling; the composition is
+  otherwise unchanged.
 
 ### Implementation References
 
@@ -192,7 +231,13 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [Public workload comparison](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphAdjacencyComparisonTests.cs).
 - [Native read regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphAdjacencyIntegrationTests.cs).
 - [Host-save regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphAdjacencyHostSaveTests.cs).
+- [Endpoint witness delete actions](../../src/Doka.EntityFrameworkCore.Graph/Adjacency/GraphAdjacencyEndpointDeletion.cs).
+- [MySQL foreign key handling](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphRuntimeFacts.cs).
+- [Native node deletion regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphAdjacencyNodeDeletionTests.cs).
+- [Provider node deletion regressions](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderAdjacencyNodeDeletionTests.cs).
 
 ### Sources
 
-- No external sources; repository evidence only.
+- [Primary and foreign key constraints, cascading referential integrity](https://learn.microsoft.com/sql/relational-databases/tables/primary-and-foreign-key-constraints) (primary source; retrieved 2026-12-01)
+- [MySQL 9.6.0 release notes, foreign keys in the SQL layer](https://dev.mysql.com/doc/relnotes/mysql/9.6/en/news-9-6-0.html) (primary source; retrieved 2026-12-01)
+- [MySQL 9.7 FOREIGN KEY constraints, innodb_native_foreign_keys](https://dev.mysql.com/doc/refman/9.7/en/create-table-foreign-keys.html) (primary source; retrieved 2026-12-01)

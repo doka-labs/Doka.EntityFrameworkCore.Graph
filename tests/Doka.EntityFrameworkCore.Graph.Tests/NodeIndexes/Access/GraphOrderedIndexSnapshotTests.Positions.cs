@@ -64,12 +64,14 @@ public sealed partial class GraphOrderedIndexSnapshotTests
             .Find(10)
             .ImportPosition(encoded));
 
+        // WHY: This synchronous callback reads the snapshot before the fixture leaves its using scope.
         // ReSharper disable once AccessToDisposedClosure
         var reverse = Record.Exception(() => fixture
             .Snapshot
             .Enumerate(true)
             .ImportPosition(encoded));
 
+        // WHY: This synchronous callback reads the replacement before it leaves its using scope.
         // ReSharper disable once AccessToDisposedClosure
         var generation = Record.Exception(() => replacement
             .Enumerate(false)

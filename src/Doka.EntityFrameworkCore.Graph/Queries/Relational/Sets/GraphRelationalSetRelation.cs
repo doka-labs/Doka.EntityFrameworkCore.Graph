@@ -1,7 +1,10 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
+// WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
+// synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
+// allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Binds the shared set producer to bounded native EF projections and actual workspace ownership.</summary>
-internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
     : GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -69,7 +72,7 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             source.Borrow(session);
             table = new GraphRelationalSetTable(
                 request.Binding.HostBinding,
-                request.Binding.Graph.Key,
+                request.Binding.GraphInstance,
                 session,
                 session.Execution,
                 dialect);
@@ -120,72 +123,6 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
         }
     }
 
-    /// <summary>Reconstructs a selected old relation without reopening changed original populations.</summary>
-    internal static async ValueTask<GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>> FromSnapshotAsync(
-        GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-        GraphRelationalReadPlatform platform,
-        GraphRelationalWorkspaceDialect dialect,
-        GraphRelationalReadSession session,
-        GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey> nodes,
-        GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey> steps,
-        CancellationToken cancellationToken
-    )
-    {
-        var source = new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, platform);
-        GraphRelationalSetTable? table = null;
-        GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>? relation = null;
-
-        try
-        {
-            source.Borrow(session);
-            table = new GraphRelationalSetTable(
-                request.Binding.HostBinding,
-                request.Binding.Graph.Key,
-                session,
-                session.Execution,
-                dialect);
-
-            relation = new GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>(
-                request,
-                source,
-                dialect,
-                session,
-                table);
-
-            await relation
-                .InitializeSnapshotAsync(
-                    nodes,
-                    steps,
-                    callbackCancellationToken => session.Validate(session.Execution, callbackCancellationToken),
-                    dialect.SupportsLongOffsets(session.Context),
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            return relation;
-        }
-        catch (Exception primary)
-        {
-            var failure = relation is not null
-                ? await GraphReadCleanup
-                    .CaptureAsync(relation, primary)
-                    .ConfigureAwait(false)
-                : await GraphReadCleanup
-                    .CaptureAsync(table, primary)
-                    .ConfigureAwait(false);
-
-            if (relation is null)
-            {
-                failure = await GraphReadCleanup
-                    .CaptureAsync(source, failure)
-                    .ConfigureAwait(false);
-            }
-
-            GraphReadCleanup.Throw(failure);
-
-            throw;
-        }
-    }
-
     protected override ValueTask<GraphNodeInspection<TNodeKey>> InspectNodeAsync(
         TNodeKey key,
         GraphExecutionScope execution,
@@ -202,69 +139,6 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
         Expression value,
         RelationalTypeMapping mapping
     ) => value;
-
-    protected override Expression DefaultOrderValue(
-        Expression value,
-        GraphPropertyDescriptor property
-    ) => _defaultOrderCollations?.TryGetValue(property.Metadata, out var collation) is true
-        ? Expression.Call(
-            typeof(RelationalDbFunctionsExtensions),
-            nameof(RelationalDbFunctionsExtensions.Collate),
-            [value.Type],
-            Expression.Constant(EF.Functions),
-            value,
-            Expression.Constant(collation))
-        : value;
-
-    private async ValueTask PrepareDefaultOrderAsync(
-        CancellationToken cancellationToken
-    )
-    {
-        if (!_dialect.RequiresScalarOrderCollation
-            || Request.Kind is GraphSetKind.Edges or GraphSetKind.OrientedEdges or GraphSetKind.Connections)
-        {
-            return;
-        }
-
-        var session = _session as GraphRelationalOwnedReadSession
-            ?? throw new GraphQueryException(
-                GraphQueryFailureReason.QualificationUndetermined,
-                "Native default ordering requires its actual qualified column owner.");
-
-        // WHY: Inspect the indexed node populations for the exact collation terms required by this relation.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var sourceIndex = 0; sourceIndex < _identity.Nodes.Count; sourceIndex++)
-        {
-            var source = _identity.Nodes[sourceIndex];
-
-            // WHY: Check indexed source order terms while preserving their coordinate and collation associations.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var orderIndex = 0; orderIndex < source.Order.Count; orderIndex++)
-            {
-                var property = source.Order[orderIndex].Property.Metadata;
-                var mapping = property.GetRelationalTypeMapping();
-
-                if ((mapping.Converter?.ProviderClrType ?? mapping.ClrType) != typeof(string)
-                    || (_identity.Nodes.Count == 1
-                        && source.Key!.Components.Any(component =>
-                            ReferenceEquals(component.Property?.Metadata, property))))
-                {
-                    continue;
-                }
-
-                var facts = await session
-                    .CapturePhysicalCoordinateAsync(Request.Binding.Descriptor, property, cancellationToken)
-                    .ConfigureAwait(false);
-
-                var collation = facts.Value.Collation
-                    ?? throw new GraphQueryException(
-                        GraphQueryFailureReason.QualificationUndetermined,
-                        "A native scalar text order has no observed column collation.");
-
-                (_defaultOrderCollations ??= []).TryAdd(property, collation);
-            }
-        }
-    }
 
     protected override Expression DifferentClaim(
         GraphSourceDescriptor source,
@@ -290,181 +164,4 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
     ) => GraphRelationalOriginalIdentity.Kinds(Request.Binding.Descriptor, source, row);
 
     protected override ValueTask DisposeSourceAsync() => _source.DisposeAsync();
-
-    protected override async ValueTask ScanAsync(
-        GraphSourceDescriptor source,
-        IQueryable original,
-        LambdaExpression projection,
-        bool transitions,
-        Func<IReadOnlyList<object?[]>, CancellationToken, ValueTask> consume,
-        CancellationToken cancellationToken
-    )
-    {
-        var session = _session ?? throw new InvalidOperationException("A bounded set scan needs its native session.");
-        var payloadCount = ((NewArrayExpression)projection.Body).Expressions.Count;
-        using var position = GraphRelationalSetScanPosition.TryCreate(source, projection, RowMetadata, Execution);
-        projection = position?.Projection ?? projection;
-        long offset = 0;
-
-        while (true)
-        {
-            session.Validate(Execution, cancellationToken);
-            var capacity = BatchSize;
-            var budget = GraphBudgetKind.ExaminedTransitions;
-
-            if (transitions && Execution.RemainingTransitions is { } remaining)
-            {
-                capacity = (int)Math.Min(capacity, remaining);
-            }
-
-            if (Execution.RemainingRetainedRecords is { } retained)
-            {
-                var available = (int)Math.Min(BatchSize, Math.Max(0, (retained - 3) / 2));
-
-                if (available < capacity)
-                {
-                    capacity = available;
-                    budget = GraphBudgetKind.RetainedSearchStates;
-                }
-            }
-
-            var root = position?.After(original) ?? original;
-            var query = GraphRelationalSourceQuery.Select<object?[]>(root, projection);
-
-            if (position is null)
-            {
-                query = (IQueryable<object?[]>)GraphPagingQuery.ApplyOffset(
-                    query,
-                    offset,
-                    _dialect.SupportsLongOffsets(Request.Binding.Context));
-            }
-
-            if (capacity == 0)
-            {
-                var hasCandidate = await query
-                    .AnyAsync(cancellationToken)
-                    .ConfigureAwait(false);
-
-                session.Validate(Execution, cancellationToken);
-
-                if (hasCandidate)
-                {
-                    throw Execution.CreateBudgetExceededException(budget);
-                }
-
-                if (position?.TryNextFrontier() is true)
-                {
-                    continue;
-                }
-
-                return;
-            }
-
-            using var rows = await GraphRelationalRows<object?[]>
-                .ReadAsync(
-                    query,
-                    Execution,
-                    capacity,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            session.Validate(Execution, cancellationToken);
-
-            if (rows is null
-                || rows.Count == 0)
-            {
-                if (position?.TryNextFrontier() is true)
-                {
-                    continue;
-                }
-
-                return;
-            }
-
-            if (transitions)
-            {
-                for (var index = 0; index < rows.Count; index++)
-                {
-                    Execution.AcquireTransition();
-                }
-            }
-
-            // WHY: The consumer can append a second bounded native batch while this projection
-            // remains live. Reserve its coordination owner before invoking that asynchronous step.
-            Execution.Retain(1);
-
-            try
-            {
-                await consume(rows.Rows, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            finally
-            {
-                Execution.Release(1);
-            }
-
-            if (position is null)
-            {
-                offset = checked(offset + rows.Count);
-            }
-            else
-            {
-                position.MoveAfter(
-                    rows[^1]
-                        .AsSpan(payloadCount));
-            }
-        }
-    }
-
-    private sealed class IdentityAdapter
-        : GraphRelationalSetIdentity<TGraphKey, TNodeKey, TEdgeKey>
-    {
-        private readonly GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey> _identity;
-
-        public IdentityAdapter(
-            GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey> identity
-        )
-        {
-            _identity = identity;
-        }
-
-        internal override IReadOnlyList<GraphSourceDescriptor> Nodes => _identity.Nodes;
-
-        internal override IQueryable Root(
-            GraphSourceDescriptor source
-        ) => _identity.Root(source);
-
-        internal override Expression GraphReference(
-            GraphSourceDescriptor source,
-            Expression row
-        ) => _identity.GraphReference(source, row);
-
-        internal override Expression NodeAdmission(
-            GraphSourceDescriptor source,
-            Expression row
-        ) => _identity.NodeAdmission(source, row);
-
-        internal override GraphRelationalSetEndpoint Endpoint(
-            GraphKeyDescriptor endpoint,
-            Expression row
-        )
-        {
-            var projected = _identity.Endpoint(endpoint, row);
-
-            return new GraphRelationalSetEndpoint(
-                projected.Key,
-                projected.Exists,
-                projected.Admitted,
-                projected.Claims);
-        }
-
-        internal override Expression EdgeAdmission(
-            GraphSourceDescriptor source,
-            Expression row,
-            Expression from,
-            Expression to,
-            Expression key,
-            Expression kind
-        ) => _identity.EdgeAdmission(source, row, from, to, key, kind);
-    }
 }

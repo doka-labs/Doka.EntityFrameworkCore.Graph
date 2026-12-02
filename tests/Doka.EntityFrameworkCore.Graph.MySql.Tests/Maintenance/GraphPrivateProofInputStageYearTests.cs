@@ -82,7 +82,7 @@ public sealed class GraphPrivateProofInputStageYearTests
 
             created = true;
             var boundInputs = new long[inputs.Length];
-            var actual = new List<(long Input, long Direct, string Echo)>();
+            List<(long Input, long Direct, string Echo)> actual = [];
 
             // Act
             // WHY: Compare one complete native/staged batch after collecting all parameter and row observations.
@@ -269,7 +269,7 @@ public sealed class GraphPrivateProofInputStageYearTests
         command.CommandText = sql;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var native = Assert.IsType<MySqlDataReader>(reader);
-        var result = new List<(int, long)>();
+        List<(int, long)> result = [];
 
         while (await native.ReadAsync(cancellationToken))
         {

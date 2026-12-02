@@ -109,7 +109,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
                             .UseGraphs())
                     .Options);
 
-            var keys = new List<long>();
+            List<long> keys = [];
 
             // Act
             var first = await cursor.MoveNextAsync();
@@ -348,6 +348,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         // ReSharper disable once DisposeOnUsingVariable
         kd.Dispose();
 
+        // WHY: The ordered reader is released while an independent alias proves the generation stays pinned.
         // ReSharper disable once DisposeOnUsingVariable
         ordered.Dispose();
         using var openedKd = await fixture.Kd.OpenAsync(cancellationToken);

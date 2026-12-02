@@ -67,7 +67,7 @@ internal sealed class GraphTargetRelevance<TGraphKey, TNodeKey, TEdgeKey> : IGra
     /// <summary>
     /// Completes reverse reachability under the original source, admission, view and execution scope.
     /// </summary>
-    internal async ValueTask BuildAsync(
+    internal async Task BuildAsync(
         IGraphReadSource<TGraphKey, TNodeKey, TEdgeKey> source,
         TNodeKey target,
         GraphTraversalDirection direction,

@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks copied native facets against installed columns and native foreign-key acceptance.</summary>
-public sealed class GraphNativeCollationFactsTests
+public sealed partial class GraphNativeCollationFactsTests
 {
     private readonly GraphDatabaseFixture _servers;
 
@@ -75,183 +75,6 @@ public sealed class GraphNativeCollationFactsTests
 
             return cases;
         }
-    }
-
-    /// <summary>Requires default binary Guid witnesses and Unicode columns to coexist with real FKs.</summary>
-    [Theory]
-    [MemberData(nameof(Layouts))]
-    public async Task CaptureColumnsAsync_DefaultBinaryGuidWitnesses_PreserveNativeFkAndCharacterFacets(
-        string target,
-        string layout,
-        bool named
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var columns = new List<NativeColumn>();
-
-        // Act
-        var failure = await Record.ExceptionAsync(() => CaptureColumnsAsync(
-            target,
-            layout,
-            named,
-            columns,
-            cancellationToken));
-
-        // Assert
-        Assert.Null(failure);
-        Assert.NotEmpty(columns);
-        Assert.Contains(columns, column => column.Type == "binary");
-        Assert.Contains(columns, column => column.Type == "bigint");
-        Assert.Contains(columns, column => column.Type == "varchar");
-        Assert.All(
-            columns.Where(column => column.Type is "binary"
-                or "varbinary"
-                or "bigint"
-                or "int"
-                or "tinyint"
-                or "blob"
-                or "longblob"),
-            column =>
-            {
-                Assert.Null(column.Charset);
-                Assert.Null(column.Collation);
-            });
-
-        Assert.All(
-            columns.Where(column => column.Type == "varchar"),
-            column =>
-            {
-                Assert.Equal("utf8mb4", column.Charset);
-                Assert.Equal("utf8mb4_unicode_ci", column.Collation);
-            });
-    }
-
-    /// <summary>Preserves actual character Guid storage and independently declared finite collations.</summary>
-    [Theory]
-    [MemberData(nameof(CharacterControls))]
-    public async Task CaptureColumnsAsync_CharacterGuidAndDeclaredFiniteDomains_PreserveTheirNativeComparison(
-        string target,
-        string mode
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var finiteType = mode switch
-        {
-            "enum" => "enum('A','B') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin",
-            "set" => "set('A','B') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin",
-            _ => null,
-        };
-
-        var columns = new List<NativeColumn>();
-
-        // Act
-        var failure = await Record.ExceptionAsync(() => CaptureColumnsAsync(
-            target,
-            "both",
-            false,
-            columns,
-            cancellationToken,
-            characterGuid: true,
-            finiteType: finiteType));
-
-        // Assert
-        Assert.Null(failure);
-        Assert.Contains(columns, column => column.Type == "char");
-        Assert.All(
-            columns.Where(column => column.Type == "char"),
-            column =>
-            {
-                Assert.Equal("utf8mb4", column.Charset);
-                Assert.Equal("utf8mb4_unicode_ci", column.Collation);
-            });
-
-        if (finiteType is not null)
-        {
-            Assert.Contains(columns, column => column.Type == mode);
-            Assert.All(
-                columns.Where(column => column.Type == mode),
-                column =>
-                {
-                    Assert.Equal("utf8mb4", column.Charset);
-                    Assert.Equal("utf8mb4_bin", column.Collation);
-                });
-        }
-        else
-        {
-            Assert.Contains(columns, column => column.Type == "varchar");
-            Assert.All(
-                columns.Where(column => column.Type == "varchar"),
-                column =>
-                {
-                    Assert.Equal("utf8mb4", column.Charset);
-                    Assert.Equal("utf8mb4_unicode_ci", column.Collation);
-                });
-        }
-    }
-
-    /// <summary>Checks column overrides and explicit table charsets against actual native metadata.</summary>
-    [Theory]
-    [MemberData(nameof(FacetOverrides))]
-    public async Task CreateDatabaseAsync_MoreSpecificNativeCollation_PreservesQualifiedCharsetProvenance(
-        string target,
-        string mode
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        GraphNativePropertyFacts? captured = null;
-        string? nativeCharset = null;
-        string? nativeCollation = null;
-
-        // Act
-        var failure = await Record.ExceptionAsync(async () =>
-        {
-            await using var database = await _servers.CreateDatabaseAsync(
-                target,
-                model => Configure(model, "both", false, characterGuid: true, finiteType: null, facetOverride: mode),
-                hostFilters: false,
-                accessRuleFilter: false,
-                cancellationToken: cancellationToken);
-
-            await using var context = database.CreateContext();
-            var descriptor = GraphModelMapping.Get(context.Model, typeof(SimpleFacetGraph));
-            captured = descriptor.NativeFacts!.Properties.Single(fact => fact.EntityName == typeof(FacetNode).FullName
-                && fact.PropertyName == nameof(FacetNode.Id));
-
-            await context.Database.OpenConnectionAsync(cancellationToken);
-            await using var command = context
-                .Database
-                .GetDbConnection()
-                .CreateCommand();
-
-            command.CommandText = """
-            SELECT CHARACTER_SET_NAME, COLLATION_NAME
-            FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'FacetNodes' AND COLUMN_NAME = 'Id'
-            """;
-
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-
-            if (await reader.ReadAsync(cancellationToken))
-            {
-                nativeCharset = reader.GetString(0);
-                nativeCollation = reader.GetString(1);
-            }
-        });
-
-        // Assert
-        Assert.Null(failure);
-        Assert.NotNull(captured);
-        Assert.Equal("ascii", nativeCharset);
-        Assert.Equal("ascii_bin", nativeCollation);
-        Assert.Equal(nativeCollation, captured.Collation);
-        Assert.Equal(
-            mode is "table"
-                ? nativeCharset
-                : null,
-            captured.CharacterSet?.Value);
     }
 
     private async Task CaptureColumnsAsync(
@@ -517,16 +340,19 @@ public sealed class GraphNativeCollationFactsTests
     }
 
     // WHY: These positions mirror the probe's SQL projection; removing them changes the native query.
-    // ReSharper disable NotAccessedPositionalProperty.Local
     private readonly record struct NativeColumn(
+
+        // WHY: Table mirrors a column of the probe's SQL projection; removing it changes the native query.
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         string Table,
+
+        // WHY: Column mirrors a column of the probe's SQL projection; removing it changes the native query.
+        // ReSharper disable once NotAccessedPositionalProperty.Local
         string Column,
         string Type,
         string? Charset,
         string? Collation
     );
-
-    // ReSharper restore NotAccessedPositionalProperty.Local
 
     /// <summary>Declares a simple native-facet graph.</summary>
     public sealed class SimpleFacetGraph : GraphAccess<long, string>;

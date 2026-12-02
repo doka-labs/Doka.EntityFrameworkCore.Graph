@@ -174,6 +174,8 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
         GraphSourceDescriptor source
     ) => _roles[source];
 
+    // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
+    // object.
     internal static bool TryCost(
         object? value,
         out TCost cost
@@ -195,6 +197,9 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
                 "The native cost projection did not preserve its selected exact numeric type.");
     }
 
+    // WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+    // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+    // offers only DisposeAsync.
     private sealed class PageRetirement : IAsyncDisposable
     {
         private readonly IDisposable _page;
@@ -214,6 +219,9 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
         }
     }
 
+    // WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+    // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+    // offers only DisposeAsync.
     private sealed class QualificationOwner : IAsyncDisposable
     {
         private readonly GraphExecutionScope _execution;

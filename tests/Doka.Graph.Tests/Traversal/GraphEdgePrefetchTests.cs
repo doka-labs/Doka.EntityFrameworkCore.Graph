@@ -23,7 +23,7 @@ public sealed class GraphEdgePrefetchTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cache = new GraphEdgePrefetchCache<string, int>(execution, StringComparer.OrdinalIgnoreCase);
-        var created = new List<RawCursor>();
+        List<RawCursor> created = [];
 
         ValueTask<IGraphPrefetchEdgeCursor<string, int>> Create(
             string node,

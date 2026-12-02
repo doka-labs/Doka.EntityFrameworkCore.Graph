@@ -1,26 +1,5 @@
 namespace Doka.Graph;
 
-/// <summary>Retains the raw transition parameters without rebuilding a framework transition.</summary>
-internal readonly record struct CalendarZoneTransition(
-    long TimeOfDayTicks,
-    int Month,
-    int Week,
-    int Day,
-    DayOfWeek DayOfWeek,
-    bool IsFixedDateRule
-);
-
-/// <summary>Preserves exact raw rule boundaries, including their UTC or unspecified kind.</summary>
-internal readonly record struct CalendarZoneRule(
-    DateTime DateStart,
-    DateTime DateEnd,
-    long DaylightDeltaTicks,
-    long BaseUtcOffsetDeltaTicks,
-    bool NoDaylightTransitions,
-    CalendarZoneTransition DaylightTransitionStart,
-    CalendarZoneTransition DaylightTransitionEnd
-);
-
 /// <summary>Owns immutable zone metadata independently of any operation's clock-map working state.</summary>
 internal sealed class CalendarZoneSnapshot
 {

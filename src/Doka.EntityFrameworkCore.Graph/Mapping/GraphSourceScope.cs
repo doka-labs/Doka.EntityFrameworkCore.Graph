@@ -321,7 +321,7 @@ internal static class GraphSourceScope
             throw Invalid("An owner chain must start with an actual source in its complete definition.");
         }
 
-        var result = new List<TSource>();
+        List<TSource> result = [];
         var seen = new HashSet<TSource>(ReferenceEqualityComparer.Instance);
         var current = source;
 
