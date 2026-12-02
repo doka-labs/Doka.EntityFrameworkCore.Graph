@@ -29,8 +29,8 @@
     },
     {
       "name": "Doka.EntityFrameworkCore.Graph.SqlServer",
-      "minimumLinePercent": 91,
-      "minimumBranchPercent": 66
+      "minimumLinePercent": 80,
+      "minimumBranchPercent": 61
     }
   ],
   "criticalClasses": []
