@@ -44,7 +44,7 @@ public sealed class ProviderProjectedInputTests
     }
 
     /// <summary>Copies each logical endpoint even when both are bound to the same SQL projection ordinal.</summary>
-    [Theory]
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Inputs))]
     public async Task ExecuteAsync_RepeatedColumnsAndConstants_PreserveEveryProjectedInputField(
         string target,

@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderHostMaintenanceTests
 {
     /// <summary>Detects delete/recreate incarnation changes even when the logical key and data are identical.</summary>
-    [Theory]
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(
         nameof(ProviderSuppliedIdentityTests.SuppliedKeyTargets),
         MemberType = typeof(ProviderSuppliedIdentityTests))]

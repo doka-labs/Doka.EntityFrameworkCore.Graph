@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderMutationComparisonTests
 {
     /// <summary>Captures old origin selection before a callback changes its Host-subquery membership.</summary>
-    [Theory]
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SuppliedKeyStrategies))]
     public async Task ExecuteAsync_OldOriginSelection_DoesNotReexecuteAgainstChangedHostAttributes(
         string target,

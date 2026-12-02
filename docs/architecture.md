@@ -945,6 +945,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph_MySql
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph_Postgres
+  pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph_SqlServer
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph_Sqlite
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_Graph
   pkg_Doka_Graph_FamilyTree_Consumer --> pkg_Doka_EntityFrameworkCore_Graph

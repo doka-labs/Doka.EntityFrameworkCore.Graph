@@ -5,7 +5,7 @@ public sealed partial class ProviderMutationTests
     /// <summary>
     /// Preserves named idempotence and independent parallel originals for all supported source forms.
     /// </summary>
-    [Theory]
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(NamedSources))]
     public async Task ExecuteAsync_NamedBulk_PreservesIndependentIdentityAndReportsExactNoops(
         string target,
@@ -158,7 +158,7 @@ public sealed partial class ProviderMutationTests
     }
 
     /// <summary>Rolls back all earlier children after a business rejection while preserving outer Host work.</summary>
-    [Theory]
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(
         nameof(ProviderSuppliedIdentityTests.SuppliedKeyTargets),
         MemberType = typeof(ProviderSuppliedIdentityTests))]

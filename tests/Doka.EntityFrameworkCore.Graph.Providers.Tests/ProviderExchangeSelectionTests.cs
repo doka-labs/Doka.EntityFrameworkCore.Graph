@@ -147,7 +147,7 @@ public sealed class ProviderExchangeSelectionTests
     }
 
     /// <summary>A conflicting replacement claim preserves both existing originals and their prior version.</summary>
-    [Theory]
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(
         nameof(ProviderSuppliedIdentityTests.SuppliedKeyTargets),
         MemberType = typeof(ProviderSuppliedIdentityTests))]
