@@ -42,6 +42,14 @@ internal sealed class SqliteGraphModelPolicy
                 "INTEGER");
     }
 
+    // WHY: An INTEGER PRIMARY KEY is an alias for the rowid, and "an INSERT statement may provide a value to use as
+    // the rowid for each row inserted".
+    // https://www.sqlite.org/lang_createtable.html#rowid
+    /// <inheritdoc />
+    public override bool RejectsSuppliedIdentity(
+        IConventionProperty property
+    ) => false;
+
     /// <inheritdoc />
     protected override GraphTimePrecision QualifyTimeMapping(
         RelationalTypeMapping mapping

@@ -40,6 +40,23 @@ Do not substitute a different collation for an opaque identity merely to reuse a
 sample. For example, the SCIM sample preserves case and trailing spaces in IDs,
 while its MariaDB display values use `utf8mb4_unicode_ci`.
 
+On SQL Server, map a `varchar` or `char` column whose collation uses another
+code page than the database collation with Unicode parameters:
+
+```csharp
+edges
+    .Property(row => row.Id)
+    .HasColumnType("varchar(64)")
+    .IsUnicode(true)
+    .UseCollation("Cyrillic_General_100_BIN2");
+```
+
+EF Core then sends `nvarchar` parameters, the column keeps its `varchar` type,
+and Graph binds its own parameters from the same mapping. Without
+`IsUnicode(true)`, SqlClient encodes the parameter in the code page of the
+database collation, and EF Core stores a character that this code page lacks as
+`?`.
+
 ## Read and write isolation
 
 | Adapter | Multi-step graph read | Mutation, coordinated Host save and protected maintenance | Runtime failure and Host action |

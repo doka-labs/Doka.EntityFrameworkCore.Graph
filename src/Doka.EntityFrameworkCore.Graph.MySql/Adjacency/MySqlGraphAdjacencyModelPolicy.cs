@@ -156,7 +156,11 @@ internal static class MySqlGraphAdjacencyModelPolicy
         GraphBoundAdjacency adjacency,
         IRelationalTypeMappingSource mappings,
         ISqlGenerationHelper sql
-    ) => GraphRelationalAdjacencyChecks.Checks(adjacency, mappings, sql);
+    ) => GraphRelationalAdjacencyChecks.Checks(
+        adjacency,
+        mappings,
+        sql,
+        static (mapping, value) => mapping.GenerateSqlLiteral(value));
 
     private static GraphMappingException Unsupported(
         string message

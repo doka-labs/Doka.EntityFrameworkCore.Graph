@@ -62,7 +62,7 @@ Only the latest release receives fixes.
 | Area | Test project | Runs in |
 | --- | --- | --- |
 | Graph semantics and algorithms without EF Core | `tests/Doka.Graph.Tests` | CI, one job |
-| Shared EF Core mapping, queries, mutations and maintenance | `tests/Doka.EntityFrameworkCore.Graph.Tests` | CI, one job on SQLite and MySQL model metadata without a server |
+| Shared EF Core mapping, queries, mutations and maintenance | `tests/Doka.EntityFrameworkCore.Graph.Tests` | CI, one job on SQLite, MySQL, PostgreSQL and SQL Server model metadata without a server |
 | Native MySQL and MariaDB routes, studies | `tests/Doka.EntityFrameworkCore.Graph.MySql.Tests` | CI, in the job of each MariaDB and MySQL engine through `DOKA_GRAPH_TEST_TARGET`; release also runs its explicit lanes |
 | PostgreSQL, SQLite and SQL Server routes | `tests/Doka.EntityFrameworkCore.Graph.Providers.Tests` | CI, one job per PostgreSQL version, SQLite form and SQL Server release through `DOKA_GRAPH_PROVIDER_TARGET`; release also runs its explicit lanes |
 | Public API as consumers use it | `tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests` | CI, in the job of each MariaDB and MySQL engine |

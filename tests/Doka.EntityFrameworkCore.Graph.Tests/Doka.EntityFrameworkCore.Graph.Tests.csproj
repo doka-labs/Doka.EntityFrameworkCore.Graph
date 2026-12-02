@@ -4,6 +4,7 @@
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Postgres/Doka.EntityFrameworkCore.Graph.Postgres.csproj" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Sqlite/Doka.EntityFrameworkCore.Graph.Sqlite.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.SqlServer/Doka.EntityFrameworkCore.Graph.SqlServer.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>

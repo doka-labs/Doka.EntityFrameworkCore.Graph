@@ -6,7 +6,8 @@ internal static partial class GraphRelationalAdjacencyChecks
     internal static IReadOnlyList<GraphAdjacencyCheckRequirement> Checks(
         GraphBoundAdjacency adjacency,
         IRelationalTypeMappingSource mappings,
-        ISqlGenerationHelper sql
+        ISqlGenerationHelper sql,
+        Func<RelationalTypeMapping, object?, string> literal
     )
     {
         List<GraphAdjacencyCheckRequirement> checks = [];
@@ -30,8 +31,8 @@ internal static partial class GraphRelationalAdjacencyChecks
             }
 
             AddArcChecks(adjacency, sql, checks, entity, role);
-            AddOriginalChecks(adjacency, mappings, sql, checks, entity);
-            AddEndpointChecks(adjacency, mappings, sql, checks, entity);
+            AddOriginalChecks(adjacency, mappings, literal, sql, checks, entity);
+            AddEndpointChecks(adjacency, mappings, literal, sql, checks, entity);
         }
 
         return checks.AsReadOnly();
@@ -128,6 +129,7 @@ internal static partial class GraphRelationalAdjacencyChecks
 
     private static IEnumerable<string> LiteralClauses(
         IRelationalTypeMappingSource mappings,
+        Func<RelationalTypeMapping, object?, string> literalOf,
         ISqlGenerationHelper sql,
         IConventionEntityType entity,
         string prefix,
@@ -156,7 +158,7 @@ internal static partial class GraphRelationalAdjacencyChecks
 
             GraphModelValidator.ValidateSelectedMapping(property, mapping);
 
-            yield return $"{Column(sql, property)} = {mapping.GenerateSqlLiteral(literal.Value)}";
+            yield return $"{Column(sql, property)} = {literalOf(mapping, literal.Value)}";
         }
     }
 

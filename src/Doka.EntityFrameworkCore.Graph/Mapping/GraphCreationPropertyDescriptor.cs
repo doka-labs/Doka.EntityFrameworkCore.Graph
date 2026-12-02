@@ -13,7 +13,7 @@ internal sealed record GraphCreationPropertyDescriptor(
 
     /// <summary>Allows supplied values only under the retained insertion contract.</summary>
     internal bool CanAssignForNativeInsert => NativeCreation is
-        { BeforeSaveBehavior: PropertySaveBehavior.Save, IsComputed: false };
+        { BeforeSaveBehavior: PropertySaveBehavior.Save, IsComputed: false, RejectsSuppliedIdentity: false };
 
     /// <summary>Requires retained native storage for generated destinations or restricted insertion behavior.</summary>
     internal bool RequiresCapturedNativeStorage => NativeCreation

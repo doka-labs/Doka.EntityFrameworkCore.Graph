@@ -48,6 +48,15 @@ public sealed partial class GraphAdjacencyModelTests
             IConventionProperty property
         ) => _native.IsServerIdentity(property);
 
+        public string SqlLiteral(
+            RelationalTypeMapping mapping,
+            object? value
+        ) => _native.SqlLiteral(mapping, value);
+
+        public bool RejectsSuppliedIdentity(
+            IConventionProperty property
+        ) => _native.RejectsSuppliedIdentity(property);
+
         public GraphNativeValueFacts CaptureAddressFamily(
             IReadOnlyList<GraphBoundKeyComponent> members
         ) => _native.CaptureAddressFamily(members);

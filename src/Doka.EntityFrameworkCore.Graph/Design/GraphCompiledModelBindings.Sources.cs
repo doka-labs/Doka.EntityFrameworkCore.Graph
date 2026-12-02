@@ -60,7 +60,7 @@ internal static partial class GraphCompiledModelBindings
         {
             RequireArray(value, 3);
             var property = Property(value[0], false);
-            RequireArray(value[2], 4);
+            RequireArray(value[2], 5);
             var facts = new GraphNativeCreationFacts(
                 value[2][0]
                     .GetBoolean(),
@@ -68,7 +68,9 @@ internal static partial class GraphCompiledModelBindings
                     .GetBoolean(),
                 value[2][2]
                     .GetBoolean(),
-                EnumValue<PropertySaveBehavior>(value[2][3]));
+                value[2][3]
+                    .GetBoolean(),
+                EnumValue<PropertySaveBehavior>(value[2][4]));
 
             return new GraphCreationPropertyDescriptor(property, EnumValue<GraphCreationValueSource>(value[1]), facts);
         }

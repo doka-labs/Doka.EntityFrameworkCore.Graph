@@ -46,6 +46,17 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
         return strategy is MySqlValueGenerationStrategy.AutoIncrement;
     }
 
+    public string SqlLiteral(
+        RelationalTypeMapping mapping,
+        object? value
+    ) => mapping.GenerateSqlLiteral(value);
+
+    // WHY: "When you insert any other value into an AUTO_INCREMENT column, the column is set to that value".
+    // https://dev.mysql.com/doc/refman/8.4/en/example-auto-increment.html
+    public bool RejectsSuppliedIdentity(
+        IConventionProperty property
+    ) => false;
+
     public void AddFinalizingConvention(
         ConventionSet conventions,
         IModelFinalizingConvention convention

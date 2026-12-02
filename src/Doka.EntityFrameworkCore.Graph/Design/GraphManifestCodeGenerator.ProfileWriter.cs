@@ -225,7 +225,11 @@ internal static partial class GraphManifestCodeGenerator
 
         private static object?[] Creation(
             GraphNativeCreationFacts facts
-        ) => [facts.HasServerDefault, facts.IsComputed, facts.IsServerIdentity, (int)facts.BeforeSaveBehavior];
+        ) =>
+        [
+            facts.HasServerDefault, facts.IsComputed, facts.IsServerIdentity, facts.RejectsSuppliedIdentity,
+            (int)facts.BeforeSaveBehavior,
+        ];
 
         private object?[]? Key(
             GraphKeyDescriptor? key,

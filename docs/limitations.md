@@ -37,6 +37,8 @@
 | SQLite needs version 3.46.1 or later | An older native SQLite is rejected | [Support and qualification](support-and-qualification.md#platform-matrix) |
 | EF Core SQLite cannot retire the cyclic private adjacency tables | Ordinary generated migrations fail with `DropForeignKeyOperation`; the optional SafeMigrations composition performs the retirement | [Migrations](guides/migrations.md#current-provider-limits) |
 | EF Core SQLite can copy a child table before its parent key exists | A populated one-step upgrade can fail with a foreign-key mismatch; stage the Host keys first | [Migrations](guides/migrations.md#current-provider-limits) |
+| A supplied key does not go into a column that refuses it | A named node or edge whose key column is a SQL Server `IDENTITY` or a PostgreSQL `GENERATED ALWAYS` identity fails with `OperationUnsupported` before any row is written; a sequence default or a `BY DEFAULT` identity takes supplied and generated keys | [EF Core: Generated values](https://learn.microsoft.com/ef/core/modeling/generated-properties) |
+| SQL Server needs Unicode parameters for a varchar column of another code page | SqlClient encodes a `varchar` parameter in the code page of the database collation, so EF Core stores a character that code page lacks as `?` unless the mapping sends Unicode parameters | [Provider setup](guides/provider-setup.md#registration) |
 | SQL Server is secondary | Only the routes that D-015 qualifies are offered, and native runs are not part of the qualification yet | [D-015](decisions/D-015-secondary-sql-server-investment.md) |
 
 ### Application

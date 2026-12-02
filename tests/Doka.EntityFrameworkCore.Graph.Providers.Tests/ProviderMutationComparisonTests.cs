@@ -73,6 +73,28 @@ public sealed partial class ProviderMutationComparisonTests
         }
     }
 
+    /// <summary>
+    /// Gets the strategies for targets whose shared edge key takes a supplied key; ProviderSuppliedIdentityTests covers
+    /// the SQL Server IDENTITY that refuses it.
+    /// </summary>
+    public static TheoryData<string, bool> SuppliedKeyStrategies
+    {
+        get
+        {
+            var data = new TheoryData<string, bool>();
+
+            foreach (var target in ProviderTarget
+                .Selected()
+                .Where(target => !target.IsSqlServer))
+            {
+                data.Add(target.Alias, false);
+                data.Add(target.Alias, true);
+            }
+
+            return data;
+        }
+    }
+
     /// <summary>Gets native targets and both complete initial-view representations.</summary>
     public static TheoryData<string, bool> Strategies
     {

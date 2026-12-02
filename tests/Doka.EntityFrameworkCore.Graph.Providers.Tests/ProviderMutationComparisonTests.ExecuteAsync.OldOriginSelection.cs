@@ -4,7 +4,7 @@ public sealed partial class ProviderMutationComparisonTests
 {
     /// <summary>Captures old origin selection before a callback changes its Host-subquery membership.</summary>
     [Theory]
-    [MemberData(nameof(Strategies))]
+    [MemberData(nameof(SuppliedKeyStrategies))]
     public async Task ExecuteAsync_OldOriginSelection_DoesNotReexecuteAgainstChangedHostAttributes(
         string target,
         bool reconstruct

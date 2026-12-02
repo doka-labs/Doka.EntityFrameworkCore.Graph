@@ -28,6 +28,13 @@ public sealed class ProviderProjectedInputTests
             {
                 var target = targets[index];
 
+                // WHY: Every variant supplies edge keys; the shared SQL Server edge key is IDENTITY, whose rejection
+                // ProviderSuppliedIdentityTests covers.
+                if (target.IsSqlServer)
+                {
+                    continue;
+                }
+
                 data.Add(target.Alias, false);
                 data.Add(target.Alias, true);
             }

@@ -29,6 +29,14 @@ internal sealed class PostgresGraphModelPolicy
         or NpgsqlValueGenerationStrategy.SerialColumn
         or NpgsqlValueGenerationStrategy.Sequence;
 
+    // WHY: A GENERATED ALWAYS identity accepts a supplied value only with OVERRIDING SYSTEM VALUE; BY DEFAULT,
+    // serial and sequence columns take the supplied value.
+    // https://www.postgresql.org/docs/current/sql-insert.html
+    /// <inheritdoc />
+    public override bool RejectsSuppliedIdentity(
+        IConventionProperty property
+    ) => property.GetValueGenerationStrategy() is NpgsqlValueGenerationStrategy.IdentityAlwaysColumn;
+
     /// <inheritdoc />
     protected override GraphTimePrecision QualifyTimeMapping(
         RelationalTypeMapping mapping

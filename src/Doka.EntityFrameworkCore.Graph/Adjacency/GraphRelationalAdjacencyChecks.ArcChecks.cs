@@ -92,6 +92,7 @@ internal static partial class GraphRelationalAdjacencyChecks
     private static void AddOriginalChecks(
         GraphBoundAdjacency adjacency,
         IRelationalTypeMappingSource mappings,
+        Func<RelationalTypeMapping, object?, string> literalOf,
         ISqlGenerationHelper sql,
         List<GraphAdjacencyCheckRequirement> checks,
         IConventionEntityType entity
@@ -124,10 +125,11 @@ internal static partial class GraphRelationalAdjacencyChecks
                         .Select(property => $"{Column(sql, property)} IS NULL"));
 
                 clauses.AddRange(original.Equalities.Select(pair => Equal(sql, pair)));
-                clauses.AddRange(LiteralClauses(mappings, sql, entity, "S", original.Sources[0].GraphKey));
+                clauses.AddRange(LiteralClauses(mappings, literalOf, sql, entity, "S", original.Sources[0].GraphKey));
                 clauses.AddRange(
                     LiteralClauses(
                         mappings,
+                        literalOf,
                         sql,
                         entity,
                         "L",
@@ -146,6 +148,7 @@ internal static partial class GraphRelationalAdjacencyChecks
     private static void AddEndpointChecks(
         GraphBoundAdjacency adjacency,
         IRelationalTypeMappingSource mappings,
+        Func<RelationalTypeMapping, object?, string> literalOf,
         ISqlGenerationHelper sql,
         List<GraphAdjacencyCheckRequirement> checks,
         IConventionEntityType entity
@@ -186,7 +189,8 @@ internal static partial class GraphRelationalAdjacencyChecks
                         .Select(property => $"{Column(sql, property)} IS NULL"));
 
                 clauses.AddRange(selected.Use.Equalities.Select(pair => Equal(sql, pair)));
-                clauses.AddRange(LiteralClauses(mappings, sql, entity, "S", selected.Endpoint.Source.GraphKey));
+                clauses.AddRange(
+                    LiteralClauses(mappings, literalOf, sql, entity, "S", selected.Endpoint.Source.GraphKey));
 
                 foreach (var coordinate in selected.Endpoint.Source.Key!.Components.Where(component =>
                     component.Literal is not null))
@@ -207,7 +211,7 @@ internal static partial class GraphRelationalAdjacencyChecks
                         ?? throw Unsupported("A selected endpoint kind has no native literal mapping.");
 
                     GraphModelValidator.ValidateSelectedMapping(property, mapping);
-                    clauses.Add($"{Column(sql, property)} = {mapping.GenerateSqlLiteral(literal.Value)}");
+                    clauses.Add($"{Column(sql, property)} = {literalOf(mapping, literal.Value)}");
                 }
 
                 choices.Add($"({string.Join(" AND ", clauses.DefaultIfEmpty("1 = 1"))})");

@@ -186,6 +186,7 @@ internal static partial class GraphModelCompiler
             hasDefault,
             computed,
             policy?.IsServerIdentity(property) is true,
+            policy?.RejectsSuppliedIdentity(property) is true,
             property.GetBeforeSaveBehavior());
     }
 

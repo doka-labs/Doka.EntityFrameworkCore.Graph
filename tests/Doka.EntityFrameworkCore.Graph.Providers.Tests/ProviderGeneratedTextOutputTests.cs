@@ -126,8 +126,11 @@ public sealed class ProviderGeneratedTextOutputTests
             if (Database.IsSqlServer())
             {
                 // WHY: This physical varchar uses codepage 1251. A database-default codepage-1252
-                // OUTPUT variable would replace its generated Cyrillic character before materialization.
+                // OUTPUT variable would replace its generated Cyrillic character before materialization, and SqlClient
+                // encodes a varchar parameter in the database code page, so EF Core sends the key as nvarchar.
                 key
+                    .HasColumnType("varchar(64)")
+                    .IsUnicode()
                     .UseCollation("Cyrillic_General_100_BIN2")
                     .HasDefaultValueSql(
                         "CONVERT(varchar(64), NCHAR(1046) COLLATE Cyrillic_General_100_BIN2)");

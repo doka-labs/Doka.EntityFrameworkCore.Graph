@@ -43,6 +43,17 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         IConventionProperty property
     );
 
+    /// <inheritdoc />
+    public abstract bool RejectsSuppliedIdentity(
+        IConventionProperty property
+    );
+
+    /// <inheritdoc />
+    public virtual string SqlLiteral(
+        RelationalTypeMapping mapping,
+        object? value
+    ) => mapping.GenerateSqlLiteral(value);
+
     /// <summary>Inserts reconciliation before relational constraints and provider final scalar capture.</summary>
     public virtual void AddFinalizingConvention(
         ConventionSet conventions,
@@ -175,7 +186,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         GraphModelValidator.ValidateSelectedMapping(property, mapping);
         var column = Column(entity, property);
 
-        return $"{column} IS NOT NULL AND {column} = {mapping.GenerateSqlLiteral(literal.Value)}";
+        return $"{column} IS NOT NULL AND {column} = {SqlLiteral(mapping, literal.Value)}";
     }
 
     /// <inheritdoc />
@@ -247,7 +258,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
     /// <inheritdoc />
     public IReadOnlyList<GraphAdjacencyCheckRequirement> AdjacencyChecks(
         GraphBoundAdjacency adjacency
-    ) => GraphRelationalAdjacencyChecks.Checks(adjacency, Mappings, Sql);
+    ) => GraphRelationalAdjacencyChecks.Checks(adjacency, Mappings, Sql, SqlLiteral);
 
     protected abstract GraphTimePrecision QualifyTimeMapping(
         RelationalTypeMapping mapping
@@ -388,7 +399,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         var mapping = Mapping(property);
         GraphModelValidator.ValidateSelectedMapping(property, mapping);
 
-        return mapping.GenerateSqlLiteral(value);
+        return SqlLiteral(mapping, value);
     }
 
     private string?[] Collations(

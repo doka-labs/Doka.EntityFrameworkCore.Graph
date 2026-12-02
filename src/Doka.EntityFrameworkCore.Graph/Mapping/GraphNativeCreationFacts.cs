@@ -5,5 +5,6 @@ internal sealed record GraphNativeCreationFacts(
     bool HasServerDefault,
     bool IsComputed,
     bool IsServerIdentity,
+    bool RejectsSuppliedIdentity,
     PropertySaveBehavior BeforeSaveBehavior
 );
