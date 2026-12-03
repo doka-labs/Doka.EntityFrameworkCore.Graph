@@ -60,6 +60,19 @@ jobs:
     if: needs.preflight.outputs.resume == 'false'
     uses: $/.github/workflows/tests-sqlserver.yml
 
+  # WHY: The qualification requires results of every test project of the repository ("Test projects without
+  # results" failed run 47188829837), so the candidate also runs the stress and tooling projects, which the pull
+  # request CI and the ordinary test jobs above do not cover.
+  stress:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-stress.yml
+
+  tooling:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-tooling.yml
+
   pack:
     needs: preflight
     if: needs.preflight.outputs.resume == 'false'
@@ -82,7 +95,7 @@ jobs:
       release-version: ${{ inputs.version }}
 
   qualification:
-    needs: [preflight, unit, migrations, mysql, postgres, sqlite, sqlserver, pack, coverage]
+    needs: [preflight, unit, migrations, mysql, postgres, sqlite, sqlserver, stress, tooling, pack, coverage]
     if: needs.preflight.outputs.resume == 'false'
     permissions:
       contents: read
