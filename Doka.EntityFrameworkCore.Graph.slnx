@@ -1,4 +1,5 @@
 <Solution>
+
   <Folder Name="/config/">
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />
@@ -10,21 +11,26 @@
     <File Path="global.json" />
     <File Path="NuGet.config" />
   </Folder>
+
   <Folder Name="/config/benchmarks/">
     <File Path="benchmarks/.editorconfig" />
     <File Path="benchmarks/Directory.Build.props" />
   </Folder>
+
   <Folder Name="/config/docker/">
     <File Path="docker/compose.yml" />
     <File Path="docker/database-images.Dockerfile" />
   </Folder>
+
   <Folder Name="/config/samples/">
     <File Path="samples/Directory.Build.props" />
   </Folder>
+
   <Folder Name="/config/src/">
     <File Path="src/Directory.Build.props" />
     <File Path="src/Directory.Build.targets" />
   </Folder>
+
   <Folder Name="/config/tests/">
     <File Path="tests/.editorconfig" />
     <File Path="tests/Directory.Build.props" />
@@ -33,9 +39,11 @@
     <File Path="tests/Shared/xunit.database.runner.json" />
     <File Path="tests/Shared/xunit.runner.json" />
   </Folder>
+
   <Folder Name="/src/Core/">
     <Project Path="src/Doka.Graph/Doka.Graph.csproj" />
   </Folder>
+
   <Folder Name="/src/EntityFrameworkCore/">
     <Project Path="src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
     <Project Path="src/Doka.EntityFrameworkCore.Graph.Postgres/Doka.EntityFrameworkCore.Graph.Postgres.csproj" />
@@ -43,6 +51,7 @@
     <Project Path="src/Doka.EntityFrameworkCore.Graph.SqlServer/Doka.EntityFrameworkCore.Graph.SqlServer.csproj" />
     <Project Path="src/Doka.EntityFrameworkCore.Graph/Doka.EntityFrameworkCore.Graph.csproj" />
   </Folder>
+
   <Folder Name="/tests/">
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests.csproj" />
@@ -57,13 +66,16 @@
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests.csproj" />
     <Project Path="tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj" />
   </Folder>
+
   <Folder Name="/samples/">
     <Project Path="samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
     <Project Path="samples/Doka.Graph.Indexes.Consumer/Doka.Graph.Indexes.Consumer.csproj" />
     <Project Path="samples/Doka.Graph.Routing.Consumer/Doka.Graph.Routing.Consumer.csproj" />
     <Project Path="samples/Doka.Graph.Scim.Consumer/Doka.Graph.Scim.Consumer.csproj" />
   </Folder>
+
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks.csproj" />
   </Folder>
+
 </Solution>

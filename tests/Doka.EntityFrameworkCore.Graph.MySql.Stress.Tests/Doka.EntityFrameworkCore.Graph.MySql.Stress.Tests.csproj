@@ -9,12 +9,15 @@
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
+
   <ItemGroup>
     <ProjectReference
       Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
+
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Testcontainers.MariaDb" />
   </ItemGroup>
+
   <ItemGroup>
     <!-- WHY: Keep the existing native creation, cleanup, observation and compiler authorities as source links. -->
     <Compile Include="../Shared/MySql/GraphDatabaseFixture.cs"
@@ -96,6 +99,7 @@
     <Compile Include="../Shared/MySql/NativeAccessRule.cs"
              Link="Fixtures/NativeAccessRule.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Shared scale workload">
     <Compile Include="../Shared/GraphScalabilityWorkload.cs" Link="Scalability/GraphScalabilityWorkload.cs" />
     <Compile Include="../Shared/GraphScalabilityAccess.cs" Link="Scalability/GraphScalabilityAccess.cs" />
@@ -109,6 +113,7 @@
     <Compile Include="../Shared/GraphScaleStage.cs" Link="Scalability/GraphScaleStage.cs" />
     <Compile Include="../Shared/GraphScaleExpectations.cs" Link="Scalability/GraphScaleExpectations.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Native plan diagnostics">
     <Compile Include="../Shared/GraphSourceExplainObserver.cs" Link="Diagnostics/GraphSourceExplainObserver.cs" />
     <Compile Include="../Shared/GraphExplainParameter.cs" Link="Diagnostics/GraphExplainParameter.cs" />
@@ -116,8 +121,10 @@
     <Compile Include="../Doka.EntityFrameworkCore.Graph.MySql.Tests/Fixtures/NativeSourceExplainObserver.cs"
              Link="Diagnostics/NativeSourceExplainObserver.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Shared native assembly declarations">
     <!-- WHY: Both native test assemblies keep the same shared fixture and parallelization contract. -->
     <Compile Include="../Shared/MySql/Properties/AssemblyInfo.cs" Link="Properties/AssemblyInfo.cs" />
   </ItemGroup>
+
 </Project>

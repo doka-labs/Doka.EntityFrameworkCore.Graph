@@ -11,22 +11,27 @@
          second linked copy would make every use in the linked provider fixtures ambiguous (CS0436). -->
     <Compile Remove="../Shared/GraphTestExecutionPolicy.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Isolated Docker startup checks">
     <Compile Include="../Shared/ContainerChecks/*.cs" Link="Fixtures/%(Filename)%(Extension)" />
   </ItemGroup>
+
   <ItemGroup Label="Shared Arrange resource ownership">
     <Compile Include="../Shared/GraphTestResources.cs" Link="Infrastructure/GraphTestResources.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Shared provider fixtures">
     <!-- WHY: The provider startup check runs the portable suite's own server owner in a fresh process. The
          benchmark assembly already compiles the target catalog and container policy and grants this assembly
          its internals, so they are not linked a second time. -->
     <Compile Include="../Shared/Providers/Fixtures/*.cs" Link="Fixtures/%(Filename)%(Extension)" />
   </ItemGroup>
+
   <ItemGroup Label="Shared benchmark workload catalog">
     <Compile Include="../Doka.EntityFrameworkCore.Graph.Benchmarks.Tests/BenchmarkWorkloads.cs"
              Link="Benchmarks/BenchmarkWorkloads.cs" />
   </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks.csproj" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Postgres/Doka.EntityFrameworkCore.Graph.Postgres.csproj" />
@@ -36,7 +41,9 @@
     <ProjectReference Include="../../samples/Doka.Graph.Routing.Consumer/Doka.Graph.Routing.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.Indexes.Consumer/Doka.Graph.Indexes.Consumer.csproj" />
+
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Testcontainers.MariaDb" />
   </ItemGroup>
+
 </Project>

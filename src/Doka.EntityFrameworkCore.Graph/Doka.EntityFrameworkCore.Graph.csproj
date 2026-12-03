@@ -1,256 +1,344 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup Label="Shipping package metadata">
     <IsPackable>true</IsPackable>
     <PackageTags>entity-framework-core;entityframeworkcore;efcore;ef;orm;graph;directed;undirected;multigraph;pathfinding</PackageTags>
     <Description>Typed graph mapping and host integration for Entity Framework Core.</Description>
   </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../Doka.Graph/Doka.Graph.csproj" />
+
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
   </ItemGroup>
+
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: Descriptor topics retain one nested family without per-part maintenance. -->
     <Compile Update="Worksets/GraphWorksetDescriptor.*.cs">
       <DependentUpon>GraphWorksetDescriptor.cs</DependentUpon>
     </Compile>
+
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
     <Compile Update="Indexes/GraphIndexPlanner.*.cs">
       <DependentUpon>GraphIndexPlanner.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Indexes/GraphConstraintReconciler.*.cs">
       <DependentUpon>GraphConstraintReconciler.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Proofs/GraphPrivateProofSchema.*.cs">
       <DependentUpon>GraphPrivateProofSchema.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Adjacency/GraphAdjacencyModelConvention.*.cs">
       <DependentUpon>GraphAdjacencyModelConvention.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Design/GraphCompiledModelBindings.*.cs">
       <DependentUpon>GraphCompiledModelBindings.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mapping/GraphModelCompiler.*.cs">
       <DependentUpon>GraphModelCompiler.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mapping/GraphModelValidator.*.cs">
       <DependentUpon>GraphModelValidator.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Adjacency/GraphAdjacencyMaintenance.*.cs">
       <DependentUpon>GraphAdjacencyMaintenance.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mapping/Relational/GraphRelationalModelPolicy.*.cs">
       <DependentUpon>GraphRelationalModelPolicy.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/GraphMutationExecutor.*.cs">
       <DependentUpon>GraphMutationExecutor.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/GraphMutationWriter.*.cs">
       <DependentUpon>GraphMutationWriter.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/Relational/Adjacency/GraphRelationalAdjacencyState.*.cs">
       <DependentUpon>GraphRelationalAdjacencyState.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/Relational/GraphRelationalMutationExecutor.*.cs">
       <DependentUpon>GraphRelationalMutationExecutor.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/Relational/GraphRelationalMutationState.*.cs">
       <DependentUpon>GraphRelationalMutationState.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/Relational/Temporal/GraphRelationalTemporalWritePlan.*.cs">
       <DependentUpon>GraphRelationalTemporalWritePlan.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Proofs/Relational/GraphRelationalHostCommandDiagnostics.*.cs">
       <DependentUpon>GraphRelationalHostCommandDiagnostics.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Proofs/Relational/GraphRelationalHostSaveWork.*.cs">
       <DependentUpon>GraphRelationalHostSaveWork.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/Paging/GraphQueryPageBasis.*.cs">
       <DependentUpon>GraphQueryPageBasis.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/Relational/GraphRelationalQueryExecutor.*.cs">
       <DependentUpon>GraphRelationalQueryExecutor.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/Relational/Sets/GraphRelationalEfQueryExecutor.*.cs">
       <DependentUpon>GraphRelationalEfQueryExecutor.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/Relational/Sets/GraphRelationalSetProducer.*.cs">
       <DependentUpon>GraphRelationalSetProducer.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Reachability/Relational/GraphRelationalNodeWorkset.*.cs">
       <DependentUpon>GraphRelationalNodeWorkset.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Storage/Relational/Mutations/GraphRelationalDbMutationInputStage.*.cs">
       <DependentUpon>GraphRelationalDbMutationInputStage.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Storage/Relational/Mutations/GraphRelationalDbMutationStore.*.cs">
       <DependentUpon>GraphRelationalDbMutationStore.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/Relational/GraphRelationalReadSource.*.cs">
       <DependentUpon>GraphRelationalReadSource.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Maintenance/GraphMaintenance.*.cs">
       <DependentUpon>GraphMaintenance.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/GraphEdgeDataMutation.*.cs">
       <DependentUpon>GraphEdgeDataMutation.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/GraphEdgeDataWriter.*.cs">
       <DependentUpon>GraphEdgeDataWriter.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/GraphEdgeMutation.*.cs">
       <DependentUpon>GraphEdgeMutation.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/GraphNodeDataMutation.*.cs">
       <DependentUpon>GraphNodeDataMutation.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/GraphNodeMutation.*.cs">
       <DependentUpon>GraphNodeMutation.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Access/GraphNodeIndexReadOperation.*.cs">
       <DependentUpon>GraphNodeIndexReadOperation.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Diagnostics/GraphOperationDiagnostics.*.cs">
       <DependentUpon>GraphOperationDiagnostics.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Indexes/GraphIndexOwnership.*.cs">
       <DependentUpon>GraphIndexOwnership.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Maintenance/Relational/GraphRelationalMaintenance.*.cs">
       <DependentUpon>GraphRelationalMaintenance.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/Relational/GraphMutationInputLayout.*.cs">
       <DependentUpon>GraphMutationInputLayout.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/Relational/GraphMutationValues.*.cs">
       <DependentUpon>GraphMutationValues.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Proofs/GraphHostMutationPlan.*.cs">
       <DependentUpon>GraphHostMutationPlan.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Proofs/GraphHostProofServiceRegistration.*.cs">
       <DependentUpon>GraphHostProofServiceRegistration.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/Sets/GraphQueryRelation.*.cs">
       <DependentUpon>GraphQueryRelation.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/Relational/Features/GraphRelationalFeatureReadSource.*.cs">
       <DependentUpon>GraphRelationalFeatureReadSource.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/Relational/Features/GraphRelationalJourneyReadSource.*.cs">
       <DependentUpon>GraphRelationalJourneyReadSource.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/Relational/GraphRelationalIdentityResolution.*.cs">
       <DependentUpon>GraphRelationalIdentityResolution.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/Relational/Sets/GraphRelationalSetTable.*.cs">
       <DependentUpon>GraphRelationalSetTable.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Proofs/GraphHostProofModelIndex.*.cs">
       <DependentUpon>GraphHostProofModelIndex.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Worksets/GraphWorksetModelConvention.*.cs">
       <DependentUpon>GraphWorksetModelConvention.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/Relational/Temporal/GraphRelationalConfiguredValues.*.cs">
       <DependentUpon>GraphRelationalConfiguredValues.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Proofs/Relational/GraphRelationalCommandDiagnosticsForwarder.*.cs">
       <DependentUpon>GraphRelationalCommandDiagnosticsForwarder.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/Relational/Adjacency/GraphRelationalAdjacencyRead.*.cs">
       <DependentUpon>GraphRelationalAdjacencyRead.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/Relational/GraphRelationalProjection.*.cs">
       <DependentUpon>GraphRelationalProjection.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mapping/GraphModelFactSelection.*.cs">
       <DependentUpon>GraphModelFactSelection.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/Relational/GraphRelationalMutationRows.*.cs">
       <DependentUpon>GraphRelationalMutationRows.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/Relational/Sets/GraphRelationalSetRelation.*.cs">
       <DependentUpon>GraphRelationalSetRelation.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/Relational/GraphRelationalEdgeCursor.*.cs">
       <DependentUpon>GraphRelationalEdgeCursor.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mapping/GraphKeyExpressionShape.*.cs">
       <DependentUpon>GraphKeyExpressionShape.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/Paging/GraphRelationalInputProjection.*.cs">
       <DependentUpon>GraphRelationalInputProjection.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/Sets/GraphQuery.*.cs">
       <DependentUpon>GraphQuery.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Adjacency/GraphAdjacencySetPopulation.*.cs">
       <DependentUpon>GraphAdjacencySetPopulation.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Adjacency/GraphRelationalAdjacencyChecks.*.cs">
       <DependentUpon>GraphRelationalAdjacencyChecks.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Searching/GraphNodeIndexKdSearch.*.cs">
       <DependentUpon>GraphNodeIndexKdSearch.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Proofs/Relational/GraphRelationalHostSaveTargets.*.cs">
       <DependentUpon>GraphRelationalHostSaveTargets.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Proofs/Relational/GraphRelationalHostSourceBefore.*.cs">
       <DependentUpon>GraphRelationalHostSourceBefore.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Storage/Relational/GraphRelationalCoordinateReadSession.*.cs">
       <DependentUpon>GraphRelationalCoordinateReadSession.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+
   <ItemGroup Label="Optional node-index topic partials">
     <!-- WHY: Topic families remain nested as their cohesive responsibilities grow. -->
     <Compile Update="NodeIndexes/Access/GraphOrderedIndexSnapshot.*.cs">
       <DependentUpon>GraphOrderedIndexSnapshot.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Storage/GraphNodeIndexGenerationStore.*.cs">
       <DependentUpon>GraphNodeIndexGenerationStore.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Comparison/GraphNodeIndexKeyOrder.*.cs">
       <DependentUpon>GraphNodeIndexKeyOrder.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Access/GraphNodeIndexBinding.*.cs">
       <DependentUpon>GraphNodeIndexBinding.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Projection/GraphNodeIndexProjector.*.cs">
       <DependentUpon>GraphNodeIndexProjector.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Projection/GraphNodeIndexQuery.*.cs">
       <Link>NodeIndexes/Access/%(Filename)%(Extension)</Link>
+
       <DependentUpon>GraphNodeIndexQuery.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Mapping/GraphModelCompiler.*.cs">
       <Link>Mapping/%(Filename)%(Extension)</Link>
+
       <DependentUpon>GraphModelCompiler.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Mapping/GraphCompiledModelBindings.*.cs">
       <Link>Design/%(Filename)%(Extension)</Link>
+
       <DependentUpon>GraphCompiledModelBindings.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Mapping/GraphManifestCodeGenerator.*.cs">
       <Link>Design/%(Filename)%(Extension)</Link>
+
       <DependentUpon>GraphManifestCodeGenerator.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Design/GraphManifestCodeGenerator.*.cs">
       <DependentUpon>GraphManifestCodeGenerator.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Mapping/NodeBuilder.*.cs">
       <Link>Nodes/%(Filename)%(Extension)</Link>
+
       <DependentUpon>NodeBuilder.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Lifecycle/GraphRelationalMutationExecutor.*.cs">
       <Link>Mutations/Relational/%(Filename)%(Extension)</Link>
+
       <DependentUpon>GraphRelationalMutationExecutor.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/Lifecycle/GraphRelationalDbMutationStore.*.cs">
       <Link>Storage/Relational/Mutations/%(Filename)%(Extension)</Link>
+
       <DependentUpon>GraphRelationalDbMutationStore.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+
 </Project>

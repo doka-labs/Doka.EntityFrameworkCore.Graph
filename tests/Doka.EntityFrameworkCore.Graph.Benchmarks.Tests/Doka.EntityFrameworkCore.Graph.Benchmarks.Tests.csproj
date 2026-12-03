@@ -10,4 +10,5 @@
   <ItemGroup>
     <ProjectReference Include="../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks.csproj" />
   </ItemGroup>
+
 </Project>

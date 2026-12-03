@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
     <Description>Public API consumer demonstrating scoped SCIM membership and derived changes.</Description>
   </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
   </ItemGroup>
+
 </Project>

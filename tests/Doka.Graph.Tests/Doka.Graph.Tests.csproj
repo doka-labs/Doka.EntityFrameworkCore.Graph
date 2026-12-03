@@ -1,157 +1,209 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
   <ItemGroup>
     <ProjectReference Include="../../src/Doka.Graph/Doka.Graph.csproj" />
   </ItemGroup>
+
   <ItemGroup Label="Topic partial nesting">
     <Compile Update="Costs/ExactCostTests.*.cs">
       <DependentUpon>ExactCostTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Costs/GraphCostReadOwnershipTests.*.cs">
       <DependentUpon>GraphCostReadOwnershipTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Durations/GraphDurationContributionOwnershipTests.*.cs">
       <DependentUpon>GraphDurationContributionOwnershipTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Durations/GraphDurationContributionTests.*.cs">
       <DependentUpon>GraphDurationContributionTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Durations/GraphDurationProfileTests.*.cs">
       <DependentUpon>GraphDurationProfileTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Durations/GraphDurationSourceObservationTests.*.cs">
       <DependentUpon>GraphDurationSourceObservationTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Execution/GraphExecutionObservationsTests.*.cs">
       <DependentUpon>GraphExecutionObservationsTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Execution/GraphExecutionScopeTests.*.cs">
       <DependentUpon>GraphExecutionScopeTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Execution/GraphLabelReferenceMapTests.*.cs">
       <DependentUpon>GraphLabelReferenceMapTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Execution/GraphSearchLabelArenaTests.*.cs">
       <DependentUpon>GraphSearchLabelArenaTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Failures/GraphFailureContractTests.*.cs">
       <DependentUpon>GraphFailureContractTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Identity/GraphReferenceTests.*.cs">
       <DependentUpon>GraphReferenceTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyAcceptanceTests.*.cs">
       <DependentUpon>GraphJourneyAcceptanceTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyCalendarTests.*.cs">
       <DependentUpon>GraphJourneyCalendarTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyComparisonTests.*.cs">
       <DependentUpon>GraphJourneyComparisonTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyContinuationTests.*.cs">
       <DependentUpon>GraphJourneyContinuationTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyContractTests.*.cs">
       <DependentUpon>GraphJourneyContractTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyFootprintFixtures.*.cs">
       <DependentUpon>GraphJourneyFootprintFixtures.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyFootprintTests.*.cs">
       <DependentUpon>GraphJourneyFootprintTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyObservationTests.*.cs">
       <DependentUpon>GraphJourneyObservationTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyOracleSelfTests.*.cs">
       <DependentUpon>GraphJourneyOracleSelfTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyOwnershipTests.*.cs">
       <DependentUpon>GraphJourneyOwnershipTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyRangeTests.*.cs">
       <DependentUpon>GraphJourneyRangeTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyReductionTests.*.cs">
       <DependentUpon>GraphJourneyReductionTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneySearchTests.*.cs">
       <DependentUpon>GraphJourneySearchTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Mutations/GraphArcSetTests.*.cs">
       <DependentUpon>GraphArcSetTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="OrderedIndexes/GraphOrderedIndexTests.*.cs">
       <DependentUpon>GraphOrderedIndexTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Paths/BellmanFordSearchTests.*.cs">
       <DependentUpon>BellmanFordSearchTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Paths/DijkstraSearchTests.*.cs">
       <DependentUpon>DijkstraSearchTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Paths/GraphCostOracleTests.*.cs">
       <DependentUpon>GraphCostOracleTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Paths/GraphPathTests.*.cs">
       <DependentUpon>GraphPathTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Paths/GraphWeightedCandidateTests.*.cs">
       <DependentUpon>GraphWeightedCandidateTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/CalendarBoundsTests.*.cs">
       <DependentUpon>CalendarBoundsTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/CalendarCountTests.*.cs">
       <DependentUpon>CalendarCountTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/CalendarOwnershipTests.*.cs">
       <DependentUpon>CalendarOwnershipTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/CalendarPatternTests.*.cs">
       <DependentUpon>CalendarPatternTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/CalendarWindowCompositionTests.*.cs">
       <DependentUpon>CalendarWindowCompositionTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/CalendarZoneCaptureTests.*.cs">
       <DependentUpon>CalendarZoneCaptureTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/CalendarZonePartitionTests.*.cs">
       <DependentUpon>CalendarZonePartitionTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/CalendarZoneSnapshotTests.*.cs">
       <DependentUpon>CalendarZoneSnapshotTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/GraphRecurrenceObservationTests.*.cs">
       <DependentUpon>GraphRecurrenceObservationTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/GraphRecurrenceOccurrenceTests.*.cs">
       <DependentUpon>GraphRecurrenceOccurrenceTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/GraphRecurrenceOwnershipTests.*.cs">
       <DependentUpon>GraphRecurrenceOwnershipTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/UtcPeriodCursorTests.*.cs">
       <DependentUpon>UtcPeriodCursorTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="SpatialIndexes/GraphKdIndexTests.*.cs">
       <DependentUpon>GraphKdIndexTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/GraphReadOwnershipTests.*.cs">
       <DependentUpon>GraphReadOwnershipTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/GraphTraversalTests.*.cs">
       <DependentUpon>GraphTraversalTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Validity/GraphTimePolicyTests.*.cs">
       <DependentUpon>GraphTimePolicyTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Validity/GraphWindowSetTests.*.cs">
       <DependentUpon>GraphWindowSetTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyOracle.*.cs">
       <DependentUpon>GraphJourneyOracle.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+
 </Project>

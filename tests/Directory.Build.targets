@@ -8,4 +8,5 @@
     <Content Include="$(MSBuildThisFileDirectory)Shared/xunit.database.runner.json"
              Link="$(AssemblyName).xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
 </Project>
