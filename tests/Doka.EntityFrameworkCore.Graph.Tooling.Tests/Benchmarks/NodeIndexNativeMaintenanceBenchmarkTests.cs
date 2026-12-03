@@ -59,13 +59,10 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
         }
     }
 
-    /// <summary>Runs the ordinary and active-index Host-save methods on the actual requested native engine.</summary>
-    [Theory(DisableParallelization = true)]
-    [InlineData(GraphNodeIndexStorage.Process)]
-    [InlineData(GraphNodeIndexStorage.Database)]
-    public void Run_BothNativeStorage_FormsExecuteRealDrySaves(
-        GraphNodeIndexStorage storage
-    )
+    /// <summary>Runs the ordinary and active-index Host-save methods on the actual native engine, in both
+    /// storage forms.</summary>
+    [Fact(DisableParallelization = true)]
+    public void Run_BothNativeStorage_FormsExecuteRealDrySaves()
     {
         // Arrange
         var artifacts = Path.Combine(
@@ -75,34 +72,35 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
                 .NewGuid()
                 .ToString("N"));
 
-        var config = ManualConfig
-            .Create(DefaultConfig.Instance)
-            .AddFilter(new NativeInputs(storage))
-            .AddJob(Job.Dry.WithRuntime(CoreRuntime.Core10_0));
+        GraphNodeIndexStorage[] storages = [GraphNodeIndexStorage.Process, GraphNodeIndexStorage.Database];
+        var prepared = new BenchmarkRunInfo[storages.Length];
 
-        var prepared = BenchmarkSmokeSelection.DryBenchmarks(
-            typeof(NativeNodeIndexMaintenanceBenchmarks),
-            artifacts,
-            config);
+        for (var index = 0; index < prepared.Length; index++)
+        {
+            var config = ManualConfig
+                .Create(DefaultConfig.Instance)
+                .AddFilter(new NativeInputs(storages[index]))
+                .AddJob(Job.Dry.WithRuntime(CoreRuntime.Core10_0));
 
-        var cases = prepared.BenchmarksCases.Length;
+            prepared[index] = BenchmarkSmokeSelection.DryBenchmarks(
+                typeof(NativeNodeIndexMaintenanceBenchmarks),
+                artifacts,
+                config);
+        }
+
+        var cases = prepared
+            .Select(run => run.BenchmarksCases.Length)
+            .ToArray();
+
         _output.WriteLine("Native node-index Dry artifacts: " + artifacts);
 
         // Act
-        var summary = BenchmarkRunner.Run(prepared);
+        // WHY: One call builds the generated project once for both storage forms.
+        var summaries = BenchmarkRunner.Run(prepared);
 
         // Assert
-        Assert.Equal(2, cases);
-        Assert.False(summary.HasCriticalValidationErrors);
-        Assert.Equal(2, summary.Reports.Length);
-        Assert.All(
-            summary.Reports,
-            report =>
-            {
-                Assert.True(report.Success);
-                Assert.NotNull(report.ResultStatistics);
-                Assert.NotEmpty(report.GetResultRuns());
-            });
+        Assert.Equal([2, 2], cases);
+        Assert.Empty(BenchmarkSmokeResults.Incomplete(prepared, summaries));
     }
 
     private sealed class NativeInputs : IFilter

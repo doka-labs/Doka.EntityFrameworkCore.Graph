@@ -14,14 +14,10 @@ public sealed class NodeIndexBenchmarkSmokeTests
         _output = output;
     }
 
-    /// <summary>Executes both measured variants of all four logical operations, rather than discovery alone.</summary>
-    /// <param name="type">The actual index workload class.</param>
-    [Theory(DisableParallelization = true)]
-    [InlineData(typeof(NodeIndexKdBenchmarks))]
-    [InlineData(typeof(NodeIndexOrderedBenchmarks))]
-    public void Run_EveryIndexOperation_ExecutesRealDryWork(
-        Type type
-    )
+    /// <summary>Executes both measured variants of all four logical operations of both index workloads, rather
+    /// than discovery alone.</summary>
+    [Fact(DisableParallelization = true)]
+    public void Run_EveryIndexOperation_ExecutesRealDryWork()
     {
         // Arrange
         var artifacts = Path.Combine(
@@ -31,31 +27,33 @@ public sealed class NodeIndexBenchmarkSmokeTests
                 .NewGuid()
                 .ToString("N"));
 
-        var config = ManualConfig
-            .Create(DefaultConfig.Instance)
-            .AddFilter(new ModestIndexInputs())
-            .AddJob(Job.Dry.WithRuntime(CoreRuntime.Core10_0));
+        Type[] types = [typeof(NodeIndexKdBenchmarks), typeof(NodeIndexOrderedBenchmarks)];
+        var prepared = new BenchmarkRunInfo[types.Length];
 
-        var prepared = BenchmarkSmokeSelection.DryBenchmarks(type, artifacts, config);
-        var cases = prepared.BenchmarksCases.Length;
+        for (var index = 0; index < prepared.Length; index++)
+        {
+            var config = ManualConfig
+                .Create(DefaultConfig.Instance)
+                .AddFilter(new ModestIndexInputs())
+                .AddJob(Job.Dry.WithRuntime(CoreRuntime.Core10_0));
+
+            prepared[index] = BenchmarkSmokeSelection.DryBenchmarks(types[index], artifacts, config);
+        }
+
+        var cases = prepared
+            .Select(run => run.BenchmarksCases.Length)
+            .ToArray();
+
         _output.WriteLine("Node-index Dry artifacts: " + artifacts);
 
         // Act
-        // WHY: The prepared-run overload retains the existing final infinite build-timeout policy.
-        var summary = BenchmarkRunner.Run(prepared);
+        // WHY: One call builds the generated project once for both workloads. The prepared-run overload retains
+        // the existing final infinite build-timeout policy.
+        var summaries = BenchmarkRunner.Run(prepared);
 
         // Assert
-        Assert.Equal(8, cases);
-        Assert.False(summary.HasCriticalValidationErrors);
-        Assert.Equal(cases, summary.Reports.Length);
-        Assert.All(
-            summary.Reports,
-            report =>
-            {
-                Assert.True(report.Success);
-                Assert.NotNull(report.ResultStatistics);
-                Assert.NotEmpty(report.GetResultRuns());
-            });
+        Assert.Equal([8, 8], cases);
+        Assert.Empty(BenchmarkSmokeResults.Incomplete(prepared, summaries));
     }
 
     private sealed class ModestIndexInputs : IFilter
