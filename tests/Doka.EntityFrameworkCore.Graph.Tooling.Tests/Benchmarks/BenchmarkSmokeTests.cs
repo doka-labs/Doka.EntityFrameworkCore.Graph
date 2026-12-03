@@ -14,17 +14,10 @@ public sealed class BenchmarkSmokeTests
         _output = output;
     }
 
-    /// <summary>Gets all actual classes rather than a manually maintained subset of the benchmark assembly.</summary>
-    public static TheoryData<Type> Workloads => BenchmarkWorkloads.Cases();
-
-    /// <summary>Every selected method produces a successful actual workload result in an isolated .NET 10 Dry
-    /// job.</summary>
-    /// <param name="type">The real workload whose first declared input tuple is executed.</param>
-    [Theory(DisableParallelization = true)]
-    [MemberData(nameof(Workloads))]
-    public void Run_EveryWorkload_ExecutesItsRealDryMethods(
-        Type type
-    )
+    /// <summary>Every selected method of every workload produces a successful actual result in an isolated
+    /// .NET 10 Dry job.</summary>
+    [Fact(DisableParallelization = true)]
+    public void Run_EveryWorkload_ExecutesItsRealDryMethods()
     {
         // Arrange
         var artifacts = Path.Combine(
@@ -34,25 +27,25 @@ public sealed class BenchmarkSmokeTests
                 .NewGuid()
                 .ToString("N"));
 
-        var prepared = BenchmarkSmokeSelection.DryBenchmarks(type, artifacts);
-        var expectedCases = prepared.BenchmarksCases.Length;
+        // WHY: All actual classes rather than a manually maintained subset of the benchmark assembly.
+        var types = BenchmarkWorkloads.Types;
+        var prepared = new BenchmarkRunInfo[types.Count];
+
+        for (var index = 0; index < prepared.Length; index++)
+        {
+            prepared[index] = BenchmarkSmokeSelection.DryBenchmarks(types[index], artifacts);
+        }
+
         _output.WriteLine("Benchmark smoke artifacts: " + artifacts);
 
         // Act
-        // WHY: This overload consumes the final configuration without another attribute merge.
-        var summary = BenchmarkRunner.Run(prepared);
+        // WHY: One call builds the generated project once for all workloads. A call per workload built it once per
+        // workload, and that build was nearly all of each call's time: 22.6 of 23.65 seconds for the k-d index
+        // workload, whose eight Dry benchmarks ran in 1.04 seconds. The overload also consumes each final
+        // configuration without another attribute merge.
+        var summaries = BenchmarkRunner.Run(prepared);
 
         // Assert
-        Assert.True(expectedCases > 0);
-        Assert.False(summary.HasCriticalValidationErrors);
-        Assert.Equal(expectedCases, summary.Reports.Length);
-        Assert.All(
-            summary.Reports,
-            report =>
-            {
-                Assert.True(report.Success);
-                Assert.NotNull(report.ResultStatistics);
-                Assert.NotEmpty(report.GetResultRuns());
-            });
+        Assert.Empty(BenchmarkSmokeResults.Incomplete(prepared, summaries));
     }
 }

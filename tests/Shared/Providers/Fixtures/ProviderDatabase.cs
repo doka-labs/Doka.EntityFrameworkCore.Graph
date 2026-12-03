@@ -31,6 +31,9 @@ internal sealed class ProviderDatabase : IAsyncDisposable
     internal ProviderTarget Target { get; }
     internal string Name { get; }
 
+    /// <summary>The administrator connection string of the server that holds this database, if it has one.</summary>
+    internal string? Administration => _administration;
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
