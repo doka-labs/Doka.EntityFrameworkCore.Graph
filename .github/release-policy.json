@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-03.1",
+  "revision": "2026-12-03.2",
   "repository": "doka-labs/Doka.EntityFrameworkCore.Graph",
   "authorityRef": "refs/heads/main",
   "release": {
@@ -79,6 +79,11 @@
         "name": "required / Required",
         "kind": "protected-check",
         "workflow": ".github/workflows/ci.yml"
+      },
+      {
+        "name": "coverage / Gate",
+        "kind": "candidate-produced",
+        "workflow": ".github/workflows/release-candidate.yml"
       }
     ],
     "testResults": {
