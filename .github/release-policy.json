@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-02.1",
+  "revision": "2026-12-03.1",
   "repository": "doka-labs/Doka.EntityFrameworkCore.Graph",
   "authorityRef": "refs/heads/main",
   "release": {
@@ -49,7 +49,7 @@
       "samples/*/packages.lock.json",
       "benchmarks/*/packages.lock.json"
     ],
-    "expectedLockfiles": 22,
+    "expectedLockfiles": 23,
     "versionPrefix": "src/Directory.Build.props",
     "coupling": "coupled"
   },
