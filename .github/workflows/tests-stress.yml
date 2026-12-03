@@ -1,0 +1,120 @@
+name: Stress tests
+
+# Runs the large-graph stress suites once per engine stage of
+# docker/database-images.Dockerfile. Started by hand until a run has passed on
+# every target; only then does the release candidate call it.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mysql:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; release candidate run 46847668171 spent 65 seconds of test time on these cases
+    # on MariaDB 12.3, with 100,000-edge seeds the largest.
+    timeout-minutes: 90
+    strategy:
+      # WHY: Every engine reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: MariaDB 10.11 stress
+            artifact: stress-mysql-mariadb1011
+            test-target: mariadb1011
+            suites: |
+              Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests stress-mysql-mariadb1011 false
+          - name: MariaDB 11.4 stress
+            artifact: stress-mysql-mariadb114
+            test-target: mariadb114
+            suites: |
+              Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests stress-mysql-mariadb114 false
+          - name: MariaDB 11.8 stress
+            artifact: stress-mysql-mariadb118
+            test-target: mariadb118
+            suites: |
+              Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests stress-mysql-mariadb118 false
+          - name: MariaDB 12.3 stress
+            artifact: stress-mysql-mariadb123
+            test-target: mariadb123
+            suites: |
+              Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests stress-mysql-mariadb123 false
+          - name: MySQL 8.4 stress
+            artifact: stress-mysql-mysql84
+            test-target: mysql84
+            suites: |
+              Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests stress-mysql-mysql84 false
+          - name: MySQL 9.7 stress
+            artifact: stress-mysql-mysql97
+            test-target: mysql97
+            suites: |
+              Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests stress-mysql-mysql97 false
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}
+          test-target: ${{ matrix.test-target }}
+
+  providers:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; release candidate run 46847668171 spent about 1,000 seconds of test time on these
+    # cases per PostgreSQL version, the 100,000-edge adjacency seed alone about 620.
+    timeout-minutes: 90
+    strategy:
+      # WHY: Every engine reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      # WHY: The provider stress cases select PostgreSQL targets only (ProviderScalabilityTests), so SQLite and
+      # SQL Server would run no case, which the Microsoft Testing Platform reports as a failed assembly.
+      matrix:
+        include:
+          - name: PostgreSQL 15 stress
+            artifact: stress-providers-postgres15
+            provider-target: postgres15
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests stress-providers-postgres15 false
+          - name: PostgreSQL 16 stress
+            artifact: stress-providers-postgres16
+            provider-target: postgres16
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests stress-providers-postgres16 false
+          - name: PostgreSQL 17 stress
+            artifact: stress-providers-postgres17
+            provider-target: postgres17
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests stress-providers-postgres17 false
+          - name: PostgreSQL 18 stress
+            artifact: stress-providers-postgres18
+            provider-target: postgres18
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests stress-providers-postgres18 false
+          - name: PostgreSQL 19 stress
+            artifact: stress-providers-postgres19
+            provider-target: postgres19
+            suites: |
+              Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests stress-providers-postgres19 false
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}
+          provider-target: ${{ matrix.provider-target }}

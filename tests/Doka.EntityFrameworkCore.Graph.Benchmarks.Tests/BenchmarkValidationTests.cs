@@ -7,7 +7,7 @@ public sealed class BenchmarkValidationTests
     public static TheoryData<Type> Workloads => BenchmarkWorkloads.Cases();
 
     /// <summary>
-    /// The retained comparison and consumer inventory includes all seventeen actual workload classes.
+    /// The retained comparison and consumer inventory includes all fifteen actual workload classes.
     /// </summary>
     [Fact]
     public void BenchmarkValidation_Inventory_IncludesEveryRetainedWorkload()
@@ -19,7 +19,7 @@ public sealed class BenchmarkValidationTests
         var workloads = BenchmarkWorkloads.Types;
 
         // Assert
-        Assert.Equal(17, workloads.Count);
+        Assert.Equal(15, workloads.Count);
         Assert.All(workloads, type => Assert.Same(assembly, type.Assembly));
     }
 

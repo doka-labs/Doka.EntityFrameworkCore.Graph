@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphAdjacencyComparisonTests
 {
     /// <summary>Compares broad converted Unicode keys while retaining narrow existing Host locators.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(LockCases))]
     public async Task MeasureAsync_BroadNativeKeys_PreserveConversionAndReportCompleteLayoutCosts(
         string target,

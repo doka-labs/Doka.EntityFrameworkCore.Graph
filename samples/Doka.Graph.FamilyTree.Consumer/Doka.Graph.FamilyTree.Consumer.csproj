@@ -1,9 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
     <Description>Public provider-neutral Graph consumer demonstrating shared-parent family ancestry.</Description>
   </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph/Doka.EntityFrameworkCore.Graph.csproj" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
   </ItemGroup>
+
 </Project>

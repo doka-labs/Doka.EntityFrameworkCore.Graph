@@ -63,18 +63,19 @@ Only the latest release receives fixes.
 | --- | --- | --- |
 | Graph semantics and algorithms without EF Core | `tests/Doka.Graph.Tests` | CI, one job |
 | Shared EF Core mapping, queries, mutations and maintenance | `tests/Doka.EntityFrameworkCore.Graph.Tests` | CI, one job on SQLite, MySQL, PostgreSQL and SQL Server model metadata without a server |
-| Native MySQL and MariaDB routes, studies | `tests/Doka.EntityFrameworkCore.Graph.MySql.Tests` | CI, in the job of each MariaDB and MySQL engine through `DOKA_GRAPH_TEST_TARGET`; release also runs its explicit lanes |
-| PostgreSQL, SQLite and SQL Server routes | `tests/Doka.EntityFrameworkCore.Graph.Providers.Tests` | CI, one job per PostgreSQL version, SQLite form and SQL Server release through `DOKA_GRAPH_PROVIDER_TARGET`; release also runs its explicit lanes |
+| Native MySQL and MariaDB routes, layout comparisons | `tests/Doka.EntityFrameworkCore.Graph.MySql.Tests` | CI, in the job of each MariaDB and MySQL engine through `DOKA_GRAPH_TEST_TARGET` |
+| PostgreSQL, SQLite and SQL Server routes, layout and reference/candidate comparisons | `tests/Doka.EntityFrameworkCore.Graph.Providers.Tests` | CI, one job per PostgreSQL version, SQLite form and SQL Server release through `DOKA_GRAPH_PROVIDER_TARGET` |
 | Public API as consumers use it | `tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests` | CI, in the job of each MariaDB and MySQL engine |
 | NestedSet in the same model | `tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests` | CI, in the job of each MariaDB and MySQL engine |
 | Generated EF Core migration chains | `tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests` | CI, one job on the default `DOKA_GRAPH_MIGRATION_TARGET` selection |
 | SafeMigrations composition | `tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests` | CI, one job on the default `DOKA_GRAPH_MIGRATION_TARGET` selection |
-| Packages and package consumers | `tests/Doka.EntityFrameworkCore.Graph.Packaging.Tests` | release, on the packed candidate |
-| Benchmark profiles | `tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests` | CI, one job; release also runs its explicit smoke and startup lanes, which start MariaDB |
+| Large native graphs (stress) | `tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests`, `tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests` | `tests-stress.yml`, one job per MariaDB and MySQL engine and per PostgreSQL version; started by hand until a run passes on every target |
+| Benchmark profiles | `tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests` | CI, one job, without Docker |
+| Container startup of fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | `tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests` | CI, when a pull request changes samples, benchmarks or test infrastructure, and in the weekly run of `main` |
 
-The writer for the recovery studies,
-`tests/Doka.EntityFrameworkCore.Graph.MySql.StudyWriter`, is a helper
-application of the MySQL tests and no test project.
+The package metadata and layout are checked by `doka-labs/workflows` against
+`release.metadata` and `release.packageRules` of `.github/release-policy.json`,
+in pull requests and on the packed candidate.
 
 Without a selection, the MySQL, consumer and coexistence suites use MariaDB
 12.3; the portable suite uses both SQLite forms and PostgreSQL 15 to 19; the
@@ -131,8 +132,9 @@ expected results.
 - The CI runs on Linux on x64; Windows and macOS are not exercised in CI.
 - The database tests cover the engine versions of the platform matrix, not
   other patch versions or cloud variants of the engines.
-- Load runs, implementation comparisons and studies run only when selected
-  explicitly; an ordinary run does not include them.
+- The stress suites are not part of the release candidate until a run of
+  `tests-stress.yml` has passed on every target; the provider stress cases run
+  on PostgreSQL only.
 - Coverage shows which lines ran, not that every result was checked.
 - The benchmarks show the cost on one machine, not on the machine of an
   application.

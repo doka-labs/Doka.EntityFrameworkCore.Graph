@@ -23,6 +23,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Shared/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
     <Compile Include="$(MSBuildThisFileDirectory)../tests/Shared/Containers/*.cs"
              Link="Infrastructure/%(Filename)%(Extension)" />
+
     <PackageReference Include="Testcontainers.MariaDb" />
 
     <!-- WHY: Database fixtures read the digest-pinned FROM lines as data instead of keeping a second copy. -->

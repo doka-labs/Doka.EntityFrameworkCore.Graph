@@ -78,7 +78,7 @@ All projects target .NET 10. There are no elapsed-time or allocation pass/fail t
 dotnet build Doka.EntityFrameworkCore.Graph.slnx -c Release --no-restore
 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests \
   -c Release --no-build --no-restore -- \
-  --explicit on --filter-class "*GraphAdjacencyComparisonTests" \
+  --filter-class "*GraphAdjacencyComparisonTests" \
   --report-xunit-trx --report-xunit-trx-filename adjacency-comparison.trx
 ```
 

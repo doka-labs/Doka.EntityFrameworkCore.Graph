@@ -6,15 +6,14 @@
     <DokaDatabaseTestProfile>true</DokaDatabaseTestProfile>
   </PropertyGroup>
 
-  <ItemGroup Label="Isolated Docker startup checks">
-    <Compile Include="../Shared/ContainerChecks/*.cs" Link="Fixtures/%(Filename)%(Extension)" />
-  </ItemGroup>
   <ItemGroup Label="Shared Arrange resource ownership">
     <Compile Include="../Shared/GraphTestResources.cs" Link="Infrastructure/GraphTestResources.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
+
   <ItemGroup Label="Shared scale workload">
     <Compile Include="../Shared/GraphScalabilityWorkload.cs" Link="Scalability/GraphScalabilityWorkload.cs" />
     <Compile Include="../Shared/GraphScalabilityAccess.cs" Link="Scalability/GraphScalabilityAccess.cs" />
@@ -26,18 +25,21 @@
     <Compile Include="../Shared/GraphScaleStage.cs" Link="Scalability/GraphScaleStage.cs" />
     <Compile Include="../Shared/GraphScaleExpectations.cs" Link="Scalability/GraphScaleExpectations.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Shared comparison workload choices">
     <Compile Include="../Shared/ComparisonWorkloads/GraphComparisonChoices.cs" Link="Comparisons/GraphComparisonChoices.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Shared provider target catalog">
     <Compile Include="../Shared/Providers/ProviderTarget.cs" Link="Fixtures/ProviderTarget.cs" />
+    <Compile Include="../Shared/Providers/Fixtures/*.cs" Link="Fixtures/%(Filename)%(Extension)" />
   </ItemGroup>
+
   <ItemGroup>
     <Compile Include="../Shared/GraphSourceExplainObserver.cs" Link="Diagnostics/GraphSourceExplainObserver.cs" />
     <Compile Include="../Shared/GraphExplainParameter.cs" Link="Diagnostics/GraphExplainParameter.cs" />
     <Compile Include="../Shared/GraphExplainDiagnostic.cs" Link="Diagnostics/GraphExplainDiagnostic.cs" />
     <Compile Include="../Shared/GraphScalabilityScenario.cs" Link="Scalability/GraphScalabilityScenario.cs" />
-    <Compile Include="../Shared/GraphScalabilityIsolation.cs" Link="Scalability/GraphScalabilityIsolation.cs" />
     <Compile Include="../Shared/GraphPopulationRegressionScenario.cs" Link="Scalability/GraphPopulationRegressionScenario.cs" />
     <Compile Include="../Shared/GraphPopulationRepairResult.cs" Link="Scalability/GraphPopulationRepairResult.cs" />
     <Compile Include="../Shared/GraphAdjacencyReadRegressionScenario.cs"
@@ -49,6 +51,7 @@
     <Compile Include="../Shared/GraphOwnerWitnessResult.cs"
              Link="Scalability/GraphOwnerWitnessResult.cs" />
   </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Postgres/Doka.EntityFrameworkCore.Graph.Postgres.csproj" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Sqlite/Doka.EntityFrameworkCore.Graph.Sqlite.csproj" />
@@ -57,83 +60,106 @@
     <ProjectReference Include="../../samples/Doka.Graph.Routing.Consumer/Doka.Graph.Routing.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.Indexes.Consumer/Doka.Graph.Indexes.Consumer.csproj" />
+
     <Compile Include="../Shared/FamilyTreeConsumerScenario.cs" Link="FamilyTreeConsumerScenario.cs" />
+
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Testcontainers.MariaDb" />
   </ItemGroup>
+
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
     <Compile Update="NodeIndexes/ProviderNodeIndexTests.*.cs">
       <DependentUpon>ProviderNodeIndexTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderContract/ProviderAdjacencyComparisonTests.*.cs">
       <DependentUpon>ProviderAdjacencyComparisonTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderOnlineRebuildTests.*.cs">
       <DependentUpon>ProviderOnlineRebuildTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderStructuralComparisonTests.*.cs">
       <DependentUpon>ProviderStructuralComparisonTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderVolatileProjectedInputTests.*.cs">
       <DependentUpon>ProviderVolatileProjectedInputTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="NodeIndexes/ProviderNodeIndexClockOperandTests.*.cs">
       <DependentUpon>ProviderNodeIndexClockOperandTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderConsumerTests.*.cs">
       <DependentUpon>ProviderConsumerTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderContract/ProviderAdjacencyContractTests.*.cs">
       <DependentUpon>ProviderAdjacencyContractTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderContract/ProviderIdentityContractTests.*.cs">
       <DependentUpon>ProviderIdentityContractTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderContract/ProviderLocalProtectionTests.*.cs">
       <DependentUpon>ProviderLocalProtectionTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderGeneratedBatchComparisonTests.*.cs">
       <DependentUpon>ProviderGeneratedBatchComparisonTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderHostDependencyTests.*.cs">
       <DependentUpon>ProviderHostDependencyTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderHostIncrementalTests.*.cs">
       <DependentUpon>ProviderHostIncrementalTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderHostMaintenanceTests.*.cs">
       <DependentUpon>ProviderHostMaintenanceTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderHostNodeTransitionTests.*.cs">
       <DependentUpon>ProviderHostNodeTransitionTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderMappedVersionTests.*.cs">
       <DependentUpon>ProviderMappedVersionTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderMutationComparisonTests.*.cs">
       <DependentUpon>ProviderMutationComparisonTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderMutationTests.*.cs">
       <DependentUpon>ProviderMutationTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderPairWorksetTests.*.cs">
       <DependentUpon>ProviderPairWorksetTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderResultLookupTests.*.cs">
       <DependentUpon>ProviderResultLookupTests.cs</DependentUpon>
     </Compile>
-    <Compile Update="ProviderScalabilityTests.*.cs">
-      <DependentUpon>ProviderScalabilityTests.cs</DependentUpon>
-    </Compile>
+
     <Compile Update="ProviderScimConsumerTests.*.cs">
       <DependentUpon>ProviderScimConsumerTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderSetCandidateTests.*.cs">
       <DependentUpon>ProviderSetCandidateTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ProviderVirtualGraphDomainTests.*.cs">
       <DependentUpon>ProviderVirtualGraphDomainTests.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+
 </Project>

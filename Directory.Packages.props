@@ -1,4 +1,5 @@
 <Project>
+
   <PropertyGroup Label="Central package management">
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
@@ -61,22 +62,27 @@
              Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph'">
     <PackageVersion Update="Microsoft.EntityFrameworkCore.Relational" Version="[10.0.15,11.0.0)" />
   </ItemGroup>
+
   <ItemGroup Label="Production MySql compatibility"
              Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.MySql'">
     <PackageVersion Update="Doka.EntityFrameworkCore.MySql" Version="[10.7.0,10.8.0)" />
     <PackageVersion Update="MySqlConnector" Version="[3.0.0,4.0.0)" />
   </ItemGroup>
+
   <ItemGroup Label="Production Postgres compatibility"
              Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.Postgres'">
     <PackageVersion Update="Npgsql.EntityFrameworkCore.PostgreSQL" Version="[10.0.4,11.0.0)" />
   </ItemGroup>
+
   <ItemGroup Label="Production Sqlite compatibility"
              Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.Sqlite'">
     <PackageVersion Update="Microsoft.EntityFrameworkCore.Sqlite" Version="[10.0.15,11.0.0)" />
   </ItemGroup>
+
   <ItemGroup Label="Production SqlServer compatibility"
              Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.SqlServer'">
     <PackageVersion Update="Microsoft.EntityFrameworkCore.SqlServer" Version="[10.0.15,11.0.0)" />
     <PackageVersion Update="System.Security.Cryptography.Pkcs" Version="[10.0.15,11.0.0)" />
   </ItemGroup>
+
 </Project>

@@ -9,16 +9,22 @@
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
+
   <ItemGroup Label="Shared sample cancellation ownership">
     <Compile Include="../../samples/Shared/SampleCancellation.cs" Link="Samples/SampleCancellation.cs" />
   </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../samples/Doka.Graph.Indexes.Consumer/Doka.Graph.Indexes.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
+
     <Compile Include="../Shared/FamilyTreeConsumerScenario.cs" Link="FamilyTreeConsumerScenario.cs" />
+
     <ProjectReference Include="../../samples/Doka.Graph.Scim.Consumer/Doka.Graph.Scim.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.Routing.Consumer/Doka.Graph.Routing.Consumer.csproj" />
+
     <PackageReference Include="Testcontainers.MariaDb" />
+
     <Compile Include="../Shared/MySql/MariaDbTarget.cs" Link="MariaDbTarget.cs" />
     <Compile Include="../Shared/MySql/MariaDbGraphServer.cs"
              Link="MariaDbGraphServer.cs" />
@@ -27,28 +33,36 @@
     <Compile Include="../Shared/MySql/NativeCleanupDiagnostics.cs"
              Link="NativeCleanupDiagnostics.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
     <Compile Update="NodeIndexConsumerTests.*.cs">
       <DependentUpon>NodeIndexConsumerTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="FamilyTreeConsumerTests.*.cs">
       <DependentUpon>FamilyTreeConsumerTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="RoutingJourneyConsumerTests.*.cs">
       <DependentUpon>RoutingJourneyConsumerTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="PublicMaintenanceConsumerTests.*.cs">
       <DependentUpon>PublicMaintenanceConsumerTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="PublicMutationContractTests.*.cs">
       <DependentUpon>PublicMutationContractTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="RoutingTemporalConsumerTests.*.cs">
       <DependentUpon>RoutingTemporalConsumerTests.cs</DependentUpon>
     </Compile>
+
     <Compile Update="ScimMembershipConsumerTests.*.cs">
       <DependentUpon>ScimMembershipConsumerTests.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+
 </Project>

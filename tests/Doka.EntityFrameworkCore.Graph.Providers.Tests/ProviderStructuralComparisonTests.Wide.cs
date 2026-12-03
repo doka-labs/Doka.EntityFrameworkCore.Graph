@@ -3,8 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderStructuralComparisonTests
 {
     /// <summary>Crosses native 128-row discovery and frontier boundaries with a long cyclic tail.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(Cases))]
     public async Task CanReachAsync_NativeWideFrontiersAndDeepRounds_PreserveCompleteResults(
         string target,

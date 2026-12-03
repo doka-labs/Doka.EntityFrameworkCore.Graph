@@ -18,8 +18,8 @@ public configuration knobs or mandatory database objects.
 ## Reproducible implementation
 
 The dependency-free sources in
-[DynamicReachability](../../tests/Shared/Studies/DynamicReachability)
-are compiled unchanged into both the pure and native study tests. They
+[DynamicReachability](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/tree/a6128b05c815597ca6c695a73baab67538e2fa6c/tests/Shared/Studies/DynamicReachability)
+were compiled unchanged into both the pure and native study tests. They
 were implemented from the papers; no reference-software source was copied.
 
 | Strategy | Bound study parameters |
@@ -45,7 +45,7 @@ parallel edges; deleting one original does not delete its alternatives.
 
 ## Native integration boundary
 
-[NativeDynamicReachabilityStudy](../../tests/Shared/ComparisonWorkloads/NativeDynamicReachabilityStudy.cs)
+[NativeDynamicReachabilityStudy](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/a6128b05c815597ca6c695a73baab67538e2fa6c/tests/Shared/ComparisonWorkloads/NativeDynamicReachabilityStudy.cs)
 reads actual scalar graph identities and original edges through Doka EF
 in the Host's explicit RepeatableRead transaction. Before every use it
 checks the required mapped Host instance and loads and compares the complete
@@ -85,24 +85,20 @@ profile. Restart reconstructs from authoritative native input.
 
 ## Run the study
 
-Build the normal solution and the helper with .NET 10 in Release. The
-helper can be built explicitly:
+The study ended with [D-064](../decisions/D-064-dynamic-reachability-study-outcome.md);
+its code left the tree, and this document and D-064 keep its results. The
+complete study as last run is commit
+[a6128b05c815](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/tree/a6128b05c815597ca6c695a73baab67538e2fa6c). To run it again, check out that commit and follow
+its version of this section: build the solution and the helper
+`tests/Doka.EntityFrameworkCore.Graph.MySql.StudyWriter` in Release, run the
+Core class `DynamicReachabilityStudyTests` and the native classes
+`DynamicReachabilityNativeStudyTests`, `DynamicReachabilityProcessStudyTests`,
+`DynamicReachabilityParallelStudyTests`, `DynamicReachabilityOnlineStudyTests`
+and `DynamicReachabilityWorkloadTests` with
+`DOKA_GRAPH_TEST_TARGET=mariadb123`, selecting the explicit `Lane=Study`
+cases.
 
-```sh
-dotnet build tests/Doka.EntityFrameworkCore.Graph.MySql.StudyWriter/Doka.EntityFrameworkCore.Graph.MySql.StudyWriter.csproj -c Release
-```
-
-Run the Core test class `DynamicReachabilityStudyTests`, then the native
-classes `DynamicReachabilityNativeStudyTests` and
-`DynamicReachabilityProcessStudyTests`, `DynamicReachabilityParallelStudyTests`,
-`DynamicReachabilityOnlineStudyTests` and `DynamicReachabilityWorkloadTests`.
-Native runs reuse the existing
-Testcontainers targets and isolated databases. For the primary profile,
-set `DOKA_GRAPH_TEST_TARGET=mariadb123` as described in the test README.
-The process tests require the helper's current Release binary first.
-There is no fallback to a stale binary or skipped process probe.
-
-Tests emit diagnostic ownership counts, actual validation rows, support
+The tests emitted diagnostic ownership counts, actual validation rows, support
 and fallback decisions, SI repairs/rebuilds and seeded topology reports.
 The synchronous report retains logical ownership and exact outcomes.
 Runtime/allocation measurement is performed by BDN without the independent

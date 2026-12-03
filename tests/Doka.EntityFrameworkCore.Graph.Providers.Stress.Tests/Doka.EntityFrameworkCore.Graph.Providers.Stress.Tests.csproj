@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Database test profile">
+    <!-- WHY: Each case receives its own database on the shared server, so the suite runs all cases in
+         parallel, limited to four workers per process by the shared database runner file. -->
+    <DokaDatabaseTestProfile>true</DokaDatabaseTestProfile>
+  </PropertyGroup>
+
+  <ItemGroup Label="Shared Arrange resource ownership">
+    <Compile Include="../Shared/GraphTestResources.cs" Link="Infrastructure/GraphTestResources.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Owned container policy">
+    <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup Label="Shared scale workload">
+    <Compile Include="../Shared/GraphScalabilityWorkload.cs" Link="Scalability/GraphScalabilityWorkload.cs" />
+    <Compile Include="../Shared/GraphScalabilityAccess.cs" Link="Scalability/GraphScalabilityAccess.cs" />
+    <Compile Include="../Shared/GraphScalabilityScenario.cs" Link="Scalability/GraphScalabilityScenario.cs" />
+    <Compile Include="../Shared/GraphScalabilityIsolation.cs" Link="Scalability/GraphScalabilityIsolation.cs" />
+    <Compile Include="../Shared/GraphScaleInstance.cs" Link="Scalability/GraphScaleInstance.cs" />
+    <Compile Include="../Shared/GraphScaleNode.cs" Link="Scalability/GraphScaleNode.cs" />
+    <Compile Include="../Shared/GraphScaleEdge.cs" Link="Scalability/GraphScaleEdge.cs" />
+    <Compile Include="../Shared/GraphScaleRead.cs" Link="Scalability/GraphScaleRead.cs" />
+    <Compile Include="../Shared/GraphScaleOutcome.cs" Link="Scalability/GraphScaleOutcome.cs" />
+    <Compile Include="../Shared/GraphScaleStage.cs" Link="Scalability/GraphScaleStage.cs" />
+    <Compile Include="../Shared/GraphScaleExpectations.cs" Link="Scalability/GraphScaleExpectations.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Native plan diagnostics">
+    <Compile Include="../Shared/GraphSourceExplainObserver.cs" Link="Diagnostics/GraphSourceExplainObserver.cs" />
+    <Compile Include="../Shared/GraphExplainParameter.cs" Link="Diagnostics/GraphExplainParameter.cs" />
+    <Compile Include="../Shared/GraphExplainDiagnostic.cs" Link="Diagnostics/GraphExplainDiagnostic.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Shared provider fixtures">
+    <!-- WHY: The stress cases use the portable suite's own server, database and native probe owners. -->
+    <Compile Include="../Shared/Providers/ProviderTarget.cs" Link="Fixtures/ProviderTarget.cs" />
+    <Compile Include="../Shared/Providers/Fixtures/*.cs" Link="Fixtures/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Postgres/Doka.EntityFrameworkCore.Graph.Postgres.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Sqlite/Doka.EntityFrameworkCore.Graph.Sqlite.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.SqlServer/Doka.EntityFrameworkCore.Graph.SqlServer.csproj" />
+
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+  </ItemGroup>
+
+  <ItemGroup Label="Topic partial nesting">
+    <Compile Update="Scalability/ProviderScalabilityTests.*.cs">
+      <DependentUpon>ProviderScalabilityTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>

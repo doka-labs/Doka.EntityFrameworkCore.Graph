@@ -28,7 +28,6 @@ global using Doka.EntityFrameworkCore.MySql;
 global using Doka.Graph;
 global using Doka.Graph.Providers.Tests;
 global using Doka.Graph.Scim.Consumer;
-global using Doka.Graph.Studies;
 global using Doka.Graph.Testing;
 global using Doka.Graph.Testing.Containers;
 global using DotNet.Testcontainers.Builders;

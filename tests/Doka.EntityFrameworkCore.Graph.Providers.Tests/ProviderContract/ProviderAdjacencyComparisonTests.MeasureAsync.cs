@@ -3,8 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderAdjacencyComparisonTests
 {
     /// <summary>Includes schema, source setup, builds, reads, both writers and every derived table/index.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(Cases))]
     public async Task MeasureAsync_BroadPhysicalKeyLayouts_ReportTheSameCompletePublicWorkload(
         string target,

@@ -96,8 +96,8 @@ can return without database work.
 
 The [shared public workload](../../tests/Shared/GraphScalabilityWorkload.cs)
 is consumed by both the
-[native MySQL/MariaDB tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphScalabilityTests.cs)
-and [PostgreSQL tests](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderScalabilityTests.cs).
+[native MySQL/MariaDB tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests/Scalability/GraphScalabilityStressTests.cs)
+and [PostgreSQL tests](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests/Scalability/ProviderScalabilityTests.cs).
 The two source representations are direct authoritative access and explicitly
 maintained adjacency. Each runs with 10,000 and 100,000 authoritative edges.
 
@@ -432,11 +432,11 @@ Build the actual solution before selecting cases:
 
 ```sh
 dotnet build Doka.EntityFrameworkCore.Graph.slnx --configuration Release
-DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-method "*GraphScalabilityTests.SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave"
-DOKA_GRAPH_TEST_TARGET=mysql97 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-method "*GraphScalabilityTests.SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave"
-DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-method "*ProviderScalabilityTests.SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave"
-DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-class "*ProviderScimHostSaveFootprintTests"
-DOKA_GRAPH_PROVIDER_TARGET=sqlite-memory dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Tests --configuration Release --no-build --no-restore -- --explicit on --filter-class "*ProviderScimHostSaveFootprintTests"
+DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests --configuration Release --no-build --no-restore -- --filter-method "*GraphScalabilityStressTests.SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave"
+DOKA_GRAPH_TEST_TARGET=mysql97 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests --configuration Release --no-build --no-restore -- --filter-method "*GraphScalabilityStressTests.SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave"
+DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests --configuration Release --no-build --no-restore -- --filter-method "*ProviderScalabilityTests.SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave"
+DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Tests --configuration Release --no-build --no-restore -- --filter-class "*ProviderScimHostSaveFootprintTests"
+DOKA_GRAPH_PROVIDER_TARGET=sqlite-memory dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Tests --configuration Release --no-build --no-restore -- --filter-class "*ProviderScimHostSaveFootprintTests"
 ```
 
 Use separate processes for retained native target profiles. The focused selectors

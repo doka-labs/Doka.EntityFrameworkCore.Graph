@@ -9,17 +9,21 @@
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
+
   <PropertyGroup>
     <NativeTestProjectDirectory>../Doka.EntityFrameworkCore.Graph.MySql.Tests</NativeTestProjectDirectory>
   </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference
       Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
+
     <PackageReference Include="Doka.EntityFrameworkCore.NestedSet.MySql" PrivateAssets="all" />
     <PackageReference Include="Doka.EntityFrameworkCore.MySql" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Testcontainers.MariaDb" />
   </ItemGroup>
+
   <ItemGroup>
     <!-- WHY: Keep the existing native creation, cleanup, observation and compiler authorities as source links. -->
     <Compile Include="../Shared/MySql/Imports.cs" Link="Fixtures/NativeImports.cs" />
@@ -104,8 +108,10 @@
     <Compile Include="../Shared/Compiler/GraphCompilerDriver.cs" Link="Compiler/GraphCompilerDriver.cs" />
     <Compile Include="../Shared/Compiler/CompilationResult.cs" Link="Compiler/CompilationResult.cs" />
   </ItemGroup>
+
   <ItemGroup Label="Shared native assembly declarations">
     <!-- WHY: Both native test assemblies keep the same shared fixture and parallelization contract. -->
     <Compile Include="../Shared/MySql/Properties/AssemblyInfo.cs" Link="Properties/AssemblyInfo.cs" />
   </ItemGroup>
+
 </Project>

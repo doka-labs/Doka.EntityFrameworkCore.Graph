@@ -3,8 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderMutationComparisonTests
 {
     /// <summary>Consumes the real small-input direct path without requesting native correlation output.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(OrdinaryInputs))]
     public async Task ExecuteAsync_Ordinary_ExecuteUsesDirectCaptureOnlyForSmallFiniteSources(
         string target,
@@ -156,9 +155,8 @@ public sealed partial class ProviderMutationComparisonTests
     }
 
     /// <summary>Preserves the actual beginning through alternative paths, parallel originals and detachment.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
-    [MemberData(nameof(Strategies))]
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(SuppliedKeyStrategies))]
     public async Task ExecuteAsync_ReconstructedOldFacts_PreserveFilteredGroupNetDeltas(
         string target,
         bool reconstruct

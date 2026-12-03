@@ -26,8 +26,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     }
 
     /// <summary>Compares protected reverse/self identity while preserving native Unicode alias equality.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(CanonicalSignatureLayouts))]
     public async Task MeasureAsync_CanonicalOriginalSignatureAndDirectedPairGuard_PreserveTheSameSimpleIdentity(
         string target,

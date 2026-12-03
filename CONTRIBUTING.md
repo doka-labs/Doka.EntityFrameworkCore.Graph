@@ -48,7 +48,7 @@ every project and its selection, and the
 [local verification levels](docs/support-and-qualification.md#local-verification-levels)
 list the commands from a quick check to the full run. The
 [test documentation](tests/README.md) describes the parallel six-engine run,
-coverage, the explicit load, comparison and study lanes, timeouts and the
+coverage, the test groups (ordinary, stress and tooling), timeouts and the
 owned database servers.
 
 ## Required engineering gates
@@ -68,8 +68,9 @@ The commands reproduce them locally from the repository root.
 | Workflow lint | `actionlint` and `zizmor --offline --persona=regular .github/workflows` |
 | Pack and package check | `dotnet pack src/<package>/<package>.csproj --configuration Release` for each of the six projects under `src/`; the package check itself runs only in CI |
 
-The release candidate also runs the explicit lanes that
-[the test documentation](tests/README.md) describes; a pull request does not.
+A pull request also runs the tooling tests when it changes samples, benchmarks
+or test infrastructure; the stress tests run with `.github/workflows/tests-stress.yml`.
+[The test documentation](tests/README.md#test-groups) describes both groups.
 
 ## Product rules
 

@@ -1,7 +1,7 @@
 ---
 id: D-066
 status: implemented
-date: 2026-11-29
+date: 2026-12-02
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -9,7 +9,7 @@ scope: "Functional test isolation, explicit qualification lanes and timeout owne
 supersedes: []
 superseded-by: []
 amends: []
-amended-by: []
+amended-by: [D-073]
 madr-version: "4.0.0"
 doka-profile-version: "1.0"
 ---
@@ -361,6 +361,9 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   decision is unchanged.
 - 2026-11-29: Updated the link to the benchmark guide, which moved to
   `benchmarks/README.md`; the decision is unchanged.
+- 2026-12-02: Amended by D-073, which replaces the explicit qualification lanes
+  with test projects per group; the isolation and timeout ownership remain.
+  The large-load links point to the stress projects that now hold those cases.
 
 ### Implementation References
 
@@ -369,14 +372,14 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   [policy tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Storage/GraphTestExecutionPolicyTests.cs).
 - [Native fixture and owned EF services](../../tests/Shared/MySql/GraphDatabaseFixture.cs)
   and [ownership probes](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Fixtures/GraphFixtureServiceOwnershipTests.cs).
-- [Portable fixture](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Fixtures/ProviderDatabaseFixture.cs)
+- [Portable fixture](../../tests/Shared/Providers/Fixtures/ProviderDatabaseFixture.cs)
   and [consumer fixture](../../tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/ConsumerDatabaseFixture.cs).
 - [Shared runner configuration](../../tests/Shared/xunit.runner.json).
 - [Common command timeout propagation](../../src/Doka.EntityFrameworkCore.Graph/Storage/Relational/GraphRelationalWorkspaceCommand.cs),
   [common cleanup probes](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Storage/GraphCleanupTimeoutContractTests.cs)
   and [native cleanup probes](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphCleanupHostTimeoutTests.cs).
-- [Native large-load selection](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphScalabilityTests.cs)
-  and [portable large-load selection](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderScalabilityTests.cs).
+- [Native large-load selection](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests/Scalability/GraphScalabilityStressTests.cs)
+  and [portable large-load selection](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests/Scalability/ProviderScalabilityTests.cs).
 
 ### Sources
 

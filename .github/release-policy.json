@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-11-29.1",
+  "revision": "2026-12-03.1",
   "repository": "doka-labs/Doka.EntityFrameworkCore.Graph",
   "authorityRef": "refs/heads/main",
   "release": {
@@ -13,7 +13,18 @@
       "Doka.EntityFrameworkCore.Graph.Postgres",
       "Doka.EntityFrameworkCore.Graph.Sqlite",
       "Doka.EntityFrameworkCore.Graph.SqlServer"
-    ]
+    ],
+    "metadata": {
+      "authors": ["Dominic Kalkbrenner"],
+      "license": {"type": "expression", "value": "MIT"},
+      "projectUrl": "https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/"
+    },
+    "packageRules": {
+      "tags": true,
+      "description": true,
+      "rootLicense": true,
+      "xmlDocumentation": true
+    }
   },
   "toolchain": {
     "frameworkPackages": [
@@ -38,7 +49,7 @@
       "samples/*/packages.lock.json",
       "benchmarks/*/packages.lock.json"
     ],
-    "expectedLockfiles": 22,
+    "expectedLockfiles": 23,
     "versionPrefix": "src/Directory.Build.props",
     "coupling": "coupled"
   },
@@ -80,9 +91,6 @@
         },
         {
           "project": "Doka.EntityFrameworkCore.Graph.Benchmarks.Tests"
-        },
-        {
-          "project": "Doka.EntityFrameworkCore.Graph.Packaging.Tests"
         }
       ]
     }

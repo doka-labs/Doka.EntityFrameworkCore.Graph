@@ -1,12 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
   <ItemGroup Label="Shared real migration-chain qualification">
     <ProjectReference Include="../Doka.EntityFrameworkCore.Graph.Migrations.Tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests.csproj" />
+
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" IncludeAssets="all" />
   </ItemGroup>
+
   <ItemGroup Label="Optional SafeMigrations adapters">
     <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.MySql" />
     <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.PostgreSql" />
     <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.Sqlite" />
     <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.SqlServer" />
   </ItemGroup>
+
 </Project>

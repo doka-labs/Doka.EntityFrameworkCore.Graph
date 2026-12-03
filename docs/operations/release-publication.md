@@ -78,8 +78,8 @@ and `release_commit` is that commit.
 
 On GitHub, open **Actions** > **Release Candidate**, choose **Run workflow**,
 select the branch `main`, enter `release_version` without `v` as `version`
-and start it. The run builds and tests the candidate, including the explicit
-lanes, and stores it as a draft release.
+and start it. The run builds and tests the candidate and stores it as a
+draft release.
 
 Expected: every job up to `candidate / Tag check` succeeded, and `publish`
 waits for its approval. The summary of `candidate / Tag check` shows

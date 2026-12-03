@@ -1,0 +1,130 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Database test profile">
+    <!-- WHY: Each case receives its own database on the shared server, so the suite runs all cases in
+         parallel, limited to four workers per process by the shared database runner file. -->
+    <DokaDatabaseTestProfile>true</DokaDatabaseTestProfile>
+  </PropertyGroup>
+
+  <ItemGroup Label="Owned container policy">
+    <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference
+      Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
+
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WHY: Keep the existing native creation, cleanup, observation and compiler authorities as source links. -->
+    <Compile Include="../Shared/MySql/GraphDatabaseFixture.cs"
+             Link="Fixtures/GraphDatabaseFixture.cs" />
+    <Compile Include="../Shared/MySql/NativeDatabase.cs"
+             Link="Fixtures/NativeDatabase.cs" />
+    <Compile Include="../Shared/MySql/NativeDatabase.Name.cs"
+             Link="Fixtures/NativeDatabase.Name.cs" />
+    <Compile Include="../Shared/MySql/NativeServiceProviderOwner.cs"
+             Link="Fixtures/NativeServiceProviderOwner.cs" />
+    <Compile Include="../Shared/MySql/MariaDbGraphServer.cs"
+             Link="Fixtures/MariaDbGraphServer.cs" />
+    <Compile Include="../Shared/MySql/NativeServerFacts.cs"
+             Link="Fixtures/NativeServerFacts.cs" />
+    <Compile Include="../Shared/MySql/NativeCleanupDiagnostics.cs"
+             Link="Fixtures/NativeCleanupDiagnostics.cs" />
+    <Compile Include="../Shared/MySql/MariaDbTarget.cs"
+             Link="Fixtures/MariaDbTarget.cs" />
+    <Compile Include="../Shared/MySql/NativeCommandProbe.cs"
+             Link="Fixtures/NativeCommandProbe.cs" />
+    <Compile Include="../Shared/MySql/NativeParameterObservation.cs"
+             Link="Fixtures/NativeParameterObservation.cs" />
+    <Compile Include="../Shared/MySql/NativeCommandObservation.cs"
+             Link="Fixtures/NativeCommandObservation.cs" />
+    <Compile Include="../Shared/MySql/NativeNullInterceptors.cs"
+             Link="Fixtures/NativeNullInterceptors.cs" />
+    <Compile Include="../Shared/MySql/NativeGraphDefinitions.cs"
+             Link="Fixtures/NativeGraphDefinitions.cs" />
+    <Compile Include="../Shared/MySql/NativeGraphDefinitions.ConfigureScalar.cs"
+             Link="Fixtures/NativeGraphDefinitions.ConfigureScalar.cs" />
+    <Compile Include="../Shared/MySql/NativeGraphDefinitions.ConfigureShadow.cs"
+             Link="Fixtures/NativeGraphDefinitions.ConfigureShadow.cs" />
+    <Compile Include="../Shared/MySql/INativeHostEntity.cs"
+             Link="Fixtures/INativeHostEntity.cs" />
+    <Compile Include="../Shared/MySql/NativeContext.cs"
+             Link="Fixtures/NativeContext.cs" />
+    <Compile Include="../Shared/MySql/NativeModelCacheKeyFactory.cs"
+             Link="Fixtures/NativeModelCacheKeyFactory.cs" />
+    <Compile Include="../Shared/MySql/NativeDirectedGraph.cs"
+             Link="Fixtures/NativeDirectedGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeGraphInstance.cs"
+             Link="Fixtures/NativeGraphInstance.cs" />
+    <Compile Include="../Shared/MySql/NativeNode.cs"
+             Link="Fixtures/NativeNode.cs" />
+    <Compile Include="../Shared/MySql/NativeEdge.cs"
+             Link="Fixtures/NativeEdge.cs" />
+    <Compile Include="../Shared/MySql/NativeScopeKey.cs"
+             Link="Fixtures/NativeScopeKey.cs" />
+    <Compile Include="../Shared/MySql/NativeNodeKey.cs"
+             Link="Fixtures/NativeNodeKey.cs" />
+    <Compile Include="../Shared/MySql/NativeCode.cs"
+             Link="Fixtures/NativeCode.cs" />
+    <Compile Include="../Shared/MySql/NativeCodeConverter.cs"
+             Link="Fixtures/NativeCodeConverter.cs" />
+    <Compile Include="../Shared/MySql/NativeCompositeGraph.cs"
+             Link="Fixtures/NativeCompositeGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeConvertedGraph.cs"
+             Link="Fixtures/NativeConvertedGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeJoinedGraph.cs"
+             Link="Fixtures/NativeJoinedGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeCompositeInstance.cs"
+             Link="Fixtures/NativeCompositeInstance.cs" />
+    <Compile Include="../Shared/MySql/NativeCompositeNode.cs"
+             Link="Fixtures/NativeCompositeNode.cs" />
+    <Compile Include="../Shared/MySql/NativeCompositeEdge.cs"
+             Link="Fixtures/NativeCompositeEdge.cs" />
+    <Compile Include="../Shared/MySql/NativeConvertedNode.cs"
+             Link="Fixtures/NativeConvertedNode.cs" />
+    <Compile Include="../Shared/MySql/NativeConvertedEdge.cs"
+             Link="Fixtures/NativeConvertedEdge.cs" />
+    <Compile Include="../Shared/MySql/NativeJoinedNode.cs"
+             Link="Fixtures/NativeJoinedNode.cs" />
+    <Compile Include="../Shared/MySql/NativeJoinedEdge.cs"
+             Link="Fixtures/NativeJoinedEdge.cs" />
+    <Compile Include="../Shared/MySql/NativeHostGraph.cs"
+             Link="Fixtures/NativeHostGraph.cs" />
+    <Compile Include="../Shared/MySql/NativeFieldNode.cs"
+             Link="Fixtures/NativeFieldNode.cs" />
+    <Compile Include="../Shared/MySql/NativeAccessRule.cs"
+             Link="Fixtures/NativeAccessRule.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Shared scale workload">
+    <Compile Include="../Shared/GraphScalabilityWorkload.cs" Link="Scalability/GraphScalabilityWorkload.cs" />
+    <Compile Include="../Shared/GraphScalabilityAccess.cs" Link="Scalability/GraphScalabilityAccess.cs" />
+    <Compile Include="../Shared/GraphScalabilityScenario.cs" Link="Scalability/GraphScalabilityScenario.cs" />
+    <Compile Include="../Shared/GraphScalabilityIsolation.cs" Link="Scalability/GraphScalabilityIsolation.cs" />
+    <Compile Include="../Shared/GraphScaleInstance.cs" Link="Scalability/GraphScaleInstance.cs" />
+    <Compile Include="../Shared/GraphScaleNode.cs" Link="Scalability/GraphScaleNode.cs" />
+    <Compile Include="../Shared/GraphScaleEdge.cs" Link="Scalability/GraphScaleEdge.cs" />
+    <Compile Include="../Shared/GraphScaleRead.cs" Link="Scalability/GraphScaleRead.cs" />
+    <Compile Include="../Shared/GraphScaleOutcome.cs" Link="Scalability/GraphScaleOutcome.cs" />
+    <Compile Include="../Shared/GraphScaleStage.cs" Link="Scalability/GraphScaleStage.cs" />
+    <Compile Include="../Shared/GraphScaleExpectations.cs" Link="Scalability/GraphScaleExpectations.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Native plan diagnostics">
+    <Compile Include="../Shared/GraphSourceExplainObserver.cs" Link="Diagnostics/GraphSourceExplainObserver.cs" />
+    <Compile Include="../Shared/GraphExplainParameter.cs" Link="Diagnostics/GraphExplainParameter.cs" />
+    <Compile Include="../Shared/GraphExplainDiagnostic.cs" Link="Diagnostics/GraphExplainDiagnostic.cs" />
+    <Compile Include="../Doka.EntityFrameworkCore.Graph.MySql.Tests/Fixtures/NativeSourceExplainObserver.cs"
+             Link="Diagnostics/NativeSourceExplainObserver.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Shared native assembly declarations">
+    <!-- WHY: Both native test assemblies keep the same shared fixture and parallelization contract. -->
+    <Compile Include="../Shared/MySql/Properties/AssemblyInfo.cs" Link="Properties/AssemblyInfo.cs" />
+  </ItemGroup>
+
+</Project>

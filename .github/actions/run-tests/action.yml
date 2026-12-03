@@ -21,10 +21,6 @@ inputs:
     description: The DOKA_GRAPH_PROVIDER_TARGET selection; empty keeps each fixture's default.
     required: false
     default: ""
-  explicit:
-    description: Run only the explicitly selected cases instead of the ordinary ones.
-    required: false
-    default: "false"
 
 runs:
   using: composite
@@ -48,7 +44,6 @@ runs:
       shell: bash
       env:
         SUITES: ${{ inputs.suites }}
-        EXPLICIT: ${{ inputs.explicit }}
         DOKA_GRAPH_TEST_TARGET: ${{ inputs.test-target }}
         DOKA_GRAPH_PROVIDER_TARGET: ${{ inputs.provider-target }}
       run: |
@@ -58,9 +53,7 @@ runs:
           [ -n "$project" ] || continue
           echo "::group::$project"
           arguments=(--report-xunit-trx --report-xunit-trx-filename "$name.trx")
-          if [ "$EXPLICIT" = "true" ]; then
-            arguments+=(--explicit only)
-          elif [ "$coverage" = "true" ]; then
+          if [ "$coverage" = "true" ]; then
             arguments+=(--coverlet)
           fi
           if ! dotnet test --project "tests/$project" --configuration Release --no-restore \
@@ -68,7 +61,7 @@ runs:
             failed=1
           fi
           cp "$RUNNER_TEMP/results/$name/$name.trx" "$RUNNER_TEMP/trx/" || failed=1
-          if [ "$EXPLICIT" != "true" ] && [ "$coverage" = "true" ]; then
+          if [ "$coverage" = "true" ]; then
             if mv "$RUNNER_TEMP"/results/"$name"/coverage.cobertura.*.xml "$RUNNER_TEMP/coverage/$name.cobertura.xml"; then
               echo "coverage=true" >> "$GITHUB_OUTPUT"
             else

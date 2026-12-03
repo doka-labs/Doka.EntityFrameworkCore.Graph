@@ -901,14 +901,16 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Graph_Migrations_Tests["Doka.EntityFrameworkCore.Graph.Migrations.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_MySql["Doka.EntityFrameworkCore.Graph.MySql"]
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Coexistence_Tests["Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests"]
-  pkg_Doka_EntityFrameworkCore_Graph_MySql_StudyWriter["Doka.EntityFrameworkCore.Graph.MySql.StudyWriter"]
+  pkg_Doka_EntityFrameworkCore_Graph_MySql_Stress_Tests["Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Tests["Doka.EntityFrameworkCore.Graph.MySql.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_Postgres["Doka.EntityFrameworkCore.Graph.Postgres"]
+  pkg_Doka_EntityFrameworkCore_Graph_Providers_Stress_Tests["Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_Providers_Tests["Doka.EntityFrameworkCore.Graph.Providers.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_SafeMigrations_Tests["Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_SqlServer["Doka.EntityFrameworkCore.Graph.SqlServer"]
   pkg_Doka_EntityFrameworkCore_Graph_Sqlite["Doka.EntityFrameworkCore.Graph.Sqlite"]
   pkg_Doka_EntityFrameworkCore_Graph_Tests["Doka.EntityFrameworkCore.Graph.Tests"]
+  pkg_Doka_EntityFrameworkCore_Graph_Tooling_Tests["Doka.EntityFrameworkCore.Graph.Tooling.Tests"]
   pkg_Doka_Graph["Doka.Graph"]
   pkg_Doka_Graph_FamilyTree_Consumer["Doka.Graph.FamilyTree.Consumer"]
   pkg_Doka_Graph_Indexes_Consumer["Doka.Graph.Indexes.Consumer"]
@@ -934,9 +936,11 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Coexistence_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Coexistence_Tests --> pkg_Doka_EntityFrameworkCore_Graph_MySql
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Coexistence_Tests --> pkg_Doka_Graph
+  pkg_Doka_EntityFrameworkCore_Graph_MySql_Stress_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Graph_MySql
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Tests --> pkg_Doka_Graph
+  pkg_Doka_EntityFrameworkCore_Graph_Providers_Stress_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_Providers_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_Providers_Tests --> pkg_Doka_EntityFrameworkCore_Graph_Postgres
   pkg_Doka_EntityFrameworkCore_Graph_Providers_Tests --> pkg_Doka_EntityFrameworkCore_Graph_SqlServer
@@ -948,6 +952,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph_SqlServer
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_EntityFrameworkCore_Graph_Sqlite
   pkg_Doka_EntityFrameworkCore_Graph_Tests --> pkg_Doka_Graph
+  pkg_Doka_EntityFrameworkCore_Graph_Tooling_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_Graph_FamilyTree_Consumer --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_Graph_FamilyTree_Consumer --> pkg_Doka_EntityFrameworkCore_Graph_MySql
   pkg_Doka_Graph_FamilyTree_Consumer --> pkg_Doka_Graph
@@ -969,9 +974,14 @@ MariaDB and MySQL server and fixtures in `MySql`, the provider target catalog
 in `Providers`, and the family tree, scalability and comparison scenarios.
 `Doka.EntityFrameworkCore.Graph.MySql.Tests` owns the native MariaDB and MySQL
 cases, `Doka.EntityFrameworkCore.Graph.Providers.Tests` owns
-`ProviderDatabaseFixture` and the PostgreSQL, SQLite and SQL Server cases, and
-`Doka.EntityFrameworkCore.Graph.Packaging.Tests` checks the packed packages.
-The [test guide](../tests/README.md) lists the lanes and the commands.
+`ProviderDatabaseFixture` and the PostgreSQL, SQLite and SQL Server cases.
+`Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests` and
+`Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests` run the 10,000- and
+100,000-edge workloads on those fixtures, and
+`Doka.EntityFrameworkCore.Graph.Tooling.Tests` checks container startup of
+fixtures, samples and benchmark databases and the BenchmarkDotNet Dry jobs.
+The [test guide](../tests/README.md#test-groups) lists the test groups and the
+commands.
 
 ## Architectural invariants
 

@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup Label="Shipping package metadata">
     <IsPackable>true</IsPackable>
     <PackageTags>graph;directed;undirected;multigraph;pathfinding</PackageTags>
@@ -10,53 +11,70 @@
     <Compile Update="SpatialIndexes/GraphKdIndex.*.cs">
       <DependentUpon>GraphKdIndex.cs</DependentUpon>
     </Compile>
+
     <Compile Update="OrderedIndexes/GraphOrderedIndex.*.cs">
       <DependentUpon>GraphOrderedIndex.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyDepartureCursor.*.cs">
       <DependentUpon>GraphJourneyDepartureCursor.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Execution/GraphAlgorithmOptions.*.cs">
       <DependentUpon>GraphAlgorithmOptions.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Execution/GraphExecutionScope.*.cs">
       <DependentUpon>GraphExecutionScope.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Recurrences/Net10CalendarZoneMetadata.*.cs">
       <DependentUpon>Net10CalendarZoneMetadata.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Execution/GraphExecutionObservations.*.cs">
       <DependentUpon>GraphExecutionObservations.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyAgenda.*.cs">
       <DependentUpon>GraphJourneyAgenda.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneySearch.*.cs">
       <DependentUpon>GraphJourneySearch.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyTraversal.*.cs">
       <DependentUpon>GraphJourneyTraversal.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/GraphBidirectionalSearch.*.cs">
       <DependentUpon>GraphBidirectionalSearch.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Paths/GraphCostTraversal{TGraphKey,TNodeKey,TEdgeKey,TCost,TExact,TArithmetic}.*.cs">
       <DependentUpon>GraphCostTraversal{TGraphKey,TNodeKey,TEdgeKey,TCost,TExact,TArithmetic}.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Durations/GraphDurationContributionCursor.*.cs">
       <DependentUpon>GraphDurationContributionCursor.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Traversal/GraphTraversal.*.cs">
       <DependentUpon>GraphTraversal.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Paths/GraphWeightedState.*.cs">
       <DependentUpon>GraphWeightedState.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Journeys/GraphJourneyStateStore.*.cs">
       <DependentUpon>GraphJourneyStateStore.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Validity/GraphWindowSet.*.cs">
       <DependentUpon>GraphWindowSet.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+
 </Project>

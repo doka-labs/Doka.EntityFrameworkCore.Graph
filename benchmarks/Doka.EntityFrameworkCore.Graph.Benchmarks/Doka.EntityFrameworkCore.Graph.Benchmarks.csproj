@@ -1,50 +1,30 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
   <ItemGroup Label="Owned container policy">
     <Compile Include="../../tests/Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Testcontainers.MariaDb" />
+
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Postgres/Doka.EntityFrameworkCore.Graph.Postgres.csproj" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Sqlite/Doka.EntityFrameworkCore.Graph.Sqlite.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.Scim.Consumer/Doka.Graph.Scim.Consumer.csproj" />
   </ItemGroup>
+
   <ItemGroup>
     <!-- WHY: Workloads share real input, candidate and fixture owners without loading xUnit assemblies. -->
     <Compile Include="../../tests/Shared/MySql/MariaDbTarget.cs" Link="Infrastructure/MariaDbTarget.cs" />
     <Compile Include="../../tests/Shared/MySql/MariaDbGraphServer.cs" Link="Infrastructure/MariaDbGraphServer.cs" />
     <Compile Include="../../tests/Shared/MySql/NativeServerFacts.cs" Link="Infrastructure/NativeServerFacts.cs" />
     <Compile Include="../../tests/Shared/MySql/NativeCleanupDiagnostics.cs" Link="Infrastructure/NativeCleanupDiagnostics.cs" />
-    <Compile Include="../../tests/Shared/MySql/INativeHostEntity.cs" Link="Studies/INativeHostEntity.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeContext.cs" Link="Studies/NativeContext.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeModelCacheKeyFactory.cs" Link="Studies/NativeModelCacheKeyFactory.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeDirectedGraph.cs" Link="Studies/NativeDirectedGraph.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeGraphInstance.cs" Link="Studies/NativeGraphInstance.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeNode.cs" Link="Studies/NativeNode.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeEdge.cs" Link="Studies/NativeEdge.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeScopeKey.cs" Link="Studies/NativeScopeKey.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeNodeKey.cs" Link="Studies/NativeNodeKey.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeCode.cs" Link="Studies/NativeCode.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeCodeConverter.cs" Link="Studies/NativeCodeConverter.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeCompositeGraph.cs" Link="Studies/NativeCompositeGraph.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeConvertedGraph.cs" Link="Studies/NativeConvertedGraph.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeJoinedGraph.cs" Link="Studies/NativeJoinedGraph.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeCompositeInstance.cs" Link="Studies/NativeCompositeInstance.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeCompositeNode.cs" Link="Studies/NativeCompositeNode.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeCompositeEdge.cs" Link="Studies/NativeCompositeEdge.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeConvertedNode.cs" Link="Studies/NativeConvertedNode.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeConvertedEdge.cs" Link="Studies/NativeConvertedEdge.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeJoinedNode.cs" Link="Studies/NativeJoinedNode.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeJoinedEdge.cs" Link="Studies/NativeJoinedEdge.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeHostGraph.cs" Link="Studies/NativeHostGraph.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeFieldNode.cs" Link="Studies/NativeFieldNode.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeAccessRule.cs" Link="Studies/NativeAccessRule.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeGraphDefinitions.cs" Link="Studies/NativeGraphDefinitions.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeGraphDefinitions.ConfigureScalar.cs" Link="Studies/NativeGraphDefinitions.ConfigureScalar.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeGraphDefinitions.ConfigureShadow.cs" Link="Studies/NativeGraphDefinitions.ConfigureShadow.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeCommandProbe.cs" Link="Studies/NativeCommandProbe.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeParameterObservation.cs" Link="Studies/NativeParameterObservation.cs" />
-    <Compile Include="../../tests/Shared/MySql/NativeCommandObservation.cs" Link="Studies/NativeCommandObservation.cs" />
+    <Compile Include="../../tests/Shared/MySql/INativeHostEntity.cs" Link="Native/INativeHostEntity.cs" />
+    <Compile Include="../../tests/Shared/MySql/NativeCode.cs" Link="Native/NativeCode.cs" />
+    <Compile Include="../../tests/Shared/MySql/NativeCodeConverter.cs" Link="Native/NativeCodeConverter.cs" />
+    <Compile Include="../../tests/Shared/MySql/NativeCommandProbe.cs" Link="Native/NativeCommandProbe.cs" />
+    <Compile Include="../../tests/Shared/MySql/NativeParameterObservation.cs" Link="Native/NativeParameterObservation.cs" />
+    <Compile Include="../../tests/Shared/MySql/NativeCommandObservation.cs" Link="Native/NativeCommandObservation.cs" />
     <Compile Include="../../tests/Shared/Providers/ProviderTarget.cs" Link="Infrastructure/ProviderTarget.cs" />
     <Compile Include="../../tests/Shared/GraphTestExecutionPolicy.cs" Link="Infrastructure/GraphTestExecutionPolicy.cs" />
     <Compile Include="../../tests/Shared/ComparisonWorkloads/*.cs" Link="Workloads/%(Filename)%(Extension)" />
@@ -57,12 +37,13 @@
     <Compile Include="../../tests/Shared/GraphScaleOutcome.cs" Link="Workloads/GraphScaleOutcome.cs" />
     <Compile Include="../../tests/Shared/GraphScaleStage.cs" Link="Workloads/GraphScaleStage.cs" />
     <Compile Include="../../tests/Shared/GraphScaleExpectations.cs" Link="Workloads/GraphScaleExpectations.cs" />
-    <Compile Include="../../tests/Shared/Studies/DynamicReachability/*.cs" Link="Studies/%(Filename)%(Extension)" />
   </ItemGroup>
+
   <ItemGroup Label="Node-index maintenance topic partials">
     <!-- WHY: Native lifecycle and measurement responsibilities remain one discoverable workload family. -->
     <Compile Update="Workloads/NativeNodeIndexMaintenanceBenchmarks.*.cs">
       <DependentUpon>NativeNodeIndexMaintenanceBenchmarks.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+
 </Project>

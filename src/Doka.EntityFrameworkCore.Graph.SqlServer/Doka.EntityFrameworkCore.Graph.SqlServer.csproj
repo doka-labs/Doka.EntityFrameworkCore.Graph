@@ -1,25 +1,33 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup Label="Shipping package metadata">
     <IsPackable>true</IsPackable>
-    <PackageTags>efcore;graph;sqlserver</PackageTags>
+    <PackageTags>entity-framework-core;entityframeworkcore;efcore;ef;orm;graph;sqlserver</PackageTags>
     <Description>SQL Server integration for the shared typed EF Core graph execution.</Description>
   </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../Doka.EntityFrameworkCore.Graph/Doka.EntityFrameworkCore.Graph.csproj" />
+
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+
     <!-- WHY: Preserve the already qualified PKCS security floor in the shipped SqlClient dependency graph. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
+
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
     <Compile Update="Mutations/SqlServerGraphMutationDialect.*.cs">
       <DependentUpon>SqlServerGraphMutationDialect.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Queries/SqlServerGraphWorkspaceDialect.*.cs">
       <DependentUpon>SqlServerGraphWorkspaceDialect.cs</DependentUpon>
     </Compile>
+
     <Compile Update="Storage/SqlServerGraphReadPlatform.*.cs">
       <DependentUpon>SqlServerGraphReadPlatform.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+
 </Project>
