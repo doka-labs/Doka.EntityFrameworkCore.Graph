@@ -2,8 +2,9 @@ name: Tooling tests
 
 # Runs the checks of this repository's own tools: actual container startup of
 # the test fixtures, the samples and the benchmark databases, and BenchmarkDotNet
-# Dry jobs of every workload. They check no shipped package, so CI runs them only
-# when a pull request changes these tools or what they build on.
+# Dry jobs of every workload. They check no shipped package, but they run product
+# code that no other job runs, so CI runs them for every pull request that is not
+# documentation-only.
 
 on:
   workflow_call:
