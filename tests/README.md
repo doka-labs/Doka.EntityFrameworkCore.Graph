@@ -101,7 +101,10 @@ these two controls create no additional server container.
 The tests run on the Microsoft Testing Platform with xUnit v3. `coverlet.MTP`
 is part of every test application, and `tests/Shared/testconfig.json` names
 the six shipping assemblies and the Cobertura format; ordinary runs collect no
-coverage. Coverage starts only with the `--coverlet` switch:
+coverage. It records each location on its first hit only (`singleHit`), which
+is all the coverage gate reads; counting every hit made concurrent cases of
+one hot code path many times slower. Coverage starts only with the
+`--coverlet` switch:
 
 ```sh
 dotnet test --project tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj --configuration Release --no-build \

@@ -25,6 +25,17 @@
          like a package in deps.json, and the Doka.EntityFrameworkCore.* packages there became the filter
          [Doka.EntityFrameworkCore.*]*, which excluded five of the six product assemblies.
          https://github.com/coverlet-coverage/coverlet/blob/v10.1.1/Documentation/Coverlet.MTP.Integration.md -->
+
+    <!-- WHY: singleHit marks a location on its first hit only ("Limit hits to one per location"). By default
+         coverlet counts every hit with Interlocked.Increment on one array shared by all threads
+         (ModuleTrackerTemplate.RecordHit), so concurrent cases that run the same hot code keep writing the same
+         counters. The unreduced journey search of ProviderJourneyComparisonTests ("waiting", fastest) took 97 s
+         with one target and 950 s per target with three targets in one process; with singleHit it takes 22 s and
+         26 s (measured on PostgreSQL 15, 17 and 18). In CI the same case took about 17 minutes per target on SQL
+         Server 2022 and 15 on 2025, whose jobs run three and four targets (run 47096331659). The coverage gate
+         reads only whether a line was hit and its branch counters; both were identical for all 116,223 measured
+         lines of one run with and without singleHit.
+         https://github.com/coverlet-coverage/coverlet/blob/v10.1.1/src/coverlet.core/Instrumentation/ModuleTrackerTemplate.cs -->
     <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --config-file $(MSBuildThisFileDirectory)Shared/testconfig.json</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
