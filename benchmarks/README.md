@@ -11,7 +11,7 @@ relative change is a test, build or CI threshold.
 ```sh
 dotnet build Doka.EntityFrameworkCore.Graph.slnx -c Release
 dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Release --no-build -- --list flat
-dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Release --no-build -- --filter '*Benchmarks.DynamicReachabilityBenchmarks.*' --job short --exporters json --artifacts /tmp/doka-graph-benchmarks
+dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Release --no-build -- --filter '*Benchmarks.StructuralBenchmarks.*' --job short --exporters json --artifacts /tmp/doka-graph-benchmarks
 DOKA_GRAPH_BENCHMARK_PROVIDER=mariadb123 dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Release --no-build -- --filter '*StructuralBenchmarks*' --job short --exporters json --artifacts /tmp/doka-graph-benchmarks
 ```
 
@@ -36,21 +36,21 @@ dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Rel
 ```
 
 The ordinary measurement CLI retains BDN's generated-project build timeout,
-exposed by `--buildTimeout`. The explicit xUnit smoke lane instead removes that
+exposed by `--buildTimeout`. The xUnit smoke check of the tooling test project instead removes that
 incidental deadline from the final merged run and case configurations. A slow
 generated build is not a failed Graph operation or a performance threshold.
 
-The default benchmark-test lane checks real BDN validators, baseline grouping,
-all seventeen unsealed declarations and generated native command timeouts without
-starting Docker. A separate explicit lane executes real generated-process Dry
+The benchmark test project checks real BDN validators, baseline grouping,
+all fifteen unsealed declarations and generated native command timeouts without
+starting Docker. The tooling test project executes real generated-process Dry
 methods for every workload class:
 
 ```sh
 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests -c Release --no-build
-dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests -c Release --no-build -- --explicit only --filter-trait "Lane=BenchmarkSmoke"
+dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests -c Release --no-build -- --filter-class "*BenchmarkSmokeTests"
 ```
 
-Run the explicit lane from Release binaries with Docker available. Its smoke
+Run the smoke check from Release binaries with Docker available. Its smoke
 theory disables parallel execution using xUnit's supported method-level setting,
 including with the shared `ParallelMode.All` runner profile. Generated builds
 therefore do not contend with each other inside that test process. Cheap
@@ -61,7 +61,7 @@ Passing the prepared run directly to BDN preserves that configuration and gives
 the runner ownership of its discovered parameter instances. Caller/operator
 process cancellation remains available; no performance deadline is introduced.
 
-The lane verifies nonempty actual workload results and exact selected report
+The smoke check verifies nonempty actual workload results and exact selected report
 counts, without runtime/allocation pass-fail thresholds. Raw artifacts remain in
 the printed temporary directory. These checks do not claim that a full parameter
 matrix or another provider has been measured.
@@ -87,7 +87,7 @@ matrix or another provider has been measured.
 | V15 | `JourneyBenchmarks` | Conservative versus qualified journey reductions, both time optima, constant/waiting/affine/non-FIFO profiles. |
 | V16 | `SetBenchmarks` | Pair-preserving versus common reverse existence through actual Host composition. |
 | V17 | `SetBenchmarks` | Direct/shared/indexed result bases, requested exact counts, forward/backward seek and owned positions. |
-| V18 | `DynamicReachabilityBenchmarks`, `NativeDynamicReachabilityBenchmarks` | Existing on-demand, targeted, SV/SVA/SVC algorithms; pure 160-update stream and actual native current-view/Host-write integration remain distinct profiles. |
+| V18 | none since the study ended | The study's `DynamicReachabilityBenchmarks` and `NativeDynamicReachabilityBenchmarks` remain at [a6128b05c815](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/tree/a6128b05c815597ca6c695a73baab67538e2fa6c/benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/Workloads); see D-064. |
 | Scale | `ScalabilityBenchmarks`, `ScimBenchmarks` | Shared public 10k/100k workload and the actual published SCIM mapping at 8/40 background memberships. |
 | Node indexes | `NodeIndexKdBenchmarks`, `NodeIndexOrderedBenchmarks`, `NativeNodeIndexMaintenanceBenchmarks` | Compact k-d and ordered indexes against independent flat and sorted references at 256 and 100,000 entries; a coordinated EF Host save with two active synchronous indexes against the same save without indexes. |
 
@@ -117,9 +117,7 @@ Internal candidate choices are bound by the same
 [shared choice owner](../tests/Shared/ComparisonWorkloads/GraphComparisonChoices.cs)
 used by structural and weighted correctness tests. The
 [large workload](../tests/Shared/GraphScalabilityWorkload.cs)
-is shared with native/provider xUnit assertions. V18 consumes the existing
-[algorithm owners](../tests/Shared/Studies/DynamicReachability)
-and [native freshness owner](../tests/Shared/ComparisonWorkloads/NativeDynamicReachabilityStudy.cs).
+is shared with native/provider xUnit assertions.
 No xUnit test class or independent copy of a solver is executed by BDN.
 
 ## Providers and resource ownership
@@ -127,8 +125,8 @@ No xUnit test class or independent copy of a solver is executed by BDN.
 Native profiles use `DOKA_GRAPH_BENCHMARK_PROVIDER`, a comma-separated explicit
 selection with MariaDB 12.3 as default. MariaDB/MySQL use the same pinned image
 catalog and xUnit-free server owner as native tests. PostgreSQL 15-19 and SQLite
-file/memory reuse the existing provider target catalog. Canonical-signature and
-native dynamic-study cases retain their MySQL/MariaDB-only qualification; large
+file/memory reuse the existing provider target catalog. Canonical-signature
+cases retain their MySQL/MariaDB-only qualification; large
 server-side 10k/100k seeding retains MySQL/MariaDB and PostgreSQL qualification.
 Select matching classes for the requested provider. SQL Server is secondary and
 has no benchmark profile.
@@ -176,7 +174,7 @@ fallback; signed flags do not qualify bidirectional signed search.
 MemoryDiagnoser reports managed allocation/GC for the complete benchmark process
 operation, including Host/EF/driver work. It does not measure database-engine
 RAM, isolated Graph-only retained bytes, process peak RSS, server pages, held-row
-locks or physical network traffic. Existing xUnit explicit lanes own correctness,
+locks or physical network traffic. The xUnit comparison and stress tests own correctness,
 actual native command/row/index/transport observations and recovery controls.
 Those structural facts complement BDN; they are not a second runtime sampler.
 Native command activities count driver executions, not network packets or server

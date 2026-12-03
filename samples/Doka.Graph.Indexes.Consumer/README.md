@@ -58,5 +58,5 @@ the native server version, a borrowed `TextWriter`, and an explicit
 `CancellationToken`. The console entry uses that same scenario. Consumer
 tests invoke it directly with isolated databases and check its reported
 results and final database state; they do not substitute an independently
-seeded service scenario for the demo. The separate fresh-process startup
-lane continues to check Docker client initialization.
+seeded service scenario for the demo. The fresh-process startup check of the
+tooling test project continues to check Docker client initialization.

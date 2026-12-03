@@ -1,5 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <!-- WHY: Artifact inspection is explicitly invoked after pack; normal Rider tests never pack or restore consumers. -->
-  </PropertyGroup>
-</Project>

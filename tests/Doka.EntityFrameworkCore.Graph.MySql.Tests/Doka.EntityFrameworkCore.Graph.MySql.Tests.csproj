@@ -35,8 +35,6 @@
     <Compile Include="../Shared/GraphScaleOutcome.cs" Link="Scalability/GraphScaleOutcome.cs" />
     <Compile Include="../Shared/GraphScaleStage.cs" Link="Scalability/GraphScaleStage.cs" />
     <Compile Include="../Shared/GraphScaleExpectations.cs" Link="Scalability/GraphScaleExpectations.cs" />
-    <Compile Include="../Shared/ComparisonWorkloads/NativeDynamicReachabilityStudy.cs" Link="Studies/NativeDynamicReachabilityStudy.cs" />
-    <Compile Include="../Shared/ComparisonWorkloads/NativeStudyModel.cs" Link="Studies/NativeStudyModel.cs" />
     <Compile Include="../Shared/GraphPopulationRegressionScenario.cs" Link="Scalability/GraphPopulationRegressionScenario.cs" />
     <Compile Include="../Shared/GraphPopulationRepairResult.cs" Link="Scalability/GraphPopulationRepairResult.cs" />
     <Compile Include="../Shared/GraphAdjacencyReadRegressionScenario.cs"
@@ -49,9 +47,6 @@
              Link="Scalability/GraphOwnerWitnessResult.cs" />
   </ItemGroup>
   <ItemGroup>
-    <!-- WHY: Process studies build and copy their actual helper in Debug and Release alike. -->
-    <ProjectReference Include="../Doka.EntityFrameworkCore.Graph.MySql.StudyWriter/Doka.EntityFrameworkCore.Graph.MySql.StudyWriter.csproj"
-                      ReferenceOutputAssembly="false" OutputItemType="GraphStudyWriter" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Testcontainers.MariaDb" />
@@ -70,11 +65,6 @@
     <Compile Include="../Shared/FeatureRule.cs" Link="Fixtures/FeatureRule.cs" />
     <Compile Include="../Shared/FeatureExclusion.cs" Link="Fixtures/FeatureExclusion.cs" />
     <Compile Include="../Shared/FeatureDuration.cs" Link="Fixtures/FeatureDuration.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- WHY: Both pure and native studies execute the same paper-derived candidate implementations. -->
-    <Compile Include="../Shared/Studies/DynamicReachability/*.cs"
-             Link="Studies/DynamicReachability/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- WHY: Native and coexistence cases consume one shared fixture source owner. -->
@@ -438,9 +428,6 @@
     </Compile>
     <Compile Update="Storage/SharedTableReadBasisTests.*.cs">
       <DependentUpon>SharedTableReadBasisTests.cs</DependentUpon>
-    </Compile>
-    <Compile Update="Studies/DynamicReachabilityNativeStudyTests.*.cs">
-      <DependentUpon>DynamicReachabilityNativeStudyTests.cs</DependentUpon>
     </Compile>
     <Compile Update="Traversal/GraphObservedProjectionTests.*.cs">
       <DependentUpon>GraphObservedProjectionTests.cs</DependentUpon>

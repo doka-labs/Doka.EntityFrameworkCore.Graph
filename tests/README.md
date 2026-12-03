@@ -32,10 +32,10 @@ dotnet build Doka.EntityFrameworkCore.Graph.slnx --configuration Release
 dotnet test Doka.EntityFrameworkCore.Graph.slnx --configuration Release --no-build
 ```
 
-This runs ordinary functional, failure, ownership, rollback and small online
-rebuild cases. Large load runs, implementation comparisons and experimental
-studies require explicit selection. Their absence from an ordinary run is not
-evidence that they have passed.
+This runs every test project of the solution, including the stress and tooling
+projects described under [Test groups](#test-groups). To run only the ordinary
+functional, failure, ownership, rollback and small online rebuild cases, pass
+the ordinary test projects to `dotnet test --project` one at a time.
 
 The MySQL/MariaDB suite, consumer suite and NestedSet coexistence suite select
 MariaDB 12.3 when `DOKA_GRAPH_TEST_TARGET` is unset. This default belongs to
@@ -247,69 +247,50 @@ controls remain required. Its execution is recorded separately from the
 historical investigation and matrices above. No change to `VARBINARY(16)`
 inference is implied by the provider's fixed-binary reader correction.
 
-## Explicit load, comparison and study lanes
+## Test groups
 
-| Trait | Purpose |
-| --- | --- |
-| `Lane=Load` | Large graph loads and query-plan/footprint observations. |
-| `Lane=Comparison` | Qualified implementation alternatives checked against their reference paths. |
-| `Lane=Study` | Experimental reachability strategies, including process and concurrency studies. |
-| `Lane=BenchmarkSmoke` | Real generated-process BDN Dry jobs in the benchmark test project. |
-| `Lane=ContainerStartup` | Fresh-process checks of actual provider, benchmark and sample client initialization. |
-| `Lane=Packaging` | Inspection of already generated local shipping artifacts in the packaging test project. |
+Each test project runs completely in the jobs that select it; no case is marked
+explicit, so every result in a TRX file is a case that ran. The project decides
+what is checked, the workflow decides when it runs:
 
-These methods use xUnit's `Explicit = true`. The default explicit mode is
-`off`: xUnit reports them as not run, rather than skipped failures or passed
-cases. A trait filter alone does not enable explicit execution.
+| Project | Checks | Runs |
+| --- | --- | --- |
+| Ordinary suites (`Doka.Graph.Tests`, `Doka.EntityFrameworkCore.Graph.Tests`, MySQL, consumer, coexistence, portable, migration and benchmark tests) | Product behavior, including the adjacency layout comparisons and the internal reference/candidate comparisons | Every pull request and release candidate, once per target |
+| `Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests`, `Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests` | Public operations on graphs with 10,000 and 100,000 edges, with exact results and no time thresholds | `.github/workflows/tests-stress.yml`, once per MySQL/MariaDB engine and PostgreSQL version; the provider cases select PostgreSQL only |
+| `Doka.EntityFrameworkCore.Graph.Tooling.Tests` | Container startup of the test fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | Pull requests that change samples, benchmarks or test infrastructure, and the weekly CI run of `main` |
 
-For example, run only the native load lane:
+A stress group joins the release candidate only after `tests-stress.yml` has
+passed on every target in a run started by hand. Run one target locally:
 
 ```sh
-DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests --configuration Release --no-build -- --explicit only --filter-trait "Lane=Load"
+DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests --configuration Release --no-build
+DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests --configuration Release --no-build
 ```
 
-Replace `Load` with `Comparison` or `Study`; use the portable test project for
-its load/comparison cases. To include ordinary and explicit cases together, omit
-the trait filter and pass `-- --explicit on`. A filter or target selection that
-finds no cases is not a successful qualification.
-
-The executable xUnit runner offers the same selection directly after building:
-
-```sh
-dotnet artifacts/bin/Doka.EntityFrameworkCore.Graph.MySql.Tests/release/Doka.EntityFrameworkCore.Graph.MySql.Tests.dll -explicit only -trait "Lane=Load"
-```
-
-The `dotnet test` commands above pass the same selection to the Microsoft
-Testing Platform after `--`. Rider's runner can apply its own selection; use the
-commands above when an explicit lane must be selected reproducibly. See xUnit's
-[runner configuration
-reference](https://xunit.net/docs/config-xunit-runner-json).
+A target selection that finds no cases is not a successful run: the Microsoft
+Testing Platform fails an assembly without an executed test.
 
 ## Benchmark execution and local packages
 
 The [benchmark project](../benchmarks/README.md)
 describes discovery, actual all-class Dry execution and measured reference/candidate
-jobs. Its ordinary test project checks declarations, model qualification and
-command policy without Docker. Actual generated-process smoke execution remains
-explicit, and a Dry result is execution evidence rather than steady-state timing.
+jobs. Its test project checks declarations, model qualification and command
+policy without Docker. Actual generated-process Dry execution runs in the tooling
+test project, and a Dry result is execution evidence rather than steady-state timing.
 
 All six shipping projects are locally packable as `10.0.0-rc.1`. After a Release
 build, pack each selected `src/<package>/<package>.csproj` using `dotnet pack`
 with `--no-build --no-restore --configuration Release --output <directory>`.
-Use an empty directory containing exactly one artifact per package identity:
-
-```sh
-DOKA_GRAPH_PACKAGE_DIRECTORY=/absolute/local/package-directory dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Packaging.Tests --configuration Release --no-build -- --explicit only --filter-trait "Lane=Packaging"
-```
-
-The packaging lane inspects existing artifacts; it does not recursively build,
-restore or pack during ordinary tests. Private EF/core and adapter/EF ABI
-boundaries use exact package-version dependencies. NuGet reports an incompatible
-direct override as a dependency diagnostic; exact ranges do not make an explicit
-override technically impossible. Validate a consumer with warnings as errors.
-Without an actual source revision, local packages retain the approved repository
-URL and portable debug symbols but claim no repository commit or SourceLink mapping.
-Local packaging performs no publication or release workflow.
+The package check of `doka-labs/workflows` compares every package with
+`release.metadata` and `release.packageRules` of `.github/release-policy.json`
+in pull requests and in the release candidate. Private EF/core and adapter/EF
+ABI boundaries use exact package-version dependencies. NuGet reports an
+incompatible direct override as a dependency diagnostic; exact ranges do not
+make an explicit override technically impossible. Validate a consumer with
+warnings as errors. Without an actual source revision, local packages retain the
+approved repository URL and portable debug symbols but claim no repository
+commit or SourceLink mapping. Local packaging performs no publication or
+release workflow.
 
 ## Parallel execution and isolation
 
@@ -337,7 +318,7 @@ The MariaDB lock diagnostic reader retains a short serialized polling interval
 because its native diagnostic cache requires a quiet interval; this does not
 limit an operation's completion time.
 
-The Explicit lanes retain functional and structural comparisons only. Runtime
+The comparison and stress cases assert functional and structural results only. Runtime
 and allocation measurement belongs to the separate [BenchmarkDotNet project](../benchmarks/README.md), which never runs as part of an ordinary test invocation.
 See xUnit's [parallel execution documentation](https://xunit.net/docs/running-tests-in-parallel).
 
@@ -425,7 +406,7 @@ paths do not initialize Docker merely by loading the policy type.
 only its subsequent stream already had an infinite request timeout upstream.
 This distinction matters when collecting evidence from a slow Docker host.
 
-The explicit `ContainerStartup` lane runs one genuine entry point per fresh
+The startup checks of the tooling test project run one genuine entry point per fresh
 xUnit process: the portable PostgreSQL fixture, both benchmark database branches
 and each of the three console samples. All processes first require an empty
 client cache. Samples execute their actual `Main` with no external-connection
@@ -437,17 +418,16 @@ drains output independently of forward cancellation. No test hook or cache
 reflection is added to samples or shipping libraries. The native fixture and
 these controls use the same test-only cache observation.
 
-Run the two existing test assemblies separately with explicit selection:
+Run them with the tooling test project:
 
 ```sh
-dotnet artifacts/bin/Doka.EntityFrameworkCore.Graph.Providers.Tests/release/Doka.EntityFrameworkCore.Graph.Providers.Tests.dll -explicit only -trait "Lane=ContainerStartup"
-dotnet artifacts/bin/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests/release/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests.dll -explicit only -trait "Lane=ContainerStartup"
+dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests --configuration Release --no-build
 ```
 
-The seven cases cover independent startup owners rather than duplicating the
-complete engine or BDN workload matrices. Each assembly serializes these process
-cases with xUnit's supported setting; an ordinary run schedules no additional
-container starts for them. Their internal child-selection variable is a private
+The cases cover independent startup owners rather than duplicating the
+complete engine or BDN workload matrices. The tooling assembly serializes these
+process cases with xUnit's supported setting; the ordinary suites schedule no
+additional container starts for them. Their internal child-selection variable is a private
 test protocol, not a Host or sample configuration option.
 
 The native server settings are explicit and checked at startup and in tests:
@@ -472,7 +452,7 @@ and [12.3.3 implementation](https://github.com/MariaDB/server/blob/mariadb-12.3.
 Keep the host and Docker VM awake during native qualification. Suspending a VM
 is not an ordinary slow query, and removing a client timer cannot make that
 environment interruption transparent. Preserve its server logs and repeat the
-interrupted lane unchanged; do not disable an engine health check to turn the
+interrupted run unchanged; do not disable an engine health check to turn the
 interrupted run into a pass.
 
 Unconfigurable upstream boundaries remain visible:

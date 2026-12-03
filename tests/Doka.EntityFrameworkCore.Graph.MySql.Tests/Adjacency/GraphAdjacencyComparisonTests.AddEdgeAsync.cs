@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphAdjacencyComparisonTests
 {
     /// <summary>Records actual native blocking of an unrelated original without asserting a speed threshold.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(LockCases))]
     public async Task AddEdgeAsync_CompletedLocalWrite_ReportsItsUnrelatedHostRowLockFootprint(
         string target,

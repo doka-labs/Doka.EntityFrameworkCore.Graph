@@ -32,12 +32,6 @@ jobs:
             artifact: benchmarks
             suites: |
               Doka.EntityFrameworkCore.Graph.Benchmarks.Tests benchmarks true
-          # WHY: Every packaging case is explicit and inspects packed artifacts, so the ordinary run executes no
-          # product code and would add an empty coverage report.
-          - name: Packaging
-            artifact: packaging
-            suites: |
-              Doka.EntityFrameworkCore.Graph.Packaging.Tests packaging false
 
     steps:
       - name: Check out the repository

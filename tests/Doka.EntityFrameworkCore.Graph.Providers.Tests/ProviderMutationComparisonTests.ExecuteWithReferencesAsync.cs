@@ -3,8 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderMutationComparisonTests
 {
     /// <summary>Retains native comparison domains when generated outputs require correlation staging.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(Inputs))]
     public async Task ExecuteWithReferencesAsync_RequestedCorrelations_UseTheExactNativeInputDomain(
         string target,

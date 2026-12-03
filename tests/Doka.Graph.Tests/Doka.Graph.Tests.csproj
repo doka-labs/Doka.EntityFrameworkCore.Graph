@@ -2,11 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Doka.Graph/Doka.Graph.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <!-- WHY: Both pure and native studies execute the same paper-derived candidate implementations. -->
-    <Compile Include="../Shared/Studies/DynamicReachability/*.cs"
-             Link="Studies/DynamicReachability/%(Filename)%(Extension)" />
-  </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
     <Compile Update="Costs/ExactCostTests.*.cs">
       <DependentUpon>ExactCostTests.cs</DependentUpon>

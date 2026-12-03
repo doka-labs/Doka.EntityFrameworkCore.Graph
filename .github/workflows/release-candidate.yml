@@ -1,10 +1,9 @@
 name: Release Candidate
 
 # Releases a version from the head of a release line: preflight, the test
-# matrix with the explicit lanes and the packages of this repository,
-# qualification, the candidate as a draft release, and after the signed tag and
-# the approval in the nuget environment the publication to nuget.org and the API
-# reference site.
+# matrix and the packages of this repository, qualification, the candidate as a
+# draft release, and after the signed tag and the approval in the nuget
+# environment the publication to nuget.org and the API reference site.
 
 on:
   workflow_dispatch:
@@ -26,7 +25,7 @@ jobs:
     permissions:
       contents: write
       attestations: read
-    uses: doka-labs/workflows/.github/workflows/release-preflight.yml@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
+    uses: doka-labs/workflows/.github/workflows/release-preflight.yml@adfdf3f788c686fc60621259eade9f1cb3b497b1 # v0.7.0
     with:
       version: ${{ inputs.version }}
       qualification-only: ${{ inputs.qualification-only }}
@@ -61,11 +60,6 @@ jobs:
     if: needs.preflight.outputs.resume == 'false'
     uses: $/.github/workflows/tests-sqlserver.yml
 
-  explicit:
-    needs: preflight
-    if: needs.preflight.outputs.resume == 'false'
-    uses: $/.github/workflows/tests-explicit.yml
-
   pack:
     needs: preflight
     if: needs.preflight.outputs.resume == 'false'
@@ -73,59 +67,15 @@ jobs:
     with:
       version: ${{ inputs.version }}
 
-  # WHY: The packaging lane inspects the packed archives themselves, so it runs on the packages artifact of this run
-  # instead of packing again.
-  packaging:
-    needs: [preflight, pack]
-    if: needs.preflight.outputs.resume == 'false'
-    name: Packaging (explicit)
-    runs-on: ubuntu-26.04
-    # WHY: A bound against hangs; the lane only reads six local archives.
-    timeout-minutes: 20
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up the .NET SDK of global.json
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-
-      - name: Restore the locked dependency graph
-        run: dotnet restore Doka.EntityFrameworkCore.Graph.slnx --locked-mode
-
-      - name: Download the packages
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: packages
-          path: ${{ runner.temp }}/packages
-
-      - name: Run the packaging lane with TRX results
-        env:
-          DOKA_GRAPH_PACKAGE_DIRECTORY: ${{ runner.temp }}/packages
-        run: |
-          dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Packaging.Tests --configuration Release \
-            --no-restore --results-directory "$RUNNER_TEMP/results" -- \
-            --explicit only --report-xunit-trx --report-xunit-trx-filename explicit-packaging.trx
-
-      - name: Upload the TRX results
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-results-explicit-packaging
-          path: ${{ runner.temp }}/results/explicit-packaging.trx
-          if-no-files-found: error
-
   qualification:
-    needs: [preflight, unit, migrations, mysql, postgres, sqlite, sqlserver, explicit, pack, packaging]
+    needs: [preflight, unit, migrations, mysql, postgres, sqlite, sqlserver, pack]
     if: needs.preflight.outputs.resume == 'false'
     permissions:
       contents: read
       actions: read
       id-token: write
       attestations: write
-    uses: doka-labs/workflows/.github/workflows/release-qualification.yml@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
+    uses: doka-labs/workflows/.github/workflows/release-qualification.yml@adfdf3f788c686fc60621259eade9f1cb3b497b1 # v0.7.0
     with:
       version: ${{ inputs.version }}
       qualification-only: ${{ inputs.qualification-only }}
@@ -139,7 +89,7 @@ jobs:
       actions: read
       id-token: write
       attestations: write
-    uses: doka-labs/workflows/.github/workflows/release-candidate.yml@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
+    uses: doka-labs/workflows/.github/workflows/release-candidate.yml@adfdf3f788c686fc60621259eade9f1cb3b497b1 # v0.7.0
     with:
       version: ${{ inputs.version }}
       packages-artifact: packages
@@ -176,7 +126,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Publish the approved candidate
-        uses: doka-labs/workflows/.github/actions/release-publish@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
+        uses: doka-labs/workflows/.github/actions/release-publish@adfdf3f788c686fc60621259eade9f1cb3b497b1 # v0.7.0
         with:
           tag: ${{ needs.preflight.outputs.tag }}
           nuget-user: ${{ secrets.NUGET_USER }}
@@ -191,6 +141,6 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: doka-labs/workflows/.github/workflows/api-reference.yml@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
+    uses: doka-labs/workflows/.github/workflows/api-reference.yml@adfdf3f788c686fc60621259eade9f1cb3b497b1 # v0.7.0
     with:
       tag: ${{ needs.preflight.outputs.tag }}

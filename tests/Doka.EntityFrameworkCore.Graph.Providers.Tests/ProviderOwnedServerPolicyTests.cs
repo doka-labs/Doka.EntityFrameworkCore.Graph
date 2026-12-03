@@ -13,9 +13,31 @@ public sealed class ProviderOwnedServerPolicyTests
         _fixture = fixture;
     }
 
+    /// <summary>Selects only actual PostgreSQL profiles, whose owned server sets the checked values.</summary>
+    public static TheoryData<string> PostgresTargets
+    {
+        get
+        {
+            var targets = new TheoryData<string>();
+            var selected = ProviderTarget.Selected();
+
+            // WHY: Scan the indexed target selection in order when choosing the available PostgreSQL cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < selected.Count; index++)
+            {
+                if (selected[index].IsPostgres)
+                {
+                    targets.Add(selected[index].Alias);
+                }
+            }
+
+            return targets;
+        }
+    }
+
     /// <summary>Checks effective native values rather than assuming startup arguments were applied.</summary>
     [Theory(SkipTestWithoutData = true)]
-    [MemberData(nameof(ProviderScalabilityTests.ExplainTargets), MemberType = typeof(ProviderScalabilityTests))]
+    [MemberData(nameof(PostgresTargets))]
     public async Task ExecuteReaderAsync_PostgreSql_PublishesTheBoundedBufferAndExplicitDeadlineProfile(
         string target
     )

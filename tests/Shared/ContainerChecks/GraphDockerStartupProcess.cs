@@ -83,8 +83,6 @@ internal static class GraphDockerStartupProcess
         start.ArgumentList.Add(testType.Assembly.Location);
         start.ArgumentList.Add("-noLogo");
         start.ArgumentList.Add("-noColor");
-        start.ArgumentList.Add("-explicit");
-        start.ArgumentList.Add("only");
         start.ArgumentList.Add("-method");
         start.ArgumentList.Add(method);
         start.ArgumentList.Add("-result-xml");

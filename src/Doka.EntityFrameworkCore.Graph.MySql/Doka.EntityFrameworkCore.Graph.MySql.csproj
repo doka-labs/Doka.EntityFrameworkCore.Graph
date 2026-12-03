@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup Label="Shipping package metadata">
     <IsPackable>true</IsPackable>
-    <PackageTags>efcore;graph;mysql;mariadb</PackageTags>
+    <PackageTags>entity-framework-core;entityframeworkcore;efcore;ef;orm;graph;mysql;mariadb</PackageTags>
     <Description>MySQL and MariaDB graph integration through the Doka EF Core provider.</Description>
   </PropertyGroup>
   <ItemGroup>

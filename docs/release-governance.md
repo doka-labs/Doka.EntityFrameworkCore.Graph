@@ -40,8 +40,8 @@ check.
 
 Every release has:
 
-- the TRX results of every test project, engine, provider target and explicit
-  lane of the run;
+- the TRX results of every test project, engine and provider target of the
+  run;
 - the release qualification and release line snapshot attestations of the
   qualified commit;
 - the build provenance attestation of every package, symbol package and the

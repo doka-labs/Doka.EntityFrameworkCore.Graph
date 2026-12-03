@@ -3,8 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderGeneratedBatchComparisonTests
 {
     /// <summary>Preserves duplicate payloads/correlations and complete generated identities across batches.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(Cases))]
     public async Task ExecuteWithReferencesAsync_CompleteGeneratedIdentity_IsAttributedToItsActualInput(
         string target,

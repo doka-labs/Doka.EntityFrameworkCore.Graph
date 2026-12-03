@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup Label="Shipping package metadata">
     <IsPackable>true</IsPackable>
-    <PackageTags>efcore;graph;directed;undirected;multigraph;pathfinding</PackageTags>
+    <PackageTags>entity-framework-core;entityframeworkcore;efcore;ef;orm;graph;directed;undirected;multigraph;pathfinding</PackageTags>
     <Description>Typed graph mapping and host integration for Entity Framework Core.</Description>
   </PropertyGroup>
   <ItemGroup>

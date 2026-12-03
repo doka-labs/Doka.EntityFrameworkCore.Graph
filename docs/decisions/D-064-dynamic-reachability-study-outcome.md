@@ -1,7 +1,7 @@
 ---
 id: D-064
 status: implemented
-date: 2026-11-29
+date: 2026-12-02
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -229,20 +229,25 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - 2026-11-29: Status changed from accepted to implemented.
 - 2026-11-29: Updated the link to the benchmark guide, which moved to
   `benchmarks/README.md`; the decision is unchanged.
+- 2026-12-02: The study code left the repository under D-073; the
+  implementation references point to commit a6128b05c815, the last commit
+  holding it. The decision and its evidence are unchanged.
 
 ### Implementation References
 
 - [Study report and reproducible commands](../performance/dynamic-reachability.md).
-- [Shared paper-derived algorithms](../../tests/Shared/Studies/DynamicReachability).
-- [Core oracle and topology tests](../../tests/Doka.Graph.Tests/Studies/DynamicReachabilityStudyTests.cs).
-- [Current native view and lifecycle tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityNativeStudyTests.cs).
-- [Actual parallel original tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityParallelStudyTests.cs).
-- [Native workload diagnostics](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityWorkloadTests.cs).
-- [Actual online phase process-loss tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityOnlineStudyTests.cs).
-- [Independent writer process tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityProcessStudyTests.cs).
+- The study code at commit a6128b05c815, the last commit holding it, listed
+  under Sources.
 
 ### Sources
 
+- [Shared paper-derived algorithms at a6128b05c815](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/tree/a6128b05c815597ca6c695a73baab67538e2fa6c/tests/Shared/Studies/DynamicReachability) (primary source; retrieved 2026-12-02)
+- [Core oracle and topology tests at a6128b05c815](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/a6128b05c815597ca6c695a73baab67538e2fa6c/tests/Doka.Graph.Tests/Studies/DynamicReachabilityStudyTests.cs) (primary source; retrieved 2026-12-02)
+- [Current native view and lifecycle tests at a6128b05c815](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/a6128b05c815597ca6c695a73baab67538e2fa6c/tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityNativeStudyTests.cs) (primary source; retrieved 2026-12-02)
+- [Actual parallel original tests at a6128b05c815](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/a6128b05c815597ca6c695a73baab67538e2fa6c/tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityParallelStudyTests.cs) (primary source; retrieved 2026-12-02)
+- [Native workload diagnostics at a6128b05c815](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/a6128b05c815597ca6c695a73baab67538e2fa6c/tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityWorkloadTests.cs) (primary source; retrieved 2026-12-02)
+- [Actual online phase process-loss tests at a6128b05c815](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/a6128b05c815597ca6c695a73baab67538e2fa6c/tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityOnlineStudyTests.cs) (primary source; retrieved 2026-12-02)
+- [Independent writer process tests at a6128b05c815](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/a6128b05c815597ca6c695a73baab67538e2fa6c/tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Studies/DynamicReachabilityProcessStudyTests.cs) (primary source; retrieved 2026-12-02)
 - [Hanauer, Henzinger and Schulz, Faster Fully Dynamic Transitive Closure in Practice, SEA 2020](https://drops.dagstuhl.de/storage/00lipics/lipics-vol160-sea2020/LIPIcs.SEA.2020.14/LIPIcs.SEA.2020.14.pdf) (primary source; retrieved 2026-11-02)
   Section 3.2.
 - [Hanauer, Henzinger and Schulz, Fully Dynamic Single-Source Reachability in Practice, authors' v3](https://arxiv.org/pdf/1905.01216) (primary source; retrieved 2026-11-02)

@@ -1,0 +1,172 @@
+---
+id: D-073
+status: accepted
+date: 2026-12-02
+decision-makers: [Dominic Kalkbrenner]
+consulted: []
+informed: ["@doka-labs/core-maintainers"]
+scope: "Separation of ordinary, stress, tooling and study code in tests and CI"
+supersedes: []
+superseded-by: []
+amends: [D-066]
+amended-by: []
+madr-version: "4.0.0"
+doka-profile-version: "1.0"
+---
+
+# D-073 -- Separate test groups by project, not by explicit selection
+
+## Context and Problem Statement
+
+D-066 moved large loads, implementation comparisons, studies, container
+startup, benchmark Dry jobs and package inspection into xUnit `Explicit = true`
+lanes. The release candidate of `10.0.0-rc.1` (run 46847668171) then failed its
+qualification: xUnit reports every explicit case an ordinary run leaves out as
+not run, `doka-labs/workflows` counts such a result as a failure, and the
+explicit workflow selected no target, so 1,022 explicit cases had run on no
+engine at all. Reading the explicit cases by what they check showed seven
+different groups: a finished study whose code ships nothing, comparisons of
+internal alternatives whose code ships, comparisons of public layouts,
+large-graph stress cases, package inspection, container startup of the test
+tooling, and benchmark Dry jobs. How are these groups kept apart so that every
+case that should run does run, on every target it claims?
+
+## Decision Drivers
+
+- Every result in a qualification is a case that actually ran; a case left out
+  must not hide in a test report.
+- A group runs on every target it claims, or its restriction is visible.
+- Pull requests stay as fast as the ordinary suites; slow groups run where they
+  matter.
+- No group enters the release candidate before it has passed on every target
+  (SQL Server runs only on native x64, so CI is its first run).
+- No check exists twice.
+
+## Considered Options
+
+- Test projects per group, selected by the workflows
+- Traits on the cases and a filter in each job
+- Keep explicit lanes and accept not-run results in the qualification
+
+## Decision Outcome
+
+Chosen option: "Test projects per group, selected by the workflows", because a
+project boundary makes visible which job runs which cases, and every job runs
+its projects completely, so the qualification can keep treating a not-run
+result as a failure.
+
+- No test is marked `Explicit`.
+- Comparisons of public layouts and of internal reference/candidate routes are
+  ordinary tests in `Doka.EntityFrameworkCore.Graph.MySql.Tests` and
+  `Doka.EntityFrameworkCore.Graph.Providers.Tests`. The internal routes ship in
+  the packages, so the ordinary run checks them; whether a candidate becomes a
+  default or an option is a separate decision.
+- The 10,000- and 100,000-edge cases live in
+  `Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests` and
+  `Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests`. They assert exact
+  results and no time. `.github/workflows/tests-stress.yml` runs them once per
+  MySQL/MariaDB engine and PostgreSQL version; the provider cases select
+  PostgreSQL only. The release candidate calls this workflow only after a run
+  started by hand has passed on every target.
+- Container startup of fixtures, samples and benchmark databases and the
+  BenchmarkDotNet Dry jobs live in `Doka.EntityFrameworkCore.Graph.Tooling.Tests`.
+  CI runs it in a pull request that changes samples, benchmarks or test
+  infrastructure, and in every scheduled or manual run of `main`. The job is
+  skipped by a condition, not by a paths filter, so the required gate sees a
+  result.
+- Package metadata and layout are checked once, by `doka-labs/workflows` 0.7.0
+  against `release.metadata` and `release.packageRules`; the repository's own
+  packaging test project is removed.
+- A study ends with a decision record and a result document. Its code leaves
+  the tree; the record links the last commit that holds it.
+
+### Consequences
+
+- Good, because a not-run result in a qualification now always means a case
+  that should have run and did not.
+- Good, because the comparisons of shipped internal routes run in every pull
+  request on every target (about one minute per portable target, measured in
+  run 46847668171).
+- Good, because the tooling checks cost a pull request time only when it
+  changes the tools.
+- Bad, because a run of the whole solution, such as Rider's default, now
+  includes the stress and tooling projects; a quick local run selects the
+  ordinary projects.
+- Bad, because the stress cases give no release evidence until their first
+  complete run has passed.
+- Bad, because a study can only be run again from its old commit.
+
+### Confirmation
+
+- `dotnet build Doka.EntityFrameworkCore.Graph.slnx -c Release`: no warning,
+  no error.
+- The pull request CI runs the ordinary suites, now with the comparison cases,
+  on every target, and the tooling job because this change touches test
+  infrastructure; pending until that run.
+- `tests-stress.yml` started by hand on every target; pending until it is on
+  `main`, since GitHub dispatches only workflows on the default branch.
+- No `Explicit` and no `Lane` trait remains under `tests/`.
+
+## Pros and Cons of the Options
+
+### Test projects per group, selected by the workflows
+
+- Good, because the workflow file shows which job runs which group.
+- Good, because the family's other repositories use no explicit tests either.
+- Bad, because stress and tooling projects link fixture sources of the
+  ordinary projects.
+
+### Traits on the cases and a filter in each job
+
+- Good, because no case moves.
+- Bad, because a case a filter leaves out appears in no report, so a group that
+  never runs is as invisible as before.
+
+### Keep explicit lanes and accept not-run results in the qualification
+
+- Good, because nothing moves in this repository.
+- Bad, because the qualification could no longer tell a case that should not
+  run from one that silently did not, the failure that run 46847668171 exposed.
+
+## More Information
+
+xUnit v3 runs explicit tests only on request and reports the others as not
+run. Microsoft names separate test projects as a way to keep test kinds apart.
+GitHub leaves a required check pending when a paths filter skips its workflow,
+but reports a job skipped by its condition as success. Scheduled workflows run
+only on the default branch, so they cannot qualify a release line.
+
+### Re-evaluation Triggers
+
+- A stress case targets SQLite or SQL Server.
+- An internal candidate route becomes a default or a public option, or is
+  removed.
+- `doka-labs/workflows` accepts not-run results for a declared reason.
+
+### Decision History
+
+- 2026-12-02: Decision recorded with status accepted.
+
+### Implementation References
+
+- [Test groups in the test guide](../../tests/README.md#test-groups).
+- [Stress workflow](../../.github/workflows/tests-stress.yml).
+- [Tooling workflow](../../.github/workflows/tests-tooling.yml) and its
+  condition in [CI](../../.github/workflows/ci.yml).
+- [Release policy](../../.github/release-policy.json) with `release.metadata`
+  and `release.packageRules`.
+- [Study result](../performance/dynamic-reachability.md) and
+  [D-064](D-064-dynamic-reachability-study-outcome.md).
+
+### Sources
+
+- [xUnit.net: What's new in v3](https://xunit.net/docs/getting-started/v3/whats-new) (primary source; retrieved 2026-12-02)
+  Explicit tests are "normally not run unless it is requested"; tests not run are "reported in runners as "not run"".
+- [Microsoft Learn: Unit testing best practices](https://learn.microsoft.com/dotnet/core/testing/unit-testing-best-practices) (primary source; retrieved 2026-12-02)
+  "You can also keep your unit tests in a separate project from your integration tests."
+- [GitHub Docs: Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks) (primary source; retrieved 2026-12-02)
+  A workflow skipped by path filtering leaves its checks pending; a job skipped by a conditional reports success.
+- [GitHub Docs: Workflow syntax for GitHub Actions](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions) (primary source; retrieved 2026-12-02)
+  "Scheduled workflows run on the latest commit on the default branch."
+- [GitHub Docs: Manually running a workflow](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/manually-running-a-workflow) (primary source; retrieved 2026-12-02)
+  "To trigger the `workflow_dispatch` event, your workflow must be in the default branch."

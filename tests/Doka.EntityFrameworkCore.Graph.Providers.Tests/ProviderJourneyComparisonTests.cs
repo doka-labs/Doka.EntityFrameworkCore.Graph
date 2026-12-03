@@ -43,8 +43,7 @@ public sealed class ProviderJourneyComparisonTests
     }
 
     /// <summary>Checks full native-source owners and the cost/hop result without machine-dependent gates.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(Cases))]
     public async Task Capture_NativeProfiles_PreserveBothObjectivesAndReleaseBothStateStrategies(
         string target,

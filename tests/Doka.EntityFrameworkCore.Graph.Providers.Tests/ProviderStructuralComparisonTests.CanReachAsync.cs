@@ -3,8 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderStructuralComparisonTests
 {
     /// <summary>Checks duplicate/cyclic literal answers, original paths and native cleanup.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(Cases))]
     public async Task CanReachAsync_NativeCandidates_PreservePublicAnswersAndActualWorkspaceOwnership(
         string target,

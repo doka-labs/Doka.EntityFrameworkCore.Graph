@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphAdjacencyComparisonTests
 {
     /// <summary>Records setup, reads, local writes, actual Host saves, rebuild and complete stored state.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(Cases))]
     public async Task MeasureAsync_PublicWorkload_PreservesResultsAndReportsWholeLayoutCosts(
         string target,

@@ -6,9 +6,6 @@
     <DokaDatabaseTestProfile>true</DokaDatabaseTestProfile>
   </PropertyGroup>
 
-  <ItemGroup Label="Isolated Docker startup checks">
-    <Compile Include="../Shared/ContainerChecks/*.cs" Link="Fixtures/%(Filename)%(Extension)" />
-  </ItemGroup>
   <ItemGroup Label="Shared Arrange resource ownership">
     <Compile Include="../Shared/GraphTestResources.cs" Link="Infrastructure/GraphTestResources.cs" />
   </ItemGroup>
@@ -31,13 +28,13 @@
   </ItemGroup>
   <ItemGroup Label="Shared provider target catalog">
     <Compile Include="../Shared/Providers/ProviderTarget.cs" Link="Fixtures/ProviderTarget.cs" />
+    <Compile Include="../Shared/Providers/Fixtures/*.cs" Link="Fixtures/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Shared/GraphSourceExplainObserver.cs" Link="Diagnostics/GraphSourceExplainObserver.cs" />
     <Compile Include="../Shared/GraphExplainParameter.cs" Link="Diagnostics/GraphExplainParameter.cs" />
     <Compile Include="../Shared/GraphExplainDiagnostic.cs" Link="Diagnostics/GraphExplainDiagnostic.cs" />
     <Compile Include="../Shared/GraphScalabilityScenario.cs" Link="Scalability/GraphScalabilityScenario.cs" />
-    <Compile Include="../Shared/GraphScalabilityIsolation.cs" Link="Scalability/GraphScalabilityIsolation.cs" />
     <Compile Include="../Shared/GraphPopulationRegressionScenario.cs" Link="Scalability/GraphPopulationRegressionScenario.cs" />
     <Compile Include="../Shared/GraphPopulationRepairResult.cs" Link="Scalability/GraphPopulationRepairResult.cs" />
     <Compile Include="../Shared/GraphAdjacencyReadRegressionScenario.cs"
@@ -122,9 +119,6 @@
     </Compile>
     <Compile Update="ProviderResultLookupTests.*.cs">
       <DependentUpon>ProviderResultLookupTests.cs</DependentUpon>
-    </Compile>
-    <Compile Update="ProviderScalabilityTests.*.cs">
-      <DependentUpon>ProviderScalabilityTests.cs</DependentUpon>
     </Compile>
     <Compile Update="ProviderScimConsumerTests.*.cs">
       <DependentUpon>ProviderScimConsumerTests.cs</DependentUpon>

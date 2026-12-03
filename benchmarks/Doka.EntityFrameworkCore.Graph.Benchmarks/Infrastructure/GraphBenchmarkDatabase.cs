@@ -240,28 +240,6 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
             GraphTestExecutionPolicy.CommandTimeoutSeconds);
     }
 
-    /// <summary>Uses the actual shared native-study Host mapping instead of a second study implementation.</summary>
-    internal NativeContext CreateNativeStudyContext()
-    {
-        if (!IsMySql)
-        {
-            throw new InvalidOperationException("The retained native dynamic study qualifies MySQL/MariaDB only.");
-        }
-
-        var options = new DbContextOptionsBuilder<NativeContext>();
-        Configure(options);
-        options.ReplaceService<IModelCacheKeyFactory, NativeModelCacheKeyFactory>();
-
-        return ApplyCommandTimeout(
-            new NativeContext(options.Options)
-            {
-                Configuration = NativeStudyModel.ConfigureScalar,
-                EngineVersion = MariaDbTarget.Resolve(_engine)
-                    .ServerVersion,
-            },
-            GraphTestExecutionPolicy.CommandTimeoutSeconds);
-    }
-
     internal TContext CreateContext<TContext>(
         Func<DbContextOptions<TContext>, TContext> create
     )

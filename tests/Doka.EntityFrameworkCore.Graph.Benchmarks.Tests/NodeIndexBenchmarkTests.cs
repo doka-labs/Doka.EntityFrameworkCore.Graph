@@ -156,9 +156,8 @@ public sealed class NodeIndexBenchmarkTests
         Assert.IsType<ArgumentException>(orderedFailure, exactMatch: false);
     }
 
-    /// <summary>Qualifies the advertised scale without turning ordinary tests into load or timing gates.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "NodeIndexBenchmarkScale")]
+    /// <summary>Qualifies the advertised scale against both exact oracles without a timing gate.</summary>
+    [Theory]
     [InlineData("nearest", "find")]
     [InlineData("radius", "range")]
     [InlineData("box", "update")]

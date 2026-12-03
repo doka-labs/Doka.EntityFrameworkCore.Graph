@@ -16,6 +16,6 @@ jobs:
     permissions:
       contents: read
       actions: write
-    uses: doka-labs/workflows/.github/workflows/release-lines-coordinator.yml@d574a185261cb0709601e032948c130a0c82e87d # v0.6.3
+    uses: doka-labs/workflows/.github/workflows/release-lines-coordinator.yml@adfdf3f788c686fc60621259eade9f1cb3b497b1 # v0.7.0
     with:
       workload: audit

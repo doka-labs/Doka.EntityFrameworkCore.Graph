@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup Label="Shipping package metadata">
     <IsPackable>true</IsPackable>
-    <PackageTags>efcore;graph;sqlserver</PackageTags>
+    <PackageTags>entity-framework-core;entityframeworkcore;efcore;ef;orm;graph;sqlserver</PackageTags>
     <Description>SQL Server integration for the shared typed EF Core graph execution.</Description>
   </PropertyGroup>
   <ItemGroup>

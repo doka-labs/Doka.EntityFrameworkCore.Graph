@@ -1,0 +1,32 @@
+name: Tooling tests
+
+# Runs the checks of this repository's own tools: actual container startup of
+# the test fixtures, the samples and the benchmark databases, and BenchmarkDotNet
+# Dry jobs of every workload. They check no shipped package, so CI runs them only
+# when a pull request changes these tools or what they build on.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tooling
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; release candidate run 46847668171 spent about 35 minutes of test time on these
+    # cases, the generated-process BenchmarkDotNet Dry jobs about 25 of them.
+    timeout-minutes: 90
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: |
+            Doka.EntityFrameworkCore.Graph.Tooling.Tests tooling false
+          artifact: tooling

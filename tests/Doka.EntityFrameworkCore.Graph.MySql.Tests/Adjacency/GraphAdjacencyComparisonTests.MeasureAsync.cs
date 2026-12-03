@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphAdjacencyComparisonTests
 {
     /// <summary>Measures actual broad physical identities, retained generations and both coordinated writers.</summary>
-    [Theory(Explicit = true)]
-    [Trait("Lane", "Comparison")]
+    [Theory]
     [MemberData(nameof(WidePhysicalLayouts))]
     public async Task MeasureAsync_WidePhysicalNodeAndOriginalKeys_UseTheRequestedProductiveLayout(
         string target,

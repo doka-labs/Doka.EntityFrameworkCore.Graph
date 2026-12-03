@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup Label="Shipping package metadata">
     <IsPackable>true</IsPackable>
-    <PackageTags>efcore;graph;sqlite</PackageTags>
+    <PackageTags>entity-framework-core;entityframeworkcore;efcore;ef;orm;graph;sqlite</PackageTags>
     <Description>SQLite integration for the shared typed EF Core graph execution.</Description>
   </PropertyGroup>
   <ItemGroup>

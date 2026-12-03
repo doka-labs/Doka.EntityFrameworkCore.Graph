@@ -22,10 +22,8 @@ The stages run in this order:
    with the version.
 2. **Tests and pack** (`.github/workflows/tests-*.yml`,
    `.github/workflows/pack.yml`): run every test project, engine and provider
-   target with TRX results, one workflow per provider family, then the
-   explicit load, comparison, study, startup and benchmark lanes, and pack the six packages with the version;
-   the packaging lane then inspects those packages. Started by the
-   preflight.
+   target with TRX results, one workflow per provider family, and pack the
+   six packages with the version. Started by the preflight.
 3. **Qualification** (`release-qualification.yml`): checks the TRX results of
    every test project, the toolchain of the line and the gates of
    `.github/release-policy.json`, here `required / Required` of the pull
