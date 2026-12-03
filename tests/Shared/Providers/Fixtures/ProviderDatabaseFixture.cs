@@ -218,7 +218,11 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                     Wait
                         .ForUnixContainer()
                         .UntilMessageIsLogged(
-                            "SQL Server is now ready for client connections"));
+                            "SQL Server is now ready for client connections")
+
+                        // WHY: The log line precedes the end of the system database upgrade, during which the
+                        // administrator login still fails; see SqlServerLoginWait.
+                        .AddCustomWaitStrategy(new SqlServerLoginWait(password)));
         }
 
         var port = target.IsPostgres
@@ -265,18 +269,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                     CommandTimeout = GraphTestExecutionPolicy.CommandTimeoutSeconds,
                     Timeout = 0,
                 }.ConnectionString
-                : new SqlConnectionStringBuilder
-                {
-                    DataSource = container.Hostname + "," + container.GetMappedPublicPort(1433),
-                    InitialCatalog = "master",
-                    UserID = "sa",
-                    Password = password,
-                    TrustServerCertificate = true,
-                    Pooling = false,
-                    MultipleActiveResultSets = false,
-                    CommandTimeout = GraphTestExecutionPolicy.CommandTimeoutSeconds,
-                    ConnectTimeout = 0,
-                }.ConnectionString;
+                : SqlServerLoginWait.Administration(container, password);
 
             return new ProviderServer(container, administration);
         }
