@@ -77,9 +77,12 @@ public sealed partial class GraphNativeBudgetTests
             graphOptions: options => options.QueryLimits(
                 new GraphQueryOptions { MaxExaminedTransitions = 0 }));
 
+        // WHY: EF keeps models in a size-limited memory cache that this assembly's tests share and skips storing a
+        // model when it is full, so the shared model is passed explicitly instead of through that cache.
         await using var defaults = database.CreateContext(
             graphOptions: options => options.QueryDefaults(
-                new GraphQueryOptions { MaxExaminedTransitions = 0 }));
+                new GraphQueryOptions { MaxExaminedTransitions = 0 }),
+            model: limited.Model);
 
         await using var firstTransaction = await limited.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,

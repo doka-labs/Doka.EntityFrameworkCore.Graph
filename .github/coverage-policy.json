@@ -33,5 +33,7 @@
       "minimumBranchPercent": 61
     }
   ],
-  "criticalClasses": []
+  "criticalClasses": [],
+  "patch": null,
+  "regression": null
 }

@@ -18,8 +18,11 @@ public sealed partial class GraphRegistrationAcceptanceTests
                     })
                 .QueryLimits(new GraphQueryOptions { MaxExaminedTransitions = 70 }));
 
+        // WHY: EF keeps models in a size-limited memory cache that the contexts of this process share and skips
+        // storing a model when it is full, so the shared model is passed explicitly instead of through that cache.
         using var second = fixture.Create(
             MappingDefinitions.ConfigureBasic,
+            model: first.Model,
             graphOptions: graph => graph
                 .QueryDefaults(
                     new GraphQueryOptions

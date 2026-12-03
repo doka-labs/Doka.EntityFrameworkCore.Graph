@@ -3,7 +3,8 @@
     "Coverlet": {
       "include": "[Doka.Graph]*,[Doka.EntityFrameworkCore.Graph]*,[Doka.EntityFrameworkCore.Graph.MySql]*,[Doka.EntityFrameworkCore.Graph.Postgres]*,[Doka.EntityFrameworkCore.Graph.Sqlite]*,[Doka.EntityFrameworkCore.Graph.SqlServer]*",
       "excludeByAttribute": "ExcludeFromCodeCoverage,ExcludeFromCodeCoverageAttribute,GeneratedCodeAttribute,CompilerGeneratedAttribute",
-      "format": "cobertura"
+      "format": "cobertura",
+      "singleHit": true
     }
   }
 }

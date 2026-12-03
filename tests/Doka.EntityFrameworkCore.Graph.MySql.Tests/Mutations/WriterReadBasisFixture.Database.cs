@@ -48,7 +48,8 @@ internal sealed partial class WriterReadBasisFixture
     /// <summary>Creates a caller-owned context; only immutable model profiles enter its cache key.</summary>
     internal WriterReadBasisContext CreateContext(
         long tenant = 1,
-        WriterReadFilterProfile filters = WriterReadFilterProfile.Flat
+        WriterReadFilterProfile filters = WriterReadFilterProfile.Flat,
+        IModel? model = null
     )
     {
         var builder = new DbContextOptionsBuilder<WriterReadBasisContext>();
@@ -60,6 +61,11 @@ internal sealed partial class WriterReadBasisFixture
                 services.Replace(
                     ServiceDescriptor.Singleton<
                         IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
+
+        if (model is not null)
+        {
+            builder.UseModel(model);
+        }
 
         return new WriterReadBasisContext(builder.Options, filters)
         {

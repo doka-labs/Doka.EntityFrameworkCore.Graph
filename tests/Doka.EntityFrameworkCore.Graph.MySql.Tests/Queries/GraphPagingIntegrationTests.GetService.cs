@@ -68,7 +68,17 @@ public sealed partial class GraphPagingIntegrationTests
 
         // Assert
         Assert.Same(firstSingleton, secondSingleton);
-        Assert.Same(before.Model, after.Model);
+
+        // WHY: EF builds one model per model cache key; the instance can still differ because EF skips storing a
+        // model in its size-limited memory cache when the cache is full, so the key states the shared model.
+        Assert.Equal(
+            before
+                .GetService<IModelCacheKeyFactory>()
+                .Create(before, designTime: false),
+            after
+                .GetService<IModelCacheKeyFactory>()
+                .Create(after, designTime: false));
+
         Assert.NotSame(firstFactory, secondFactory);
         Assert.Contains("host-factory-witness", firstSql, StringComparison.Ordinal);
         Assert.Contains("host-factory-witness", secondSql, StringComparison.Ordinal);

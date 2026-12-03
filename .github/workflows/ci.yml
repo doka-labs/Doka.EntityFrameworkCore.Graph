@@ -24,32 +24,32 @@ concurrency:
 
 jobs:
   scope:
-    uses: doka-labs/workflows/.github/workflows/change-scope.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/change-scope.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0
 
   lint:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: doka-labs/workflows/.github/workflows/workflow-lint.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/workflow-lint.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0
 
   policy:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: doka-labs/workflows/.github/workflows/release-policy-check.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/release-policy-check.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0
 
   style:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: doka-labs/workflows/.github/workflows/code-style.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/code-style.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0
     with:
       solution: Doka.EntityFrameworkCore.Graph.slnx
 
   # WHY: Decision records are documentation, so the check runs for docs pull requests too and is not skippable.
   decision-records:
-    uses: doka-labs/workflows/.github/workflows/decision-records.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/decision-records.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0
 
   # WHY: The document describes the code, so the check runs for docs pull requests too and is not skippable.
   architecture-document:
-    uses: doka-labs/workflows/.github/workflows/architecture-document.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/architecture-document.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0
     with:
       solution: Doka.EntityFrameworkCore.Graph.slnx
 
@@ -84,50 +84,13 @@ jobs:
     if: needs.scope.outputs.scope == 'full'
     uses: $/.github/workflows/tests-sqlserver.yml
 
-  # WHY: The tooling checks cover no shipped package. A pull request runs them when it changes the tools or what
-  # they build on; the weekly and manual runs of main always run them, so a dependency update that reaches them
-  # through another path still shows up. A job skipped by its condition reports success to the required gate, a
-  # workflow skipped by a paths filter would leave the check pending.
-  # https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks
-  tooling-scope:
+  # WHY: The tooling checks cover no shipped package, but they run product code that no other job runs: every
+  # benchmark workload against its databases and the real container startup of the providers and samples. A
+  # change under src/ can break them without touching a tooling path, and the required gate counts a skipped job
+  # as a failure outside documentation-only pull requests, so they run for every full-scope pull request.
+  tooling:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    runs-on: ubuntu-26.04
-    # WHY: A bound against hangs; the job only compares two commits.
-    timeout-minutes: 10
-    outputs:
-      changed: ${{ steps.diff.outputs.changed }}
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # WHY: The comparison needs the base commit of the pull request next to the checked-out merge commit.
-          fetch-depth: 0
-
-      - name: Detect changes to the tools
-        id: diff
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          pattern='^(samples/|benchmarks/|docker/|tests/Shared/|tests/Directory\.Build\.(props|targets)$'
-          pattern="$pattern"'|tests/Doka\.EntityFrameworkCore\.Graph\.(Tooling|Benchmarks)\.Tests/'
-          pattern="$pattern"'|tests/Doka\.EntityFrameworkCore\.Graph\.Providers\.Tests/Fixtures/'
-          pattern="$pattern"'|Directory\.Packages\.props$|global\.json$|\.github/workflows/tests-tooling\.yml$)'
-          if git diff --name-only "$BASE" HEAD | grep -E -q "$pattern"; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
-
-  tooling:
-    needs: tooling-scope
-    if: needs.tooling-scope.outputs.changed == 'true'
     uses: $/.github/workflows/tests-tooling.yml
 
   # WHY: The gate merges the reports of every test job of this run, so it waits for all of them.
@@ -137,7 +100,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: doka-labs/workflows/.github/workflows/coverage-gate.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/coverage-gate.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0
     with:
       reports-pattern: coverage-*
 
@@ -153,20 +116,20 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: doka-labs/workflows/.github/workflows/package-check.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/package-check.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0
     with:
       version: ${{ needs.pack.outputs.version }}
       packages-artifact: packages
 
   required:
     needs: [scope, lint, policy, style, decision-records, architecture-document, unit, migrations, mysql, postgres, sqlite, sqlserver,
-      tooling-scope, tooling, coverage, pack, packages]
+      tooling, coverage, pack, packages]
     if: always()
-    uses: doka-labs/workflows/.github/workflows/required-gate.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/required-gate.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0
     with:
       results: ${{ toJSON(needs) }}
       scope: ${{ needs.scope.outputs.scope }}
-      skippable: '["lint", "policy", "style", "unit", "migrations", "mysql", "postgres", "sqlite", "sqlserver", "tooling-scope", "tooling",
+      skippable: '["lint", "policy", "style", "unit", "migrations", "mysql", "postgres", "sqlite", "sqlserver", "tooling",
         "coverage", "pack", "packages"]'
 
   # WHY: The release qualification later accepts the tested merge tree of a pull request only with this
@@ -180,4 +143,4 @@ jobs:
       actions: read
       id-token: write
       attestations: write
-    uses: doka-labs/workflows/.github/workflows/release-pr-attestation.yml@24aee468a26944c668b531f3f6c786ea6c581330 # v0.7.1
+    uses: doka-labs/workflows/.github/workflows/release-pr-attestation.yml@ab3bdb325da766364c60a53f60b1fef35bdcef50 # v0.8.0

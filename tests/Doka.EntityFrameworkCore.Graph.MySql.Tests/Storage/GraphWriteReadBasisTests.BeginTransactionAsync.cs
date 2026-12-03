@@ -50,7 +50,10 @@ public sealed partial class GraphWriteReadBasisTests
         }
 
         await using var first = database.CreateContext(tenant: 1);
-        await using var second = database.CreateContext(tenant: 2);
+
+        // WHY: EF keeps models in a size-limited memory cache that this assembly's tests share and skips storing a
+        // model when it is full, so the shared model is passed explicitly instead of through that cache.
+        await using var second = database.CreateContext(tenant: 2, model: first.Model);
         var contexts = new[] { first, second };
         List<long[]> results = [];
         using var observation = database.Probe.Observe();

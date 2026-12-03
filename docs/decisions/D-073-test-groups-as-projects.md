@@ -1,7 +1,7 @@
 ---
 id: D-073
 status: accepted
-date: 2026-12-02
+date: 2026-12-03
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -70,10 +70,11 @@ result as a failure.
   started by hand has passed on every target.
 - Container startup of fixtures, samples and benchmark databases and the
   BenchmarkDotNet Dry jobs live in `Doka.EntityFrameworkCore.Graph.Tooling.Tests`.
-  CI runs it in a pull request that changes samples, benchmarks or test
-  infrastructure, and in every scheduled or manual run of `main`. The job is
-  skipped by a condition, not by a paths filter, so the required gate sees a
-  result.
+  CI runs it in every pull request that is not documentation-only and in
+  every scheduled or manual run of `main`. Its cases run product code that no
+  other job runs, so a change under `src/` can break them, and the required
+  gate of `doka-labs/workflows` counts a skipped job as a failure outside
+  documentation-only pull requests.
 - Package metadata and layout are checked once, by `doka-labs/workflows` 0.7.0
   against `release.metadata` and `release.packageRules`; the repository's own
   packaging test project is removed.
@@ -87,8 +88,10 @@ result as a failure.
 - Good, because the comparisons of shipped internal routes run in every pull
   request on every target (about one minute per portable target, measured in
   run 46847668171).
-- Good, because the tooling checks cost a pull request time only when it
-  changes the tools.
+- Bad, because the tooling checks add about 23 runner minutes to every
+  pull request that is not documentation-only; the pull request does not
+  take longer, since the SQL Server jobs run longer in parallel (run
+  47096331659).
 - Bad, because a run of the whole solution, such as Rider's default, now
   includes the stress and tooling projects; a quick local run selects the
   ordinary projects.
@@ -101,8 +104,7 @@ result as a failure.
 - `dotnet build Doka.EntityFrameworkCore.Graph.slnx -c Release`: no warning,
   no error.
 - The pull request CI runs the ordinary suites, now with the comparison cases,
-  on every target, and the tooling job because this change touches test
-  infrastructure; pending until that run.
+  on every target, and the tooling job.
 - `tests-stress.yml` started by hand on every target; pending until it is on
   `main`, since GitHub dispatches only workflows on the default branch.
 - No `Explicit` and no `Lane` trait remains under `tests/`.
@@ -133,7 +135,9 @@ result as a failure.
 xUnit v3 runs explicit tests only on request and reports the others as not
 run. Microsoft names separate test projects as a way to keep test kinds apart.
 GitHub leaves a required check pending when a paths filter skips its workflow,
-but reports a job skipped by its condition as success. Scheduled workflows run
+but reports a job skipped by its condition as success; the required gate of
+`doka-labs/workflows` therefore reads the result of every job itself and
+accepts a skipped one only in a documentation-only pull request. Scheduled workflows run
 only on the default branch, so they cannot qualify a release line.
 
 ### Re-evaluation Triggers
@@ -146,6 +150,9 @@ only on the default branch, so they cannot qualify a release line.
 ### Decision History
 
 - 2026-12-02: Decision recorded with status accepted.
+- 2026-12-03: The tooling job runs in every pull request that is not
+  documentation-only. Its path condition skipped the job in pull request 5,
+  and the required gate failed with "tooling ended with skipped."
 
 ### Implementation References
 

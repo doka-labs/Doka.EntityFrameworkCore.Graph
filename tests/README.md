@@ -101,7 +101,10 @@ these two controls create no additional server container.
 The tests run on the Microsoft Testing Platform with xUnit v3. `coverlet.MTP`
 is part of every test application, and `tests/Shared/testconfig.json` names
 the six shipping assemblies and the Cobertura format; ordinary runs collect no
-coverage. Coverage starts only with the `--coverlet` switch:
+coverage. It records each location on its first hit only (`singleHit`), which
+is all the coverage gate reads; counting every hit made concurrent cases of
+one hot code path many times slower. Coverage starts only with the
+`--coverlet` switch:
 
 ```sh
 dotnet test --project tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj --configuration Release --no-build \
@@ -257,7 +260,7 @@ what is checked, the workflow decides when it runs:
 | --- | --- | --- |
 | Ordinary suites (`Doka.Graph.Tests`, `Doka.EntityFrameworkCore.Graph.Tests`, MySQL, consumer, coexistence, portable, migration and benchmark tests) | Product behavior, including the adjacency layout comparisons and the internal reference/candidate comparisons | Every pull request and release candidate, once per target |
 | `Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests`, `Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests` | Public operations on graphs with 10,000 and 100,000 edges, with exact results and no time thresholds | `.github/workflows/tests-stress.yml`, once per MySQL/MariaDB engine and PostgreSQL version; the provider cases select PostgreSQL only |
-| `Doka.EntityFrameworkCore.Graph.Tooling.Tests` | Container startup of the test fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | Pull requests that change samples, benchmarks or test infrastructure, and the weekly CI run of `main` |
+| `Doka.EntityFrameworkCore.Graph.Tooling.Tests` | Container startup of the test fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | Every pull request that is not documentation-only, and the weekly CI run of `main` |
 
 A stress group joins the release candidate only after `tests-stress.yml` has
 passed on every target in a run started by hand. Run one target locally:

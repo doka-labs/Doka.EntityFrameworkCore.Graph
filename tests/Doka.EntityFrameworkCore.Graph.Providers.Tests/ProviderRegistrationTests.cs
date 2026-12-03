@@ -250,7 +250,17 @@ public sealed class ProviderRegistrationTests
         Assert.Equal(0, budget.EffectiveLimits.MaxExaminedTransitions);
         Assert.Equal(200_000, budget.EffectiveLimits.MaxRetainedSearchStates);
         Assert.Equal(TimeSpan.FromMinutes(5), budget.EffectiveLimits.MaxElapsedTime);
-        Assert.Same(restricted.Model, unrestricted.Model);
+
+        // WHY: EF builds one model per model cache key; the instance can still differ because EF skips storing a
+        // model in its size-limited memory cache when the cache is full, so the key states the shared model.
+        Assert.Equal(
+            restricted
+                .GetService<IModelCacheKeyFactory>()
+                .Create(restricted, designTime: false),
+            unrestricted
+                .GetService<IModelCacheKeyFactory>()
+                .Create(unrestricted, designTime: false));
+
         Assert.Equal(
             11L,
             Assert.Single(successful.Path!)
