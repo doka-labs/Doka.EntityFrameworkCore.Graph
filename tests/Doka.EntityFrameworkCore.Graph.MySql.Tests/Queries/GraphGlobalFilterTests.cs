@@ -134,7 +134,10 @@ public sealed class GraphGlobalFilterTests
                 : 1);
 
         var cachedModel = first.Model;
-        await using var context = database.CreateContext(tenant);
+
+        // WHY: EF keeps models in a size-limited memory cache that this assembly's tests share and skips storing a
+        // model when it is full, so the shared model is passed explicitly instead of through that cache.
+        await using var context = database.CreateContext(tenant, model: cachedModel);
         context.IncludeDisabled = includeDisabled;
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,

@@ -14,7 +14,10 @@ public sealed partial class GraphWriterReadBasisTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var first = fixture.CreateContext(tenant: 1);
-        await using var other = fixture.CreateContext(tenant: 2);
+
+        // WHY: EF keeps models in a size-limited memory cache that this assembly's tests share and skips storing a
+        // model when it is full, so the shared model is passed explicitly instead of through that cache.
+        await using var other = fixture.CreateContext(tenant: 2, model: first.Model);
         var firstOwned = await WriterReadBasisFixture.OpenOwnedSessionAsync(
             first,
             Enum.Parse<WriterSnapshotProfile>(profile),

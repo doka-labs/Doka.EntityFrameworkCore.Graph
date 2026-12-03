@@ -49,7 +49,10 @@ public sealed partial class GraphRawSourceLineageTests
             .Locator(source)[0];
 
         var leased = native.ProviderOperand(0, property);
-        await using var otherContext = database.CreateContext();
+
+        // WHY: EF keeps models in a size-limited memory cache that this assembly's tests share and skips storing a
+        // model when it is full, so the shared model is passed explicitly instead of through that cache.
+        await using var otherContext = database.CreateContext(model: context.Model);
         await using var otherTransaction = await otherContext.Database.BeginTransactionAsync(cancellationToken);
         var otherBinding = GraphBinding.Create(otherContext, typeof(TphRawLineageGraph));
         var foreignBinding = GraphBinding.Create(context, typeof(RawLineageGraph));
