@@ -66,8 +66,9 @@ result as a failure.
   `Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests`. They assert exact
   results and no time. `.github/workflows/tests-stress.yml` runs them once per
   MySQL/MariaDB engine and PostgreSQL version; the provider cases select
-  PostgreSQL only. The release candidate calls this workflow only after a run
-  started by hand has passed on every target.
+  PostgreSQL only. The release candidate calls this workflow and the tooling
+  workflow: the release qualification requires results of every test project
+  of the repository.
 - Container startup of fixtures, samples and benchmark databases and the
   BenchmarkDotNet Dry jobs live in `Doka.EntityFrameworkCore.Graph.Tooling.Tests`.
   CI runs it in every pull request that is not documentation-only and in
@@ -95,8 +96,8 @@ result as a failure.
 - Bad, because a run of the whole solution, such as Rider's default, now
   includes the stress and tooling projects; a quick local run selects the
   ordinary projects.
-- Bad, because the stress cases give no release evidence until their first
-  complete run has passed.
+- Bad, because the release candidate run also carries the stress and
+  tooling jobs; the tooling job took 27 minutes in run 47179916343.
 - Bad, because a study can only be run again from its old commit.
 
 ### Confirmation
@@ -105,8 +106,9 @@ result as a failure.
   no error.
 - The pull request CI runs the ordinary suites, now with the comparison cases,
   on every target, and the tooling job.
-- `tests-stress.yml` started by hand on every target; pending until it is on
-  `main`, since GitHub dispatches only workflows on the default branch.
+- `tests-stress.yml` on every target in the release candidate run; pending
+  until that run. Locally the stress projects pass on MariaDB 11.8 and
+  PostgreSQL 18.
 - No `Explicit` and no `Lane` trait remains under `tests/`.
 
 ## Pros and Cons of the Options
@@ -153,6 +155,9 @@ only on the default branch, so they cannot qualify a release line.
 - 2026-12-03: The tooling job runs in every pull request that is not
   documentation-only. Its path condition skipped the job in pull request 5,
   and the required gate failed with "tooling ended with skipped."
+- 2026-12-03: The release candidate calls the stress and tooling workflows.
+  Release candidate run 47188829837 failed its qualification with "Test
+  projects without results" for the three projects it did not run.
 
 ### Implementation References
 
