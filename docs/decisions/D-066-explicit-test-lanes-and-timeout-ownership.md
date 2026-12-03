@@ -372,7 +372,7 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   [policy tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Storage/GraphTestExecutionPolicyTests.cs).
 - [Native fixture and owned EF services](../../tests/Shared/MySql/GraphDatabaseFixture.cs)
   and [ownership probes](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Fixtures/GraphFixtureServiceOwnershipTests.cs).
-- [Portable fixture](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Fixtures/ProviderDatabaseFixture.cs)
+- [Portable fixture](../../tests/Shared/Providers/Fixtures/ProviderDatabaseFixture.cs)
   and [consumer fixture](../../tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/ConsumerDatabaseFixture.cs).
 - [Shared runner configuration](../../tests/Shared/xunit.runner.json).
 - [Common command timeout propagation](../../src/Doka.EntityFrameworkCore.Graph/Storage/Relational/GraphRelationalWorkspaceCommand.cs),

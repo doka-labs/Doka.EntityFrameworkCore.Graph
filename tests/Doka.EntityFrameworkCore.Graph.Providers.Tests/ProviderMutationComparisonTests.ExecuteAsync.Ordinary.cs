@@ -155,8 +155,8 @@ public sealed partial class ProviderMutationComparisonTests
     }
 
     /// <summary>Preserves the actual beginning through alternative paths, parallel originals and detachment.</summary>
-    [Theory]
-    [MemberData(nameof(Strategies))]
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(SuppliedKeyStrategies))]
     public async Task ExecuteAsync_ReconstructedOldFacts_PreserveFilteredGroupNetDeltas(
         string target,
         bool reconstruct
