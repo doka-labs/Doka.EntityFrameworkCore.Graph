@@ -70,7 +70,7 @@ responsibility.
 
 ## Status
 
-`10.0.0-rc.1` is the first pre-release of the .NET 10 line; until the stable
+`10.0.0-rc.2` is the second pre-release of the .NET 10 line; until the stable
 `10.0.0`, the public API can change as [Versioning](VERSIONING.md) describes.
 [Support and qualification](docs/support-and-qualification.md) lists the
 supported platforms and which versions receive fixes.

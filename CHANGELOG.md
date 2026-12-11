@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [10.0.0-rc.2] - 2026-12-11
+
 ### Added
 
 - `Doka.EntityFrameworkCore.Graph`: `GraphRegistration.IsGraphRegistered(options)`
@@ -50,5 +52,6 @@ All notable changes to this project are documented in this file. The format foll
 - `Doka.EntityFrameworkCore.Graph.MySql`: adjacency on MySQL 9.6 and later requires the server option `innodb_native_foreign_keys=ON`, because the default SQL-layer foreign key handling can leave rows of a cascading delete behind.
 - All six packages carry their own package icon.
 
-[Unreleased]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.1...HEAD
+[Unreleased]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.2...HEAD
+[10.0.0-rc.2]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.1...v10.0.0-rc.2
 [10.0.0-rc.1]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/releases/tag/v10.0.0-rc.1

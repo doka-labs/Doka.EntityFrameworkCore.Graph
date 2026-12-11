@@ -282,7 +282,7 @@ jobs. Its test project checks declarations, model qualification and command
 policy without Docker. Actual generated-process Dry execution runs in the tooling
 test project, and a Dry result is execution evidence rather than steady-state timing.
 
-All six shipping projects are locally packable as `10.0.0-rc.1`. After a Release
+All six shipping projects are locally packable as `10.0.0-rc.2`. After a Release
 build, pack each selected `src/<package>/<package>.csproj` using `dotnet pack`
 with `--no-build --no-restore --configuration Release --output <directory>`.
 The package check of `doka-labs/workflows` compares every package with
