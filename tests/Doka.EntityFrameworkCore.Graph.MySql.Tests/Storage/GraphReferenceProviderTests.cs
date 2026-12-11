@@ -37,8 +37,10 @@ public sealed partial class GraphReferenceProviderTests
     }
 
     // WHY: The test needs an open generic type to prove that it is rejected.
-    // ReSharper disable once UnusedTypeParameter
+    // ReSharper disable UnusedTypeParameter
     private sealed class GenericReferenceProvider<T> : ForeignGraphReferenceProvider;
+
+    // ReSharper restore UnusedTypeParameter
 
     /// <summary>Offers plausible display text without the native routing contract.</summary>
     private sealed class OpaqueReferenceConnection : DbConnection

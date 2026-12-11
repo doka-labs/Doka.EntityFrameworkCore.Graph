@@ -60,7 +60,7 @@ internal sealed class GraphExecutionMetrics
         {
             Publish(observations.CloseAndCapture(), tags);
         }
-        catch (Exception)
+        catch
         {
             // WHY: Optional metric collection and Host callbacks cannot replace the graph result.
         }
@@ -182,7 +182,7 @@ internal sealed class GraphExecutionMetrics
         {
             instrument.Record(value, tags);
         }
-        catch (Exception)
+        catch
         {
             // WHY: A failing Host subscriber cannot prevent another numeric category from completing.
         }

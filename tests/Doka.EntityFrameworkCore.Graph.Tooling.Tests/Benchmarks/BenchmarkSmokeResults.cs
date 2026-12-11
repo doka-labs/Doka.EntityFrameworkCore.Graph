@@ -14,10 +14,8 @@ internal static class BenchmarkSmokeResults
     {
         List<string> incomplete = [];
 
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < prepared.Length; index++)
+        foreach (var run in prepared)
         {
-            var run = prepared[index];
             var expected = run.BenchmarksCases.Length;
 
             // WHY: A summary belongs to a run by its cases, not by its position: several runs can share one type

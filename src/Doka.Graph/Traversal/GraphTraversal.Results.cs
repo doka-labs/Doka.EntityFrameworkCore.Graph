@@ -243,14 +243,19 @@ internal sealed partial class GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Counts one traversal terminal's reservations and remembers its emitted edges.</summary>
-    private struct TraversalOutput(
-        HashSet<TEdgeKey>? emittedEdges
-    )
+    private struct TraversalOutput
     {
         internal long Reservations;
         internal long HelperReservations;
         internal bool EmittedSelfNeighbor;
-        internal readonly HashSet<TEdgeKey>? EmittedEdges = emittedEdges;
+        internal readonly HashSet<TEdgeKey>? EmittedEdges;
+
+        internal TraversalOutput(
+            HashSet<TEdgeKey>? emittedEdges
+        )
+        {
+            EmittedEdges = emittedEdges;
+        }
     }
 
     /// <summary>Owns requested output buffers for transfer without projecting visited state after a stop.</summary>

@@ -43,7 +43,7 @@ internal static partial class GraphOperationDiagnostics
                 _activity?.SetTag("graph.operation", operation);
                 _activity?.SetTag("graph.provider", provider);
             }
-            catch (Exception)
+            catch
             {
                 // WHY: Host listener failures must not change a graph result or replace native failures.
             }

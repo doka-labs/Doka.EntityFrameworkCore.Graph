@@ -92,7 +92,7 @@ internal static partial class GraphOperationDiagnostics
             activity = s_source.CreateActivity(name, ActivityKind.Internal);
             activity?.Start();
         }
-        catch (Exception)
+        catch
         {
             StopActivity(activity, previousActivity);
             activity = null;

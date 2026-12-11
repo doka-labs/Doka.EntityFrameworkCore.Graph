@@ -30,8 +30,10 @@ public sealed partial class GraphHostProofRegistrationTests
     }
 
     // WHY: The test needs an open generic type to prove that it is rejected.
-    // ReSharper disable once UnusedTypeParameter
+    // ReSharper disable UnusedTypeParameter
     private sealed class OpenRegistration<T> : IGraphHostProofRegistration
+
+    // ReSharper restore UnusedTypeParameter
     {
         public string ProviderName => "Test.Provider";
 
