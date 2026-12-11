@@ -3,7 +3,7 @@
 Use the .NET 10 SDK pinned by [global.json](../global.json). Native database tests
 use xUnit v3 and Testcontainers and require a running Docker engine. Server
 images are pinned in the shared
-[database image catalog](../docker/database-images.Dockerfile).
+[database image catalog](../docker/compose.yml).
 
 ## Dependency update policy
 

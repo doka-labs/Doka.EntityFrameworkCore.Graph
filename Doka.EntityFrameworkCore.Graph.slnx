@@ -19,7 +19,6 @@
 
   <Folder Name="/config/docker/">
     <File Path="docker/compose.yml" />
-    <File Path="docker/database-images.Dockerfile" />
   </Folder>
 
   <Folder Name="/config/samples/">

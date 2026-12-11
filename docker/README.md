@@ -2,19 +2,20 @@
 
 ## Images
 
-`database-images.Dockerfile` pins every image by tag and digest; the MariaDB,
-MySQL and PostgreSQL stages use the multi-platform index digest, and SQL Server
-keeps its amd64-only manifests.
+`compose.yml` pins the image of every service by tag and digest; no other file
+of the repository holds an image reference. The MariaDB, MySQL and PostgreSQL
+services use the multi-platform index digest, and SQL Server keeps its
+amd64-only manifests.
 
-| Stage | Image | Used by |
+| Service | Image | Used by |
 | --- | --- | --- |
-| `mariadb1011` | `mariadb:10.11.20` | MySQL, consumer, coexistence and migration tests, `compose.yml` |
+| `mariadb1011` | `mariadb:10.11.20` | MySQL, consumer, coexistence and migration tests |
 | `mariadb114` | `mariadb:11.4.14` | the same |
 | `mariadb118` | `mariadb:11.8.10` | the same |
 | `mariadb123` | `mariadb:12.3.4` | the same, samples |
-| `mysql84` | `mysql:8.4.13` | MySQL, consumer, coexistence and migration tests, `compose.yml` |
+| `mysql84` | `mysql:8.4.13` | MySQL, consumer, coexistence and migration tests |
 | `mysql97` | `mysql:9.7.4` | the same |
-| `postgres15` | `postgres:15.20-bookworm` | provider and migration tests, `compose.yml` |
+| `postgres15` | `postgres:15.20-bookworm` | provider and migration tests |
 | `postgres16` | `postgres:16.16-bookworm` | the same |
 | `postgres17` | `postgres:17.12-bookworm` | the same |
 | `postgres18` | `postgres:18.7-bookworm` | the same |
@@ -25,31 +26,32 @@ keeps its amd64-only manifests.
 
 ## How tests use the images
 
-The database tests, samples and benchmarks embed `database-images.Dockerfile`
-as a resource and read the `FROM` line of their stage; the
+The database tests, samples and benchmarks embed `compose.yml` as a resource
+and read the `image:` of their service; the
 [test documentation](../tests/README.md) names the variables that select a
-stage, and the benchmarks select their engines the same way. Testcontainers starts the servers from the pinned images and removes
-them when the run ends, so no server outlives a run.
+service, and the benchmarks select their engines the same way. Testcontainers
+starts the servers from the pinned images and removes them when the run ends,
+so no server outlives a run.
 
 ## Update an image
 
-Change the tag and the digest of the stage in the same commit as the test
-changes the new version needs. The current index digest of a tag:
+Change the tag and the digest of the service in the same commit as the test
+changes the new version needs; Dependabot proposes new digests within an engine
+line monthly. The current index digest of a tag:
 
 ```sh
 docker buildx imagetools inspect mariadb:12.3.4 --format '{{json .Manifest.Digest}}'
 ```
 
 Expected: the digest of the multi-platform index in quotes, `"sha256:..."`;
-without the quotes it is the value after `@` in the `FROM` line.
+without the quotes it is the value after `@` in the `image:` line.
 
 ## Run a database locally
 
-`compose.yml` has one profile per MariaDB, MySQL and PostgreSQL stage. Start a
-server and wait until it is healthy:
+Start one server by its service name and wait until it is healthy:
 
 ```sh
-docker compose -f docker/compose.yml --profile mariadb123 up -d --wait
+docker compose -f docker/compose.yml up -d --wait mariadb123
 ```
 
 Expected: `Container doka-graph-mariadb123-1 Healthy`. Run a sample against
@@ -61,11 +63,11 @@ DOKA_GRAPH_SAMPLE_CONNECTION="Server=127.0.0.1;Port=35023;User ID=root;Password=
 
 The sample creates its own `doka_graph_sample_<random>` database on the server
 and removes it on exit; the [samples](../samples/README.md) describe this
-mode. The samples connect to the MariaDB and MySQL stages only.
+mode. The samples connect to the MariaDB and MySQL services only.
 
 ## Connect from an IDE
 
-| Stage | Host and port | Database | User | Password |
+| Service | Host and port | Database | User | Password |
 | --- | --- | --- | --- | --- |
 | `mariadb1011` | `127.0.0.1:35011` | `graph` | `graph` | `graph-local` |
 | `mariadb114` | `127.0.0.1:35014` | `graph` | `graph` | `graph-local` |
@@ -78,22 +80,27 @@ mode. The samples connect to the MariaDB and MySQL stages only.
 | `postgres17` | `127.0.0.1:55417` | `graph` | `graph` | `graph-local` |
 | `postgres18` | `127.0.0.1:55418` | `graph` | `graph` | `graph-local` |
 | `postgres19` | `127.0.0.1:55419` | `graph` | `graph` | `graph-local` |
+| `sqlserver2019` | `127.0.0.1:53419` | `master` | `sa` | `Graph-local-1` |
+| `sqlserver2022` | `127.0.0.1:53422` | `master` | `sa` | `Graph-local-1` |
+| `sqlserver2025` | `127.0.0.1:53425` | `master` | `sa` | `Graph-local-1` |
 
 The MariaDB and MySQL servers accept the user `root` with the password
 `graph-local-root`, which the samples need to create their databases. These
 are local defaults: `GRAPH_DEV_DATABASE`, `GRAPH_DEV_USER`,
-`GRAPH_DEV_PASSWORD`, `GRAPH_DEV_ROOT_PASSWORD` and one port variable per
-stage, the stage name in capitals, for example `GRAPH_DEV_MARIADB123_PORT`,
-override them.
+`GRAPH_DEV_PASSWORD`, `GRAPH_DEV_ROOT_PASSWORD`,
+`GRAPH_DEV_SQLSERVER_PASSWORD` and one port variable per service, the service
+name in capitals, for example `GRAPH_DEV_MARIADB123_PORT`, override them. The
+SQL Server services run on x64 hosts only.
 
 ## Stop and clean up
 
 ```sh
-docker compose -f docker/compose.yml --profile mariadb123 down
+docker compose -f docker/compose.yml down
 ```
 
-stops the server and keeps its data. This command deletes the data as well:
+stops the servers and keeps their data. This command deletes the data of all
+services as well:
 
 ```sh
-docker compose -f docker/compose.yml --profile mariadb123 down --volumes
+docker compose -f docker/compose.yml down --volumes
 ```

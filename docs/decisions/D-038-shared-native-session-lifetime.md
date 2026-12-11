@@ -1,7 +1,7 @@
 ---
 id: D-038
 status: implemented
-date: 2026-11-29
+date: 2026-12-11
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -252,6 +252,8 @@ transaction, object incarnation or native database.
 - 2026-11-29: Pointed the evidence references to the tests and the CI and release
   runs instead of the repository evidence ledger, which is no longer kept; the
   decision is unchanged.
+- 2026-12-11: The image catalog reference points to `docker/compose.yml`, which
+  replaced `docker/database-images.Dockerfile` under D-077.
 
 ### Implementation References
 
@@ -259,7 +261,7 @@ transaction, object incarnation or native database.
 - [Shared native lease](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphSessionLease.cs), [readonly read adapter](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphReadScope.cs) and [existing session owner](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphSession.cs).
 - [Native lease lifecycle controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphSessionLeaseTests.cs), [read-view controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphReadScopeTests.cs) and [session cleanup controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Storage/GraphSessionCleanupTests.cs).
 - [Real coexistence test](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Coexistence/GraphNestedSetCoexistenceTests.cs), [context](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Coexistence/GraphNestedSetCoexistenceContext.cs) and [isolated package profile](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests.csproj).
-- [Shared server/database fixture](../../tests/Shared/MySql/GraphDatabaseFixture.cs) and [pinned image catalog](../../docker/database-images.Dockerfile).
+- [Shared server/database fixture](../../tests/Shared/MySql/GraphDatabaseFixture.cs) and [pinned image catalog](../../docker/compose.yml).
 - Current productive integration is the TRX results of the CI and release runs; the historical baseline read/package profile alone does not qualify later source.
 
 ### Sources

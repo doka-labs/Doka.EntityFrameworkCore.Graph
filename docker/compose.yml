@@ -1,20 +1,18 @@
 name: doka-graph
 
 # Database servers for running the samples against an existing server and for
-# checking results by hand, one profile per stage of database-images.Dockerfile.
-# The tests do not use this file; they start their servers with Testcontainers.
-# Ports listen on 127.0.0.1 only, the credentials are local defaults that an
-# environment variable overrides, and the data stays in a named volume until
-# "docker compose down --volumes". SQL Server is not included: its images run on
-# x64 hosts only.
+# checking results by hand. Each service pins its image by tag and index digest;
+# the tests, samples and benchmarks embed this file and read the image of a
+# service from it, so no other file holds an image reference. The tests start
+# their own servers with Testcontainers. Start one server by its name with
+# "docker compose up -d <service>". Ports listen on 127.0.0.1 only, the
+# credentials are local defaults that an environment variable overrides, and the
+# data stays in a named volume until "docker compose down --volumes". SQL Server
+# images run on x64 hosts only.
 
 services:
   mariadb1011:
-    profiles: [mariadb1011]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: mariadb1011
+    image: mariadb:10.11.20@sha256:aed943ea1f5904cc600bc1459fb25fe09b1a4cf76b6c1ef9a65af57a8b9f1738
     # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
     # fault in the code.
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
@@ -35,11 +33,7 @@ services:
       start_period: 40s
 
   mariadb114:
-    profiles: [mariadb114]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: mariadb114
+    image: mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -58,11 +52,7 @@ services:
       start_period: 40s
 
   mariadb118:
-    profiles: [mariadb118]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: mariadb118
+    image: mariadb:11.8.10@sha256:73c35e8483b56390cc98f8d6d9840244bd03c929aea7109490641b9389a18088
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -81,11 +71,7 @@ services:
       start_period: 40s
 
   mariadb123:
-    profiles: [mariadb123]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: mariadb123
+    image: mariadb:12.3.4@sha256:7a6c5d2070f93bb2b233ca818e46dc5ae2f25dd655f794e5216e36dba2d114a3
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -104,11 +90,7 @@ services:
       start_period: 40s
 
   mysql84:
-    profiles: [mysql84]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: mysql84
+    image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MYSQL_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -127,11 +109,7 @@ services:
       start_period: 40s
 
   mysql97:
-    profiles: [mysql97]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: mysql97
+    image: mysql:9.7.4@sha256:1f2ca53a9e94ff9f1f313099fa7dc7fb2f72e180ca5b2ef83574031e451bbbf1
     # WHY: Graph adjacency on MySQL 9.6 and later requires InnoDB foreign key handling; the default SQL-layer
     # handling can leave rows of a cascading delete behind. The tests start this engine the same way.
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --innodb-native-foreign-keys=ON]
@@ -152,11 +130,7 @@ services:
       start_period: 40s
 
   postgres15:
-    profiles: [postgres15]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: postgres15
+    image: postgres:15.20-bookworm@sha256:0cb925629e7eb35c77276f3165440d1670c35c2ddbe92b346c579299b75a520f
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
@@ -173,11 +147,7 @@ services:
       start_period: 10s
 
   postgres16:
-    profiles: [postgres16]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: postgres16
+    image: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
@@ -194,11 +164,7 @@ services:
       start_period: 10s
 
   postgres17:
-    profiles: [postgres17]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: postgres17
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
@@ -215,11 +181,7 @@ services:
       start_period: 10s
 
   postgres18:
-    profiles: [postgres18]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: postgres18
+    image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
@@ -238,11 +200,7 @@ services:
       start_period: 10s
 
   postgres19:
-    profiles: [postgres19]
-    build:
-      context: .
-      dockerfile: database-images.Dockerfile
-      target: postgres19
+    image: postgres:19.0-bookworm@sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
@@ -260,6 +218,60 @@ services:
       retries: 20
       start_period: 10s
 
+  sqlserver2019:
+    image: mcr.microsoft.com/mssql/server:2019-CU32-GDR13-ubuntu-20.04@sha256:debdc21628cddd1a4433371c601c8dee9bad3533ae8b18fe9dc8c5596368b10d
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${GRAPH_DEV_SQLSERVER_PASSWORD:-Graph-local-1}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_SQLSERVER2019_PORT:-53419}:1433"
+    volumes:
+      - sqlserver2019-data:/var/opt/mssql
+    healthcheck:
+      test: [CMD-SHELL, '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -C -Q "SELECT 1" -b']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  sqlserver2022:
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${GRAPH_DEV_SQLSERVER_PASSWORD:-Graph-local-1}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_SQLSERVER2022_PORT:-53422}:1433"
+    volumes:
+      - sqlserver2022-data:/var/opt/mssql
+    healthcheck:
+      test: [CMD-SHELL, '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -C -Q "SELECT 1" -b']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  sqlserver2025:
+    image: mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04@sha256:05644dad1266ca3d445d1e8f6d2ebb9a6a03df9a39376e0f7b48917356dca9d9
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${GRAPH_DEV_SQLSERVER_PASSWORD:-Graph-local-1}"
+    ports:
+      - "127.0.0.1:${GRAPH_DEV_SQLSERVER2025_PORT:-53425}:1433"
+    volumes:
+      - sqlserver2025-data:/var/opt/mssql
+    healthcheck:
+      test: [CMD-SHELL, '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -C -Q "SELECT 1" -b']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
 volumes:
   mariadb1011-data:
   mariadb114-data:
@@ -272,3 +284,6 @@ volumes:
   postgres17-data:
   postgres18-data:
   postgres19-data:
+  sqlserver2019-data:
+  sqlserver2022-data:
+  sqlserver2025-data:

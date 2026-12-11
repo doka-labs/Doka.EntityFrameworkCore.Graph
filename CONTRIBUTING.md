@@ -29,7 +29,7 @@ dotnet test --project tests/Doka.Graph.Tests --configuration Release --no-build
 ```
 
 The native MySQL and MariaDB tests run once per engine of
-`docker/database-images.Dockerfile`, selected with `DOKA_GRAPH_TEST_TARGET`:
+`docker/compose.yml`, selected with `DOKA_GRAPH_TEST_TARGET`:
 
 ```sh
 DOKA_GRAPH_TEST_TARGET=mysql84 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests --configuration Release --no-build

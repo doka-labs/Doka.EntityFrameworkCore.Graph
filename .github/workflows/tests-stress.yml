@@ -1,7 +1,7 @@
 name: Stress tests
 
 # Runs the large-graph stress suites once per engine stage of
-# docker/database-images.Dockerfile. The release candidate calls it, because the
+# docker/compose.yml. The release candidate calls it, because the
 # release qualification requires results of every test project; it can also be
 # started by hand.
 

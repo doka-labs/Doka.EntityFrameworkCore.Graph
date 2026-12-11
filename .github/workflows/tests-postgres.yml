@@ -1,7 +1,7 @@
 name: PostgreSQL tests
 
 # Runs the provider suite once per PostgreSQL stage of
-# docker/database-images.Dockerfile. CI and the release candidate call it.
+# docker/compose.yml. CI and the release candidate call it.
 
 on:
   workflow_call:

@@ -49,7 +49,7 @@ A line for .NET 11 follows when its Doka dependencies offer one.
 | Trimming and native AOT | not qualified | no |
 
 The exact images of the database engines are pinned in
-`docker/database-images.Dockerfile`. Package version compatibility alone
+`docker/compose.yml`. Package version compatibility alone
 establishes no support for an engine, operation or mapping; support means the
 operation, mapping and options combinations the tests below execute.
 
@@ -142,9 +142,9 @@ expected results.
 ## Adding or updating support
 
 1. Change the version in `Directory.Packages.props`, or the image tag and
-   index digest in `docker/database-images.Dockerfile`.
-2. For a new database engine, add its stage to
-   `docker/database-images.Dockerfile` and its alias to the fixture resolver of
+   index digest in `docker/compose.yml`.
+2. For a new database engine, add its service to
+   `docker/compose.yml` and its name to the fixture resolver of
    the affected test projects.
 3. Restore with `dotnet restore Doka.EntityFrameworkCore.Graph.slnx` to update
    the lock files, and run the tests of the affected projects on the engine.

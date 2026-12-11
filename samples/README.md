@@ -5,7 +5,7 @@
 - The .NET SDK that `global.json` pins.
 - Docker. Each sample starts its own MariaDB 12.3 container with
   Testcontainers, from the digest-pinned entry of
-  `docker/database-images.Dockerfile`, and removes it at the end. The first
+  `docker/compose.yml`, and removes it at the end. The first
   run may download the image.
 - Or an existing server: set `DOKA_GRAPH_SAMPLE_CONNECTION` to a MySqlConnector
   connection string of a supported MariaDB server and an account that may

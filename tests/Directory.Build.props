@@ -62,8 +62,8 @@
   </ItemGroup>
 
   <ItemGroup Label="Database image catalog" Condition="'$(DokaTestApplication)' == 'true'">
-    <!-- WHY: Database fixtures read the digest-pinned FROM lines as data instead of keeping a second copy. -->
-    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docker/database-images.Dockerfile"
+    <!-- WHY: Database fixtures read the digest-pinned service images as data instead of keeping a second copy. -->
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docker/compose.yml"
                       LogicalName="Doka.Graph.DatabaseImages" />
   </ItemGroup>
 

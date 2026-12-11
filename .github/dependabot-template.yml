@@ -1,7 +1,7 @@
 version: 2
 updates:
-  - package-ecosystem: docker
-    # WHY: The database images in docker/database-images.Dockerfile are digest-pinned, so a fixed image
+  - package-ecosystem: docker-compose
+    # WHY: The database images in docker/compose.yml are digest-pinned, so a fixed image
     # reaches the tests only through a proposed new digest. Each engine line is a deliberate test target;
     # only patches within a line are proposed.
     directory: /docker

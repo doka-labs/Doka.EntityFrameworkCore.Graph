@@ -1,7 +1,7 @@
 name: MariaDB and MySQL tests
 
 # Runs the native MySQL/MariaDB, consumer and NestedSet coexistence suites once
-# per engine stage of docker/database-images.Dockerfile, one after the other in
+# per engine service of docker/compose.yml, one after the other in
 # the job of that engine. CI and the release candidate call it.
 
 on:
