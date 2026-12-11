@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- `Doka.EntityFrameworkCore.Graph`, `.Sqlite` and `.SqlServer` require EF Core
+  from 10.0.16 instead of 10.0.15, and `Doka.EntityFrameworkCore.Graph.SqlServer`
+  requires `System.Security.Cryptography.Pkcs` from 10.0.16 instead of 10.0.15,
+  the December 2026 servicing release.
+- `Doka.EntityFrameworkCore.Graph.MySql` requires `Doka.EntityFrameworkCore.MySql`
+  `[10.7.1,10.8.0)` instead of `[10.7.0,10.8.0)`. Version 10.7.1 fixes an
+  `Include` of several sibling collections under split queries.
+
 ## [10.0.0-rc.1] - 2026-12-02
 
 ### Added

@@ -10,17 +10,17 @@ supported framework line:
 | --- | --- | --- |
 | `Doka.Graph` | none | |
 | `Doka.EntityFrameworkCore.Graph` | `Doka.Graph` | exactly the version of the same release |
-| `Doka.EntityFrameworkCore.Graph` | `Microsoft.EntityFrameworkCore.Relational` | `[10.0.15, 11.0.0)` |
+| `Doka.EntityFrameworkCore.Graph` | `Microsoft.EntityFrameworkCore.Relational` | `[10.0.16, 11.0.0)` |
 | `Doka.EntityFrameworkCore.Graph.MySql` | `Doka.EntityFrameworkCore.Graph` | exactly the version of the same release |
-| `Doka.EntityFrameworkCore.Graph.MySql` | `Doka.EntityFrameworkCore.MySql` | `[10.7.0, 10.8.0)` |
+| `Doka.EntityFrameworkCore.Graph.MySql` | `Doka.EntityFrameworkCore.MySql` | `[10.7.1, 10.8.0)` |
 | `Doka.EntityFrameworkCore.Graph.MySql` | `MySqlConnector` | `[3.0.0, 4.0.0)` |
 | `Doka.EntityFrameworkCore.Graph.Postgres` | `Doka.EntityFrameworkCore.Graph` | exactly the version of the same release |
 | `Doka.EntityFrameworkCore.Graph.Postgres` | `Npgsql.EntityFrameworkCore.PostgreSQL` | `[10.0.4, 11.0.0)` |
 | `Doka.EntityFrameworkCore.Graph.Sqlite` | `Doka.EntityFrameworkCore.Graph` | exactly the version of the same release |
-| `Doka.EntityFrameworkCore.Graph.Sqlite` | `Microsoft.EntityFrameworkCore.Sqlite` | `[10.0.15, 11.0.0)` |
+| `Doka.EntityFrameworkCore.Graph.Sqlite` | `Microsoft.EntityFrameworkCore.Sqlite` | `[10.0.16, 11.0.0)` |
 | `Doka.EntityFrameworkCore.Graph.SqlServer` | `Doka.EntityFrameworkCore.Graph` | exactly the version of the same release |
-| `Doka.EntityFrameworkCore.Graph.SqlServer` | `Microsoft.EntityFrameworkCore.SqlServer` | `[10.0.15, 11.0.0)` |
-| `Doka.EntityFrameworkCore.Graph.SqlServer` | `System.Security.Cryptography.Pkcs` | `[10.0.15, 11.0.0)` |
+| `Doka.EntityFrameworkCore.Graph.SqlServer` | `Microsoft.EntityFrameworkCore.SqlServer` | `[10.0.16, 11.0.0)` |
+| `Doka.EntityFrameworkCore.Graph.SqlServer` | `System.Security.Cryptography.Pkcs` | `[10.0.16, 11.0.0)` |
 
 Each upper bound is exclusive, so no stable package of the next framework major
 or provider line satisfies a range.
@@ -37,15 +37,15 @@ A line for .NET 11 follows when its Doka dependencies offer one.
 
 | Component | Supported | Tested in CI |
 | --- | --- | --- |
-| .NET 10 | yes | yes, SDK 10.0.404 |
+| .NET 10 | yes | yes, SDK 10.0.405 |
 | Operating systems that .NET 10 supports | yes | Linux on x64 (`ubuntu-26.04`) |
-| MariaDB 10.11, 11.4, 11.8 and 12.3 (`Doka.EntityFrameworkCore.MySql` 10.7.0) | yes, primary | yes, each engine |
-| MySQL 8.4 and 9.7 (`Doka.EntityFrameworkCore.MySql` 10.7.0); adjacency on MySQL 9.6 and later requires `innodb_native_foreign_keys=ON` ([D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md#mysql-foreign-key-handling)) | yes | yes, each engine |
+| MariaDB 10.11, 11.4, 11.8 and 12.3 (`Doka.EntityFrameworkCore.MySql` 10.7.1) | yes, primary | yes, each engine |
+| MySQL 8.4 and 9.7 (`Doka.EntityFrameworkCore.MySql` 10.7.1); adjacency on MySQL 9.6 and later requires `innodb_native_foreign_keys=ON` ([D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md#mysql-foreign-key-handling)) | yes | yes, each engine |
 | PostgreSQL 15, 16, 17, 18 and 19 (`Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4) | yes | yes, each engine |
-| SQLite 3.46.1 or later, file and in-memory (`Microsoft.EntityFrameworkCore.Sqlite` 10.0.15) | yes | yes, both forms |
-| SQL Server 2019, 2022 and 2025 (`Microsoft.EntityFrameworkCore.SqlServer` 10.0.15) | secondary, with the routes that [D-015](decisions/D-015-secondary-sql-server-investment.md) qualifies | yes, each engine and compatibility level of `ProviderTarget` |
-| `Doka.EntityFrameworkCore.NestedSet.MySql` 10.4.0 in the same model | yes | yes, both registration orders on each MySQL and MariaDB engine |
-| `Doka.EntityFrameworkCore.SafeMigrations` 10.7.3 adapters | yes, optional | yes, generated and executed migrations on MariaDB 12.3, SQLite and PostgreSQL 18 |
+| SQLite 3.46.1 or later, file and in-memory (`Microsoft.EntityFrameworkCore.Sqlite` 10.0.16) | yes | yes, both forms |
+| SQL Server 2019, 2022 and 2025 (`Microsoft.EntityFrameworkCore.SqlServer` 10.0.16) | secondary, with the routes that [D-015](decisions/D-015-secondary-sql-server-investment.md) qualifies | yes, each engine and compatibility level of `ProviderTarget` |
+| `Doka.EntityFrameworkCore.NestedSet.MySql` 10.4.1 in the same model | yes | yes, both registration orders on each MySQL and MariaDB engine |
+| `Doka.EntityFrameworkCore.SafeMigrations` 10.7.4 adapters | yes, optional | yes, generated and executed migrations on MariaDB 12.3, SQLite and PostgreSQL 18 |
 | Trimming and native AOT | not qualified | no |
 
 The exact images of the database engines are pinned in

@@ -59,5 +59,5 @@ that platform changes.
 ## Primary sources
 
 - [EF Core: Connection resiliency](https://learn.microsoft.com/ef/core/miscellaneous/connection-resiliency)
-- [EF Core SQLite migrations SQL generator, 10.0.15](https://github.com/dotnet/efcore/blob/v10.0.15/src/EFCore.Sqlite.Core/Migrations/SqliteMigrationsSqlGenerator.cs)
+- [EF Core SQLite migrations SQL generator, 10.0.16](https://github.com/dotnet/efcore/blob/v10.0.16/src/EFCore.Sqlite.Core/Migrations/SqliteMigrationsSqlGenerator.cs)
 - [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545)

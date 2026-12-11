@@ -1,5 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks.Tests;
 
+// WHY: The tooling tests link this file and read only Types; theory data lives in BenchmarkWorkloadCases, which only
+// this project compiles, so the linked copy declares no member its project leaves unused.
 /// <summary>Discovers actual executable workload declarations without starting their native setup.</summary>
 internal static class BenchmarkWorkloads
 {
@@ -11,18 +13,4 @@ internal static class BenchmarkWorkloads
             .Any(method => method.IsDefined(typeof(BenchmarkAttribute))))
         .OrderBy(type => type.FullName, StringComparer.Ordinal)
         .ToArray();
-
-    internal static TheoryData<Type> Cases()
-    {
-        var cases = new TheoryData<Type>();
-
-        // WHY: Read the indexed workload inventory in its declared order when constructing theory cases.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < Types.Count; index++)
-        {
-            cases.Add(Types[index]);
-        }
-
-        return cases;
-    }
 }

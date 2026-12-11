@@ -5,7 +5,7 @@ This file adds what applies to Doka.EntityFrameworkCore.Graph only.
 
 ## Prerequisites
 
-- The .NET SDK that `global.json` pins (10.0.404, without roll-forward).
+- The .NET SDK that `global.json` pins (10.0.405, without roll-forward).
 - Docker, for the database tests, the samples and the benchmarks.
   Testcontainers starts and removes the servers itself. Native SQL Server runs
   need an x64 container host.
