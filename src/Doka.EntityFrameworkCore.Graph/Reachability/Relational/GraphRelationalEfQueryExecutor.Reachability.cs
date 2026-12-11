@@ -43,6 +43,8 @@ internal abstract partial class GraphRelationalEfQueryExecutor
 
         var source = new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
 
+        // WHY: Returns the ValueTask of GraphRelationalNodeWorkset.CreateAsync unchanged for the createWorkset contract of
+        // GraphRelationalReachability.RunAsync.
         ValueTask<GraphWorkset<TNodeKey>> Create(
             CancellationToken factoryCancellationToken
         ) => GraphRelationalNodeWorkset<TNodeKey>.CreateAsync(

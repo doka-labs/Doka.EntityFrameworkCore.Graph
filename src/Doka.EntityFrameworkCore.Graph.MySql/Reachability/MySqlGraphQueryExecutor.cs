@@ -128,6 +128,8 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
             {
                 MySqlGraphSession? session = null;
 
+                // WHY: Returns the ValueTask of the workset CreateAsync unchanged for the createWorkset contract of
+                // GraphRelationalReachability.RunAsync.
                 ValueTask<GraphWorkset<TNodeKey>> Create(
                     CancellationToken operationCancellationToken
                 )

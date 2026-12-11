@@ -1,5 +1,8 @@
 namespace Doka.Graph;
 
+// WHY: The ValueTask members of this interface keep ValueTask. In-process sources answer from loaded state without
+// suspending. With the Doka.Graph members as Task, CoreWeightedBenchmarks allocated 9 % to 52 % more per operation over
+// 288 cases (at least 28,008 B) at unchanged time.
 /// <summary>Reads native typed weights without per-edge lookups or removing missing-weight structural edges.</summary>
 internal interface IGraphCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
     : IGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>
