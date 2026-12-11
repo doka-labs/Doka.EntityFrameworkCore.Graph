@@ -1,7 +1,21 @@
 # Doka.EntityFrameworkCore.Graph.Sqlite
 
 Runs [Doka.EntityFrameworkCore.Graph](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph) on SQLite, as a file or in memory, through the
-[Microsoft.EntityFrameworkCore.Sqlite](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite) provider.
+[Microsoft.EntityFrameworkCore.Sqlite](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite) provider, with native
+queries, writes and maintenance.
+
+## Features
+
+- Run graph queries, mutations and maintenance as native SQL on SQLite
+- Use a database file or an in-memory database
+- Register Graph with `UseGraphs()` on the `UseSqlite` options of a context
+- Keep the Graph schema in the migrations of the application
+
+## Compatibility
+
+| Package | .NET | EF Core | Databases |
+| --- | --- | --- | --- |
+| `10.x` | .NET 10 | 10.0.16 and later 10.0 releases | SQLite 3.46.1 or later, file and in-memory |
 
 ## Installation
 
@@ -13,15 +27,63 @@ loaded SQLite library must be version 3.46.1 or later.
 dotnet add package Doka.EntityFrameworkCore.Graph.Sqlite
 ```
 
-## Usage
+## Getting started
+
+The example registers Graph on the provider and reads the descendants of a
+person inside a transaction of the application:
 
 ```csharp
 var options = new DbContextOptionsBuilder<FamilyTreeContext>()
     .UseSqlite(connectionString, provider => provider.UseGraphs())
     .Options;
+
+await using var context = new FamilyTreeContext(options);
+await using var transaction = await context.Database.BeginTransactionAsync(
+    IsolationLevel.Serializable, cancellationToken);
+
+var descendants = await context
+    .Graph<FamilyTreeGraph>()
+    .InGraph(familyId)
+    .Structural()
+    .ReachableFrom(personId)
+    .ToListAsync(cancellationToken);
+
+await transaction.CommitAsync(cancellationToken);
 ```
 
-The example registers Graph on the SQLite provider of a context.
+## Examples
+
+### Set query budgets for the context
+
+The example limits every graph search of the context unless a call sets its
+own budget:
+
+```csharp
+options.UseSqlite(connectionString, provider => provider.UseGraphs(graphs => graphs
+    .QueryDefaults(new GraphQueryOptions { MaxElapsedTime = TimeSpan.FromSeconds(5) })));
+```
+
+### Check the registration from a library
+
+The example lets a library on top of Graph check that the host registered
+graphs before it builds its model:
+
+```csharp
+if (!GraphRegistration.IsGraphRegistered(options))
+{
+    throw new InvalidOperationException("Call UseGraphs() on the database provider.");
+}
+```
+
+## Related packages
+
+| Package | Purpose |
+| --- | --- |
+| [Doka.Graph](https://www.nuget.org/packages/Doka.Graph) | Graph identities, rules, values, options and failure information without EF Core |
+| [Doka.EntityFrameworkCore.Graph](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph) | EF Core mapping, typed access, queries, mutations and maintenance |
+| [Doka.EntityFrameworkCore.Graph.MySql](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph.MySql) | Native execution on MariaDB and MySQL |
+| [Doka.EntityFrameworkCore.Graph.Postgres](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph.Postgres) | Native execution on PostgreSQL |
+| [Doka.EntityFrameworkCore.Graph.SqlServer](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph.SqlServer) | Native execution on SQL Server, a secondary target |
 
 ## Documentation
 

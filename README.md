@@ -1,7 +1,16 @@
 # Doka.EntityFrameworkCore.Graph
 
 [![CI](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/actions/workflows/ci.yml/badge.svg)](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/actions/workflows/ci.yml)
+[![NuGet Core](https://img.shields.io/nuget/v/Doka.Graph.svg?label=NuGet%20Core)](https://www.nuget.org/packages/Doka.Graph)
+[![NuGet EF Core](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Graph.svg?label=NuGet%20EF%20Core)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph)
+[![NuGet MySQL / MariaDB](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Graph.MySql.svg?label=NuGet%20MySQL%20%2F%20MariaDB)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph.MySql)
+[![NuGet PostgreSQL](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Graph.Postgres.svg?label=NuGet%20PostgreSQL)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph.Postgres)
+[![NuGet SQLite](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Graph.Sqlite.svg?label=NuGet%20SQLite)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph.Sqlite)
+[![NuGet SQL Server](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Graph.SqlServer.svg?label=NuGet%20SQL%20Server)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph.SqlServer)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Line coverage](https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/quality/badges/line-coverage.svg)](https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/quality/coverage.html)
+[![Branch coverage](https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/quality/badges/branch-coverage.svg)](https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/quality/coverage.html)
+[![Quality gate](https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/quality/badges/quality-gate.svg)](https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/quality/gates.html)
 
 Typed graph operations for existing Entity Framework Core models on .NET 10,
 with native execution on MariaDB, MySQL, PostgreSQL, SQLite and SQL Server.
@@ -79,10 +88,21 @@ supported platforms and which versions receive fixes.
 
 ## Requirements
 
-.NET 10 and EF Core 10 with one of the providers in
-[Support and qualification](docs/support-and-qualification.md#platform-matrix).
-Building the repository uses the SDK pinned in `global.json`; the database
-tests and the samples start servers with Testcontainers and need Docker.
+| Component | Supported |
+| --- | --- |
+| .NET | 10 |
+| EF Core | 10.0.16 and later 10.0 releases |
+| MariaDB | 10.11, 11.4, 11.8 and 12.3, primary target |
+| MySQL | 8.4 and 9.7; adjacency on 9.6 and later requires `innodb_native_foreign_keys=ON` |
+| PostgreSQL | 15, 16, 17, 18 and 19 |
+| SQLite | 3.46.1 or later, file and in-memory |
+| SQL Server | 2019, 2022 and 2025, secondary target with the qualified routes |
+| Trimming and native AOT | not qualified |
+
+[Support and qualification](docs/support-and-qualification.md#platform-matrix)
+lists the provider versions and what the tests execute. Building the
+repository uses the SDK pinned in `global.json`; the database tests and the
+samples start servers with Testcontainers and need Docker.
 
 ## Installation
 
@@ -98,8 +118,54 @@ The other adapters are `Doka.EntityFrameworkCore.Graph.Postgres`,
 
 ## Quick start
 
-Register Graph on the provider and use the typed access of a mapped graph
-inside a transaction of the application:
+A graph maps onto entities the model already has. The family tree below keeps
+its `Family`, `Person` and `Parentage` entities and their keys; a separate
+`GraphAccess` type describes the graph:
+
+```csharp
+public sealed class Person
+{
+    public Guid FamilyId { get; set; }
+    public Guid Id { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
+}
+
+public sealed class Parentage
+{
+    public Guid FamilyId { get; set; }
+    public Guid ParentId { get; set; }
+    public Guid ChildId { get; set; }
+}
+
+public sealed class FamilyTreeGraph : GraphAccess<Guid, Guid>;
+
+public sealed class FamilyTreeContext : DbContext
+{
+    public FamilyTreeContext(DbContextOptions<FamilyTreeContext> options)
+        : base(options) { }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Keys and relationships of Family, Person and Parentage as usual.
+        modelBuilder.HasGraph<FamilyTreeGraph>(graph =>
+        {
+            graph.HasIdentity("family-tree.parentage").IsDirected();
+            graph.Instances<Family>(source => source.HasGraphKey(row => row.Id));
+            graph.HostNodes<Person>(source => source
+                .HasGraphKey(row => row.FamilyId)
+                .HasNodeKey(row => row.Id)
+                .HasEntity(row => row));
+            graph.Edges<Parentage>(source => source
+                .HasGraphKey(row => row.FamilyId)
+                .HasSource(row => row.ParentId)
+                .HasTarget(row => row.ChildId));
+        });
+    }
+}
+```
+
+Register Graph on the provider and use the typed access inside a transaction
+of the application:
 
 ```csharp
 var options = new DbContextOptionsBuilder<FamilyTreeContext>()
@@ -117,11 +183,66 @@ var descendants = await graph.ReachableFrom(parentId).ToListAsync(cancellationTo
 await transaction.CommitAsync(cancellationToken);
 ```
 
-The [family tree sample](samples/Doka.Graph.FamilyTree.Consumer/README.md)
-contains the mapping of `FamilyTreeGraph`. PostgreSQL, SQLite and SQL Server
-write under `Serializable`; the
+PostgreSQL, SQLite and SQL Server write under `Serializable`; the
 [provider setup](docs/guides/provider-setup.md) lists the isolation, retry and
-permission requirements of each provider.
+permission requirements of each provider. The
+[family tree sample](samples/Doka.Graph.FamilyTree.Consumer/README.md) is the
+complete program.
+
+### Neighbors, reachability and connections
+
+Queries read direct neighbors, reachable nodes and connection pairs, page
+through them and join them to Host entities:
+
+```csharp
+var parents = await graph.IncomingNeighborsOf(personId).ToListAsync(cancellationToken);
+var ancestors = await graph.ReachableTo(personId).SelectEntities<Person>().ToListAsync(cancellationToken);
+var cycles = await graph.ConnectionsFrom(n => true).IncludingCyclicSelfPairs().ToListAsync(cancellationToken);
+```
+
+The [SCIM sample](samples/Doka.Graph.Scim.Consumer/README.md) joins transitive
+group memberships to directory entries.
+
+### Paths, costs and journeys
+
+Shortest paths, exact `long` and `decimal` cost paths and time-dependent
+journeys return an explicit outcome instead of throwing for a missing route:
+
+```csharp
+var cheapest = await network
+    .AsOf(instant)
+    .WithCosts(RoutingGraph.Fare)
+    .PathsBetween(source, target)
+    .MinimumAsync(cancellationToken);
+```
+
+The [routing sample](samples/Doka.Graph.Routing.Consumer/README.md) shows
+costs, availability windows and earliest-arrival journeys.
+
+### Mutations
+
+Edge and node changes run atomically in the transaction of the application,
+which Graph never commits, and report their net effect:
+
+```csharp
+await graph.Mutations().Edge(parentId, childId).RemoveAsync(cancellationToken);
+```
+
+[Errors and failure information](docs/guides/errors.md) describes how to
+decide whether the transaction is still usable after a failed write.
+
+### Node indexes
+
+Named k-d and ordered indexes answer nearest, range and minimum queries over
+node values:
+
+```csharp
+using var priority = await graph.OrderedIndex<long?>("priority").RefreshAsync(cancellationToken);
+var first = await priority.MinimumAsync(cancellationToken);
+```
+
+The [node index guide](docs/guides/node-indexes.md) covers declaration,
+refresh and queries.
 
 ## Documentation
 
