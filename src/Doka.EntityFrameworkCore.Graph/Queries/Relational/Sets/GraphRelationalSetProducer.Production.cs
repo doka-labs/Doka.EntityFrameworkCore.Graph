@@ -128,6 +128,19 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 .ClearAsync(CurrentAddress, _currentCount, cancellationToken)
                 .ConfigureAwait(false);
 
+            _currentCount = 0;
+
+            // WHY: _nextCount counts every appended candidate, so zero proves the next role empty and the expansion
+            // finished: compacting, clearing and copying it would be empty commands. The cleared frontier has released
+            // its charge; the checkpoint keeps the cancellation and elapsed-time check those commands began with. A
+            // non-empty next role whose candidates were all visited still takes the transfers below.
+            if (_nextCount == 0)
+            {
+                Execution.Checkpoint(cancellationToken);
+
+                break;
+            }
+
             _currentCount = await Tables
                 .CompactAsync(
                     _next,

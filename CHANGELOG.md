@@ -13,6 +13,9 @@ All notable changes to this project are documented in this file. The format foll
 - `Doka.EntityFrameworkCore.Graph.MySql` requires `Doka.EntityFrameworkCore.MySql`
   `[10.7.1,10.8.0)` instead of `[10.7.0,10.8.0)`. Version 10.7.1 fixes an
   `Include` of several sibling collections under split queries.
+- A reachability read over a work area ends after the first expansion that
+  finds no further edge, without the transfer and clear commands of an empty
+  next round; MariaDB and MySQL also skip their warning checks for them.
 
 ## [10.0.0-rc.1] - 2026-12-02
 
