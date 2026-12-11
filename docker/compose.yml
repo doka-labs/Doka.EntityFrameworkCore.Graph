@@ -33,7 +33,7 @@ services:
       start_period: 40s
 
   mariadb114:
-    image: mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5
+    image: mariadb:11.4.14@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -52,7 +52,7 @@ services:
       start_period: 40s
 
   mariadb118:
-    image: mariadb:11.8.10@sha256:73c35e8483b56390cc98f8d6d9840244bd03c929aea7109490641b9389a18088
+    image: mariadb:11.8.10@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -71,7 +71,7 @@ services:
       start_period: 40s
 
   mariadb123:
-    image: mariadb:12.3.4@sha256:7a6c5d2070f93bb2b233ca818e46dc5ae2f25dd655f794e5216e36dba2d114a3
+    image: mariadb:12.3.4@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -90,7 +90,7 @@ services:
       start_period: 40s
 
   mysql84:
-    image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MYSQL_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -109,7 +109,7 @@ services:
       start_period: 40s
 
   mysql97:
-    image: mysql:9.7.4@sha256:1f2ca53a9e94ff9f1f313099fa7dc7fb2f72e180ca5b2ef83574031e451bbbf1
+    image: mysql:9.7.4@sha256:b0007ee20ed1ad58819dda860ec0c5959bb649f2bcfaf5f772ba568a7b950afb
     # WHY: Graph adjacency on MySQL 9.6 and later requires InnoDB foreign key handling; the default SQL-layer
     # handling can leave rows of a cascading delete behind. The tests start this engine the same way.
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --innodb-native-foreign-keys=ON]
