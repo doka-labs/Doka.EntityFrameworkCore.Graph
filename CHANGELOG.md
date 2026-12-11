@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `Doka.EntityFrameworkCore.Graph`: `GraphRegistration.IsGraphRegistered(options)`
+  tells a library on top of Graph whether the host registered graphs through
+  `UseGraphs()`, before the model is built.
+- `Doka.EntityFrameworkCore.Graph`: `IncludingCyclicSelfPairs()` on `ConnectionsFrom`
+  and `ConnectionsTo` returns a node with itself only when a path of at least
+  one edge leads back to it, direct exactly for a self edge. Combining it with
+  `IncludingSelfPairs()` throws `InvalidOperationException`.
+
 ### Changed
 
 - `Doka.EntityFrameworkCore.Graph`, `.Sqlite` and `.SqlServer` require EF Core

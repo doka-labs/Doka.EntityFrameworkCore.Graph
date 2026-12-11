@@ -64,9 +64,10 @@ public sealed partial class GraphSetCompositionTests
         var raw = s_indices1And2And3.AsQueryable();
 
         GraphConnectionQuery<int, int> Root(
-            bool include
+            GraphSelfPairs selfPairs
         )
         {
+            var include = selfPairs is GraphSelfPairs.All;
             var relation = GraphQueryRelation.Create(
                 raw.Where(key => include || key != 1),
                 key => new GraphConnectionPair<int, int>(
@@ -74,10 +75,10 @@ public sealed partial class GraphSetCompositionTests
                     new NodeReference<int, int>(graph, key),
                     key == 2));
 
-            return new GraphConnectionQuery<int, int>(Plan(relation), Root);
+            return new GraphConnectionQuery<int, int>(Plan(relation), selfPairs, Root);
         }
 
-        var query = Root(false)
+        var query = Root(GraphSelfPairs.Excluded)
             .Where(pair => pair.Target.Key != 2)
             .IncludingSelfPairs()
             .Where(pair => pair.Target.Key < 3);

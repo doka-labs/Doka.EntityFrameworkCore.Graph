@@ -18,7 +18,8 @@ internal sealed class GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> : GraphRead
         IReadOnlyList<GraphTraversalDataPredicate> edgeDataPredicates,
         GraphTraversalDirection direction = GraphTraversalDirection.Forward,
         DateTime? asOfUtc = null,
-        bool commonExistential = false
+        bool commonExistential = false,
+        bool cyclicSelfPairs = false
     ) : base(
         binding,
         explicitStructural,
@@ -37,6 +38,7 @@ internal sealed class GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> : GraphRead
         AnchorPredicate = anchorPredicate;
         IncludeAnchor = includeAnchor;
         CommonExistential = commonExistential;
+        CyclicSelfPairs = cyclicSelfPairs;
     }
 
     internal GraphSetKind Kind { get; }
@@ -44,4 +46,7 @@ internal sealed class GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> : GraphRead
     internal LambdaExpression? AnchorPredicate { get; }
     internal bool IncludeAnchor { get; }
     internal bool CommonExistential { get; }
+
+    /// <summary>Returns a self pair only when traversal reaches the origin again through at least one edge.</summary>
+    internal bool CyclicSelfPairs { get; }
 }

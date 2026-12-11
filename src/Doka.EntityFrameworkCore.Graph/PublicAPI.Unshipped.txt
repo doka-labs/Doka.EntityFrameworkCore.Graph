@@ -1,1 +1,4 @@
 #nullable enable
+Doka.EntityFrameworkCore.Graph.GraphRegistration
+static Doka.EntityFrameworkCore.Graph.GraphRegistration.IsGraphRegistered(Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptions! options) -> bool
+Doka.EntityFrameworkCore.Graph.GraphConnectionQuery<TGraphKey, TNodeKey>.IncludingCyclicSelfPairs() -> Doka.EntityFrameworkCore.Graph.GraphConnectionQuery<TGraphKey, TNodeKey>!

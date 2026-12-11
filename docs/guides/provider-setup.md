@@ -40,6 +40,19 @@ Do not substitute a different collation for an opaque identity merely to reuse a
 sample. For example, the SCIM sample preserves case and trailing spaces in IDs,
 while its MariaDB display values use `utf8mb4_unicode_ci`.
 
+A library that builds on Graph can ask whether the host registered it before
+the model is built, without a connection or a service provider:
+
+```csharp
+if (GraphRegistration.IsGraphRegistered(optionsBuilder.Options))
+{
+    // Configure the graph mapping.
+}
+```
+
+The answer covers only the registration through `UseGraphs()`. Model
+finalization and graph access still validate the provider and the model.
+
 On SQL Server, map a `varchar` or `char` column whose collation uses another
 code page than the database collation with Unicode parameters:
 
