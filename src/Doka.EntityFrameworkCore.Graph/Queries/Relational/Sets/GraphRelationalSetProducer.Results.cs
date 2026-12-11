@@ -99,8 +99,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .Concat(order)
             .ToArray();
 
-        if (Request.Kind is GraphSetKind.Connections
-            && !Request.IncludeAnchor)
+        if (Request is { Kind: GraphSetKind.Connections, IncludeAnchor: false, CyclicSelfPairs: false })
         {
             query = query.Where(
                 Expression.Lambda<Func<Dictionary<string, object>, bool>>(

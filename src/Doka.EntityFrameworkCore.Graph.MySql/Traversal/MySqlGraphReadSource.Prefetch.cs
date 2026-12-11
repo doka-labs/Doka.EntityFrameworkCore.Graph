@@ -30,6 +30,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
 
         var cache = _prefetch ??= new GraphEdgePrefetchCache<TNodeKey, TEdgeKey>(execution, NodeComparer);
 
+        // WHY: Matches the cursor factory contract of GraphEdgePrefetchCache.PrepareAsync and completes synchronously.
         ValueTask<IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>> Create(
             TNodeKey node,
             CancellationToken operationCancellationToken

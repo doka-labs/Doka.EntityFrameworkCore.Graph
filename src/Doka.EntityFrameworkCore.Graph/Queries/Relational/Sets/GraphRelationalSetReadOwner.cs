@@ -5,6 +5,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 // WHY: Releasing it runs database I/O (closing the shared native read session), which this code performs only through
 // asynchronous APIs; a synchronous Dispose could only block on that I/O.
+// WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+// keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+// offers only DisposeAsync.
 /// <summary>Shares one actual native read owner across every graph/result participant of one terminal.</summary>
 internal sealed class GraphRelationalSetReadOwner
     : IAsyncDisposable, IGraphQueryReadParticipant

@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Benchmarks.Tests;
 public sealed class BenchmarkBuildDeadlineTests
 {
     /// <summary>Uses every real workload, including their existing configuration attributes.</summary>
-    public static TheoryData<Type> Workloads => BenchmarkWorkloads.Cases();
+    public static TheoryData<Type> Workloads => BenchmarkWorkloadCases.Create();
 
     /// <summary>Every generated .NET 10 build receives the native infinite Process.WaitForExit value.</summary>
     [Theory]

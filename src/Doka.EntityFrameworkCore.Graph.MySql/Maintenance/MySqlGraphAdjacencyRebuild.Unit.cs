@@ -5,7 +5,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
     // WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls):
     // a synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
     // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
-    private abstract class Unit<TGraphKey, T> : IMySqlGraphMutationUnit<T>
+    private abstract class Unit<TGraphKey, T> : IMySqlGraphMutationUnit<T>, IDisposable
         where TGraphKey : notnull
     {
         protected readonly GraphMutationBinding<TGraphKey> Request;
@@ -30,6 +30,25 @@ internal static partial class MySqlGraphAdjacencyRebuild
         protected MySqlGraphNativeProofGuard? SourceGuard { get; private set; }
 
         protected IReadOnlyList<GraphPrivateProofSchema.Binding>? PrivateStorage { get; private set; }
+
+        public void Dispose()
+        {
+            var acquisition = _acquisition;
+            _acquisition = null;
+            var proofs = SourceGuard;
+            SourceGuard = null;
+            var failure = GraphReadCleanup.Capture(proofs, null);
+            var cleanup = GraphReadCleanup.Capture(acquisition, null);
+
+            if (cleanup is not null)
+            {
+                failure = _boundary is { } boundary
+                    ? MySqlGraphMutationCleanup.Append(boundary, failure, cleanup)
+                    : GraphReadCleanup.Combine(failure, cleanup);
+            }
+
+            GraphReadCleanup.Throw(failure);
+        }
 
         public GraphBinding Binding => Request.HostBinding;
         public GraphExecutionScope Execution { get; }
@@ -154,21 +173,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         public ValueTask DisposeAsync()
         {
-            var acquisition = _acquisition;
-            _acquisition = null;
-            var proofs = SourceGuard;
-            SourceGuard = null;
-            var failure = GraphReadCleanup.Capture(proofs, null);
-            var cleanup = GraphReadCleanup.Capture(acquisition, null);
-
-            if (cleanup is not null)
-            {
-                failure = _boundary is { } boundary
-                    ? MySqlGraphMutationCleanup.Append(boundary, failure, cleanup)
-                    : GraphReadCleanup.Combine(failure, cleanup);
-            }
-
-            GraphReadCleanup.Throw(failure);
+            Dispose();
 
             return ValueTask.CompletedTask;
         }

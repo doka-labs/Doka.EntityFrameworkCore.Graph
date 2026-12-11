@@ -93,36 +93,35 @@ internal static partial class MySqlGraphVersions
                 .ConfigureAwait(false);
         }
 
-        async ValueTask RequirePrivateAsync(
+        Task RequirePrivateAsync(
             MySqlGraphWriteProtection.ProtectedRow? owner,
             CancellationToken operationCancellationToken
-        ) => await UsePrivateAsync(
-                protection,
-                owner,
-                (binding, _, _, current, callbackCancellationToken) =>
+        ) => UsePrivateAsync(
+            protection,
+            owner,
+            (binding, _, _, current, callbackCancellationToken) =>
+            {
+                protection.Frame.Execution.Checkpoint(callbackCancellationToken);
+
+                if (current is null)
                 {
-                    protection.Frame.Execution.Checkpoint(callbackCancellationToken);
+                    throw Invalid("Initialize the complete existing private proof state before ordinary writes.");
+                }
 
-                    if (current is null)
+                // WHY: RequireInitializedAsync checks binding.Components in stored order and stops at the first
+                // invalid coordinate.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+                for (var index = 0; index < binding.Components.Count; index++)
+                {
+                    if (current.IsNull(0, binding.Components[index], protection.Frame))
                     {
-                        throw Invalid("Initialize the complete existing private proof state before ordinary writes.");
+                        throw Invalid("An existing private proof component is uninitialized.");
                     }
+                }
 
-                    // WHY: RequireInitializedAsync checks binding.Components in stored order and stops at the first
-                    // invalid coordinate.
-                    // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
-                    for (var index = 0; index < binding.Components.Count; index++)
-                    {
-                        if (current.IsNull(0, binding.Components[index], protection.Frame))
-                        {
-                            throw Invalid("An existing private proof component is uninitialized.");
-                        }
-                    }
-
-                    return Task.CompletedTask;
-                },
-                operationCancellationToken)
-            .ConfigureAwait(false);
+                return Task.CompletedTask;
+            },
+            operationCancellationToken);
     }
 
     private static async Task RequireOneAsync<TGraphKey>(

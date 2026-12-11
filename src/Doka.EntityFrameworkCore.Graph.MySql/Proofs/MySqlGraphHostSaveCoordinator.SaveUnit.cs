@@ -4,7 +4,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 {
     /// <summary>Owns only this save's actual plan, protection, attempt and provisional native journal.</summary>
     private sealed partial class SaveUnit
-        : IMySqlGraphMutationUnit<int>, IMySqlGraphHostSaveUnit
+        : IMySqlGraphMutationUnit<int>, IMySqlGraphHostSaveUnit, IDisposable
     {
         private readonly Dictionary<GraphModelDescriptor, GraphBinding> _bindings;
         private readonly List<MySqlGraphFeatureProtection.DomainResolution> _domainResolutions;

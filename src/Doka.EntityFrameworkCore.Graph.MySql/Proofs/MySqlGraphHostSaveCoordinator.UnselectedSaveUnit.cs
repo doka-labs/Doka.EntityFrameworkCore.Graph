@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphHostSaveCoordinator
 {
     /// <summary>Lends a native command child when the immutable model selects no graph proof footprint.</summary>
-    private sealed class UnselectedSaveUnit : IMySqlGraphMutationUnit<int>, IMySqlGraphHostSaveUnit
+    private sealed class UnselectedSaveUnit : IMySqlGraphMutationUnit<int>, IMySqlGraphHostSaveUnit, IDisposable
     {
         private readonly MySqlGraphMutationGroup _group;
         private readonly Func<CancellationToken, Task<int>> _saveChanges;
@@ -18,6 +18,8 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             _group = group;
             _saveChanges = saveChanges;
         }
+
+        public void Dispose() { }
 
         public bool HasSelectedWrites => false;
         public GraphBinding Binding => _group.Scope.Binding;
@@ -103,6 +105,11 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             }
         }
 
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+
+            return ValueTask.CompletedTask;
+        }
     }
 }

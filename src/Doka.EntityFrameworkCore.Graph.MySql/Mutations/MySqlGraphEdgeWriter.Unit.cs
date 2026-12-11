@@ -2,6 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphEdgeWriter
 {
+    // WHY: Derived units such as BulkStageUnit and SelectionUnit override DisposeAsync and await their stage and
+    // relation cleanup; a synchronous Dispose on this base would release only part of them, so the hierarchy offers
+    // only DisposeAsync.
     /// <summary>Owns the scalar and proof resources that must outlive failure compensation.</summary>
     internal abstract partial class Unit<TGraphKey, TResult> : IMySqlGraphMutationUnit<TResult>
         where TGraphKey : notnull

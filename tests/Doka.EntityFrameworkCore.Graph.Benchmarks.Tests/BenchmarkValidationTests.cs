@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Benchmarks.Tests;
 public sealed class BenchmarkValidationTests
 {
     /// <summary>Gets every actual class, including future declarations that need smoke qualification.</summary>
-    public static TheoryData<Type> Workloads => BenchmarkWorkloads.Cases();
+    public static TheoryData<Type> Workloads => BenchmarkWorkloadCases.Create();
 
     /// <summary>
     /// The retained comparison and consumer inventory includes all fifteen actual workload classes.

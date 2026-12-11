@@ -3,7 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal static partial class MySqlGraphWorksetQuery
 {
     /// <summary>Examines an entire stable Current portion through ordinary native EF source joins.</summary>
-    private sealed partial class Cursor<TGraphKey, TNodeKey, TEdgeKey> : IGraphEdgeCursor<TNodeKey, TEdgeKey>
+    private sealed partial class Cursor<TGraphKey, TNodeKey, TEdgeKey> : IGraphEdgeCursor<TNodeKey, TEdgeKey>,
+        IDisposable
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -39,6 +40,12 @@ internal static partial class MySqlGraphWorksetQuery
             _direction = direction;
             _rowMetadata = session.Descriptor.Workset.Model
                 .FindEntityType(session.Descriptor.Workset.NodeEntityName)!;
+        }
+
+        public void Dispose()
+        {
+            _address?.Dispose();
+            _disposed = true;
         }
 
         public async ValueTask<GraphEdgeBatch<TNodeKey, TEdgeKey>?> ReadAsync(
@@ -133,8 +140,7 @@ internal static partial class MySqlGraphWorksetQuery
 
         public ValueTask DisposeAsync()
         {
-            _address?.Dispose();
-            _disposed = true;
+            Dispose();
 
             return ValueTask.CompletedTask;
         }

@@ -17,7 +17,7 @@ internal sealed class GraphNodeIndexStreams<T> : IAsyncEnumerable<T>
         CancellationToken cancellationToken
     ) => new Cursor(_source.GetEnumerator(), cancellationToken);
 
-    private sealed class Cursor : IAsyncEnumerator<T>
+    private sealed class Cursor : IAsyncEnumerator<T>, IDisposable
     {
         private readonly CancellationToken _cancellationToken;
         private readonly IEnumerator<T> _source;
@@ -42,10 +42,15 @@ internal sealed class GraphNodeIndexStreams<T> : IAsyncEnumerable<T>
 
         public ValueTask DisposeAsync()
         {
-            // WHY: Enumerator disposal releases retained search states even after cancellation or early termination.
-            _source.Dispose();
+            Dispose();
 
             return ValueTask.CompletedTask;
+        }
+
+        public void Dispose()
+        {
+            // WHY: Enumerator disposal releases retained search states even after cancellation or early termination.
+            _source.Dispose();
         }
     }
 }

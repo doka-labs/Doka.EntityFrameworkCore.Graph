@@ -49,9 +49,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .ClearAsync(_next, seeded, cancellationToken)
             .ConfigureAwait(false);
 
-        await Tables
-            .CopyAsync(CurrentAddress, _visited, pairs, _currentCount, cancellationToken)
-            .ConfigureAwait(false);
+        // WHY: A cyclic self pair must come from an expansion. Seeds stay out of the visited pairs, so a path that
+        // returns to its origin is admitted as a new pair instead of being absorbed by the seed row.
+        if (!Request.CyclicSelfPairs)
+        {
+            await Tables
+                .CopyAsync(CurrentAddress, _visited, pairs, _currentCount, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         var first = true;
 

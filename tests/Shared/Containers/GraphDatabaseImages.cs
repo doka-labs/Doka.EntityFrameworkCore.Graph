@@ -1,51 +1,117 @@
 namespace Doka.Graph.Testing.Containers;
 
-/// <summary>Reads the single pinned database-image catalog linked into each nonshipping consumer.</summary>
+/// <summary>Reads the image pins of docker/compose.yml, embedded into each nonshipping consumer.</summary>
 internal static class GraphDatabaseImages
 {
     private static readonly IReadOnlyDictionary<string, string> s_images = ReadCatalog();
 
-    /// <summary>Gets the exact tag and digest for an explicitly supported image stage.</summary>
+    /// <summary>Gets the exact tag and digest of an explicitly supported service.</summary>
     internal static string Resolve(
         string alias
     ) => s_images.TryGetValue(alias, out var image)
         ? image
-        : throw new InvalidOperationException("Unknown repository database-image stage: " + alias);
+        : throw new InvalidOperationException("Unknown docker/compose.yml database service: " + alias);
 
-    /// <summary>Validates data-only catalog rows without executing Dockerfile instructions.</summary>
+    /// <summary>Reads the pinned image of every service of docker/compose.yml as data.</summary>
     internal static IReadOnlyDictionary<string, string> Parse(
         TextReader reader
     )
     {
+        const string invalid =
+            "docker/compose.yml requires uniquely named services that each pin exactly one tagged SHA-256 image.";
+
         ArgumentNullException.ThrowIfNull(reader);
         var images = new Dictionary<string, string>(StringComparer.Ordinal);
+        var inServices = false;
+        string? service = null;
 
         while (reader.ReadLine() is { } line)
         {
-            var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            var entry = line.Trim();
 
-            if (parts.Length == 0
-                || parts[0]
-                    .StartsWith('#'))
+            if (entry.Length == 0
+                || entry.StartsWith('#'))
             {
                 continue;
             }
 
-            if (parts is not ["FROM", var image, "AS", var alias]
-                || !IsPinnedImage(image)
-                || !images.TryAdd(alias, image))
+            if (line[0] != ' ')
             {
-                throw new InvalidOperationException(
-                    "The database-image catalog requires unique named FROM entries with a tag and SHA-256 digest.");
+                RequireImage(service, images, invalid);
+                service = null;
+                inServices = entry == "services:";
+
+                continue;
+            }
+
+            if (!inServices)
+            {
+                continue;
+            }
+
+            if (line.StartsWith("  ", StringComparison.Ordinal)
+                && line[2] != ' ')
+            {
+                RequireImage(service, images, invalid);
+                service = entry.EndsWith(':')
+                    ? entry[..^1]
+                    : throw new InvalidOperationException(invalid);
+
+                if (service.Length == 0
+                    || images.ContainsKey(service))
+                {
+                    throw new InvalidOperationException(invalid);
+                }
+
+                continue;
+            }
+
+            // WHY: Only keys of the service itself count; the same words deeper in a service are its own data.
+            if (!line.StartsWith("    ", StringComparison.Ordinal)
+                || line[4] == ' ')
+            {
+                continue;
+            }
+
+            if (entry.StartsWith("build:", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(invalid);
+            }
+
+            if (!entry.StartsWith("image:", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var image = entry["image:".Length..]
+                .Trim();
+
+            if (service is null
+                || !IsPinnedImage(image)
+                || !images.TryAdd(service, image))
+            {
+                throw new InvalidOperationException(invalid);
             }
         }
 
-        if (images.Count == 0)
-        {
-            throw new InvalidOperationException("The database-image catalog must not be empty.");
-        }
+        RequireImage(service, images, invalid);
 
-        return new ReadOnlyDictionary<string, string>(images);
+        return images.Count == 0
+            ? throw new InvalidOperationException("docker/compose.yml must pin the image of at least one service.")
+            : new ReadOnlyDictionary<string, string>(images);
+    }
+
+    private static void RequireImage(
+        string? service,
+        Dictionary<string, string> images,
+        string message
+    )
+    {
+        if (service is not null
+            && !images.ContainsKey(service))
+        {
+            throw new InvalidOperationException(message);
+        }
     }
 
     /// <summary>Loads the catalog from this assembly so independently built consumers retain the same data.</summary>
@@ -53,7 +119,7 @@ internal static class GraphDatabaseImages
     {
         using var stream = typeof(GraphDatabaseImages).Assembly
                 .GetManifestResourceStream("Doka.Graph.DatabaseImages")
-            ?? throw new InvalidOperationException("The embedded repository database-image catalog is missing.");
+            ?? throw new InvalidOperationException("The embedded docker/compose.yml is missing.");
 
         using var reader = new StreamReader(stream);
 

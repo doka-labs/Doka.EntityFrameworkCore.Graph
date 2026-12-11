@@ -1,7 +1,7 @@
 ---
 id: D-046
 status: implemented
-date: 2026-11-29
+date: 2026-12-11
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -201,6 +201,8 @@ grants, isolation, routing, transaction or temporary-table population automatica
   the decision is unchanged.
 - 2026-11-29: Pointed the Host contract link to the provider setup guide, which
   holds it; the decision is unchanged.
+- 2026-12-11: The image catalog reference points to `docker/compose.yml`, which
+  replaced `docker/database-images.Dockerfile` under D-077.
 
 ### Implementation References
 
@@ -209,7 +211,7 @@ grants, isolation, routing, transaction or temporary-table population automatica
 - [Finite observation, privileges and catalog inventory tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphFiniteColumnObservationTests.cs).
 - [Native metadata origin tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphNativeMetadataOriginTests.cs).
 - [Native rollback cache-hit tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Proofs/GraphNativeTableEpochTests.cs).
-- [Pinned native image manifest](../../docker/database-images.Dockerfile).
+- [Pinned native image manifest](../../docker/compose.yml).
 - [Public Host contract](../guides/provider-setup.md#host-physical-mappings).
 
 The linked source and tests implement the bounded contract confirmed above. Native epoch coverage

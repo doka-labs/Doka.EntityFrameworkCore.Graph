@@ -51,7 +51,10 @@ internal sealed class GraphConnectionExistential<TGraphKey, TNodeKey, TEdgeKey>
         CancellationToken cancellationToken
     )
     {
+        // WHY: The reverse union seeds every target as reached, so it cannot tell a cyclic self pair from a seed;
+        // cyclic self pairs use the ordinary pair production.
         if (_request.Kind is not GraphSetKind.Connections
+            || _request.CyclicSelfPairs
             || _request.Direction is not GraphTraversalDirection.Forward
             || _request.Binding.Options.Algorithms?.ExistentialStrategy is not GraphExistentialStrategy.CommonReverse
             || correlation.Parameters.Count != 2)

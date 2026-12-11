@@ -1,5 +1,8 @@
 namespace Doka.Graph;
 
+// WHY: The ValueTask members of this interface keep ValueTask. In-process sources answer from loaded state without
+// suspending. With the Doka.Graph members as Task, CoreWeightedBenchmarks allocated 9 % to 52 % more per operation over
+// 288 cases (at least 28,008 B) at unchanged time.
 /// <summary>Reads one qualified graph binding and compatible host read view without owning the host context.</summary>
 /// <remarks>
 /// Canonical input and neighbor keys share one equality domain. A provider must prove its comparers

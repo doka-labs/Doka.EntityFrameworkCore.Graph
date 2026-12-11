@@ -148,9 +148,9 @@ public sealed class GraphNestedSetCoexistenceTests
                     RegistrationOrder = nestedSetFirst
                         ? "NestedSetThenGraph"
                         : "GraphThenNestedSet",
-                    ConfiguredProvider = "10.7.0",
-                    MainGraphProviderSelection = "10.7.0",
-                    ConfiguredNestedSet = "10.4.0",
+                    ConfiguredProvider = "10.7.1",
+                    MainGraphProviderSelection = "10.7.1",
+                    ConfiguredNestedSet = "10.4.1",
                     ProviderAssembly = AssemblyVersion(typeof(MySqlDbContextOptionsBuilder).Assembly),
                     NestedSetAssembly = AssemblyVersion(typeof(NestedSet<>).Assembly),
                     NestedSetAdapterAssembly = AssemblyVersion(typeof(MySqlNestedSetOptionsBuilderExtensions).Assembly),

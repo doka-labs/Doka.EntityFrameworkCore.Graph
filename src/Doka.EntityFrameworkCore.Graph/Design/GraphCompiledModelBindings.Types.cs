@@ -71,7 +71,12 @@ internal static partial class GraphCompiledModelBindings
             // WHY: Exact canonical names plus equal cardinality reject holes, extras and ordinal
             // aliases such as 01. No integer parser or dynamically discovered type can fill a slot.
             if (model.FindAnnotation(AccessTypeAnnotationName(index))
-                    ?.Value is not Type type
+                        ?.Value switch
+                    {
+                        string token => LoadType(token),
+                        Type actual => actual,
+                        _ => null,
+                    } is not { } type
                 || type.IsAbstract
                 || type.ContainsGenericParameters
                 || !typeof(GraphAccess).IsAssignableFrom(type)
@@ -101,6 +106,84 @@ internal static partial class GraphCompiledModelBindings
         }
 
         return Array.AsReadOnly(ordered);
+    }
+
+    /// <summary>Reads one generated known-access token; release candidate 1 models stored the actual Type.</summary>
+    private static string? AccessTypeToken(
+        IModel model,
+        int index
+    ) => model.FindAnnotation(AccessTypeAnnotationName(index))
+            ?.Value switch
+        {
+            string token => token,
+            Type type => TypeToken(type),
+            _ => null,
+        };
+
+    /// <summary>Loads the one CLR type whose token is exactly the given generated token.</summary>
+    internal static Type? LoadType(
+        string token
+    )
+    {
+        try
+        {
+            var parts = token.Split('|');
+            Type? type = null;
+
+            if (parts.Length == 2
+                && parts[0]
+                    .StartsWith('A')
+                && int.TryParse(
+                    parts[0]
+                        .AsSpan(1),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var rank)
+                && LoadType(Decode(parts[1])) is { } element)
+            {
+                type = rank == 1
+                    ? element.MakeArrayType()
+                    : element.MakeArrayType(rank);
+            }
+            else if (parts is ["G", _, _, ..]
+                && LoadType(Decode(parts[1])) is { IsGenericTypeDefinition: true } generic)
+            {
+                var arguments = new Type[parts.Length - 2];
+
+                for (var index = 0; index < arguments.Length; index++)
+                {
+                    if (LoadType(Decode(parts[index + 2])) is not { } argument)
+                    {
+                        return null;
+                    }
+
+                    arguments[index] = argument;
+                }
+
+                type = generic.MakeGenericType(arguments);
+            }
+            else if (parts.Length == 1
+                && token.IndexOf(':') is > 0 and var separator)
+            {
+                // WHY: The token names the declaring assembly, so the type loads without the namespace imports of
+                // generated sources and a same-name type of another assembly cannot take its place.
+                type = Assembly
+                    .Load(new AssemblyName(token[..separator]))
+                    .GetType(token[(separator + 1)..], false, false);
+            }
+
+            return type is not null && StringComparer.Ordinal.Equals(TypeToken(type), token)
+                ? type
+                : null;
+        }
+        catch (Exception exception) when (exception is ArgumentException
+            or FormatException
+            or OverflowException
+            or IOException
+            or BadImageFormatException)
+        {
+            return null;
+        }
     }
 
     internal static string TypeToken(
@@ -225,11 +308,17 @@ internal static partial class GraphCompiledModelBindings
 
         foreach (var annotation in model.GetAnnotations())
         {
-            if (annotation.Name.StartsWith(GraphNodeIndexModelAnnotations.TypePrefix, StringComparison.Ordinal)
-                && annotation.Value is Type indexKeyType)
+            if (annotation.Name.StartsWith(GraphNodeIndexModelAnnotations.TypePrefix, StringComparison.Ordinal))
             {
-                // WHY: The generated actual Type inventory authorizes these keys before profile reading.
-                inventory.Add(indexKeyType);
+                // WHY: The generated key-type inventory authorizes these keys before profile reading.
+                inventory.Add(
+                    annotation.Value switch
+                    {
+                        string token => LoadType(token),
+                        Type actual => actual,
+                        _ => null,
+                    }
+                    ?? throw Invalid("A generated node-index key type cannot be loaded."));
             }
         }
 

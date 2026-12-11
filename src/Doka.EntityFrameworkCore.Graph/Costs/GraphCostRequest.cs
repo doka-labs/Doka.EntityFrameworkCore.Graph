@@ -1,13 +1,14 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 // WHY: TCost binds the request to its cost type; executors infer their typed cost source from it.
-// ReSharper disable once UnusedTypeParameter
+// ReSharper disable UnusedTypeParameter
 internal sealed class GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
     where TCost : struct
 
+// ReSharper restore UnusedTypeParameter
 {
     internal GraphCostRequest(
         GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> read,

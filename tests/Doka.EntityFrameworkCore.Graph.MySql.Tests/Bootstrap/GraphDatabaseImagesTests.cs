@@ -5,9 +5,9 @@ public sealed class GraphDatabaseImagesTests
 {
     private const string Digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-    /// <summary>Every retained engine version has one pinned stage in the actual embedded catalog.</summary>
+    /// <summary>Every retained engine version has one pinned service in the actual embedded compose file.</summary>
     [Fact]
-    public void Resolve_RepositoryCatalog_RetainsAllThirteenPinnedImages()
+    public void Resolve_RepositoryCompose_RetainsAllFourteenPinnedImages()
     {
         // Arrange
         using var stream = typeof(GraphDatabaseImages).Assembly
@@ -30,7 +30,7 @@ public sealed class GraphDatabaseImagesTests
         Assert.All(aliases, alias => Assert.Equal(images[alias], GraphDatabaseImages.Resolve(alias)));
     }
 
-    /// <summary>Native selection keeps all six existing patch versions in the shared image source.</summary>
+    /// <summary>Native selection keeps all six existing patch versions of the compose file.</summary>
     [Theory]
     [InlineData("mariadb1011", "10.11.20", true)]
     [InlineData("mariadb114", "11.4.14", true)]
@@ -58,11 +58,11 @@ public sealed class GraphDatabaseImagesTests
         Assert.Equal(expectedImage, target.Image);
     }
 
-    /// <summary>The broader shared catalog does not silently add portable engines to native target selection.</summary>
+    /// <summary>The other services of the compose file do not silently join native target selection.</summary>
     [Theory]
     [InlineData("postgres18")]
     [InlineData("sqlserver2019")]
-    public void Resolve_PortableStage_RejectsNativeProfileSelection(
+    public void Resolve_PortableService_RejectsNativeProfileSelection(
         string alias
     )
     {
@@ -101,13 +101,16 @@ public sealed class GraphDatabaseImagesTests
             Assert.Single(arguments, value => value.StartsWith("--collation-server=", StringComparison.Ordinal)));
     }
 
-    /// <summary>Whitespace and comments remain data delimiters, not executable Dockerfile instructions.</summary>
+    /// <summary>Comments, top-level keys and nested service keys do not change the pinned images.</summary>
     [Fact]
-    public void Parse_CommentsAndWhitespace_PreservesPinnedEntries()
+    public void Parse_CommentsAndOtherKeys_PreservesPinnedEntries()
     {
         // Arrange
         const string image = "postgres:18.6-bookworm@sha256:" + Digest;
-        using var reader = new StringReader("  # ignored\n\n  FROM " + image + " AS postgres18\n");
+        using var reader = new StringReader(
+            "name: graph\n# ignored\n\nservices:\n  # ignored\n  postgres18:\n    image: "
+            + image
+            + "\n    environment:\n      image: ignored\n\nvolumes:\n  postgres18-data:\n");
 
         // Act
         var images = GraphDatabaseImages.Parse(reader);
@@ -124,13 +127,13 @@ public sealed class GraphDatabaseImagesTests
                 .Key);
     }
 
-    /// <summary>Duplicate stage names cannot overwrite an earlier pinned engine definition.</summary>
+    /// <summary>Duplicate service names cannot overwrite an earlier pinned engine definition.</summary>
     [Fact]
-    public void Parse_RepeatedStage_RejectsAmbiguousCatalog()
+    public void Parse_RepeatedService_RejectsAmbiguousCatalog()
     {
         // Arrange
-        const string row = "FROM mysql:8.4.13@sha256:" + Digest + " AS mysql84\n";
-        using var reader = new StringReader(row + row);
+        const string service = "  mysql84:\n    image: mysql:8.4.13@sha256:" + Digest + "\n";
+        using var reader = new StringReader("services:\n" + service + service);
 
         // Act
         // WHY: Record.Exception runs this callback synchronously before the captured value is disposed.
@@ -141,18 +144,27 @@ public sealed class GraphDatabaseImagesTests
         Assert.IsType<InvalidOperationException>(failure);
     }
 
-    /// <summary>Malformed, unpinned, executable or empty catalogs fail before a container can be constructed.</summary>
+    /// <summary>Malformed, unpinned, built or empty compose files fail before a container can be constructed.</summary>
     [Theory]
     [InlineData("")]
     [InlineData("# comments only")]
-    [InlineData("RUN echo unexpected")]
-    [InlineData("FROM mysql:8.4.13 AS mysql84")]
-    [InlineData("FROM mysql@sha256:" + Digest + " AS mysql84")]
-    [InlineData("FROM mysql:8.4.13@sha256:deadbeef AS mysql84")]
-    [InlineData("FROM mysql:8.4.13@sha256:" + Digest + " AS mysql84 unexpected")]
+    [InlineData("services:\n")]
+    [InlineData("services:\n  mysql84:\n    build: .")]
+    [InlineData("services:\n  mysql84:\n    image: mysql:8.4.13@sha256:" + Digest + "\n    build: .")]
+    [InlineData("services:\n  mysql84:\n    ports: []")]
+    [InlineData("services:\n  mysql84:\n    image: mysql:8.4.13")]
+    [InlineData("services:\n  mysql84:\n    image: mysql@sha256:" + Digest)]
+    [InlineData("services:\n  mysql84:\n    image: mysql:8.4.13@sha256:deadbeef")]
+    [InlineData("services:\n  mysql84:\n    image: mysql:8.4.13@sha256:" + Digest + " unexpected")]
     [InlineData(
-        "FROM mysql:8.4.13@sha256:"
-        + "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg AS mysql84")]
+        "services:\n  mysql84:\n    image: mysql:8.4.13@sha256:"
+        + "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg")]
+    [InlineData(
+        "services:\n  mysql84:\n    image: mysql:8.4.13@sha256:"
+        + Digest
+        + "\n    image: mysql:9.7.4@sha256:"
+        + Digest)]
+    [InlineData("services:\n  mysql84 unexpected\n    image: mysql:8.4.13@sha256:" + Digest)]
     public void Parse_InvalidDataOnlyContract_RejectsCatalog(
         string catalog
     )
@@ -174,7 +186,7 @@ public sealed class GraphDatabaseImagesTests
     public void Parse_ValidCatalog_ReturnsReadOnlyEntries()
     {
         // Arrange
-        using var reader = new StringReader("FROM mysql:8.4.13@sha256:" + Digest + " AS mysql84");
+        using var reader = new StringReader("services:\n  mysql84:\n    image: mysql:8.4.13@sha256:" + Digest);
         var images = (IDictionary<string, string>)GraphDatabaseImages.Parse(reader);
 
         // Act

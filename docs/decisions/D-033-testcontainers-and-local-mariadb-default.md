@@ -1,7 +1,7 @@
 ---
 id: D-033
 status: implemented
-date: 2026-11-29
+date: 2026-12-11
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -9,7 +9,7 @@ scope: "Test-only MariaDB container ownership, isolated native databases and loc
 supersedes: []
 superseded-by: []
 amends: []
-amended-by: []
+amended-by: [D-077]
 madr-version: "4.0.0"
 doka-profile-version: "1.0"
 ---
@@ -245,13 +245,17 @@ this record could advance to `implemented`.
 - 2026-11-29: Status changed from accepted to implemented.
 - 2026-11-29: Updated the expected server versions to the current MariaDB patch
   releases of the pinned images; the decision is unchanged.
+- 2026-12-11: D-077 amended this decision: the fixtures read the pinned images
+  from the `image:` of the services in `docker/compose.yml`;
+  `docker/database-images.Dockerfile` is removed. The Decision Outcome above
+  describes the replaced image source.
 
 ### Implementation References
 
 - [Central test dependency](../../Directory.Packages.props),
   [native test project](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj)
   and [locked test graph](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/packages.lock.json).
-- [Pinned image catalog](../../docker/database-images.Dockerfile)
+- [Pinned image catalog](../../docker/compose.yml)
   and [target resolver](../../tests/Shared/MySql/MariaDbTarget.cs).
 - [Module container owner](../../tests/Shared/MySql/MariaDbGraphServer.cs)
   and [assembly/database lifecycle and parallelism](../../tests/Shared/MySql/GraphDatabaseFixture.cs).

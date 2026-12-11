@@ -76,7 +76,22 @@
 | Setting | Value | Reason |
 | --- | --- | --- |
 | Source | GitHub Actions | `api-reference.yml` deploys the API reference site from the release workflow |
-| Environment `github-pages`, deployment branches | selected branches, exactly `main` | the release workflow runs on `main`; no other branch can deploy the site |
+| Environment `github-pages`, deployment branches | selected branches, exactly `main` | the release workflow and `.github/workflows/api-reference.yml` deploy from `main`; a release run on another line hands the deployment over to a run of `api-reference.yml` on `main`, so no other branch can deploy the site |
+
+The site is built from a released tag, with the quality dashboard of
+`.github/quality-dashboard.json` built from the evidence in the release
+assets; the highest stable release owns the site. To build the site of a
+released tag again, for example after the dashboard settings changed or after
+a failed `api-reference` job, start `api-reference.yml` on `main` with the
+tag; the first command reads the tag of the newest release:
+
+```sh
+site_tag="$(gh release list --repo doka-labs/Doka.EntityFrameworkCore.Graph --limit 1 --json tagName --jq '.[0].tagName')"
+gh workflow run api-reference.yml --repo doka-labs/Doka.EntityFrameworkCore.Graph --ref main -f tag="${site_tag}"
+```
+
+Expected: a run of `.github/workflows/api-reference.yml` on `main` that builds
+and deploys the site of that tag.
 
 ## Read-only confirmation
 

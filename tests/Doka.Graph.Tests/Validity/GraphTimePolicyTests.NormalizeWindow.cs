@@ -288,10 +288,18 @@ public sealed partial class GraphTimePolicyTests
     }
 
     [Fact]
-    public void NormalizeWindow_NormalUtcNowAndTheExistingUtcConverter_NeedNoPrecisionPreparation()
+    public void NormalizeWindow_SubMicrosecondUtcTimeAndTheExistingUtcConverter_NeedNoPrecisionPreparation()
     {
         // Arrange
-        var input = DateTime.UtcNow.ToUniversalTime();
+        var input = new DateTime(
+            2026,
+            12,
+            11,
+            8,
+            30,
+            15,
+            DateTimeKind.Utc).AddTicks(1_234_567);
+
         var end = input.AddSeconds(1);
         var window = new GraphTimeWindow(input, end);
 
@@ -303,8 +311,7 @@ public sealed partial class GraphTimePolicyTests
         var actualEnd = Assert.IsType<DateTime>(result.End);
         Assert.Equal(DateTimeKind.Utc, actualStart.Kind);
         Assert.Equal(DateTimeKind.Utc, actualEnd.Kind);
-        Assert.InRange(input.Ticks - actualStart.Ticks, 0, 9);
-        Assert.InRange(end.Ticks - actualEnd.Ticks, 0, 9);
-        Assert.True(actualStart < actualEnd);
+        Assert.Equal(input.Ticks - 7, actualStart.Ticks);
+        Assert.Equal(end.Ticks - 7, actualEnd.Ticks);
     }
 }

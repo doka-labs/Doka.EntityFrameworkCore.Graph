@@ -2,9 +2,9 @@
 # doka-labs/workflows; edit those files instead.
 version: 2
 updates:
-  - package-ecosystem: docker
+  - package-ecosystem: docker-compose
     target-branch: main
-    # WHY: The database images in docker/database-images.Dockerfile are digest-pinned, so a fixed image
+    # WHY: The database images in docker/compose.yml are digest-pinned, so a fixed image
     # reaches the tests only through a proposed new digest. Each engine line is a deliberate test target;
     # only patches within a line are proposed.
     directory: /docker

@@ -16,13 +16,12 @@ internal static partial class GraphCompiledModelBindings
 
         for (var accessOrdinal = 0; accessOrdinal < accessCount; accessOrdinal++)
         {
-            var accessType = model.FindAnnotation(AccessTypeAnnotationName(accessOrdinal))
-                    ?.Value as Type
+            var accessToken = AccessTypeToken(model, accessOrdinal)
                 ?? throw Invalid("A node-index inventory has no known access type.");
 
             var matches = definitions
                 .EnumerateArray()
-                .Where(definition => ProfileReader.Text(definition[0]) == TypeToken(accessType))
+                .Where(definition => ProfileReader.Text(definition[0]) == accessToken)
                 .ToArray();
 
             if (matches.Length != 1)
@@ -89,7 +88,7 @@ internal static partial class GraphCompiledModelBindings
         HashSet<string> consumed
     )
     {
-        // WHY: A type token is authorized only by its actual matching generated Type annotation.
+        // WHY: A manifest key-type token is authorized only by its matching generated key-type annotation.
         for (var indexOrdinal = 0; indexOrdinal < records.Length; indexOrdinal++)
         {
             var typeName = GraphNodeIndexModelAnnotations.TypeName(accessOrdinal, indexOrdinal);
@@ -106,8 +105,13 @@ internal static partial class GraphCompiledModelBindings
                 continue;
             }
 
-            if (actual?.Value is not Type keyType
-                || TypeToken(keyType) != ProfileReader.Text(token))
+            if (actual?.Value switch
+                {
+                    string keyToken => keyToken,
+                    Type keyType => TypeToken(keyType),
+                    _ => null,
+                }
+                != ProfileReader.Text(token))
             {
                 throw Invalid("An ordered sort-key token lacks its actual generated type authority.");
             }

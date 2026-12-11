@@ -5,7 +5,7 @@ This file adds what applies to Doka.EntityFrameworkCore.Graph only.
 
 ## Prerequisites
 
-- The .NET SDK that `global.json` pins (10.0.404, without roll-forward).
+- The .NET SDK that `global.json` pins (10.0.405, without roll-forward).
 - Docker, for the database tests, the samples and the benchmarks.
   Testcontainers starts and removes the servers itself. Native SQL Server runs
   need an x64 container host.
@@ -29,7 +29,7 @@ dotnet test --project tests/Doka.Graph.Tests --configuration Release --no-build
 ```
 
 The native MySQL and MariaDB tests run once per engine of
-`docker/database-images.Dockerfile`, selected with `DOKA_GRAPH_TEST_TARGET`:
+`docker/compose.yml`, selected with `DOKA_GRAPH_TEST_TARGET`:
 
 ```sh
 DOKA_GRAPH_TEST_TARGET=mysql84 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Tests --configuration Release --no-build

@@ -3,7 +3,7 @@
 Use the .NET 10 SDK pinned by [global.json](../global.json). Native database tests
 use xUnit v3 and Testcontainers and require a running Docker engine. Server
 images are pinned in the shared
-[database image catalog](../docker/database-images.Dockerfile).
+[database image catalog](../docker/compose.yml).
 
 ## Dependency update policy
 
@@ -19,9 +19,9 @@ Run `dotnet tool restore` from the repository root. Normal test execution still
 does not collect coverage or invoke the report tool automatically. Dependabot
 configuration adds update proposals, not a CI or release workflow.
 
-The NestedSet coexistence project uses the published MySql adapter 10.4.0, whose
-provider range `[10.7.0,10.8.0)` admits the selected Doka 10.7.0 baseline. Its
-actual dependency graph selects MySqlConnector 3.0.0 and EF Core 10.0.15. The
+The NestedSet coexistence project uses the published MySql adapter 10.4.1, whose
+provider range `[10.7.1,10.8.0)` admits the selected Doka 10.7.1 baseline. Its
+actual dependency graph selects MySqlConnector 3.0.0 and EF Core 10.0.16. The
 coexistence tests run both registration orders on all six native profiles,
 without range overrides or suppressed diagnostics.
 
@@ -150,7 +150,7 @@ PostgreSQL 15 through 18; it excludes secondary SQL Server. Explicit aliases
 select SQL Server on a supported x64 container host. The migration selector does
 not rewrite another suite's environment or change its native selection.
 
-The optional project references the four SafeMigrations 10.7.3 adapters only for
+The optional project references the four SafeMigrations 10.7.4 adapters only for
 qualification. Its registration tests inspect actual package-generated design
 references, and native cases use real runtime registration and generated
 migrations. Script-generation assertions do not claim to have executed a script.
@@ -161,7 +161,7 @@ The ordinary suite explicitly stages host-owned principal keys before populated
 SQLite upgrades. It also keeps the direct one-step EF rebuild defect as an exact
 negative control. The ordinary EF generator's rejection of cyclic private-table
 retirement is a separate exact boundary control. Positive SQLite lifecycle
-checks use SafeMigrations 10.7.3 for that optional cyclic schema and retain
+checks use SafeMigrations 10.7.4 for that optional cyclic schema and retain
 populated adjacency, host data, catalogs, history and registration-order checks.
 An expected ordinary-EF rejection does not qualify a successful retirement. See
 the [migration
@@ -171,7 +171,7 @@ boundaries](../docs/guides/migrations.md#current-provider-limits).
 
 ## External transport qualification
 
-The selected dependency baseline uses Doka.EntityFrameworkCore.MySql 10.7.0 and
+The selected dependency baseline uses Doka.EntityFrameworkCore.MySql 10.7.1 and
 MySqlConnector 3.0.0. A dependency edit alone is not native qualification.
 The earlier fixed `BINARY(16)`/`byte[]` provider mapping defect is repaired in
 Doka. Graph now requires exact-byte success for host and private-proof
@@ -282,7 +282,7 @@ jobs. Its test project checks declarations, model qualification and command
 policy without Docker. Actual generated-process Dry execution runs in the tooling
 test project, and a Dry result is execution evidence rather than steady-state timing.
 
-All six shipping projects are locally packable as `10.0.0-rc.1`. After a Release
+All six shipping projects are locally packable as `10.0.0-rc.2`. After a Release
 build, pack each selected `src/<package>/<package>.csproj` using `dotnet pack`
 with `--no-build --no-restore --configuration Release --output <directory>`.
 The package check of `doka-labs/workflows` compares every package with

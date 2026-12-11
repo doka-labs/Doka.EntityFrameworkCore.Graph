@@ -154,7 +154,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
                 _scope.Boundary.RecordNativeCommandFailure(failure);
             }
         }
-        catch (Exception)
+        catch
         {
             // WHY: Optional origin evidence must not replace the native primary when its lease changed.
         }

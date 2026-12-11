@@ -71,14 +71,14 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>The reachable origin/destination relation.</returns>
     public GraphConnectionQuery<TGraphKey, TNodeKey> ConnectionsFrom(
         Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>> sourceNodes
-    ) => Connections(sourceNodes, GraphTraversalDirection.Forward, false);
+    ) => Connections(sourceNodes, GraphTraversalDirection.Forward, GraphSelfPairs.Excluded);
 
     /// <summary>Selects reachable pairs whose destinations satisfy a native population predicate.</summary>
     /// <param name="targetNodes">The native destination selection.</param>
     /// <returns>The reachable origin/destination relation.</returns>
     public GraphConnectionQuery<TGraphKey, TNodeKey> ConnectionsTo(
         Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>> targetNodes
-    ) => Connections(targetNodes, GraphTraversalDirection.Reverse, false);
+    ) => Connections(targetNodes, GraphTraversalDirection.Reverse, GraphSelfPairs.Excluded);
 
     /// <summary>Selects distinct direct successors under traversal admission.</summary>
     /// <param name="start">The required anchor.</param>
@@ -161,11 +161,17 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     private GraphConnectionQuery<TGraphKey, TNodeKey> Connections(
         Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>> predicate,
         GraphTraversalDirection direction,
-        bool include
+        GraphSelfPairs selfPairs
     )
     {
         ArgumentNullException.ThrowIfNull(predicate);
-        var request = CreateSetRequest(GraphSetKind.Connections, [], predicate, include, direction);
+        var request = CreateSetRequest(
+            GraphSetKind.Connections,
+            [],
+            predicate,
+            selfPairs is GraphSelfPairs.All,
+            direction,
+            selfPairs is GraphSelfPairs.Cyclic);
 
         var plan = CreateSetPlan<GraphConnectionPair<TGraphKey, TNodeKey>>(request);
 
@@ -176,6 +182,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
 
         return new GraphConnectionQuery<TGraphKey, TNodeKey>(
             plan,
+            selfPairs,
             value => Connections(predicate, direction, value));
     }
 
@@ -192,7 +199,8 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
         IReadOnlyList<TNodeKey> anchors,
         LambdaExpression? predicate,
         bool include,
-        GraphTraversalDirection direction
+        GraphTraversalDirection direction,
+        bool cyclicSelfPairs = false
     )
     {
         Binding.Validate();
@@ -219,7 +227,8 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
                 ? []
                 : _edgeDataPredicates,
             direction,
-            _asOfUtc);
+            _asOfUtc,
+            cyclicSelfPairs: cyclicSelfPairs);
     }
 
     private GraphQueryPlan<T> CreateSetPlan<T>(
@@ -324,6 +333,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
             request.Kind.ToString(),
             request.Direction.ToString(),
             request.IncludeAnchor.ToString(),
+            request.CyclicSelfPairs.ToString(),
             request.ExplicitStructural.ToString(),
             request.AsOfUtc?.Ticks.ToString(CultureInfo.InvariantCulture) ?? "",
             typeof(TGraphKey).FullName ?? "",

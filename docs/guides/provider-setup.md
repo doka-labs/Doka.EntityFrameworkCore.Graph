@@ -4,9 +4,9 @@ Register the matching Graph adapter on the Host's native EF provider builder.
 All examples target .NET 10 and EF Core 10. The Host owns connection settings,
 entity mapping, migrations, transaction lifetime and retry policy.
 
-The joint MySQL/MariaDB adapter requires Doka 10.7.0 within its declared
-`[10.7.0,10.8.0)` compatibility range and MySqlConnector 3.0.0 within
-`[3.0.0,4.0.0)`. The shared EF dependency floor is 10.0.15; .NET 11 provider and
+The joint MySQL/MariaDB adapter requires Doka 10.7.1 within its declared
+`[10.7.1,10.8.0)` compatibility range and MySqlConnector 3.0.0 within
+`[3.0.0,4.0.0)`. The shared EF dependency floor is 10.0.16; .NET 11 provider and
 framework lines are excluded. These are package requirements. Doka 10.6.4
 repairs accepted `byte[]` properties stored in fixed `BINARY(16)`; this reader
 correction does not require a database schema rewrite. Regenerate existing
@@ -39,6 +39,19 @@ on the same context. Graph roles reuse the existing EF mappings and converters.
 Do not substitute a different collation for an opaque identity merely to reuse a
 sample. For example, the SCIM sample preserves case and trailing spaces in IDs,
 while its MariaDB display values use `utf8mb4_unicode_ci`.
+
+A library that builds on Graph can ask whether the host registered it before
+the model is built, without a connection or a service provider:
+
+```csharp
+if (GraphRegistration.IsGraphRegistered(optionsBuilder.Options))
+{
+    // Configure the graph mapping.
+}
+```
+
+The answer covers only the registration through `UseGraphs()`. Model
+finalization and graph access still validate the provider and the model.
 
 On SQL Server, map a `varchar` or `char` column whose collation uses another
 code page than the database collation with Unicode parameters:
