@@ -25,7 +25,7 @@ internal sealed class GraphWindowSetAvailabilitySource : IGraphJourneyAvailabili
         return ValueTask.FromResult<IGraphJourneyAvailabilityCursor>(new Cursor(_windows, demand, execution));
     }
 
-    private sealed class Cursor : IGraphJourneyAvailabilityCursor
+    private sealed class Cursor : IGraphJourneyAvailabilityCursor, IDisposable
     {
         private readonly GraphTickRange _demand;
         private readonly GraphExecutionScope _execution;
@@ -63,6 +63,8 @@ internal sealed class GraphWindowSetAvailabilitySource : IGraphJourneyAvailabili
             _index = low;
             Coverage = new GraphJourneyTemporalCoverage(demand, demand.StartInclusive, false);
         }
+
+        public void Dispose() => _disposed = true;
 
         public GraphJourneyTemporalCoverage Coverage { get; private set; }
 
@@ -140,7 +142,7 @@ internal sealed class GraphWindowSetAvailabilitySource : IGraphJourneyAvailabili
 
         public ValueTask DisposeAsync()
         {
-            _disposed = true;
+            Dispose();
 
             return ValueTask.CompletedTask;
         }

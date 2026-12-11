@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// Reads stable bounded original pages, charges candidates, then evaluates native admission in batches.
 /// </summary>
 internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>, IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>
+    : IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>, IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>, IDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -45,6 +45,17 @@ internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey
 
     /// <summary>Gets the feature page corresponding exactly to the most recently returned edge batch.</summary>
     private MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>.Page? CurrentFeatures { get; set; }
+
+    public void Dispose()
+    {
+        var failure = GraphReadCleanup.Capture(_prefetched, null);
+        _prefetched = null;
+        failure = GraphReadCleanup.Capture(CurrentFeatures, failure);
+        CurrentFeatures = null;
+        failure = GraphReadCleanup.Capture(_address, failure);
+        _disposed = true;
+        GraphReadCleanup.Throw(failure);
+    }
 
     IGraphFeaturePage<TNodeKey>? IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>.CurrentFeatures => CurrentFeatures;
 
@@ -175,13 +186,7 @@ internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey
 
     public ValueTask DisposeAsync()
     {
-        var failure = GraphReadCleanup.Capture(_prefetched, null);
-        _prefetched = null;
-        failure = GraphReadCleanup.Capture(CurrentFeatures, failure);
-        CurrentFeatures = null;
-        failure = GraphReadCleanup.Capture(_address, failure);
-        _disposed = true;
-        GraphReadCleanup.Throw(failure);
+        Dispose();
 
         return ValueTask.CompletedTask;
     }

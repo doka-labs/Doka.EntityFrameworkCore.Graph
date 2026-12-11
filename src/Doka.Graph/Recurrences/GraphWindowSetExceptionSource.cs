@@ -33,7 +33,7 @@ internal sealed class GraphWindowSetExceptionSource : IGraphRecurrenceExceptionS
     }
 
     /// <summary>Retains a canonical-set reference and read position without copying its historical relation.</summary>
-    private sealed class Cursor : IGraphRecurrenceExceptionCursor
+    private sealed class Cursor : IGraphRecurrenceExceptionCursor, IDisposable
     {
         private readonly int _batchSize;
         private readonly GraphTickRange _coverage;
@@ -76,6 +76,9 @@ internal sealed class GraphWindowSetExceptionSource : IGraphRecurrenceExceptionS
 
             _index = low;
         }
+
+        /// <inheritdoc />
+        public void Dispose() => _disposed = true;
 
         /// <inheritdoc />
         public ValueTask<GraphWindowBatch?> ReadAsync(
@@ -139,10 +142,9 @@ internal sealed class GraphWindowSetExceptionSource : IGraphRecurrenceExceptionS
             }
         }
 
-        /// <inheritdoc />
         public ValueTask DisposeAsync()
         {
-            _disposed = true;
+            Dispose();
 
             return ValueTask.CompletedTask;
         }

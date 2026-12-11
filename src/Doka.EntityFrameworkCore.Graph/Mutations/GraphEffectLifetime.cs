@@ -122,6 +122,9 @@ internal sealed class GraphEffectLifetime
         public async ValueTask DisposeAsync() => await _operation.ConfigureAwait(false);
     }
 
+    // WHY: Release awaits owned asynchronous resources, such as readers, enumerators, sessions or cleanup commands, and
+    // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
+    // offers only DisposeAsync.
     private sealed class Reader<T> : IAsyncEnumerator<T>
     {
         private readonly GraphEffectLifetime _lifetime;

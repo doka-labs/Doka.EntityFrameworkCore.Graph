@@ -24,7 +24,7 @@ internal sealed class GraphDurationProfileSource : IGraphDurationContributionSou
         return ValueTask.FromResult<IGraphDurationContributionCursor>(new Cursor(_profile, demand, execution));
     }
 
-    private sealed class Cursor : IGraphDurationContributionCursor
+    private sealed class Cursor : IGraphDurationContributionCursor, IDisposable
     {
         private readonly GraphTickRange _demand;
         private readonly GraphExecutionScope _execution;
@@ -43,6 +43,8 @@ internal sealed class GraphDurationProfileSource : IGraphDurationContributionSou
             _execution = execution;
             Coverage = new GraphJourneyTemporalCoverage(demand, demand.StartInclusive, false);
         }
+
+        public void Dispose() => _disposed = true;
 
         public GraphJourneyTemporalCoverage Coverage { get; private set; }
 
@@ -118,7 +120,7 @@ internal sealed class GraphDurationProfileSource : IGraphDurationContributionSou
 
         public ValueTask DisposeAsync()
         {
-            _disposed = true;
+            Dispose();
 
             return ValueTask.CompletedTask;
         }

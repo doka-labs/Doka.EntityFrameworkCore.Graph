@@ -5,6 +5,33 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
     private sealed partial class SaveUnit
     {
         /// <inheritdoc />
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            var failure = ReleaseOwned(null);
+
+            if (_reservedResolved != 0)
+            {
+                var reserved = _reservedResolved;
+                _reservedResolved = 0;
+                failure = MySqlGraphMutationCleanup.Release(_scope!.Boundary, Execution, reserved, failure);
+            }
+
+            failure = ReleaseParticipation(failure);
+            failure = Disposed(_plan, failure);
+            _observations.Clear();
+            _effects.Clear();
+            _effectByEntry.Clear();
+            _bindings.Clear();
+            GraphReadCleanup.Throw(failure);
+        }
+
+        /// <inheritdoc />
         public ValueTask QuiesceAsync(
             Exception? primary
         )
@@ -149,31 +176,9 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             }
         }
 
-        /// <inheritdoc />
         public ValueTask DisposeAsync()
         {
-            if (_disposed)
-            {
-                return ValueTask.CompletedTask;
-            }
-
-            _disposed = true;
-            var failure = ReleaseOwned(null);
-
-            if (_reservedResolved != 0)
-            {
-                var reserved = _reservedResolved;
-                _reservedResolved = 0;
-                failure = MySqlGraphMutationCleanup.Release(_scope!.Boundary, Execution, reserved, failure);
-            }
-
-            failure = ReleaseParticipation(failure);
-            failure = Disposed(_plan, failure);
-            _observations.Clear();
-            _effects.Clear();
-            _effectByEntry.Clear();
-            _bindings.Clear();
-            GraphReadCleanup.Throw(failure);
+            Dispose();
 
             return ValueTask.CompletedTask;
         }
