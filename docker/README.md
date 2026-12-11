@@ -20,9 +20,9 @@ amd64-only manifests.
 | `postgres17` | `postgres:17.12-bookworm` | the same |
 | `postgres18` | `postgres:18.7-bookworm` | the same |
 | `postgres19` | `postgres:19.0-bookworm` | the same |
-| `sqlserver2019` | `mcr.microsoft.com/mssql/server:2019-CU32-GDR13-ubuntu-20.04` | provider and migration tests on an x64 host |
+| `sqlserver2019` | `mcr.microsoft.com/mssql/server:2019-CU32-GDR14-ubuntu-20.04` | provider and migration tests on an x64 host |
 | `sqlserver2022` | `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04` | the same |
-| `sqlserver2025` | `mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04` | the same |
+| `sqlserver2025` | `mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04` | the same |
 
 ## How tests use the images
 

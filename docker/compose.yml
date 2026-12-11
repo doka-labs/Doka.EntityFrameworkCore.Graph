@@ -219,7 +219,7 @@ services:
       start_period: 10s
 
   sqlserver2019:
-    image: mcr.microsoft.com/mssql/server:2019-CU32-GDR13-ubuntu-20.04@sha256:debdc21628cddd1a4433371c601c8dee9bad3533ae8b18fe9dc8c5596368b10d
+    image: mcr.microsoft.com/mssql/server:2019-CU32-GDR14-ubuntu-20.04@sha256:e3c2c8911e8f28802fc739927755be889bb28576442a639275f2cf6c4a3dce5e
     platform: linux/amd64
     environment:
       ACCEPT_EULA: "Y"
@@ -255,7 +255,7 @@ services:
       start_period: 60s
 
   sqlserver2025:
-    image: mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04@sha256:05644dad1266ca3d445d1e8f6d2ebb9a6a03df9a39376e0f7b48917356dca9d9
+    image: mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901
     platform: linux/amd64
     environment:
       ACCEPT_EULA: "Y"
