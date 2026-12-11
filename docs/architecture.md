@@ -540,7 +540,7 @@ flowchart LR
 | `Adjacency` | [D-040](decisions/D-040-positive-native-compact-identities.md), [D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md), [D-057](decisions/D-057-shared-relational-provider-execution.md) |
 | `Costs` | [D-052](decisions/D-052-public-native-cost-execution.md) |
 | `Data` | - |
-| `Design` | [D-028](decisions/D-028-runtime-and-generated-graph-model-metadata.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-040](decisions/D-040-positive-native-compact-identities.md), [D-041](decisions/D-041-finite-host-read-proof-coverage.md), [D-043](decisions/D-043-retained-native-creation-facts.md) |
+| `Design` | [D-028](decisions/D-028-runtime-and-generated-graph-model-metadata.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-040](decisions/D-040-positive-native-compact-identities.md), [D-041](decisions/D-041-finite-host-read-proof-coverage.md), [D-043](decisions/D-043-retained-native-creation-facts.md), [D-076](decisions/D-076-type-token-model-annotations.md) |
 | `Diagnostics` | [D-058](decisions/D-058-native-logical-operation-telemetry.md) |
 | `Durations` | - |
 | `Edges` | - |
@@ -549,9 +549,9 @@ flowchart LR
 | `Instances` | - |
 | `Journeys` | [D-054](decisions/D-054-public-native-journeys.md) |
 | `Maintenance` | [D-059](decisions/D-059-online-rebuild-capture-set.md) |
-| `Mapping` | [D-001](decisions/D-001-mapping-metadata-ownership-and-lifetimes.md), [D-026](decisions/D-026-typed-ef-roles-and-model-qualification.md), [D-028](decisions/D-028-runtime-and-generated-graph-model-metadata.md), [D-037](decisions/D-037-common-failures-and-boundary-metadata.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-041](decisions/D-041-finite-host-read-proof-coverage.md), [D-043](decisions/D-043-retained-native-creation-facts.md) |
+| `Mapping` | [D-001](decisions/D-001-mapping-metadata-ownership-and-lifetimes.md), [D-026](decisions/D-026-typed-ef-roles-and-model-qualification.md), [D-028](decisions/D-028-runtime-and-generated-graph-model-metadata.md), [D-037](decisions/D-037-common-failures-and-boundary-metadata.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-041](decisions/D-041-finite-host-read-proof-coverage.md), [D-043](decisions/D-043-retained-native-creation-facts.md), [D-076](decisions/D-076-type-token-model-annotations.md) |
 | `Mutations` | [D-003](decisions/D-003-bounded-input-and-command-batches.md), [D-051](decisions/D-051-public-atomic-mutations-and-effects.md), [D-053](decisions/D-053-public-native-temporal-validity.md), [D-057](decisions/D-057-shared-relational-provider-execution.md), [D-058](decisions/D-058-native-logical-operation-telemetry.md), [D-059](decisions/D-059-online-rebuild-capture-set.md), [D-063](decisions/D-063-qualified-bulk-and-delta-representations.md) |
-| `NodeIndexes` | [D-070](decisions/D-070-optional-node-index-ownership.md) |
+| `NodeIndexes` | [D-070](decisions/D-070-optional-node-index-ownership.md), [D-076](decisions/D-076-type-token-model-annotations.md) |
 | `Nodes` | - |
 | `Proofs` | [D-041](decisions/D-041-finite-host-read-proof-coverage.md), [D-042](decisions/D-042-explicit-host-save-coordination.md), [D-045](decisions/D-045-authoritative-native-read-inputs-and-results.md), [D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md), [D-057](decisions/D-057-shared-relational-provider-execution.md) |
 | `Properties` | - |

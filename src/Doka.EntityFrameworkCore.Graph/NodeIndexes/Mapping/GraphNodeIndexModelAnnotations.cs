@@ -1,6 +1,6 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Publishes actual configured sort-key types without resolving manifest-controlled CLR names.</summary>
+/// <summary>Publishes the configured sort-key type tokens of each access inventory.</summary>
 internal static class GraphNodeIndexModelAnnotations
 {
     internal const string InventoryPrefix = "Doka:Graph:NodeIndexInventory:";
@@ -33,7 +33,8 @@ internal static class GraphNodeIndexModelAnnotations
             model.RemoveAnnotation(name);
         }
 
-        // WHY: Scalar Type annotations let EF generate typeof expressions and namespaces from actual types.
+        // WHY: EF migration generation writes a Type annotation as typeof without importing its namespace. Type
+        // tokens name their assembly and generate as plain string literals.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var accessOrdinal = 0; accessOrdinal < descriptors.Count; accessOrdinal++)
         {
@@ -57,7 +58,9 @@ internal static class GraphNodeIndexModelAnnotations
             {
                 if (indexes[indexOrdinal].SortKeyType is { } keyType)
                 {
-                    model.SetAnnotation(TypeName(accessOrdinal, indexOrdinal), keyType);
+                    model.SetAnnotation(
+                        TypeName(accessOrdinal, indexOrdinal),
+                        GraphCompiledModelBindings.TypeToken(keyType));
                 }
             }
         }

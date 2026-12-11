@@ -11,8 +11,9 @@ internal static class GraphModelMapping
         GraphPendingModelBindings pending
     )
     {
-        // WHY: Native EF generation tracks namespaces for scalar Type annotations, but not
-        // Type[] elements. Publish the same closed inventory as count plus canonical ordinal Types.
+        // WHY: EF migration generation writes a Type annotation as typeof without importing its namespace, so a
+        // snapshot can fail to build or bind a same-name host type. Publish the closed inventory as count plus
+        // canonical ordinal type tokens, which name their assembly and generate as plain string literals.
         var mutable = (IMutableModel)model;
         var previous = model
             .GetAnnotations()
@@ -36,7 +37,7 @@ internal static class GraphModelMapping
         {
             mutable.SetAnnotation(
                 GraphCompiledModelBindings.AccessTypeAnnotationName(index),
-                pending.Descriptors[index].AccessType);
+                GraphCompiledModelBindings.TypeToken(pending.Descriptors[index].AccessType));
 
             if (pending.Descriptors[index].HostReadProofs.Count > 0)
             {

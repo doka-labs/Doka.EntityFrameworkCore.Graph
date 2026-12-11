@@ -173,6 +173,10 @@ public sealed partial class GraphHostProofModelIndexTests
             "invalid-access" => "typeof(string)",
             "null-access" => "null",
             "wrong-entry-type" => "\"wrong\"",
+            "duplicate-inventory-token" => Quoted(typeof(SelectedGraph)),
+            "foreign-inventory-token" => Quoted(typeof(ForeignGraph)),
+            "non-access-token" => Quoted(typeof(string)),
+            "unloadable-token" => "\"Doka.Missing:Doka.Missing.Graph\"",
             _ => null,
         };
 

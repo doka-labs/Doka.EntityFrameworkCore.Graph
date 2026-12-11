@@ -26,13 +26,9 @@ internal static partial class GraphCompiledModelBindings
 
         for (var index = 0; index < count; index++)
         {
-            if (model.FindAnnotation(AccessTypeAnnotationName(index))
-                    ?.Value is not Type accessType)
-            {
-                throw Invalid("A host-read inventory ordinal has no actual caller-known access type.");
-            }
+            var token = AccessTypeToken(model, index)
+                ?? throw Invalid("A host-read inventory ordinal has no actual caller-known access type.");
 
-            var token = TypeToken(accessType);
             var matches = definitions
                 .EnumerateArray()
                 .Where(definition => definition[0]
