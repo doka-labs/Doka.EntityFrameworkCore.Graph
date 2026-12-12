@@ -41,13 +41,14 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
             GraphSetKind.Connections,
             [],
             request.SourcePredicate ?? all,
-            request.IncludeSelf,
+            request.SelfPairs is GraphSelfPairs.All,
             request.ExplicitStructural,
             [],
             [],
             [],
             [],
-            asOfUtc: request.AsOfUtc);
+            asOfUtc: request.AsOfUtc,
+            cyclicSelfPairs: request.SelfPairs is GraphSelfPairs.Cyclic);
 
         if (request.Options is not null)
         {

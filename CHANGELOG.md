@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `Doka.EntityFrameworkCore.Graph`: `IncludingCyclicSelfPairs()` on
+  `GraphReachabilityDeltaRequest` reports a self pair as added or removed when a
+  mutation group closes or opens the last path of at least one edge back to the
+  node, with the meaning it has for `ConnectionsFrom` and `ConnectionsTo`.
+  Combining it with `IncludingSelfPairs()` throws `InvalidOperationException`.
+
 ## [10.0.0-rc.2] - 2026-12-11
 
 ### Added

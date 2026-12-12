@@ -24,6 +24,9 @@
     <Compile Include="../Shared/GraphScaleOutcome.cs" Link="Scalability/GraphScaleOutcome.cs" />
     <Compile Include="../Shared/GraphScaleStage.cs" Link="Scalability/GraphScaleStage.cs" />
     <Compile Include="../Shared/GraphScaleExpectations.cs" Link="Scalability/GraphScaleExpectations.cs" />
+    <Compile Include="../Shared/GraphCyclicSelfPairDeltaScenario.cs" Link="Mutations/GraphCyclicSelfPairDeltaScenario.cs" />
+    <Compile Include="../Shared/GraphCyclicDeltaAccess.cs" Link="Mutations/GraphCyclicDeltaAccess.cs" />
+    <Compile Include="../Shared/GraphCyclicDeltaObservation.cs" Link="Mutations/GraphCyclicDeltaObservation.cs" />
   </ItemGroup>
 
   <ItemGroup Label="Shared comparison workload choices">
