@@ -55,6 +55,10 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
         }
     }
 
+    /// <summary>Returns the only temporal restriction if the complete owner scan validated it.</summary>
+    internal GraphRelationalIntervalPredicate? SingleEdgeInterval(GraphSourceDescriptor edge)
+        => _restricted.Count == 0 && _intervals.Count == 1 ? _intervals.GetValueOrDefault(edge) : null;
+
     /// <summary>Gets exact SQL-root receipts produced by this live published temporal owner.</summary>
     internal IReadOnlySet<Expression> KnownRoots => _tables.KnownRoots;
 

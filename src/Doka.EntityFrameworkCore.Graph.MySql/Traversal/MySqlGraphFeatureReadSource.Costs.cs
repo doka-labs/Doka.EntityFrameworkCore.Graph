@@ -27,7 +27,8 @@ internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, T
             cost,
             (from.Exists, from.Claims),
             (to.Exists, to.Claims),
-            _source.Identity.Nodes.Count > 1);
+            _source.Identity.Nodes.Count > 1,
+            _source.Identity.Nodes is [var node] && GraphPathLayout.Covers<TNodeKey>(node, source));
 
         var invalid = await violations.AnyAsync(cancellationToken).ConfigureAwait(false);
         _session.Validate(cancellationToken);

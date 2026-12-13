@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup Label="Shared Arrange resource ownership">
+    <Compile Include="../Shared/GraphPathWindowScenario.cs" Link="Queries/GraphPathWindowScenario.cs" />
     <Compile Include="../Shared/GraphTestResources.cs" Link="Infrastructure/GraphTestResources.cs" />
   </ItemGroup>
 

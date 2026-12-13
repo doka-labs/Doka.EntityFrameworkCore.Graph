@@ -7,6 +7,11 @@ internal static class GraphRelationalSourceQuery
     private static readonly MethodInfo s_whereMethod = QueryMethod(nameof(Queryable.Where), 1);
     private static readonly MethodInfo s_selectMethod = QueryMethod(nameof(Queryable.Select), 2);
 
+    /// <summary>Escapes literal identifier braces before EF formats a named-parameter SQL root.</summary>
+    internal static string SqlRootLiteral(string sql) => sql
+        .Replace("{", "{{", StringComparison.Ordinal)
+        .Replace("}", "}}", StringComparison.Ordinal);
+
     /// <summary>Creates a detached root without materializing an entity or transferring Host lifetime.</summary>
     internal static IQueryable Root(
         DbContext context,

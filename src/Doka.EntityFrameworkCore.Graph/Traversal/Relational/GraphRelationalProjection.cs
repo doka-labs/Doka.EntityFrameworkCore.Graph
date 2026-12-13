@@ -9,6 +9,13 @@ internal static partial class GraphRelationalProjection
 {
     private static readonly ConditionalWeakTable<GraphKeyDescriptor, KeyParts> s_parts = new();
     private static readonly ConditionalWeakTable<Type, Func<object?, Expression>> s_parameterFactories = new();
+    private static readonly ConditionalWeakTable<Type, MethodInfo> s_properties = new();
+
+    // WHY: Name-based Expression.Call scans EF's overloads per column. Cache only the method,
+    // never an expression that could retain a row, query provider or context.
+    private static readonly MethodInfo s_propertyMethod =
+        ((MethodCallExpression)((Expression<Func<object, int>>)(row => EF.Property<int>(row, "Key"))).Body)
+        .Method.GetGenericMethodDefinition();
 
     private static readonly MethodInfo s_captureMethod = typeof(GraphRelationalProjection)
         .GetMethod(nameof(Capture), BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -36,9 +43,7 @@ internal static partial class GraphRelationalProjection
         Expression row,
         IProperty property
     ) => Expression.Call(
-        typeof(EF),
-        nameof(EF.Property),
-        [property.ClrType],
+        s_properties.GetValue(property.ClrType, static type => s_propertyMethod.MakeGenericMethod(type)),
         row,
         Expression.Constant(property.Name));
 

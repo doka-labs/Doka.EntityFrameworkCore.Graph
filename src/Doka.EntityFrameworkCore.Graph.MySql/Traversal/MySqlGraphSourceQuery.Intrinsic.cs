@@ -17,9 +17,7 @@ internal static partial class MySqlGraphSourceQuery
     /// <summary>Escapes literal SQL text before separately constructed FromSql parameter slots are added.</summary>
     internal static string SqlRootLiteral(
         string text
-    ) => text
-        .Replace("{", "{{", StringComparison.Ordinal)
-        .Replace("}", "}}", StringComparison.Ordinal);
+    ) => GraphRelationalSourceQuery.SqlRootLiteral(text);
 
     /// <summary>Renders only the intrinsic row presence selected by the shared physical mapping authority.</summary>
     internal static string? IntrinsicPresenceSqlRoot(

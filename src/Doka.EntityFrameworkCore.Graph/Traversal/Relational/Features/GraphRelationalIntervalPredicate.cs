@@ -85,6 +85,41 @@ internal sealed class GraphRelationalIntervalPredicate
         return new GraphRelationalIntervalPredicate(start, end, presence, instant, false);
     }
 
+    /// <summary>Exposes only physical UTC boundaries after the same comparison normalization as EF.</summary>
+    internal (GraphPropertyDescriptor Start, GraphPropertyDescriptor End, DateTime Instant)? PhysicalBounds()
+    {
+        if (_ticks || _presence is not null || !DirectBoundary(_start) || !DirectBoundary(_end))
+        {
+            return null;
+        }
+
+        return (_start.Properties[0], _end.Properties[0], _instant);
+    }
+
+    /// <summary>Recognizes a direct timestamp column, including the built-in nullable lift.</summary>
+    internal static bool DirectBoundary(GraphRoleDescriptor role)
+    {
+        if (role.Properties is not [var property])
+        {
+            return false;
+        }
+
+        // WHY: SingleInterval lifts non-nullable DateTime columns to DateTime?.
+        // Only the built-in lift preserves the comparison against the physical column.
+        var body = role.Expression?.Body;
+        if (body is UnaryExpression { NodeType: ExpressionType.Convert, Method: null } lift
+            && lift.Type == typeof(DateTime?) && lift.Operand.Type == typeof(DateTime))
+        {
+            body = lift.Operand;
+        }
+
+        return property.NativeFacts is [{ ColumnName: not null }]
+            && (property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?))
+            && body is MemberExpression member
+            && member.Expression == role.Expression!.Parameters[0]
+            && member.Member == property.Metadata.PropertyInfo;
+    }
+
     /// <summary>Preserves the validation of present intervals even outside the queried traversal.</summary>
     internal Task<bool> HasInvalidAsync(
         IQueryable root,

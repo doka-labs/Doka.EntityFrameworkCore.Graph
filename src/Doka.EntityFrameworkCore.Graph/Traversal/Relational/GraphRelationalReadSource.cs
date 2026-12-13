@@ -15,6 +15,8 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
     private bool _adjacencyEligible;
     private bool _borrowed;
     private bool _disposed;
+    private GraphPathWindow<TNodeKey, TEdgeKey, byte>? _paths;
+    private bool _pathsChecked;
     private bool _qualified;
     private GraphRelationalReadSession? _session;
 
@@ -112,6 +114,11 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
             .ConfigureAwait(false);
     }
 
+    void IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>.ValidatePathWindow(
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    ) => GetInitializedSession(execution, cancellationToken);
+
     public async ValueTask<IGraphEdgeCursor<TNodeKey, TEdgeKey>> OpenEdgesAsync(
         TNodeKey canonicalNode,
         GraphTraversalDirection direction,
@@ -121,6 +128,24 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
     {
         var session = await InitializeAsync(execution, cancellationToken)
             .ConfigureAwait(false);
+
+        if (!_pathsChecked)
+        {
+            _pathsChecked = true;
+
+            if (!_borrowed && Request is GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>
+                { Operation: GraphStructuralOperation.ShortestPath, Exploratory: false })
+            {
+                _paths = GraphPathWindow<TNodeKey, TEdgeKey, byte>.Create(Request, this);
+            }
+        }
+
+        if (_paths is not null && await _paths
+                .TryOpenAsync(canonicalNode, direction, execution, cancellationToken)
+                .ConfigureAwait(false) is { } cursor)
+        {
+            return cursor;
+        }
 
         return _prefetch?.Take(canonicalNode, direction)
             ?? new GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>(this, session, canonicalNode, direction);
@@ -135,6 +160,8 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
         }
 
         _disposed = true;
+        var pathFailure = GraphReadCleanup.Capture(_paths, null);
+        _paths = null;
         var session = _session;
         _session = null;
         _adjacency = null;
@@ -142,7 +169,7 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
         var prefetch = _prefetch;
         _prefetch = null;
         var failure = await GraphReadCleanup
-            .CaptureAsync(prefetch, null)
+            .CaptureAsync(prefetch, pathFailure)
             .ConfigureAwait(false);
 
         try

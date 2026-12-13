@@ -5,6 +5,8 @@ internal static partial class MySqlGraphSourceQuery
     private static readonly MethodInfo s_whereMethod = QueryMethod(nameof(Queryable.Where), 1, 2);
 
     private static readonly MethodInfo s_selectMethod = QueryMethod(nameof(Queryable.Select), 2, 2);
+    private static readonly MethodInfo s_orderByMethod = QueryMethod(nameof(Queryable.OrderBy), 2, 2);
+    private static readonly MethodInfo s_thenByMethod = QueryMethod(nameof(Queryable.ThenBy), 2, 2);
 
     internal static IQueryable Where(
         IQueryable source,
@@ -61,11 +63,8 @@ internal static partial class MySqlGraphSourceQuery
             var selector = Expression.Lambda(property, row);
             source = source.Provider.CreateQuery(
                 Expression.Call(
-                    typeof(Queryable),
-                    index == 0
-                        ? nameof(Queryable.OrderBy)
-                        : nameof(Queryable.ThenBy),
-                    [source.ElementType, property.Type],
+                    (index == 0 ? s_orderByMethod : s_thenByMethod)
+                        .MakeGenericMethod(source.ElementType, property.Type),
                     source.Expression,
                     Expression.Quote(selector)));
         }
@@ -79,9 +78,7 @@ internal static partial class MySqlGraphSourceQuery
         LambdaExpression selector
     ) => source.Provider.CreateQuery(
         Expression.Call(
-            typeof(Queryable),
-            nameof(Queryable.OrderBy),
-            [source.ElementType, selector.ReturnType],
+            s_orderByMethod.MakeGenericMethod(source.ElementType, selector.ReturnType),
             source.Expression,
             Expression.Quote(selector)));
 

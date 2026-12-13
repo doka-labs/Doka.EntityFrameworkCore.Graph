@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Shared Arrange resource ownership">
+    <Compile Include="../Shared/GraphPathWindowScenario.cs" Link="Queries/GraphPathWindowScenario.cs" />
     <Compile Include="../Shared/GraphTestResources.cs" Link="Infrastructure/GraphTestResources.cs" />
   </ItemGroup>
 
@@ -123,6 +124,9 @@
   </ItemGroup>
 
   <ItemGroup Label="Topic partial nesting">
+    <Compile Update="Mutations/GraphDirectHostBatchTests.*.cs">
+      <DependentUpon>GraphDirectHostBatchTests.cs</DependentUpon>
+    </Compile>
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
     <Compile Update="Adjacency/GraphAdjacencyComparisonTests.*.cs">
       <DependentUpon>GraphAdjacencyComparisonTests.cs</DependentUpon>

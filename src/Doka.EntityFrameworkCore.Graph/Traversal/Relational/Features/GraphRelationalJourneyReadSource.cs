@@ -82,6 +82,13 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
         }
 
         Initialize(execution, cancellationToken);
+        // WHY: The incident layout proves the inspected principal has no transfer,
+        // waiting or availability fields. There is no second node payload to fetch.
+        if (_incident is not null)
+        {
+            return new GraphJourneyNodeFacts<TNodeKey>(inspection);
+        }
+
         var nodes = _source.NodeSources;
 
         // WHY: Keep ordered index access to inspect configured journey nodes in their frozen source order.
@@ -129,6 +136,12 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
     )
     {
         Initialize(execution, cancellationToken);
+        if (_incident is not null && direction is GraphTraversalDirection.Forward
+            && await ReadIncidentAsync(canonicalNode, execution, cancellationToken).ConfigureAwait(false) is { } result)
+        {
+            return result;
+        }
+
         var cursor = await _source
             .OpenFeatureEdgesAsync(
                 canonicalNode,
@@ -189,6 +202,12 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
             throw new GraphQueryException(
                 GraphQueryFailureReason.InvalidRequest,
                 "A journey source cannot cross logical execution scopes.");
+        }
+
+        if (!_incidentChecked)
+        {
+            _incidentChecked = true;
+            _incident = TryBindIncident(execution);
         }
 
         _execution = execution;

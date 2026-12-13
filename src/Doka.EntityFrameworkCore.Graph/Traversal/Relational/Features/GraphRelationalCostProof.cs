@@ -74,7 +74,8 @@ internal static class GraphRelationalCostProof
         IProperty property,
         (Expression Exists, Expression Claims) source,
         (Expression Exists, Expression Claims) target,
-        bool multiplePopulations
+        bool multiplePopulations,
+        bool uniqueClaims
     )
     {
         var value = GraphRelationalProjection.Property(row, property);
@@ -87,8 +88,17 @@ internal static class GraphRelationalCostProof
                 Expression.LessThan(value, Expression.Convert(zero, value.Type)));
 
         var one = Expression.Constant(1);
-        invalid = Expression.OrElse(invalid, Expression.NotEqual(source.Claims, one));
-        invalid = Expression.OrElse(invalid, Expression.NotEqual(target.Claims, one));
+
+        // WHY: A complete physical key admits at most one principal. The lower bound
+        // then proves exactly one claim. EF can translate it without repeating each
+        // correlated count for nullable inequality compensation.
+        invalid = Expression.OrElse(
+            invalid,
+            uniqueClaims ? Expression.LessThan(source.Claims, one) : Expression.NotEqual(source.Claims, one));
+
+        invalid = Expression.OrElse(
+            invalid,
+            uniqueClaims ? Expression.LessThan(target.Claims, one) : Expression.NotEqual(target.Claims, one));
 
         // WHY: With a single population Claims counts the exact endpoint relation. Across populations
         // a claim can name an alias, so separately require the specifically selected principal.

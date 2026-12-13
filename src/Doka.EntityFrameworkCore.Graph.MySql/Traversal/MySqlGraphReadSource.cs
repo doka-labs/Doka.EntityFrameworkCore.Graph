@@ -16,6 +16,8 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
     private bool _adjacencyEligible;
     private bool _borrowed;
     private bool _disposed;
+    private GraphPathWindow<TNodeKey, TEdgeKey, byte>? _paths;
+    private bool _pathsChecked;
     private MySqlGraphSession? _session;
     private MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>? _temporal;
 
@@ -62,6 +64,10 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
     internal MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey> Identity { get; }
     internal IReadOnlyList<GraphSourceDescriptor> EdgeSources { get; }
 
+    /// <summary>Gets a qualified edge-only interval without bypassing admission of any other owner.</summary>
+    internal GraphRelationalIntervalPredicate? SingleEdgeInterval
+        => EdgeSources is [var edge] ? _temporal?.SingleEdgeInterval(edge) : null;
+
     /// <summary>Gets only the actual temporal table owner's live SQL-root receipts, when selected.</summary>
     internal IReadOnlySet<Expression>? TemporalRoots => _temporal?.KnownRoots;
 
@@ -104,6 +110,11 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
             .ConfigureAwait(false);
     }
 
+    void IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>.ValidatePathWindow(
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    ) => GetInitializedSession(execution, cancellationToken);
+
     public async ValueTask<IGraphEdgeCursor<TNodeKey, TEdgeKey>> OpenEdgesAsync(
         TNodeKey canonicalNode,
         GraphTraversalDirection direction,
@@ -113,6 +124,24 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
     {
         var session = await SessionAsync(execution, cancellationToken)
             .ConfigureAwait(false);
+
+        if (!_pathsChecked)
+        {
+            _pathsChecked = true;
+
+            if (!_borrowed && _request is GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>
+                { Operation: GraphStructuralOperation.ShortestPath, Exploratory: false })
+            {
+                _paths = GraphPathWindow<TNodeKey, TEdgeKey, byte>.Create(_request, this);
+            }
+        }
+
+        if (_paths is not null && await _paths
+                .TryOpenAsync(canonicalNode, direction, execution, cancellationToken)
+                .ConfigureAwait(false) is { } cursor)
+        {
+            return cursor;
+        }
 
         return _prefetch?.Take(canonicalNode, direction)
             ?? new MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>(
@@ -131,13 +160,15 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
         }
 
         _disposed = true;
+        var pathFailure = GraphReadCleanup.Capture(_paths, null);
+        _paths = null;
 
         if (_session is { } session)
         {
             var prefetch = _prefetch;
             _prefetch = null;
             var failure = await GraphReadCleanup
-                .CaptureAsync(prefetch, null)
+                .CaptureAsync(prefetch, pathFailure)
                 .ConfigureAwait(false);
 
             if (_temporal is { } temporal)
