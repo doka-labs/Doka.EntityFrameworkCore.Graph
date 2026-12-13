@@ -19,6 +19,10 @@ internal abstract class GraphRelationalSetStorage : IAsyncDisposable
 {
     internal abstract IEntityType Metadata { get; }
     internal abstract IReadOnlySet<Expression> KnownRoots { get; }
+
+    /// <summary>Reports a proven unique, non-reflexive destination per row of this live result.</summary>
+    internal virtual bool HasUniqueDestinations => false;
+
     public abstract ValueTask DisposeAsync();
 
     internal abstract string Quote(
@@ -28,19 +32,20 @@ internal abstract class GraphRelationalSetStorage : IAsyncDisposable
     /// <summary>Returns the scope parameter references already bound by this storage owner.</summary>
     internal abstract IEnumerable<string> GraphValues();
 
-    /// <summary>Reports a proven unique, non-reflexive destination per row of this live result.</summary>
-    internal virtual bool HasUniqueDestinations => false;
-
     /// <summary>Projects the bound instance coordinates for full references as well as key-only selections.</summary>
-    internal string ScopeColumnsSql() => string.Concat(GraphValues().Select((value, index) =>
-        $", {value} AS {Quote("G" + index.ToString(CultureInfo.InvariantCulture))}"));
+    internal string ScopeColumnsSql() => string.Concat(
+        GraphValues()
+            .Select((value, index) =>
+                $", {value} AS {Quote("G" + index.ToString(CultureInfo.InvariantCulture))}"));
 
     internal abstract string RelationSql(
         string address
     );
 
     /// <summary>Returns a native equality projection for comparing steps, never for publishing identities.</summary>
-    internal virtual string ComparisonSql(string address) => RelationSql(address);
+    internal virtual string ComparisonSql(
+        string address
+    ) => RelationSql(address);
 
     internal abstract IQueryable<Dictionary<string, object>> Root(
         string address
@@ -52,13 +57,21 @@ internal abstract class GraphRelationalSetStorage : IAsyncDisposable
     );
 
     /// <summary>Compares two trusted SQL operands in the native coordinate domain, including nulls.</summary>
-    internal abstract string Match(string left, string right);
+    internal abstract string Match(
+        string left,
+        string right
+    );
 
     /// <summary>Reports a private snapshot with a complete native lookup on both non-null endpoints.</summary>
-    internal virtual bool HasPairLookup(string address) => false;
+    internal virtual bool HasPairLookup(
+        string address
+    ) => false;
 
     /// <summary>Chooses the join operator for one indexed direction of a protected recursive walk.</summary>
-    internal virtual string SnapshotJoin(string address, bool reverse = false) => "JOIN";
+    internal virtual string SnapshotJoin(
+        string address,
+        bool reverse = false
+    ) => "JOIN";
 
     /// <summary>Captures private directed pairs when the owner can omit the public edge row layout.</summary>
     internal virtual ValueTask<string?> TryCapturePairsAsync(
@@ -111,7 +124,10 @@ internal abstract class GraphRelationalSetStorage : IAsyncDisposable
         string[] payload
     )
     {
-        var projected = columns.Select(name => $"dg_input.{Quote(name)}").ToArray();
+        var projected = columns
+            .Select(name => $"dg_input.{Quote(name)}")
+            .ToArray();
+
         var offset = position.ToString(CultureInfo.InvariantCulture);
         var sequence = $$"""
             ROW_NUMBER() OVER (ORDER BY {{string.Join(", ", projected)}}) + {{offset}}

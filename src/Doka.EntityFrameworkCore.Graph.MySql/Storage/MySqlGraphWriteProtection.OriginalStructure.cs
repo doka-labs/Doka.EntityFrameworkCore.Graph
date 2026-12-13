@@ -7,11 +7,16 @@ internal sealed partial class MySqlGraphWriteProtection
 {
     // WHY: ResolveOriginalsAsync already validated the directed orientation for these exact
     // locked principals. A distinct request, alias or mapping cannot borrow it.
-    private bool HasJournalAddress => IsJournalChild && _addressKind is EdgeKind.Directed
-        && _addressFrom is not null && _addressTo is not null
-        && ReferenceEquals(_addressFrom, From) && ReferenceEquals(_addressTo, To);
+    private bool HasJournalAddress => IsJournalChild
+        && _addressKind is EdgeKind.Directed
+        && _addressFrom is not null
+        && _addressTo is not null
+        && ReferenceEquals(_addressFrom, From)
+        && ReferenceEquals(_addressTo, To);
 
-    private bool IsVerifiedJournalOriginal(ProtectedRow original) => HasJournalAddress
+    private bool IsVerifiedJournalOriginal(
+        ProtectedRow original
+    ) => HasJournalAddress
         && (ReferenceEquals(_verifiedInsertion, original)
             || (_originals.Count == 1 && ReferenceEquals(_originals[0], original)));
 
@@ -28,7 +33,10 @@ internal sealed partial class MySqlGraphWriteProtection
         var from = From ?? throw Invariant("The addition has no protected claimed source.");
         var to = To ?? throw Invariant("The addition has no protected claimed target.");
 
-        if (kind is EdgeKind.Directed && (existing is null ? HasJournalAddress : IsVerifiedJournalOriginal(existing)))
+        if (kind is EdgeKind.Directed
+            && (existing is null
+                ? HasJournalAddress
+                : IsVerifiedJournalOriginal(existing)))
         {
             Frame.Validate(cancellationToken);
 

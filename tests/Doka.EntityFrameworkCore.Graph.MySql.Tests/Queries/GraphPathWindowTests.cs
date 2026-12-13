@@ -23,7 +23,7 @@ public sealed class GraphPathWindowTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            Doka.Graph.Testing.GraphPathWindowScenario.Configure,
+            GraphPathWindowScenario.Configure,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -38,7 +38,7 @@ public sealed class GraphPathWindowTests
 
         // Act
         var result = await host
-            .Graph<Doka.Graph.Testing.GraphPathWindowScenario.WindowGraph>()
+            .Graph<GraphPathWindowScenario.WindowGraph>()
             .InGraph(7L)
             .Structural()
             .PathsBetween(1, 260)
@@ -46,8 +46,11 @@ public sealed class GraphPathWindowTests
 
         // Assert
         Assert.Equal(259, result.Path?.Count);
-        Assert.InRange(database.Probe.Commands.Count(command =>
-            command.Sql.Contains("FROM `WindowEdges`", StringComparison.Ordinal)), 1, 16);
+        Assert.InRange(
+            database.Probe.Commands.Count(command =>
+                command.Sql.Contains("FROM `WindowEdges`", StringComparison.Ordinal)),
+            1,
+            16);
     }
 
     [Theory]
@@ -60,7 +63,7 @@ public sealed class GraphPathWindowTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            Doka.Graph.Testing.GraphPathWindowScenario.Configure,
+            GraphPathWindowScenario.Configure,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -75,19 +78,25 @@ public sealed class GraphPathWindowTests
 
         // Act
         var result = await host
-            .Graph<Doka.Graph.Testing.GraphPathWindowScenario.WindowGraph>()
+            .Graph<GraphPathWindowScenario.WindowGraph>()
             .InGraph(7L)
             .JourneysBetween(
-                1, 260, Doka.Graph.Testing.GraphPathWindowScenario.Duration,
-                GraphEdgeAvailabilityRule.AtDeparture, JourneyWaiting.Allow(null, null))
+                1,
+                260,
+                GraphPathWindowScenario.Duration,
+                GraphEdgeAvailabilityRule.AtDeparture,
+                JourneyWaiting.Allow(null, null))
             .DepartAt(DateTime.UnixEpoch)
             .EarliestArrivalAsync(cancellationToken);
 
         // Assert
         Assert.Equal(259, result.Journey?.Count);
         Assert.Equal(TimeSpan.FromTicks(259), result.Journey?.Duration);
-        Assert.InRange(database.Probe.Commands.Count(command =>
-            command.Sql.Contains("FROM `WindowEdges`", StringComparison.Ordinal)), 1, 280);
+        Assert.InRange(
+            database.Probe.Commands.Count(command =>
+                command.Sql.Contains("FROM `WindowEdges`", StringComparison.Ordinal)),
+            1,
+            280);
     }
 
     [Theory]
@@ -100,7 +109,7 @@ public sealed class GraphPathWindowTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            Doka.Graph.Testing.GraphPathWindowScenario.Configure,
+            GraphPathWindowScenario.Configure,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -116,18 +125,21 @@ public sealed class GraphPathWindowTests
 
         // Act
         var result = await host
-            .Graph<Doka.Graph.Testing.GraphPathWindowScenario.WindowGraph>()
+            .Graph<GraphPathWindowScenario.WindowGraph>()
             .InGraph(7L)
             .Structural()
-            .WithCosts(Doka.Graph.Testing.GraphPathWindowScenario.Price)
+            .WithCosts(GraphPathWindowScenario.PriceCosts)
             .PathsBetween(1, 260)
             .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.Equal(259, result.Path?.Path.Count);
         Assert.Equal(259L, result.Path?.Cost);
-        Assert.InRange(database.Probe.Commands.Count(command =>
-            command.Sql.Contains("FROM `WindowEdges`", StringComparison.Ordinal)), 1, 16);
+        Assert.InRange(
+            database.Probe.Commands.Count(command =>
+                command.Sql.Contains("FROM `WindowEdges`", StringComparison.Ordinal)),
+            1,
+            16);
     }
 
     [Theory]
@@ -140,7 +152,7 @@ public sealed class GraphPathWindowTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            Doka.Graph.Testing.GraphPathWindowScenario.Configure,
+            GraphPathWindowScenario.Configure,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -157,10 +169,10 @@ public sealed class GraphPathWindowTests
 
         // Act
         var result = await host
-            .Graph<Doka.Graph.Testing.GraphPathWindowScenario.WindowGraph>()
+            .Graph<GraphPathWindowScenario.WindowGraph>()
             .InGraph(7L)
             .Structural()
-            .WithCosts(Doka.Graph.Testing.GraphPathWindowScenario.Price)
+            .WithCosts(GraphPathWindowScenario.PriceCosts)
             .PathsBetween(1, 260)
             .MinimumAsync(cancellationToken);
 
@@ -179,7 +191,7 @@ public sealed class GraphPathWindowTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            Doka.Graph.Testing.GraphPathWindowScenario.Configure,
+            GraphPathWindowScenario.Configure,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -196,11 +208,14 @@ public sealed class GraphPathWindowTests
 
         // Act
         var result = await host
-            .Graph<Doka.Graph.Testing.GraphPathWindowScenario.WindowGraph>()
+            .Graph<GraphPathWindowScenario.WindowGraph>()
             .InGraph(7L)
             .JourneysBetween(
-                1, 260, Doka.Graph.Testing.GraphPathWindowScenario.Duration,
-                GraphEdgeAvailabilityRule.AtDeparture, JourneyWaiting.Allow(null, null))
+                1,
+                260,
+                GraphPathWindowScenario.Duration,
+                GraphEdgeAvailabilityRule.AtDeparture,
+                JourneyWaiting.Allow(null, null))
             .DepartAt(DateTime.UnixEpoch)
             .EarliestArrivalAsync(cancellationToken);
 
@@ -219,7 +234,7 @@ public sealed class GraphPathWindowTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            Doka.Graph.Testing.GraphPathWindowScenario.Configure,
+            GraphPathWindowScenario.Configure,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -236,10 +251,10 @@ public sealed class GraphPathWindowTests
 
         // Act
         var failure = await Assert.ThrowsAsync<GraphCostContractException>(() => host
-            .Graph<Doka.Graph.Testing.GraphPathWindowScenario.WindowGraph>()
+            .Graph<GraphPathWindowScenario.WindowGraph>()
             .InGraph(7L)
             .Structural()
-            .WithCosts(Doka.Graph.Testing.GraphPathWindowScenario.Price)
+            .WithCosts(GraphPathWindowScenario.PriceCosts)
             .PathsBetween(1, 3)
             .MinimumAsync(cancellationToken));
 

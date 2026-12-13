@@ -99,6 +99,9 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
 
             _execution.AcquireTransition();
             Retain();
+
+            // WHY: The traversal awaits every Enqueue call before its window is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             var node = await window
                     .ReadAsync(present, operationCancellationToken)
                     .ConfigureAwait(false)
@@ -253,6 +256,7 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
             {
                 _execution.Retain(1, GraphRetainedRole.Scratch);
                 retained++;
+
                 // WHY: Equal lower bounds visit nearby persisted ordinals together without skipping ties.
                 frontier.Enqueue(present, (lower, present));
             }

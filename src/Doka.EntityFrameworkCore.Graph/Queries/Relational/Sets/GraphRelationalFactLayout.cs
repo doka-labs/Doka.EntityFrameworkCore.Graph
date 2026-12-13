@@ -4,13 +4,18 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal static class GraphRelationalFactLayout
 {
     /// <summary>Proves a single physical row is the complete, unambiguous node identity.</summary>
-    internal static bool CoversNodes(GraphSourceDescriptor node) => PhysicalSource(node)
+    internal static bool CoversNodes(
+        GraphSourceDescriptor node
+    ) => PhysicalSource(node)
         && CoversPrimaryKey(node, node.Key!, null)
         && PlainKey(node.Key!)
         && (node.GraphKey is null || PlainKey(node.GraphKey));
 
     /// <summary>Projects the complete scoped key set using the storage owner's bound scope values.</summary>
-    internal static string Nodes(GraphRelationalSetStorage tables, GraphSourceDescriptor node)
+    internal static string Nodes(
+        GraphRelationalSetStorage tables,
+        GraphSourceDescriptor node
+    )
     {
         var metadata = node.Metadata;
         var table = tables.Quote(metadata.GetTableName()!);
@@ -23,10 +28,14 @@ internal static class GraphRelationalFactLayout
             $$"""{{tables.Quote(component.Property!.NativeFacts[0].ColumnName!)}} AS {{
                 tables.Quote("K" + index.ToString(CultureInfo.InvariantCulture))}}""");
 
-        var conditions = tables.GraphValues().Select((value, index) =>
-            $"{tables.Quote(node.GraphKey!.Components[index].Property!.NativeFacts[0].ColumnName!)} = {value}");
+        var conditions = tables
+            .GraphValues()
+            .Select((value, index) =>
+                $"{tables.Quote(node.GraphKey!.Components[index].Property!.NativeFacts[0].ColumnName!)} = {value}");
 
-        var where = node.GraphKey is null ? string.Empty : $" WHERE {string.Join(" AND ", conditions)}";
+        var where = node.GraphKey is null
+            ? string.Empty
+            : $" WHERE {string.Join(" AND ", conditions)}";
 
         return $$"""SELECT {{string.Join(", ", columns)}}{{tables.ScopeColumnsSql()}} FROM {{table}}{{where}}""";
     }
@@ -65,14 +74,21 @@ internal static class GraphRelationalFactLayout
 
         // WHY: An optional dependent may be absent even when its shared table row exists. Only an
         // independent physical table has the exact row membership used by the direct native joins.
-        var mappings = metadata.GetTableMappings().Take(2).ToArray();
+        var mappings = metadata
+            .GetTableMappings()
+            .Take(2)
+            .ToArray();
 
         return mappings is [{ Table.IsShared: false } mapping]
             && !mapping.Table.IsOptional(metadata)
             && !metadata.IsOwned()
             && metadata.BaseType is null
-            && !metadata.GetDerivedTypes().Any()
-            && metadata.GetDeclaredQueryFilters().Count == 0
+            && !metadata
+                .GetDerivedTypes()
+                .Any()
+            && metadata.GetDeclaredQueryFilters()
+                .Count
+            == 0
             && metadata.GetTableName() is not null
             && metadata.GetViewName() is null
             && metadata.GetSqlQuery() is null
@@ -96,21 +112,29 @@ internal static class GraphRelationalFactLayout
             .Concat(second?.Properties ?? []);
 
         // WHY: A physical surrogate outside the mapped tuple could hide conflicting logical claims.
-        return properties.Select(property => property.Metadata).ToHashSet().SetEquals(primary.Properties);
+        return properties
+            .Select(property => property.Metadata)
+            .ToHashSet()
+            .SetEquals(primary.Properties);
     }
 
-    private static bool PlainKey(GraphKeyDescriptor key) => key.Components.All(component =>
-        component.Property is { IsNullable: false, NativeFacts: [{ ColumnName: not null }] } property
-        && !property.ClrType.IsEnum
+    private static bool PlainKey(
+        GraphKeyDescriptor key
+    ) => key.Components.All(component =>
+        component.Property is
+            { IsNullable: false, NativeFacts: [{ ColumnName: not null }], ClrType.IsEnum: false } property
         && Type.GetTypeCode(property.ClrType) is TypeCode.String or TypeCode.Int32 or TypeCode.Int64
-        && property.Metadata.GetRelationalTypeMapping().Converter is null);
+        && property.Metadata.GetRelationalTypeMapping()
+            .Converter is null);
 
     private static bool SameDomain(
         GraphKeyDescriptor first,
         GraphKeyDescriptor second
     )
     {
-        if (first.Components.Count != second.Components.Count || !PlainKey(first) || !PlainKey(second))
+        if (first.Components.Count != second.Components.Count
+            || !PlainKey(first)
+            || !PlainKey(second))
         {
             return false;
         }
@@ -143,8 +167,17 @@ internal static class GraphRelationalFactLayout
         Func<GraphSourceDescriptor, string>? beforeSource = null,
         string? edgeHint = null,
         string principalJoin = "JOIN"
-    ) => BuildProjection(tables, node, edge, direction, oriented, exposeMissing, null,
-        beforeSource: beforeSource, edgeHint: edgeHint, principalJoin: principalJoin);
+    ) => BuildProjection(
+        tables,
+        node,
+        edge,
+        direction,
+        oriented,
+        exposeMissing,
+        null,
+        beforeSource: beforeSource,
+        edgeHint: edgeHint,
+        principalJoin: principalJoin);
 
     /// <summary>Exposes the raw incident key only for comparison with a known principal frontier.</summary>
     internal static string FrontierProjection(
@@ -153,7 +186,14 @@ internal static class GraphRelationalFactLayout
         GraphSourceDescriptor edge,
         GraphTraversalDirection direction,
         string indexHint
-    ) => BuildProjection(tables, node, edge, direction, false, true, indexHint);
+    ) => BuildProjection(
+        tables,
+        node,
+        edge,
+        direction,
+        false,
+        true,
+        indexHint);
 
     /// <summary>Projects physical keys for equality only after proving both endpoint joins.</summary>
     internal static string ComparisonProjection(
@@ -161,7 +201,15 @@ internal static class GraphRelationalFactLayout
         GraphSourceDescriptor node,
         GraphSourceDescriptor edge,
         GraphTraversalDirection direction
-    ) => BuildProjection(tables, node, edge, direction, false, false, null, comparisonOnly: true);
+    ) => BuildProjection(
+        tables,
+        node,
+        edge,
+        direction,
+        false,
+        false,
+        null,
+        comparisonOnly: true);
 
     /// <summary>Keeps missing endpoints distinguishable when storing scalar pairs under a primary key.</summary>
     internal static string CheckedPairProjection(
@@ -169,7 +217,15 @@ internal static class GraphRelationalFactLayout
         GraphSourceDescriptor node,
         GraphSourceDescriptor edge,
         GraphTraversalDirection direction
-    ) => BuildProjection(tables, node, edge, direction, false, true, null, checkedPair: true);
+    ) => BuildProjection(
+        tables,
+        node,
+        edge,
+        direction,
+        false,
+        true,
+        null,
+        checkedPair: true);
 
     private static string BuildProjection(
         GraphRelationalSetStorage tables,
@@ -186,7 +242,10 @@ internal static class GraphRelationalFactLayout
         string principalJoin = "JOIN"
     )
     {
-        var graph = tables.GraphValues().ToArray();
+        var graph = tables
+            .GraphValues()
+            .ToArray();
+
         var forward = direction is GraphTraversalDirection.Forward;
         var nodes = Table(node);
         var key = node.Key!;
@@ -231,8 +290,18 @@ internal static class GraphRelationalFactLayout
             {
                 // WHY: A missing join cannot use a shared sentinel. Each physical key must survive
                 // until the ordered integrity check, including several missing targets of one source.
-                var sourceKey = Column(forward ? edge.SourceKey! : edge.TargetKey!, index);
-                var targetKey = Column(forward ? edge.TargetKey! : edge.SourceKey!, index);
+                var sourceKey = Column(
+                    forward
+                        ? edge.SourceKey!
+                        : edge.TargetKey!,
+                    index);
+
+                var targetKey = Column(
+                    forward
+                        ? edge.TargetKey!
+                        : edge.SourceKey!,
+                    index);
+
                 columns.Add($"COALESCE({origin}, e.{sourceKey})");
                 columns.Add($"COALESCE({target}, e.{targetKey})");
                 columns.Add($"{origin} IS NULL OR {target} IS NULL");
@@ -249,8 +318,13 @@ internal static class GraphRelationalFactLayout
             columns.Add($"""{(int)EdgeKind.Directed} AS {tables.Quote("Kind")}""");
         }
 
-        var join = exposeMissing ? "LEFT JOIN" : principalJoin;
-        var predicate = scope.Count == 0 ? "1 = 1" : string.Join(" AND ", scope);
+        var join = exposeMissing
+            ? "LEFT JOIN"
+            : principalJoin;
+
+        var predicate = scope.Count == 0
+            ? "1 = 1"
+            : string.Join(" AND ", scope);
 
         if (comparisonOnly)
         {
@@ -261,8 +335,15 @@ internal static class GraphRelationalFactLayout
 
         if (frontierIndexHint is not null)
         {
-            var alias = forward ? "t" : "s";
-            var condition = string.Join(" AND ", forward ? to : from);
+            var alias = forward
+                ? "t"
+                : "s";
+
+            var condition = string.Join(
+                " AND ",
+                forward
+                    ? to
+                    : from);
 
             return $$"""
                 SELECT {{string.Join(", ", columns)}}
@@ -280,7 +361,9 @@ internal static class GraphRelationalFactLayout
             WHERE {{predicate}}
             """;
 
-        string Table(GraphSourceDescriptor source)
+        string Table(
+            GraphSourceDescriptor source
+        )
         {
             if (beforeSource is not null)
             {

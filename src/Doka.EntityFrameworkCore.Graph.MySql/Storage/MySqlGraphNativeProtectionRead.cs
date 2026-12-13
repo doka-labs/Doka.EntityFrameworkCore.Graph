@@ -99,9 +99,13 @@ internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
         var execution = _scope.Execution;
         if (_countedRange)
         {
-            if (!await AdvanceAsync(owner, native, cancellationToken).ConfigureAwait(false)
-                || native.FieldCount != 1 || native.IsDBNull(0) || native.GetInt64(0) < 0
-                || await AdvanceAsync(owner, native, cancellationToken).ConfigureAwait(false))
+            if (!await AdvanceAsync(owner, native, cancellationToken)
+                    .ConfigureAwait(false)
+                || native.FieldCount != 1
+                || native.IsDBNull(0)
+                || native.GetInt64(0) < 0
+                || await AdvanceAsync(owner, native, cancellationToken)
+                    .ConfigureAwait(false))
             {
                 throw Invariant("A counted physical range must return one nonnegative count.");
             }

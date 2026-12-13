@@ -97,13 +97,19 @@ public partial class NativeNodeIndexMaintenanceBenchmarks : NativeBenchmarkCase
 
                 if (Indexes is "Kd" or "Both")
                 {
-                    using var kd = await graph.KdIndex("spatial").RefreshAsync(cancellationToken);
+                    using var kd = await graph
+                        .KdIndex("spatial")
+                        .RefreshAsync(cancellationToken);
+
                     _oldKd = kd.Generation;
                 }
 
                 if (Indexes is "Ordered" or "Both")
                 {
-                    using var ordered = await graph.OrderedIndex<long>("ordered").RefreshAsync(cancellationToken);
+                    using var ordered = await graph
+                        .OrderedIndex<long>("ordered")
+                        .RefreshAsync(cancellationToken);
+
                     _oldOrdered = ordered.Generation;
                 }
             }

@@ -4,7 +4,9 @@ public sealed partial class GraphJournalTests
 {
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ExecuteAsync_JournalInventory_ReservesObservationThroughReaderDisposal(string target)
+    public async Task ExecuteAsync_JournalInventory_ReservesObservationThroughReaderDisposal(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -13,19 +15,27 @@ public sealed partial class GraphJournalTests
         await using var host = database.CreateContext(interceptor: interceptor);
         await InstallAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        interceptor.Binding = host.Graph<Membership>().InGraph("graph").Binding;
+        interceptor.Binding = host
+            .Graph<Membership>()
+            .InGraph("graph")
+            .Binding;
+
         var result = new Result();
 
         // Act
-        await Capture(host).AddEdgeAsync("b", "a", result.ReadAsync, cancellationToken);
+        await Capture(host)
+            .AddEdgeAsync("b", "a", result.ReadAsync, cancellationToken);
 
         // Assert
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
-            Assert.IsType<GraphMutationRejectedException>(interceptor.AtRead).Reason);
+            Assert.IsType<GraphMutationRejectedException>(interceptor.AtRead)
+                .Reason);
+
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
-            Assert.IsType<GraphMutationRejectedException>(interceptor.AtDisposal).Reason);
+            Assert.IsType<GraphMutationRejectedException>(interceptor.AtDisposal)
+                .Reason);
     }
 
     private sealed class InventoryObserver : DbCommandInterceptor
@@ -38,7 +48,7 @@ public sealed partial class GraphJournalTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
             if (IsInventory(command))
@@ -63,10 +73,15 @@ public sealed partial class GraphJournalTests
             return result;
         }
 
-        private static bool IsInventory(DbCommand command) => command.CommandText.Contains(
-            "TABLE_NAME IN (@instanceTable, @nodeTable, @edgeTable)", StringComparison.Ordinal);
+        private static bool IsInventory(
+            DbCommand command
+        ) => command.CommandText.Contains(
+            "TABLE_NAME IN (@instanceTable, @nodeTable, @edgeTable)",
+            StringComparison.Ordinal);
 
-        private Exception? Attempt(CancellationToken cancellationToken)
+        private Exception? Attempt(
+            CancellationToken cancellationToken
+        )
         {
             var group = MySqlGraphMutationGroup.Find(Binding ?? throw new InvalidOperationException())
                 ?? throw new InvalidOperationException();

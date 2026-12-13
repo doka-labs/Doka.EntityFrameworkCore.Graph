@@ -2,8 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
 {
-    private Dictionary<TNodeKey, ProfilePage>? _profiles;
     private int _profileRows;
+    private Dictionary<TNodeKey, ProfilePage>? _profiles;
 
     private void Remember(
         IGraphFeaturePage<TNodeKey> page,
@@ -16,7 +16,8 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
     {
         // WHY: Bound the index to one projection page across all revisits. Never spend an explicit host
         // retention budget on optional indexing. The session already owns the payloads and their releases.
-        if (page.Count > 128 - _profileRows || _profiles?.ContainsKey(current) is true)
+        if (page.Count > 128 - _profileRows
+            || _profiles?.ContainsKey(current) is true)
         {
             return;
         }
@@ -64,7 +65,9 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
 
                 if (inspection.IsAdmitted != arc.IsNodeAdmitted
                     || !comparer.Equals(inspection.CanonicalKey, arc.Neighbor)
-                    || !Locators[index].AsSpan().SequenceEqual(page.Rows[index].Locator))
+                    || !Locators[index]
+                        .AsSpan()
+                        .SequenceEqual(page.Rows[index].Locator))
                 {
                     return false;
                 }

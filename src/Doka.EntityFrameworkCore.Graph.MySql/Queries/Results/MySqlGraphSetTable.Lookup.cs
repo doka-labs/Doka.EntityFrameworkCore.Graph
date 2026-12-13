@@ -27,7 +27,8 @@ internal sealed partial class MySqlGraphSetTable
 
         foreach (var property in Metadata.GetProperties())
         {
-            if (pairs is not null && !pairs.Contains(property.Name))
+            if (pairs is not null
+                && !pairs.Contains(property.Name))
             {
                 continue;
             }
@@ -68,6 +69,7 @@ internal sealed partial class MySqlGraphSetTable
             {
                 _ when property.Name == "Sequence" => " NOT NULL PRIMARY KEY",
                 _ when clustered => " NOT NULL",
+
                 // WHY: A missing principal must survive the outer join until the admission check.
                 _ when pairs is not null || property.IsNullable => " NULL",
                 _ => " NOT NULL",
@@ -221,7 +223,10 @@ internal sealed partial class MySqlGraphSetTable
             .AsReadOnly();
     }
 
-    internal override string Match(string left, string right) => $$"""{{left}} <=> {{right}}""";
+    internal override string Match(
+        string left,
+        string right
+    ) => $$"""{{left}} <=> {{right}}""";
 
     internal override IQueryable<Dictionary<string, object>> RootSql(
         string sql,
@@ -232,7 +237,8 @@ internal sealed partial class MySqlGraphSetTable
         var scoped = ScopeParameters();
 
         // WHY: Initial and final relations have independent parameter prefixes and installed ownership IDs.
-        if (additional is not null && !ReferenceEquals(additional, this))
+        if (additional is not null
+            && !ReferenceEquals(additional, this))
         {
             var other = (MySqlGraphSetTable)additional;
             ObjectDisposedException.ThrowIf(other._disposed, other);

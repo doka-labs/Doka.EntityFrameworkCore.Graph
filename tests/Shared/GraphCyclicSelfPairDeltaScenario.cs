@@ -134,7 +134,10 @@ internal static class GraphCyclicSelfPairDeltaScenario
         // WHY: Null exercises the public default without opting into either internal comparison strategy.
         var graph = reconstruct is { } strategy
             ? Graph(host, strategy)
-            : host.Graph<GraphCyclicDeltaAccess>().InGraph(Instance).Structural();
+            : host
+                .Graph<GraphCyclicDeltaAccess>()
+                .InGraph(Instance)
+                .Structural();
 
         var before = await ReferenceAsync(graph, cancellationToken);
         var writer = graph.Mutations();

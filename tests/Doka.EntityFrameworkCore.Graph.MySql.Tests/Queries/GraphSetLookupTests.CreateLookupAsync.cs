@@ -133,12 +133,16 @@ public sealed partial class GraphSetLookupTests
         await tables.DisposeAsync();
 
         // Assert
-        if (!installed && domain == "wide")
+        if (!installed
+            && domain == "wide")
         {
             // WHY: Both projected keys have one physical width. Their combined index still has
             // to account for both components and must fall back when it exceeds the key budget.
-            Assert.Single(database.Probe.Commands, command => command.Sql.StartsWith(
-                "SELECT cs.MAXLEN FROM information_schema.COLUMNS", StringComparison.Ordinal));
+            Assert.Single(
+                database.Probe.Commands,
+                command => command.Sql.StartsWith(
+                    "SELECT cs.MAXLEN FROM information_schema.COLUMNS",
+                    StringComparison.Ordinal));
         }
 
         var lookups = indexes

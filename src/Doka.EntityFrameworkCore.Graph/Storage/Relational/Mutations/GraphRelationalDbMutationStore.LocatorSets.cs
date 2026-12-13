@@ -24,7 +24,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         foreach (var (property, value) in first)
         {
             if (value is not (string or long or int or Guid)
-                || property.GetRelationalTypeMapping().Converter is not null
+                || property.GetRelationalTypeMapping()
+                    .Converter is not null
                 || property.ClrType != value.GetType())
             {
                 return null;
@@ -43,7 +44,8 @@ internal sealed partial class GraphRelationalDbMutationStore
 
                 if (!Equals(value, item))
                 {
-                    if (varying is not null && !ReferenceEquals(property, varying))
+                    if (varying is not null
+                        && !ReferenceEquals(property, varying))
                     {
                         return null;
                     }
@@ -116,7 +118,12 @@ internal sealed partial class GraphRelationalDbMutationStore
             {
                 var property = _properties[index];
                 var value = locator[property];
-                hash.Add(value is null ? 0 : property.GetKeyValueComparer().GetHashCode(value));
+                hash.Add(
+                    value is null
+                        ? 0
+                        : property
+                            .GetKeyValueComparer()
+                            .GetHashCode(value));
             }
 
             return hash.ToHashCode();

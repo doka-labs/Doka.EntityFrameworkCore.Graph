@@ -26,8 +26,12 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
                 index,
                 rows.Length - index,
                 0,
-                left < rows.Length ? left : null,
-                right < rows.Length ? right : null,
+                left < rows.Length
+                    ? left
+                    : null,
+                right < rows.Length
+                    ? right
+                    : null,
                 0,
                 0,
                 [0],
@@ -44,9 +48,16 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         var nearest = await search.NearestAsync(new double[] { 0 }, 1, cancellationToken);
 
         // Assert
-        Assert.Equal(1, Assert.Single(nearest).Node.Key);
+        Assert.Equal(
+            1,
+            Assert.Single(nearest)
+                .Node.Key);
+
         Assert.Equal(commands, trace.Reads.Count);
-        var ledger = Assert.IsType<GraphExecutionObservations>(fixture.Session.Execution.Observations).Capture();
+        var ledger = Assert
+            .IsType<GraphExecutionObservations>(fixture.Session.Execution.Observations)
+            .Capture();
+
         Assert.Equal(GraphObservationInvalidity.None, ledger.Invalidity);
         Assert.Equal(0, ledger.ObservedRetained);
     }

@@ -31,9 +31,17 @@ public sealed partial class MySqlGraphJournalDefinition
         string edgeScope,
         string source,
         string target
-    ) : this(instanceTable, instanceKey, nodeTable, nodeScope, nodeKey, edgeTable, edgeScope, source, target, false)
-    {
-    }
+    ) : this(
+        instanceTable,
+        instanceKey,
+        nodeTable,
+        nodeScope,
+        nodeKey,
+        edgeTable,
+        edgeScope,
+        source,
+        target,
+        false) { }
 
     internal MySqlGraphJournalDefinition(
         string instanceTable,
@@ -69,6 +77,7 @@ public sealed partial class MySqlGraphJournalDefinition
         InstallSql = schema.Install;
         RemoveSql = schema.Remove;
         QualificationSql = MySqlGraphJournalCatalog.Qualification(this, schema.TriggerProof);
+
         // WHY: Cache the immutable statement, never its result. The first check allows a missing installation.
         // Only after name resolution holds all five metadata locks may the catalog certify triggers and FK actions.
         if (mySql)
@@ -136,7 +145,8 @@ public sealed partial class MySqlGraphJournalDefinition
 
         // WHY: Names appear as both delimited identifiers and catalog literals. Exclude all quoting
         // and escape characters independent of the SQL mode in effect at installation or lookup.
-        if (value.Length > 64 || value.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '_'))
+        if (value.Length > 64
+            || value.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '_'))
         {
             throw new ArgumentException("Expected 1 to 64 ASCII letters, digits or underscores.", parameter);
         }
@@ -144,9 +154,14 @@ public sealed partial class MySqlGraphJournalDefinition
         return value;
     }
 
-    private static void RequireDistinct(string[] names)
+    private static void RequireDistinct(
+        string[] names
+    )
     {
-        if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
+        if (names
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Count()
+            != names.Length)
         {
             throw new ArgumentException("Journal roles must use distinct physical names.", nameof(names));
         }
@@ -154,7 +169,10 @@ public sealed partial class MySqlGraphJournalDefinition
 
     private sealed class Activation
     {
-        internal Activation(DbContextId lease, MySqlGraphJournalDefinition definition)
+        internal Activation(
+            DbContextId lease,
+            MySqlGraphJournalDefinition definition
+        )
         {
             Lease = lease;
             Definition = definition;

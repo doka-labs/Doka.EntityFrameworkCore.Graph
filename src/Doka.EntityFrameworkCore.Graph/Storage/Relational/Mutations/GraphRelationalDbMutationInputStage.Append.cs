@@ -28,7 +28,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage
                 .ConfigureAwait(false);
         }
 
-        if (Execution.RemainingRetainedRecords is not { } remaining || (!_created && remaining >= records + 1))
+        if (Execution.RemainingRetainedRecords is not { } remaining
+            || (!_created && remaining >= records + 1))
         {
             Execution.Retain(records);
 

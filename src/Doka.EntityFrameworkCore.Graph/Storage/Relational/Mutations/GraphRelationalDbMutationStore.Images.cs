@@ -125,9 +125,12 @@ internal sealed partial class GraphRelationalDbMutationStore
     }
 
     /// <summary>Exposes only the exact protected source image captured before this group's callback.</summary>
-    internal string BeforeSource(GraphSourceDescriptor source)
+    internal string BeforeSource(
+        GraphSourceDescriptor source
+    )
     {
-        if (!_owner._databaseImagesReady || _boundary.EffectsMayHaveDispatched)
+        if (!_owner._databaseImagesReady
+            || _boundary.EffectsMayHaveDispatched)
         {
             throw Invariant("A delta requires its protected initial image before any group effect.");
         }

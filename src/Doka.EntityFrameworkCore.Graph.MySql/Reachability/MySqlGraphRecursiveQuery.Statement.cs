@@ -86,12 +86,16 @@ internal static partial class MySqlGraphRecursiveQuery
             // WHY: With a skewed graph MariaDB may choose the reverse index and scan
             // the entire instance for each hop. Force only a proven incident PK prefix.
             var directed = _kind is GraphKind.Directed;
-            var opposite = direction is GraphTraversalDirection.Forward ? edge.TargetKey : edge.SourceKey;
-            var index = directed && _count == 1
+            var opposite = direction is GraphTraversalDirection.Forward
+                ? edge.TargetKey
+                : edge.SourceKey;
+
+            var index = directed
+                && _count == 1
                 && GraphRelationalFactLayout.Covers(node, edge)
                 && edge.Metadata.FindPrimaryKey()!.Properties[^1] == opposite.Properties[0].Metadata
-                ? Quote("PRIMARY")
-                : null;
+                    ? Quote("PRIMARY")
+                    : null;
 
             var hint = MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex: true);
 

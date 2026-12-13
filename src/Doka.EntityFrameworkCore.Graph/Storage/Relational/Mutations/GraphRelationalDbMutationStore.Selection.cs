@@ -19,7 +19,8 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         // WHY: The complete database before-image owns every frozen locator before the first
         // effect. Without that image an individual undo record would be required for each row.
-        if (!_owner._databaseImagesReady || !_owner._databaseImageMode)
+        if (!_owner._databaseImagesReady
+            || !_owner._databaseImageMode)
         {
             throw Invariant("A selected delete requires the complete protected rollback image.");
         }
@@ -49,8 +50,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             throw Invariant("A selected delete did not remove the complete set of protected original owners.");
         }
 
-        await this
-            .RecordChangedAsync<TEdgeKey>(GraphSourceKind.Edge, cancellationToken)
+        await RecordChangedAsync<TEdgeKey>(GraphSourceKind.Edge, cancellationToken)
             .ConfigureAwait(false);
     }
 }

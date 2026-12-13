@@ -19,7 +19,8 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
             _owner = owner;
 
             // WHY: Speculative reads must never crowd out the real frontier under a Host retention ceiling.
-            if (owner._execution.RemainingRetainedRecords is null && owner._generation.Count > 1)
+            if (owner._execution.RemainingRetainedRecords is null
+                && owner._generation.Count > 1)
             {
                 var size = (int)Math.Min(Capacity, owner._generation.Count);
                 owner._execution.Retain(size, GraphRetainedRole.Scratch);
@@ -46,7 +47,8 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
 
             if (_rows is null)
             {
-                return await store.ReadNodeAsync(generation, ordinal, cancellationToken)
+                return await store
+                    .ReadNodeAsync(generation, ordinal, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -56,7 +58,8 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
             {
                 Array.Clear(_rows);
                 var end = start + Math.Min(long.MaxValue - start, _rows.Length - 1);
-                await store.ReadWindowAsync(generation, start, end, _rows, cancellationToken)
+                await store
+                    .ReadWindowAsync(generation, start, end, _rows, cancellationToken)
                     .ConfigureAwait(false);
 
                 _start = start;

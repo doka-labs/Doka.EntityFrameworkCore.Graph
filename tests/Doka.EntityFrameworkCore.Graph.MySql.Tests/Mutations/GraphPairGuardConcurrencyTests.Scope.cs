@@ -31,7 +31,11 @@ public sealed partial class GraphPairGuardConcurrencyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
-            target, GraphLocalEdgeMutationTests.Configure, false, false, cancellationToken);
+            target,
+            GraphLocalEdgeMutationTests.Configure,
+            false,
+            false,
+            cancellationToken);
 
         await using var host = database.CreateContext();
         await using var writer = database.CreateContext();
@@ -45,15 +49,24 @@ public sealed partial class GraphPairGuardConcurrencyTests
 
         await OpenAsync(host, cancellationToken);
         await writer.Database.OpenConnectionAsync(cancellationToken);
+
         // WHY: Isolate the edge gap. An endpoint FK check would wait on the node range first
         // and could conceal a missing edge lock. Only the competing raw writer bypasses FK checks.
         await writer.Database.ExecuteSqlRawAsync("SET SESSION foreign_key_checks = 0", cancellationToken);
         await WriterReadBasisFixture.OpenOwnedSessionAsync(observer, WriterSnapshotProfile.Default, cancellationToken);
         await using var holding = await host.Database.BeginTransactionAsync(cancellationToken);
         await using var writing = await writer.Database.BeginTransactionAsync(cancellationToken);
-        var holder = Assert.IsType<MySqlConnection>(host.Database.GetDbConnection()).ServerThread;
-        var waiter = Assert.IsType<MySqlConnection>(writer.Database.GetDbConnection()).ServerThread;
-        var mutations = host.Graph<GraphLocalEdgeMutationTests.LocalGraph>().InGraph(7L).Mutations();
+        var holder = Assert.IsType<MySqlConnection>(host.Database.GetDbConnection())
+            .ServerThread;
+
+        var waiter = Assert.IsType<MySqlConnection>(writer.Database.GetDbConnection())
+            .ServerThread;
+
+        var mutations = host
+            .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
+            .InGraph(7L)
+            .Mutations();
+
         using var observation = database.Probe.Observe();
         Task<int>? pending = null;
         Exception? failure = null;
@@ -62,14 +75,17 @@ public sealed partial class GraphPairGuardConcurrencyTests
         // Act
         try
         {
-            await mutations.WithDirectChanges().ExecuteAsync(
-                static (_, _) => Task.CompletedTask,
-                static (_, _) => Task.CompletedTask,
-                cancellationToken);
+            await mutations
+                .WithDirectChanges()
+                .ExecuteAsync(
+                    static (_, _) => Task.CompletedTask,
+                    static (_, _) => Task.CompletedTask,
+                    cancellationToken);
 
             pending = update
                 ? writer.Database.ExecuteSqlRawAsync(
-                    "UPDATE `NativeEdges` SET `Payload` = 'changed' WHERE `GraphId` = 7", cancellationToken)
+                    "UPDATE `NativeEdges` SET `Payload` = 'changed' WHERE `GraphId` = 7",
+                    cancellationToken)
                 : writer.Database.ExecuteSqlRawAsync(
                     """
                     INSERT INTO `NativeEdges` (`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`,`Payload`)
@@ -78,7 +94,11 @@ public sealed partial class GraphPairGuardConcurrencyTests
                     cancellationToken);
 
             blocked = await WriterReadBasisFixture.WaitForLockAsync(
-                observer, pending, waiter, holder, cancellationToken);
+                observer,
+                pending,
+                waiter,
+                holder,
+                cancellationToken);
         }
         catch (Exception primary)
         {
@@ -90,7 +110,9 @@ public sealed partial class GraphPairGuardConcurrencyTests
         // Assert
         var wait = Assert.IsType<WriterLockWaitObservation>(blocked);
         Assert.Contains("NativeEdges", wait.Blocking.Table, StringComparison.Ordinal);
-        Assert.Equal(database.Target.IsMariaDb, database.Probe.Commands.Any(command =>
-            command.Sql.StartsWith("SELECT COUNT(*) FROM `NativeEdges` FORCE INDEX", StringComparison.Ordinal)));
+        Assert.Equal(
+            database.Target.IsMariaDb,
+            database.Probe.Commands.Any(command =>
+                command.Sql.StartsWith("SELECT COUNT(*) FROM `NativeEdges` FORCE INDEX", StringComparison.Ordinal)));
     }
 }

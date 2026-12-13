@@ -63,8 +63,10 @@ internal static partial class MySqlGraphSourceQuery
             var selector = Expression.Lambda(property, row);
             source = source.Provider.CreateQuery(
                 Expression.Call(
-                    (index == 0 ? s_orderByMethod : s_thenByMethod)
-                        .MakeGenericMethod(source.ElementType, property.Type),
+                    (index == 0
+                        ? s_orderByMethod
+                        : s_thenByMethod)
+                    .MakeGenericMethod(source.ElementType, property.Type),
                     source.Expression,
                     Expression.Quote(selector)));
         }

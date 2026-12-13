@@ -68,9 +68,10 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             binding.GraphInstance,
             session);
 
-        var before = active ?? await store
-            .ReadActiveAsync(cancellationToken)
-            .ConfigureAwait(false);
+        var before = active
+            ?? await store
+                .ReadActiveAsync(cancellationToken)
+                .ConfigureAwait(false);
 
         await store
             .WriteGenerationAsync(
@@ -150,9 +151,10 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             binding.GraphInstance,
             session);
 
-        var before = active ?? await store
-            .ReadActiveAsync(cancellationToken)
-            .ConfigureAwait(false);
+        var before = active
+            ?? await store
+                .ReadActiveAsync(cancellationToken)
+                .ConfigureAwait(false);
 
         long? root = population.Rows.Count is 0
             ? null
@@ -354,7 +356,7 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
         // WHY: The builder owns this closed population. No reader observes its original order, and no
         // structural change can invalidate the span. Only spatial topology needs a separate rank lookup.
         GraphKdSort.Sort(
-            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(population.Rows),
+            CollectionsMarshal.AsSpan(population.Rows),
             (left, right) => order.Compare(
                 new NodeReference<TGraphKey, TNodeKey>(binding.Graph, left.Key),
                 new NodeReference<TGraphKey, TNodeKey>(binding.Graph, right.Key)),

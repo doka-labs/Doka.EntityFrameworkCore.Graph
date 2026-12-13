@@ -42,7 +42,8 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         CancellationToken cancellationToken
     )
     {
-        var session = await MySqlGraphSession.BorrowAsync(frame, request.Binding.HostBinding, cancellationToken)
+        var session = await MySqlGraphSession
+            .BorrowAsync(frame, request.Binding.HostBinding, cancellationToken)
             .ConfigureAwait(false);
 
         var source = new MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>(request);
@@ -51,14 +52,21 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
 
         try
         {
-            var address = await relation.Tables.CaptureJournalAsync(journal, cancellationToken).ConfigureAwait(false);
+            var address = await relation
+                .Tables
+                .CaptureJournalAsync(journal, cancellationToken)
+                .ConfigureAwait(false);
+
             relation.PublishPairedDelta(address);
 
             return relation;
         }
         catch (Exception primary)
         {
-            GraphReadCleanup.Throw(await GraphReadCleanup.CaptureAsync(relation, primary).ConfigureAwait(false));
+            GraphReadCleanup.Throw(
+                await GraphReadCleanup
+                    .CaptureAsync(relation, primary)
+                    .ConfigureAwait(false));
 
             throw;
         }

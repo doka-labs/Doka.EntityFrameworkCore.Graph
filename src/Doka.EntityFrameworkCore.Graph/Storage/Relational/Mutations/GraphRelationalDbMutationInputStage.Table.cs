@@ -23,6 +23,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
         }
 
         var fields = new string[_columns.Count + 1];
+
         // WHY: A native projection has no CLR position. For a finite CLR source we already know
         // every position and must not infer it from the order of generated keys in a multi-row INSERT.
         fields[0] = projected
@@ -168,16 +169,25 @@ internal sealed partial class GraphRelationalDbMutationInputStage
             for (var row = 0; row < count; row++)
             {
                 var captured = _direct[offset + row];
-                tuples.Append(row == 0 ? "(" : ", (");
+                tuples.Append(
+                    row == 0
+                        ? "("
+                        : ", (");
+
                 tuples.Append(checked(captured.Ordinal + 1).ToString(CultureInfo.InvariantCulture));
 
                 for (var column = 0; column < _columns.Count; column++)
                 {
                     var name = "dg_input_" + command.Parameters.Count.ToString(CultureInfo.InvariantCulture);
                     var slot = _sql.GenerateParameterName(name);
-                    tuples.Append(", ").Append(slot);
+                    tuples
+                        .Append(", ")
+                        .Append(slot);
+
                     command.Parameters.Add(
-                        _columns[column].Mapping.CreateParameter(command, slot, captured.Values[column], true));
+                        _columns[column]
+                            .Mapping
+                            .CreateParameter(command, slot, captured.Values[column], true));
                 }
 
                 tuples.Append(')');
@@ -197,7 +207,9 @@ internal sealed partial class GraphRelationalDbMutationInputStage
                 // and keyed by the exact input position, so its complete cardinality is authoritative.
                 command.Parameters.Clear();
                 command.CommandText = _workspace.CountInputSql(_table);
-                var total = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                var total = await command
+                    .ExecuteScalarAsync(cancellationToken)
+                    .ConfigureAwait(false);
 
                 if (Convert.ToInt64(total, CultureInfo.InvariantCulture) != _databaseRetained)
                 {

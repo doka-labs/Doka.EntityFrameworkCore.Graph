@@ -16,9 +16,23 @@ public sealed class WeightedBenchmarksTests
     )
     {
         // Arrange
-        var input = new WeightedBenchmarks.Scenario { Domain = domain, Size = size };
-        var reference = new WeightedBenchmarks { Engine = "sqlite-memory", Input = input };
-        var candidate = new WeightedBenchmarks { Engine = "sqlite-memory", Input = input };
+        var input = new WeightedBenchmarks.Scenario
+        {
+            Domain = domain,
+            Size = size,
+        };
+
+        var reference = new WeightedBenchmarks
+        {
+            Engine = "sqlite-memory",
+            Input = input,
+        };
+
+        var candidate = new WeightedBenchmarks
+        {
+            Engine = "sqlite-memory",
+            Input = input,
+        };
 
         try
         {
@@ -30,7 +44,7 @@ public sealed class WeightedBenchmarksTests
             var actual = await candidate.Candidate();
 
             // Assert
-            Assert.Equal((decimal)expected, baseline);
+            Assert.Equal(expected, baseline);
             Assert.Equal(baseline, actual);
         }
         finally
@@ -59,7 +73,8 @@ public sealed class WeightedBenchmarksTests
         var label = FormattableString.Invariant($"{domain}-{size}");
 
         // Act
-        var methods = discovery.BenchmarksCases
+        var methods = discovery
+            .BenchmarksCases
             .Where(item => item.Parameters.Items.Any(parameter => parameter.Value.ToString() == label))
             .Select(item => item.Descriptor.WorkloadMethod.Name)
             .ToHashSet(StringComparer.Ordinal);

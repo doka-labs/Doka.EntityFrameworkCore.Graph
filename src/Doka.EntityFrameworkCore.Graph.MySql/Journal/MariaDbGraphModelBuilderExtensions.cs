@@ -7,7 +7,9 @@ public static class MariaDbGraphModelBuilderExtensions
     /// <summary>Extends a typed graph declaration with MariaDB journal storage.</summary>
     /// <typeparam name="TGraph">The mapped graph access type.</typeparam>
     /// <param name="graph">The graph declaration.</param>
-    extension<TGraph>(GraphModelBuilder<TGraph> graph)
+    extension<TGraph>(
+        GraphModelBuilder<TGraph> graph
+    )
         where TGraph : GraphAccess
     {
         /// <summary>Includes the journal in EF migrations and requests capture for eligible mutation groups.</summary>

@@ -24,7 +24,8 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
 
         // WHY: Once spilled, a tight retained-state budget must not require another full CLR page.
         // Transfer one input immediately when the operation cannot reserve the next buffered snapshot.
-        if (_table is not null && Execution.RemainingRetainedRecords is not null)
+        if (_table is not null
+            && Execution.RemainingRetainedRecords is not null)
         {
             await InsertAsync([values], 0, 1, cancellationToken)
                 .ConfigureAwait(false);
@@ -218,7 +219,9 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
             var native = actual.NativeReader
                 ?? throw Invalid("The typed input stage has no genuine nonsuppressed native reader.");
 
-            while (await native.ReadAsync(cancellationToken).ConfigureAwait(false))
+            while (await native
+                .ReadAsync(cancellationToken)
+                .ConfigureAwait(false))
             {
                 Frame.Validate(cancellationToken);
                 Execution.AcquireTransition();
@@ -226,7 +229,8 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
 
                 // WHY: Native AUTO_INCREMENT may have a non-unit stride. Only actual assigned
                 // ordinals can correlate inputs with generated references.
-                if (ordinal <= _lastNativeOrdinal || _page.Count == capacity)
+                if (ordinal <= _lastNativeOrdinal
+                    || _page.Count == capacity)
                 {
                     throw Invalid("A captured native input page exceeded its ordered bounds.");
                 }

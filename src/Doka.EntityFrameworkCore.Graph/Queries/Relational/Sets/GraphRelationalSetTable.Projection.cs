@@ -13,7 +13,8 @@ internal sealed partial class GraphRelationalSetTable
     {
         var role = Require(target);
         var parameters = ScopeParameters();
-        if (additional is GraphRelationalSetTable other && !ReferenceEquals(other, this))
+        if (additional is GraphRelationalSetTable other
+            && !ReferenceEquals(other, this))
         {
             parameters.AddRange(other.ScopeParameters());
         }
@@ -25,7 +26,13 @@ internal sealed partial class GraphRelationalSetTable
             parameters.AddRange(source.ScopeParameters());
         }
 
-        var sql = ProjectionSql(target, columns, projection, role.Sequence, PrefixColumns(), PrefixValues,
+        var sql = ProjectionSql(
+            target,
+            columns,
+            projection,
+            role.Sequence,
+            PrefixColumns(),
+            PrefixValues,
             CompleteColumns(columns));
 
         long count = 0;

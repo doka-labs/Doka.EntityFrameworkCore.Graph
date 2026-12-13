@@ -111,7 +111,9 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                         scope.ReadSession,
                         cancellationToken,
                         GraphPairSnapshot.Initial,
-                        scope is GraphRelationalDbMutationStore database ? database.BeforeSource : null)
+                        scope is GraphRelationalDbMutationStore database
+                            ? database.BeforeSource
+                            : null)
                     .ConfigureAwait(false);
             }
             else if (binding.Options.Algorithms?.MutationComparison?.DeltaCapture
@@ -176,7 +178,8 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         _scope.Execution.Checkpoint(cancellationToken);
         using var query = _queryExecution?.Activate();
 
-        if (_oldSteps is { } original && _oldNodes is null)
+        if (_oldSteps is { } original
+            && _oldNodes is null)
         {
             if (!ended)
             {
@@ -203,7 +206,8 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                     _finalSteps)
                 .ConfigureAwait(false);
 
-            if (!_initial.IsPairedDelta && _finalSteps is { } current)
+            if (!_initial.IsPairedDelta
+                && _finalSteps is { } current)
             {
                 _final = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                     .FromSnapshotAsync(
@@ -218,10 +222,16 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
             }
 
             // WHY: Both independent pair relations have finished reading the one-hop facts.
-            var finalCleanup = await GraphReadCleanup.CaptureAsync(_finalSteps, null).ConfigureAwait(false);
+            var finalCleanup = await GraphReadCleanup
+                .CaptureAsync(_finalSteps, null)
+                .ConfigureAwait(false);
+
             _finalSteps = null;
             _oldSteps = null;
-            GraphReadCleanup.Throw(await GraphReadCleanup.CaptureAsync(original, finalCleanup).ConfigureAwait(false));
+            GraphReadCleanup.Throw(
+                await GraphReadCleanup
+                    .CaptureAsync(original, finalCleanup)
+                    .ConfigureAwait(false));
         }
 
         if (_initial is null
@@ -257,7 +267,9 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         var initial = _initial ?? throw new InvalidOperationException("The initial native delta view is absent.");
         _finished = true;
 
-        if (!ended && _final is null && !initial.IsPairedDelta)
+        if (!ended
+            && _final is null
+            && !initial.IsPairedDelta)
         {
             _final = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                 .OpenAsync(
@@ -329,11 +341,14 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         var selector = Expression.Lambda<Func<Dictionary<string, object>,
             GraphReachabilityChange<TGraphKey, TNodeKey>>>(output, row);
 
-        var kind = added ? GraphDirectEdgeChangeKind.Added : GraphDirectEdgeChangeKind.Removed;
+        var kind = added
+            ? GraphDirectEdgeChangeKind.Added
+            : GraphDirectEdgeChangeKind.Removed;
+
         var input = selected switch
         {
-            { IsPairedDelta: true } => selected.Query.Where(
-                pair => EF.Property<GraphDirectEdgeChangeKind>(pair, "EffectKind") == kind),
+            { IsPairedDelta: true } => selected.Query.Where(pair
+                => EF.Property<GraphDirectEdgeChangeKind>(pair, "EffectKind") == kind),
             _ when ended && added => selected.Query.Where(_ => false),
             _ when ended => selected.Query,
             _ => selected.ExceptPairs(excluded),

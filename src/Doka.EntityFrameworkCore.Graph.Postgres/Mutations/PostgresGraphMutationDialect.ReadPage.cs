@@ -68,7 +68,8 @@ internal sealed partial class PostgresGraphMutationDialect
             var property = table.Locator[index];
             var slot = 0;
 
-            while (slot < properties.Count && !ReferenceEquals(property, properties[slot]))
+            while (slot < properties.Count
+                && !ReferenceEquals(property, properties[slot]))
             {
                 slot++;
             }

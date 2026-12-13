@@ -10,10 +10,12 @@ internal interface IGraphNamedEdgeTransport
     Task ReadNamedAsync(
         GraphNamedEdgeCommand statement,
         Action<DbDataReader> capture,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Records dispatch at the rollback boundary and reports the affected owner count.</summary>
     Task<int> InsertNamedAsync(
         GraphNamedEdgeCommand statement,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken
+    );
 }

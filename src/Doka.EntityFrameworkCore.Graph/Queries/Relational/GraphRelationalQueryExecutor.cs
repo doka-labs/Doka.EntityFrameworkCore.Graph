@@ -27,10 +27,10 @@ internal abstract partial class GraphRelationalQueryExecutor : GraphQueryExecuto
         var options = request.Binding.Options;
 
         return options is
-            { Algorithms: null, MaxElapsedTime: null, MaxExaminedTransitions: null, MaxRetainedSearchStates: null }
+                { Algorithms: null, MaxElapsedTime: null, MaxExaminedTransitions: null, MaxRetainedSearchStates: null }
             && request.IsUnfilteredStatic
-            ? s_staticPair
-            : options;
+                ? s_staticPair
+                : options;
     }
 
     /// <summary>Creates the lazy structural source without opening or reading its native connection.</summary>

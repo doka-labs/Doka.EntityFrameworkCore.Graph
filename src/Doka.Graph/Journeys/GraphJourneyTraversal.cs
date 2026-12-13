@@ -261,7 +261,8 @@ internal sealed partial class GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKe
 
                     // WHY: A whole-relation translation proof already reduces the initial family to
                     // readiness, including negative searches. It never needs a second attempt.
-                    if (restrictedRequest is not null && (_reductions & GraphJourneyReduction.R4) != 0
+                    if (restrictedRequest is not null
+                        && (_reductions & GraphJourneyReduction.R4) != 0
                         && _source.IsTimeTranslationInvariant)
                     {
                         restrictedRequest = null;
@@ -285,7 +286,8 @@ internal sealed partial class GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKe
                             cancellationToken)
                         .ConfigureAwait(false);
 
-                    if (winner < 0 && restrictedRequest is not null)
+                    if (winner < 0
+                        && restrictedRequest is not null)
                     {
                         // WHY: An earlier departure may still meet the deadline. Close all speculative
                         // ownership first. Cleanup failures must propagate instead of triggering a retry.

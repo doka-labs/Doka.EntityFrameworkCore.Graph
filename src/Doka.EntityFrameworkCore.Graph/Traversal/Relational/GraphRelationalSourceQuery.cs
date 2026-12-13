@@ -8,7 +8,9 @@ internal static class GraphRelationalSourceQuery
     private static readonly MethodInfo s_selectMethod = QueryMethod(nameof(Queryable.Select), 2);
 
     /// <summary>Escapes literal identifier braces before EF formats a named-parameter SQL root.</summary>
-    internal static string SqlRootLiteral(string sql) => sql
+    internal static string SqlRootLiteral(
+        string sql
+    ) => sql
         .Replace("{", "{{", StringComparison.Ordinal)
         .Replace("}", "}}", StringComparison.Ordinal);
 

@@ -318,10 +318,19 @@ public sealed class ProviderFamilyTreeConsumerTests
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
-            ProviderTarget.MutationIsolation, cancellationToken);
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
 
-        var writer = Scope(host).Mutations();
-        var capture = writer.WithReachabilityDelta(writer.ReachabilityDelta().Structural()).WithDirectChanges();
+        var writer = Scope(host)
+            .Mutations();
+
+        var capture = writer
+            .WithReachabilityDelta(
+                writer
+                    .ReachabilityDelta()
+                    .Structural())
+            .WithDirectChanges();
+
         var parent = FamilyTreeConsumerScenario.FirstParent;
         var child = FamilyTreeConsumerScenario.Child;
         List<(Guid Source, Guid Target)> lost = [];
@@ -329,6 +338,9 @@ public sealed class ProviderFamilyTreeConsumerTests
         List<long> direct = [];
 
         // Act
+        // WHY: The repeat is the contract: after a published removal, the same controlled removal
+        // must report absence and publish no second effect. Splitting it would only replay the first
+        // removal as Arrange.
         var removed = await capture.RemoveEdgeAsync(parent, child, ConsumeAsync, cancellationToken);
         var repeated = await capture.RemoveEdgeAsync(parent, child, ConsumeAsync, cancellationToken);
 
@@ -365,9 +377,13 @@ public sealed class ProviderFamilyTreeConsumerTests
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
-            ProviderTarget.MutationIsolation, cancellationToken);
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
 
-        var capture = Scope(host).Mutations().WithDirectChanges();
+        var capture = Scope(host)
+            .Mutations()
+            .WithDirectChanges();
+
         var parent = FamilyTreeConsumerScenario.FirstParent;
         var child = FamilyTreeConsumerScenario.Child;
         long? direct = null;

@@ -25,8 +25,10 @@ internal abstract class GraphRelationalWorkspaceDialect
     internal virtual bool AscendingNullsFirst => true;
 
     /// <summary>Preserves null equality for optional components of the private result layout.</summary>
-    internal virtual string MatchResult(string left, string right) =>
-        $$"""({{left}} = {{right}} OR ({{left}} IS NULL AND {{right}} IS NULL))""";
+    internal virtual string MatchResult(
+        string left,
+        string right
+    ) => $$"""({{left}} = {{right}} OR ({{left}} IS NULL AND {{right}} IS NULL))""";
 
     /// <summary>Reads a bounded typed input page after its exact native insertion ordinal.</summary>
     internal abstract string ReadInputPageSql(

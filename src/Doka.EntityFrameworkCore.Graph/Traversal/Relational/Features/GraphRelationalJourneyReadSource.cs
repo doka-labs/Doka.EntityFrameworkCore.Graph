@@ -82,6 +82,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
         }
 
         Initialize(execution, cancellationToken);
+
         // WHY: The incident layout proves the inspected principal has no transfer,
         // waiting or availability fields. There is no second node payload to fetch.
         if (_incident is not null)
@@ -136,8 +137,10 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
     )
     {
         Initialize(execution, cancellationToken);
-        if (_incident is not null && direction is GraphTraversalDirection.Forward
-            && await ReadIncidentAsync(canonicalNode, execution, cancellationToken).ConfigureAwait(false) is { } result)
+        if (_incident is not null
+            && direction is GraphTraversalDirection.Forward
+            && await ReadIncidentAsync(canonicalNode, execution, cancellationToken)
+                .ConfigureAwait(false) is { } result)
         {
             return result;
         }

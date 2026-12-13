@@ -38,10 +38,6 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
         };
     }
 
-    private sealed class SpatialOnly;
-    private sealed class OrderedOnly;
-    private sealed class Combined;
-
     private static void ConfigureModel(
         ModelBuilder model,
         GraphNodeIndexStorage? storage,
@@ -83,7 +79,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
                     .HasGraphKey(row => row.GraphId)
                     .HasNodeKey(row => row.Id);
 
-                if (storage is { } spatial && indexes is "Kd" or "Both")
+                if (storage is { } spatial
+                    && indexes is "Kd" or "Both")
                 {
                     source.HasKdIndex(
                         "spatial",
@@ -94,7 +91,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
                             .Axis(row => row.X));
                 }
 
-                if (storage is { } ordered && indexes is "Ordered" or "Both")
+                if (storage is { } ordered
+                    && indexes is "Ordered" or "Both")
                 {
                     source.HasOrderedIndex<long>(
                         "ordered",
@@ -107,6 +105,12 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
             });
         });
     }
+
+    private sealed class SpatialOnly;
+
+    private sealed class OrderedOnly;
+
+    private sealed class Combined;
 
     private abstract class MaintenanceContext : DbContext
     {
@@ -146,7 +150,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
         {
             var profile when profile == typeof(SpatialOnly) => "Kd",
             var profile when profile == typeof(OrderedOnly) => "Ordered",
-            _ => "Both",
+            var profile when profile == typeof(Combined) => "Both",
+            _ => throw new InvalidOperationException("The maintenance profile is unknown."),
         };
     }
 

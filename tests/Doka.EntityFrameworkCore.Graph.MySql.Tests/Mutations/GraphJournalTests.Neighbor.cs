@@ -4,7 +4,9 @@ public sealed partial class GraphJournalTests
 {
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ExecuteAsync_InsidePopulatedNeighbor_AllowsIndependentInsert(string target)
+    public async Task ExecuteAsync_InsidePopulatedNeighbor_AllowsIndependentInsert(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -28,7 +30,9 @@ public sealed partial class GraphJournalTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ExecuteAsync_FirstNeighborEdge_OnlyAllowsAnEdgeIndexWait(string target)
+    public async Task ExecuteAsync_FirstNeighborEdge_OnlyAllowsAnEdgeIndexWait(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -55,7 +59,9 @@ public sealed partial class GraphJournalTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ExecuteAsync_IndependentCaptures_DoNotWaitOnEventOwnerIndex(string target)
+    public async Task ExecuteAsync_IndependentCaptures_DoNotWaitOnEventOwnerIndex(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -77,7 +83,10 @@ public sealed partial class GraphJournalTests
         Assert.Null(observed.Wait);
     }
 
-    private static async Task PrepareNeighborAsync(NativeContext host, CancellationToken cancellationToken)
+    private static async Task PrepareNeighborAsync(
+        NativeContext host,
+        CancellationToken cancellationToken
+    )
     {
         await InstallAsync(host, cancellationToken);
 
@@ -119,15 +128,22 @@ public sealed partial class GraphJournalTests
 
         try
         {
-            host.Add(new Link { Source = "B", Target = "A" });
-            await Capture(host).ExecuteAsync(
-                async (_, writeCancellationToken) =>
+            host.Add(
+                new Link
                 {
-                    captures = await CapturesAsync(host, writeCancellationToken);
-                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, writeCancellationToken);
-                },
-                result.ReadAsync,
-                cancellationToken);
+                    Source = "B",
+                    Target = "A",
+                });
+
+            await Capture(host)
+                .ExecuteAsync(
+                    async (_, writeCancellationToken) =>
+                    {
+                        captures = await CapturesAsync(host, writeCancellationToken);
+                        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, writeCancellationToken);
+                    },
+                    result.ReadAsync,
+                    cancellationToken);
 
             pending = enrolled
                 ? InsertEnrolledAsync(writer, cancellationToken)
@@ -136,7 +152,8 @@ public sealed partial class GraphJournalTests
                     cancellationToken);
 
             // WHY: Observe an actual wait or a completed write. Elapsed time cannot prove either outcome.
-            while (!pending.IsCompleted && blocked is null)
+            while (!pending.IsCompleted
+                && blocked is null)
             {
                 blocked = await WriterReadBasisFixture.ReadLockWaitAsync(observer, waiter, holder, cancellationToken);
             }
@@ -149,24 +166,48 @@ public sealed partial class GraphJournalTests
         GraphReadCleanup.Throw(
             await GraphPairGuardConcurrencyTests.FinishWaitAsync(holding, writing, pending, failure));
 
-        var affected = pending is null ? 0 : await pending;
+        var affected = pending is null
+            ? 0
+            : await pending;
 
         return new NeighborObservation(captures, result, affected, blocked);
     }
 
-    private static async Task<int> InsertEnrolledAsync(NativeContext writer, CancellationToken cancellationToken)
+    private static async Task<int> InsertEnrolledAsync(
+        NativeContext writer,
+        CancellationToken cancellationToken
+    )
     {
         if (writer.Database.IsMariaDb())
         {
             writer.EnableGraphJournal(s_definition);
         }
 
-        var mutations = writer.Graph<Membership>().InGraph("other").Structural().Mutations();
-        var request = mutations.ReachabilityDelta().Structural().IncludingCyclicSelfPairs();
-        var capture = mutations.WithReachabilityDelta(request).WithDirectChanges();
+        var mutations = writer
+            .Graph<Membership>()
+            .InGraph("other")
+            .Structural()
+            .Mutations();
+
+        var request = mutations
+            .ReachabilityDelta()
+            .Structural()
+            .IncludingCyclicSelfPairs();
+
+        var capture = mutations
+            .WithReachabilityDelta(request)
+            .WithDirectChanges();
+
         var result = new Result();
         long registrations = 0;
-        writer.Add(new Link { Inventory = "other", Source = "X", Target = "Y" });
+        writer.Add(
+            new Link
+            {
+                Inventory = "other",
+                Source = "X",
+                Target = "Y",
+            });
+
         await capture.ExecuteAsync(
             async (_, writeCancellationToken) =>
             {
@@ -183,7 +224,9 @@ public sealed partial class GraphJournalTests
         return result.Direct;
     }
 
-    private static void AssertCompleted(NeighborObservation observed)
+    private static void AssertCompleted(
+        NeighborObservation observed
+    )
     {
         Assert.Equal(1, observed.Captures);
         Assert.Equal([("A", "A"), ("B", "A"), ("B", "B")], observed.Delta.Added);

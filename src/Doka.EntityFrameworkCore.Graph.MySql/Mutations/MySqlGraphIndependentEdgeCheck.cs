@@ -11,11 +11,20 @@ internal static class MySqlGraphIndependentEdgeCheck
     {
         protection.Validate();
         var frame = protection.Frame;
-        var runtime = await frame.GetRuntimeFactsAsync(cancellationToken).ConfigureAwait(false);
-        var text = frame.Lease.Context.GetService<IRelationalTypeMappingSource>().FindMapping(typeof(string));
+        var runtime = await frame
+            .GetRuntimeFactsAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var text = frame
+            .Lease
+            .Context
+            .GetService<IRelationalTypeMappingSource>()
+            .FindMapping(typeof(string));
+
         var metadata = plan.Source.Metadata;
 
-        if (text is null || metadata.GetTableName() is not { } table)
+        if (text is null
+            || metadata.GetTableName() is not { } table)
         {
             return false;
         }
@@ -23,7 +32,10 @@ internal static class MySqlGraphIndependentEdgeCheck
         // WHY: An empty TRIGGERS result can mean that the connected account cannot see the rows.
         // Require an explicit matching privilege. Ambiguous grants, including possible partial
         // revocations on MySQL, keep the point writer without requiring extra Host privileges.
-        var grants = runtime.IsMariaDb ? "TRUE" : "@@GLOBAL.partial_revokes = 0";
+        var grants = runtime.IsMariaDb
+            ? "TRUE"
+            : "@@GLOBAL.partial_revokes = 0";
+
         var sql = $$"""
             SELECT {{grants}}
                 AND (
@@ -62,10 +74,16 @@ internal static class MySqlGraphIndependentEdgeCheck
             var native = result.NativeReader
                 ?? throw GraphRelationalMutationRows.Invariant("Trigger qualification requires a native reader.");
 
-            qualified = await native.ReadAsync(cancellationToken).ConfigureAwait(false)
+            qualified = await native
+                    .ReadAsync(cancellationToken)
+                    .ConfigureAwait(false)
                 && native.GetInt64(0) == 1
-                && !await native.ReadAsync(cancellationToken).ConfigureAwait(false)
-                && !await native.NextResultAsync(cancellationToken).ConfigureAwait(false);
+                && !await native
+                    .ReadAsync(cancellationToken)
+                    .ConfigureAwait(false)
+                && !await native
+                    .NextResultAsync(cancellationToken)
+                    .ConfigureAwait(false);
         }
         catch (Exception primary)
         {

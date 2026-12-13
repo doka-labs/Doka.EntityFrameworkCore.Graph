@@ -76,7 +76,11 @@ public sealed class ProviderSetTextFrontierTests
             .ToListAsync(cancellationToken));
 
         // Assert
-        Assert.Equal(GraphReferenceRole.Node, Assert.IsType<GraphReferenceException>(failure).Role);
+        Assert.Equal(
+            GraphReferenceRole.Node,
+            Assert.IsType<GraphReferenceException>(failure)
+                .Role);
+
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
@@ -111,7 +115,9 @@ public sealed class ProviderSetTextFrontierTests
         // Assert
         Assert.Equal(
             GraphQueryFailureReason.EndpointIntegrityViolation,
-            Assert.IsType<GraphQueryException>(failure).Reason);
+            Assert.IsType<GraphQueryException>(failure)
+                .Reason);
+
         Assert.False(probe.Recursive);
     }
 
@@ -127,7 +133,10 @@ public sealed class ProviderSetTextFrontierTests
         var probe = new CommandProbe();
         await using var host = await CreateAsync(probe, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var scope = host.Graph<Membership>().InGraph("one").Structural();
+        var scope = host
+            .Graph<Membership>()
+            .InGraph("one")
+            .Structural();
 
         // Act
         var results = await (forward
@@ -136,7 +145,12 @@ public sealed class ProviderSetTextFrontierTests
             .ToListAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(forward ? 259 : 1, results.Count);
+        Assert.Equal(
+            forward
+                ? 259
+                : 1,
+            results.Count);
+
         Assert.DoesNotContain(results, item => item.Key == "foreign");
         Assert.False(probe.Offset);
         Assert.Equal(1, probe.CreatedRoles);
@@ -147,9 +161,10 @@ public sealed class ProviderSetTextFrontierTests
         CancellationToken cancellationToken
     )
     {
-        var host = new MembershipContext(new DbContextOptionsBuilder<MembershipContext>()
-            .UseSqlite("Data Source=:memory:;Pooling=False", native => native.UseGraphs())
-            .Options);
+        var host = new MembershipContext(
+            new DbContextOptionsBuilder<MembershipContext>()
+                .UseSqlite("Data Source=:memory:;Pooling=False", native => native.UseGraphs())
+                .Options);
 
         try
         {
@@ -188,8 +203,17 @@ public sealed class ProviderSetTextFrontierTests
     private sealed class Membership : GraphAccess<string, string>;
 
     private sealed record Tenant(string Id);
-    private sealed record Member(string Inventory, string Id);
-    private sealed record Link(string Inventory, string Origin, string Destination);
+
+    private sealed record Member(
+        string Inventory,
+        string Id
+    );
+
+    private sealed record Link(
+        string Inventory,
+        string Origin,
+        string Destination
+    );
 
     private sealed class MembershipContext : DbContext
     {
@@ -202,15 +226,42 @@ public sealed class ProviderSetTextFrontierTests
             ModelBuilder model
         )
         {
-            model.Entity<Tenant>().HasKey(row => row.Id);
-            model.Entity<Member>().HasKey(row => new { row.Inventory, row.Id });
-            model.Entity<Link>().ToTable("Links").HasKey(row => new { row.Inventory, row.Origin, row.Destination });
+            model
+                .Entity<Tenant>()
+                .HasKey(row => row.Id);
+
+            model
+                .Entity<Member>()
+                .HasKey(row => new
+                {
+                    row.Inventory,
+                    row.Id,
+                });
+
+            model
+                .Entity<Link>()
+                .ToTable("Links")
+                .HasKey(row => new
+                {
+                    row.Inventory,
+                    row.Origin,
+                    row.Destination,
+                });
+
             model.HasGraph<Membership>(graph =>
             {
-                graph.HasIdentity("test.text-frontier").IsDirected().AllowSelfEdges();
+                graph
+                    .HasIdentity("test.text-frontier")
+                    .IsDirected()
+                    .AllowSelfEdges();
+
                 graph.Instances<Tenant>(source => source.HasGraphKey(row => row.Id));
-                graph.Nodes<Member>(source => source.HasGraphKey(row => row.Inventory).HasNodeKey(row => row.Id));
-                graph.Edges<Link>(source => source.HasGraphKey(row => row.Inventory)
+                graph.Nodes<Member>(source => source
+                    .HasGraphKey(row => row.Inventory)
+                    .HasNodeKey(row => row.Id));
+
+                graph.Edges<Link>(source => source
+                    .HasGraphKey(row => row.Inventory)
                     .HasSource(row => row.Origin)
                     .HasTarget(row => row.Destination));
             });

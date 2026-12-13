@@ -156,7 +156,8 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             // only a positive observation for that exact physical property within this native operation.
             var (observed, width) = session.RuntimeFacts.LookupWidth;
 
-            if (native is null || !ReferenceEquals(observed, native))
+            if (native is null
+                || !ReferenceEquals(observed, native))
             {
                 width = await CharacterWidthAsync(session, native, cancellationToken, true)
                     .ConfigureAwait(false);

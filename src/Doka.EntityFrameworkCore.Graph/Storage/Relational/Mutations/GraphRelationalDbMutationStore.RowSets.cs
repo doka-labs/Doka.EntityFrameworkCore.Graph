@@ -144,13 +144,10 @@ internal sealed partial class GraphRelationalDbMutationStore
 
                 for (var index = start; index < start + count; index++)
                 {
-                    if (results[index] is null)
-                    {
-                        // WHY: As for physical owners, a native match without an exact key match leaves the
-                        // locator to the single read, which also rejects an ambiguous participation.
-                        results[index] = await ReadSingleLogicalAsync(source, locators[index], cancellationToken)
-                            .ConfigureAwait(false);
-                    }
+                    // WHY: As for physical owners, a native match without an exact key match leaves the
+                    // locator to the single read, which also rejects an ambiguous participation.
+                    results[index] ??= await ReadSingleLogicalAsync(source, locators[index], cancellationToken)
+                        .ConfigureAwait(false);
                 }
             }
 
@@ -232,6 +229,10 @@ internal sealed partial class GraphRelationalDbMutationStore
             .ConfigureAwait(false))
         {
             var target = start;
+
+            // WHY: Keep the single-locator comparison and the keyed lookup as explicit alternatives;
+            // a null-conditional out call would hide which strategy assigns the target.
+            // ReSharper disable once MergeConditionalExpression
             var matched = positions is null
                 ? Same(properties, candidate.Values, locators[start])
                 : positions.TryGetValue(candidate.Values, out target);

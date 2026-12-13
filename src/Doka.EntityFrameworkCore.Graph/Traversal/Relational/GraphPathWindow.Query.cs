@@ -10,8 +10,14 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost>
         var origin = GraphRelationalProjection.Property(row, _edge.SourceKey!.Properties[0]);
         var destination = GraphRelationalProjection.Property(row, _edge.TargetKey!.Properties[0]);
         var forward = _direction is GraphTraversalDirection.Forward;
-        var anchor = forward ? origin : destination;
-        var neighbor = forward ? destination : origin;
+        var anchor = forward
+            ? origin
+            : destination;
+
+        var neighbor = forward
+            ? destination
+            : origin;
+
         var boundary = GraphRelationalProjection.Parameter(node, typeof(TNodeKey));
         var range = _descending
             ? Expression.LessThanOrEqual(anchor, boundary)
@@ -33,7 +39,9 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost>
             : GraphRelationalProjection.Property(row, _cost);
 
         var projection = Expression.New(
-            typeof(Row).GetConstructors().Single(),
+            typeof(Row)
+                .GetConstructors()
+                .Single(),
             anchor,
             neighbor,
             exists,
@@ -66,5 +74,10 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost>
                 Expression.Quote(Expression.Lambda(coordinate, row))));
     }
 
-    private readonly record struct Row(TNodeKey Anchor, TNodeKey Neighbor, bool Exists, TCost Cost);
+    private readonly record struct Row(
+        TNodeKey Anchor,
+        TNodeKey Neighbor,
+        bool Exists,
+        TCost Cost
+    );
 }

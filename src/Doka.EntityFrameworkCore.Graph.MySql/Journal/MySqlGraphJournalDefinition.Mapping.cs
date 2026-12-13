@@ -23,31 +23,52 @@ public sealed partial class MySqlGraphJournalDefinition
         }
 
         var coordinates = string.Join(
-            '|', InstanceTable, InstanceKey, NodeTable, NodeScope, NodeKey, EdgeTable, EdgeScope, Source, Target);
+            '|',
+            InstanceTable,
+            InstanceKey,
+            NodeTable,
+            NodeScope,
+            NodeKey,
+            EdgeTable,
+            EdgeScope,
+            Source,
+            Target);
 
-        var version = IsMySql ? MySqlVersion : CurrentVersion;
-        var snapshot = Legacy ? coordinates : version + coordinates;
+        var version = IsMySql
+            ? MySqlVersion
+            : CurrentVersion;
+
+        var snapshot = Legacy
+            ? coordinates
+            : version + coordinates;
 
         return Interlocked.CompareExchange(ref _snapshot, snapshot, null) ?? snapshot;
     }
 
-    internal static MySqlGraphJournalDefinition Parse(string? value)
+    internal static MySqlGraphJournalDefinition Parse(
+        string? value
+    )
     {
         ArgumentNullException.ThrowIfNull(value);
 
         var legacy = !value.Contains(':');
 
         var mySql = value.StartsWith(MySqlVersion, StringComparison.Ordinal);
-        var version = mySql ? MySqlVersion : CurrentVersion;
+        var version = mySql
+            ? MySqlVersion
+            : CurrentVersion;
 
-        if (!legacy && !value.StartsWith(version, StringComparison.Ordinal))
+        if (!legacy
+            && !value.StartsWith(version, StringComparison.Ordinal))
         {
             throw new GraphMappingException(
                 GraphMappingFailureReason.InvalidManifest,
                 "The graph journal snapshot specifies an unknown trigger revision.");
         }
 
-        var coordinates = legacy ? value : value[version.Length..];
+        var coordinates = legacy
+            ? value
+            : value[version.Length..];
 
         if (coordinates.Split('|') is not [var i, var id, var n, var ns, var key, var e, var es, var from, var to])
         {
@@ -56,31 +77,51 @@ public sealed partial class MySqlGraphJournalDefinition
                 "The graph journal requires nine physical coordinates.");
         }
 
-        return new MySqlGraphJournalDefinition(i, id, n, ns, key, e, es, from, to, legacy, mySql)
+        return new MySqlGraphJournalDefinition(
+            i,
+            id,
+            n,
+            ns,
+            key,
+            e,
+            es,
+            from,
+            to,
+            legacy,
+            mySql)
         {
             _snapshot = value,
         };
     }
 
     /// <summary>Caches only immutable physical coordinates on the actual EF model, never a tenant lease.</summary>
-    internal static MySqlGraphJournalDefinition? Resolve(DbContext context, string identity)
+    internal static MySqlGraphJournalDefinition? Resolve(
+        DbContext context,
+        string identity
+    )
     {
         var model = context.Model;
 
-        if (model.FindAnnotation(AnnotationName)?.Value is not string value)
+        if (model.FindAnnotation(AnnotationName)
+                ?.Value is not string value)
         {
             return Find(context);
         }
 
-        if (model.FindAnnotation(OwnerAnnotation)?.Value is not string owner || owner != identity)
+        if (model.FindAnnotation(OwnerAnnotation)
+                ?.Value is not string owner
+            || owner != identity)
         {
             return null;
         }
 
         var definition = model.GetOrAddRuntimeAnnotationValue(
-            AnnotationName, static text => Parse(text), value);
+            AnnotationName,
+            static text => Parse(text),
+            value);
 
-        if (Find(context) is { } manual && manual.Serialize() != value)
+        if (Find(context) is { } manual
+            && manual.Serialize() != value)
         {
             throw new GraphMappingException(
                 GraphMappingFailureReason.SchemaConflict,
@@ -90,7 +131,9 @@ public sealed partial class MySqlGraphJournalDefinition
         return definition;
     }
 
-    internal static bool Supports(GraphModelDescriptor descriptor) => descriptor is
+    internal static bool Supports(
+        GraphModelDescriptor descriptor
+    ) => descriptor is
     {
         Kind: GraphKind.Directed, IsMultigraph: false, AllowSelfEdges: true,
         Adjacency: null, Workset.IsInstalled: false, Sources.Count: 3,
@@ -101,14 +144,17 @@ public sealed partial class MySqlGraphJournalDefinition
         GraphKeyDescriptor? key,
         IRelationalTypeMappingSource? mappings = null
     ) => key is
-    {
-        BindingKind: not GraphEndpointBindingKind.PrincipalJoin,
-        Split: null, Properties.Count: 1,
-        Components: [{ Property: { Metadata: var property, NativeFacts: [{ ColumnName: { } name }] } }],
-    }
+        {
+            BindingKind: not GraphEndpointBindingKind.PrincipalJoin,
+            Split: null, Properties.Count: 1,
+            Components: [{ Property: { Metadata: var property, NativeFacts: [{ ColumnName: { } name }] } }],
+        }
+
         // WHY: Runtime type mappings are unavailable during finalization. Resolve the same
         // physical property through EF's mapping source before the runtime model exists.
-        && (mappings is null ? property.GetTypeMapping() : mappings.FindMapping(property)) is { Converter: null }
-        ? name
-        : null;
+        && (mappings is null
+            ? property.GetTypeMapping()
+            : mappings.FindMapping(property)) is { Converter: null }
+            ? name
+            : null;
 }

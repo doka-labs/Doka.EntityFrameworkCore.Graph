@@ -8,7 +8,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     {
         var path = _binding.Descriptor.Sources[0].SourcePath;
 
-        return _binding.Execution.Descriptor.Sources.Single(source => source.Path == path).Key
+        return _binding.Execution.Descriptor.Sources.Single(source => source.Path == path)
+                .Key
             ?? throw new GraphMappingException("The ordered index source has no complete node key.");
     }
 
@@ -21,22 +22,33 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         CancellationToken cancellationToken
     )
     {
-        var process = _process ?? throw new ObjectDisposedException(GetType().Name);
+        var process = _process
+            ?? throw new ObjectDisposedException(
+                GetType()
+                    .Name);
+
         var backward = request is GraphPageRequest.Seek { Direction: SeekDirection.Backward };
         var reverse = selection.Reverse != backward;
-        var skip = request is GraphPageRequest.Offset offset ? offset.Skip : 0;
+        var skip = request is GraphPageRequest.Offset offset
+            ? offset.Skip
+            : 0;
+
         var filtered = selection.Lower is not null;
         long? total = null;
 
         if (request.IncludeCount)
         {
             // WHY: Only the whole tree has constant-time cardinality. A bounded view counts its range.
-            total = filtered ? ReadSelection().LongCount() : process.Count;
+            total = filtered
+                ? ReadSelection()
+                    .LongCount()
+                : process.Count;
         }
 
         using var buffer = new PageBuffer(execution);
 
-        if (request.Take > 0 && total is not 0)
+        if (request.Take > 0
+            && total is not 0)
         {
             var entries = request is GraphPageRequest.Seek { Position: { } position }
                 ? Seek(position)
@@ -68,8 +80,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
 
         return buffer.Finish(total, backward);
 
-        IEnumerable<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> ReadSelection() =>
-            selection.Lower is { } lower && selection.Upper is { } upper
+        IEnumerable<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> ReadSelection()
+            => selection is { Lower: { } lower, Upper: { } upper }
                 ? ProcessRange(
                     process,
                     lower,
@@ -94,7 +106,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
 
             var entries = process.Seek(anchor, reverse, execution, cancellationToken);
 
-            if (selection.Lower is not { } lower || selection.Upper is not { } upper)
+            if (selection.Lower is not { } lower
+                || selection.Upper is not { } upper)
             {
                 return entries;
             }

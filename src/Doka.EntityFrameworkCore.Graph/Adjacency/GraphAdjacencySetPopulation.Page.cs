@@ -18,11 +18,14 @@ internal sealed partial class GraphAdjacencySetPopulation
         }
 
         // WHY: Reuse the delimited identifiers and emit into one buffer for the whole protected page.
-        var predicate = new System.Text.StringBuilder(" AND (");
+        var predicate = new StringBuilder(" AND (");
 
         for (var index = 0; index < count; index++)
         {
-            predicate.Append(index == 0 ? "(" : " OR (");
+            predicate.Append(
+                index == 0
+                    ? "("
+                    : " OR (");
 
             for (var key = 0; key < Coordinates.Length; key++)
             {
@@ -31,7 +34,10 @@ internal sealed partial class GraphAdjacencySetPopulation
                     predicate.Append(" AND ");
                 }
 
-                predicate.Append(columns[key]).Append(" = ").Append(bind(index, Coordinates[key]));
+                predicate
+                    .Append(columns[key])
+                    .Append(" = ")
+                    .Append(bind(index, Coordinates[key]));
             }
 
             predicate.Append(')');
@@ -40,11 +46,14 @@ internal sealed partial class GraphAdjacencySetPopulation
         var allowed = _definition.AllowSelfEdges
             ? string.Empty
             : $"""
-                 AND {Column(OriginalSource.Metadata, _from, "dg_original")} <>
-                {Column(OriginalSource.Metadata, _to, "dg_original")}
-                """;
+             AND {Column(OriginalSource.Metadata, _from, "dg_original")} <>
+            {Column(OriginalSource.Metadata, _to, "dg_original")}
+            """;
 
-        return predicate.Append(')').Append(allowed).ToString();
+        return predicate
+            .Append(')')
+            .Append(allowed)
+            .ToString();
     }
 
     /// <summary>Returns stored locators matching every expected witness on the page.</summary>

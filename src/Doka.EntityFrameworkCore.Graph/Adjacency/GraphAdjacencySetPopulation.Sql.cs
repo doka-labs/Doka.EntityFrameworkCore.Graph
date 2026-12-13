@@ -112,11 +112,11 @@ internal sealed partial class GraphAdjacencySetPopulation
     private string EqualColumns(
         IEntityType metadata
     ) => string.Join(
-            " AND ",
-            metadata
-                .GetProperties()
-                .Select(property =>
-                    $"{Column(metadata, property, "dg_expected")} = {Column(metadata, property, "dg_stored")}"));
+        " AND ",
+        metadata
+            .GetProperties()
+            .Select(property =>
+                $"{Column(metadata, property, "dg_expected")} = {Column(metadata, property, "dg_stored")}"));
 
     private string ExpectedSql(
         GraphAdjacencyTableRole role,

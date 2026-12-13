@@ -13,7 +13,8 @@ public sealed partial class GraphMutationQualificationTests
         using var fixture = new MutationForwardingFixture();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await cancellation.CancelAsync();
-        var capture = fixture.Context
+        var capture = fixture
+            .Context
             .Graph<BasicGraph>()
             .InGraph(Guid.Empty)
             .Mutations()
@@ -27,7 +28,8 @@ public sealed partial class GraphMutationQualificationTests
         // Assert
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(failure).CancellationToken);
+            Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                .CancellationToken);
 
         Assert.Equal(0, fixture.Executor.Calls);
         Assert.Equal(0, fixture.Guard.OpenAttempts);

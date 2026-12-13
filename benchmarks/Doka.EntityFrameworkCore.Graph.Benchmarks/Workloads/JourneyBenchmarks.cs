@@ -77,15 +77,24 @@ public class JourneyBenchmarks : NativeBenchmarkCase
 
         var epoch = GraphBenchmarkModel.Epoch;
         var linear = Profile is "affine" or "nonfifo";
-        var firstEnd = epoch.AddTicks(Profile == "nonfifo" ? 50 : 100);
+        var firstEnd = epoch.AddTicks(
+            Profile == "nonfifo"
+                ? 50
+                : 100);
 
-        if (Profile == "waiting" || revisitSections.HasValue)
+        if (Profile == "waiting"
+            || revisitSections.HasValue)
         {
             // WHY: With a fixed departure and no waiting, the onward edge opens only on the third visit
             // to node 2. Both the fixed and the profiled workloads must traverse the same two loops.
-            var start = epoch.AddTicks(revisitSections.HasValue ? 60 : 50);
+            var start = epoch.AddTicks(
+                revisitSections.HasValue
+                    ? 60
+                    : 50);
+
             var end = epoch.AddTicks(400);
-            await host.Set<BenchmarkEdge>()
+            await host
+                .Set<BenchmarkEdge>()
                 .Where(edge => edge.Id == 2)
                 .ExecuteUpdateAsync(
                     update => update
@@ -95,30 +104,49 @@ public class JourneyBenchmarks : NativeBenchmarkCase
         }
         else if (linear)
         {
-            await host.Set<BenchmarkEdge>()
+            await host
+                .Set<BenchmarkEdge>()
                 .Where(edge => edge.Id == 1)
                 .ExecuteUpdateAsync(update => update.SetProperty(edge => edge.End, firstEnd), cancellationToken);
         }
 
         // WHY: These sections are Host-owned. As with the edge seed, populate the empty fixture directly.
         // Measuring read-side scaling must not require coordinating a Host mutation per section.
-        var last = revisitSections.HasValue ? 4 : 3;
+        var last = revisitSections.HasValue
+            ? 4
+            : 3;
 
         for (var edge = 1; edge <= last; edge++)
         {
-            var count = edge == 4 ? Math.Max(1, revisitSections.GetValueOrDefault()) : 1;
-            var duration = linear ? TimeSpan.Zero : TimeSpan.FromTicks(20);
+            var count = edge == 4
+                ? Math.Max(1, revisitSections.GetValueOrDefault())
+                : 1;
+
+            var duration = linear
+                ? TimeSpan.Zero
+                : TimeSpan.FromTicks(20);
+
             var rate = 0L;
             var end = epoch.AddDays(1);
 
             if (linear && edge == 1)
             {
                 duration = TimeSpan.FromTicks(100);
-                rate = Profile == "nonfifo" ? -2 : 1;
+                rate = Profile == "nonfifo"
+                    ? -2
+                    : 1;
+
                 end = firstEnd;
             }
 
-            await SeedSectionsAsync(host, edge, count, duration, rate, end, cancellationToken);
+            await SeedSectionsAsync(
+                host,
+                edge,
+                count,
+                duration,
+                rate,
+                end,
+                cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -136,15 +164,21 @@ public class JourneyBenchmarks : NativeBenchmarkCase
     {
         var helper = host.GetService<ISqlGenerationHelper>();
         string[] columns = ["GraphId", "EdgeId", "Start", "End", "Kind", "BaseDuration", "Origin", "Change", "Elapsed"];
-        var names = string.Join(",", columns.Select(name => helper.DelimitIdentifier(name)));
+        var names = string.Join(",", columns.Select(helper.DelimitIdentifier));
         var epoch = GraphBenchmarkModel.Epoch;
-        var kind = rate == 0 ? GraphDurationSectionKind.Constant : GraphDurationSectionKind.Linear;
+        var kind = rate == 0
+            ? GraphDurationSectionKind.Constant
+            : GraphDurationSectionKind.Linear;
 
         // WHY: Bind all values on the fixture transaction. At most 64 rows keep even the smallest
         // parameter allowance sufficient. Only provider-quoted identifiers and placeholders enter SQL.
         for (var offset = 0; offset < count; offset += 64)
         {
-            await using var command = host.Database.GetDbConnection().CreateCommand();
+            await using var command = host
+                .Database
+                .GetDbConnection()
+                .CreateCommand();
+
             command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
             command.CommandTimeout = host.Database.GetCommandTimeout() ?? 0;
             var rows = new string[Math.Min(count - offset, 64)];
@@ -153,7 +187,9 @@ public class JourneyBenchmarks : NativeBenchmarkCase
             {
                 var index = offset + row;
                 var start = epoch.AddSeconds(index);
-                var until = index == count - 1 ? end : epoch.AddSeconds(index + 1);
+                var until = index == count - 1
+                    ? end
+                    : epoch.AddSeconds(index + 1);
 
                 // WHY: Distinct durations keep adjacent sections separate in the canonical profile.
                 rows[row] = $"""
@@ -169,7 +205,9 @@ public class JourneyBenchmarks : NativeBenchmarkCase
 
             await command.ExecuteNonQueryAsync(cancellationToken);
 
-            string Bind(object value)
+            string Bind(
+                object value
+            )
             {
                 var parameter = command.CreateParameter();
                 parameter.ParameterName = "@seed" + command.Parameters.Count.ToString(CultureInfo.InvariantCulture);
@@ -219,7 +257,10 @@ public class JourneyBenchmarks : NativeBenchmarkCase
                         ? JourneyWaiting.Allow(null, null)
                         : JourneyWaiting.Forbidden)
                 .DepartNoEarlierThan(epoch)
-                .FirstDepartureNoLaterThan(RevisitSections.HasValue ? epoch : epoch.AddTicks(40))
+                .FirstDepartureNoLaterThan(
+                    RevisitSections.HasValue
+                        ? epoch
+                        : epoch.AddTicks(40))
                 .ArrivalNoLaterThan(epoch.AddTicks(400));
 
             var result = Fastest

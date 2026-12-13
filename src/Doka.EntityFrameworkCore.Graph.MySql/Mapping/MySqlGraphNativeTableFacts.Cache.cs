@@ -10,11 +10,11 @@ internal static partial class MySqlGraphNativeTableFacts
     {
         private readonly MySqlGraphMutationScope _scope;
         private Dictionary<string, string>? _characterSets;
-        private bool _invalidated;
-        private bool _nativeCatalogQualified;
 
         private Dictionary<MySqlGraphNativeKeyComparison, int>? _comparisons;
         private Dictionary<StoreObjectIdentifier, MySqlGraphNativeIndexFacts.Row[]>? _indexes;
+        private bool _invalidated;
+        private bool _nativeCatalogQualified;
         private Dictionary<StoreObjectIdentifier, Observation>? _tables;
 
         public Cache(

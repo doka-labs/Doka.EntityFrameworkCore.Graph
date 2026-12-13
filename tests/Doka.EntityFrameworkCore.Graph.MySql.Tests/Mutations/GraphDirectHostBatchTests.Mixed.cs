@@ -36,42 +36,76 @@ public sealed partial class GraphDirectHostBatchTests
 
         await PrepareAsync(host, count, cancellationToken, adjacency);
         host.Add(new Member { Id = "NewGroup" });
-        host.AddRange(Enumerable.Range(0, count)
-            .Select(index => new Link { Source = "NewGroup", Target = Key(index) }));
+        host.AddRange(
+            Enumerable
+                .Range(0, count)
+                .Select(index => new Link
+                {
+                    Source = "NewGroup",
+                    Target = Key(index),
+                }));
+
         host.Add(new Member { Id = "NewMember" });
-        host.Add(new Link { Source = "NewGroup", Target = "NewMember" });
+        host.Add(
+            new Link
+            {
+                Source = "NewGroup",
+                Target = "NewMember",
+            });
+
         using var observation = database.Probe.Observe();
         var saves = 0;
         List<GraphDirectEdgeChange<string, string, SimpleEdgeKey<string>>> changes = [];
 
         // Act
-        await host.Graph<Membership>().InGraph("inventory").Structural().Mutations().WithDirectChanges().ExecuteAsync(
-            async (_, writeCancellationToken) =>
-            {
-                await host.SaveGraphHostChangesAsync(currentCancellationToken =>
+        await host
+            .Graph<Membership>()
+            .InGraph("inventory")
+            .Structural()
+            .Mutations()
+            .WithDirectChanges()
+            .ExecuteAsync(
+                async (_, writeCancellationToken) =>
                 {
-                    saves++;
+                    await host.SaveGraphHostChangesAsync(
+                        currentCancellationToken =>
+                        {
+                            saves++;
 
-                    return host.SaveChangesAsync(currentCancellationToken);
-                }, writeCancellationToken);
-            },
-            async (effects, readCancellationToken) =>
-                changes = await effects.DirectEdges!.ToListAsync(readCancellationToken),
-            cancellationToken);
+                            return host.SaveChangesAsync(currentCancellationToken);
+                        },
+                        writeCancellationToken);
+                },
+                async (effects, readCancellationToken) =>
+                    changes = await effects.DirectEdges!.ToListAsync(readCancellationToken),
+                cancellationToken);
 
         // Assert
         Assert.Equal(1, saves);
         Assert.Equal(count + 1, changes.Count);
         Assert.All(changes, change => Assert.Equal(0, change.OperationIndex));
         Assert.All(changes, change => Assert.Equal("NewGroup", change.Edge.Source));
-        Assert.Equal(Enumerable.Range(0, count).Select(Key).Append("NewMember").Order(StringComparer.Ordinal),
-            changes.Select(change => change.Edge.Target).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            Enumerable
+                .Range(0, count)
+                .Select(Key)
+                .Append("NewMember")
+                .Order(StringComparer.Ordinal),
+            changes
+                .Select(change => change.Edge.Target)
+                .Order(StringComparer.Ordinal));
+
         var reads = database.Probe.Commands.Count(command =>
             command.Sql.StartsWith("SELECT", StringComparison.Ordinal));
 
         Assert.True(reads < count);
-        Assert.Equal(adjacency ? 2 : 3, database.Probe.Commands.Count(command =>
-            command.Sql.StartsWith("SELECT q.i,", StringComparison.Ordinal)));
+        Assert.Equal(
+            adjacency
+                ? 2
+                : 3,
+            database.Probe.Commands.Count(command =>
+                command.Sql.StartsWith("SELECT q.i,", StringComparison.Ordinal)));
+
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
@@ -97,17 +131,30 @@ public sealed partial class GraphDirectHostBatchTests
 
         await PrepareAsync(host, 129, cancellationToken);
         host.Add(new Member { Id = "NewGroup" });
-        host.AddRange(Enumerable.Range(0, 129).Select(index => new Link { Source = "NewGroup", Target = Key(index) }));
+        host.AddRange(
+            Enumerable
+                .Range(0, 129)
+                .Select(index => new Link
+                {
+                    Source = "NewGroup",
+                    Target = Key(index),
+                }));
 
         // Act
         var failure = await Record.ExceptionAsync(() => PublishAsync(host, cancellationToken));
-        var storedNodes = await host.Set<Member>().CountAsync(cancellationToken);
-        var storedEdges = await host.Set<Link>().CountAsync(cancellationToken);
+        var storedNodes = await host
+            .Set<Member>()
+            .CountAsync(cancellationToken);
+
+        var storedEdges = await host
+            .Set<Link>()
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
-            Assert.IsType<GraphMutationRejectedException>(failure).Reason);
+            Assert.IsType<GraphMutationRejectedException>(failure)
+                .Reason);
 
         Assert.Equal(129, storedNodes);
         Assert.Equal(0, storedEdges);
@@ -116,7 +163,9 @@ public sealed partial class GraphDirectHostBatchTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ExecuteAsync_MixedSaveWithRewrittenIndependentNode_RollsBackAllChanges(string target)
+    public async Task ExecuteAsync_MixedSaveWithRewrittenIndependentNode_RollsBackAllChanges(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -136,27 +185,53 @@ public sealed partial class GraphDirectHostBatchTests
 
         await PrepareAsync(host, 129, cancellationToken);
         host.Add(new Member { Id = "NewGroup" });
-        host.AddRange(Enumerable.Range(0, 129).Select(index => new Link { Source = "NewGroup", Target = Key(index) }));
+        host.AddRange(
+            Enumerable
+                .Range(0, 129)
+                .Select(index => new Link
+                {
+                    Source = "NewGroup",
+                    Target = Key(index),
+                }));
+
         host.Add(new Member { Id = "Independent" });
         var saves = 0;
 
         // Act
-        var failure = await Record.ExceptionAsync(() => host.Graph<Membership>()
-            .InGraph("inventory").Structural().Mutations().WithDirectChanges().ExecuteAsync(
+        var failure = await Record.ExceptionAsync(() => host
+            .Graph<Membership>()
+            .InGraph("inventory")
+            .Structural()
+            .Mutations()
+            .WithDirectChanges()
+            .ExecuteAsync(
                 async (_, writeCancellationToken) =>
                 {
-                    await host.SaveGraphHostChangesAsync(currentCancellationToken =>
-                    {
-                        saves++;
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
+                    await host.SaveGraphHostChangesAsync(
+                        currentCancellationToken =>
+                        {
+                            saves++;
 
-                        return host.SaveChangesAsync(currentCancellationToken);
-                    }, writeCancellationToken);
+                            // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                            // disposed.
+                            // ReSharper disable once AccessToDisposedClosure
+                            return host.SaveChangesAsync(currentCancellationToken);
+                        },
+                        writeCancellationToken);
                 },
                 (_, _) => throw new InvalidOperationException("Unverified changes must never be published."),
                 cancellationToken));
 
-        var nodes = await host.Set<Member>().CountAsync(cancellationToken);
-        var edges = await host.Set<Link>().CountAsync(cancellationToken);
+        var nodes = await host
+            .Set<Member>()
+            .CountAsync(cancellationToken);
+
+        var edges = await host
+            .Set<Link>()
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.IsType<GraphMutationRejectedException>(failure);

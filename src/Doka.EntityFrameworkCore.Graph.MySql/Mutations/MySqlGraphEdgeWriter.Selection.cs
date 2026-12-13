@@ -24,10 +24,13 @@ internal static partial class MySqlGraphEdgeWriter
             var plan = GraphIndependentEdgePlan.Resolve(
                 selection.Binding,
                 owner.Execution,
-                MySqlGraphMutationGroup.Find(selection.Binding.HostBinding)?.CaptureDirect is true);
+                MySqlGraphMutationGroup.Find(selection.Binding.HostBinding)
+                    ?.CaptureDirect is true);
 
             if (plan is not null
-                && !await owner.AllowsPageAsync(plan, callbackCancellationToken).ConfigureAwait(false))
+                && !await owner
+                    .AllowsPageAsync(plan, callbackCancellationToken)
+                    .ConfigureAwait(false))
             {
                 plan = null;
             }

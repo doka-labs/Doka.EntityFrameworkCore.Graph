@@ -19,6 +19,7 @@ internal static class GraphMutationOldView
         && selection.EdgeDataPredicates.Count == 0;
 
     /// <summary>Uses the changed-origin proof only for complete, unrestricted positive paths.</summary>
+
     // WHY: Isolated nodes also contribute to reflexive deltas. Keep explicit comparison strategies
     // and count-limited searches on their original accounting paths.
     internal static bool CanRestrictOrigins<TGraphKey, TNodeKey, TEdgeKey>(

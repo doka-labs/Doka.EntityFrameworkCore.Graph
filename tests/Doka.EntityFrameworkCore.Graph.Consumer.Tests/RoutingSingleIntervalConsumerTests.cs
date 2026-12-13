@@ -25,11 +25,10 @@ public sealed class RoutingSingleIntervalConsumerTests
         var end = start.AddMicroseconds(1);
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         var probe = new IntervalProbe();
-        await using var host = database.CreateContext<SingleRoutingContext>(
-            options => new SingleRoutingContext(
-                new DbContextOptionsBuilder<SingleRoutingContext>(options)
-                    .AddInterceptors(probe)
-                    .Options));
+        await using var host = database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(
+            new DbContextOptionsBuilder<SingleRoutingContext>(options)
+                .AddInterceptors(probe)
+                .Options));
 
         await SeedAsync(host, cancellationToken);
         await using var transaction =
@@ -49,10 +48,25 @@ public sealed class RoutingSingleIntervalConsumerTests
         probe.Enabled = true;
 
         // Act
-        var before = await scope.AsOf(start.AddTicks(-1)).Edges.LongCountAsync(cancellationToken);
-        var first = await scope.AsOf(start).Edges.LongCountAsync(cancellationToken);
-        var last = await scope.AsOf(end.AddTicks(-1)).Edges.LongCountAsync(cancellationToken);
-        var after = await scope.AsOf(end).Edges.LongCountAsync(cancellationToken);
+        var before = await scope
+            .AsOf(start.AddTicks(-1))
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var first = await scope
+            .AsOf(start)
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var last = await scope
+            .AsOf(end.AddTicks(-1))
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var after = await scope
+            .AsOf(end)
+            .Edges
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0L, before);
@@ -87,13 +101,21 @@ public sealed class RoutingSingleIntervalConsumerTests
                 .SetProperty(row => row.EndUtc, start.AddDays(-1)),
             cancellationToken);
 
-        var edges = host.Graph<SingleRoutingGraph>().InGraph(1L).Structural().AsOf(start.AddDays(1)).Edges;
+        var edges = host
+            .Graph<SingleRoutingGraph>()
+            .InGraph(1L)
+            .Structural()
+            .AsOf(start.AddDays(1))
+            .Edges;
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await edges.LongCountAsync(cancellationToken));
 
         // Assert
-        Assert.Equal(GraphTimeFailureReason.ReversedWindow, Assert.IsType<GraphTimeException>(failure).Reason);
+        Assert.Equal(
+            GraphTimeFailureReason.ReversedWindow,
+            Assert.IsType<GraphTimeException>(failure)
+                .Reason);
     }
 
     /// <summary>
@@ -327,10 +349,11 @@ public sealed class RoutingSingleIntervalConsumerTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken = default
         )
         {
-            if (Enabled && command.CommandText.Contains("SingleLinks", StringComparison.Ordinal)
+            if (Enabled
+                && command.CommandText.Contains("SingleLinks", StringComparison.Ordinal)
                 && command.CommandText.Contains("StartUtc` <=", StringComparison.Ordinal)
                 && command.CommandText.Contains("EndUtc` >", StringComparison.Ordinal))
             {

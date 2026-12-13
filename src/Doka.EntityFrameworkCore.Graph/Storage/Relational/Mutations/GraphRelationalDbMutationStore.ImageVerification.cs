@@ -61,7 +61,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             // WHY: Only rollback verification reads a second image. Its anti-join scans this side
             // once and seeks the indexed before-image. Preserve the original native declarations
             // and the ownership receipt even if the cleanup command is interrupted after CREATE.
-            await view.CreateImageObjectAsync(
+            await view
+                .CreateImageObjectAsync(
                     view.ReadPlatform.WorkspaceDialect.CreateTemporaryTableSql(image.Current, image.Declarations),
                     () => image.CurrentCreated = true,
                     cleanupCancellationToken,

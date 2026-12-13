@@ -3,7 +3,10 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphRuntimeFacts
 {
     /// <summary>Shares the completed three-table observation within its owning journal operation.</summary>
-    internal void RetainJournalEngines(MySqlGraphJournalLease journal, MySqlGraphMutationScope scope)
+    internal void RetainJournalEngines(
+        MySqlGraphJournalLease journal,
+        MySqlGraphMutationScope scope
+    )
     {
         journal.Validate(scope);
         var mapping = journal.Definition;
@@ -164,7 +167,8 @@ internal sealed partial class MySqlGraphRuntimeFacts
     {
         // WHY: Use a direct catalog lookup for a known physical address. The same reader checks
         // missing and duplicate rows, so this case needs neither a null extension nor a sort.
-        if (count == 1 && requested[offset].Schema is { } schema)
+        if (count == 1
+            && requested[offset].Schema is { } schema)
         {
             parameters[0] = new MySqlGraphParameter("s0", text, schema, true);
             parameters[1] = new MySqlGraphParameter("t0", text, requested[offset].Table, false);
@@ -214,7 +218,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
             sql.Append(" AND actual.TABLE_SCHEMA = COALESCE(@s0, DATABASE()) AND actual.TABLE_NAME = @t0");
         }
 
-        return sql.Append(" ORDER BY requested.Ordinal").ToString();
+        return sql
+            .Append(" ORDER BY requested.Ordinal")
+            .ToString();
     }
 
     private static GraphQueryException UnqualifiedTable() => new(

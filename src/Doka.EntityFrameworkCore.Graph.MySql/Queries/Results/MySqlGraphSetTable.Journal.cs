@@ -8,7 +8,9 @@ internal sealed partial class MySqlGraphSetTable
         CancellationToken cancellationToken
     )
     {
-        var target = await CreateLookupAsync([["O0", "K0"]], cancellationToken).ConfigureAwait(false);
+        var target = await CreateLookupAsync([["O0", "K0"]], cancellationToken)
+            .ConfigureAwait(false);
+
         var fields = LookupFields(["O0", "K0"]);
         fields.Add("side TINYINT NOT NULL");
         fields.Add("depth BIGINT NOT NULL");
@@ -16,21 +18,33 @@ internal sealed partial class MySqlGraphSetTable
         fields.Add("KEY dg_pair (O0, K0, side)");
 
         var declaration = string.Join(", ", fields);
-        var table = await _workspace.CreateRoleAsync(
-                _producerRole + "_walk", declaration, cancellationToken)
+        var table = await _workspace
+            .CreateRoleAsync(
+                _producerRole + "_walk",
+                declaration,
+                cancellationToken)
             .ConfigureAwait(false);
 
-        var sql = new MySqlGraphJournalWalk(journal, GraphValues().Single(), table.Address);
+        var sql = new MySqlGraphJournalWalk(
+            journal,
+            GraphValues()
+                .Single(),
+            table.Address);
+
         var parameters = ScopeParameters();
         var affected = 0;
-        await ExecuteExactAsync(sql.Seed, parameters, Record, cancellationToken).ConfigureAwait(false);
+        await ExecuteExactAsync(sql.Seed, parameters, Record, cancellationToken)
+            .ConfigureAwait(false);
 
         if (affected != 0)
         {
             if (journal.Definition.IsMySql)
             {
-                var stage = await _workspace.CreateRoleAsync(
-                        _producerRole + "_next", declaration, cancellationToken)
+                var stage = await _workspace
+                    .CreateRoleAsync(
+                        _producerRole + "_next",
+                        declaration,
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 await TraverseWavesAsync(sql, table.Address, stage.Address, parameters, cancellationToken)
@@ -38,7 +52,10 @@ internal sealed partial class MySqlGraphSetTable
             }
             else
             {
-                await _context.ExecuteAsync(sql.Traverse, parameters, null, cancellationToken).ConfigureAwait(false);
+                await _context
+                    .ExecuteAsync(sql.Traverse, parameters, null, cancellationToken)
+                    .ConfigureAwait(false);
+
                 _context.Validate(cancellationToken);
             }
 
@@ -48,7 +65,9 @@ internal sealed partial class MySqlGraphSetTable
 
         return target;
 
-        void Record(int count)
+        void Record(
+            int count
+        )
         {
             if (count < 0)
             {
@@ -78,12 +97,16 @@ internal sealed partial class MySqlGraphSetTable
             DELETE candidate FROM {stage} AS candidate JOIN {walk} AS seen
                 ON seen.side = candidate.side AND seen.O0 = candidate.O0 AND seen.K0 = candidate.K0
             """;
+
         var publish = $"INSERT INTO {walk} (O0, K0, side, depth) SELECT O0, K0, side, depth FROM {stage}";
         var clear = $"DELETE FROM {stage}";
 
         // WHY: Reuse the same three command texts for every wave. A typed depth parameter
         // avoids rebuilding the first-touch CTE and all joins at each level of a deep graph.
-        var depthMapping = Session.Context.GetService<IRelationalTypeMappingSource>().FindMapping(typeof(long))
+        var depthMapping = Session
+                .Context
+                .GetService<IRelationalTypeMappingSource>()
+                .FindMapping(typeof(long))
             ?? throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,
                 "The journal requires an integer wave mapping.");
@@ -97,7 +120,7 @@ internal sealed partial class MySqlGraphSetTable
 
         for (var phase = 0; phase < 2; phase++)
         {
-            for (long depth = 0; ; depth = checked(depth + 1))
+            for (long depth = 0;; depth = checked(depth + 1))
             {
                 var expand = phase switch
                 {
@@ -107,7 +130,9 @@ internal sealed partial class MySqlGraphSetTable
                 };
 
                 parameters[^1] = parameters[^1] with { Value = depth };
-                await ExecuteExactAsync(expand, parameters, record, cancellationToken).ConfigureAwait(false);
+                await ExecuteExactAsync(expand, parameters, record, cancellationToken)
+                    .ConfigureAwait(false);
+
                 var candidates = RequireCount(count);
 
                 if (candidates == 0)
@@ -116,9 +141,12 @@ internal sealed partial class MySqlGraphSetTable
                 }
 
                 // WHY: Before the first positive wave, every retained row is an origin marker.
-                if (phase == 0 || depth != 0)
+                if (phase == 0
+                    || depth != 0)
                 {
-                    await ExecuteExactAsync(subtract, null, record, cancellationToken).ConfigureAwait(false);
+                    await ExecuteExactAsync(subtract, null, record, cancellationToken)
+                        .ConfigureAwait(false);
+
                     candidates -= RequireCount(count);
 
                     if (candidates == 0)
@@ -127,18 +155,24 @@ internal sealed partial class MySqlGraphSetTable
                     }
                 }
 
-                await ExecuteExactAsync(publish, null, record, cancellationToken).ConfigureAwait(false);
+                await ExecuteExactAsync(publish, null, record, cancellationToken)
+                    .ConfigureAwait(false);
+
                 RequireCount(count, candidates);
-                await ExecuteExactAsync(clear, null, record, cancellationToken).ConfigureAwait(false);
+                await ExecuteExactAsync(clear, null, record, cancellationToken)
+                    .ConfigureAwait(false);
+
                 RequireCount(count, candidates);
             }
         }
 
-        static int RequireCount(int actual, int? expected = null) =>
-            actual >= 0 && (expected is null || expected == actual)
-                ? actual
-                : throw new GraphQueryException(
-                    GraphQueryFailureReason.QualificationUndetermined,
-                    "The journal transition did not account for every candidate.");
+        static int RequireCount(
+            int actual,
+            int? expected = null
+        ) => actual >= 0 && (expected is null || expected == actual)
+            ? actual
+            : throw new GraphQueryException(
+                GraphQueryFailureReason.QualificationUndetermined,
+                "The journal transition did not account for every candidate.");
     }
 }

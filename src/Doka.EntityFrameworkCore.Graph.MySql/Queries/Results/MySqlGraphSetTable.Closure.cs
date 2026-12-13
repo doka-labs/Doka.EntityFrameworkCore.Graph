@@ -5,10 +5,10 @@ internal sealed partial class MySqlGraphSetTable
     private const int InspectionPage = 128;
     private MySqlGraphParameter? _closureInstant;
 
+    private bool _singleHop;
+
     /// <summary>Gets the single validated temporal restriction for an ordinary fixed-origin read.</summary>
     internal GraphRelationalIntervalPredicate? EdgeInterval { private get; set; }
-
-    private bool _singleHop;
 
     /// <inheritdoc />
     internal override bool HasUniqueDestinations => _singleHop;
@@ -36,17 +36,25 @@ internal sealed partial class MySqlGraphSetTable
         // WHY: The whole graph key and the incident endpoint form a primary prefix when
         // the opposite endpoint comes last. Without the hint MariaDB can scan the entire
         // graph through a secondary index for each frontier row.
-        var opposite = direction is GraphTraversalDirection.Forward ? edge.TargetKey! : edge.SourceKey!;
+        var opposite = direction is GraphTraversalDirection.Forward
+            ? edge.TargetKey!
+            : edge.SourceKey!;
+
         var index = edge.Metadata.FindPrimaryKey()!.Properties[^1] == opposite.Properties[0].Metadata
             ? Quote("PRIMARY")
             : null;
 
         var steps = GraphRelationalFactLayout.FrontierProjection(
-            this, node, edge, direction, MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex: true));
+            this,
+            node,
+            edge,
+            direction,
+            MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex: true));
 
         if (temporal)
         {
-            if (EdgeInterval?.PhysicalBounds() is not { } bounds || !Session.Descriptor.Rules.AllowSelfLoops)
+            if (EdgeInterval?.PhysicalBounds() is not { } bounds
+                || !Session.Descriptor.Rules.AllowSelfLoops)
             {
                 return false;
             }
@@ -56,10 +64,16 @@ internal sealed partial class MySqlGraphSetTable
             var start = Quote(bounds.Start.NativeFacts[0].ColumnName!);
             var end = Quote(bounds.End.NativeFacts[0].ColumnName!);
             var destination = Quote(node.Key!.Components[0].Property!.NativeFacts[0].ColumnName!);
-            var alias = direction is GraphTraversalDirection.Forward ? "t" : "s";
+            var alias = direction is GraphTraversalDirection.Forward
+                ? "t"
+                : "s";
+
             var name = _parameterPrefix + "asof";
             _closureInstant = new MySqlGraphParameter(
-                name, bounds.Start.Metadata.GetRelationalTypeMapping(), bounds.Instant, false);
+                name,
+                bounds.Start.Metadata.GetRelationalTypeMapping(),
+                bounds.Instant,
+                false);
 
             steps = $$"""
                 {{steps}} AND ({{alias}}.{{destination}} IS NULL
@@ -71,17 +85,25 @@ internal sealed partial class MySqlGraphSetTable
         // WHY: For small seed sets, a short walk can prove completeness even when the
         // disconnected edge population overflows the inspection page.
         var origins = RelationSql(seeds);
-        var local = seedCount <= InspectionPage ? origins : null;
+        var local = seedCount <= InspectionPage
+            ? origins
+            : null;
+
         var walk = WalkSql(origins, steps, "step.K0");
-        if (!await CanCloseAsync(steps, cancellationToken, local).ConfigureAwait(false))
+        if (!await CanCloseAsync(steps, cancellationToken, local)
+            .ConfigureAwait(false))
         {
-            if (!singleAnchor || local is null || !Session.RuntimeFacts.IsMariaDb)
+            if (!singleAnchor
+                || local is null
+                || !Session.RuntimeFacts.IsMariaDb)
             {
                 return false;
             }
 
-            if (!CapturingForWrite && seedCount == 1
-                && await TryPublishSingleHopAsync(origins, steps, target, cancellationToken).ConfigureAwait(false))
+            if (!CapturingForWrite
+                && seedCount == 1
+                && await TryPublishSingleHopAsync(origins, steps, target, cancellationToken)
+                    .ConfigureAwait(false))
             {
                 return true;
             }
@@ -95,8 +117,10 @@ internal sealed partial class MySqlGraphSetTable
 
             var check = $$"""{{proof}} SELECT COUNT(*) = COUNT(dg_destination) FROM dg_walk""";
 
-            if (!await ReadProofAsync(check, cancellationToken).ConfigureAwait(false)
-                || !await HasCleanDiagnosticsAsync(cancellationToken).ConfigureAwait(false))
+            if (!await ReadProofAsync(check, cancellationToken)
+                    .ConfigureAwait(false)
+                || !await HasCleanDiagnosticsAsync(cancellationToken)
+                    .ConfigureAwait(false))
             {
                 return false;
             }
@@ -114,7 +138,8 @@ internal sealed partial class MySqlGraphSetTable
             // WHY: INSERT ... SELECT reads current InnoDB rows even inside RepeatableRead.
             // Keep the proven walk inside the final consistent SELECT. Its original seed
             // stays alive until result disposal. Only mutation captures require a frozen copy.
-            RequireRole(target).CurrentPairs = $$"""
+            RequireRole(target)
+                    .CurrentPairs = $$"""
                 SELECT dg_pairs.*, 0 AS {{Quote("Sequence")}}{{ScopeColumnsSql()}}
                 FROM ({{projection}}) AS dg_pairs
                 """;
@@ -153,13 +178,16 @@ internal sealed partial class MySqlGraphSetTable
             )
             """;
 
-        if (!await ReadProofAsync(proof, cancellationToken).ConfigureAwait(false)
-            || !await HasCleanDiagnosticsAsync(cancellationToken).ConfigureAwait(false))
+        if (!await ReadProofAsync(proof, cancellationToken)
+                .ConfigureAwait(false)
+            || !await HasCleanDiagnosticsAsync(cancellationToken)
+                .ConfigureAwait(false))
         {
             return false;
         }
 
-        RequireRole(target).CurrentPairs = $$"""
+        RequireRole(target)
+                .CurrentPairs = $$"""
             SELECT seed.K0 AS O0, a.K0, 1 AS {{Quote("Direct")}}{{ScopeColumnsSql()}} {{first}}
             """;
 
@@ -170,7 +198,11 @@ internal sealed partial class MySqlGraphSetTable
 
     // WHY: Each statement opens the temporary seeds only once. The repeated relation
     // references physical originals. UNION bounds cyclic discovery for each origin.
-    private static string WalkSql(string origins, string steps, string destination) => $$"""
+    private static string WalkSql(
+        string origins,
+        string steps,
+        string destination
+    ) => $$"""
         WITH RECURSIVE dg_walk (dg_origin, dg_destination, dg_direct) AS (
             SELECT seed.K0, {{destination}}, 1
             FROM ({{origins}}) AS seed
@@ -199,7 +231,8 @@ internal sealed partial class MySqlGraphSetTable
 
         var role = RequireRole(steps);
         var inspection = ComparisonSql(steps);
-        if (role.PairProjection is null && role.ComparisonPairs is null)
+        if (role.PairProjection is null
+            && role.ComparisonPairs is null)
         {
             return CanCloseAsync(inspection, cancellationToken);
         }
@@ -232,8 +265,14 @@ internal sealed partial class MySqlGraphSetTable
         // WHY: Only nodes with outgoing arcs can extend a walk. Each has at most two states per
         // origin (direct and indirect). Reserve extra rounds for the anchor, a sink and exhaustion.
         // On any unresolved principal or forbidden loop, the normal frontier handles only reachable rows.
-        var page = seeds is null ? string.Empty : $" LIMIT {InspectionPage + 1}";
-        var overflow = seeds is null ? string.Empty : ShortWalkProof(seeds, inspection, limit);
+        var page = seeds is null
+            ? string.Empty
+            : $" LIMIT {InspectionPage + 1}";
+
+        var overflow = seeds is null
+            ? string.Empty
+            : ShortWalkProof(seeds, inspection, limit);
+
         var sql = $$"""
             SELECT CASE {{overflow}}
                 WHEN COUNT(*) = COUNT(O0) AND COUNT(*) = COUNT(K0)
@@ -286,7 +325,10 @@ internal sealed partial class MySqlGraphSetTable
                 .ReadAsync(Session, sql, ScopeParameters(), cancellationToken)
                 .ConfigureAwait(false);
 
-            complete = await reader.DbDataReader.ReadAsync(cancellationToken).ConfigureAwait(false)
+            complete = await reader
+                    .DbDataReader
+                    .ReadAsync(cancellationToken)
+                    .ConfigureAwait(false)
                 && reader.DbDataReader.GetInt32(0) == 1;
         }
         catch (Exception primary)
@@ -294,7 +336,10 @@ internal sealed partial class MySqlGraphSetTable
             failure = primary;
         }
 
-        failure = await GraphReadCleanup.CaptureAsync(reader, failure).ConfigureAwait(false);
+        failure = await GraphReadCleanup
+            .CaptureAsync(reader, failure)
+            .ConfigureAwait(false);
+
         GraphReadCleanup.Throw(failure);
         _context.Validate(cancellationToken);
 

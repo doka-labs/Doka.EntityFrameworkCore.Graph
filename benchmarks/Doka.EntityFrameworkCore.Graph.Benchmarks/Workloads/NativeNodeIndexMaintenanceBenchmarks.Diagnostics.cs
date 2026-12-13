@@ -61,9 +61,12 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
 
                 if (Indexes is "Kd" or "Both")
                 {
-                    using var kd = await graph.KdIndex("spatial").OpenAsync(cancellationToken);
+                    using var kd = await graph
+                        .KdIndex("spatial")
+                        .OpenAsync(cancellationToken);
 
-                    if (kd.Count != Nodes - 1 || kd.Generation == _oldKd)
+                    if (kd.Count != Nodes - 1
+                        || kd.Generation == _oldKd)
                     {
                         throw new InvalidOperationException("The Host save did not update the spatial index.");
                     }
@@ -71,9 +74,12 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
 
                 if (Indexes is "Ordered" or "Both")
                 {
-                    using var ordered = await graph.OrderedIndex<long>("ordered").OpenAsync(cancellationToken);
+                    using var ordered = await graph
+                        .OrderedIndex<long>("ordered")
+                        .OpenAsync(cancellationToken);
 
-                    if (ordered.Count != Nodes - 1 || ordered.Generation == _oldOrdered)
+                    if (ordered.Count != Nodes - 1
+                        || ordered.Generation == _oldOrdered)
                     {
                         throw new InvalidOperationException("The Host save did not update the ordered index.");
                     }

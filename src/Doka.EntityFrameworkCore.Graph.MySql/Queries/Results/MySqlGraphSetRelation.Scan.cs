@@ -41,16 +41,23 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                         }
                         && protection.TryRequireSourceScope(mapped) is not null
                         && MySqlGraphWriteProtection.IsPlainHostSource(mapped)
-                        && mapped.Metadata.GetProperties().All(IsPlainScalar))
+                        && mapped
+                            .Metadata
+                            .GetProperties()
+                            .All(IsPlainScalar))
                     {
                         // WHY: The native range is already held. A private endpoint projection
                         // needs current SQL and its column proofs, not a cursor loan of the first row.
-                        await session.RuntimeFacts
+                        await session
+                            .RuntimeFacts
                             .EnsureTransactionalAsync(session, [mapped.Metadata], cancellationToken)
                             .ConfigureAwait(false);
 
-                        roots.Add(mapped, await current.PrepareCurrentQueryAsync(cancellationToken)
-                            .ConfigureAwait(false));
+                        roots.Add(
+                            mapped,
+                            await current
+                                .PrepareCurrentQueryAsync(cancellationToken)
+                                .ConfigureAwait(false));
 
                         continue;
                     }
@@ -69,7 +76,9 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                 .InitializeAsync(session.Execution, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (request.AsOfUtc is not null && protection is null && request.Anchors.Count == 1)
+            if (request.AsOfUtc is not null
+                && protection is null
+                && request.Anchors.Count == 1)
             {
                 relation.Tables.EdgeInterval = source.SingleEdgeInterval;
             }
@@ -94,7 +103,8 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
 
     private static bool IsPlainScalar(
         IProperty property
-    ) => property.GetRelationalTypeMapping().Converter is null
+    ) => property.GetRelationalTypeMapping()
+            .Converter is null
         && (property.ClrType == typeof(int) || property.ClrType == typeof(long) || property.ClrType == typeof(string));
 
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own

@@ -112,7 +112,8 @@ internal static class GraphNodeIndexMaintenance
             }
 
             // WHY: Reuse the protected activation proof as the compare-and-swap predecessor.
-            active = await store.ReadActiveAsync(cancellationToken)
+            active = await store
+                .ReadActiveAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             if (active is null)

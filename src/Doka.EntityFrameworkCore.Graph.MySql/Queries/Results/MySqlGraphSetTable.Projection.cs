@@ -3,22 +3,34 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphSetTable
 {
     /// <inheritdoc />
-    internal override bool HasPairLookup(string address) => RequireRole(address).HasPairLookup;
+    internal override bool HasPairLookup(
+        string address
+    ) => RequireRole(address)
+        .HasPairLookup;
 
     /// <inheritdoc />
-    internal override string SnapshotJoin(string address, bool reverse = false)
+    internal override string SnapshotJoin(
+        string address,
+        bool reverse = false
+    )
     {
         var role = RequireRole(address);
 
         // WHY: Driving recursion from a large original instead of the affected frontier
         // repeats the full scan for every round. Only pin the order with a usable prefix.
-        return (reverse ? role.HasReversePrefix : role.HasForwardPrefix) ? "STRAIGHT_JOIN" : "JOIN";
+        return (reverse
+            ? role.HasReversePrefix
+            : role.HasForwardPrefix)
+            ? "STRAIGHT_JOIN"
+            : "JOIN";
     }
 
     /// <inheritdoc />
     internal override string ComparisonSql(
         string address
-    ) => RequireRole(address).ComparisonPairs ?? RelationSql(address);
+    ) => RequireRole(address)
+            .ComparisonPairs
+        ?? RelationSql(address);
 
     /// <inheritdoc />
     internal override async ValueTask<string?> TryCapturePairsAsync(
@@ -38,7 +50,9 @@ internal sealed partial class MySqlGraphSetTable
 
         ObjectDisposedException.ThrowIf(_disposed, this);
         _context.Validate(cancellationToken);
-        var forbidden = Session.Descriptor.Rules.AllowSelfLoops ? string.Empty : " OR O0 = K0";
+        var forbidden = Session.Descriptor.Rules.AllowSelfLoops
+            ? string.Empty
+            : " OR O0 = K0";
 
         if (snapshot is GraphPairSnapshot.Final)
         {
@@ -52,7 +66,8 @@ internal sealed partial class MySqlGraphSetTable
                 )
                 """;
 
-            if (!await ReadProofAsync(validation, cancellationToken).ConfigureAwait(false))
+            if (!await ReadProofAsync(validation, cancellationToken)
+                .ConfigureAwait(false))
             {
                 return null;
             }
@@ -60,28 +75,43 @@ internal sealed partial class MySqlGraphSetTable
             // WHY: Native equality of the validated foreign keys suffices for comparison.
             // Walks must still use the principal spelling from the canonical projection.
             var comparison = GraphRelationalFactLayout.ComparisonProjection(this, node, edge, direction);
-            var opposite = direction is GraphTraversalDirection.Forward ? edge.TargetKey! : edge.SourceKey!;
+            var opposite = direction is GraphTraversalDirection.Forward
+                ? edge.TargetKey!
+                : edge.SourceKey!;
+
             var prefix = edge.Metadata.FindPrimaryKey()!.Properties[^1] == opposite.Properties[0].Metadata;
-            var hint = prefix ? MySqlGraphWriterSourceQuery.IndexHintSql(Quote("PRIMARY"), forceIndex: true) : null;
+            var hint = prefix
+                ? MySqlGraphWriterSourceQuery.IndexHintSql(Quote("PRIMARY"), forceIndex: true)
+                : null;
 
             // WHY: The locked outer-join check above proved every principal exists. Inner joins
             // can now propagate frontier equality without ever publishing an edge alias.
             // WHY: Pin both principal joins too. Otherwise a merged derived table can scan
             // every target in the graph for each frontier row before it probes the edge.
             var walk = GraphRelationalFactLayout.Projection(
-                this, node, edge, direction, false, edgeHint: hint, principalJoin: prefix ? "STRAIGHT_JOIN" : "JOIN");
-
+                this,
+                node,
+                edge,
+                direction,
+                false,
+                edgeHint: hint,
+                principalJoin: prefix
+                    ? "STRAIGHT_JOIN"
+                    : "JOIN");
 
             var address = _producerRole + "_final";
-            _roles.Add(address, new Role
-            {
-                CurrentPairs = $"{walk} LOCK IN SHARE MODE",
-                ComparisonPairs = $"{comparison} LOCK IN SHARE MODE",
-                HasForwardPrefix = prefix,
-                // WHY: MySQL cannot reopen the initial temporary role in two anti-joins.
-                // Its grouped comparison reads each side once.
-                HasPairLookup = Session.RuntimeFacts.IsMariaDb,
-            });
+            _roles.Add(
+                address,
+                new Role
+                {
+                    CurrentPairs = $"{walk} LOCK IN SHARE MODE",
+                    ComparisonPairs = $"{comparison} LOCK IN SHARE MODE",
+                    HasForwardPrefix = prefix,
+
+                    // WHY: MySQL cannot reopen the initial temporary role in two anti-joins.
+                    // Its grouped comparison reads each side once.
+                    HasPairLookup = Session.RuntimeFacts.IsMariaDb,
+                });
 
             return address;
         }
@@ -116,8 +146,11 @@ internal sealed partial class MySqlGraphSetTable
 
         // WHY: Both closure algorithms consume these rows as an unordered relation. Keeping only
         // native endpoints avoids sorting by ROW_NUMBER and duplicating both keys on every edge.
-        var table = await _workspace.CreateRoleAsync(
-                _producerRole + "_0", string.Join(", ", fields), cancellationToken)
+        var table = await _workspace
+            .CreateRoleAsync(
+                _producerRole + "_0",
+                string.Join(", ", fields),
+                cancellationToken)
             .ConfigureAwait(false);
 
         var role = new Role
@@ -131,7 +164,10 @@ internal sealed partial class MySqlGraphSetTable
         _roles.Add(table.Address, role);
         var sql = $"INSERT INTO {table.Address} ({inserted}) {projection} LOCK IN SHARE MODE";
         await ExecuteExactAsync(
-                sql, ScopeParameters(), affected => AccountProjection(role, affected), cancellationToken)
+                sql,
+                ScopeParameters(),
+                affected => AccountProjection(role, affected),
+                cancellationToken)
             .ConfigureAwait(false);
 
         // WHY: Read each principal once. A missing endpoint or a forbidden loop disqualifies
@@ -142,7 +178,10 @@ internal sealed partial class MySqlGraphSetTable
             )
             """;
 
-        return await ReadProofAsync(proof, cancellationToken).ConfigureAwait(false) ? table.Address : null;
+        return await ReadProofAsync(proof, cancellationToken)
+            .ConfigureAwait(false)
+            ? table.Address
+            : null;
     }
 
     private void AccountProjection(
@@ -174,7 +213,8 @@ internal sealed partial class MySqlGraphSetTable
     {
         var role = RequireRole(target);
         var parameters = ScopeParameters();
-        if (additional is MySqlGraphSetTable other && !ReferenceEquals(other, this))
+        if (additional is MySqlGraphSetTable other
+            && !ReferenceEquals(other, this))
         {
             parameters.AddRange(other.ScopeParameters());
         }
@@ -186,7 +226,13 @@ internal sealed partial class MySqlGraphSetTable
             parameters.AddRange(source.ScopeParameters());
         }
 
-        var sql = ProjectionSql(target, columns, projection, role.Sequence, PrefixColumns(), PrefixValues,
+        var sql = ProjectionSql(
+            target,
+            columns,
+            projection,
+            role.Sequence,
+            PrefixColumns(),
+            PrefixValues,
             CompleteColumns(columns));
 
         long count = 0;

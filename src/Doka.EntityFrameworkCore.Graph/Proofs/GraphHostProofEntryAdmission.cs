@@ -45,42 +45,23 @@ internal sealed class GraphHostProofEntryAdmission
         _states = [snapshot.State];
         var selection = RequireSelection(Entry, index);
 
-        if (!ReferenceEquals(snapshot.Properties, selection.Coordinates) || !Enum.IsDefined(snapshot.State))
+        if (!ReferenceEquals(snapshot.Properties, selection.Coordinates)
+            || !Enum.IsDefined(snapshot.State))
         {
             throw GraphHostProofSavePlan.Invalid("The entry has no matching frozen selection and state.");
         }
 
         // WHY: The snapshot created this private map in selection order, rejecting duplicate
         // identities. Preserve the independent comparer snapshot without copying the map again.
+        // The indexable selection list follows the loop rule for collections that are not arrays.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var position = 0; position < selection.Properties.Count; position++)
         {
             var selected = selection.Properties[position];
             _expected[selected.Metadata] = GraphHostProofValueSnapshots.Snapshot(
-                selected.SnapshotComparer, _expected[selected.Metadata]);
+                selected.SnapshotComparer,
+                _expected[selected.Metadata]);
         }
-    }
-
-    private static GraphHostProofEntitySelection RequireSelection(
-        IUpdateEntry entry,
-        GraphHostProofModelIndex? index
-    )
-    {
-        var model = entry.Context.Model;
-        var modelIndex = GraphModelMapping.GetHostProofIndex(model);
-
-        if (index is not null && !index.BelongsTo(modelIndex, model))
-        {
-            throw GraphHostProofSavePlan.Invalid("Frozen source admission requires this actual model's index.");
-        }
-
-        var selection = (index ?? modelIndex).Find(entry.EntityType);
-
-        if (!ReferenceEquals(entry.EntityType.Model, model) || selection is null)
-        {
-            throw GraphHostProofSavePlan.Invalid("Frozen admission requires this actual selected entry mapping.");
-        }
-
-        return selection;
     }
 
     private GraphHostProofEntryAdmission(
@@ -144,6 +125,31 @@ internal sealed class GraphHostProofEntryAdmission
 
     /// <summary>Gets the actual entry reference; another entry with equal CLR keys is not interchangeable.</summary>
     internal IUpdateEntry Entry { get; }
+
+    private static GraphHostProofEntitySelection RequireSelection(
+        IUpdateEntry entry,
+        GraphHostProofModelIndex? index
+    )
+    {
+        var model = entry.Context.Model;
+        var modelIndex = GraphModelMapping.GetHostProofIndex(model);
+
+        if (index is not null
+            && !index.BelongsTo(modelIndex, model))
+        {
+            throw GraphHostProofSavePlan.Invalid("Frozen source admission requires this actual model's index.");
+        }
+
+        var selection = (index ?? modelIndex).Find(entry.EntityType);
+
+        if (!ReferenceEquals(entry.EntityType.Model, model)
+            || selection is null)
+        {
+            throw GraphHostProofSavePlan.Invalid("Frozen admission requires this actual selected entry mapping.");
+        }
+
+        return selection;
+    }
 
     private static ValueComparer SelectedComparer(
         GraphHostProofEntitySelection selection,

@@ -6,24 +6,24 @@ internal sealed partial class MySqlGraphWriteProtection
     internal sealed partial class HostBatch
     {
         internal const int EndpointLimit = 256;
-        private readonly MySqlGraphWriteProtection _owner;
-        private readonly MySqlGraphMutationTable _edges;
-        private readonly IProperty _edgeGraph;
-        private readonly IProperty _from;
-        private readonly IProperty _to;
-        private readonly IProperty[] _payload;
-        private readonly string _graph;
-        private readonly string? _commonSource;
         private readonly string _collation;
+        private readonly string? _commonSource;
+        private readonly IProperty _edgeGraph;
         private readonly string _edgeJoin;
-        private readonly string _left;
-        private readonly string _right;
-        private readonly string _leftJoin;
-        private readonly string _rightJoin;
-        private readonly GraphAdjacencySetPopulation? _population;
+        private readonly int[]? _edgeOrdinals;
+        private readonly MySqlGraphMutationTable _edges;
 
         private readonly int _firstEdge;
-        private readonly int[]? _edgeOrdinals;
+        private readonly IProperty _from;
+        private readonly string _graph;
+        private readonly string _left;
+        private readonly string _leftJoin;
+        private readonly MySqlGraphWriteProtection _owner;
+        private readonly IProperty[] _payload;
+        private readonly GraphAdjacencySetPopulation? _population;
+        private readonly string _right;
+        private readonly string _rightJoin;
+        private readonly IProperty _to;
 
         internal HostBatch(
             MySqlGraphWriteProtection owner,
@@ -47,7 +47,10 @@ internal sealed partial class MySqlGraphWriteProtection
             HasNodes = edgeCount != plan.Entries.Count;
             EdgeCount = edgeCount;
             _firstEdge = firstEdge;
-            _edgeOrdinals = HasNodes ? InterleavedOrdinals(plan, firstEdge, edgeCount) : null;
+            _edgeOrdinals = HasNodes
+                ? InterleavedOrdinals(plan, firstEdge, edgeCount)
+                : null;
+
             _population = population;
             _owner = owner;
             _edges = edges;
@@ -57,13 +60,21 @@ internal sealed partial class MySqlGraphWriteProtection
             _payload = payload;
             _graph = graph;
             _commonSource = commonSource;
-            _collation = owner.Frame.Lease.Context.GetService<ISqlGenerationHelper>().DelimitIdentifier(collation);
+            _collation = owner
+                .Frame
+                .Lease
+                .Context
+                .GetService<ISqlGenerationHelper>()
+                .DelimitIdentifier(collation);
+
             _left = nodes.Column(key, "f");
             _right = nodes.Column(key, "t");
             var domain = edges.Column(edgeGraph, "e");
             var source = edges.Column(from, "e");
             var target = edges.Column(to, "e");
-            var start = commonSource is null ? "q.a" : "@common";
+            var start = commonSource is null
+                ? "q.a"
+                : "@common";
 
             _edgeJoin = $$"""
                 JOIN {{edges.Address}} AS e
@@ -92,14 +103,19 @@ internal sealed partial class MySqlGraphWriteProtection
             GraphHostMutationPlan.EntrySnapshot entry
         ) => entry.AdjacencyBindings[0].Source.Kind is GraphSourceKind.Edge;
 
-        private static int[]? InterleavedOrdinals(GraphHostMutationPlan plan, int firstEdge, int edgeCount)
+        private static int[]? InterleavedOrdinals(
+            GraphHostMutationPlan plan,
+            int firstEdge,
+            int edgeCount
+        )
         {
             // WHY: A single block of edges after a new group needs only an offset. Allocate a
             // permutation only when another principal actually interrupts the edge sequence.
             var next = firstEdge + 1;
             var end = firstEdge + edgeCount;
 
-            while (next < end && IsEdge(plan.Entries[next]))
+            while (next < end
+                && IsEdge(plan.Entries[next]))
             {
                 next++;
             }
@@ -135,11 +151,22 @@ internal sealed partial class MySqlGraphWriteProtection
             CancellationToken cancellationToken
         )
         {
-            var facts = await _owner.Frame.GetRuntimeFactsAsync(cancellationToken).ConfigureAwait(false);
-            var width = (_commonSource is null ? 2 : 1) + _payload.Length;
+            var facts = await _owner
+                .Frame
+                .GetRuntimeFactsAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            var width = (_commonSource is null
+                    ? 2
+                    : 1)
+                + _payload.Length;
+
             // WHY: One shared source leaves room for twice as many targets under the same
             // endpoint parameter limit. Payload-bearing pages retain their original bound.
-            var capacity = width == 1 ? EndpointLimit : EndpointLimit / 2;
+            var capacity = width == 1
+                ? EndpointLimit
+                : EndpointLimit / 2;
+
             var parameters = new List<MySqlGraphParameter>(2 + Math.Min(capacity, pairs.Length) * width);
             var complete = true;
             string? fullPage = null;
@@ -154,10 +181,22 @@ internal sealed partial class MySqlGraphWriteProtection
                 // in this save. Distinct spellings still go through their own native collation joins.
                 var reuse = start != 0 && complete && _commonSource is not null;
                 parameters.Clear();
+
                 // WHY: The write mask and collation are fixed for the plan. Only full pages with
                 // the same principal join share SQL. Rebind and validate every value on every page.
-                var template = end - start == capacity && reuse == reusedSource ? fullPage : null;
-                var sql = BuildPage(plan, attempt, parameters, start, end, reuse, template, facts.IsMariaDb);
+                var template = end - start == capacity && reuse == reusedSource
+                    ? fullPage
+                    : null;
+
+                var sql = BuildPage(
+                    plan,
+                    attempt,
+                    parameters,
+                    start,
+                    end,
+                    reuse,
+                    template,
+                    facts.IsMariaDb);
 
                 if (end - start == capacity)
                 {
@@ -165,7 +204,14 @@ internal sealed partial class MySqlGraphWriteProtection
                     reusedSource = reuse;
                 }
 
-                complete &= await VerifyPageAsync(sql, parameters, pairs, start, end, reuse, cancellationToken)
+                complete &= await VerifyPageAsync(
+                        sql,
+                        parameters,
+                        pairs,
+                        start,
+                        end,
+                        reuse,
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 start = end;
@@ -185,8 +231,14 @@ internal sealed partial class MySqlGraphWriteProtection
             bool mariaDb
         )
         {
-            var inputs = template is null ? new StringBuilder() : null;
-            var checks = template is null ? new StringBuilder() : null;
+            var inputs = template is null
+                ? new StringBuilder()
+                : null;
+
+            var checks = template is null
+                ? new StringBuilder()
+                : null;
+
             parameters.Add(new MySqlGraphParameter("graph", _edgeGraph.GetRelationalTypeMapping(), _graph, false));
 
             if (_commonSource is not null)
@@ -200,7 +252,8 @@ internal sealed partial class MySqlGraphWriteProtection
                 var entry = EdgeAt(plan, index);
                 var slot = (index - start).ToString(CultureInfo.InvariantCulture);
 
-                if (entry.FinalValue(_edgeGraph, attempt) is not string domain || domain != _graph
+                if (entry.FinalValue(_edgeGraph, attempt) is not string domain
+                    || domain != _graph
                     || entry.FinalValue(_from, attempt) is not string from
                     || entry.FinalValue(_to, attempt) is not string to
                     || (_commonSource is not null && _commonSource != from))
@@ -215,7 +268,12 @@ internal sealed partial class MySqlGraphWriteProtection
 
                 // WHY: One native rowset avoids a separate query block for every edge. MySQL requires
                 // a ROW constructor for each tuple; MariaDB expects the tuple itself.
-                inputs?.Append(mariaDb ? "(" : "ROW(").Append(slot);
+                inputs
+                    ?.Append(
+                        mariaDb
+                            ? "("
+                            : "ROW(")
+                    .Append(slot);
 
                 if (_commonSource is null)
                 {
@@ -237,14 +295,21 @@ internal sealed partial class MySqlGraphWriteProtection
 
                 // WHY: Compare the original mapped parameters directly. Rowset type inference must
                 // never change payload equality, especially for NULLs and nonbinary collations.
-                checks?.Append(" WHEN ").Append(slot).Append(" THEN ");
+                checks
+                    ?.Append(" WHEN ")
+                    .Append(slot)
+                    .Append(" THEN ");
 
                 foreach (var property in _payload)
                 {
                     var value = entry.FinalValue(property, attempt);
                     var name = "p" + parameters.Count.ToString(CultureInfo.InvariantCulture);
-                    parameters.Add(new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value,
-                        value is null));
+                    parameters.Add(
+                        new MySqlGraphParameter(
+                            name,
+                            property.GetRelationalTypeMapping(),
+                            value,
+                            value is null));
 
                     checks?.Append(
                         CultureInfo.InvariantCulture,
@@ -259,7 +324,9 @@ internal sealed partial class MySqlGraphWriteProtection
                 return template;
             }
 
-            var where = checks is { Length: 0 } ? string.Empty : $$"""WHERE CASE q.i {{checks}} END""";
+            var where = checks is { Length: 0 }
+                ? string.Empty
+                : $$"""WHERE CASE q.i {{checks}} END""";
 
             return $$"""
                 SELECT q.i, {{(reuse ? "NULL" : _left)}}, {{_right}}
@@ -300,7 +367,14 @@ internal sealed partial class MySqlGraphWriteProtection
                 new("target", _to.GetRelationalTypeMapping(), entry.Value(_to, original: true), false),
             ];
 
-            return VerifyPageAsync(sql, parameters, pairs, 0, 1, false, cancellationToken);
+            return VerifyPageAsync(
+                sql,
+                parameters,
+                pairs,
+                0,
+                1,
+                false,
+                cancellationToken);
         }
 
         private async Task<bool> VerifyPageAsync(
@@ -330,7 +404,9 @@ internal sealed partial class MySqlGraphWriteProtection
 
                 for (var index = start; index < end; index++)
                 {
-                    if (!await native.ReadAsync(cancellationToken).ConfigureAwait(false)
+                    if (!await native
+                            .ReadAsync(cancellationToken)
+                            .ConfigureAwait(false)
                         || native.GetInt32(0) != index - start)
                     {
                         throw Invariant("The actual Host save did not persist its closed selected mapped effect.");
@@ -338,17 +414,24 @@ internal sealed partial class MySqlGraphWriteProtection
 
                     frame.Execution.AcquireTransition();
 
-                    if ((!reuse && native.IsDBNull(1)) || native.IsDBNull(2))
+                    if ((!reuse && native.IsDBNull(1))
+                        || native.IsDBNull(2))
                     {
                         complete = false;
                         continue;
                     }
 
-                    pairs[index] = (reuse ? pairs[0].Source : native.GetString(1), native.GetString(2));
+                    pairs[index] = (reuse
+                        ? pairs[0].Source
+                        : native.GetString(1), native.GetString(2));
                 }
 
-                if (await native.ReadAsync(cancellationToken).ConfigureAwait(false)
-                    || await native.NextResultAsync(cancellationToken).ConfigureAwait(false))
+                if (await native
+                        .ReadAsync(cancellationToken)
+                        .ConfigureAwait(false)
+                    || await native
+                        .NextResultAsync(cancellationToken)
+                        .ConfigureAwait(false))
                 {
                     throw Invariant("A Host input ordinal must identify exactly one physical row.");
                 }
@@ -361,6 +444,7 @@ internal sealed partial class MySqlGraphWriteProtection
             failure = await MySqlGraphMutationCleanup
                 .DisposeAsync(frame.Boundary, reader, failure)
                 .ConfigureAwait(false);
+
             GraphReadCleanup.Throw(failure);
             observation.RequireScalarCurrent(frame, cancellationToken);
             _owner.Validate();

@@ -45,7 +45,8 @@ internal sealed partial class GraphRelationalDbMutationStore
                 await PrepareBeforeAsync(row, cancellationToken, deleting: true)
                     .ConfigureAwait(false);
 
-                await GraphRelationalVersions.PrepareDeleteAsync(this, row, cancellationToken)
+                await GraphRelationalVersions
+                    .PrepareDeleteAsync(this, row, cancellationToken)
                     .ConfigureAwait(false);
 
                 var locator = table.AddressValues(row);

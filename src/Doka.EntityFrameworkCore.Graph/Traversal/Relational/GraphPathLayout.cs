@@ -15,12 +15,17 @@ internal static class GraphPathLayout
         var binding = request.Binding;
 
         return request.IsUnfilteredStatic
-            && binding.Options is
-                { Algorithms: null, MaxElapsedTime: null, MaxExaminedTransitions: null, MaxRetainedSearchStates: null }
-            && binding.Descriptor is { Kind: GraphKind.Directed, IsMultigraph: false, Adjacency: null }
+            && binding is
+            {
+                Options:
+                {
+                    Algorithms: null, MaxElapsedTime: null, MaxExaminedTransitions: null,
+                    MaxRetainedSearchStates: null,
+                },
+                Descriptor: { Kind: GraphKind.Directed, IsMultigraph: false, Adjacency: null },
+            }
             && typeof(TEdgeKey) == typeof(SimpleEdgeKey<TNodeKey>)
-            && source.NodeSources is [var node]
-            && source.EdgeSources is [{ EdgeKind: null } edge]
+            && source is { NodeSources: [var node], EdgeSources: [{ EdgeKind: null } edge] }
             && Covers<TNodeKey>(node, edge);
     }
 

@@ -39,7 +39,11 @@ internal sealed class GraphRelationalIntervalPredicate
             || end?.Properties.Count is not 1
             || (presence is not null
                 && (presence.Properties.Count != 1
-                    || presence.Properties[0].Metadata.GetRelationalTypeMapping().Converter is not null
+                    || presence
+                        .Properties[0]
+                        .Metadata
+                        .GetRelationalTypeMapping()
+                        .Converter is not null
                     || (presence.Flags & GraphRoleFlags.Multiple) != 0))
             || descriptor.Sources.Any(child => StringComparer.Ordinal.Equals(child.OwnerPath, source.Path)
                 && child.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence))
@@ -47,10 +51,18 @@ internal sealed class GraphRelationalIntervalPredicate
             return null;
         }
 
-        var left = start.Properties[0].Metadata.GetRelationalTypeMapping();
-        var right = end.Properties[0].Metadata.GetRelationalTypeMapping();
+        var left = start
+            .Properties[0]
+            .Metadata
+            .GetRelationalTypeMapping();
 
-        if (left.Converter is DateTimeToTicksConverter && right.Converter is DateTimeToTicksConverter)
+        var right = end
+            .Properties[0]
+            .Metadata
+            .GetRelationalTypeMapping();
+
+        if (left.Converter is DateTimeToTicksConverter
+            && right.Converter is DateTimeToTicksConverter)
         {
             return new GraphRelationalIntervalPredicate(start, end, presence, instant, true);
         }
@@ -88,7 +100,10 @@ internal sealed class GraphRelationalIntervalPredicate
     /// <summary>Exposes only physical UTC boundaries after the same comparison normalization as EF.</summary>
     internal (GraphPropertyDescriptor Start, GraphPropertyDescriptor End, DateTime Instant)? PhysicalBounds()
     {
-        if (_ticks || _presence is not null || !DirectBoundary(_start) || !DirectBoundary(_end))
+        if (_ticks
+            || _presence is not null
+            || !DirectBoundary(_start)
+            || !DirectBoundary(_end))
         {
             return null;
         }
@@ -97,7 +112,9 @@ internal sealed class GraphRelationalIntervalPredicate
     }
 
     /// <summary>Recognizes a direct timestamp column, including the built-in nullable lift.</summary>
-    internal static bool DirectBoundary(GraphRoleDescriptor role)
+    internal static bool DirectBoundary(
+        GraphRoleDescriptor role
+    )
     {
         if (role.Properties is not [var property])
         {
@@ -108,7 +125,8 @@ internal sealed class GraphRelationalIntervalPredicate
         // Only the built-in lift preserves the comparison against the physical column.
         var body = role.Expression?.Body;
         if (body is UnaryExpression { NodeType: ExpressionType.Convert, Method: null } lift
-            && lift.Type == typeof(DateTime?) && lift.Operand.Type == typeof(DateTime))
+            && lift.Type == typeof(DateTime?)
+            && lift.Operand.Type == typeof(DateTime))
         {
             body = lift.Operand;
         }

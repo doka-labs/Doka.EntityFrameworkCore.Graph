@@ -44,7 +44,13 @@ public sealed class ProviderPathWindowTests
 
         // Assert
         Assert.Equal(23, result.Path?.Count);
-        Assert.InRange(probe.Capture().Since(before).Starts, 1L, 24L);
+        Assert.InRange(
+            probe
+                .Capture()
+                .Since(before)
+                .Starts,
+            1L,
+            24L);
     }
 
     [Theory]
@@ -73,15 +79,24 @@ public sealed class ProviderPathWindowTests
             .Graph<GraphPathWindowScenario.WindowGraph>()
             .InGraph(7L)
             .JourneysBetween(
-                24, 1, GraphPathWindowScenario.Duration,
-                GraphEdgeAvailabilityRule.AtDeparture, JourneyWaiting.Allow(null, null))
+                24,
+                1,
+                GraphPathWindowScenario.Duration,
+                GraphEdgeAvailabilityRule.AtDeparture,
+                JourneyWaiting.Allow(null, null))
             .DepartAt(DateTime.UnixEpoch)
             .EarliestArrivalAsync(cancellationToken);
 
         // Assert
         Assert.Equal(23, result.Journey?.Count);
         Assert.Equal(TimeSpan.FromTicks(46), result.Journey?.Duration);
-        Assert.InRange(probe.Capture().Since(before).Starts, 1L, 42L);
+        Assert.InRange(
+            probe
+                .Capture()
+                .Since(before)
+                .Starts,
+            1L,
+            42L);
     }
 
     [Theory]
@@ -104,7 +119,7 @@ public sealed class ProviderPathWindowTests
             .Graph<GraphPathWindowScenario.WindowGraph>()
             .InGraph(7L)
             .Structural()
-            .WithCosts(GraphPathWindowScenario.Price)
+            .WithCosts(GraphPathWindowScenario.PriceCosts)
             .PathsBetween(24, 1)
             .MinimumAsync(cancellationToken);
 

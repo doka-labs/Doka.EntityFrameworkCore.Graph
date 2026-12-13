@@ -7,7 +7,9 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
     private bool _incidentChecked;
 
     /// <summary>Combines one complete outgoing list, its principal checks and its scalar time facts.</summary>
-    private IncidentLayout? TryBindIncident(GraphExecutionScope execution)
+    private IncidentLayout? TryBindIncident(
+        GraphExecutionScope execution
+    )
     {
         var request = _request.Read;
         var binding = request.Binding;
@@ -15,7 +17,9 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
         if (_request.Exploratory
             || execution is not { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null }
             || !GraphPathLayout.Supports(request, _source)
-            || Roles(_source.NodeSources[0]).Count != 0
+            || Roles(_source.NodeSources[0])
+                .Count
+            != 0
             || binding.Descriptor.Sources.Any(source =>
                 source.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence))
         {
@@ -31,13 +35,20 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
         // WHY: Arbitrary expressions can run Host code. Only total conversion of mapped ticks
         // and direct interval columns may be read before the ordinary page boundary.
         if (duration?.Expression is not { Body: MethodCallExpression call } expression
-            || call.Method.DeclaringType != typeof(TimeSpan) || call.Method.Name != nameof(TimeSpan.FromTicks)
-            || call.Arguments is not [MemberExpression member] || member.Expression != expression.Parameters[0]
+            || call.Method.DeclaringType != typeof(TimeSpan)
+            || call.Method.Name != nameof(TimeSpan.FromTicks)
+            || call.Arguments is not [MemberExpression member]
+            || member.Expression != expression.Parameters[0]
             || edge.Metadata.FindProperty(member.Member) is not { ClrType: var type } ticks
-            || type != typeof(long) || ticks.GetRelationalTypeMapping().Converter is not null
-            || roles.Count != (start is null ? 1 : 3)
-            || (start is null) != (end is null)
-            || start is not null && (!DirectBoundary(start) || !DirectBoundary(end!)))
+            || type != typeof(long)
+            || ticks.GetRelationalTypeMapping()
+                .Converter is not null
+            || roles.Count
+            != (start is null
+                ? 1
+                : 3)
+            || start is null != end is null
+            || (start is not null && (!DirectBoundary(start) || !DirectBoundary(end!))))
         {
             return null;
         }
@@ -55,9 +66,14 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
             end);
     }
 
-    private static bool DirectBoundary(GraphRoleDescriptor role) =>
-        GraphRelationalIntervalPredicate.DirectBoundary(role)
-        && role.Properties[0].Metadata.GetRelationalTypeMapping().Converter is null;
+    private static bool DirectBoundary(
+        GraphRoleDescriptor role
+    ) => GraphRelationalIntervalPredicate.DirectBoundary(role)
+        && role
+            .Properties[0]
+            .Metadata
+            .GetRelationalTypeMapping()
+            .Converter is null;
 
     private async ValueTask<IncidentCursor?> ReadIncidentAsync(
         TNodeKey current,
@@ -67,13 +83,18 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
     {
         _source.ValidatePathWindow(execution, cancellationToken);
         var layout = _incident!;
-        using var rows = await GraphRelationalRows<IncidentRow>.ReadAsync(
-                layout.Query(current), execution, IncidentLimit + 1, cancellationToken)
+        using var rows = await GraphRelationalRows<IncidentRow>
+            .ReadAsync(
+                layout.Query(current),
+                execution,
+                IncidentLimit + 1,
+                cancellationToken)
             .ConfigureAwait(false);
 
         _source.ValidatePathWindow(execution, cancellationToken);
 
-        if (rows is null || rows.Count > IncidentLimit)
+        if (rows is null
+            || rows.Count > IncidentLimit)
         {
             // WHY: Never publish a partial list or reuse transition credit across two sources.
             _incident = null;
@@ -102,8 +123,10 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
 
                 var availability = layout.Start is null
                     ? null
-                    : new GraphWindowSetAvailabilitySource(GraphWindowSet.Create(
-                        [GraphRelationalFeatureDecoding.DecodeWindow(row.Start, row.End)], policy));
+                    : new GraphWindowSetAvailabilitySource(
+                        GraphWindowSet.Create(
+                            [GraphRelationalFeatureDecoding.DecodeWindow(row.Start, row.End)],
+                            policy));
 
                 batch.Append(
                     row.Neighbor,
@@ -112,7 +135,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
                     false,
                     true,
                     true,
-                    new GraphJourneyNodeFacts<TNodeKey>(new GraphNodeInspection<TNodeKey>(row.Neighbor, true)),
+                    new GraphJourneyNodeFacts<TNodeKey>(new GraphNodeInspection<TNodeKey>(row.Neighbor)),
                     TimeSpan.FromTicks(row.Ticks),
                     availability: availability,
                     examinationAlreadyCharged: true);
@@ -147,7 +170,9 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
         GraphRoleDescriptor? End
     )
     {
-        internal IQueryable<IncidentRow> Query(TNodeKey current)
+        internal IQueryable<IncidentRow> Query(
+            TNodeKey current
+        )
         {
             var row = Expression.Parameter(Edges.ElementType, "journeyEdge");
             var principal = Expression.Parameter(Nodes.ElementType, "journeyNode");
@@ -160,7 +185,9 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
             var selected = GraphRelationalSourceQuery.Where(Edges, Expression.Lambda(filter, row));
             var ordered = GraphRelationalSourceQuery.Ordered(selected, [Destination]);
             var projection = Expression.New(
-                typeof(IncidentRow).GetConstructors().Single(),
+                typeof(IncidentRow)
+                    .GetConstructors()
+                    .Single(),
                 neighbor,
                 GraphRelationalSourceQuery.Any(Nodes, Expression.Lambda(match, principal)),
                 GraphRelationalProjection.Property(row, Ticks),
@@ -169,7 +196,9 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
 
             return GraphRelationalSourceQuery.Select<IncidentRow>(ordered, Expression.Lambda(projection, row));
 
-            Expression Boundary(GraphRoleDescriptor? role) => role is null
+            Expression Boundary(
+                GraphRoleDescriptor? role
+            ) => role is null
                 ? Expression.Default(typeof(DateTime?))
                 : Expression.Convert(GraphRelationalFeatureProjection.Read(role, row), typeof(DateTime?));
         }
@@ -192,7 +221,9 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
             _batch = batch;
         }
 
-        public ValueTask<GraphJourneyEdgeBatch<TNodeKey, TEdgeKey>?> ReadAsync(CancellationToken cancellationToken)
+        public ValueTask<GraphJourneyEdgeBatch<TNodeKey, TEdgeKey>?> ReadAsync(
+            CancellationToken cancellationToken
+        )
         {
             _owner._source.ValidatePathWindow(_execution, cancellationToken);
             var batch = _batch;

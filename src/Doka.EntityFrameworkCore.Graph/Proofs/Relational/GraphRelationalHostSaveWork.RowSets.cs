@@ -47,7 +47,8 @@ internal sealed partial class GraphRelationalHostSaveWork
 
         foreach (var ((type, properties), effects) in physical)
         {
-            var rows = await view.Store
+            var rows = await view
+                .Store
                 .ReadPhysicalRowsAsync(
                     type,
                     effects
@@ -69,7 +70,8 @@ internal sealed partial class GraphRelationalHostSaveWork
 
         foreach (var (descriptor, sources) in logical)
         {
-            var rows = await view.Store
+            var rows = await view
+                .Store
                 .ReadLogicalRowsAsync(
                     descriptor,
                     sources

@@ -307,7 +307,8 @@ internal static partial class MySqlGraphNativeColumnFacts
 
             // WHY: PlanColumns already checked every address on this exact immutable EF entity.
             // The frame, model, locator and range above must still be current on every use.
-            if (!_fixedLayout && !HasCurrentAddresses())
+            if (!_fixedLayout
+                && !HasCurrentAddresses())
             {
                 throw Invariant("The protected native table or column address changed in the actual model.");
             }

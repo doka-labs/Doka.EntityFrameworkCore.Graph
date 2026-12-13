@@ -5,7 +5,7 @@ public sealed partial class GraphMutationRegistrationTests
     /// <summary>Keeps registration-only probes incapable of producing a successful native receipt.</summary>
     private abstract class RegistrationExecutor : GraphMutationExecutor
     {
-        internal override System.Data.IsolationLevel RequiredIsolation => System.Data.IsolationLevel.RepeatableRead;
+        internal override IsolationLevel RequiredIsolation => IsolationLevel.RepeatableRead;
 
         internal override string ProviderName => "Doka.EntityFrameworkCore.MySql";
 

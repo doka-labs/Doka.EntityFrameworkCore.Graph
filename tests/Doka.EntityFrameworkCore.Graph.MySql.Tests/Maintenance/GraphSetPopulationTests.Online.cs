@@ -27,7 +27,11 @@ public sealed partial class GraphSetPopulationTests
         await using var caller = database.CreateContext();
         await caller.Database.OpenConnectionAsync(cancellationToken);
         await GraphScalabilityWorkload.SeedAsync(caller, 65, false, cancellationToken);
-        var maintenance = caller.Graph<GraphScalabilityAccess>().InGraph(1L).Structural().Maintenance();
+        var maintenance = caller
+            .Graph<GraphScalabilityAccess>()
+            .InGraph(1L)
+            .Structural()
+            .Maintenance();
 
         await using (var transaction = await caller.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
@@ -49,7 +53,10 @@ public sealed partial class GraphSetPopulationTests
                     phaseCancellationToken);
 
                 await phase.ExecuteAsync(
-                    host.Graph<GraphScalabilityAccess>().InGraph(1L).Structural(),
+                    host
+                        .Graph<GraphScalabilityAccess>()
+                        .InGraph(1L)
+                        .Structural(),
                     phaseCancellationToken);
 
                 await transaction.CommitAsync(phaseCancellationToken);
@@ -58,10 +65,22 @@ public sealed partial class GraphSetPopulationTests
 
         // Assert
         Assert.Equal(GraphRebuildMode.Online, result.Mode);
-        Assert.Equal(2, database.Probe.Commands.Skip(initialCommands).Count(command =>
-            command.Sql.StartsWith("INSERT INTO `ScaleAdjMultiOwner`", StringComparison.Ordinal)));
+        Assert.Equal(
+            2,
+            database
+                .Probe
+                .Commands
+                .Skip(initialCommands)
+                .Count(command =>
+                    command.Sql.StartsWith("INSERT INTO `ScaleAdjMultiOwner`", StringComparison.Ordinal)));
 
-        Assert.Equal(2, database.Probe.Commands.Skip(initialCommands).Count(command =>
-            command.Sql.StartsWith("INSERT INTO `ScaleAdjMultiArc`", StringComparison.Ordinal)));
+        Assert.Equal(
+            2,
+            database
+                .Probe
+                .Commands
+                .Skip(initialCommands)
+                .Count(command =>
+                    command.Sql.StartsWith("INSERT INTO `ScaleAdjMultiArc`", StringComparison.Ordinal)));
     }
 }

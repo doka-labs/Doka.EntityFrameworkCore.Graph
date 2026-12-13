@@ -172,21 +172,47 @@ public sealed class GraphMigrationContext : DbContext
         });
     }
 
-    private void ConfigureJournal(ModelBuilder modelBuilder)
+    private void ConfigureJournal(
+        ModelBuilder modelBuilder
+    )
     {
-        modelBuilder.Entity<GraphMigrationNode>().HasKey(row => new { row.GraphId, row.Id });
-        modelBuilder.Entity<GraphMigrationEdge>().HasKey(row => new { row.GraphId, row.Source, row.Target });
+        modelBuilder
+            .Entity<GraphMigrationNode>()
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+
+        modelBuilder
+            .Entity<GraphMigrationEdge>()
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.Source,
+                row.Target,
+            });
 
         if (Stage is GraphMigrationStage.RenamedJournal)
         {
-            modelBuilder.Entity<GraphMigrationEdge>().Property(row => row.Target).HasColumnName("MemberId");
+            modelBuilder
+                .Entity<GraphMigrationEdge>()
+                .Property(row => row.Target)
+                .HasColumnName("MemberId");
         }
 
         modelBuilder.HasGraph<JournalMigrationAccess>(graph =>
         {
-            graph.HasIdentity("migration.journal").IsDirected().AllowSelfEdges();
+            graph
+                .HasIdentity("migration.journal")
+                .IsDirected()
+                .AllowSelfEdges();
+
             graph.Instances<GraphMigrationInstance>(instance => instance.HasGraphKey(row => row.Id));
-            graph.Nodes<GraphMigrationNode>(node => node.HasGraphKey(row => row.GraphId).HasNodeKey(row => row.Id));
+            graph.Nodes<GraphMigrationNode>(node => node
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id));
+
             graph.Edges<GraphMigrationEdge>(edge => edge
                 .HasGraphKey(row => row.GraphId)
                 .HasSource(row => row.Source)

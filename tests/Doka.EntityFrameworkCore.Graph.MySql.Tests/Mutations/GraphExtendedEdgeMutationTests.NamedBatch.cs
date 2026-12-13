@@ -2,6 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphExtendedEdgeMutationTests
 {
+    private static readonly NamedEdgeInput<long, long>[] s_auditedInputs =
+        [new(11, new EdgeInput<long>(1, 2)), new(12, new EdgeInput<long>(1, 2))];
+
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task ExecuteAsync_MissingStoredEndpoint_ReportsNodeBeforeIdentityConflict(
@@ -11,7 +14,11 @@ public sealed partial class GraphExtendedEdgeMutationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
-            target, Configure, hostFilters: false, accessRuleFilter: false, cancellationToken: cancellationToken);
+            target,
+            Configure,
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
@@ -24,14 +31,24 @@ public sealed partial class GraphExtendedEdgeMutationTests
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var writer = host.Graph<ExtendedGraph>().InGraph(7L).Mutations();
+        var writer = host
+            .Graph<ExtendedGraph>()
+            .InGraph(7L)
+            .Mutations();
+
         NamedEdgeInput<long, long>[] inputs = [new(11, new EdgeInput<long>(1, 2))];
 
         // Act
-        var failure = await Record.ExceptionAsync(() => writer.AddNamedEdges(inputs).ExecuteAsync(cancellationToken));
+        var failure = await Record.ExceptionAsync(() => writer
+            .AddNamedEdges(inputs)
+            .ExecuteAsync(cancellationToken));
 
         // Assert
-        Assert.Equal(GraphReferenceRole.Node, Assert.IsType<GraphReferenceException>(failure).Role);
+        Assert.Equal(
+            GraphReferenceRole.Node,
+            Assert.IsType<GraphReferenceException>(failure)
+                .Role);
+
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
@@ -44,37 +61,75 @@ public sealed partial class GraphExtendedEdgeMutationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
-            target, Configure, hostFilters: false, accessRuleFilter: false, cancellationToken: cancellationToken);
+            target,
+            Configure,
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
-        await host.Database.ExecuteSqlRawAsync(
-            """
-            CREATE TABLE `BatchAudit` (`Id` BIGINT NOT NULL);
-            CREATE TRIGGER `AfterAdd` AFTER INSERT ON `ExtendedEdges` FOR EACH ROW
-                INSERT INTO `BatchAudit` VALUES (NEW.`Id`);
-            CREATE TRIGGER `AfterRemove` AFTER DELETE ON `ExtendedEdges` FOR EACH ROW
-                INSERT INTO `BatchAudit` VALUES (OLD.`Id`);
-            """,
-            cancellationToken);
-
+        await SeedAuditedAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var writer = host.Graph<ExtendedGraph>().InGraph(7L).Mutations();
-        NamedEdgeInput<long, long>[] inputs = [new(11, new EdgeInput<long>(1, 2)), new(12, new EdgeInput<long>(1, 2))];
+        var writer = host
+            .Graph<ExtendedGraph>()
+            .InGraph(7L)
+            .Mutations();
+
         using var observation = database.Probe.Observe();
 
         // Act
-        var receipt = await writer.AddNamedEdges(inputs).ExecuteAsync(cancellationToken);
-        var removed = await writer.EdgesWhere(edge => edge.Source == 1).RemoveAsync(cancellationToken);
+        var receipt = await writer
+            .AddNamedEdges(s_auditedInputs)
+            .ExecuteAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2, receipt.Added);
-        Assert.Equal(2, removed.Removed);
-        Assert.Equal(2, database.Probe.Commands.Count(command =>
-            command.Sql.StartsWith("INSERT INTO `ExtendedEdges`", StringComparison.Ordinal)));
+        Assert.Equal(
+            2,
+            database.Probe.Commands.Count(command =>
+                command.Sql.StartsWith("INSERT INTO `ExtendedEdges`", StringComparison.Ordinal)));
+    }
 
-        Assert.Equal(2, database.Probe.Commands.Count(command =>
-            command.Sql.StartsWith("DELETE FROM `ExtendedEdges`", StringComparison.Ordinal)));
+    [Theory]
+    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
+    public async Task RemoveAsync_UndeclaredTriggers_UsesIndividualOriginalDeletes(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
+            Configure,
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: cancellationToken);
+
+        await using var host = database.CreateContext();
+        await SeedAuditedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
+        var writer = host
+            .Graph<ExtendedGraph>()
+            .InGraph(7L)
+            .Mutations();
+
+        await writer
+            .AddNamedEdges(s_auditedInputs)
+            .ExecuteAsync(cancellationToken);
+
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var removed = await writer
+            .EdgesWhere(edge => edge.Source == 1)
+            .RemoveAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(2, removed.Removed);
+        Assert.Equal(
+            2,
+            database.Probe.Commands.Count(command =>
+                command.Sql.StartsWith("DELETE FROM `ExtendedEdges`", StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -86,7 +141,11 @@ public sealed partial class GraphExtendedEdgeMutationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
-            target, ConfigureStrict, hostFilters: false, accessRuleFilter: false, cancellationToken: cancellationToken);
+            target,
+            ConfigureStrict,
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
@@ -95,15 +154,43 @@ public sealed partial class GraphExtendedEdgeMutationTests
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var writer = host.Graph<StrictGraph>().InGraph(7L).Mutations();
+        var writer = host
+            .Graph<StrictGraph>()
+            .InGraph(7L)
+            .Mutations();
+
         NamedEdgeInput<long, long>[] inputs = [new(11, new EdgeInput<long>(1, 2))];
 
         // Act
-        var failure = await Record.ExceptionAsync(() => writer.AddNamedEdges(inputs).ExecuteAsync(cancellationToken));
+        var failure = await Record.ExceptionAsync(() => writer
+            .AddNamedEdges(inputs)
+            .ExecuteAsync(cancellationToken));
 
         // Assert
-        Assert.Equal(GraphErrorCode.InvalidData, Assert.IsType<GraphException>(failure).Code);
+        Assert.Equal(
+            GraphErrorCode.InvalidData,
+            Assert.IsType<GraphException>(failure)
+                .Code);
+
         Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    /// <summary>Seeds the graph and audits every edge write with triggers Graph has not declared.</summary>
+    private static async Task SeedAuditedAsync(
+        NativeContext host,
+        CancellationToken cancellationToken
+    )
+    {
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE `BatchAudit` (`Id` BIGINT NOT NULL);
+            CREATE TRIGGER `AfterAdd` AFTER INSERT ON `ExtendedEdges` FOR EACH ROW
+                INSERT INTO `BatchAudit` VALUES (NEW.`Id`);
+            CREATE TRIGGER `AfterRemove` AFTER DELETE ON `ExtendedEdges` FOR EACH ROW
+                INSERT INTO `BatchAudit` VALUES (OLD.`Id`);
+            """,
+            cancellationToken);
     }
 
     private static void ConfigureStrict(
@@ -113,9 +200,16 @@ public sealed partial class GraphExtendedEdgeMutationTests
         Configure(model);
         model.HasGraph<StrictGraph>(graph =>
         {
-            graph.HasIdentity("extended.strict.originals").IsDirected().IsMultigraph();
+            graph
+                .HasIdentity("extended.strict.originals")
+                .IsDirected()
+                .IsMultigraph();
+
             graph.Instances<NativeGraphInstance>(instance => instance.HasGraphKey(row => row.Id));
-            graph.Nodes<NativeNode>(node => node.HasGraphKey(row => row.GraphId).HasNodeKey(row => row.Id));
+            graph.Nodes<NativeNode>(node => node
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id));
+
             graph.Edges<ExtendedEdge>(edge => edge
                 .HasGraphKey(row => row.GraphId)
                 .HasEdgeKey(row => row.Id)

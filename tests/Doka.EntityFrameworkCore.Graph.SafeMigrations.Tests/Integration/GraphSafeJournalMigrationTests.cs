@@ -7,7 +7,9 @@ public sealed class GraphSafeJournalMigrationTests
 
     /// <summary>Receives the shared migration fixture.</summary>
     /// <param name="fixture">The running assembly's database owner.</param>
-    public GraphSafeJournalMigrationTests(GraphMigrationFixture fixture)
+    public GraphSafeJournalMigrationTests(
+        GraphMigrationFixture fixture
+    )
     {
         _fixture = fixture;
     }
@@ -34,7 +36,10 @@ public sealed class GraphSafeJournalMigrationTests
             configureBeforeGraph);
 
         var baseline = await database.ScaffoldAsync(
-            GraphMigrationStage.JournalHost, "SafeJournalHost", null, cancellationToken);
+            GraphMigrationStage.JournalHost,
+            "SafeJournalHost",
+            null,
+            cancellationToken);
 
         await database.MigrateAsync(baseline, cancellationToken);
         await database.SeedAsync(cancellationToken);

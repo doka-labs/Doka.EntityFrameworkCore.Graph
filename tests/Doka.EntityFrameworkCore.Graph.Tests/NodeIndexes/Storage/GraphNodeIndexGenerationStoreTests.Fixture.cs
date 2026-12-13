@@ -68,7 +68,10 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             context.ChangeTracker.Clear();
             var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
             var binding = GraphBinding.Create(context, typeof(StorageGraph));
-            var observations = interceptors.Length == 0 ? null : new GraphExecutionObservations();
+            var observations = interceptors.Length == 0
+                ? null
+                : new GraphExecutionObservations();
+
             var execution = new GraphExecutionScope(options, null, observations, cancellationToken);
             var session = await SqliteGraphReadPlatform.Instance
                 .OpenSessionAsync(binding, execution, cancellationToken);

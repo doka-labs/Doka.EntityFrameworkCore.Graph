@@ -6,7 +6,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     internal bool IsPairedDelta { get; private set; }
 
     /// <summary>Transfers a completed, direction-tagged result into this producer's effect lifetime.</summary>
-    protected void PublishPairedDelta(string address)
+    protected void PublishPairedDelta(
+        string address
+    )
     {
         _visited = address;
         Tables.Publish();
@@ -25,7 +27,10 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var origins = Columns("O");
         var keys = Columns("K");
         string[] pairs = [.. origins, .. keys];
-        _visited = await Tables.CreateLookupAsync([pairs], cancellationToken).ConfigureAwait(false);
+        _visited = await Tables
+            .CreateLookupAsync([pairs], cancellationToken)
+            .ConfigureAwait(false);
+
         var previous = before.Tables.RelationSql(before._visited);
         var current = after.Tables.RelationSql(after._visited);
         var pairNames = string.Join(", ", pairs.Select(Tables.Quote));
@@ -60,17 +65,30 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             ) AS dg_pairs GROUP BY {{pairNames}} HAVING COUNT(*) = 1
             """;
 
-        await Tables.AppendSelectAsync(
-                _visited, [.. pairs, "EffectKind"], projection, cancellationToken, before.Tables, after.Tables)
+        await Tables
+            .AppendSelectAsync(
+                _visited,
+                [.. pairs, "EffectKind"],
+                projection,
+                cancellationToken,
+                before.Tables,
+                after.Tables)
             .ConfigureAwait(false);
 
         validate(cancellationToken);
 
-        string Qualified(string alias, string[] columns) => string.Join(
+        string Qualified(
+            string alias,
+            string[] columns
+        ) => string.Join(
             ", ",
             columns.Select(column => $"{alias}.{Tables.Quote(column)}"));
 
-        string Walk(string facts, string name, string join) => $$"""
+        string Walk(
+            string facts,
+            string name,
+            string join
+        ) => $$"""
             SELECT {{originValues}}, {{destinations}} FROM dg_sources AS dg_origin
             {{join}} ({{facts}}) AS dg_edge ON {{forward}}
             UNION
@@ -90,7 +108,10 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     {
         validate(cancellationToken);
         string[] pairs = ["O0", "K0"];
-        _visited = await Tables.CreateLookupAsync([pairs], cancellationToken).ConfigureAwait(false);
+        _visited = await Tables
+            .CreateLookupAsync([pairs], cancellationToken)
+            .ConfigureAwait(false);
+
         var facts = steps.Tables.RelationSql(steps._visited);
 
         if (after is not null)
@@ -107,8 +128,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 SELECT K0 FROM dg_sources
                 """;
 
-            before._restrictedOrigins = await before.Tables.AppendSelectAsync(
-                    before._next, ["K0"], origins, cancellationToken, after.Tables)
+            before._restrictedOrigins = await before
+                .Tables
+                .AppendSelectAsync(
+                    before.Next,
+                    ["K0"],
+                    origins,
+                    cancellationToken,
+                    after.Tables)
                 .ConfigureAwait(false);
 
             validate(cancellationToken);
@@ -131,7 +158,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             SELECT O0, K0 FROM dg_snapshot
             """;
 
-        await Tables.AppendSelectAsync(_visited, pairs, closure, cancellationToken, before.Tables, steps.Tables)
+        await Tables
+            .AppendSelectAsync(_visited, pairs, closure, cancellationToken, before.Tables, steps.Tables)
             .ConfigureAwait(false);
 
         validate(cancellationToken);

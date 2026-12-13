@@ -20,17 +20,25 @@ internal static partial class MySqlGraphNativeTableFacts
 
             var owner = new MySqlGraphNativeMetadataReader(_scope);
             owner.RequireTransaction();
-            var facts = await _scope.GetRuntimeFactsAsync(cancellationToken).ConfigureAwait(false);
+            var facts = await _scope
+                .GetRuntimeFactsAsync(cancellationToken)
+                .ConfigureAwait(false);
+
             RequireCatalogProfile(facts);
 
             // WHY: Reentrant EF interceptors must not start another observation while either
             // the native reader or its wrapping EF reader is still owned by this scope.
             using var observation = _scope.BeginNativeScalarObservation(cancellationToken);
             var mapping = journal.Definition;
-            var text = owner.Context.GetService<IRelationalTypeMappingSource>().FindMapping(typeof(string))
+            var text = owner
+                    .Context
+                    .GetService<IRelationalTypeMappingSource>()
+                    .FindMapping(typeof(string))
                 ?? throw Unqualified("Journal qualification requires the existing text mapping.");
 
-            var temporary = facts.Capabilities.HasTemporaryStatusColumn ? "TEMPORARY" : "NULL AS TEMPORARY";
+            var temporary = facts.Capabilities.HasTemporaryStatusColumn
+                ? "TEMPORARY"
+                : "NULL AS TEMPORARY";
 
             // WHY: Admission holds all three metadata locks before this read. Observe every matching
             // object, including shadows. Filtering by engine or kind could hide an ambiguous address.
@@ -46,7 +54,8 @@ internal static partial class MySqlGraphNativeTableFacts
 
             try
             {
-                var result = await owner.ReadAsync(
+                var result = await owner
+                    .ReadAsync(
                         sql,
                         [
                             new MySqlGraphParameter("instanceTable", text, mapping.InstanceTable, false),
@@ -59,11 +68,14 @@ internal static partial class MySqlGraphNativeTableFacts
                 reader = result.Reader;
                 var data = MySqlGraphNativeMetadataReader.RequireNativeProjection(result.NativeReader);
 
-                while (await data.ReadAsync(cancellationToken).ConfigureAwait(false))
+                while (await data
+                    .ReadAsync(cancellationToken)
+                    .ConfigureAwait(false))
                 {
                     owner.Validate(cancellationToken);
 
-                    if (data.FieldCount != 5 || observed.Count == 3
+                    if (data.FieldCount != 5
+                        || observed.Count == 3
                         || CatalogRow(data, facts, true, out _) is not { } row
                         || !observed.TryAdd(row.Address, row))
                     {
@@ -78,7 +90,10 @@ internal static partial class MySqlGraphNativeTableFacts
                     }
                 }
 
-                if (observed.Count != 3 || await data.NextResultAsync(cancellationToken).ConfigureAwait(false)
+                if (observed.Count != 3
+                    || await data
+                        .NextResultAsync(cancellationToken)
+                        .ConfigureAwait(false)
                     || !observed.ContainsKey(StoreObjectIdentifier.Table(mapping.InstanceTable, facts.Database))
                     || !observed.ContainsKey(StoreObjectIdentifier.Table(mapping.NodeTable, facts.Database))
                     || !observed.ContainsKey(StoreObjectIdentifier.Table(mapping.EdgeTable, facts.Database)))
@@ -93,7 +108,11 @@ internal static partial class MySqlGraphNativeTableFacts
                 failure = primary;
             }
 
-            GraphReadCleanup.Throw(await owner.DisposeAsync(reader, failure).ConfigureAwait(false));
+            GraphReadCleanup.Throw(
+                await owner
+                    .DisposeAsync(reader, failure)
+                    .ConfigureAwait(false));
+
             observation.RequireScalarCurrent(_scope, cancellationToken);
             journal.Validate(_scope);
 

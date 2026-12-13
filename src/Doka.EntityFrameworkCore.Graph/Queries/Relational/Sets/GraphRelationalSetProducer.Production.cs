@@ -17,11 +17,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 .ConfigureAwait(false);
 
             await Tables
-                .CompactAsync(_next, _visited, Columns("K"), _nextCount, cancellationToken)
+                .CompactAsync(Next, _visited, Columns("K"), _nextCount, cancellationToken)
                 .ConfigureAwait(false);
 
             await Tables
-                .ClearAsync(_next, _nextCount, cancellationToken)
+                .ClearAsync(Next, _nextCount, cancellationToken)
                 .ConfigureAwait(false);
 
             _nextCount = 0;
@@ -35,11 +35,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 .ConfigureAwait(false);
 
             await Tables
-                .CompactAsync(_next, _visited, EdgeColumns(false), _nextCount, cancellationToken)
+                .CompactAsync(Next, _visited, EdgeColumns(false), _nextCount, cancellationToken)
                 .ConfigureAwait(false);
 
             await Tables
-                .ClearAsync(_next, _nextCount, cancellationToken)
+                .ClearAsync(Next, _nextCount, cancellationToken)
                 .ConfigureAwait(false);
 
             _nextCount = 0;
@@ -73,11 +73,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .ToArray();
 
         _currentCount = await Tables
-            .CompactAsync(_next, CurrentAddress, pairs, _nextCount, cancellationToken)
+            .CompactAsync(Next, CurrentAddress, pairs, _nextCount, cancellationToken)
             .ConfigureAwait(false);
 
         await Tables
-            .ClearAsync(_next, _nextCount, cancellationToken)
+            .ClearAsync(Next, _nextCount, cancellationToken)
             .ConfigureAwait(false);
 
         _nextCount = 0;
@@ -92,11 +92,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 : Columns("K");
 
             await Tables
-                .CompactAsync(_next, _visited, output, _nextCount, cancellationToken)
+                .CompactAsync(Next, _visited, output, _nextCount, cancellationToken)
                 .ConfigureAwait(false);
 
             await Tables
-                .ClearAsync(_next, _nextCount, cancellationToken)
+                .ClearAsync(Next, _nextCount, cancellationToken)
                 .ConfigureAwait(false);
 
             _nextCount = 0;
@@ -107,20 +107,21 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         // WHY: For a non-reflexive reachable set, the result projection already excludes
         // the origin. A positive walk can therefore use the same closure as cyclic pairs.
         if (_currentCount != 0
-            && (Request is { Kind: GraphSetKind.Connections, CyclicSelfPairs: true }
+            && Request is ({ Kind: GraphSetKind.Connections, CyclicSelfPairs: true }
                 or { Kind: GraphSetKind.Reachable or GraphSetKind.ReachableConnections, IncludeAnchor: false })
-            && Request is
-            {
-                CommonExistential: false,
-                NodePredicates.Count: 0, EdgePredicates.Count: 0,
-                NodeDataPredicates.Count: 0, EdgeDataPredicates.Count: 0,
-                Binding.Descriptor: { IsMultigraph: false, Adjacency: null },
-            }
+                and
+                {
+                    CommonExistential: false,
+                    NodePredicates.Count: 0, EdgePredicates.Count: 0,
+                    NodeDataPredicates.Count: 0, EdgeDataPredicates.Count: 0,
+                    Binding.Descriptor: { IsMultigraph: false, Adjacency: null },
+                }
             && Execution is { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null }
             && HasDirectOrientation
             && NodeKey.Components.Count == 1
             && GraphKey?.Components.Count == Identity.Nodes[0].GraphKey?.Components.Count
-            && await Tables.TryCloseSelectedAsync(
+            && await Tables
+                .TryCloseSelectedAsync(
                     _currentCount,
                     Request.Anchors.Count == 1,
                     Request.AsOfUtc is not null,
@@ -137,8 +138,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         // WHY: Only a universal seed covers every possible intermediate node. Its validated first
         // expansion is the complete admitted transition relation. Metered walks keep per-hop accounting.
-        if (Request is { Kind: GraphSetKind.Connections, AnchorPredicate.Body: ConstantExpression { Value: true } }
-            && !Request.CommonExistential
+        if (Request is
+            {
+                Kind: GraphSetKind.Connections, CommonExistential: false,
+                AnchorPredicate.Body: ConstantExpression { Value: true },
+            }
             && Execution is { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null }
             && Tables is GraphRelationalSetTable { SupportsRecursiveClosure: true } recursive)
         {
@@ -146,7 +150,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 .ConfigureAwait(false);
 
             await recursive
-                .CloseAsync(_next, _visited, Request.CyclicSelfPairs ? null : CurrentAddress, pairs, cancellationToken)
+                .CloseAsync(
+                    Next,
+                    _visited,
+                    Request.CyclicSelfPairs
+                        ? null
+                        : CurrentAddress,
+                    pairs,
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             await Tables
@@ -154,7 +165,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 .ConfigureAwait(false);
 
             await Tables
-                .ClearAsync(_next, _nextCount, cancellationToken)
+                .ClearAsync(Next, _nextCount, cancellationToken)
                 .ConfigureAwait(false);
 
             _currentCount = 0;
@@ -182,7 +193,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             if (firstExpansion)
             {
                 await Tables
-                    .MergeDirectAsync(_next, _visited, pairs, cancellationToken)
+                    .MergeDirectAsync(Next, _visited, pairs, cancellationToken)
                     .ConfigureAwait(false);
 
                 firstExpansion = false;
@@ -207,7 +218,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
             _currentCount = await Tables
                 .CompactAsync(
-                    _next,
+                    Next,
                     CurrentAddress,
                     pairs,
                     _nextCount,
@@ -217,7 +228,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 .ConfigureAwait(false);
 
             await Tables
-                .ClearAsync(_next, _nextCount, cancellationToken)
+                .ClearAsync(Next, _nextCount, cancellationToken)
                 .ConfigureAwait(false);
 
             _nextCount = 0;
@@ -318,7 +329,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                         }
 
                         await Tables
-                            .AppendAsync(_next, columns, accepted, operationCancellationToken)
+                            .AppendAsync(Next, columns, accepted, operationCancellationToken)
                             .ConfigureAwait(false);
 
                         _nextCount = checked(_nextCount + accepted.Count);

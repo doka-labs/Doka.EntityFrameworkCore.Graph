@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks identifier admission, explicit DDL and context-local activation without a database.</summary>
@@ -13,35 +15,50 @@ public sealed class GraphJournalDefinitionTests
     [InlineData("doka_graph_changes")]
     [InlineData("members")]
     [InlineData("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789abc")]
-    public void Constructor_UnsafeOrAmbiguousTable_RejectsDefinition(string table)
+    public void Constructor_UnsafeOrAmbiguousTable_RejectsDefinition(
+        string table
+    )
     {
+        // Arrange: The inline data supplies one independently unsafe or ambiguous table name.
+
+        // Act
         var failure = Record.Exception(() => Definition(table));
 
+        // Assert
         Assert.IsAssignableFrom<ArgumentException>(failure);
     }
 
     [Fact]
     public void InstallGraphJournal_ValidMapping_ValidatesBeforeCreatingObjects()
     {
+        // Arrange
         var definition = Definition("Links");
         var builder = new MigrationBuilder("Doka.EntityFrameworkCore.MySql");
 
+        // Act
         builder.InstallGraphJournal(definition);
 
+        // Assert
         Assert.Equal(12, builder.Operations.Count);
         Assert.StartsWith("BEGIN NOT ATOMIC", definition.InstallSql[0]);
-        Assert.Equal(definition.InstallSql, builder.Operations.Select(operation =>
-            Assert.IsType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>(operation).Sql));
+        Assert.Equal(
+            definition.InstallSql,
+            builder.Operations.Select(operation =>
+                Assert.IsType<SqlOperation>(operation)
+                    .Sql));
     }
 
     [Fact]
     public void RemoveGraphJournal_ValidMapping_RemovesTriggersBeforeStorage()
     {
+        // Arrange
         var definition = Definition("Links");
         var builder = new MigrationBuilder("Doka.EntityFrameworkCore.MySql");
 
+        // Act
         builder.RemoveGraphJournal(definition);
 
+        // Assert
         Assert.Equal(11, builder.Operations.Count);
         Assert.All(definition.RemoveSql.Take(9), sql => Assert.StartsWith("DROP TRIGGER", sql));
         Assert.All(definition.RemoveSql.Skip(9), sql => Assert.StartsWith("DROP TABLE", sql));
@@ -50,13 +67,16 @@ public sealed class GraphJournalDefinitionTests
     [Fact]
     public void EnableGraphJournal_SharedOptions_DoesNotEnableAnotherContext()
     {
+        // Arrange
         var options = new DbContextOptionsBuilder().Options;
         using var activated = new DbContext(options);
         using var other = new DbContext(options);
         var definition = Definition("Links");
 
+        // Act
         activated.EnableGraphJournal(definition);
 
+        // Assert
         Assert.Same(definition, MySqlGraphJournalDefinition.Find(activated));
         Assert.Null(MySqlGraphJournalDefinition.Find(other));
     }
@@ -85,13 +105,23 @@ public sealed class GraphJournalDefinitionTests
         Assert.Null(activated);
     }
 
+    private static MySqlGraphJournalDefinition Definition(
+        string table
+    ) => new(
+        "Inventories",
+        "Id",
+        "Members",
+        "Inventory",
+        "Id",
+        table,
+        "Inventory",
+        "Source",
+        "Target");
+
     private sealed class JournalContext : DbContext
     {
-        public JournalContext(DbContextOptions<JournalContext> options) : base(options)
-        {
-        }
+        public JournalContext(
+            DbContextOptions<JournalContext> options
+        ) : base(options) { }
     }
-
-    private static MySqlGraphJournalDefinition Definition(string table) => new(
-        "Inventories", "Id", "Members", "Inventory", "Id", table, "Inventory", "Source", "Target");
 }

@@ -3,9 +3,6 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Uses the inspection's current locked population for both classification and readback.</summary>
 internal sealed class MySqlGraphNamedEdgeTransport : IGraphNamedEdgeTransport
 {
-    /// <inheritdoc />
-    public bool ResolveStoredEndpoints => true;
-
     private readonly MySqlGraphWriteProtection _protection;
 
     internal MySqlGraphNamedEdgeTransport(
@@ -14,6 +11,9 @@ internal sealed class MySqlGraphNamedEdgeTransport : IGraphNamedEdgeTransport
     {
         _protection = protection;
     }
+
+    /// <inheritdoc />
+    public bool ResolveStoredEndpoints => true;
 
     /// <inheritdoc />
     public async Task ReadNamedAsync(
@@ -42,7 +42,9 @@ internal sealed class MySqlGraphNamedEdgeTransport : IGraphNamedEdgeTransport
             var native = result.NativeReader
                 ?? throw GraphRelationalMutationRows.Invariant("A named mutation requires a genuine native reader.");
 
-            while (await native.ReadAsync(cancellationToken).ConfigureAwait(false))
+            while (await native
+                .ReadAsync(cancellationToken)
+                .ConfigureAwait(false))
             {
                 frame.Validate(cancellationToken);
                 frame.Execution.AcquireTransition();

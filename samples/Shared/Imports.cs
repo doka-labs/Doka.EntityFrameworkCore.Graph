@@ -1,6 +1,5 @@
 global using System.Collections.Generic;
 global using System.Collections.ObjectModel;
-global using System.Data;
 global using System.Globalization;
 global using System.IO;
 global using System.Security.Cryptography;

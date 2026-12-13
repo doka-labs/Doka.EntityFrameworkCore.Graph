@@ -26,7 +26,11 @@ public sealed class ProviderHostLocatorTests
         var capture = new LocatorCapture();
         await using var host = database.CreateContext<PairTemporaryContext>(
             options => new PairTemporaryContext(
-                new DbContextOptionsBuilder<PairTemporaryContext>(options).AddInterceptors(capture).Options,
+                new DbContextOptionsBuilder<PairTemporaryContext>(options).AddInterceptors(capture)
+                    .Options,
+
+                // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
+                // ReSharper disable once AccessToDisposedClosure
                 new PairProbe(database.Target, installed: false)),
             sharedConnection: native.Connection);
 
@@ -37,36 +41,72 @@ public sealed class ProviderHostLocatorTests
 
         host.AddRange(new PairInstance { Id = 1 }, new PairInstance { Id = 2 });
         host.AddRange(
-            new PairNode { Graph = 1, StorageId = 1, Key = "one" },
-            new PairNode { Graph = 2, StorageId = 1, Key = "two" },
-            new PairEdge { Graph = 2, Id = 1, From = "two", To = "two" });
+            new PairNode
+            {
+                Graph = 1,
+                StorageId = 1,
+                Key = "one",
+            },
+            new PairNode
+            {
+                Graph = 2,
+                StorageId = 1,
+                Key = "two",
+            },
+            new PairEdge
+            {
+                Graph = 2,
+                Id = 1,
+                From = "two",
+                To = "two",
+            });
 
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
-        var writer = host.Graph<PairGraph>().InGraph(1L).Structural().Mutations();
+        var writer = host
+            .Graph<PairGraph>()
+            .InGraph(1L)
+            .Structural()
+            .Mutations();
+
         var saved = 0;
         var direct = 0L;
         var before = native.Capture();
 
         // Act
-        await writer.WithDirectChanges().ExecuteAsync(
-            async (_, callbackCancellationToken) =>
-            {
-                for (var index = 1; index <= 150; index++)
+        await writer
+            .WithDirectChanges()
+            .ExecuteAsync(
+                async (_, callbackCancellationToken) =>
                 {
-                    host.Add(new PairEdge { Graph = 1, Id = index, From = "one", To = "one" });
-                }
+                    for (var index = 1; index <= 150; index++)
+                    {
+                        host.Add(
+                            new PairEdge
+                            {
+                                Graph = 1,
+                                Id = index,
+                                From = "one",
+                                To = "one",
+                            });
+                    }
 
-                saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
-            },
-            async (effects, callbackCancellationToken) =>
-            {
-                direct = await effects.DirectEdges!.LongCountAsync(callbackCancellationToken);
-            },
-            cancellationToken);
+                    saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
+                },
+                async (effects, callbackCancellationToken) =>
+                {
+                    direct = await effects.DirectEdges!.LongCountAsync(callbackCancellationToken);
+                },
+                cancellationToken);
 
-        var statements = native.Capture().Since(before).Statements;
-        var stored = await host.Set<PairEdge>().CountAsync(row => row.Graph == 1, cancellationToken);
+        var statements = native
+            .Capture()
+            .Since(before)
+            .Statements;
+
+        var stored = await host
+            .Set<PairEdge>()
+            .CountAsync(row => row.Graph == 1, cancellationToken);
 
         // Assert
         Assert.Equal(150, saved);
@@ -84,7 +124,8 @@ public sealed class ProviderHostLocatorTests
 
     /// <summary>One changed claim in a later comparison page rejects and rolls back the full group.</summary>
     [Theory]
-    [MemberData(nameof(ProviderSqliteWriterTransactionTests.SqliteTargets),
+    [MemberData(
+        nameof(ProviderSqliteWriterTransactionTests.SqliteTargets),
         MemberType = typeof(ProviderSqliteWriterTransactionTests))]
     public async Task SaveGraphHostChangesAsync_TriggerChangesLaterClaim_RejectsTheWholeGroup(
         string target
@@ -94,6 +135,9 @@ public sealed class ProviderHostLocatorTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<PairTemporaryContext>(options =>
+
+            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
+            // ReSharper disable once AccessToDisposedClosure
             new PairTemporaryContext(options, new PairProbe(database.Target, installed: false)));
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
@@ -103,8 +147,18 @@ public sealed class ProviderHostLocatorTests
 
         host.AddRange(
             new PairInstance { Id = 1 },
-            new PairNode { Graph = 1, StorageId = 1, Key = "one" },
-            new PairNode { Graph = 1, StorageId = 2, Key = "two" });
+            new PairNode
+            {
+                Graph = 1,
+                StorageId = 1,
+                Key = "one",
+            },
+            new PairNode
+            {
+                Graph = 1,
+                StorageId = 2,
+                Key = "two",
+            });
 
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
@@ -118,23 +172,46 @@ public sealed class ProviderHostLocatorTests
             """,
             cancellationToken);
 
-        var writer = host.Graph<PairGraph>().InGraph(1L).Structural().Mutations();
+        var writer = host
+            .Graph<PairGraph>()
+            .InGraph(1L)
+            .Structural()
+            .Mutations();
 
         // Act
-        var failure = await Record.ExceptionAsync(() => writer.WithDirectChanges().ExecuteAsync(
-            async (_, callbackCancellationToken) =>
-            {
-                for (var index = 1; index <= 40; index++)
+        var failure = await Record.ExceptionAsync(() => writer
+            .WithDirectChanges()
+            .ExecuteAsync(
+                async (_, callbackCancellationToken) =>
                 {
-                    host.Add(new PairEdge { Graph = 1, Id = index, From = "one", To = "one" });
-                }
+                    for (var index = 1; index <= 40; index++)
+                    {
+                        // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
+                        host.Add(
+                            new PairEdge
+                            {
+                                Graph = 1,
+                                Id = index,
+                                From = "one",
+                                To = "one",
+                            });
+                    }
 
-                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
-            },
-            (_, _) => Task.CompletedTask,
-            cancellationToken));
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed. The call captures the context twice: as receiver and as save delegate.
+                    // ReSharper disable AccessToDisposedClosure
+                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
 
-        var stored = await host.Set<PairEdge>().CountAsync(cancellationToken);
+                    // ReSharper restore AccessToDisposedClosure
+                },
+                (_, _) => Task.CompletedTask,
+                cancellationToken));
+
+        var stored = await host
+            .Set<PairEdge>()
+            .CountAsync(cancellationToken);
 
         // Assert
         var rejection = Assert.IsType<GraphMutationRejectedException>(failure);

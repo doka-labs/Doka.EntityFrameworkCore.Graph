@@ -17,8 +17,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     {
         var keys = Columns("K");
         validate(cancellationToken);
-        var count = await Tables.AppendSelectAsync(
-                CurrentAddress, keys, before.ChangedOrigins(after), cancellationToken, before.Tables, after.Tables)
+        var count = await Tables
+            .AppendSelectAsync(
+                CurrentAddress,
+                keys,
+                before.ChangedOrigins(after),
+                cancellationToken,
+                before.Tables,
+                after.Tables)
             .ConfigureAwait(false);
 
         // WHY: Up to the first changed hop, a witnessing path exists in both graphs. Reverse expansion
@@ -30,8 +36,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
             // WHY: The old capture owns an empty candidate role. Accumulate each frontier there once.
             // Separate frontier and visited roles avoid reopening the same MySQL temporary table.
-            var copied = await before.Tables.AppendSelectAsync(
-                    before._next, keys, Tables.RelationSql(CurrentAddress), cancellationToken, Tables)
+            var copied = await before
+                .Tables
+                .AppendSelectAsync(
+                    before.Next,
+                    keys,
+                    Tables.RelationSql(CurrentAddress),
+                    cancellationToken,
+                    Tables)
                 .ConfigureAwait(false);
 
             if (copied != count)
@@ -42,12 +54,20 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             }
 
             total = checked(total + count);
-            var fresh = await Tables.AppendSelectAsync(
-                    _next, keys, Predecessors(before), cancellationToken, before.Tables)
+            var fresh = await Tables
+                .AppendSelectAsync(
+                    Next,
+                    keys,
+                    Predecessors(before),
+                    cancellationToken,
+                    before.Tables)
                 .ConfigureAwait(false);
 
-            await Tables.ClearAsync(CurrentAddress, count, cancellationToken).ConfigureAwait(false);
-            (CurrentAddress, _next) = (_next, CurrentAddress);
+            await Tables
+                .ClearAsync(CurrentAddress, count, cancellationToken)
+                .ConfigureAwait(false);
+
+            (CurrentAddress, _next) = (Next, CurrentAddress);
             count = fresh;
         }
 
@@ -59,8 +79,10 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> after
     )
     {
-        if (_privatePairs && after._privatePairs
-            && Tables.HasPairLookup(_visited) && after.Tables.HasPairLookup(after._visited))
+        if (_privatePairs
+            && after._privatePairs
+            && Tables.HasPairLookup(_visited)
+            && after.Tables.HasPairLookup(after._visited))
         {
             // WHY: The native joins proved non-null principal keys. Probe the entire opposite pair
             // before deduplicating origins so an unchanged fan-out never enters a grouping table.
@@ -78,9 +100,16 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         var origins = Columns("O");
         var keys = Columns("K");
-        var pairs = string.Join(", ", origins.Concat(keys).Select(Tables.Quote));
-        var selected = string.Join(", ", origins.Select((column, i) =>
-            $$"""{{Tables.Quote(column)}} AS {{Tables.Quote(keys[i])}}"""));
+        var pairs = string.Join(
+            ", ",
+            origins
+                .Concat(keys)
+                .Select(Tables.Quote));
+
+        var selected = string.Join(
+            ", ",
+            origins.Select((column, i) =>
+                $$"""{{Tables.Quote(column)}} AS {{Tables.Quote(keys[i])}}"""));
 
         return $$"""
             SELECT DISTINCT {{selected}} FROM (
@@ -93,7 +122,10 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             """;
     }
 
-    private static string MissingOrigins(string selected, string opposite) => $$"""
+    private static string MissingOrigins(
+        string selected,
+        string opposite
+    ) => $$"""
         SELECT candidate.O0 AS K0 FROM ({{selected}}) AS candidate
         LEFT JOIN ({{opposite}}) AS other ON other.O0 = candidate.O0 AND other.K0 = candidate.K0
         WHERE other.O0 IS NULL
@@ -104,8 +136,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     )
     {
         var keys = Columns("K");
-        var selected = string.Join(", ", Columns("O").Select((column, i) =>
-            $$"""dg_edge.{{Tables.Quote(column)}} AS {{Tables.Quote(keys[i])}}"""));
+        var selected = string.Join(
+            ", ",
+            Columns("O")
+                .Select((column, i) =>
+                    $$"""dg_edge.{{Tables.Quote(column)}} AS {{Tables.Quote(keys[i])}}"""));
 
         var unseen = OriginMatch(Columns("O"), keys, "dg_seen");
 
@@ -114,7 +149,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             FROM ({{before.Tables.RelationSql(before._visited)}}) AS dg_edge
             JOIN ({{Tables.RelationSql(CurrentAddress)}}) AS dg_origin ON {{OriginMatch(keys, keys)}}
             WHERE NOT EXISTS (
-                SELECT 1 FROM ({{before.Tables.RelationSql(before._next)}}) AS dg_seen WHERE {{unseen}})
+                SELECT 1 FROM ({{before.Tables.RelationSql(before.Next)}}) AS dg_seen WHERE {{unseen}})
             """;
     }
 }

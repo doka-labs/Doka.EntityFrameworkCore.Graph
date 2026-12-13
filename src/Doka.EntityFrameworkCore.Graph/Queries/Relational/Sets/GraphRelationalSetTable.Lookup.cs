@@ -2,6 +2,11 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalSetTable
 {
+    private string? _borrowedPairs;
+
+    /// <summary>Installed result roles retain their explicit owner and physical layout.</summary>
+    internal bool CanBorrowPairs => !Installed;
+
     /// <inheritdoc />
     internal override async ValueTask<string> CreateLookupAsync(
         IReadOnlyList<IReadOnlyList<string>> tuples,
@@ -165,13 +170,10 @@ internal sealed partial class GraphRelationalSetTable
             };
     }
 
-    private string? _borrowedPairs;
-
-    /// <summary>Installed result roles retain their explicit owner and physical layout.</summary>
-    internal bool CanBorrowPairs => !Installed;
-
     /// <summary>Binds a private step projection without assuming ownership of a second native copy.</summary>
-    internal string BorrowPairs(string projection)
+    internal string BorrowPairs(
+        string projection
+    )
     {
         _borrowedPairs = projection;
 
@@ -182,7 +184,8 @@ internal sealed partial class GraphRelationalSetTable
         string address
     )
     {
-        if (address == nameof(BorrowPairs) && _borrowedPairs is not null)
+        if (address == nameof(BorrowPairs)
+            && _borrowedPairs is not null)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -202,7 +205,10 @@ internal sealed partial class GraphRelationalSetTable
         string address
     ) => RootSql(RelationSql(address));
 
-    internal override string Match(string left, string right) => _dialect.MatchResult(left, right);
+    internal override string Match(
+        string left,
+        string right
+    ) => _dialect.MatchResult(left, right);
 
     internal override IQueryable<Dictionary<string, object>> RootSql(
         string sql,
@@ -213,7 +219,8 @@ internal sealed partial class GraphRelationalSetTable
         var scoped = ScopeParameters();
 
         // WHY: Initial and final relations have independent parameter prefixes and installed ownership IDs.
-        if (additional is not null && !ReferenceEquals(additional, this))
+        if (additional is not null
+            && !ReferenceEquals(additional, this))
         {
             var other = (GraphRelationalSetTable)additional;
             ObjectDisposedException.ThrowIf(other._disposed, other);

@@ -63,7 +63,6 @@ internal sealed partial class MySqlGraphSetTable
             result.Add(instant);
         }
 
-
         if (_installed)
         {
             var owner = Session.Descriptor.Workset.Model.FindEntityType(Session.Descriptor.Workset.OwnerEntityName)!;
@@ -119,7 +118,8 @@ internal sealed partial class MySqlGraphSetTable
             .ExecuteAsync(sql, parameters, completed, cancellationToken)
             .ConfigureAwait(false);
 
-        if (!await HasCleanDiagnosticsAsync(cancellationToken).ConfigureAwait(false))
+        if (!await HasCleanDiagnosticsAsync(cancellationToken)
+            .ConfigureAwait(false))
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,
@@ -127,7 +127,9 @@ internal sealed partial class MySqlGraphSetTable
         }
     }
 
-    private async Task<bool> HasCleanDiagnosticsAsync(CancellationToken cancellationToken)
+    private async Task<bool> HasCleanDiagnosticsAsync(
+        CancellationToken cancellationToken
+    )
     {
         RelationalDataReader? reader = null;
         Exception? failure = null;

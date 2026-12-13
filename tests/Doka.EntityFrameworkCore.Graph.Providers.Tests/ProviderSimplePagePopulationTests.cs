@@ -24,7 +24,11 @@ public sealed class ProviderSimplePagePopulationTests
         await using var host = database.CreateContext<PageContext>(options => new PageContext(options));
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await host.Database.OpenConnectionAsync(cancellationToken);
-        var graph = host.Graph<PageGraph>().InGraph(1L).Structural();
+        var graph = host
+            .Graph<PageGraph>()
+            .InGraph(1L)
+            .Structural();
+
         await using (var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
             cancellationToken))
@@ -32,7 +36,10 @@ public sealed class ProviderSimplePagePopulationTests
             host.Add(new GraphScaleInstance { Id = 1 });
             await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
             await SeedAsync(host, cancellationToken);
-            await graph.Maintenance().RebuildAsync(cancellationToken);
+            await graph
+                .Maintenance()
+                .RebuildAsync(cancellationToken);
+
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -59,7 +66,8 @@ public sealed class ProviderSimplePagePopulationTests
         }
 
         var retainedRows = database.Target.IsPostgres
-            ? await host.Database
+            ? await host
+                .Database
                 .SqlQueryRaw<long>("SELECT COUNT(*) FROM \"PageAdjSimpleArc\" GROUP BY \"Generation\"")
                 .ToArrayAsync(cancellationToken)
             : [];
@@ -67,32 +75,45 @@ public sealed class ProviderSimplePagePopulationTests
         var builds = 0;
 
         // Act
-        var result = await graph.Maintenance().RebuildOnlineAsync(
-            async (phase, phaseCancellationToken) =>
-            {
-                await using var writer = database.CreateContext<PageContext>(options => new PageContext(options));
-                await using var transaction = await writer.Database.BeginTransactionAsync(
-                    phase.RequiredIsolation,
-                    phaseCancellationToken);
-
-                await phase.ExecuteAsync(writer.Graph<PageGraph>().InGraph(1L).Structural(), phaseCancellationToken);
-                await transaction.CommitAsync(phaseCancellationToken);
-
-                if (phase.Kind is GraphRebuildPhaseKind.Build)
+        var result = await graph
+            .Maintenance()
+            .RebuildOnlineAsync(
+                async (phase, phaseCancellationToken) =>
                 {
-                    builds++;
-                }
-            },
-            cancellationToken);
+                    await using var writer = database.CreateContext<PageContext>(options => new PageContext(options));
+                    await using var transaction = await writer.Database.BeginTransactionAsync(
+                        phase.RequiredIsolation,
+                        phaseCancellationToken);
+
+                    await phase.ExecuteAsync(
+                        writer
+                            .Graph<PageGraph>()
+                            .InGraph(1L)
+                            .Structural(),
+                        phaseCancellationToken);
+
+                    await transaction.CommitAsync(phaseCancellationToken);
+
+                    if (phase.Kind is GraphRebuildPhaseKind.Build)
+                    {
+                        builds++;
+                    }
+                },
+                cancellationToken);
 
         // Assert
         Assert.Equal(GraphRebuildMode.Online, result.Mode);
         Assert.Equal(2, builds);
-        Assert.Equal(65, await host.Set<PageEdge>().CountAsync(cancellationToken));
+        Assert.Equal(
+            65,
+            await host
+                .Set<PageEdge>()
+                .CountAsync(cancellationToken));
 
         if (database.Target.IsPostgres)
         {
-            var operations = await host.Database
+            var operations = await host
+                .Database
                 .SqlQueryRaw<string>("SELECT operation FROM page_operations ORDER BY operation")
                 .ToArrayAsync(cancellationToken);
 
@@ -143,25 +164,68 @@ public sealed class ProviderSimplePagePopulationTests
             ModelBuilder model
         )
         {
-            model.Entity<GraphScaleInstance>().HasKey(row => row.Id);
-            model.Entity<GraphScaleInstance>().Property(row => row.Id).ValueGeneratedNever();
-            model.Entity<PageNode>().ToTable("PageNodes").HasKey(row => new { row.GraphId, row.Key });
-            model.Entity<PageNode>().Property(row => row.Key).HasMaxLength(32);
-            model.Entity<PageEdge>().ToTable("PageEdges")
-                .HasKey(row => new { row.GraphId, row.Source, row.Target });
-            model.Entity<PageEdge>().Property(row => row.Source).HasMaxLength(32);
-            model.Entity<PageEdge>().Property(row => row.Target).HasMaxLength(32);
+            model
+                .Entity<GraphScaleInstance>()
+                .HasKey(row => row.Id);
+
+            model
+                .Entity<GraphScaleInstance>()
+                .Property(row => row.Id)
+                .ValueGeneratedNever();
+
+            model
+                .Entity<PageNode>()
+                .ToTable("PageNodes")
+                .HasKey(row => new
+                {
+                    row.GraphId,
+                    row.Key,
+                });
+
+            model
+                .Entity<PageNode>()
+                .Property(row => row.Key)
+                .HasMaxLength(32);
+
+            model
+                .Entity<PageEdge>()
+                .ToTable("PageEdges")
+                .HasKey(row => new
+                {
+                    row.GraphId,
+                    row.Source,
+                    row.Target,
+                });
+
+            model
+                .Entity<PageEdge>()
+                .Property(row => row.Source)
+                .HasMaxLength(32);
+
+            model
+                .Entity<PageEdge>()
+                .Property(row => row.Target)
+                .HasMaxLength(32);
+
             model.HasGraph<PageGraph>(graph =>
             {
-                graph.HasIdentity("page.simple").IsDirected();
+                graph
+                    .HasIdentity("page.simple")
+                    .IsDirected();
+
                 graph.Instances<GraphScaleInstance>(source => source.HasGraphKey(row => row.Id));
-                graph.Nodes<PageNode>(source => source.HasGraphKey(row => row.GraphId).HasNodeKey(row => row.Key));
+                graph.Nodes<PageNode>(source => source
+                    .HasGraphKey(row => row.GraphId)
+                    .HasNodeKey(row => row.Key));
+
                 graph.Edges<PageEdge>(source => source
                     .HasGraphKey(row => row.GraphId)
                     .HasSource(row => row.Source)
                     .HasTarget(row => row.Target));
 
-                graph.Adjacency(storage => storage.ToTables("PageAdj").EnableOnlineRebuild());
+                graph.Adjacency(storage => storage
+                    .ToTables("PageAdj")
+                    .EnableOnlineRebuild());
             });
         }
     }
@@ -170,14 +234,14 @@ public sealed class ProviderSimplePagePopulationTests
 
     private sealed class PageNode
     {
-        public long GraphId { get; set; } = 1;
-        public string Key { get; set; } = "";
+        public long GraphId { get; init; } = 1;
+        public string Key { get; init; } = "";
     }
 
     private sealed class PageEdge
     {
-        public long GraphId { get; set; } = 1;
-        public string Source { get; set; } = "root";
-        public string Target { get; set; } = "";
+        public long GraphId { get; init; } = 1;
+        public string Source { get; init; } = "root";
+        public string Target { get; init; } = "";
     }
 }

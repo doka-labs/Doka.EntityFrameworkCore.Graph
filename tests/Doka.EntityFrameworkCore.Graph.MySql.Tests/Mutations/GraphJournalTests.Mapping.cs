@@ -7,7 +7,9 @@ public sealed partial class GraphJournalTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void PreferChangeJournal_EligibleGraph_ExposesMigrationOwnershipWithoutOpeningConnection(bool mariaDb)
+    public void PreferChangeJournal_EligibleGraph_ExposesMigrationOwnershipWithoutOpeningConnection(
+        bool mariaDb
+    )
     {
         // Arrange
         using var context = new NativeContext(MappingOptions(mariaDb))
@@ -15,18 +17,28 @@ public sealed partial class GraphJournalTests
             Configuration = static model =>
             {
                 Configure(model);
-                model.HasGraph<Membership>(graph => graph.PreferChangeJournal().PreferChangeJournal());
+                model.HasGraph<Membership>(graph => graph
+                    .PreferChangeJournal()
+                    .PreferChangeJournal());
             },
         };
 
         // Act
-        var writer = context.Graph<Membership>().InGraph("graph").Structural().Mutations();
+        var writer = context
+            .Graph<Membership>()
+            .InGraph("graph")
+            .Structural()
+            .Mutations();
+
         var mapped = writer.HasMappedChangeJournal;
 
         // Assert
         Assert.True(mapped);
         Assert.Equal(IsolationLevel.RepeatableRead, writer.RequiredIsolation);
-        Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
+        Assert.Equal(
+            ConnectionState.Closed,
+            context.Database.GetDbConnection()
+                .State);
     }
 
     [Fact]
@@ -39,12 +51,18 @@ public sealed partial class GraphJournalTests
             {
                 Configure(model);
                 model.HasGraph<Membership>(graph => graph.PreferChangeJournal());
-                model.Entity<Member>().HasQueryFilter(row => row.Id != "hidden");
+                model
+                    .Entity<Member>()
+                    .HasQueryFilter(row => row.Id != "hidden");
             },
         };
 
         // Act
-        var mapped = context.Graph<Membership>().InGraph("graph").Mutations().HasMappedChangeJournal;
+        var mapped = context
+            .Graph<Membership>()
+            .InGraph("graph")
+            .Mutations()
+            .HasMappedChangeJournal;
 
         // Assert
         Assert.False(mapped);
@@ -54,7 +72,9 @@ public sealed partial class GraphJournalTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void PreferChangeJournal_ExplicitMariaDbRequirementOnMySql_AlwaysRejects(bool strictFirst)
+    public void PreferChangeJournal_ExplicitMariaDbRequirementOnMySql_AlwaysRejects(
+        bool strictFirst
+    )
     {
         // Arrange
         using var context = new NativeContext(MappingOptions(mariaDb: false))
@@ -66,11 +86,15 @@ public sealed partial class GraphJournalTests
                 {
                     if (strictFirst)
                     {
-                        graph.UseMariaDbChangeJournal().PreferChangeJournal();
+                        graph
+                            .UseMariaDbChangeJournal()
+                            .PreferChangeJournal();
                     }
                     else
                     {
-                        graph.PreferChangeJournal().UseMariaDbChangeJournal();
+                        graph
+                            .PreferChangeJournal()
+                            .UseMariaDbChangeJournal();
                     }
                 });
             },
@@ -84,7 +108,8 @@ public sealed partial class GraphJournalTests
         // Assert
         Assert.Equal(
             GraphMappingFailureReason.NativeFacetUnsupported,
-            Assert.IsType<GraphMappingException>(failure).Reason);
+            Assert.IsType<GraphMappingException>(failure)
+                .Reason);
     }
 
     [Fact]
@@ -103,16 +128,22 @@ public sealed partial class GraphJournalTests
         Assert.NotNull(mapping);
         Assert.Same(mapping, repeated);
         Assert.Equal(s_definition.Serialize(), mapping.Serialize());
-        Assert.Equal(ConnectionState.Closed, first.Database.GetDbConnection().State);
+        Assert.Equal(
+            ConnectionState.Closed,
+            first.Database.GetDbConnection()
+                .State);
     }
 
     [Fact]
     public void Resolve_DifferentGraphIdentity_DoesNotInheritAnotherOwnersJournal()
     {
+        // Arrange
         using var context = new NativeContext(MappingOptions()) { Configuration = ConfigureAutomatic };
 
+        // Act
         var mapping = MySqlGraphJournalDefinition.Resolve(context, "different.graph");
 
+        // Assert
         Assert.Null(mapping);
     }
 
@@ -121,8 +152,17 @@ public sealed partial class GraphJournalTests
     {
         // Arrange
         using var context = new NativeContext(MappingOptions()) { Configuration = ConfigureAutomatic };
-        context.EnableGraphJournal(new MySqlGraphJournalDefinition(
-            "Inventory", "Id", "Member", "Inventory", "Id", "Other", "Inventory", "Source", "Target"));
+        context.EnableGraphJournal(
+            new MySqlGraphJournalDefinition(
+                "Inventory",
+                "Id",
+                "Member",
+                "Inventory",
+                "Id",
+                "Other",
+                "Inventory",
+                "Source",
+                "Target"));
 
         // Act
         // WHY: The synchronous check completes while the context lease is still valid.
@@ -132,7 +172,8 @@ public sealed partial class GraphJournalTests
         // Assert
         Assert.Equal(
             GraphMappingFailureReason.SchemaConflict,
-            Assert.IsType<GraphMappingException>(failure).Reason);
+            Assert.IsType<GraphMappingException>(failure)
+                .Reason);
     }
 
     [Fact]
@@ -144,7 +185,9 @@ public sealed partial class GraphJournalTests
             Configuration = static model =>
             {
                 ConfigureAutomatic(model);
-                model.Entity<Member>().HasQueryFilter(row => row.Id != "hidden");
+                model
+                    .Entity<Member>()
+                    .HasQueryFilter(row => row.Id != "hidden");
             },
         };
 
@@ -156,7 +199,8 @@ public sealed partial class GraphJournalTests
         // Assert
         Assert.Equal(
             GraphMappingFailureReason.NativeFacetUnsupported,
-            Assert.IsType<GraphMappingException>(failure).Reason);
+            Assert.IsType<GraphMappingException>(failure)
+                .Reason);
     }
 
     [Fact]
@@ -168,7 +212,14 @@ public sealed partial class GraphJournalTests
             Configuration = static model =>
             {
                 ConfigureAutomatic(model);
-                model.Entity<Link>().HasKey(row => new { row.Inventory, row.Target, row.Source });
+                model
+                    .Entity<Link>()
+                    .HasKey(row => new
+                    {
+                        row.Inventory,
+                        row.Target,
+                        row.Source,
+                    });
             },
         };
 
@@ -180,17 +231,24 @@ public sealed partial class GraphJournalTests
         // Assert
         Assert.Equal(
             GraphMappingFailureReason.NativeFacetUnsupported,
-            Assert.IsType<GraphMappingException>(failure).Reason);
+            Assert.IsType<GraphMappingException>(failure)
+                .Reason);
     }
 
     [Fact]
     public void Parse_UnknownJournalRevision_RejectsRatherThanReplayingCurrentDdl()
     {
+        // Arrange
         const string snapshot = "v999:Inventory|Id|Member|Inventory|Id|Link|Inventory|Source|Target";
 
+        // Act
         var failure = Record.Exception(() => MySqlGraphJournalDefinition.Parse(snapshot));
 
-        Assert.Equal(GraphMappingFailureReason.InvalidManifest, Assert.IsType<GraphMappingException>(failure).Reason);
+        // Assert
+        Assert.Equal(
+            GraphMappingFailureReason.InvalidManifest,
+            Assert.IsType<GraphMappingException>(failure)
+                .Reason);
     }
 
     [Fact]
@@ -215,11 +273,17 @@ public sealed partial class GraphJournalTests
     [Fact]
     public void Parse_IncompleteJournalSnapshot_RejectsMissingCoordinate()
     {
+        // Arrange
         const string snapshot = "Inventory|Id|Member|Inventory|Id|Link|Inventory|Source";
 
+        // Act
         var failure = Record.Exception(() => MySqlGraphJournalDefinition.Parse(snapshot));
 
-        Assert.Equal(GraphMappingFailureReason.InvalidManifest, Assert.IsType<GraphMappingException>(failure).Reason);
+        // Assert
+        Assert.Equal(
+            GraphMappingFailureReason.InvalidManifest,
+            Assert.IsType<GraphMappingException>(failure)
+                .Reason);
     }
 
     private static DbContextOptions<NativeContext> MappingOptions(
@@ -235,9 +299,13 @@ public sealed partial class GraphJournalTests
         .AddInterceptors(new OfflineConnectionGuard())
         .Options;
 
-    private static void ConfigureAutomatic(ModelBuilder model)
+    private static void ConfigureAutomatic(
+        ModelBuilder model
+    )
     {
         Configure(model);
-        model.HasGraph<Membership>(graph => graph.UseMariaDbChangeJournal().UseMariaDbChangeJournal());
+        model.HasGraph<Membership>(graph => graph
+            .UseMariaDbChangeJournal()
+            .UseMariaDbChangeJournal());
     }
 }

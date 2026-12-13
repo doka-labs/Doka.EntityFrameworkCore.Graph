@@ -96,7 +96,9 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
 
         // WHY: The native cursor and each demand share the operation token without linking.
         // ReSharper disable once RedundantWithCancellation
-        await foreach (var row in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
+        await foreach (var row in rows
+            .WithCancellation(cancellationToken)
+            .ConfigureAwait(false))
         {
             destination[checked((int)((long)row["Ordinal"] - start))] = row;
         }

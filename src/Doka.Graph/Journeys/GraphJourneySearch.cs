@@ -14,10 +14,10 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
 {
     private readonly GraphJourneyAgenda<TNodeKey, TEdgeKey> _agenda;
     private readonly GraphJourneyRangeObligations _boundaries;
+    private readonly DateTime? _delayDeadline;
     private readonly GraphJourneyDiagnostics? _diagnostics;
     private readonly GraphTraversalDirection _direction;
     private readonly GraphExecutionScope _execution;
-    private readonly DateTime? _delayDeadline;
     private readonly GraphJourneyReduction _reductions;
     private readonly GraphJourneyRequest _request;
     private readonly IGraphJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey> _source;

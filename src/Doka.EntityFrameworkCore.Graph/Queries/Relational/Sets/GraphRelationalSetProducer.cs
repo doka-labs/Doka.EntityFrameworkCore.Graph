@@ -16,9 +16,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     private readonly IQueryable<Dictionary<string, object>>? _descriptionRoot;
     private readonly GraphRelationalSetStorage? _ownedTables;
     private long _currentCount;
-    private string? _liveNodes;
     private bool _disposed;
-    private string _next = null!;
+    private string? _liveNodes;
+    private string? _next;
     private long _nextCount;
     private string _visited = null!;
 
@@ -57,8 +57,12 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     protected GraphRelationalSetStorage Storage => Tables;
     protected string CurrentAddress { get; private set; } = null!;
 
+    /// <summary>The next-frontier workspace, which exists only after a production path created it.</summary>
+    private string Next => _next
+        ?? throw new InvalidOperationException("The set producer has not created its next-frontier workspace.");
+
     internal IReadOnlySet<Expression> KnownRoots => Tables.KnownRoots;
-    internal GraphKeyDescriptor NodeKey { get; }
+    private GraphKeyDescriptor NodeKey { get; }
     internal IEntityType RowMetadata { get; }
 
     private GraphKeyDescriptor? GraphKey => Request.Binding.Descriptor.Sources
@@ -171,8 +175,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             return;
         }
 
-        if (Request is { Kind: GraphSetKind.Neighbors, Anchors.Count: 1, AnchorPredicate: null }
-            && Request.Binding.Descriptor is { IsMultigraph: false, Adjacency: null }
+        if (Request is
+            {
+                Kind: GraphSetKind.Neighbors, Anchors.Count: 1, AnchorPredicate: null,
+                Binding.Descriptor: { IsMultigraph: false, Adjacency: null },
+            }
             && HasDirectOrientation
             && Execution.RemainingRetainedRecords is null)
         {
@@ -189,7 +196,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 || (snapshotPairs is GraphPairSnapshot.Initial && beforeSource is not null));
 
         if (CanProjectFacts(borrow)
-            && await TryProjectFactsAsync(snapshotPairs, borrow, beforeSource, cancellationToken).ConfigureAwait(false))
+            && await TryProjectFactsAsync(snapshotPairs, borrow, beforeSource, cancellationToken)
+                .ConfigureAwait(false))
         {
             Tables.Publish();
 

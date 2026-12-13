@@ -5,13 +5,84 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
 {
     private readonly IMigrationsModelDiffer _provider;
 
-    private MySqlGraphJournalMigrationsDiffer(IMigrationsModelDiffer provider)
+    private MySqlGraphJournalMigrationsDiffer(
+        IMigrationsModelDiffer provider
+    )
     {
         _provider = provider;
     }
 
+    /// <inheritdoc />
+    public bool HasDifferences(
+        IRelationalModel? source,
+        IRelationalModel? target
+    ) => Mapping(source) != Mapping(target) || _provider.HasDifferences(source, target);
+
+    /// <inheritdoc />
+    public IReadOnlyList<MigrationOperation> GetDifferences(
+        IRelationalModel? source,
+        IRelationalModel? target
+    )
+    {
+        var operations = _provider.GetDifferences(source, target);
+        var before = Mapping(source);
+        var after = Mapping(target);
+
+        if (before == after
+            && (before is null || operations.Count == 0))
+        {
+            return operations;
+        }
+
+        var previous = before is null
+            ? null
+            : MySqlGraphJournalDefinition.Parse(before);
+
+        if (before == after
+            && previous is not null
+            && !RequiresRebuild(operations, previous))
+        {
+            return operations;
+        }
+
+        // WHY: EF computes Down by reversing the models. Always remove the source's triggers before
+        // touching their tables, then validate the finished target before installing its triggers.
+        var builder = new MigrationBuilder(MySqlGraphOperationQualification.ProviderName);
+
+        builder.Operations.AddRange(operations);
+
+        if (previous is not null)
+        {
+            // WHY: Leading design-time guard operations must remain first. Only table operations
+            // or provider SQL can touch the mapped objects before the target journal is installed.
+            var firstChange = builder.Operations.FindIndex(static operation =>
+                operation is ITableMigrationOperation or SqlOperation);
+
+            var removal = new MigrationBuilder(MySqlGraphOperationQualification.ProviderName);
+            removal.RemoveGraphJournal(previous);
+            builder.Operations.InsertRange(
+                firstChange < 0
+                    ? builder.Operations.Count
+                    : firstChange,
+                removal.Operations);
+        }
+
+        if (after is not null)
+        {
+            var next = before == after && previous is not null
+                ? previous
+                : MySqlGraphJournalDefinition.Parse(after);
+
+            builder.InstallGraphJournal(next);
+        }
+
+        return builder.Operations;
+    }
+
     /// <summary>Preserves the active provider differ and its lifetime, including existing decorators.</summary>
-    internal static void Install(IServiceCollection services)
+    internal static void Install(
+        IServiceCollection services
+    )
     {
         var key = typeof(MySqlGraphJournalMigrationsDiffer);
 
@@ -45,81 +116,23 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
 
         services.Remove(original);
         services.Add(keyed);
-        services.Add(ServiceDescriptor.Describe(
-            original.ServiceType,
-            provider => new MySqlGraphJournalMigrationsDiffer(
-                provider.GetRequiredKeyedService<IMigrationsModelDiffer>(key)),
-            original.Lifetime));
-    }
-
-    /// <inheritdoc />
-    public bool HasDifferences(
-        IRelationalModel? source,
-        IRelationalModel? target
-    ) => Mapping(source) != Mapping(target) || _provider.HasDifferences(source, target);
-
-    /// <inheritdoc />
-    public IReadOnlyList<MigrationOperation> GetDifferences(
-        IRelationalModel? source,
-        IRelationalModel? target
-    )
-    {
-        var operations = _provider.GetDifferences(source, target);
-        var before = Mapping(source);
-        var after = Mapping(target);
-
-        if (before == after && (before is null || operations.Count == 0))
-        {
-            return operations;
-        }
-
-        var previous = before is null ? null : MySqlGraphJournalDefinition.Parse(before);
-
-        if (before == after && previous is not null && !RequiresRebuild(operations, previous))
-        {
-            return operations;
-        }
-
-        // WHY: EF computes Down by reversing the models. Always remove the source's triggers before
-        // touching their tables, then validate the finished target before installing its triggers.
-        var builder = new MigrationBuilder(MySqlGraphOperationQualification.ProviderName);
-
-        builder.Operations.AddRange(operations);
-
-        if (previous is not null)
-        {
-            // WHY: Leading design-time guard operations must remain first. Only table operations
-            // or provider SQL can touch the mapped objects before the target journal is installed.
-            var firstChange = builder.Operations.FindIndex(static operation =>
-                operation is ITableMigrationOperation or SqlOperation);
-
-            var removal = new MigrationBuilder(MySqlGraphOperationQualification.ProviderName);
-            removal.RemoveGraphJournal(previous);
-            builder.Operations.InsertRange(
-                firstChange < 0 ? builder.Operations.Count : firstChange,
-                removal.Operations);
-        }
-
-        if (after is not null)
-        {
-            var next = before == after && previous is not null
-                ? previous
-                : MySqlGraphJournalDefinition.Parse(after);
-
-            builder.InstallGraphJournal(next);
-        }
-
-        return builder.Operations;
+        services.Add(
+            ServiceDescriptor.Describe(
+                original.ServiceType,
+                provider => new MySqlGraphJournalMigrationsDiffer(
+                    provider.GetRequiredKeyedService<IMigrationsModelDiffer>(key)),
+                original.Lifetime));
     }
 
     private static string? Mapping(
         IRelationalModel? model
-    ) => model?.Model.FindAnnotation(MySqlGraphJournalDefinition.AnnotationName)?.Value switch
-    {
-        null => null,
-        string value => value,
-        _ => throw new InvalidOperationException("The graph journal migration mapping must be a string."),
-    };
+    ) => model?.Model.FindAnnotation(MySqlGraphJournalDefinition.AnnotationName)
+            ?.Value switch
+        {
+            null => null,
+            string value => value,
+            _ => throw new InvalidOperationException("The graph journal migration mapping must be a string."),
+        };
 
     private static bool RequiresRebuild(
         IReadOnlyList<MigrationOperation> operations,
@@ -138,13 +151,19 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
 
             var table = operation.Table;
 
-            if (table != mapping.InstanceTable && table != mapping.NodeTable && table != mapping.EdgeTable)
+            if (table != mapping.InstanceTable
+                && table != mapping.NodeTable
+                && table != mapping.EdgeTable)
             {
                 continue;
             }
 
-            if (operation is AlterTableOperation or DropTableOperation or RenameTableOperation
-                or DropForeignKeyOperation or AddForeignKeyOperation or DropPrimaryKeyOperation)
+            if (operation is AlterTableOperation
+                or DropTableOperation
+                or RenameTableOperation
+                or DropForeignKeyOperation
+                or AddForeignKeyOperation
+                or DropPrimaryKeyOperation)
             {
                 return true;
             }
@@ -157,7 +176,8 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
                 _ => null,
             };
 
-            if (name is not null && IsCoordinate(mapping, table, name))
+            if (name is not null
+                && IsCoordinate(mapping, table, name))
             {
                 return true;
             }

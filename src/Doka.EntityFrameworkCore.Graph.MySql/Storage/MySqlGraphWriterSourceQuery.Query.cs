@@ -197,7 +197,8 @@ internal static partial class MySqlGraphWriterSourceQuery
                 // WHY: A locking derived table can materialize the whole range before an outer
                 // Take(1). Bound it in the same complete native locator order as the outer cursor.
                 var order = string.Join(", ", _locator.Select(Column));
-                sql.Append(" ORDER BY ")
+                sql
+                    .Append(" ORDER BY ")
                     .Append(MySqlGraphSourceQuery.SqlRootLiteral(order))
                     .Append(" LIMIT ")
                     .Append(maximum.ToString(CultureInfo.InvariantCulture));
@@ -356,14 +357,11 @@ internal static partial class MySqlGraphWriterSourceQuery
                 // WHY: Only a closed, unfiltered physical range has identical carrier and entity
                 // membership. A page, literal, participation predicate or converter needs the full join.
                 return _page is null
-                    && _root._owner is { Initialization: null }
-                    && _root._scopePrefix is not null
-                    && _root._sourceRead is null
-                    && _root._participation is null
-                    && _root._inputs is null
-                    && _root._features is null
-                    && _root._canonical is null
-                    && _root._hostRange is null
+                    && _root is
+                    {
+                        _owner.Initialization: null, _scopePrefix: not null, _sourceRead: null,
+                        _participation: null, _inputs: null, _features: null, _canonical: null, _hostRange: null,
+                    }
                     && Source.GraphKey?.Components.All(component => component.Literal is null) is true
                     && Source.Metadata.FindPrimaryKey() is { } primary
                     && _root._locator.SequenceEqual(primary.Properties)
@@ -374,9 +372,11 @@ internal static partial class MySqlGraphWriterSourceQuery
             private static bool IsPlainLocator(
                 IProperty property
             ) => !property.IsNullable
-                && (property.ClrType == typeof(string) || property.ClrType == typeof(int)
+                && (property.ClrType == typeof(string)
+                    || property.ClrType == typeof(int)
                     || property.ClrType == typeof(long))
-                && property.GetRelationalTypeMapping().Converter is null;
+                && property.GetRelationalTypeMapping()
+                    .Converter is null;
 
             /// <summary>Formats the original source's fixed native carriers and captured current predicates.</summary>
             internal string CarrierSql(

@@ -16,7 +16,9 @@ internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeK
 
         RequireSource(source, roles);
         _session.Validate(_session.Execution, cancellationToken);
-        await QualifyAsync(source, roles, cancellationToken).ConfigureAwait(false);
+        await QualifyAsync(source, roles, cancellationToken)
+            .ConfigureAwait(false);
+
         var root = _source.Identity.BindNativeDomains(_source.Identity.Root(source));
         var row = Expression.Parameter(root.ElementType, "costEdge");
         var from = _source.Identity.Endpoint(source.SourceKey!, row);
@@ -30,7 +32,10 @@ internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeK
             _source.Identity.Nodes.Count > 1,
             _source.Identity.Nodes is [var node] && GraphPathLayout.Covers<TNodeKey>(node, source));
 
-        var invalid = await violations.AnyAsync(cancellationToken).ConfigureAwait(false);
+        var invalid = await violations
+            .AnyAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         _session.Validate(_session.Execution, cancellationToken);
 
         return !invalid;

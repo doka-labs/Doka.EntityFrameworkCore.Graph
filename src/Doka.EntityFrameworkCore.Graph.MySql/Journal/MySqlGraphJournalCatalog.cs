@@ -4,7 +4,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal static class MySqlGraphJournalCatalog
 {
     /// <summary>Rejects corrupt existing rows before any implicit-commit DDL can install a partial journal.</summary>
-    internal static string InstallationCheck(MySqlGraphJournalDefinition mapping)
+    internal static string InstallationCheck(
+        MySqlGraphJournalDefinition mapping
+    )
     {
         var qualification = Qualification(mapping, null);
         var dangling = $"""
@@ -26,22 +28,25 @@ internal static class MySqlGraphJournalCatalog
         // raises ER_SUBQUERY_NO_1_ROW (1242) before the first implicit-commit DDL statement.
         return mapping.IsMySql
             ? $"""
-                SELECT IF(({qualification}) = 1 AND NOT ({dangling}), 1, (SELECT 1 UNION ALL SELECT 2))
-                """
+            SELECT IF(({qualification}) = 1 AND NOT ({dangling}), 1, (SELECT 1 UNION ALL SELECT 2))
+            """
             : $"""
-                BEGIN NOT ATOMIC
-                    IF ({qualification}) <> 1 THEN
-                        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires a qualified schema';
-                    END IF;
-                    IF {dangling} THEN
-                        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires intact graph references';
-                    END IF;
-                END
-                """;
+            BEGIN NOT ATOMIC
+                IF ({qualification}) <> 1 THEN
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires a qualified schema';
+                END IF;
+                IF {dangling} THEN
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires intact graph references';
+                END IF;
+            END
+            """;
     }
 
     /// <summary>Checks the host roles before deployment and the complete installation before every capture.</summary>
-    internal static string Qualification(MySqlGraphJournalDefinition mapping, string? triggers)
+    internal static string Qualification(
+        MySqlGraphJournalDefinition mapping,
+        string? triggers
+    )
     {
         var installed = triggers is not null;
         var tables = $"'{mapping.InstanceTable}', '{mapping.NodeTable}', '{mapping.EdgeTable}'";
@@ -51,7 +56,10 @@ internal static class MySqlGraphJournalCatalog
             tables += ", 'doka_graph_capture', 'doka_graph_changes'";
         }
 
-        var count = installed ? "5" : "4";
+        var count = installed
+            ? "5"
+            : "4";
+
         var triggerProof = installed
             ? $"COUNT(*) = 9 AND SUM(ACTION_TIMING = 'AFTER' AND ({triggers})) = 9"
             : "COUNT(*) = 0";
@@ -79,7 +87,9 @@ internal static class MySqlGraphJournalCatalog
     }
 
     /// <summary>Returns the eligible native reverse index name, or null when none covers all coordinates.</summary>
-    internal static string ReverseIndexSql(MySqlGraphJournalDefinition mapping) => $"""
+    internal static string ReverseIndexSql(
+        MySqlGraphJournalDefinition mapping
+    ) => $"""
         SELECT MIN(INDEX_NAME) FROM (
             SELECT INDEX_NAME FROM information_schema.STATISTICS
             WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_SCHEMA = BINARY DATABASE()
@@ -93,7 +103,11 @@ internal static class MySqlGraphJournalCatalog
         ) AS dg_reverse
         """;
 
-    private static string Keys(MySqlGraphJournalDefinition m, string tables, string count)
+    private static string Keys(
+        MySqlGraphJournalDefinition m,
+        string tables,
+        string count
+    )
     {
         var checks = new[]
         {
@@ -112,7 +126,10 @@ internal static class MySqlGraphJournalCatalog
                 AND BINARY TABLE_NAME IN ({tables}) AND CONSTRAINT_NAME = 'PRIMARY'
             """;
 
-        static string Primary(string table, params string[] names)
+        static string Primary(
+            string table,
+            params string[] names
+        )
         {
             var fields = names.Select((name, index) =>
                 FormattableString.Invariant($"(ORDINAL_POSITION = {index + 1} AND BINARY COLUMN_NAME = '{name}')"));
@@ -121,7 +138,11 @@ internal static class MySqlGraphJournalCatalog
         }
     }
 
-    private static string Columns(MySqlGraphJournalDefinition m, string tables, string count)
+    private static string Columns(
+        MySqlGraphJournalDefinition m,
+        string tables,
+        string count
+    )
     {
         // WHY: Compare the private images with the current physical type and collation after
         // every schema change. A narrower column could collapse distinct touched addresses.
@@ -158,7 +179,11 @@ internal static class MySqlGraphJournalCatalog
             """;
     }
 
-    private static string ForeignKeys(MySqlGraphJournalDefinition m, string tables, string count)
+    private static string ForeignKeys(
+        MySqlGraphJournalDefinition m,
+        string tables,
+        string count
+    )
     {
         // WHY: Cascades bypass row triggers. Verify actual referential actions, not just EF metadata.
         return $"""

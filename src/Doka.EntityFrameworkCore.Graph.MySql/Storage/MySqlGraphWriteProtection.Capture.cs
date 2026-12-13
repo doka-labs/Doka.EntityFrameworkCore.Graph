@@ -40,7 +40,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
             protectionRead = opened.Read;
 
-            if (index is not null && opened.Index != index)
+            if (index is not null
+                && opened.Index != index)
             {
                 throw Unsupported("The actual source guard changed before its protected native read.");
             }

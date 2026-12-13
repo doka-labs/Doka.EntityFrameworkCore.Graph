@@ -127,9 +127,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         List<Expression> members = [];
         IReadOnlyList<string> columns;
 
-        if (current is null && Request.Kind is GraphSetKind.Neighbors)
+        if (current is null
+            && Request.Kind is GraphSetKind.Neighbors)
         {
-            members.AddRange(KeyParts(Request.Direction is GraphTraversalDirection.Forward ? to : from, NodeKey));
+            members.AddRange(
+                KeyParts(
+                    Request.Direction is GraphTraversalDirection.Forward
+                        ? to
+                        : from,
+                    NodeKey));
 
             return (Columns("K"), members);
         }
@@ -315,7 +321,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         }
 
         await Tables
-            .AppendAsync(_next, columns, accepted, cancellationToken)
+            .AppendAsync(Next, columns, accepted, cancellationToken)
             .ConfigureAwait(false);
 
         _nextCount = checked(_nextCount + accepted.Count);

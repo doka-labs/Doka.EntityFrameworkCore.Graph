@@ -12,8 +12,8 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
-    private readonly Dictionary<GraphSourceDescriptor, GraphRelationalIntervalPredicate> _intervals = [];
     private readonly GraphKeyDescriptor? _edgeKey;
+    private readonly Dictionary<GraphSourceDescriptor, GraphRelationalIntervalPredicate> _intervals = [];
     private readonly bool _needsEdges;
     private readonly GraphKeyDescriptor _nodeKey;
     private readonly GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> _request;
@@ -55,10 +55,6 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
         }
     }
 
-    /// <summary>Returns the only temporal restriction if the complete owner scan validated it.</summary>
-    internal GraphRelationalIntervalPredicate? SingleEdgeInterval(GraphSourceDescriptor edge)
-        => _restricted.Count == 0 && _intervals.Count == 1 ? _intervals.GetValueOrDefault(edge) : null;
-
     /// <summary>Gets exact SQL-root receipts produced by this live published temporal owner.</summary>
     internal IReadOnlySet<Expression> KnownRoots => _tables.KnownRoots;
 
@@ -66,6 +62,13 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
     internal bool UsesNodeTable => _nodes is not null;
 
     public ValueTask DisposeAsync() => _tables.DisposeAsync();
+
+    /// <summary>Returns the only temporal restriction if the complete owner scan validated it.</summary>
+    internal GraphRelationalIntervalPredicate? SingleEdgeInterval(
+        GraphSourceDescriptor edge
+    ) => _restricted.Count == 0 && _intervals.Count == 1
+        ? _intervals.GetValueOrDefault(edge)
+        : null;
 
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.
@@ -86,6 +89,9 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
                 ? source.Identity.Nodes.Concat(source.EdgeSources)
                 : source.Identity.Nodes;
 
+            // WHY: The owners concatenate the two stored source lists, which stay unchanged; validation reads
+            // them first and preparation reads them again for the owners that remain restricted.
+            // ReSharper disable once PossibleMultipleEnumeration
             foreach (var owner in owners)
             {
                 // WHY: Validate every present interval before inlining. A failed proof must replay the
@@ -100,7 +106,9 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
                         request.Binding.Descriptor,
                         owner,
                         request.AsOfUtc!.Value) is { } interval
-                    && await features.IsValidAsync(owner, interval, cancellationToken).ConfigureAwait(false))
+                    && await features
+                        .IsValidAsync(owner, interval, cancellationToken)
+                        .ConfigureAwait(false))
                 {
                     admission._intervals.Add(owner, interval);
                     admission._restricted.Remove(owner);
@@ -133,6 +141,8 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
                 features,
                 session.Execution);
 
+            // WHY: The owners concatenate the two unchanged stored source lists; see the validation pass above.
+            // ReSharper disable once PossibleMultipleEnumeration
             foreach (var owner in owners.Where(admission._restricted.Contains))
             {
                 var roles = GraphRelationalAvailabilityPreparation<TNodeKey>.Roles(owner);

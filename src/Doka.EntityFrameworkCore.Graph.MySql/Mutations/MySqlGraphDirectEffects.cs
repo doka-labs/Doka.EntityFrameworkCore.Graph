@@ -64,83 +64,6 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         _columns = columns.ToArray();
     }
 
-    public async Task PublishHostPairsAsync(
-        MySqlGraphWriteProtection protection,
-        (string Source, string Target)[] pairs,
-        GraphDirectEdgeChangeKind kind,
-        CancellationToken cancellationToken
-    )
-    {
-        if (!await MySqlGraphEdgeWriter.HostScopeMatchesAsync(_binding, protection, cancellationToken)
-            .ConfigureAwait(false))
-        {
-            return;
-        }
-
-        if (typeof(TNodeKey) != typeof(string) || typeof(TEdgeKey) != typeof(SimpleEdgeKey<string>)
-            || _nodes is not { Components.Count: 1, Split: null } || _edges is not null)
-        {
-            throw new InvalidOperationException("A verified Host pair requires scalar text endpoints.");
-        }
-
-        _binding.Graph.EnsureValid();
-
-        for (var index = 0; index < pairs.Length;)
-        {
-            // WHY: The verified pairs are immutable scalar values. No key codec or Host callback runs
-            // while filling a page. Revalidate the actual owner and lease after every awaited flush.
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            var operation = MySqlGraphMutationGroup.BeginHostPage(protection.Frame, this, cancellationToken);
-            Scope.Validate(cancellationToken);
-
-            if (_published)
-            {
-                throw new InvalidOperationException("A published relation cannot accept Host pairs.");
-            }
-
-            var capacity = HostPageCapacity(pairs.AsSpan(index));
-            var end = index + Math.Min(capacity - _buffer.Count, pairs.Length - index);
-
-            for (; index < end; index++)
-            {
-                Scope.Execution.Checkpoint(cancellationToken);
-                var pair = pairs[index];
-                ArgumentNullException.ThrowIfNull(pair.Source);
-                ArgumentNullException.ThrowIfNull(pair.Target);
-                Buffer([operation, kind, EdgeKind.Directed, pair.Source, pair.Target]);
-            }
-
-            if (_buffer.Count == capacity)
-            {
-                await FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-        }
-    }
-
-    private int HostPageCapacity(
-        ReadOnlySpan<(string Source, string Target)> pairs
-    )
-    {
-        const int limit = MySqlGraphWriteProtection.HostBatch.EndpointLimit;
-
-        // WHY: Only complete pages of verified scalar additions can widen. Never mix operations,
-        // alter a budgeted buffer, or leave an oversized tail for the ordinary event writer.
-        if (_buffer.Count != 0 || pairs.Length < limit || Scope.Execution.RemainingRetainedRecords is not null)
-        {
-            return BatchSize;
-        }
-
-        for (var index = 1; index < limit; index++)
-        {
-            if (pairs[index].Source != pairs[0].Source)
-            {
-                return BatchSize;
-            }
-        }
-
-        return limit;
-    }
-
     public async ValueTask DisposeAsync()
     {
         if (_disposed)
@@ -214,22 +137,60 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         }
     }
 
-    // WHY: Native result rows carry heterogeneous mapped CLR values.
-    private void Buffer(
-        object?[] values
+    public async Task PublishHostPairsAsync(
+        MySqlGraphWriteProtection protection,
+        (string Source, string Target)[] pairs,
+        GraphDirectEdgeChangeKind kind,
+        CancellationToken cancellationToken
     )
     {
-        Scope.Execution.Retain(1);
-
-        try
+        if (!await MySqlGraphEdgeWriter
+            .HostScopeMatchesAsync(_binding, protection, cancellationToken)
+            .ConfigureAwait(false))
         {
-            _buffer.Add(values);
+            return;
         }
-        catch
-        {
-            Scope.Execution.Release(1);
 
-            throw;
+        if (typeof(TNodeKey) != typeof(string)
+            || typeof(TEdgeKey) != typeof(SimpleEdgeKey<string>)
+            || _nodes is not { Components.Count: 1, Split: null }
+            || _edges is not null)
+        {
+            throw new InvalidOperationException("A verified Host pair requires scalar text endpoints.");
+        }
+
+        _binding.Graph.EnsureValid();
+
+        for (var index = 0; index < pairs.Length;)
+        {
+            // WHY: The verified pairs are immutable scalar values. No key codec or Host callback runs
+            // while filling a page. Revalidate the actual owner and lease after every awaited flush.
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            var operation = MySqlGraphMutationGroup.BeginHostPage(protection.Frame, this, cancellationToken);
+            Scope.Validate(cancellationToken);
+
+            if (_published)
+            {
+                throw new InvalidOperationException("A published relation cannot accept Host pairs.");
+            }
+
+            var capacity = HostPageCapacity(pairs.AsSpan(index));
+            var end = index + Math.Min(capacity - _buffer.Count, pairs.Length - index);
+
+            for (; index < end; index++)
+            {
+                Scope.Execution.Checkpoint(cancellationToken);
+                var pair = pairs[index];
+                ArgumentNullException.ThrowIfNull(pair.Source);
+                ArgumentNullException.ThrowIfNull(pair.Target);
+                Buffer([operation, kind, EdgeKind.Directed, pair.Source, pair.Target]);
+            }
+
+            if (_buffer.Count == capacity)
+            {
+                await FlushAsync(cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
     }
 
@@ -255,6 +216,51 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
             before,
             current,
             cancellationToken));
+
+    private int HostPageCapacity(
+        ReadOnlySpan<(string Source, string Target)> pairs
+    )
+    {
+        const int limit = MySqlGraphWriteProtection.HostBatch.EndpointLimit;
+
+        // WHY: Only complete pages of verified scalar additions can widen. Never mix operations,
+        // alter a budgeted buffer, or leave an oversized tail for the ordinary event writer.
+        if (_buffer.Count != 0
+            || pairs.Length < limit
+            || Scope.Execution.RemainingRetainedRecords is not null)
+        {
+            return BatchSize;
+        }
+
+        for (var index = 1; index < limit; index++)
+        {
+            if (pairs[index].Source != pairs[0].Source)
+            {
+                return BatchSize;
+            }
+        }
+
+        return limit;
+    }
+
+    // WHY: Native result rows carry heterogeneous mapped CLR values.
+    private void Buffer(
+        object?[] values
+    )
+    {
+        Scope.Execution.Retain(1);
+
+        try
+        {
+            _buffer.Add(values);
+        }
+        catch
+        {
+            Scope.Execution.Release(1);
+
+            throw;
+        }
+    }
 
     internal static async ValueTask<MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>> OpenAsync(
         GraphMutationBinding<TGraphKey> binding,

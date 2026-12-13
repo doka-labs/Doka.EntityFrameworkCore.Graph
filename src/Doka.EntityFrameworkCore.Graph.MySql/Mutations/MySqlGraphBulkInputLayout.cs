@@ -166,7 +166,10 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
 
         for (var row = 0; row < count; row++)
         {
-            sql.Append(row == 0 ? "(" : ", (");
+            sql.Append(
+                row == 0
+                    ? "("
+                    : ", (");
 
             for (var column = 0; column < Count; column++)
             {
@@ -178,7 +181,12 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
                     rows[offset + row][column],
                     true);
 
-                sql.Append(column == 0 ? "@" : ", @").Append(name);
+                sql
+                    .Append(
+                        column == 0
+                            ? "@"
+                            : ", @")
+                    .Append(name);
             }
 
             sql.Append(')');

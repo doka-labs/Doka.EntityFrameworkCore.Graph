@@ -108,8 +108,14 @@ public sealed class GraphCyclicSelfPairDeltaTests
             reconstruct,
             async (group, callbackCancellationToken) =>
             {
-                await group.Edge(13L).RemoveAsync(callbackCancellationToken);
-                await group.Edge(14L).RemoveAsync(callbackCancellationToken);
+                await group
+                    .Edge(13L)
+                    .RemoveAsync(callbackCancellationToken);
+
+                await group
+                    .Edge(14L)
+                    .RemoveAsync(callbackCancellationToken);
+
                 await group.AddNamedEdgeAsync(17L, new EdgeInput<long>(3L, 1L), callbackCancellationToken);
             },
             cancellationToken);
@@ -127,13 +133,36 @@ public sealed class GraphCyclicSelfPairDeltaTests
             && command.Sql.Contains("AS dg_origin", StringComparison.Ordinal)
             && command.Sql.Contains("AS dg_edge", StringComparison.Ordinal));
 
-        var recursive = reconstruct is null && !restricted && MariaDbTarget.Resolve(target).IsMariaDb;
-        Assert.Equal(recursive ? 1 : 0, commands.Count(command =>
-            command.Sql.Contains("WITH RECURSIVE dg_sources", StringComparison.Ordinal)));
-        Assert.Equal(recursive ? 2 : 0, commands.Count(command =>
-            command.Sql.Contains("WITH RECURSIVE dg_snapshot", StringComparison.Ordinal)));
-        Assert.Equal(reconstruct is null ? 1 : 0, comparisons);
-        Assert.Equal(reconstruct is null ? 2 : 0, seeds);
+        var recursive = reconstruct is null
+            && !restricted
+            && MariaDbTarget.Resolve(target)
+                .IsMariaDb;
+
+        Assert.Equal(
+            recursive
+                ? 1
+                : 0,
+            commands.Count(command =>
+                command.Sql.Contains("WITH RECURSIVE dg_sources", StringComparison.Ordinal)));
+
+        Assert.Equal(
+            recursive
+                ? 2
+                : 0,
+            commands.Count(command =>
+                command.Sql.Contains("WITH RECURSIVE dg_snapshot", StringComparison.Ordinal)));
+
+        Assert.Equal(
+            reconstruct is null
+                ? 1
+                : 0,
+            comparisons);
+
+        Assert.Equal(
+            reconstruct is null
+                ? 2
+                : 0,
+            seeds);
     }
 
     /// <summary>

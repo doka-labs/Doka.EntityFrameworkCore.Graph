@@ -3,12 +3,17 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Derives native journal storage, event bodies and their exact catalog fingerprints together.</summary>
 internal sealed class MySqlGraphJournalSchema
 {
-    internal MySqlGraphJournalSchema(MySqlGraphJournalDefinition mapping)
+    internal MySqlGraphJournalSchema(
+        MySqlGraphJournalDefinition mapping
+    )
     {
         // WHY: Create empty copies in the original comparison domain instead of parsing server
         // types. The outer join makes absent sides nullable even for non-null principal keys.
         const string owner = "FOREIGN KEY (owner_id) REFERENCES doka_graph_capture(owner_id) ON DELETE CASCADE";
-        var inlineOwner = mapping.IsMySql ? string.Empty : $", {owner}";
+        var inlineOwner = mapping.IsMySql
+            ? string.Empty
+            : $", {owner}";
+
         var index = $"KEY doka_graph_owner (owner_id, id){inlineOwner}";
         List<string> install =
         [
@@ -45,19 +50,28 @@ internal sealed class MySqlGraphJournalSchema
         Remove = remove.AsReadOnly();
         TriggerProof = string.Join(" OR ", checks);
 
-        void Add(string kind, string operation, string table, string scope)
+        void Add(
+            string kind,
+            string operation,
+            string table,
+            string scope
+        )
         {
             var name = $"doka_graph_{kind}_{operation}";
             var legacy = Body(mapping, kind, operation, scope, optimized: false);
             var current = Body(mapping, kind, operation, scope, optimized: true);
-            var body = mapping.Legacy ? legacy : current;
+            var body = mapping.Legacy
+                ? legacy
+                : current;
+
             // WHY: Both revisions protect the same barrier. Existing databases remain eligible
             // while their host schedules the migration, but no other body is trusted.
             var fingerprints = $"'{Fingerprint(legacy)}', '{Fingerprint(current)}'";
 
             install.Add($"CREATE TRIGGER {name} AFTER {operation} ON `{table}` FOR EACH ROW {body}");
             remove.Add($"DROP TRIGGER {name}");
-            checks.Add($"""
+            checks.Add(
+                $"""
                 (BINARY TRIGGER_NAME = '{name}' AND BINARY EVENT_OBJECT_TABLE = '{table}'
                     AND EVENT_MANIPULATION = '{operation}' AND SHA2(ACTION_STATEMENT, 256) IN ({fingerprints}))
                 """);
@@ -69,12 +83,17 @@ internal sealed class MySqlGraphJournalSchema
     internal string TriggerProof { get; }
 
     /// <summary>Shares the durable column projection and isolates the event sequence on this session.</summary>
-    internal static string TemporaryEvents(MySqlGraphJournalDefinition mapping, string marker)
-        => EventDeclaration(mapping, $"`{marker}` TINYINT NOT NULL DEFAULT 0");
+    internal static string TemporaryEvents(
+        MySqlGraphJournalDefinition mapping,
+        string marker
+    ) => EventDeclaration(mapping, $"`{marker}` TINYINT NOT NULL DEFAULT 0");
 
     // WHY: The temporary role has one owner. Its primary key preserves first-touch order without
     // the shared owner index whose next-key locks survive both a read and a cascading delete.
-    private static string EventDeclaration(MySqlGraphJournalDefinition mapping, string role) => $"""
+    private static string EventDeclaration(
+        MySqlGraphJournalDefinition mapping,
+        string role
+    ) => $"""
          (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             owner_id BIGINT UNSIGNED NOT NULL,
@@ -88,12 +107,16 @@ internal sealed class MySqlGraphJournalSchema
         """;
 
     /// <summary>Requires the private operation column even when no events were recorded.</summary>
-    internal static string DropTemporaryEvents(string marker) => $"""
+    internal static string DropTemporaryEvents(
+        string marker
+    ) => $"""
         DO (SELECT COUNT(`{marker}`) FROM doka_graph_changes WHERE 0);
         DROP TEMPORARY TABLE doka_graph_changes
         """;
 
-    private static string Fingerprint(string body) => Convert.ToHexStringLower(
+    private static string Fingerprint(
+        string body
+    ) => Convert.ToHexStringLower(
         SHA256.HashData(Encoding.ASCII.GetBytes(body)));
 
     private static string Body(
@@ -106,18 +129,32 @@ internal sealed class MySqlGraphJournalSchema
     {
         var before = operation is not "INSERT";
         var after = operation is not "DELETE";
-        var oldMatch = before ? $"c.inventory = OLD.`{scope}`" : "0";
-        var newMatch = after ? $"c.inventory = NEW.`{scope}`" : "0";
+        var oldMatch = before
+            ? $"c.inventory = OLD.`{scope}`"
+            : "0";
+
+        var newMatch = after
+            ? $"c.inventory = NEW.`{scope}`"
+            : "0";
+
         // WHY: Instance keys and node keys need not share a storage type. Only edge and
         // node events have endpoint images. The registration already identifies the instance.
-        var source = kind == "N" ? mapping.NodeKey : mapping.Source;
+        var source = kind == "N"
+            ? mapping.NodeKey
+            : mapping.Source;
 
         const string append = """
             INSERT INTO doka_graph_changes (owner_id, kind, old_source, old_target, new_source, new_target)
             """;
 
-        var oldImage = optimized ? "dg_old_match" : oldMatch;
-        var newImage = optimized ? "dg_new_match" : newMatch;
+        var oldImage = optimized
+            ? "dg_old_match"
+            : oldMatch;
+
+        var newImage = optimized
+            ? "dg_new_match"
+            : newMatch;
+
         var coordinates = $"""
             {Coordinate("OLD", oldImage, source, before && kind != "I")},
             {Coordinate("OLD", oldImage, mapping.Target, before && kind == "E")},
@@ -130,17 +167,20 @@ internal sealed class MySqlGraphJournalSchema
         // writers do not queue behind a bulk allocation. Keep the original snapshot SQL exact.
         var insert = optimized
             ? $"""
-                IF dg_old_match OR dg_new_match THEN
-                {append} VALUES (CONNECTION_ID(), '{kind}', {coordinates}); END IF;
-                """
+            IF dg_old_match OR dg_new_match THEN
+            {append} VALUES (CONNECTION_ID(), '{kind}', {coordinates}); END IF;
+            """
             : $"""
-                {append}
-                SELECT c.owner_id, '{kind}',
-                {coordinates}
-                FROM doka_graph_capture AS c WHERE c.owner_id = CONNECTION_ID() AND ({oldMatch} OR {newMatch});
-                """;
+            {append}
+            SELECT c.owner_id, '{kind}',
+            {coordinates}
+            FROM doka_graph_capture AS c WHERE c.owner_id = CONNECTION_ID() AND ({oldMatch} OR {newMatch});
+            """;
 
-        var registration = optimized ? " DECLARE dg_old_match INT; DECLARE dg_new_match INT;" : string.Empty;
+        var registration = optimized
+            ? " DECLARE dg_old_match INT; DECLARE dg_new_match INT;"
+            : string.Empty;
+
         // WHY: Evaluate each side in the native collation. A move can leave or enter the
         // registered scope, and an unrelated write must contribute neither image.
         var matches = $"COUNT(IF({oldMatch}, 1, NULL)), COUNT(IF({newMatch}, 1, NULL))";
@@ -174,11 +214,15 @@ internal sealed class MySqlGraphJournalSchema
         // WHY: Migration indentation and OS line endings must not change the trigger fingerprint.
         return body.ReplaceLineEndings(" ");
 
-        string Guard(string side, bool present)
+        string Guard(
+            string side,
+            bool present
+        )
         {
             // WHY: Instance DML already owns its row. Other writers take a shared current
             // lock that conflicts with the journal group's exclusive instance barrier.
-            if (!present || kind == "I")
+            if (!present
+                || kind == "I")
             {
                 return string.Empty;
             }
@@ -187,10 +231,10 @@ internal sealed class MySqlGraphJournalSchema
             // Every writer must take the same current lock, even without an active registration.
             var lookup = optimized
                 ? $"""
-                    SELECT COUNT(*), {matches} INTO dg_locked, dg_old_match, dg_new_match
-                    FROM `{mapping.InstanceTable}` AS anchor
-                    LEFT JOIN doka_graph_capture AS c ON c.owner_id = CONNECTION_ID()
-                    """
+                SELECT COUNT(*), {matches} INTO dg_locked, dg_old_match, dg_new_match
+                FROM `{mapping.InstanceTable}` AS anchor
+                LEFT JOIN doka_graph_capture AS c ON c.owner_id = CONNECTION_ID()
+                """
                 : $"SELECT COUNT(*) INTO dg_locked FROM `{mapping.InstanceTable}` AS anchor";
 
             return $"""
@@ -200,7 +244,12 @@ internal sealed class MySqlGraphJournalSchema
                 """;
         }
 
-        static string Coordinate(string side, string matches, string key, bool present) => present
+        static string Coordinate(
+            string side,
+            string matches,
+            string key,
+            bool present
+        ) => present
             ? $"CASE WHEN {matches} THEN {side}.`{key}` ELSE NULL END"
             : "NULL";
     }

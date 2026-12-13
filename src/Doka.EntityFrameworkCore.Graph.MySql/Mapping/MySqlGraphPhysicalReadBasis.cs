@@ -11,7 +11,9 @@ internal static class MySqlGraphPhysicalReadBasis
     private static readonly ConditionalWeakTable<IEntityType, object> s_validatedLayouts = new();
     private static readonly object s_valid = new();
 
-    internal static bool HasFixedLayout(IEntityType metadata) => metadata.GetType() == typeof(RuntimeEntityType)
+    internal static bool HasFixedLayout(
+        IEntityType metadata
+    ) => metadata.GetType() == typeof(RuntimeEntityType)
         && metadata.Model.GetType() == typeof(RuntimeModel);
 
     /// <summary>Selects finite source comparison and presence inputs without native authority.</summary>
@@ -133,15 +135,19 @@ internal static class MySqlGraphPhysicalReadBasis
             return;
         }
 
-        s_validatedLayouts.GetValue(metadata, static entity =>
-        {
-            ValidateLayout(entity);
+        s_validatedLayouts.GetValue(
+            metadata,
+            static entity =>
+            {
+                ValidateLayout(entity);
 
-            return s_valid;
-        });
+                return s_valid;
+            });
     }
 
-    private static void ValidateLayout(IEntityType metadata)
+    private static void ValidateLayout(
+        IEntityType metadata
+    )
     {
         var store = FlatStore(metadata);
         var mappings = metadata

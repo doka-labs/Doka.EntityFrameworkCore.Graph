@@ -261,6 +261,7 @@ internal sealed partial class MySqlGraphWriteProtection
         var share = _acquisitionKind is AcquisitionKind.Local or AcquisitionKind.Inspection
             && _sourceGuard is null
             && GraphKey.UntypedValue is long or int or Guid or string;
+
         // WHY: A coordinated Host child uses the same frame and transaction as the group inspection.
         // The Host still acquires its own current row images and participation checks. It cannot
         // lend its shorter-lived envelope to other operations.
@@ -271,6 +272,7 @@ internal sealed partial class MySqlGraphWriteProtection
             && Frame.Execution.RemainingRetainedRecords is null
             && Frame.Execution.Observations is null
             && Frame.LocalScopeOwner is { _acquisitionKind: AcquisitionKind.Inspection };
+
         var previous = host || (share && _acquisitionKind is AcquisitionKind.Local)
             ? Frame.LocalScopeOwner
             : null;
@@ -289,12 +291,16 @@ internal sealed partial class MySqlGraphWriteProtection
                 throw Invariant("The journal belongs to another graph instance.");
             }
 
-            await Frame.GetNativeTableFactsCache()
+            await Frame
+                .GetNativeTableFactsCache()
                 .ObserveJournalSourcesAsync(journal, cancellationToken)
                 .ConfigureAwait(false);
 
             var instance = Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Instance);
-            await SourceWitnesses.EnsureScopeAsync(instance, cancellationToken).ConfigureAwait(false);
+            await SourceWitnesses
+                .EnsureScopeAsync(instance, cancellationToken)
+                .ConfigureAwait(false);
+
             journal.Validate(Frame);
         }
 

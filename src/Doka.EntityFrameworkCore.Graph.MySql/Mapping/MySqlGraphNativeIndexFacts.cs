@@ -48,10 +48,13 @@ internal static class MySqlGraphNativeIndexFacts
             ?? throw Unqualified("A native index inventory requires its actual physical table.");
 
         owner.RequireTransaction();
+
         // WHY: Initial access path selection precedes the real table read. A concurrent schema
         // change can still alter uniqueness until that read holds the table metadata lock.
         var facts = owner.Scope?.GetNativeTableFactsCache();
-        var cache = facts?.CanRetainIndexes(owner, table) is true ? facts : null;
+        var cache = facts?.CanRetainIndexes(owner, table) is true
+            ? facts
+            : null;
 
         // WHY: Within one forward scope the held metadata locks keep the index inventory of a consumed table fixed,
         // so a repeated qualification replays the observed rows instead of one catalog read per Host row.

@@ -15,18 +15,33 @@ internal sealed partial class GraphRelationalSetTable
     {
         var role = Require(target);
         var arity = pairs.Count / 2;
-        var origins = pairs.Take(arity).Select(Quote).ToArray();
-        var destinations = pairs.Skip(arity).Select(Quote).ToArray();
+        var origins = pairs
+            .Take(arity)
+            .Select(Quote)
+            .ToArray();
+
+        var destinations = pairs
+            .Skip(arity)
+            .Select(Quote)
+            .ToArray();
+
         var keys = string.Join(", ", origins.Concat(destinations));
         var direct = Quote("Direct");
         var join = string.Join(" AND ", destinations.Select((key, index) => $"r.{key} = s.{origins[index]}"));
-        var next = string.Join(", ", origins.Select(key => $"r.{key}").Concat(destinations.Select(key => $"s.{key}")));
+        var next = string.Join(
+            ", ",
+            origins
+                .Select(key => $"r.{key}")
+                .Concat(destinations.Select(key => $"s.{key}")));
+
         var reflexive = seeds is null
             ? ""
             : $$"""UNION ALL SELECT {{keys}}, 0 FROM ({{RelationSql(seeds)}}) AS seed""";
 
         var sequence = $$"""ROW_NUMBER() OVER (ORDER BY {{keys}})""";
-        var columns = PrefixColumns().Concat(CompleteColumns(pairs)).Select(Quote);
+        var columns = PrefixColumns()
+            .Concat(CompleteColumns(pairs))
+            .Select(Quote);
 
         // WHY: UNION bounds each pair to two states even through cycles. The direct witness survives
         // alternative longer paths. Optional zero-hop seeds participate only in the final aggregation.

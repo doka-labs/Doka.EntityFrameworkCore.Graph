@@ -171,14 +171,18 @@ internal sealed partial class MySqlGraphSetTable
 
             if (_installed)
             {
-                values.Append('@').Append(_parameterPrefix).Append("op, ");
+                values
+                    .Append('@')
+                    .Append(_parameterPrefix)
+                    .Append("op, ");
             }
 
             var sequence = checked(before + index + 1);
 
             // WHY: Only Graph's own checked integer ordinal is SQL syntax. Never inline supplied
             // values or bypass a configured converter, including one on the sequence itself.
-            if (sequenceMapping.Converter is null && sequenceMapping.ClrType == typeof(long))
+            if (sequenceMapping.Converter is null
+                && sequenceMapping.ClrType == typeof(long))
             {
                 values.Append(CultureInfo.InvariantCulture, $"{sequence}");
             }
@@ -186,19 +190,25 @@ internal sealed partial class MySqlGraphSetTable
             {
                 var name = _parameterPrefix + "s" + index.ToString(CultureInfo.InvariantCulture);
                 parameters.Add(new MySqlGraphParameter(name, sequenceMapping, sequence, false));
-                values.Append('@').Append(name);
+                values
+                    .Append('@')
+                    .Append(name);
             }
 
             if (scope.Length != 0)
             {
-                values.Append(", ").Append(scope);
+                values
+                    .Append(", ")
+                    .Append(scope);
             }
 
             for (var component = 0; component < payload.Length; component++)
             {
                 if (uniformNames[component] is { } shared)
                 {
-                    values.Append(", ").Append(shared);
+                    values
+                        .Append(", ")
+                        .Append(shared);
 
                     continue;
                 }
@@ -209,7 +219,10 @@ internal sealed partial class MySqlGraphSetTable
                     + "c"
                     + component.ToString(CultureInfo.InvariantCulture);
 
-                values.Append(", @").Append(name);
+                values
+                    .Append(", @")
+                    .Append(name);
+
                 var property = properties[component];
                 var value = component < supplied
                     ? rows[index][component]

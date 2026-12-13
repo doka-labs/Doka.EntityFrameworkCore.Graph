@@ -3,7 +3,11 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphModelPolicy
 {
     /// <inheritdoc />
-    public void ConfigureJournal(IMutableModel model, GraphModelDescriptor descriptor, bool requireMariaDb)
+    public void ConfigureJournal(
+        IMutableModel model,
+        GraphModelDescriptor descriptor,
+        bool requireMariaDb
+    )
     {
         var mariaDb = _current?.Context.Database.IsMariaDb();
 
@@ -42,11 +46,15 @@ internal sealed partial class MySqlGraphModelPolicy
         model.SetAnnotation(MySqlGraphJournalDefinition.AnnotationName, mapping.Serialize());
     }
 
-    private MySqlGraphJournalDefinition CreateJournal(GraphModelDescriptor descriptor, bool mySql)
+    private MySqlGraphJournalDefinition CreateJournal(
+        GraphModelDescriptor descriptor,
+        bool mySql
+    )
     {
         if (!MySqlGraphJournalDefinition.Supports(descriptor)
-            || descriptor.GraphKeyType != typeof(int) && descriptor.GraphKeyType != typeof(long)
-                && descriptor.GraphKeyType != typeof(string)
+            || (descriptor.GraphKeyType != typeof(int)
+                && descriptor.GraphKeyType != typeof(long)
+                && descriptor.GraphKeyType != typeof(string))
             || descriptor.Sources.FirstOrDefault(s => s.Kind is GraphSourceKind.Instance) is not { } instance
             || descriptor.Sources.FirstOrDefault(s => s.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
                 is not { } node
@@ -60,16 +68,29 @@ internal sealed partial class MySqlGraphModelPolicy
         RequirePrimary(edge, edge.GraphKey, edge.SourceKey, edge.TargetKey);
 
         return new MySqlGraphJournalDefinition(
-            Table(instance), Column(instance.GraphKey),
-            Table(node), Column(node.GraphKey), Column(node.Key),
-            Table(edge), Column(edge.GraphKey), Column(edge.SourceKey), Column(edge.TargetKey),
-            legacy: false, mySql: mySql);
+            Table(instance),
+            Column(instance.GraphKey),
+            Table(node),
+            Column(node.GraphKey),
+            Column(node.Key),
+            Table(edge),
+            Column(edge.GraphKey),
+            Column(edge.SourceKey),
+            Column(edge.TargetKey),
+            legacy: false,
+            mySql: mySql);
     }
 
-    private static void RequirePrimary(GraphSourceDescriptor source, params GraphKeyDescriptor?[] coordinates)
+    private static void RequirePrimary(
+        GraphSourceDescriptor source,
+        params GraphKeyDescriptor?[] coordinates
+    )
     {
         if (source.Metadata.FindPrimaryKey() is not { } primary
-            || !coordinates.Select(key => key?.Properties is [var property] ? property.Metadata : null)
+            || !coordinates
+                .Select(key => key?.Properties is [var property]
+                    ? property.Metadata
+                    : null)
                 .SequenceEqual(primary.Properties))
         {
             throw Unsupported("Journal primary keys must follow the scoped graph coordinates in declaration order.");
@@ -81,14 +102,25 @@ internal sealed partial class MySqlGraphModelPolicy
     ) => MySqlGraphJournalDefinition.Column(key, _typeMappings)
         ?? throw Unsupported("The journal requires direct, single-column coordinates without converters.");
 
-    private static string Table(GraphSourceDescriptor source)
+    private static string Table(
+        GraphSourceDescriptor source
+    )
     {
         var entity = source.Metadata;
 
-        if (entity.GetTableName() is not { } table || entity.GetSchema() is not null
-            || entity.IsOwned() || entity.BaseType is not null || entity.GetDerivedTypes().Any()
-            || entity.GetDeclaredQueryFilters().Count != 0 || entity.GetViewName() is not null
-            || entity.GetSqlQuery() is not null || entity.GetFunctionName() is not null
+        if (entity.GetTableName() is not { } table
+            || entity.GetSchema() is not null
+            || entity.IsOwned()
+            || entity.BaseType is not null
+            || entity
+                .GetDerivedTypes()
+                .Any()
+            || entity.GetDeclaredQueryFilters()
+                .Count
+            != 0
+            || entity.GetViewName() is not null
+            || entity.GetSqlQuery() is not null
+            || entity.GetFunctionName() is not null
             || source.Roles.Any(role => role.Kind is GraphRoleKind.SourceFilter))
         {
             throw Unsupported("The journal requires independent, unfiltered tables in the current database.");

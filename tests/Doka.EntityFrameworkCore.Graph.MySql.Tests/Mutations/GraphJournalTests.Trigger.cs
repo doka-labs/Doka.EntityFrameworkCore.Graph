@@ -1,13 +1,12 @@
-using System.Security.Cryptography;
-using System.Text;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphJournalTests
 {
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ExecuteAsync_MultipleMovesOfOneEdge_OnlyPublishesFirstAndFinalMembership(string target)
+    public async Task ExecuteAsync_MultipleMovesOfOneEdge_OnlyPublishesFirstAndFinalMembership(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -19,23 +18,24 @@ public sealed partial class GraphJournalTests
         long captures = 0;
 
         // Act
-        await Capture(host).ExecuteAsync(
-            async (_, writeCancellationToken) =>
-            {
-                captures = await CapturesAsync(host, writeCancellationToken);
+        await Capture(host)
+            .ExecuteAsync(
+                async (_, writeCancellationToken) =>
+                {
+                    captures = await CapturesAsync(host, writeCancellationToken);
 
-                // WHY: The first update touches the same native pair on both sides. The
-                // intermediate edge to D transiently adds E as a reachable node as well.
-                await host.Database.ExecuteSqlRawAsync(
-                    """
-                    UPDATE Link SET Target = 'C' WHERE Source = 'B';
-                    UPDATE Link SET Target = 'D' WHERE Source = 'B';
-                    UPDATE Link SET Target = 'F' WHERE Source = 'B';
-                    """,
-                    writeCancellationToken);
-            },
-            result.ReadAsync,
-            cancellationToken);
+                    // WHY: The first update touches the same native pair on both sides. The
+                    // intermediate edge to D transiently adds E as a reachable node as well.
+                    await host.Database.ExecuteSqlRawAsync(
+                        """
+                        UPDATE Link SET Target = 'C' WHERE Source = 'B';
+                        UPDATE Link SET Target = 'D' WHERE Source = 'B';
+                        UPDATE Link SET Target = 'F' WHERE Source = 'B';
+                        """,
+                        writeCancellationToken);
+                },
+                result.ReadAsync,
+                cancellationToken);
 
         // Assert
         Assert.Equal(1, captures);
@@ -51,8 +51,10 @@ public sealed partial class GraphJournalTests
         const string append = "new_target) VALUES (CONNECTION_ID(),";
 
         // Act
-        var triggers = s_definition.InstallSql.Where(
-            statement => statement.StartsWith("CREATE TRIGGER ", StringComparison.Ordinal)).ToArray();
+        var triggers = s_definition
+            .InstallSql
+            .Where(statement => statement.StartsWith("CREATE TRIGGER ", StringComparison.Ordinal))
+            .ToArray();
 
         // Assert
         Assert.Equal(9, triggers.Length);
@@ -61,7 +63,9 @@ public sealed partial class GraphJournalTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ExecuteAsync_EnrolledWriterTouchesAnotherScope_OnlyCapturesRegisteredRows(string target)
+    public async Task ExecuteAsync_EnrolledWriterTouchesAnotherScope_OnlyCapturesRegisteredRows(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -86,7 +90,9 @@ public sealed partial class GraphJournalTests
             """,
             cancellationToken);
 
-        var events = await host.Database.SqlQueryRaw<string>(
+        var events = await host
+            .Database
+            .SqlQueryRaw<string>(
                 "SELECT CONCAT(kind, new_source, new_target) AS Value FROM doka_graph_changes")
             .ToArrayAsync(cancellationToken);
 
@@ -102,11 +108,22 @@ public sealed partial class GraphJournalTests
             "Inventory|Id|Resource|Inventory|Key|Edges|Inventory|Group|Member");
 
         var current = new MySqlGraphJournalDefinition(
-            "Inventory", "Id", "Resource", "Inventory", "Key", "Edges", "Inventory", "Group", "Member");
+            "Inventory",
+            "Id",
+            "Resource",
+            "Inventory",
+            "Key",
+            "Edges",
+            "Inventory",
+            "Group",
+            "Member");
 
         // Act
-        var statements = string.Join('\n', legacy.InstallSql.Where(
-            command => command.StartsWith("CREATE TRIGGER doka_graph_E_", StringComparison.Ordinal)));
+        var statements = string.Join(
+            '\n',
+            legacy.InstallSql.Where(command => command.StartsWith(
+                "CREATE TRIGGER doka_graph_E_",
+                StringComparison.Ordinal)));
 
         var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(statements)));
 
@@ -119,7 +136,9 @@ public sealed partial class GraphJournalTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(MariaDbTargets))]
-    public async Task ExecuteAsync_UnversionedTriggers_AdmitsExistingInstallation(string target)
+    public async Task ExecuteAsync_UnversionedTriggers_AdmitsExistingInstallation(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -139,10 +158,11 @@ public sealed partial class GraphJournalTests
         long captures = -1;
 
         // Act
-        await Capture(host).ExecuteAsync(
-            async (_, writeCancellationToken) => captures = await CapturesAsync(host, writeCancellationToken),
-            result.ReadAsync,
-            cancellationToken);
+        await Capture(host)
+            .ExecuteAsync(
+                async (_, writeCancellationToken) => captures = await CapturesAsync(host, writeCancellationToken),
+                result.ReadAsync,
+                cancellationToken);
 
         // Assert
         Assert.Equal(1, captures);
@@ -151,7 +171,9 @@ public sealed partial class GraphJournalTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task Update_ScopeChanges_PreservesOnlyMatchingImages(string target)
+    public async Task Update_ScopeChanges_PreservesOnlyMatchingImages(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -161,7 +183,8 @@ public sealed partial class GraphJournalTests
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         await host.Database.ExecuteSqlRawAsync("INSERT INTO Inventory VALUES ('other')", cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO Member (Inventory, Id) VALUES ('other','A'),('other','B')", cancellationToken);
+            "INSERT INTO Member (Inventory, Id) VALUES ('other','A'),('other','B')",
+            cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync(
             "INSERT INTO doka_graph_capture (owner_id, inventory) VALUES (CONNECTION_ID(), 'graph')",
@@ -171,7 +194,9 @@ public sealed partial class GraphJournalTests
         await host.Database.ExecuteSqlRawAsync("UPDATE Link SET Inventory='other' WHERE Source='a'", cancellationToken);
         await host.Database.ExecuteSqlRawAsync("UPDATE Link SET Inventory='GRAPH' WHERE Source='a'", cancellationToken);
         await host.Database.ExecuteSqlRawAsync("UPDATE Link SET Inventory='graph' WHERE Source='a'", cancellationToken);
-        var images = await host.Database.SqlQueryRaw<string>(
+        var images = await host
+            .Database
+            .SqlQueryRaw<string>(
                 """
                 SELECT CONCAT(IFNULL(old_source,'-'), IFNULL(old_target,'-'),
                               IFNULL(new_source,'-'), IFNULL(new_target,'-')) AS Value

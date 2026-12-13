@@ -86,8 +86,12 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
     {
         var boundary = new Position(anchor, 0);
         var entries = ReadRange(
-            reverse ? new Position(default, -2) : boundary,
-            reverse ? boundary : new Position(default, 2),
+            reverse
+                ? new Position(default, -2)
+                : boundary,
+            reverse
+                ? boundary
+                : new Position(default, 2),
             reverse,
             null,
             scope,
@@ -96,7 +100,8 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
         // WHY: SortedSet includes the anchor itself. Skip only that complete identity, never all equal sort keys.
         using var reader = entries.GetEnumerator();
 
-        if (reader.MoveNext() && !_referenceEquality.Equals(reader.Current.Reference, anchor.Reference))
+        if (reader.MoveNext()
+            && !_referenceEquality.Equals(reader.Current.Reference, anchor.Reference))
         {
             yield return reader.Current;
         }

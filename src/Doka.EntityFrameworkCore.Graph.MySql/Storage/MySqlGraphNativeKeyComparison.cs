@@ -63,9 +63,12 @@ internal sealed class MySqlGraphNativeKeyComparison : IEquatable<MySqlGraphNativ
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < values.Length; index++)
         {
-            hash.Add(values[index] is byte[] binary
-                ? binary.Length
-                : values[index]?.GetHashCode() ?? 0);
+            hash.Add(
+                values[index] is byte[] binary
+                    ? binary.Length
+                    : values[index]
+                        ?.GetHashCode()
+                    ?? 0);
         }
     }
 

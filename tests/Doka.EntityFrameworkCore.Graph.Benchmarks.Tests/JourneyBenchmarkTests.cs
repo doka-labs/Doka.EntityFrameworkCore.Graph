@@ -21,9 +21,23 @@ public sealed class JourneyBenchmarkTests
     )
     {
         // Arrange
-        var baseline = new JourneyBenchmarks { Engine = "sqlite-memory", Profile = profile, Fastest = fastest };
-        var candidate = new JourneyBenchmarks { Engine = "sqlite-memory", Profile = profile, Fastest = fastest };
-        var expected = fastest ? ticks : GraphBenchmarkModel.Epoch.Ticks + ticks;
+        var baseline = new JourneyBenchmarks
+        {
+            Engine = "sqlite-memory",
+            Profile = profile,
+            Fastest = fastest,
+        };
+
+        var candidate = new JourneyBenchmarks
+        {
+            Engine = "sqlite-memory",
+            Profile = profile,
+            Fastest = fastest,
+        };
+
+        var expected = fastest
+            ? ticks
+            : GraphBenchmarkModel.Epoch.Ticks + ticks;
 
         try
         {

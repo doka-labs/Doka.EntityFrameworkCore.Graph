@@ -21,7 +21,10 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         var query = snapshot.Enumerate(reverse);
         var page = await query.ToPageAsync(new GraphPageRequest.Offset(2, 1), cancellationToken);
         var position = query.ImportPosition(page.After!.Export());
-        var direction = backward ? SeekDirection.Backward : SeekDirection.Forward;
+        var direction = backward
+            ? SeekDirection.Backward
+            : SeekDirection.Forward;
+
         trace.Reads.Clear();
 
         // Act
@@ -54,7 +57,10 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         trace.Reads.Clear();
 
         // Act
-        var count = await fixture.Snapshot.Find(10).CountAsync(cancellationToken);
+        var count = await fixture
+            .Snapshot
+            .Find(10)
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2, count);
@@ -78,7 +84,12 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         var query = fixture.Snapshot.Enumerate(false);
         var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1), cancellationToken);
         var direction = SeekDirection.Forward;
-        var seen = new List<long> { Assert.Single(first.Items).Reference.Key };
+        var seen = new List<long>
+        {
+            Assert.Single(first.Items)
+                .Reference.Key,
+        };
+
         var position = first.After;
 
         // Act
@@ -98,7 +109,10 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         }
 
         // Assert
-        long[] expected = descending ? [4, 2, 3, 1] : [1, 2, 3, 4];
+        long[] expected = descending
+            ? [4, 2, 3, 1]
+            : [1, 2, 3, 4];
+
         Assert.Equal(expected, seen);
     }
 }

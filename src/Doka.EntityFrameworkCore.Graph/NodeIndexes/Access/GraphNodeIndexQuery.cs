@@ -64,7 +64,8 @@ public sealed partial class GraphNodeIndexQuery<TResult>
                 _validate();
                 var execution = new GraphExecutionScope(_options, cancellationToken);
                 execution.Checkpoint(cancellationToken);
-                var result = await window.Read(new GraphPageRequest.Offset(0, 0, true), execution, cancellationToken)
+                var result = await window
+                    .Read(new GraphPageRequest.Offset(0, 0, true), execution, cancellationToken)
                     .ConfigureAwait(false);
 
                 count = result.TotalCount ?? throw new InvalidOperationException("The exact count was not returned.");
@@ -176,12 +177,13 @@ public sealed partial class GraphNodeIndexQuery<TResult>
                 }
             }
 
-            if (request.Take == 0 && !request.IncludeCount)
+            if (request is { Take: 0, IncludeCount: false })
             {
                 return new GraphPage<TResult>([], null, []);
             }
 
-            return await window.Read(request, execution, cancellationToken)
+            return await window
+                .Read(request, execution, cancellationToken)
                 .ConfigureAwait(false);
         }
 

@@ -9,7 +9,10 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         string binding
     )
     {
-        var processKey = _process is null ? null : ProcessNodeKey();
+        var processKey = _process is null
+            ? null
+            : ProcessNodeKey();
+
         var components = processKey?.Components ?? SortKey.Components;
 
         if (components.Count >= GraphPagePosition.MaximumComponents)
@@ -82,7 +85,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     )
     {
         var store = Store(session);
-        await store.RequireGenerationAsync(Generation, cancellationToken)
+        await store
+            .RequireGenerationAsync(Generation, cancellationToken)
             .ConfigureAwait(false);
 
         var backward = request is GraphPageRequest.Seek { Direction: SeekDirection.Backward };
@@ -92,14 +96,16 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         if (request.IncludeCount)
         {
             // WHY: Count before applying the page fence, under the same retained native read view.
-            total = await query.LongCountAsync(cancellationToken)
+            total = await query
+                .LongCountAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             session.Validate(execution, cancellationToken);
             Validate();
         }
 
-        if (request.Take == 0 || total is 0)
+        if (request.Take == 0
+            || total is 0)
         {
             return new GraphPage<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>([], total, []);
         }
@@ -121,7 +127,9 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         var reader = GraphNodeIndexReadOperation.ReadInSessionAsync(
             session,
             execution,
-            _ => query.Take(request.Take).AsAsyncEnumerable(),
+            _ => query
+                .Take(request.Take)
+                .AsAsyncEnumerable(),
             row =>
             {
                 Validate();
@@ -134,7 +142,9 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
 
         // WHY: The native reader and the consumer use the same operation token throughout the page.
         // ReSharper disable once RedundantWithCancellation
-        await foreach (var item in reader.WithCancellation(cancellationToken).ConfigureAwait(false))
+        await foreach (var item in reader
+            .WithCancellation(cancellationToken)
+            .ConfigureAwait(false))
         {
             buffer.Add(item.Entry, item.Position);
         }
@@ -145,10 +155,56 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         return buffer.Finish(total, backward);
     }
 
+    private GraphPagePosition Position(
+        string binding,
+        GraphNodeIndexStoredNode<TNodeKey> node
+    )
+    {
+        var values = new object?[SortKey.Components.Count + 1];
+
+        // WHY: Ordinal breaks duplicate-key ties and is stable for the entire captured generation.
+        for (var index = 0; index < values.Length - 1; index++)
+        {
+            var value = node.SortComponents[index];
+            values[index] = value is not null && SortKey.Components[index].Converter is { } converter
+                ? converter.ConvertToProvider(value)
+                : value;
+        }
+
+        values[^1] = node.Ordinal;
+
+        return new GraphPagePosition(binding, values);
+    }
+
+    // WHY: Native coordinates can mix mapped scalar types in a single composite sort key.
+    private object?[] ReadSortValues(
+        GraphPagePosition position
+    )
+    {
+        if (position.Values[^1] is not long ordinal
+            || ordinal < 0)
+        {
+            throw new GraphQueryException(GraphQueryFailureReason.InvalidPosition, "Invalid stored index ordinal.");
+        }
+
+        var values = new object?[SortKey.Components.Count];
+
+        // WHY: Decode into fresh storage because callers may reuse the same exported position.
+        for (var index = 0; index < values.Length; index++)
+        {
+            var value = GraphScalarValueCodec.Clone(position.Values[index]);
+            values[index] = value is not null && SortKey.Components[index].Converter is { } converter
+                ? converter.ConvertFromProvider(value)
+                : value;
+        }
+
+        return values;
+    }
+
     private sealed class PageBuffer : IDisposable
     {
-        private readonly GraphExecutionScope _execution;
         private readonly List<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> _entries = [];
+        private readonly GraphExecutionScope _execution;
         private readonly List<GraphPagePosition> _positions = [];
         private int _rows;
         private int _summaries;
@@ -158,6 +214,12 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
         )
         {
             _execution = execution;
+        }
+
+        public void Dispose()
+        {
+            _execution.Release(_summaries, GraphRetainedRole.BoundarySummary);
+            _execution.Release(_rows, GraphRetainedRole.ProjectionRow);
         }
 
         internal void Add(
@@ -189,56 +251,5 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                 total,
                 _positions.ToArray());
         }
-
-        public void Dispose()
-        {
-            _execution.Release(_summaries, GraphRetainedRole.BoundarySummary);
-            _execution.Release(_rows, GraphRetainedRole.ProjectionRow);
-        }
-    }
-
-    private GraphPagePosition Position(
-        string binding,
-        GraphNodeIndexStoredNode<TNodeKey> node
-    )
-    {
-        var values = new object?[SortKey.Components.Count + 1];
-
-        // WHY: Ordinal breaks duplicate-key ties and is stable for the entire captured generation.
-        for (var index = 0; index < values.Length - 1; index++)
-        {
-            var value = node.SortComponents[index];
-            values[index] = value is not null && SortKey.Components[index].Converter is { } converter
-                ? converter.ConvertToProvider(value)
-                : value;
-        }
-
-        values[^1] = node.Ordinal;
-
-        return new GraphPagePosition(binding, values);
-    }
-
-    // WHY: Native coordinates can mix mapped scalar types in a single composite sort key.
-    private object?[] ReadSortValues(
-        GraphPagePosition position
-    )
-    {
-        if (position.Values[^1] is not long ordinal || ordinal < 0)
-        {
-            throw new GraphQueryException(GraphQueryFailureReason.InvalidPosition, "Invalid stored index ordinal.");
-        }
-
-        var values = new object?[SortKey.Components.Count];
-
-        // WHY: Decode into fresh storage because callers may reuse the same exported position.
-        for (var index = 0; index < values.Length; index++)
-        {
-            var value = GraphScalarValueCodec.Clone(position.Values[index]);
-            values[index] = value is not null && SortKey.Components[index].Converter is { } converter
-                ? converter.ConvertFromProvider(value)
-                : value;
-        }
-
-        return values;
     }
 }

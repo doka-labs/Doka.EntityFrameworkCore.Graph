@@ -164,7 +164,8 @@ internal sealed partial class MySqlGraphWriteProtection
                 && (key.Split is not null
                     || key.Components.Count != 1
                     || key.Components[0].Property is not { } property
-                    || property.Metadata.GetRelationalTypeMapping().Converter is not null))
+                    || property.Metadata.GetRelationalTypeMapping()
+                        .Converter is not null))
             {
                 return false;
             }
@@ -233,7 +234,9 @@ internal sealed partial class MySqlGraphWriteProtection
                     index: null,
                     cancellationToken,
                     scopeOnly: true,
-                    journal: anchored ? journal : null)
+                    journal: anchored
+                        ? journal
+                        : null)
                 .ConfigureAwait(false);
 
             var prefix = completed.RequireNativePrefix(Frame, table);

@@ -12,7 +12,9 @@ public static class GraphMutationCaptureExtensions
     /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>
     /// <typeparam name="TNodeKey">The complete node-key type.</typeparam>
     /// <param name="capture">The direct changes, reachability delta, or both to capture.</param>
-    extension<TGraphKey, TNodeKey>(GraphMutationCapture<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> capture)
+    extension<TGraphKey, TNodeKey>(
+        GraphMutationCapture<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> capture
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
     {
@@ -39,7 +41,8 @@ public static class GraphMutationCaptureExtensions
 
             // WHY: The group awaits the child and the consumer. Reuse the completed child task
             // for its typed result only after group success, without a second async callback.
-            await capture.ExecuteAsync(
+            await capture
+                .ExecuteAsync(
                     (writer, writeCancellationToken) => operation = writer
                         .AddEdgeAsync(source, target, writeCancellationToken),
                     consume,
@@ -73,9 +76,11 @@ public static class GraphMutationCaptureExtensions
 
             // WHY: The group awaits the child and the consumer. Reuse the completed child task
             // for its typed result only after group success, without a second async callback.
-            await capture.ExecuteAsync(
+            await capture
+                .ExecuteAsync(
                     (writer, writeCancellationToken) => operation = writer
-                        .Edge(source, target).RemoveAsync(writeCancellationToken),
+                        .Edge(source, target)
+                        .RemoveAsync(writeCancellationToken),
                     consume,
                     cancellationToken)
                 .ConfigureAwait(false);

@@ -65,8 +65,9 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
     internal IReadOnlyList<GraphSourceDescriptor> EdgeSources { get; }
 
     /// <summary>Gets a qualified edge-only interval without bypassing admission of any other owner.</summary>
-    internal GraphRelationalIntervalPredicate? SingleEdgeInterval
-        => EdgeSources is [var edge] ? _temporal?.SingleEdgeInterval(edge) : null;
+    internal GraphRelationalIntervalPredicate? SingleEdgeInterval => EdgeSources is [var edge]
+        ? _temporal?.SingleEdgeInterval(edge)
+        : null;
 
     /// <summary>Gets only the actual temporal table owner's live SQL-root receipts, when selected.</summary>
     internal IReadOnlySet<Expression>? TemporalRoots => _temporal?.KnownRoots;
@@ -129,14 +130,18 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
         {
             _pathsChecked = true;
 
-            if (!_borrowed && _request is GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>
-                { Operation: GraphStructuralOperation.ShortestPath, Exploratory: false })
+            if (!_borrowed
+                && _request is GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>
+                {
+                    Operation: GraphStructuralOperation.ShortestPath, Exploratory: false,
+                })
             {
                 _paths = GraphPathWindow<TNodeKey, TEdgeKey, byte>.Create(_request, this);
             }
         }
 
-        if (_paths is not null && await _paths
+        if (_paths is not null
+            && await _paths
                 .TryOpenAsync(canonicalNode, direction, execution, cancellationToken)
                 .ConfigureAwait(false) is { } cursor)
         {

@@ -88,7 +88,9 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
 
         if (_scope.Journal is { } journal)
         {
-            failure = await GraphReadCleanup.CaptureAsync(journal, failure).ConfigureAwait(false);
+            failure = await GraphReadCleanup
+                .CaptureAsync(journal, failure)
+                .ConfigureAwait(false);
         }
 
         _finalSteps = null;
@@ -112,7 +114,9 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
             using var query = capture._queryExecution?.Activate();
             if (scope.Journal is { } journal)
             {
-                await journal.StartAsync(cancellationToken).ConfigureAwait(false);
+                await journal
+                    .StartAsync(cancellationToken)
+                    .ConfigureAwait(false);
             }
             else if (GraphMutationOldView.CanRestrictOrigins(request, capture._selection, scope.Execution))
             {
@@ -186,9 +190,12 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
                 .FromJournalAsync(_selection, _scope, journal, cancellationToken)
                 .ConfigureAwait(false);
 
-            await journal.CompleteAsync(cancellationToken).ConfigureAwait(false);
+            await journal
+                .CompleteAsync(cancellationToken)
+                .ConfigureAwait(false);
         }
-        else if (_oldSteps is { } original && _oldNodes is null)
+        else if (_oldSteps is { } original
+            && _oldNodes is null)
         {
             if (_scope.Ended is null)
             {
@@ -212,7 +219,8 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
                     _finalSteps)
                 .ConfigureAwait(false);
 
-            if (!_initial.IsPairedDelta && _finalSteps is { } current)
+            if (!_initial.IsPairedDelta
+                && _finalSteps is { } current)
             {
                 _final = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                     .FromSnapshotAsync(
@@ -225,10 +233,16 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
             }
 
             // WHY: All result owners have finished reading the one-hop facts.
-            var finalCleanup = await GraphReadCleanup.CaptureAsync(_finalSteps, null).ConfigureAwait(false);
+            var finalCleanup = await GraphReadCleanup
+                .CaptureAsync(_finalSteps, null)
+                .ConfigureAwait(false);
+
             _finalSteps = null;
             _oldSteps = null;
-            GraphReadCleanup.Throw(await GraphReadCleanup.CaptureAsync(original, finalCleanup).ConfigureAwait(false));
+            GraphReadCleanup.Throw(
+                await GraphReadCleanup
+                    .CaptureAsync(original, finalCleanup)
+                    .ConfigureAwait(false));
         }
 
         if (_initial is null
@@ -261,6 +275,7 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
 
         var initial = _initial ?? throw new InvalidOperationException("The initial native delta view is absent.");
         _finished = true;
+
         // WHY: The paired result has one cleanup owner even though both public views read it.
         var final = initial;
         if (!initial.IsPairedDelta)
@@ -334,7 +349,10 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
         var selector = Expression.Lambda<Func<Dictionary<string, object>,
             GraphReachabilityChange<TGraphKey, TNodeKey>>>(output, row);
 
-        var kind = added ? GraphDirectEdgeChangeKind.Added : GraphDirectEdgeChangeKind.Removed;
+        var kind = added
+            ? GraphDirectEdgeChangeKind.Added
+            : GraphDirectEdgeChangeKind.Removed;
+
         var input = selected.IsPairedDelta
             ? selected.Query.Where(pair => EF.Property<GraphDirectEdgeChangeKind>(pair, "EffectKind") == kind)
             : selected.ExceptPairs(excluded);

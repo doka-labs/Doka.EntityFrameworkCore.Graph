@@ -97,7 +97,9 @@ internal static partial class MySqlGraphEdgeWriter
                     .ConfigureAwait(false);
             }
 
-            if (await owner.NamedBatchAsync(callbackCancellationToken).ConfigureAwait(false) is { } named)
+            if (await owner
+                    .NamedBatchAsync(callbackCancellationToken)
+                    .ConfigureAwait(false) is { } named)
             {
                 for (var ordinal = 0L; ordinal < stage.Count; ordinal++)
                 {
@@ -109,11 +111,16 @@ internal static partial class MySqlGraphEdgeWriter
 
                     if (named.Append(input.Key.Value, input.Structure))
                     {
-                        await named.FlushAsync(callbackCancellationToken).ConfigureAwait(false);
+                        await named
+                            .FlushAsync(callbackCancellationToken)
+                            .ConfigureAwait(false);
                     }
                 }
 
-                await named.FlushAsync(callbackCancellationToken).ConfigureAwait(false);
+                await named
+                    .FlushAsync(callbackCancellationToken)
+                    .ConfigureAwait(false);
+
                 added = named.Added;
                 existing = named.Present;
             }

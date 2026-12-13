@@ -56,7 +56,8 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey>
             return false;
         }
 
-        if (_delayDeadline is { } deadline && !GraphJourneyDelay.CanShift(in work.Current, deadline))
+        if (_delayDeadline is { } deadline
+            && !GraphJourneyDelay.CanShift(in work.Current, deadline))
         {
             // WHY: One unqualified alternative can beat even a complete incumbent at an earlier start.
             // Discard the entire restricted search before resuming the original departure domain.

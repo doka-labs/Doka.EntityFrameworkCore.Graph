@@ -16,9 +16,12 @@ internal static class GraphJourneyDelay
                 WaitMode: GraphJourneyWaitMode.Allowed, MaximumWaitPerVisit: null, MaximumTotalWait: null,
                 LatestFirstDepartureUtc: { } latest, LatestArrivalUtc: { } deadline,
             }
-            || latest <= request.ReferenceTimeUtc || latest > deadline
-            || execution.HasElapsedTimeLimit || execution.RemainingTransitions is not null
-            || execution.RemainingRetainedRecords is not null || !CanShift(start, deadline))
+            || latest <= request.ReferenceTimeUtc
+            || latest > deadline
+            || execution.HasElapsedTimeLimit
+            || execution.RemainingTransitions is not null
+            || execution.RemainingRetainedRecords is not null
+            || !CanShift(start, deadline))
         {
             return null;
         }
@@ -44,7 +47,11 @@ internal static class GraphJourneyDelay
         // WHY: Any better or shorter tied journey can shift all its instants by the same delay.
         // Its arrival then cannot exceed the restricted winner's arrival. Every improving prefix
         // must therefore be covered by the ordinary best-first proof, including alternative edges.
-        return edge.ConstantDuration is { Ticks: >= 0 } && edge.DurationSource is null
+        // A recursive pattern would copy the readonly edge struct passed by reference; direct getters
+        // keep the check on the borrowed facts.
+        // ReSharper disable once MergeIntoPattern
+        return edge.ConstantDuration is { Ticks: >= 0 }
+            && edge.DurationSource is null
             && CanShift(edge.Availability, deadline)
             && CanShift(edge.Target.Availability, deadline);
     }
@@ -53,5 +60,5 @@ internal static class GraphJourneyDelay
         IGraphJourneyAvailabilitySource? availability,
         DateTime deadline
     ) => availability is null
-        || availability is GraphWindowSetAvailabilitySource finite && finite.RemainsOpenThrough(deadline);
+        || (availability is GraphWindowSetAvailabilitySource finite && finite.RemainsOpenThrough(deadline));
 }

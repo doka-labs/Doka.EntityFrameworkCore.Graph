@@ -4,5 +4,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal interface IGraphChangeJournalPolicy
 {
     /// <summary>Rejects unsupported declarations before a migration can install persistent objects.</summary>
-    void ConfigureJournal(IMutableModel model, GraphModelDescriptor descriptor, bool requireMariaDb);
+    void ConfigureJournal(
+        IMutableModel model,
+        GraphModelDescriptor descriptor,
+        bool requireMariaDb
+    );
 }

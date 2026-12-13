@@ -11,15 +11,30 @@ public sealed partial class GraphMutationGroupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
-            target, GraphLocalEdgeMutationTests.Configure, false, false, cancellationToken);
+            target,
+            GraphLocalEdgeMutationTests.Configure,
+            false,
+            false,
+            cancellationToken);
 
         await using var host = database.CreateContext();
         await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
         await GraphLocalEdgeMutationTests.SeedOriginalAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var writer = host.Graph<GraphLocalEdgeMutationTests.LocalGraph>().InGraph(7L).Mutations();
-        var delta = writer.ReachabilityDelta().Structural().IncludingCyclicSelfPairs();
-        var capture = writer.WithDirectChanges().WithReachabilityDelta(delta);
+        var writer = host
+            .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
+            .InGraph(7L)
+            .Mutations();
+
+        var delta = writer
+            .ReachabilityDelta()
+            .Structural()
+            .IncludingCyclicSelfPairs();
+
+        var capture = writer
+            .WithDirectChanges()
+            .WithReachabilityDelta(delta);
+
         GraphEffectSet<GraphReachabilityChange<long, long>>? borrowed = null;
         List<GraphReachabilityChange<long, long>> added = [];
         List<GraphDirectEdgeChange<long, long, SimpleEdgeKey<long>>> direct = [];
@@ -41,12 +56,22 @@ public sealed partial class GraphMutationGroupTests
         // Assert
         Assert.Equal(GraphAddOutcome.Added, receipt.Outcome);
         Assert.Equal(new SimpleEdgeKey<long>(2L, 1L, EdgeKind.Directed), receipt.Edge.Key);
-        Assert.Equal(receipt.Edge, Assert.Single(direct).Edge);
+        Assert.Equal(
+            receipt.Edge,
+            Assert.Single(direct)
+                .Edge);
+
         Assert.Equal(
             [(1L, 1L), (2L, 1L), (2L, 2L)],
-            added.Select(change => (change.Source.Key, change.Target.Key)).Order());
+            added
+                .Select(change => (change.Source.Key, change.Target.Key))
+                .Order());
 
-        Assert.Equal(GraphErrorCode.LifetimeExpired, Assert.IsType<GraphException>(expired).Code);
+        Assert.Equal(
+            GraphErrorCode.LifetimeExpired,
+            Assert.IsType<GraphException>(expired)
+                .Code);
+
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
@@ -59,14 +84,26 @@ public sealed partial class GraphMutationGroupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
-            target, GraphLocalEdgeMutationTests.Configure, false, false, cancellationToken);
+            target,
+            GraphLocalEdgeMutationTests.Configure,
+            false,
+            false,
+            cancellationToken);
 
         await using var host = database.CreateContext();
         await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
         await GraphLocalEdgeMutationTests.SeedOriginalAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var writer = host.Graph<GraphLocalEdgeMutationTests.LocalGraph>().InGraph(7L).Mutations();
-        var capture = writer.WithReachabilityDelta(writer.ReachabilityDelta().Structural());
+        var writer = host
+            .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
+            .InGraph(7L)
+            .Mutations();
+
+        var capture = writer.WithReachabilityDelta(
+            writer
+                .ReachabilityDelta()
+                .Structural());
+
         var rejected = new InvalidOperationException("The consumer did not accept the delta.");
         long removed = 0;
 
@@ -82,7 +119,10 @@ public sealed partial class GraphMutationGroupTests
             },
             cancellationToken));
 
-        var stored = await host.Set<NativeEdge>().AsNoTracking().SingleAsync(cancellationToken);
+        var stored = await host
+            .Set<NativeEdge>()
+            .AsNoTracking()
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Same(rejected, failure);

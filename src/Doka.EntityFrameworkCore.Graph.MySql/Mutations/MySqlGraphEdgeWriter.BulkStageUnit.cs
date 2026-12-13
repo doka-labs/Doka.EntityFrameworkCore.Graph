@@ -77,7 +77,8 @@ internal static partial class MySqlGraphEdgeWriter
             CancellationToken cancellationToken
         )
         {
-            if (_request is not { Named: true, Mapping: null } || Protection is null)
+            if (_request is not { Named: true, Mapping: null }
+                || Protection is null)
             {
                 return null;
             }
@@ -85,7 +86,8 @@ internal static partial class MySqlGraphEdgeWriter
             var batch = GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>.TryCreate(
                 _request.Binding,
                 Execution,
-                MySqlGraphMutationGroup.Find(Binding)?.CaptureDirect is true,
+                MySqlGraphMutationGroup.Find(Binding)
+                    ?.CaptureDirect is true,
                 new MySqlGraphNamedEdgeTransport(Protection));
 
             if (batch is not null)

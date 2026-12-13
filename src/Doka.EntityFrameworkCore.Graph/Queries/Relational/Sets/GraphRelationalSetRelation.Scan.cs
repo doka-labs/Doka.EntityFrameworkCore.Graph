@@ -21,6 +21,7 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
             RowMetadata,
             Execution,
             _dialect.SupportsTextSeeks);
+
         projection = position?.Projection ?? projection;
         long offset = 0;
 

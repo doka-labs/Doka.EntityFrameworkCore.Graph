@@ -9,7 +9,8 @@ internal sealed partial class GraphRelationalDbMutationStore
     )
     {
         // WHY: Do not replace a finite retained-state admission sequence with a larger page reservation.
-        if (Execution.RemainingRetainedRecords is not null || SetPopulation() is not { } plan)
+        if (Execution.RemainingRetainedRecords is not null
+            || SetPopulation() is not { } plan)
         {
             return null;
         }
@@ -51,7 +52,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                 var target = table.Bind(command, metadata.FindProperty("Generation")!, generation);
                 var selection = plan.PageSelection(
                     originals.Count,
-                    (index, property) => originalTable.Bind(command, property, originals[index].Value(property)));
+                    (index, property) => originalTable.Bind(
+                        command,
+                        property,
+                        originals[index]
+                            .Value(property)));
 
                 command.CommandText = plan.InsertSql(role, scope, target, selection);
                 await PopulationEffectAsync(command, cancellationToken)
@@ -72,7 +77,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < originals.Count; index++)
             {
-                originals[index].Dispose();
+                originals[index]
+                    .Dispose();
             }
         }
     }
@@ -86,13 +92,19 @@ internal sealed partial class GraphRelationalDbMutationStore
     )
     {
         var key = source.Metadata.FindPrimaryKey()!.Properties;
-        var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        var reader = await command
+            .ExecuteReaderAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         await using var readerDisposal = reader.ConfigureAwait(false);
         var count = 0;
 
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        while (await reader
+            .ReadAsync(cancellationToken)
+            .ConfigureAwait(false))
         {
-            if (++count > expected || reader.FieldCount != key.Count)
+            if (++count > expected
+                || reader.FieldCount != key.Count)
             {
                 throw Invariant("Online population returned an unexpected locator shape or multiplicity.");
             }
@@ -109,7 +121,10 @@ internal sealed partial class GraphRelationalDbMutationStore
             RecordBefore(new BeforeImage(source, locator, null, Execution));
         }
 
-        if (count != expected || await reader.NextResultAsync(cancellationToken).ConfigureAwait(false))
+        if (count != expected
+            || await reader
+                .NextResultAsync(cancellationToken)
+                .ConfigureAwait(false))
         {
             throw Invariant("Online population lost a stored adjacency witness or returned an extra result.");
         }

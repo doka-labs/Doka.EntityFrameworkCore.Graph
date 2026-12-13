@@ -9,17 +9,21 @@ internal sealed partial class MySqlGraphWriteProtection
     // transaction across the entire local operation. A previous local writer cannot lend facts.
     private bool IsJournalChild => _acquisitionKind is AcquisitionKind.Local
         && _sourceGuard is null
-        && Frame.Journal is { } journal
-        && Frame.LocalScopeOwner is
+        && Frame is
         {
-            _acquisitionKind: AcquisitionKind.Inspection, _disposed: false, _invalidated: false,
-        } inspection
+            Journal: { } journal,
+            LocalScopeOwner:
+            {
+                _acquisitionKind: AcquisitionKind.Inspection, _disposed: false, _invalidated: false,
+            } inspection,
+            Execution:
+            {
+                HasElapsedTimeLimit: false, Observations: null, RemainingTransitions: null,
+                RemainingRetainedRecords: null,
+            },
+        }
         && ReferenceEquals(inspection._binding, _binding)
-        && Equals(GraphKey.UntypedValue, journal.GraphKey)
-        && Frame.Execution is
-        {
-            HasElapsedTimeLimit: false, Observations: null, RemainingTransitions: null, RemainingRetainedRecords: null,
-        };
+        && Equals(GraphKey.UntypedValue, journal.GraphKey);
 
     /// <summary>Acquires actual current graph/endpoints/originals and complete logical addition guards.</summary>
     internal static ValueTask<MySqlGraphWriteProtection> LocalAsync<TGraphKey, TNodeKey, TEdgeKey>(

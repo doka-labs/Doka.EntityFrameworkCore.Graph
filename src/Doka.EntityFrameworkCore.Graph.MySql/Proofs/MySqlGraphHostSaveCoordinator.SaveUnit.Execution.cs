@@ -71,9 +71,11 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
             // WHY: Only proof inputs can require early subtype evidence. Defer point-effect objects
             // when the entire save may be verified by one bounded plan after envelope acquisition.
-            var deferPoints = _plan.Domains.Count == 0 && _plan.Entries.Count != 0
+            var deferPoints = _plan.Domains.Count == 0
+                && _plan.Entries.Count != 0
                 && scope.Execution.RemainingRetainedRecords is null
-                && MySqlGraphMutationGroup.Find(scope.Binding)?.CaptureDirect is true;
+                && MySqlGraphMutationGroup.Find(scope.Binding)
+                    ?.CaptureDirect is true;
 
             if (!deferPoints)
             {
@@ -158,7 +160,9 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
             if (batch is not null)
             {
-                await batch.ProtectAsync(_plan, cancellationToken).ConfigureAwait(false);
+                await batch
+                    .ProtectAsync(_plan, cancellationToken)
+                    .ConfigureAwait(false);
             }
 
             if (batch is null or { HasNodes: true })
@@ -167,11 +171,14 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 {
                     // WHY: Batched edge receipts prove no node values. Preserve the full point
                     // observations for every other entry before the single Host persistence call.
+                    // The indexable entry list follows the loop rule for collections that are not arrays.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var index = 0; index < _plan.Entries.Count; index++)
                     {
                         var entry = _plan.Entries[index];
 
-                        if (batch is null || !MySqlGraphWriteProtection.HostBatch.IsEdge(entry))
+                        if (batch is null
+                            || !MySqlGraphWriteProtection.HostBatch.IsEdge(entry))
                         {
                             _effects.Add(new Effect(entry, scope, []));
                         }
@@ -244,7 +251,8 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
             if (batch is not null)
             {
-                await _adjacency.VerifyAdditionsAsync(batch, _attempt, cancellationToken)
+                await _adjacency
+                    .VerifyAdditionsAsync(batch, _attempt, cancellationToken)
                     .ConfigureAwait(false);
             }
 

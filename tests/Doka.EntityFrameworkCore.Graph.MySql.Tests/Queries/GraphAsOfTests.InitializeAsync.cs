@@ -41,8 +41,12 @@ public sealed partial class GraphAsOfTests
                 {
                     // WHY: An opaque converter prevents the direct predicate from assuming native
                     // presence semantics. Keep identical input and therefore the same admitted nodes.
-                    model.Entity<Node>().Property(node => node.Present).HasConversion<bool>(value => value,
-                        value => value);
+                    model
+                        .Entity<Node>()
+                        .Property(node => node.Present)
+                        .HasConversion(
+                            value => value,
+                            value => value);
                 }
             },
             hostFilters: false,
@@ -123,14 +127,20 @@ public sealed partial class GraphAsOfTests
         await source.DisposeAsync();
 
         // Assert
-        Assert.Equal(converted ? 2 : 1, creates.Length);
+        Assert.Equal(
+            converted
+                ? 2
+                : 1,
+            creates.Length);
 
         if (!converted)
         {
-            Assert.Contains(database.Probe.Commands, command =>
-                command.Sql.Contains("EXISTS", StringComparison.Ordinal)
-                && command.Sql.Contains("AsOfNodes", StringComparison.Ordinal)
-                && command.Sql.Contains("Present", StringComparison.Ordinal));
+            Assert.Contains(
+                database.Probe.Commands,
+                command =>
+                    command.Sql.Contains("EXISTS", StringComparison.Ordinal)
+                    && command.Sql.Contains("AsOfNodes", StringComparison.Ordinal)
+                    && command.Sql.Contains("Present", StringComparison.Ordinal));
         }
 
         for (var index = 0; index < catalogs.Count; index++)

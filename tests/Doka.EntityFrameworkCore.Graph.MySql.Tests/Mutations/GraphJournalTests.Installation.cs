@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphJournalTests
@@ -57,7 +59,9 @@ public sealed partial class GraphJournalTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => MigrateAsync(host, cancellationToken));
-        var tables = await host.Database.SqlQueryRaw<long>(
+        var tables = await host
+            .Database
+            .SqlQueryRaw<long>(
                 """
                 SELECT COUNT(*) AS Value FROM information_schema.TABLES
                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('doka_graph_capture', 'doka_graph_changes')
@@ -81,7 +85,9 @@ public sealed partial class GraphJournalTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ExecuteAsync_MissingTrigger_UsesFullCaptureBeforeCallback(string target)
+    public async Task ExecuteAsync_MissingTrigger_UsesFullCaptureBeforeCallback(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -94,15 +100,17 @@ public sealed partial class GraphJournalTests
         long captures = -1;
 
         // Act
-        await Capture(host).ExecuteAsync(
-            async (_, writeCancellationToken) =>
-            {
-                captures = await CapturesAsync(host, writeCancellationToken);
-                await host.Database.ExecuteSqlRawAsync(
-                    "UPDATE `Link` SET `Target` = 'f' WHERE `Source` = 'b'", writeCancellationToken);
-            },
-            result.ReadAsync,
-            cancellationToken);
+        await Capture(host)
+            .ExecuteAsync(
+                async (_, writeCancellationToken) =>
+                {
+                    captures = await CapturesAsync(host, writeCancellationToken);
+                    await host.Database.ExecuteSqlRawAsync(
+                        "UPDATE `Link` SET `Target` = 'f' WHERE `Source` = 'b'",
+                        writeCancellationToken);
+                },
+                result.ReadAsync,
+                cancellationToken);
 
         // Assert
         Assert.Equal(0, captures);
@@ -112,7 +120,9 @@ public sealed partial class GraphJournalTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task ExecuteAsync_AdditionalCascadingForeignKey_ReportsUnjournaledDeletions(string target)
+    public async Task ExecuteAsync_AdditionalCascadingForeignKey_ReportsUnjournaledDeletions(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -136,15 +146,17 @@ public sealed partial class GraphJournalTests
         long captures = -1;
 
         // Act
-        await Capture(host).ExecuteAsync(
-            async (_, writeCancellationToken) =>
-            {
-                captures = await CapturesAsync(host, writeCancellationToken);
-                await host.Database.ExecuteSqlRawAsync(
-                    "DELETE FROM `Owner` WHERE `Id` = 'graph'", writeCancellationToken);
-            },
-            result.ReadAsync,
-            cancellationToken);
+        await Capture(host)
+            .ExecuteAsync(
+                async (_, writeCancellationToken) =>
+                {
+                    captures = await CapturesAsync(host, writeCancellationToken);
+                    await host.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM `Owner` WHERE `Id` = 'graph'",
+                        writeCancellationToken);
+                },
+                result.ReadAsync,
+                cancellationToken);
 
         // Assert
         Assert.Equal(0, captures);
@@ -155,7 +167,9 @@ public sealed partial class GraphJournalTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(MariaDbTargets))]
-    public async Task VerifyWave_IgnoredDuplicate_RejectsFalseExhaustion(string target)
+    public async Task VerifyWave_IgnoredDuplicate_RejectsFalseExhaustion(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -187,7 +201,9 @@ public sealed partial class GraphJournalTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
-    public async Task AddEdgeAsync_RecursionLimitBelowPathDepth_PublishesBothCompleteFrontiers(string target)
+    public async Task AddEdgeAsync_RecursionLimitBelowPathDepth_PublishesBothCompleteFrontiers(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -205,7 +221,8 @@ public sealed partial class GraphJournalTests
         using var observation = database.Probe.Observe();
 
         // Act
-        await Capture(host).AddEdgeAsync("c", "d", result.ReadAsync, cancellationToken);
+        await Capture(host)
+            .AddEdgeAsync("c", "d", result.ReadAsync, cancellationToken);
 
         // Assert
         AssertCaptured(database);
@@ -224,22 +241,28 @@ public sealed partial class GraphJournalTests
         CancellationToken cancellationToken
     ) => _fixture.CreateDatabaseAsync(
         target,
-        MariaDbTarget.Resolve(target).IsMariaDb ? Configure : ConfigurePreferred,
+        MariaDbTarget.Resolve(target)
+            .IsMariaDb
+            ? Configure
+            : ConfigurePreferred,
         false,
         false,
         cancellationToken);
 
-    private static void ConfigurePreferred(ModelBuilder model)
+    private static void ConfigurePreferred(
+        ModelBuilder model
+    )
     {
         Configure(model);
         model.HasGraph<Membership>(graph => graph.PreferChangeJournal());
     }
 
-    private static MySqlGraphJournalDefinition Definition(NativeContext host) =>
-        host.Database.IsMariaDb()
-            ? s_definition
-            : MySqlGraphJournalDefinition.Parse(
-                "mysql-v2:Inventory|Id|Member|Inventory|Id|Link|Inventory|Source|Target");
+    private static MySqlGraphJournalDefinition Definition(
+        NativeContext host
+    ) => host.Database.IsMariaDb()
+        ? s_definition
+        : MySqlGraphJournalDefinition.Parse(
+            "mysql-v2:Inventory|Id|Member|Inventory|Id|Link|Inventory|Source|Target");
 
     private static async Task InstallAsync(
         NativeContext host,
@@ -255,7 +278,13 @@ public sealed partial class GraphJournalTests
         {
             // WHY: The MySQL fixture creates an empty database from the preferred journal
             // mapping. No second registration or manually issued DDL may mask a missing differ.
-            Assert.True(host.Graph<Membership>().InGraph("graph").Structural().Mutations().HasMappedChangeJournal);
+            Assert.True(
+                host
+                    .Graph<Membership>()
+                    .InGraph("graph")
+                    .Structural()
+                    .Mutations()
+                    .HasMappedChangeJournal);
         }
 
         await SeedAsync(host, cancellationToken);
@@ -271,7 +300,7 @@ public sealed partial class GraphJournalTests
 
         foreach (var operation in builder.Operations)
         {
-            var sql = (Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation)operation;
+            var sql = (SqlOperation)operation;
             await host.Database.ExecuteSqlRawAsync(sql.Sql, cancellationToken);
         }
     }
@@ -297,11 +326,33 @@ public sealed partial class GraphJournalTests
             cancellationToken);
     }
 
-    private static void Configure(ModelBuilder model)
+    private static void Configure(
+        ModelBuilder model
+    )
     {
-        model.Entity<Inventory>().UseStorageEngine("InnoDB").HasKey(row => row.Id);
-        model.Entity<Member>().UseStorageEngine("InnoDB").HasKey(row => new { row.Inventory, row.Id });
-        model.Entity<Link>().UseStorageEngine("InnoDB").HasKey(row => new { row.Inventory, row.Source, row.Target });
+        model
+            .Entity<Inventory>()
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<Member>()
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Inventory,
+                row.Id,
+            });
+
+        model
+            .Entity<Link>()
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Inventory,
+                row.Source,
+                row.Target,
+            });
 
         foreach (var entity in model.Model.GetEntityTypes())
         {
@@ -314,10 +365,18 @@ public sealed partial class GraphJournalTests
 
         model.HasGraph<Membership>(graph =>
         {
-            graph.HasIdentity("test.journal.membership").IsDirected().AllowSelfEdges();
+            graph
+                .HasIdentity("test.journal.membership")
+                .IsDirected()
+                .AllowSelfEdges();
+
             graph.Instances<Inventory>(role => role.HasGraphKey(row => row.Id));
-            graph.Nodes<Member>(role => role.HasGraphKey(row => row.Inventory).HasNodeKey(row => row.Id));
-            graph.Edges<Link>(role => role.HasGraphKey(row => row.Inventory)
+            graph.Nodes<Member>(role => role
+                .HasGraphKey(row => row.Inventory)
+                .HasNodeKey(row => row.Id));
+
+            graph.Edges<Link>(role => role
+                .HasGraphKey(row => row.Inventory)
                 .HasSource(row => row.Source)
                 .HasTarget(row => row.Target));
         });
@@ -335,15 +394,19 @@ public sealed partial class GraphJournalTests
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class Member
     {
+        // WHY: EF derives the Inventory table and column from these names, which the raw test SQL uses.
+        // ReSharper disable once MemberHidesStaticFromOuterClass
         public required string Inventory { get; set; }
         public required string Id { get; set; }
     }
 
     private sealed class Link
     {
-        public string Inventory { get; set; } = "graph";
-        public required string Source { get; set; }
-        public required string Target { get; set; }
-        public string? Note { get; set; }
+        // WHY: EF derives the Inventory table and column from these names, which the raw test SQL uses.
+        // ReSharper disable once MemberHidesStaticFromOuterClass
+        public string Inventory { get; init; } = "graph";
+        public required string Source { get; init; }
+        public required string Target { get; init; }
+        public string? Note { get; init; }
     }
 }

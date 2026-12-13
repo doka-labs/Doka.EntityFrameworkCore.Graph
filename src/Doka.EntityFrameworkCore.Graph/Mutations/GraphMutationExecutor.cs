@@ -6,10 +6,13 @@ internal abstract partial class GraphMutationExecutor
     /// <summary>Gets the transaction isolation the host must supply for writes.</summary>
     internal abstract IsolationLevel RequiredIsolation { get; }
 
-    /// <summary>Reports only the migration-owned mapping, independent of operation eligibility.</summary>
-    internal virtual bool HasMappedChangeJournal(IModel model, string identity) => false;
-
     internal abstract string ProviderName { get; }
+
+    /// <summary>Reports only the migration-owned mapping, independent of operation eligibility.</summary>
+    internal virtual bool HasMappedChangeJournal(
+        IModel model,
+        string identity
+    ) => false;
 
     private GraphSupport Qualify<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,

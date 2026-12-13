@@ -133,14 +133,18 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
         {
             _pathsChecked = true;
 
-            if (!_borrowed && Request is GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>
-                { Operation: GraphStructuralOperation.ShortestPath, Exploratory: false })
+            if (!_borrowed
+                && Request is GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>
+                {
+                    Operation: GraphStructuralOperation.ShortestPath, Exploratory: false,
+                })
             {
                 _paths = GraphPathWindow<TNodeKey, TEdgeKey, byte>.Create(Request, this);
             }
         }
 
-        if (_paths is not null && await _paths
+        if (_paths is not null
+            && await _paths
                 .TryOpenAsync(canonicalNode, direction, execution, cancellationToken)
                 .ConfigureAwait(false) is { } cursor)
         {

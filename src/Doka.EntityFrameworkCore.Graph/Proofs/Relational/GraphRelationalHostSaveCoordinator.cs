@@ -110,7 +110,6 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
         CancellationToken cancellationToken
     )
     {
-
         using (plan)
         using (var targets = new GraphRelationalHostSaveTargets(plan))
         {
@@ -119,7 +118,6 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                 await targets
                     .ResolveAsync(_platform, active, cancellationToken)
                     .ConfigureAwait(false);
-
 
                 var first = targets.Targets.Count != 0
                     ? targets.Targets[0]
@@ -140,7 +138,6 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                                 .BindHostDefinitionsAsync(targets.Targets, currentCancellationToken)
                                 .ConfigureAwait(false);
 
-
                             // WHY: This work owner is disposed before its callback and the outer targets scope end.
                             // ReSharper disable once AccessToDisposedClosure
                             var owner = new GraphRelationalHostSaveWork(plan, targets, store, Executor());
@@ -148,7 +145,6 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                             await owner
                                 .PrepareAsync(currentCancellationToken)
                                 .ConfigureAwait(false);
-
 
                             // WHY: Both callbacks finish before the targets and frozen Host plan are released.
                             using var indexes = plan.Index.Definitions.Any(GraphNodeIndexImpact.HasSynchronous)
@@ -227,7 +223,6 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
             var result = await saveChanges(cancellationToken)
                 .ConfigureAwait(false);
 
-
             if ((!attempt.HasCapturedOutputs && (plan.HasSelectedWrites || attempt.HasObservedBatch || result != 0))
                 || (plan.HasSelectedWrites && persistence.Receipt is null))
             {
@@ -246,7 +241,6 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                 await work
                     .FinishAsync(attempt, cancellationToken)
                     .ConfigureAwait(false);
-
             }
 
             if (indexes is not null)

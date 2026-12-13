@@ -31,6 +31,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
             simple.EnsureValid();
             kind = simple.Kind;
+
             // WHY: The same local acquisition just locked these exact scalar operands. No callback
             // or write intervenes. Different spellings still require independent native resolution.
             if (sameOperands)
@@ -52,6 +53,7 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             var from = _addressFrom ?? From!;
             var to = _addressTo ?? To!;
+
             // WHY: A directed edge has one orientation even when both native operands are aliases
             // of the same principal. If self-loops are allowed, equality cannot affect admission
             // or orientation. Keep both native row lookups and never infer identity from CLR keys.
@@ -59,7 +61,9 @@ internal sealed partial class MySqlGraphWriteProtection
                 || actualKind is not EdgeKind.Directed
                 || !Descriptor.Rules.AllowSelfLoops;
 
-            var self = needsEquality && await SameNodeAsync(from, to, cancellationToken).ConfigureAwait(false);
+            var self = needsEquality
+                && await SameNodeAsync(from, to, cancellationToken)
+                    .ConfigureAwait(false);
 
             _arcs = GraphArcSet.Create(Descriptor.Rules, actualKind, self);
             _addressKind = actualKind;

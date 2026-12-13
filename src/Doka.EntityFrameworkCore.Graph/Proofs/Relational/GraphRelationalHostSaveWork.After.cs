@@ -66,90 +66,6 @@ internal sealed partial class GraphRelationalHostSaveWork
         }
     }
 
-    /// <summary>Validates contiguous effects of one protected store and returns the exclusive page end.</summary>
-    private async ValueTask<int> VerifyPageAsync(
-        int start,
-        GraphHostProofSaveAttempt attempt,
-        CancellationToken cancellationToken
-    )
-    {
-        const int pageSize = 32;
-        var store = _effects[start].View.Store;
-        var end = start + 1;
-
-        while (end < _effects.Count && end - start < pageSize && ReferenceEquals(_effects[end].View.Store, store))
-        {
-            end++;
-        }
-
-        // WHY: Keep the ordinary single-effect path free of batch buffers. For a page, pair every write
-        // with its optional before-image in input order so neither aliases nor repeated writes lose attribution.
-        List<(GraphRelationalMutationRow Row, IReadOnlyDictionary<IProperty, object?> Claims)>? matches = null;
-
-        for (var index = start; index < end; index++)
-        {
-            var effect = _effects[index];
-
-            if (effect.Entry.State is EntityState.Deleted)
-            {
-                effect.Changed = effect.Before is not null;
-
-                continue;
-            }
-
-            var actual = effect.After ?? throw Invalid("The admitted Host write produced no physical after-image.");
-            var claims = FinalClaims(effect, attempt);
-
-            if (end == start + 1)
-            {
-                RequireMatch(await store.MatchAsync(actual, claims, cancellationToken).ConfigureAwait(false));
-                effect.Changed = effect.Before is null
-                    || !await store.MatchAsync(actual, effect.Before.Values, cancellationToken).ConfigureAwait(false);
-
-                return end;
-            }
-
-            matches ??= new(end - start);
-            matches.Add((actual, claims));
-
-            if (effect.Before is { } before)
-            {
-                matches.Add((actual, before.Values));
-            }
-        }
-
-        if (matches is null)
-        {
-            return end;
-        }
-
-        var results = await store.MatchPageAsync(matches, cancellationToken).ConfigureAwait(false);
-        var position = 0;
-
-        for (var index = start; index < end; index++)
-        {
-            var effect = _effects[index];
-
-            if (effect.Entry.State is not EntityState.Deleted)
-            {
-                RequireMatch(results[position++]);
-                effect.Changed = effect.Before is null || !results[position++];
-            }
-        }
-
-        return end;
-    }
-
-    private static void RequireMatch(
-        bool matches
-    )
-    {
-        if (!matches)
-        {
-            throw Invalid("The native Host after-image differs from its frozen admitted write/output slots.");
-        }
-    }
-
     async ValueTask IGraphHostAdjacencyPublication.PublishAfterAsync(
         GraphHostAdjacencyPublicationPhase phase,
         CancellationToken cancellationToken
@@ -207,6 +123,103 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                 _executor.Changed();
             }
+        }
+    }
+
+    /// <summary>Validates contiguous effects of one protected store and returns the exclusive page end.</summary>
+    private async ValueTask<int> VerifyPageAsync(
+        int start,
+        GraphHostProofSaveAttempt attempt,
+        CancellationToken cancellationToken
+    )
+    {
+        const int pageSize = 32;
+        var store = _effects[start].View.Store;
+        var end = start + 1;
+
+        while (end < _effects.Count
+            && end - start < pageSize
+            && ReferenceEquals(_effects[end].View.Store, store))
+        {
+            end++;
+        }
+
+        // WHY: Keep the ordinary single-effect path free of batch buffers. For a page, pair every write
+        // with its optional before-image in input order so neither aliases nor repeated writes lose attribution.
+        List<(GraphRelationalMutationRow Row, IReadOnlyDictionary<IProperty, object?> Claims)>? matches = null;
+
+        for (var index = start; index < end; index++)
+        {
+            var effect = _effects[index];
+
+            if (effect.Entry.State is EntityState.Deleted)
+            {
+                effect.Changed = effect.Before is not null;
+
+                continue;
+            }
+
+            var actual = effect.After ?? throw Invalid("The admitted Host write produced no physical after-image.");
+            var claims = FinalClaims(effect, attempt);
+
+            if (end == start + 1)
+            {
+                RequireMatch(
+                    await store
+                        .MatchAsync(actual, claims, cancellationToken)
+                        .ConfigureAwait(false));
+
+                effect.Changed = effect.Before is null
+                    || !await store
+                        .MatchAsync(actual, effect.Before.Values, cancellationToken)
+                        .ConfigureAwait(false);
+
+                return end;
+            }
+
+            matches ??=
+                new List<(GraphRelationalMutationRow Row, IReadOnlyDictionary<IProperty, object?> Claims)>(end - start);
+
+            matches.Add((actual, claims));
+
+            if (effect.Before is { } before)
+            {
+                matches.Add((actual, before.Values));
+            }
+        }
+
+        if (matches is null)
+        {
+            return end;
+        }
+
+        var results = await store
+            .MatchPageAsync(matches, cancellationToken)
+            .ConfigureAwait(false);
+
+        var position = 0;
+
+        for (var index = start; index < end; index++)
+        {
+            var effect = _effects[index];
+
+            if (effect.Entry.State is not EntityState.Deleted)
+            {
+                RequireMatch(results[position++]);
+                effect.Changed = effect.Before is null || !results[position++];
+            }
+        }
+
+        return end;
+    }
+
+    private static void RequireMatch(
+        bool matches
+    )
+    {
+        if (!matches)
+        {
+            throw Invalid("The native Host after-image differs from its frozen admitted write/output slots.");
         }
     }
 

@@ -6,7 +6,9 @@ public static class MySqlGraphJournalContextExtensions
 {
     /// <summary>Provides explicit journal activation for an individual context lease.</summary>
     /// <param name="context">The context that will own the mutation.</param>
-    extension(DbContext context)
+    extension(
+        DbContext context
+    )
     {
         /// <summary>Requests journal qualification without executing DDL or opening a connection.</summary>
         /// <param name="definition">The installed journal mapping.</param>
@@ -16,7 +18,9 @@ public static class MySqlGraphJournalContextExtensions
         /// tables and insert and delete capture registrations. Unqualified operations retain their
         /// ordinary execution path. A database permission error can still fail the operation.
         /// </remarks>
-        public void EnableGraphJournal(MySqlGraphJournalDefinition definition)
+        public void EnableGraphJournal(
+            MySqlGraphJournalDefinition definition
+        )
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(definition);

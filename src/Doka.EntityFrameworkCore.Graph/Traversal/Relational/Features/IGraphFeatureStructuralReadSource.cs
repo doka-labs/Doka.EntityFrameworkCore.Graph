@@ -11,17 +11,17 @@ internal interface IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeK
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
-    /// <summary>Checks the active snapshot and operation at each bounded path-window handoff.</summary>
-    void ValidatePathWindow(
-        GraphExecutionScope execution,
-        CancellationToken cancellationToken
-    );
-
     /// <summary>Gets the complete participating node sources whose native rows establish canonical identity.</summary>
     IReadOnlyList<GraphSourceDescriptor> NodeSources { get; }
 
     /// <summary>Gets the complete original edge sources used by this qualified graph definition.</summary>
     IReadOnlyList<GraphSourceDescriptor> EdgeSources { get; }
+
+    /// <summary>Checks the active snapshot and operation at each bounded path-window handoff.</summary>
+    void ValidatePathWindow(
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Borrows selected-feature IO from this exact initialized structural operation owner.</summary>
     IGraphFeatureReadSource<TNodeKey> Features(

@@ -27,11 +27,17 @@ public sealed class ProviderNamedEdgeBatchTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        var operation = host.Graph<BatchGraph>().InGraph(1L).Mutations().AddNamedEdges(Inputs(false));
+        var operation = host
+            .Graph<BatchGraph>()
+            .InGraph(1L)
+            .Mutations()
+            .AddNamedEdges(Inputs(false));
 
         // Act
         var receipt = await operation.ExecuteAsync(cancellationToken);
-        var count = await host.Set<BatchEdge>().LongCountAsync(edge => edge.Scope == 1, cancellationToken);
+        var count = await host
+            .Set<BatchEdge>()
+            .LongCountAsync(edge => edge.Scope == 1, cancellationToken);
 
         // Assert
         Assert.Equal(128, receipt.Added);
@@ -54,18 +60,30 @@ public sealed class ProviderNamedEdgeBatchTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        var operation = host.Graph<BatchGraph>().InGraph(1L).Mutations().AddNamedEdges(Inputs(true));
+        var operation = host
+            .Graph<BatchGraph>()
+            .InGraph(1L)
+            .Mutations()
+            .AddNamedEdges(Inputs(true));
 
         // Act
         var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(cancellationToken));
-        var stored = await host.Set<BatchEdge>().AsNoTracking().ToListAsync(cancellationToken);
+        var stored = await host
+            .Set<BatchEdge>()
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
             GraphMutationRejectionReason.IdentityConflict,
-            Assert.IsType<GraphMutationRejectedException>(failure).Reason);
+            Assert.IsType<GraphMutationRejectedException>(failure)
+                .Reason);
 
-        Assert.Equal(2, Assert.Single(stored).Scope);
+        Assert.Equal(
+            2,
+            Assert.Single(stored)
+                .Scope);
+
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
@@ -84,17 +102,30 @@ public sealed class ProviderNamedEdgeBatchTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        var writer = host.Graph<BatchGraph>().InGraph(1L).Mutations();
-        await writer.AddNamedEdges(Inputs(false)).ExecuteAsync(cancellationToken);
+        var writer = host
+            .Graph<BatchGraph>()
+            .InGraph(1L)
+            .Mutations();
+
+        await writer
+            .AddNamedEdges(Inputs(false))
+            .ExecuteAsync(cancellationToken);
+
         var selection = writer.EdgesWhere(edge => edge.Source == 1);
 
         // Act
         var receipt = await selection.RemoveAsync(cancellationToken);
-        var stored = await host.Set<BatchEdge>().AsNoTracking().ToListAsync(cancellationToken);
+        var stored = await host
+            .Set<BatchEdge>()
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(128, receipt.Removed);
-        Assert.Equal(2, Assert.Single(stored).Scope);
+        Assert.Equal(
+            2,
+            Assert.Single(stored)
+                .Scope);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -132,12 +163,21 @@ public sealed class ProviderNamedEdgeBatchTests
             """;
 
         await host.Database.ExecuteSqlRawAsync(trigger, cancellationToken);
-        var writer = host.Graph<BatchGraph>().InGraph(1L).Mutations();
+        var writer = host
+            .Graph<BatchGraph>()
+            .InGraph(1L)
+            .Mutations();
+
         NamedEdgeInput<long, long>[] inputs = [new(11, new EdgeInput<long>(1, 2)), new(12, new EdgeInput<long>(1, 2))];
 
         // Act
-        var receipt = await writer.AddNamedEdges(inputs).ExecuteAsync(cancellationToken);
-        var count = await host.Set<BatchEdge>().LongCountAsync(edge => edge.Scope == 1, cancellationToken);
+        var receipt = await writer
+            .AddNamedEdges(inputs)
+            .ExecuteAsync(cancellationToken);
+
+        var count = await host
+            .Set<BatchEdge>()
+            .LongCountAsync(edge => edge.Scope == 1, cancellationToken);
 
         // Assert
         Assert.Equal(1, receipt.Added);
@@ -162,9 +202,16 @@ public sealed class ProviderNamedEdgeBatchTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        var writer = host.Graph<BatchGraph>().InGraph(1L).Mutations();
+        var writer = host
+            .Graph<BatchGraph>()
+            .InGraph(1L)
+            .Mutations();
+
         NamedEdgeInput<long, long>[] inputs = [new(11, new EdgeInput<long>(1, 2)), new(12, new EdgeInput<long>(1, 2))];
-        await writer.AddNamedEdges(inputs).ExecuteAsync(cancellationToken);
+        await writer
+            .AddNamedEdges(inputs)
+            .ExecuteAsync(cancellationToken);
+
         var trigger = database.Target.IsSqlite
             ? """
             CREATE TRIGGER remove_peer AFTER DELETE ON "BatchEdge" WHEN OLD."Scope" = 1
@@ -185,12 +232,21 @@ public sealed class ProviderNamedEdgeBatchTests
         await host.Database.ExecuteSqlRawAsync(trigger, cancellationToken);
 
         // Act
-        var receipt = await writer.EdgesWhere(edge => edge.Source == 1).RemoveAsync(cancellationToken);
-        var stored = await host.Set<BatchEdge>().AsNoTracking().ToListAsync(cancellationToken);
+        var receipt = await writer
+            .EdgesWhere(edge => edge.Source == 1)
+            .RemoveAsync(cancellationToken);
+
+        var stored = await host
+            .Set<BatchEdge>()
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, receipt.Removed);
-        Assert.Equal(2, Assert.Single(stored).Scope);
+        Assert.Equal(
+            2,
+            Assert.Single(stored)
+                .Scope);
     }
 
     private static IEnumerable<NamedEdgeInput<long, long>> Inputs(
@@ -206,7 +262,11 @@ public sealed class ProviderNamedEdgeBatchTests
             yield return new NamedEdgeInput<long, long>(index, edge);
         }
 
-        yield return new NamedEdgeInput<long, long>(1, conflict ? new EdgeInput<long>(2, 1) : edge);
+        yield return new NamedEdgeInput<long, long>(
+            1,
+            conflict
+                ? new EdgeInput<long>(2, 1)
+                : edge);
     }
 
     private static async Task SeedAsync(
@@ -218,11 +278,30 @@ public sealed class ProviderNamedEdgeBatchTests
         for (var scope = 1; scope <= 2; scope++)
         {
             host.Add(new PairInstance { Id = scope });
-            host.Add(new BatchNode { Scope = scope, Id = 1 });
-            host.Add(new BatchNode { Scope = scope, Id = 2 });
+            host.Add(
+                new BatchNode
+                {
+                    Scope = scope,
+                    Id = 1,
+                });
+
+            host.Add(
+                new BatchNode
+                {
+                    Scope = scope,
+                    Id = 2,
+                });
         }
 
-        host.Add(new BatchEdge { Scope = 2, Id = 1, From = 2, To = 1 });
+        host.Add(
+            new BatchEdge
+            {
+                Scope = 2,
+                Id = 1,
+                From = 2,
+                To = 1,
+            });
+
         await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
@@ -237,14 +316,39 @@ public sealed class ProviderNamedEdgeBatchTests
             ModelBuilder model
         )
         {
-            model.Entity<PairInstance>().Property(row => row.Id).ValueGeneratedNever();
-            model.Entity<BatchNode>().HasKey(row => new { row.Scope, row.Id });
-            model.Entity<BatchEdge>().HasKey(row => new { row.Scope, row.Id });
+            model
+                .Entity<PairInstance>()
+                .Property(row => row.Id)
+                .ValueGeneratedNever();
+
+            model
+                .Entity<BatchNode>()
+                .HasKey(row => new
+                {
+                    row.Scope,
+                    row.Id,
+                });
+
+            model
+                .Entity<BatchEdge>()
+                .HasKey(row => new
+                {
+                    row.Scope,
+                    row.Id,
+                });
+
             model.HasGraph<BatchGraph>(graph =>
             {
-                graph.HasIdentity("providers.named-batch").IsDirected().IsMultigraph();
+                graph
+                    .HasIdentity("providers.named-batch")
+                    .IsDirected()
+                    .IsMultigraph();
+
                 graph.Instances<PairInstance>(instance => instance.HasGraphKey(row => row.Id));
-                graph.Nodes<BatchNode>(node => node.HasGraphKey(row => row.Scope).HasNodeKey(row => row.Id));
+                graph.Nodes<BatchNode>(node => node
+                    .HasGraphKey(row => row.Scope)
+                    .HasNodeKey(row => row.Id));
+
                 graph.Edges<BatchEdge>(edge => edge
                     .HasGraphKey(row => row.Scope)
                     .HasEdgeKey(row => row.Id)
@@ -259,15 +363,15 @@ public sealed class ProviderNamedEdgeBatchTests
 
     private sealed class BatchNode
     {
-        public long Scope { get; set; }
-        public long Id { get; set; }
+        public long Scope { get; init; }
+        public long Id { get; init; }
     }
 
     private sealed class BatchEdge
     {
-        public long Scope { get; set; }
-        public long Id { get; set; }
-        public long From { get; set; }
-        public long To { get; set; }
+        public long Scope { get; init; }
+        public long Id { get; init; }
+        public long From { get; init; }
+        public long To { get; init; }
     }
 }

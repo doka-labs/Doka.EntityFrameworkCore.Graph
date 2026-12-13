@@ -7,7 +7,6 @@ internal abstract partial class GraphRelationalMutationExecutor
         CancellationToken cancellationToken
     ) => RunAsync(
         selection.Binding,
-
         async (store, callbackCancellationToken) =>
         {
             await store
@@ -44,7 +43,9 @@ internal abstract partial class GraphRelationalMutationExecutor
 
             if (plan is not null
                 && store is GraphRelationalDbMutationStore native
-                && !await native.AllowsIndependentEdgesAsync(plan, callbackCancellationToken).ConfigureAwait(false))
+                && !await native
+                    .AllowsIndependentEdgesAsync(plan, callbackCancellationToken)
+                    .ConfigureAwait(false))
             {
                 plan = null;
             }
@@ -56,7 +57,8 @@ internal abstract partial class GraphRelationalMutationExecutor
                 .WithCancellation(callbackCancellationToken)
                 .ConfigureAwait(false))
             {
-                if (plan is not null && store is GraphRelationalDbMutationStore database)
+                if (plan is not null
+                    && store is GraphRelationalDbMutationStore database)
                 {
                     await database
                         .DeleteSelectionAsync(plan, page, selection.Binding.Graph.Key, callbackCancellationToken)

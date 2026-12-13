@@ -141,7 +141,10 @@ internal abstract partial class GraphRelationalMutationExecutor
             if (request is { Named: true, Mapping: null }
                 && store is GraphRelationalDbMutationStore { SupportsNamedPageInsert: true } database
                 && GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>.TryCreate(
-                    request.Binding, store.Execution, _active?.Direct is not null, database) is { } named
+                    request.Binding,
+                    store.Execution,
+                    _active?.Direct is not null,
+                    database) is { } named
                 && await database
                     .AllowsIndependentEdgesAsync(named.Plan, callbackCancellationToken)
                     .ConfigureAwait(false))
@@ -158,11 +161,16 @@ internal abstract partial class GraphRelationalMutationExecutor
 
                     if (named.Append(input.Key.Value, input.Structure))
                     {
-                        await named.FlushAsync(callbackCancellationToken).ConfigureAwait(false);
+                        await named
+                            .FlushAsync(callbackCancellationToken)
+                            .ConfigureAwait(false);
                     }
                 }
 
-                await named.FlushAsync(callbackCancellationToken).ConfigureAwait(false);
+                await named
+                    .FlushAsync(callbackCancellationToken)
+                    .ConfigureAwait(false);
+
                 added = named.Added;
                 present = named.Present;
 

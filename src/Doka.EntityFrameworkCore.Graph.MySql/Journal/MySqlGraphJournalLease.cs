@@ -25,12 +25,16 @@ internal sealed partial class MySqlGraphJournalLease : IAsyncDisposable
     /// <summary>Gets the unconverted graph key bound by the exclusive instance read.</summary>
     internal object GraphKey { get; }
 
-    internal bool Covers(GraphSourceDescriptor source) =>
-        ReferenceEquals(source, _node) || ReferenceEquals(source, _edge);
+    internal bool Covers(
+        GraphSourceDescriptor source
+    ) => ReferenceEquals(source, _node) || ReferenceEquals(source, _edge);
 
-    internal void Validate(MySqlGraphMutationScope scope)
+    internal void Validate(
+        MySqlGraphMutationScope scope
+    )
     {
-        if (!ReferenceEquals(scope, _frame) || !ReferenceEquals(scope.Journal, this))
+        if (!ReferenceEquals(scope, _frame)
+            || !ReferenceEquals(scope.Journal, this))
         {
             throw Invalid("The journal belongs to a different operation.");
         }
@@ -38,6 +42,7 @@ internal sealed partial class MySqlGraphJournalLease : IAsyncDisposable
         scope.Lease.ValidateNativeTransaction();
     }
 
-    private static GraphMutationRejectedException Invalid(string message) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    private static GraphMutationRejectedException Invalid(
+        string message
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

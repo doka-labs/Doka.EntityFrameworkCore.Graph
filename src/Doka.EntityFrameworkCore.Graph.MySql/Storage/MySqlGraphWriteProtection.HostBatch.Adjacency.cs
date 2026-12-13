@@ -29,14 +29,19 @@ internal sealed partial class MySqlGraphWriteProtection
                 };
 
                 var offset = start;
-                var selection = _population.PageSelection(count, (index, property) =>
-                {
-                    var value = EdgeAt(plan, offset + index).Value(property, original: false);
-                    var name = "k" + parameters.Count.ToString(CultureInfo.InvariantCulture);
-                    parameters.Add(new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, false));
+                var selection = _population.PageSelection(
+                    count,
+                    (index, property) =>
+                    {
+                        var value = EdgeAt(plan, offset + index)
+                            .Value(property, original: false);
 
-                    return "@" + name;
-                });
+                        var name = "k" + parameters.Count.ToString(CultureInfo.InvariantCulture);
+                        parameters.Add(
+                            new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, false));
+
+                        return "@" + name;
+                    });
 
                 var sql = $$"""
                     SELECT 1 FROM {{_edges.Address}} AS dg_original FORCE INDEX (PRIMARY)
@@ -44,7 +49,9 @@ internal sealed partial class MySqlGraphWriteProtection
                     ORDER BY {{first}}, {{second}} LOCK IN SHARE MODE
                     """;
 
-                await ProtectPageAsync(sql, parameters, cancellationToken).ConfigureAwait(false);
+                await ProtectPageAsync(sql, parameters, cancellationToken)
+                    .ConfigureAwait(false);
+
                 start += count;
             }
         }
@@ -73,12 +80,16 @@ internal sealed partial class MySqlGraphWriteProtection
 
                 // WHY: Let the admitted EF insert report its own duplicate-key failure. The point
                 // algorithm also protects existing rows without changing the Host exception contract.
-                while (await native.ReadAsync(cancellationToken).ConfigureAwait(false))
+                while (await native
+                    .ReadAsync(cancellationToken)
+                    .ConfigureAwait(false))
                 {
                     frame.Execution.AcquireTransition();
                 }
 
-                if (await native.NextResultAsync(cancellationToken).ConfigureAwait(false))
+                if (await native
+                    .NextResultAsync(cancellationToken)
+                    .ConfigureAwait(false))
                 {
                     throw Invariant("A Host lock returned an additional result set.");
                 }
@@ -112,18 +123,22 @@ internal sealed partial class MySqlGraphWriteProtection
             var generations = _owner.GenerationState.Generations;
 
             // WHY: The retained generation order is fixed by the locked header throughout this save.
+            // The indexable generation list follows the loop rule for collections that are not arrays.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var generation = 0; generation < generations.Count; generation++)
             {
                 for (var start = 0; start < EdgeCount;)
                 {
                     var count = Math.Min(GraphAdjacencyMaintenance.OnlineBatchSize, EdgeCount - start);
                     var offset = start;
-                    await MySqlGraphSetPopulation.InsertPageAsync(
+                    await MySqlGraphSetPopulation
+                        .InsertPageAsync(
                             _owner,
                             _population,
                             generations[generation],
                             count,
-                            (index, property) => EdgeAt(plan, offset + index).FinalValue(property, attempt),
+                            (index, property) => EdgeAt(plan, offset + index)
+                                .FinalValue(property, attempt),
                             cancellationToken)
                         .ConfigureAwait(false);
 

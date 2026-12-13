@@ -110,12 +110,17 @@ public sealed partial class GraphExtendedEdgeMutationTests
 
         // WHY: One full page and one tail preserve input order without a separate round trip per edge.
         var staging = database.Probe.Commands.Where(command => command.Sql.Contains("bulk", StringComparison.Ordinal));
-        var commands = staging.Select(command => command.Sql).ToArray();
+        var commands = staging
+            .Select(command => command.Sql)
+            .ToArray();
+
         Assert.Equal(2, commands.Count(sql => sql.StartsWith("INSERT INTO", StringComparison.Ordinal)));
         Assert.Equal(2, commands.Count(sql => sql.StartsWith("SELECT `ordinal`,", StringComparison.Ordinal)));
 
-        Assert.Equal(2, database.Probe.Commands.Count(command =>
-            command.Sql.StartsWith("INSERT INTO `ExtendedEdges`", StringComparison.Ordinal)));
+        Assert.Equal(
+            2,
+            database.Probe.Commands.Count(command =>
+                command.Sql.StartsWith("INSERT INTO `ExtendedEdges`", StringComparison.Ordinal)));
 
         Assert.Equal(1, enumerations);
         Assert.Contains(
@@ -154,21 +159,32 @@ public sealed partial class GraphExtendedEdgeMutationTests
         await using var host = database.CreateContext();
         await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var writer = host.Graph<ExtendedGraph>().InGraph(7L).Mutations();
-        var inputs = Enumerable.Range(1, 128)
+        var writer = host
+            .Graph<ExtendedGraph>()
+            .InGraph(7L)
+            .Mutations();
+
+        var inputs = Enumerable
+            .Range(1, 128)
             .Select(key => new NamedEdgeInput<long, long>(key, new EdgeInput<long>(1, 2)))
             .Append(new NamedEdgeInput<long, long>(1, new EdgeInput<long>(2, 1)));
 
         using var observation = database.Probe.Observe();
 
         // Act
-        var failure = await Record.ExceptionAsync(() => writer.AddNamedEdges(inputs).ExecuteAsync(cancellationToken));
-        var stored = await host.Set<ExtendedEdge>().LongCountAsync(cancellationToken);
+        var failure = await Record.ExceptionAsync(() => writer
+            .AddNamedEdges(inputs)
+            .ExecuteAsync(cancellationToken));
+
+        var stored = await host
+            .Set<ExtendedEdge>()
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
             GraphMutationRejectionReason.IdentityConflict,
-            Assert.IsType<GraphMutationRejectedException>(failure).Reason);
+            Assert.IsType<GraphMutationRejectedException>(failure)
+                .Reason);
 
         Assert.Single(
             database.Probe.Commands,

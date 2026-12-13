@@ -4,23 +4,30 @@ namespace Doka.Graph.Testing;
 internal static class GraphPathWindowScenario
 {
     internal static readonly GraphDurations Duration = new("travel");
-    internal static readonly GraphCosts<long> Price = GraphCosts.Int64("price");
+    internal static readonly GraphCosts<long> PriceCosts = GraphCosts.Int64("price");
 
     internal static void Configure(
         ModelBuilder model
     )
     {
-        model.Entity<Instance>().ToTable("WindowInstances")
-            .Property(row => row.Id).ValueGeneratedNever();
+        model
+            .Entity<Instance>()
+            .ToTable("WindowInstances")
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
 
-        model.Entity<Node>().ToTable("WindowNodes")
+        model
+            .Entity<Node>()
+            .ToTable("WindowNodes")
             .HasKey(row => new
             {
                 row.Scope,
                 row.Id,
             });
 
-        model.Entity<Edge>().ToTable("WindowEdges")
+        model
+            .Entity<Edge>()
+            .ToTable("WindowEdges")
             .HasKey(row => new
             {
                 row.Scope,
@@ -30,15 +37,21 @@ internal static class GraphPathWindowScenario
 
         model.HasGraph<WindowGraph>(graph =>
         {
-            graph.IsDirected().AllowSelfEdges();
+            graph
+                .IsDirected()
+                .AllowSelfEdges();
+
             graph.Instances<Instance>(instance => instance.HasGraphKey(row => row.Id));
-            graph.Nodes<Node>(node => node.HasGraphKey(row => row.Scope).HasNodeKey(row => row.Id));
+            graph.Nodes<Node>(node => node
+                .HasGraphKey(row => row.Scope)
+                .HasNodeKey(row => row.Id));
+
             graph.Edges<Edge>(edge => edge
                 .HasGraphKey(row => row.Scope)
                 .HasSource(row => row.Origin)
                 .HasTarget(row => row.Destination)
                 .Durations(Duration, duration => duration.Read(row => TimeSpan.FromTicks(row.Price)))
-                .Costs(Price, cost => cost.Read(row => row.Price)));
+                .Costs(PriceCosts, cost => cost.Read(row => row.Price)));
         });
     }
 

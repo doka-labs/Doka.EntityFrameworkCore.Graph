@@ -5,11 +5,6 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor, IGraphAdjacencyMaintenanceExecutor
 {
     /// <inheritdoc />
-    internal override bool HasMappedChangeJournal(IModel model, string identity) =>
-        model.FindAnnotation(MySqlGraphJournalDefinition.OwnerAnnotation)?.Value is string owner
-        && owner == identity && model.FindAnnotation(MySqlGraphJournalDefinition.AnnotationName)?.Value is string;
-
-    /// <inheritdoc />
     internal override string ProviderName => MySqlGraphOperationQualification.ProviderName;
 
     /// <inheritdoc />
@@ -59,6 +54,16 @@ internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor
         where TEdgeKey : notnull => MySqlGraphAdjacencyRebuild.RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
         binding,
         cancellationToken);
+
+    /// <inheritdoc />
+    internal override bool HasMappedChangeJournal(
+        IModel model,
+        string identity
+    ) => model.FindAnnotation(MySqlGraphJournalDefinition.OwnerAnnotation)
+            ?.Value is string owner
+        && owner == identity
+        && model.FindAnnotation(MySqlGraphJournalDefinition.AnnotationName)
+            ?.Value is string;
 
     /// <inheritdoc />
     protected override GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(

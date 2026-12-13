@@ -43,7 +43,12 @@ public class WeightedBenchmarks : NativeBenchmarkCase
             {
                 foreach (var domain in domains)
                 {
-                    var scenario = new Scenario { Domain = domain, Strategy = strategy };
+                    var scenario = new Scenario
+                    {
+                        Domain = domain,
+                        Strategy = strategy,
+                    };
+
                     yield return scenario;
                     yield return scenario with { PrefetchSources = 2 };
                 }
@@ -52,38 +57,40 @@ public class WeightedBenchmarks : NativeBenchmarkCase
             // WHY: Do not multiply the scaled public path by unrelated internal comparison flags.
             foreach (var size in new[] { 8, 32, 128 })
             {
-                yield return new Scenario { Domain = "chain", Size = size };
-                yield return new Scenario { Domain = "cycle", Size = size };
-                yield return new Scenario { Domain = "irrelevant", Size = size };
-                yield return new Scenario { Domain = "hop-tie", Size = size };
+                yield return new Scenario
+                {
+                    Domain = "chain",
+                    Size = size,
+                };
+
+                yield return new Scenario
+                {
+                    Domain = "cycle",
+                    Size = size,
+                };
+
+                yield return new Scenario
+                {
+                    Domain = "irrelevant",
+                    Size = size,
+                };
+
+                yield return new Scenario
+                {
+                    Domain = "hop-tie",
+                    Size = size,
+                };
             }
 
             foreach (var size in new[] { 1, 128, 129, 1024 })
             {
-                yield return new Scenario { Domain = "direct", Size = size };
+                yield return new Scenario
+                {
+                    Domain = "direct",
+                    Size = size,
+                };
             }
         }
-    }
-
-    /// <summary>Describes a single input shared by the measured reference and candidate methods.</summary>
-    public sealed record Scenario
-    {
-        /// <summary>Gets the numeric domain or scale topology.</summary>
-        public required string Domain { get; init; }
-
-        /// <summary>Gets the strategy selection for the original comparison grid.</summary>
-        public string Strategy { get; init; } = "IndexedFrontier";
-
-        /// <summary>Gets the number of sources prefetched in the original comparison grid.</summary>
-        public int PrefetchSources { get; init; }
-
-        /// <summary>Gets the chain length before optional cycle or tie edges, or zero for the original grid.</summary>
-        public int Size { get; init; }
-
-        /// <inheritdoc />
-        public override string ToString() => Size > 0
-            ? FormattableString.Invariant($"{Domain}-{Size}")
-            : FormattableString.Invariant($"{Domain}-{Strategy}-{PrefetchSources}");
     }
 
     private protected override async Task VerifyAsync(
@@ -187,7 +194,10 @@ public class WeightedBenchmarks : NativeBenchmarkCase
     )
     {
         var target = Input.Size + 1L;
-        var last = Domain == "irrelevant" ? target + 1 : target;
+        var last = Domain == "irrelevant"
+            ? target + 1
+            : target;
+
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
 
         for (var node = 1L; node <= last; node++)
@@ -203,7 +213,14 @@ public class WeightedBenchmarks : NativeBenchmarkCase
         // to one on every edge, including the suffix beyond the direct target.
         for (var edge = 1L; edge < target; edge++)
         {
-            await AddAsync(edge, edge, edge + 1, edge % 2 == 1 ? 2L : -1L, cancellationToken);
+            await AddAsync(
+                edge,
+                edge,
+                edge + 1,
+                edge % 2 == 1
+                    ? 2L
+                    : -1L,
+                cancellationToken);
         }
 
         switch (Domain)
@@ -279,7 +296,11 @@ public class WeightedBenchmarks : NativeBenchmarkCase
             {
                 var result = await graph
                     .WithCosts(GraphBenchmarkModel.LongCost)
-                    .PathsBetween(1L, Domain == "direct" ? 2L : 4L)
+                    .PathsBetween(
+                        1L,
+                        Domain == "direct"
+                            ? 2L
+                            : 4L)
                     .MinimumAsync(
                         cancellationToken: callbackCancellationToken);
 
@@ -344,6 +365,27 @@ public class WeightedBenchmarks : NativeBenchmarkCase
         },
         cancellationToken
     );
+
+    /// <summary>Describes a single input shared by the measured reference and candidate methods.</summary>
+    public sealed record Scenario
+    {
+        /// <summary>Gets the numeric domain or scale topology.</summary>
+        public required string Domain { get; init; }
+
+        /// <summary>Gets the strategy selection for the original comparison grid.</summary>
+        public string Strategy { get; init; } = "IndexedFrontier";
+
+        /// <summary>Gets the number of sources prefetched in the original comparison grid.</summary>
+        public int PrefetchSources { get; init; }
+
+        /// <summary>Gets the chain length before optional cycle or tie edges, or zero for the original grid.</summary>
+        public int Size { get; init; }
+
+        /// <inheritdoc />
+        public override string ToString() => Size > 0
+            ? FormattableString.Invariant($"{Domain}-{Size}")
+            : FormattableString.Invariant($"{Domain}-{Strategy}-{PrefetchSources}");
+    }
 
     private readonly record struct CostObservation(
         GraphSignedCostOutcome Outcome,

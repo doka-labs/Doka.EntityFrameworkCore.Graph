@@ -214,6 +214,9 @@ internal sealed partial class MySqlGraphNativeProtectionRead
 
     private void RequireTableOwner(
         MySqlGraphMutationScope scope,
+
+        // WHY: The caller presents the table it will use; the check rejects one that is not this read's own.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
         MySqlGraphMutationTable table
     )
     {

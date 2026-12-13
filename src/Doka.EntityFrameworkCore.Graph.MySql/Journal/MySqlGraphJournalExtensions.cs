@@ -6,7 +6,9 @@ public static class MySqlGraphJournalExtensions
 {
     /// <summary>Provides the journal migration operations for a MariaDB host.</summary>
     /// <param name="migrationBuilder">The migration that owns the physical graph tables.</param>
-    extension(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder migrationBuilder)
+    extension(
+        MigrationBuilder migrationBuilder
+    )
     {
         /// <summary>Creates the private journal tables and nine transactional change triggers.</summary>
         /// <param name="definition">The physical mapping of the existing graph.</param>
@@ -19,7 +21,9 @@ public static class MySqlGraphJournalExtensions
         /// All writers must enforce foreign keys and uniqueness. Reserve the private tables and
         /// triggers for Graph. Do not truncate, shadow or alter participating tables during use.
         /// </remarks>
-        public void InstallGraphJournal(MySqlGraphJournalDefinition definition)
+        public void InstallGraphJournal(
+            MySqlGraphJournalDefinition definition
+        )
         {
             ArgumentNullException.ThrowIfNull(migrationBuilder);
             ArgumentNullException.ThrowIfNull(definition);
@@ -32,7 +36,9 @@ public static class MySqlGraphJournalExtensions
 
         /// <summary>Drops the triggers before the journal tables during exclusive schema maintenance.</summary>
         /// <param name="definition">The definition used during installation.</param>
-        public void RemoveGraphJournal(MySqlGraphJournalDefinition definition)
+        public void RemoveGraphJournal(
+            MySqlGraphJournalDefinition definition
+        )
         {
             ArgumentNullException.ThrowIfNull(migrationBuilder);
             ArgumentNullException.ThrowIfNull(definition);

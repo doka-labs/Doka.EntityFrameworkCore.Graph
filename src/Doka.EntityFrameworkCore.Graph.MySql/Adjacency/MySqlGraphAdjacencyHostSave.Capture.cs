@@ -18,17 +18,20 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
         var guard = _guard;
 
-        if (_captureDirect && guard is null && _plan.Domains.Count == 0
+        if (_captureDirect
+            && guard is null
+            && _plan.Domains.Count == 0
             && _plan.Entries is [{ State: EntityState.Deleted } entryToRemove]
-            && _envelopes is [var owner] && owner.DependentSources.Count == 0
+            && _envelopes is [{ DependentSources.Count: 0, Binding.Descriptor.Adjacency: null } owner]
             && ReferenceEquals(_scope.Binding.Descriptor, owner.Binding.Descriptor)
-            && owner.Binding.Descriptor.Adjacency is null
             && owner.Protection.BindHostBatch(_plan, removal: true) is { } batch)
         {
             Retain(1);
             var pair = new (string Source, string Target)[1];
 
-            if (await batch.CaptureRemovalAsync(entryToRemove, pair, cancellationToken).ConfigureAwait(false))
+            if (await batch
+                .CaptureRemovalAsync(entryToRemove, pair, cancellationToken)
+                .ConfigureAwait(false))
             {
                 _verifiedRemoval = pair;
 
@@ -95,7 +98,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         {
             var entry = _plan.Entries[entryIndex];
 
-            if (_preparedAdditions is not null && MySqlGraphWriteProtection.HostBatch.IsEdge(entry))
+            if (_preparedAdditions is not null
+                && MySqlGraphWriteProtection.HostBatch.IsEdge(entry))
             {
                 continue;
             }

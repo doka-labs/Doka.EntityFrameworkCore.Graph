@@ -9,7 +9,7 @@ internal sealed class IndexReadTrace : DbCommandInterceptor
         DbCommand command,
         CommandEventData eventData,
         InterceptionResult<DbDataReader> result,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         Reads.Add(command.CommandText);

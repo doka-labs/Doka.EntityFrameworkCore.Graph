@@ -90,7 +90,8 @@ internal static partial class GraphModelCompiler
 
                 journal.ConfigureJournal((IMutableModel)model, descriptor, requireMariaDb: true);
             }
-            else if (definition.Declaration.PreferChangeJournal && policy is IGraphChangeJournalPolicy optional)
+            else if (definition.Declaration.PreferChangeJournal
+                && policy is IGraphChangeJournalPolicy optional)
             {
                 optional.ConfigureJournal((IMutableModel)model, descriptor, requireMariaDb: false);
             }

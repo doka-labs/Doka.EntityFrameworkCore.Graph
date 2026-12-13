@@ -37,7 +37,9 @@ public sealed partial class GraphMutationGroupTests
             },
             cancellationToken);
 
-        var stored = await host.Set<NativeEdge>().CountAsync(cancellationToken);
+        var stored = await host
+            .Set<NativeEdge>()
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2L, receipt.CompletedOperationCount);
@@ -52,7 +54,9 @@ public sealed partial class GraphMutationGroupTests
     {
         private readonly string _rangePrefix;
 
-        internal NodeScopeCapture(bool mariaDb)
+        internal NodeScopeCapture(
+            bool mariaDb
+        )
         {
             // WHY: The MySQL range plan preserves multi-range costing with USE. MariaDB requires FORCE.
             _rangePrefix = mariaDb
@@ -73,7 +77,10 @@ public sealed partial class GraphMutationGroupTests
         )
         {
             if (command.CommandText.Contains("FROM information_schema.STATISTICS", StringComparison.Ordinal)
-                && command.Parameters.Cast<DbParameter>().Any(parameter => parameter.Value is "NativeNodes"))
+                && command
+                    .Parameters
+                    .Cast<DbParameter>()
+                    .Any(parameter => parameter.Value is "NativeNodes"))
             {
                 if (Ranges is 0)
                 {

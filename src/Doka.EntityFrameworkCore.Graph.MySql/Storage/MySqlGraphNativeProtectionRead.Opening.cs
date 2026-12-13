@@ -124,7 +124,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 selected.Keys.ToArray(),
                 alternative?.Keys.ToArray());
 
-            var facts = await scope.GetRuntimeFactsAsync(cancellationToken)
+            var facts = await scope
+                .GetRuntimeFactsAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             var projection = locking is MySqlGraphWriterLock.Share
@@ -133,9 +134,11 @@ internal sealed partial class MySqlGraphNativeProtectionRead
 
             // WHY: A scope barrier consumes no original values. Metered or observed scans must
             // still charge each record. Only a separate instance barrier can replace the full scan.
-            var unmeteredScope = scopeOnly && (facts.IsMariaDb || scope.Journal is not null)
+            var unmeteredScope = scopeOnly
+                && (facts.IsMariaDb || scope.Journal is not null)
                 && locking is MySqlGraphWriterLock.Update
-                && alternative is null && comparisons is null
+                && alternative is null
+                && comparisons is null
                 && scope.Execution is
                 {
                     HasElapsedTimeLimit: false, RemainingTransitions: null, RemainingRetainedRecords: null,
@@ -153,7 +156,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead
             // component before publishing its locator. No other read borrows this proof.
             var index = read._journal is not null
                 && prefix is [var coordinate]
-                && table.Metadata.FindPrimaryKey()?.Properties is [var first, ..]
+                && table.Metadata.FindPrimaryKey()
+                    ?.Properties is [var first, ..]
                 && ReferenceEquals(first, coordinate)
                     ? "PRIMARY"
                     : await MySqlGraphNativeIndexQualification
@@ -388,7 +392,9 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         return ForceQualifiedIndex(facts);
     }
 
-    private static bool ForceQualifiedIndex(MySqlGraphRuntimeFacts facts)
+    private static bool ForceQualifiedIndex(
+        MySqlGraphRuntimeFacts facts
+    )
     {
         // WHY: MySQL FORCE INDEX can skip multi-range costing and choose a full index scan,
         // retaining foreign next-key locks. USE preserves the qualified index allowlist without

@@ -7,19 +7,19 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
     where TEdgeKey : notnull
 {
     private const int Capacity = 128;
+    private readonly HashSet<TNodeKey> _available = [];
     private readonly GraphMutationBinding<TGraphKey> _binding;
-    private readonly IGraphNamedEdgeTransport _transport;
+    private readonly GraphRelationalMutationTable _edges;
+    private readonly IProperty _from;
+    private readonly List<(TEdgeKey Key, EdgeInput<TNodeKey> Structure)> _inputs = [];
+    private readonly IProperty _node;
+    private readonly IProperty _nodeScope;
+    private readonly GraphRelationalMutationTable _nodes;
+    private readonly Dictionary<TEdgeKey, (TNodeKey From, TNodeKey To)> _originals = [];
     private readonly GraphIndependentEdgePlan _plan;
     private readonly ISqlGenerationHelper _sql;
-    private readonly GraphRelationalMutationTable _edges;
-    private readonly GraphRelationalMutationTable _nodes;
-    private readonly IProperty _nodeScope;
-    private readonly IProperty _node;
-    private readonly IProperty _from;
     private readonly IProperty _to;
-    private readonly List<(TEdgeKey Key, EdgeInput<TNodeKey> Structure)> _inputs = [];
-    private readonly HashSet<TNodeKey> _available = [];
-    private readonly Dictionary<TEdgeKey, (TNodeKey From, TNodeKey To)> _originals = [];
+    private readonly IGraphNamedEdgeTransport _transport;
 
     private GraphNamedEdgeBatch(
         GraphMutationBinding<TGraphKey> binding,
@@ -74,10 +74,26 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
         if (GraphIndependentEdgePlan.Scalar(nodes.GraphKey) is not { } scope
             || GraphIndependentEdgePlan.Scalar(nodes.Key) is not { } node
             || nodes.Metadata.BaseType is not null
-            || nodes.Metadata.GetDerivedTypes().Any()
-            || GraphModelFactSelection.ImplicitPresenceProperties(nodes.Metadata).Count != 0
-            || nodes.Metadata.GetTableMappings().Count() != 1
-            || nodes.Metadata.GetTableMappings().Single().Table.EntityTypeMappings.Count() != 1)
+            || nodes
+                .Metadata
+                .GetDerivedTypes()
+                .Any()
+            || GraphModelFactSelection.ImplicitPresenceProperties(nodes.Metadata)
+                .Count
+            != 0
+            || nodes
+                .Metadata
+                .GetTableMappings()
+                .Count()
+            != 1
+            || nodes
+                .Metadata
+                .GetTableMappings()
+                .Single()
+                .Table
+                .EntityTypeMappings
+                .Count()
+            != 1)
         {
             return null;
         }
@@ -90,14 +106,21 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
             || plan.Source.CreationProperties.Any(column => assigned.Contains(column.Property.Metadata)
                 ? !column.CanAssignForNativeInsert
                 : !column.CanOmitForNativeInsert)
-            || assigned.Any(property =>
-                !plan.Source.CreationProperties.Any(item => item.Property.Metadata == property)))
+            || !assigned.All(property =>
+                plan.Source.CreationProperties.Any(item => item.Property.Metadata == property)))
         {
             return null;
         }
 
         return new GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>(
-            binding, transport, plan, nodes, scope, node, from, to);
+            binding,
+            transport,
+            plan,
+            nodes,
+            scope,
+            node,
+            from,
+            to);
     }
 
     /// <summary>Returns true when the bounded page is ready for application.</summary>
@@ -123,13 +146,21 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
         _available.Clear();
         _originals.Clear();
         var query = EdgeQuery();
-        await _transport.ReadNamedAsync(query, CaptureEdge, cancellationToken).ConfigureAwait(false);
-        await _transport.ReadNamedAsync(NodeQuery(), CaptureNode, cancellationToken).ConfigureAwait(false);
+        await _transport
+            .ReadNamedAsync(query, CaptureEdge, cancellationToken)
+            .ConfigureAwait(false);
+
+        await _transport
+            .ReadNamedAsync(NodeQuery(), CaptureNode, cancellationToken)
+            .ConfigureAwait(false);
+
         var insert = PlanInsert(cancellationToken);
 
         if (insert is not null)
         {
-            var affected = await _transport.InsertNamedAsync(insert, cancellationToken).ConfigureAwait(false);
+            var affected = await _transport
+                .InsertNamedAsync(insert, cancellationToken)
+                .ConfigureAwait(false);
 
             if (affected != _inputs.Count)
             {
@@ -139,11 +170,17 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
             // WHY: Native output order and generated defaults provide no correlation guarantee.
             // Re-read by the actual supplied key and check both endpoints before publishing a receipt.
             _originals.Clear();
-            await _transport.ReadNamedAsync(query, CaptureEdge, cancellationToken).ConfigureAwait(false);
+            await _transport
+                .ReadNamedAsync(query, CaptureEdge, cancellationToken)
+                .ConfigureAwait(false);
 
+            // WHY: The page list is indexable; the index loop follows the loop rule for indexable
+            // collections that are not arrays.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _inputs.Count; index++)
             {
                 var (key, structure) = _inputs[index];
+
                 if (!_originals.TryGetValue(key, out var actual)
                     || !actual.Equals((structure.Source, structure.Target)))
                 {
@@ -169,13 +206,17 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
             var (key, structure) = _inputs[index];
             var kind = _binding.ResolveKind(structure);
 
-            if (!_available.Contains(structure.Source) || !_available.Contains(structure.Target))
+            if (!_available.Contains(structure.Source)
+                || !_available.Contains(structure.Target))
             {
                 throw new GraphReferenceException(GraphReferenceRole.Node, "A required endpoint node is absent.");
             }
 
-            _binding.Descriptor.Rules.ValidateEdge(kind, EqualityComparer<TNodeKey>.Default.Equals(
-                structure.Source, structure.Target));
+            _binding.Descriptor.Rules.ValidateEdge(
+                kind,
+                EqualityComparer<TNodeKey>.Default.Equals(
+                    structure.Source,
+                    structure.Target));
 
             var endpoints = (structure.Source, structure.Target);
             if (_originals.TryAdd(key, endpoints))
@@ -183,7 +224,8 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
                 // WHY: Compact missing originals in place without reordering first occurrences.
                 _inputs[count++] = (key, structure);
             }
-            else if (_originals[key].Equals(endpoints))
+            else if (_originals[key]
+                .Equals(endpoints))
             {
                 Present = checked(Present + 1);
             }
@@ -194,7 +236,8 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
                     // WHY: The native point writer checks the stored principals and self-loop policy
                     // before reporting a conflicting claim. The portable writer compares keys directly.
                     var stored = _originals[key];
-                    if (!_available.Contains(stored.From) || !_available.Contains(stored.To))
+                    if (!_available.Contains(stored.From)
+                        || !_available.Contains(stored.To))
                     {
                         throw new GraphReferenceException(
                             GraphReferenceRole.Node,
@@ -214,7 +257,9 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
 
         _inputs.RemoveRange(count, _inputs.Count - count);
 
-        return count == 0 ? null : InsertCommand();
+        return count == 0
+            ? null
+            : InsertCommand();
     }
 
     private GraphNamedEdgeCommand NodeQuery()

@@ -49,11 +49,10 @@ public sealed class ProviderJourneyTests
         var epoch = ProviderSeed.Epoch;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         var commands = new ProviderStructuralComparisonTests.CandidateCommands();
-        await using var host = database.CreateContext<ProviderContext>(
-            options => new ProviderContext(
-                new DbContextOptionsBuilder<ProviderContext>(options)
-                    .AddInterceptors(commands)
-                    .Options));
+        await using var host = database.CreateContext<ProviderContext>(options => new ProviderContext(
+            new DbContextOptionsBuilder<ProviderContext>(options)
+                .AddInterceptors(commands)
+                .Options));
 
         await ProviderSeed.InitializeAsync(
             host,
@@ -82,8 +81,12 @@ public sealed class ProviderJourneyTests
             {
                 profile[index] = new GraphDurationSection.Constant(
                     new GraphTimeWindow(
-                        index == 0 ? null : epoch.AddDays(index),
-                        index == profile.Length - 1 ? null : epoch.AddDays(index + 1)),
+                        index == 0
+                            ? null
+                            : epoch.AddDays(index),
+                        index == profile.Length - 1
+                            ? null
+                            : epoch.AddDays(index + 1)),
                     TimeSpan.FromSeconds(index + 1));
             }
 
@@ -95,7 +98,11 @@ public sealed class ProviderJourneyTests
         }
 
         var query = ProviderSeed
-            .Journey(host, durations: sections == 0 ? ProviderGraph.Fixed : ProviderGraph.Profile)
+            .Journey(
+                host,
+                durations: sections == 0
+                    ? ProviderGraph.Fixed
+                    : ProviderGraph.Profile)
             .DepartAt(epoch)
             .ArrivalNoLaterThan(epoch.AddSeconds(4));
 
@@ -113,7 +120,9 @@ public sealed class ProviderJourneyTests
         // WHY: One projection per expanded owner page (1 and 2). The later two visits to 2 still charge
         // their transitions and evaluate availability at different instants, but need no fresh profile rows.
         Assert.Equal(
-            sections == 0 ? 0 : 1 + (sections + 128) / 128,
+            sections == 0
+                ? 0
+                : 1 + (sections + 128) / 128,
             reads.Count(command => command.Sql.Contains("ProviderDurationSections", StringComparison.Ordinal)
                 && command.Sql.Contains("BaseDuration", StringComparison.Ordinal)));
     }

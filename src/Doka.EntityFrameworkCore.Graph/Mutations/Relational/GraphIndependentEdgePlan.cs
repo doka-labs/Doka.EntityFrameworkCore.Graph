@@ -22,7 +22,9 @@ internal sealed record GraphIndependentEdgePlan(
             || !GraphGeneratedBatchQualification.IsLocal(binding.HostBinding, binding.VersionPreconditions.Count)
             || binding.Descriptor.Sources.Any(source => GraphSourceScope.IsAuxiliary(source.Kind)
                 || source.Roles.Any(role => role.Kind is GraphRoleKind.SourceFilter)
-                || source.Metadata.GetDeclaredQueryFilters().Count != 0))
+                || source.Metadata.GetDeclaredQueryFilters()
+                    .Count
+                != 0))
         {
             return null;
         }
@@ -39,13 +41,30 @@ internal sealed record GraphIndependentEdgePlan(
             || !primary.Properties.Contains(edge)
             || primary.Properties.Any(property => property != graph && property != edge)
             || metadata.BaseType is not null
-            || metadata.GetDerivedTypes().Any()
+            || metadata
+                .GetDerivedTypes()
+                .Any()
             || metadata.FindDiscriminatorProperty() is not null
-            || GraphModelFactSelection.ImplicitPresenceProperties(metadata).Count != 0
-            || metadata.GetReferencingForeignKeys().Any()
-            || metadata.GetDeclaredTriggers().Any()
-            || metadata.GetTableMappings().Count() != 1
-            || metadata.GetTableMappings().Single().Table.EntityTypeMappings.Count() != 1)
+            || GraphModelFactSelection.ImplicitPresenceProperties(metadata)
+                .Count
+            != 0
+            || metadata
+                .GetReferencingForeignKeys()
+                .Any()
+            || metadata
+                .GetDeclaredTriggers()
+                .Any()
+            || metadata
+                .GetTableMappings()
+                .Count()
+            != 1
+            || metadata
+                .GetTableMappings()
+                .Single()
+                .Table
+                .EntityTypeMappings
+                .Count()
+            != 1)
         {
             return null;
         }
@@ -71,8 +90,9 @@ internal sealed record GraphIndependentEdgePlan(
         return !property.IsNullable
             && property.ClrType == key.CanonicalType
             && (property.ClrType == typeof(long) || property.ClrType == typeof(int))
-            && property.GetRelationalTypeMapping().Converter is null
-            ? property
-            : null;
+            && property.GetRelationalTypeMapping()
+                .Converter is null
+                ? property
+                : null;
     }
 }

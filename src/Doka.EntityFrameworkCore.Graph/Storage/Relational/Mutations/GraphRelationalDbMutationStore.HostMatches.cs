@@ -28,7 +28,8 @@ internal sealed partial class GraphRelationalDbMutationStore
                 RequireSource(row.Source);
                 var table = Table(row.Source);
 
-                if (end > start && command.Parameters.Count + table.Locator.Count + claims.Count > 900)
+                if (end > start
+                    && command.Parameters.Count + table.Locator.Count + claims.Count > 900)
                 {
                     break;
                 }
@@ -55,10 +56,16 @@ internal sealed partial class GraphRelationalDbMutationStore
             }
 
             command.CommandText = $$"""SELECT {{fields}}""";
-            var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            var reader = await command
+                .ExecuteReaderAsync(cancellationToken)
+                .ConfigureAwait(false);
+
             await using var readerDisposal = reader.ConfigureAwait(false);
 
-            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false) || reader.FieldCount != end - start)
+            if (!await reader
+                    .ReadAsync(cancellationToken)
+                    .ConfigureAwait(false)
+                || reader.FieldCount != end - start)
             {
                 throw Invariant("A Host comparison page lost its native result shape.");
             }
@@ -92,7 +99,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             if (!claims.TryGetValue(property, out var value)
                 || value is not (string or long or int or Guid)
                 || !Equals(value, row.Value(property))
-                || property.GetRelationalTypeMapping().Converter is not null)
+                || property.GetRelationalTypeMapping()
+                    .Converter is not null)
             {
                 return false;
             }

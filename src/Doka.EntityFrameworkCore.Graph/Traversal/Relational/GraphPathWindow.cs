@@ -18,8 +18,8 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
     private readonly IQueryable _nodes;
     private readonly Action<GraphExecutionScope, CancellationToken> _validate;
     private bool _descending;
-    private bool _disabled;
     private GraphTraversalDirection _direction;
+    private bool _disabled;
     private bool _observed;
     private TNodeKey _previous = default!;
     private GraphRelationalRows<Row>? _rows;
@@ -41,6 +41,14 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
         _validate = validate;
     }
 
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _rows?.Dispose();
+        _rows = null;
+        _disabled = true;
+    }
+
     /// <summary>Requires direct native identity, stable membership and the default unbounded solver.</summary>
     internal static GraphPathWindow<TNodeKey, TEdgeKey, TCost>? Create<TGraphKey>(
         GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -52,7 +60,7 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
         var binding = request.Binding;
 
         if (!GraphPathLayout.Supports(request, source)
-            || cost is not null && cost.ClrType != typeof(TCost))
+            || (cost is not null && cost.ClrType != typeof(TCost)))
         {
             return null;
         }
@@ -69,14 +77,6 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
             source.ValidatePathWindow);
     }
 
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        _rows?.Dispose();
-        _rows = null;
-        _disabled = true;
-    }
-
     /// <summary>Falls back when a range has no locality or splits the requested incident list.</summary>
     internal async ValueTask<Cursor?> TryOpenAsync(
         TNodeKey node,
@@ -85,8 +85,9 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
         CancellationToken cancellationToken
     )
     {
-        if (_disabled || execution is not
-            { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null })
+        if (_disabled
+            || execution is not
+                { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null })
         {
             return null;
         }
@@ -95,7 +96,8 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
 
         // WHY: One-hop searches should not pay for unrelated rows. Learn the scan direction from
         // actual expansions, including chains whose identifiers decrease along forward edges.
-        if (!_observed || direction != _direction)
+        if (!_observed
+            || direction != _direction)
         {
             _rows?.Dispose();
             _rows = null;
@@ -118,7 +120,8 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
 
             // WHY: Disconnected keys can turn read-ahead into repeated unrelated work.
             // Only continue a range at its boundary or beyond it, in the observed direction.
-            if (descending != _descending || Compare(_rows[^1].Anchor, node) > 0)
+            if (descending != _descending
+                || Compare(_rows[^1].Anchor, node) > 0)
             {
                 Dispose();
 
@@ -136,7 +139,8 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
 
         _validate(execution, cancellationToken);
 
-        if (_rows is { Count: > 0 } && Find(node) is { } range)
+        if (_rows is { Count: > 0 }
+            && Find(node) is { } range)
         {
             return new Cursor(this, execution, range);
         }
@@ -171,12 +175,15 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
 
         end = start;
 
-        while (end < rows.Count && Compare(rows[end].Anchor, node) == 0)
+        while (end < rows.Count
+            && Compare(rows[end].Anchor, node) == 0)
         {
             end++;
         }
 
-        return end == start || end == PageSize + 1 ? null : (start, end - start);
+        return end == start || end == PageSize + 1
+            ? null
+            : (start, end - start);
     }
 
     private int Compare(

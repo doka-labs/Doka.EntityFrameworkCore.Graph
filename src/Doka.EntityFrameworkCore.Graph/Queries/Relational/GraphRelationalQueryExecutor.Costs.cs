@@ -42,10 +42,11 @@ internal abstract partial class GraphRelationalQueryExecutor
             // WHY: Revisit improved labels only. Keep round order for bounded and partial searches because
             // expansion order determines the budget boundary and the observable exploratory result.
             var strategy = options.Algorithms?.CostStrategy
-                ?? (request.Signed && !request.Exploratory && options is
-                    { MaxElapsedTime: null, MaxExaminedTransitions: null, MaxRetainedSearchStates: null }
-                    ? GraphCostSearchStrategy.Worklist
-                    : GraphCostSearchStrategy.Reference);
+                ?? (request is { Signed: true, Exploratory: false }
+                    && options is
+                        { MaxElapsedTime: null, MaxExaminedTransitions: null, MaxRetainedSearchStates: null }
+                        ? GraphCostSearchStrategy.Worklist
+                        : GraphCostSearchStrategy.Reference);
 
             var diagnostics = options.Algorithms?.CostDiagnostics;
 

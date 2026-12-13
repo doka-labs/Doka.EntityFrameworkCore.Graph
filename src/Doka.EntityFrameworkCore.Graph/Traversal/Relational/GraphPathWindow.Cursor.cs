@@ -39,7 +39,10 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost>
 
                     // WHY: A descending seek reverses both index columns. Restore the ordinary
                     // ascending neighbor order within this one anchor before exposing its edges.
-                    var position = owner._descending ? range.Count - 1 - index : index;
+                    var position = owner._descending
+                        ? range.Count - 1 - index
+                        : index;
+
                     var row = owner._rows![range.Offset + position];
 
                     if (!row.Exists)
@@ -59,6 +62,7 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost>
                         EdgeKind.Directed,
                         reverse,
                         examinationAlreadyCharged: true);
+
                     _weighted?.Append(
                         row.Neighbor,
                         edge,
@@ -76,17 +80,6 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost>
             }
         }
 
-        ValueTask<GraphEdgeBatch<TNodeKey, TEdgeKey>?> IGraphEdgeCursor<TNodeKey, TEdgeKey>.ReadAsync(
-            CancellationToken cancellationToken
-        )
-        {
-            _owner._validate(_execution, cancellationToken);
-            var batch = _structural;
-            _structural = null;
-
-            return ValueTask.FromResult(batch);
-        }
-
         ValueTask<GraphCostEdgeBatch<TNodeKey, TEdgeKey, TCost>?>
             IGraphCostEdgeCursor<TNodeKey, TEdgeKey, TCost>.ReadAsync(
                 CancellationToken cancellationToken
@@ -95,6 +88,17 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost>
             _owner._validate(_execution, cancellationToken);
             var batch = _weighted;
             _weighted = null;
+
+            return ValueTask.FromResult(batch);
+        }
+
+        ValueTask<GraphEdgeBatch<TNodeKey, TEdgeKey>?> IGraphEdgeCursor<TNodeKey, TEdgeKey>.ReadAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            _owner._validate(_execution, cancellationToken);
+            var batch = _structural;
+            _structural = null;
 
             return ValueTask.FromResult(batch);
         }

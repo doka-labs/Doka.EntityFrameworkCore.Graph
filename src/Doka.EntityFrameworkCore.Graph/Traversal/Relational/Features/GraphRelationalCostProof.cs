@@ -34,7 +34,7 @@ internal static class GraphRelationalCostProof
 
         var body = expression.Body;
 
-        if (body is MemberExpression { Member.Name: nameof(Nullable<long>.Value), Expression: { } inner }
+        if (body is MemberExpression { Member.Name: nameof(Nullable<>.Value), Expression: { } inner }
             && Nullable.GetUnderlyingType(inner.Type) is not null)
         {
             body = inner;
@@ -61,10 +61,11 @@ internal static class GraphRelationalCostProof
         var storage = mapping.StoreTypeNameBase;
 
         return (type == typeof(long) && storage.Equals("bigint", StringComparison.OrdinalIgnoreCase))
-            || (type == typeof(decimal) && mapping.Precision is > 0 and <= 28
+            || (type == typeof(decimal)
+                && mapping.Precision is > 0 and <= 28
                 && storage.Equals("decimal", StringComparison.OrdinalIgnoreCase))
-            ? property
-            : null;
+                ? property
+                : null;
     }
 
     /// <summary>Retains missing endpoints and ambiguous ownership even when all costs are nonnegative.</summary>
@@ -94,11 +95,15 @@ internal static class GraphRelationalCostProof
         // correlated count for nullable inequality compensation.
         invalid = Expression.OrElse(
             invalid,
-            uniqueClaims ? Expression.LessThan(source.Claims, one) : Expression.NotEqual(source.Claims, one));
+            uniqueClaims
+                ? Expression.LessThan(source.Claims, one)
+                : Expression.NotEqual(source.Claims, one));
 
         invalid = Expression.OrElse(
             invalid,
-            uniqueClaims ? Expression.LessThan(target.Claims, one) : Expression.NotEqual(target.Claims, one));
+            uniqueClaims
+                ? Expression.LessThan(target.Claims, one)
+                : Expression.NotEqual(target.Claims, one));
 
         // WHY: With a single population Claims counts the exact endpoint relation. Across populations
         // a claim can name an alias, so separately require the specifically selected principal.

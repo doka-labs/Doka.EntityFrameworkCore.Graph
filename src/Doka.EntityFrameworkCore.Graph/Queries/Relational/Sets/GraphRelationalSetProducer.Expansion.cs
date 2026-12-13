@@ -19,20 +19,37 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         // WHY: Starting at length one preserves positive self pairs. A source with no outgoing step
         // cannot contribute even when its node disappeared or its last incoming edge changed.
         var projection = before.FirstHops(steps, pairs);
-        var count = await Tables.AppendSelectAsync(
-                CurrentAddress, pairs, projection, cancellationToken, before.Tables, steps.Tables)
+        var count = await Tables
+            .AppendSelectAsync(
+                CurrentAddress,
+                pairs,
+                projection,
+                cancellationToken,
+                before.Tables,
+                steps.Tables)
             .ConfigureAwait(false);
 
         while (count != 0)
         {
             validate(cancellationToken);
-            await Tables.CopyAsync(CurrentAddress, _visited, pairs, count, cancellationToken).ConfigureAwait(false);
-            var fresh = await Tables.AppendSelectAsync(
-                    _next, pairs, NextHops(steps, pairs), cancellationToken, steps.Tables)
+            await Tables
+                .CopyAsync(CurrentAddress, _visited, pairs, count, cancellationToken)
                 .ConfigureAwait(false);
 
-            await Tables.ClearAsync(CurrentAddress, count, cancellationToken).ConfigureAwait(false);
-            (CurrentAddress, _next) = (_next, CurrentAddress);
+            var fresh = await Tables
+                .AppendSelectAsync(
+                    Next,
+                    pairs,
+                    NextHops(steps, pairs),
+                    cancellationToken,
+                    steps.Tables)
+                .ConfigureAwait(false);
+
+            await Tables
+                .ClearAsync(CurrentAddress, count, cancellationToken)
+                .ConfigureAwait(false);
+
+            (CurrentAddress, _next) = (Next, CurrentAddress);
             count = fresh;
         }
     }
@@ -45,10 +62,10 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var conditions = _restrictedOrigins is null
             ? ""
             : $$"""
-               WHERE EXISTS (
-                   SELECT 1 FROM ({{Tables.RelationSql(_next)}}) AS dg_origin
-                   WHERE {{OriginMatch(Columns("O"), Columns("K"))}})
-               """;
+            WHERE EXISTS (
+                SELECT 1 FROM ({{Tables.RelationSql(Next)}}) AS dg_origin
+                WHERE {{OriginMatch(Columns("O"), Columns("K"))}})
+            """;
 
         return $$"""
             SELECT DISTINCT {{string.Join(", ", pairs.Select(Tables.Quote))}}
@@ -64,12 +81,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     {
         var origins = Columns("O");
         var keys = Columns("K");
-        var projection = origins.Select(name => $"dg_origin.{Tables.Quote(name)}")
+        var projection = origins
+            .Select(name => $"dg_origin.{Tables.Quote(name)}")
             .Concat(keys.Select(name => $"dg_edge.{Tables.Quote(name)}"))
             .ToArray();
 
-        var known = string.Join(" AND ", pairs.Select((name, i) =>
-            Tables.Match($"dg_seen.{Tables.Quote(name)}", projection[i])));
+        var known = string.Join(
+            " AND ",
+            pairs.Select((name, i) =>
+                Tables.Match($"dg_seen.{Tables.Quote(name)}", projection[i])));
 
         return $$"""
             SELECT DISTINCT {{string.Join(", ", projection)}}
@@ -92,6 +112,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             var left = $"dg_edge.{Tables.Quote(key)}";
             var right = $"{alias}.{Tables.Quote(origin[i])}";
 
-            return nonNull ? $"{left} = {right}" : Tables.Match(left, right);
+            return nonNull
+                ? $"{left} = {right}"
+                : Tables.Match(left, right);
         }));
 }

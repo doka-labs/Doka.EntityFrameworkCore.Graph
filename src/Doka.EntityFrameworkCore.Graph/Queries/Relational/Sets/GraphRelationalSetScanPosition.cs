@@ -155,6 +155,7 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
         {
             var column = _coordinates[index];
             var value = GraphRelationalProjection.Parameter(_after[index], column.Type);
+
             // WHY: EF translates the comparison against zero to native column ordering, including its collation.
             var comparison = column.Type == typeof(string)
                 ? Expression.GreaterThan(

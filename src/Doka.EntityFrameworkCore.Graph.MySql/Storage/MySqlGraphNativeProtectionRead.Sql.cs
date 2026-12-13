@@ -66,11 +66,17 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 .GetService<ISqlGenerationHelper>()
                 .DelimitIdentifier(forcedIndex);
 
-        var columnsSql = prefixOwner is { _countedRange: true } ? "COUNT(*)" : columns;
+        var columnsSql = prefixOwner is { _countedRange: true }
+            ? "COUNT(*)"
+            : columns;
+
         var addressSql = table.Address;
         var indexHintSql = MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex);
         var predicateSql = predicate;
-        var limitSql = prefixOwner?._journal is null ? string.Empty : " LIMIT 1";
+        var limitSql = prefixOwner?._journal is null
+            ? string.Empty
+            : " LIMIT 1";
+
         var lockingSql = locking is MySqlGraphWriterLock.Update
             ? " FOR UPDATE"
             : " LOCK IN SHARE MODE";

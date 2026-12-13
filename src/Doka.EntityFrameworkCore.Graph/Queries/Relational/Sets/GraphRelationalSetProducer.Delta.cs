@@ -14,9 +14,10 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         // provider's null-safe operator on both coordinates, without changing user predicate semantics.
         var predicate = string.Join(
             " AND ",
-            OutputIdentity().Select(column => Tables.Match(
-                $$"""chosen.{{Tables.Quote(column)}}""",
-                $$"""opposite.{{Tables.Quote(column)}}""")));
+            OutputIdentity()
+                .Select(column => Tables.Match(
+                    $$"""chosen.{{Tables.Quote(column)}}""",
+                    $$"""opposite.{{Tables.Quote(column)}}""")));
 
         return Tables.RootSql(
             $$"""

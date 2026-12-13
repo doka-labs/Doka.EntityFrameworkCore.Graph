@@ -3,7 +3,14 @@ namespace Doka.Graph.Tests;
 /// <summary>Checks the latest-start proof against earlier departures without depending on clock speed.</summary>
 public sealed class GraphJourneyDelayTests
 {
-    private static readonly DateTime s_ready = new(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime s_ready = new(
+        2030,
+        1,
+        1,
+        0,
+        0,
+        0,
+        DateTimeKind.Utc);
 
     [Fact]
     public async Task ExecuteAsync_FastestWithOpenSuffix_ExaminesOneDeparturePerHop()
@@ -111,7 +118,10 @@ public sealed class GraphJourneyDelayTests
         Assert.Equal(0, source.LiveJourneyCursors);
     }
 
-    private static GraphWindowSetAvailabilitySource Window(int start, int? end) => new(
+    private static GraphWindowSetAvailabilitySource Window(
+        int start,
+        int? end
+    ) => new(
         GraphWindowSet.Create(
         [
             new GraphTimeWindow(
@@ -125,7 +135,10 @@ public sealed class GraphJourneyDelayTests
     // records every retained role and release, including a failed late-departure proof.
     private static GraphJourneyDiagnostics Observe() => new() { Observations = new GraphExecutionObservations() };
 
-    private static GraphJourneyRequest Request(int latest, int deadline) => new(
+    private static GraphJourneyRequest Request(
+        int latest,
+        int deadline
+    ) => new(
         s_ready,
         GraphJourneyStartMode.AtOrAfter,
         GraphJourneyWaitMode.Allowed,
@@ -140,7 +153,10 @@ public sealed class GraphJourneyDelayTests
     ) => new GraphJourneyTraversal<string, int, int>(source, diagnostics: diagnostics)
         .ExecuteAsync(0, 8, request, GraphTraversalDirection.Forward, null, TestContext.Current.CancellationToken);
 
-    private static GraphJourneyReadSourceFixture<int> Create(int transferDelay, int? transferEnd)
+    private static GraphJourneyReadSourceFixture<int> Create(
+        int transferDelay,
+        int? transferEnd
+    )
     {
         var nodes = new GraphJourneyNodeFacts<int>[9];
         var edges = new JourneyTestEdge<int>[9];
@@ -152,7 +168,11 @@ public sealed class GraphJourneyDelayTests
 
         for (var index = 0; index < 8; index++)
         {
-            var start = index * 10 + (index == 7 ? transferDelay : 0);
+            var start = index * 10
+                + (index == 7
+                    ? transferDelay
+                    : 0);
+
             var end = index == 1
                 ? transferEnd
                 : null;

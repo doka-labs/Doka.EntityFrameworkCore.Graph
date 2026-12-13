@@ -28,11 +28,14 @@ internal static partial class MySqlGraphSetPopulation
         {
             var row = page[index];
             page.RequireRow(scope, row);
-            var key = source.Key ?? (ReferenceEquals(property, source.SourceKey!.Properties[0].Metadata)
-                ? source.SourceKey
-                : source.TargetKey!);
+            var key = source.Key
+                ?? (ReferenceEquals(property, source.SourceKey!.Properties[0].Metadata)
+                    ? source.SourceKey
+                    : source.TargetKey!);
 
-            return page.Root.Components(key, row)[0];
+            return page
+                .Root
+                .Components(key, row)[0];
         }
     }
 
@@ -51,17 +54,20 @@ internal static partial class MySqlGraphSetPopulation
         foreach (var role in plan.Roles)
         {
             var parameters = new List<MySqlGraphParameter>(Parameters(protection, role, generation));
-            var selection = plan.PageSelection(count, (index, property) =>
-            {
-                var name = "key" + parameters.Count.ToString(CultureInfo.InvariantCulture);
-                parameters.Add(new MySqlGraphParameter(
-                    name,
-                    property.GetRelationalTypeMapping(),
-                    coordinate(index, property),
-                    false));
+            var selection = plan.PageSelection(
+                count,
+                (index, property) =>
+                {
+                    var name = "key" + parameters.Count.ToString(CultureInfo.InvariantCulture);
+                    parameters.Add(
+                        new MySqlGraphParameter(
+                            name,
+                            property.GetRelationalTypeMapping(),
+                            coordinate(index, property),
+                            false));
 
-                return "@" + name;
-            });
+                    return "@" + name;
+                });
 
             var insert = plan.InsertSql(role, "@population_scope", "@population_generation", selection);
             protection.BeforeEffect();

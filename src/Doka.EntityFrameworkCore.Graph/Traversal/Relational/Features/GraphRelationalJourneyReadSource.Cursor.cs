@@ -74,7 +74,8 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
                 durations = await DurationsAsync(page, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (durations is [not null, ..] && _execution.RemainingRetainedRecords is null)
+                if (durations is [not null, ..]
+                    && _execution.RemainingRetainedRecords is null)
                 {
                     _owner.Remember(
                         page,

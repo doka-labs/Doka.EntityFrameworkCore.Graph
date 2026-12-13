@@ -84,7 +84,10 @@ internal sealed class MySqlGraphTemporaryWorkspace
     {
         ObjectDisposedException.ThrowIf(_cleanupStarted, this);
         _context.Validate(cancellationToken);
-        var address = ownedDrop is null ? RoleAddress(_context, role) : role;
+        var address = ownedDrop is null
+            ? RoleAddress(_context, role)
+            : role;
+
         var created = new Table(this, address, image, ownedDrop ?? $"DROP TEMPORARY TABLE {address}");
         _created.EnsureCapacity(checked(_created.Count + 1));
         _uncertainCreate = true;

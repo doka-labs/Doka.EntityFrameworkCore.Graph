@@ -9,9 +9,9 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
     where TCost : struct
 {
     private readonly GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> _request;
-    private GraphPathWindow<TNodeKey, TEdgeKey, TCost>? _paths;
     private readonly Dictionary<GraphSourceDescriptor, IReadOnlyList<GraphRoleDescriptor>> _roles;
     private readonly IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey> _source;
+    private GraphPathWindow<TNodeKey, TEdgeKey, TCost>? _paths;
 
     internal GraphRelationalCostReadSource(
         GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request,
@@ -69,7 +69,8 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
         CancellationToken cancellationToken
     )
     {
-        if (_paths is not null && await _paths
+        if (_paths is not null
+            && await _paths
                 .TryOpenAsync(node, direction, execution, cancellationToken)
                 .ConfigureAwait(false) is { } window)
         {
@@ -100,9 +101,11 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
             // WHY: A successful proof covers every scoped original, including unvisited edges. On any
             // possible violation retain ordered diagnosis and the exact existing error precedence.
             if (features is IGraphCostProofSource proof
-                && await proof.ProveCostsAsync(edge, Roles(edge), cancellationToken).ConfigureAwait(false))
+                && await proof
+                    .ProveCostsAsync(edge, Roles(edge), cancellationToken)
+                    .ConfigureAwait(false))
             {
-                if (!_request.Signed && !_request.Exploratory
+                if (_request is { Signed: false, Exploratory: false }
                     && GraphRelationalCostProof.Property(_request.Read, edge, Roles(edge)) is { } price)
                 {
                     _paths ??= GraphPathWindow<TNodeKey, TEdgeKey, TCost>.Create(_request.Read, _source, price);
@@ -197,7 +200,10 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
     {
         var failure = GraphReadCleanup.Capture(_paths, null);
         _paths = null;
-        GraphReadCleanup.Throw(await GraphReadCleanup.CaptureAsync(_source, failure).ConfigureAwait(false));
+        GraphReadCleanup.Throw(
+            await GraphReadCleanup
+                .CaptureAsync(_source, failure)
+                .ConfigureAwait(false));
     }
 
     private IReadOnlyList<GraphRoleDescriptor> Roles(

@@ -50,6 +50,7 @@ public sealed partial class GraphExtendedEdgeMutationTests
         Assert.Single(
             database.Probe.Commands,
             command => command.Sql.StartsWith("DELETE FROM `ExtendedEdges`", StringComparison.Ordinal));
+
         Assert.Equal(new long[] { 81, 82 }, actual);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.HostMaterializations);

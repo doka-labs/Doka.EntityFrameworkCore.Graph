@@ -41,7 +41,8 @@ internal sealed partial class GraphAdjacencySetPopulation
             ? [GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc]
             : [GraphAdjacencyTableRole.SimpleArc];
 
-        Coordinates = originals.Metadata.FindPrimaryKey()!.Properties
+        Coordinates = originals.Metadata.FindPrimaryKey()!
+            .Properties
             .Where(property => property != _edgeScope)
             .ToArray();
     }
@@ -51,7 +52,7 @@ internal sealed partial class GraphAdjacencySetPopulation
     internal GraphAdjacencyTableRole[] Roles { get; }
 
     /// <summary>Identifies originals within an already bound instance, in physical key order.</summary>
-    internal IProperty[] Coordinates { get; }
+    private IProperty[] Coordinates { get; }
 
     /// <summary>Admits only mappings whose whole projection is proved by native scoped primary keys.</summary>
     internal static GraphAdjacencySetPopulation? TryCreate(

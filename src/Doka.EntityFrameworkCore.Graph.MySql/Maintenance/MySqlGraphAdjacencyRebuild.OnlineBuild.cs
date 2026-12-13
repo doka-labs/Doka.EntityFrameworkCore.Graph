@@ -48,7 +48,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
                     continue;
                 }
 
-                if (!nodes && MySqlGraphSetPopulation.TryCreate(scope) is { } plan)
+                if (!nodes
+                    && MySqlGraphSetPopulation.TryCreate(scope) is { } plan)
                 {
                     await MySqlGraphSetPopulation
                         .PopulatePageAsync(scope, plan, page, generation, cancellationToken)

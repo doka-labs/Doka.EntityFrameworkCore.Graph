@@ -90,8 +90,10 @@ public sealed partial class GraphCostExecutionTests
 
         // Assert
         Assert.Equal(hops, result.Path?.Count ?? -1);
-        Assert.Equal(reads, database.Probe.Commands.Count(command =>
-            command.Sql.Contains("FROM `CostEdges`", StringComparison.Ordinal)));
+        Assert.Equal(
+            reads,
+            database.Probe.Commands.Count(command =>
+                command.Sql.Contains("FROM `CostEdges`", StringComparison.Ordinal)));
 
         AssertOwnership(database, host, transaction);
     }
@@ -137,8 +139,10 @@ public sealed partial class GraphCostExecutionTests
 
         // Assert
         Assert.Equal(0L, result.Path!.Cost);
-        var proof = Assert.Single(database.Probe.Commands, command =>
-            command.Sql.Contains("FROM `CostEdges`", StringComparison.Ordinal));
+        var proof = Assert.Single(
+            database.Probe.Commands,
+            command =>
+                command.Sql.Contains("FROM `CostEdges`", StringComparison.Ordinal));
 
         Assert.Contains("EXISTS", proof.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("LongCost", proof.Sql, StringComparison.Ordinal);
@@ -186,8 +190,10 @@ public sealed partial class GraphCostExecutionTests
 
         // Assert
         Assert.Equal(3L, result.Path!.Cost);
-        Assert.Equal(3, database.Probe.Commands.Count(command =>
-            command.Sql.Contains("SignedLong", StringComparison.Ordinal)));
+        Assert.Equal(
+            3,
+            database.Probe.Commands.Count(command =>
+                command.Sql.Contains("SignedLong", StringComparison.Ordinal)));
 
         AssertOwnership(database, host, transaction);
     }

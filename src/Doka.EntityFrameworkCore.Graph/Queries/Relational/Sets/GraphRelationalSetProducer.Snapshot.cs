@@ -27,9 +27,12 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     {
         // WHY: The portable recursive engines deduplicate complete pairs without a session depth limit.
         // Only unrestricted comparisons pass both snapshots. Other requests keep their accounting path.
-        if (finalFacts is not null && Tables is GraphRelationalSetTable { SupportsRecursiveClosure: true })
+        if (finalFacts is not null
+            && Tables is GraphRelationalSetTable { SupportsRecursiveClosure: true })
         {
-            await CloseDeltaAsync(nodes, finalFacts, validate, cancellationToken).ConfigureAwait(false);
+            await CloseDeltaAsync(nodes, finalFacts, validate, cancellationToken)
+                .ConfigureAwait(false);
+
             PublishPairedDelta(_visited);
 
             return;
@@ -37,15 +40,24 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         var recursive = nodes.Request.Kind is GraphSetKind.OrientedEdges
             && NodeKey.Components.Count is 1
-            && await steps.Tables.CanCloseSnapshotAsync(steps._visited, cancellationToken).ConfigureAwait(false);
+            && await steps
+                .Tables
+                .CanCloseSnapshotAsync(steps._visited, cancellationToken)
+                .ConfigureAwait(false);
 
         // WHY: Only private scalar snapshots omit the candidate role. A paired result needs both
         // depth proofs before allocating any output. Other captures keep independent lifetimes.
-        if (recursive && nodes._privatePairs && finalFacts is { _privatePairs: true }
-            && await finalFacts.Tables.CanCloseSnapshotAsync(finalFacts._visited, cancellationToken)
+        if (recursive
+            && nodes._privatePairs
+            && finalFacts is { _privatePairs: true }
+            && await finalFacts
+                .Tables
+                .CanCloseSnapshotAsync(finalFacts._visited, cancellationToken)
                 .ConfigureAwait(false))
         {
-            await CloseDeltaAsync(nodes, finalFacts, validate, cancellationToken).ConfigureAwait(false);
+            await CloseDeltaAsync(nodes, finalFacts, validate, cancellationToken)
+                .ConfigureAwait(false);
+
             PublishPairedDelta(_visited);
 
             return;
@@ -53,15 +65,20 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         // WHY: Only the old owner needs a reverse frontier. A private endpoint capture
         // does not allocate the otherwise unused candidate role on the final owner.
-        if (finalFacts is not null && nodes._next is null)
+        if (finalFacts is not null
+            && nodes._next is null)
         {
-            nodes._next = await nodes.Tables.CreateLookupAsync([Columns("K")], cancellationToken)
+            nodes._next = await nodes
+                .Tables
+                .CreateLookupAsync([Columns("K")], cancellationToken)
                 .ConfigureAwait(false);
         }
 
         if (recursive)
         {
-            await CloseSnapshotAsync(nodes, steps, finalFacts, validate, cancellationToken).ConfigureAwait(false);
+            await CloseSnapshotAsync(nodes, steps, finalFacts, validate, cancellationToken)
+                .ConfigureAwait(false);
+
             Tables.Publish();
 
             return;
@@ -78,9 +95,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         {
             if (finalFacts is not null)
             {
-                await PrepareOriginsAsync(nodes, finalFacts, validate, cancellationToken).ConfigureAwait(false);
+                await PrepareOriginsAsync(nodes, finalFacts, validate, cancellationToken)
+                    .ConfigureAwait(false);
 
-                if (nodes._restrictedOrigins is 0 && Tables is GraphRelationalSetTable)
+                if (nodes._restrictedOrigins is 0
+                    && Tables is GraphRelationalSetTable)
                 {
                     // WHY: Equal one-hop sets imply equal positive closures. Both directions can
                     // borrow the same empty result, including after a parallel edge was removed.
@@ -90,7 +109,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 }
             }
 
-            await ExpandOriginsAsync(nodes, steps, pairs, validate, cancellationToken).ConfigureAwait(false);
+            await ExpandOriginsAsync(nodes, steps, pairs, validate, cancellationToken)
+                .ConfigureAwait(false);
+
             Tables.Publish();
 
             return;
@@ -98,7 +119,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         var seeded = await AppendSnapshotAsync(
                 SeedQuery(nodes),
-                _next,
+                Next,
                 pairs,
                 false,
                 validate,
@@ -107,11 +128,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .ConfigureAwait(false);
 
         _currentCount = await Tables
-            .CompactAsync(_next, CurrentAddress, pairs, seeded, cancellationToken)
+            .CompactAsync(Next, CurrentAddress, pairs, seeded, cancellationToken)
             .ConfigureAwait(false);
 
         await Tables
-            .ClearAsync(_next, seeded, cancellationToken)
+            .ClearAsync(Next, seeded, cancellationToken)
             .ConfigureAwait(false);
 
         // WHY: A cyclic self pair must come from an expansion. Seeds stay out of the visited pairs, so a path that
@@ -130,7 +151,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             validate(cancellationToken);
             var count = await AppendSnapshotAsync(
                     StepQuery(steps),
-                    _next,
+                    Next,
                     pairs
                         .Append("Direct")
                         .ToArray(),
@@ -143,7 +164,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             if (first)
             {
                 await Tables
-                    .MergeDirectAsync(_next, _visited, pairs, cancellationToken)
+                    .MergeDirectAsync(Next, _visited, pairs, cancellationToken)
                     .ConfigureAwait(false);
 
                 first = false;
@@ -162,11 +183,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             }
 
             _currentCount = await Tables
-                .CompactAsync(_next, CurrentAddress, pairs, count, cancellationToken, _visited)
+                .CompactAsync(Next, CurrentAddress, pairs, count, cancellationToken, _visited)
                 .ConfigureAwait(false);
 
             await Tables
-                .ClearAsync(_next, count, cancellationToken)
+                .ClearAsync(Next, count, cancellationToken)
                 .ConfigureAwait(false);
 
             await Tables

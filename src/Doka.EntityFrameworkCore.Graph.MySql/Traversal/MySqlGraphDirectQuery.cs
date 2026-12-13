@@ -264,7 +264,9 @@ internal sealed partial class MySqlGraphDirectQuery : IDisposable
     // row before publication, while an empty scope can finish without spending a retained slot.
     private static int ProbeLimit(
         int maximum
-    ) => maximum == 0 ? 1 : maximum;
+    ) => maximum == 0
+        ? 1
+        : maximum;
 
     /// <summary>Builds a keyless direct projection after the complete ordinary predicates and native order.</summary>
     internal static MySqlGraphDirectQuery Create(
@@ -339,7 +341,13 @@ internal sealed partial class MySqlGraphDirectQuery : IDisposable
             else
             {
                 List<MySqlGraphParameter> parameters = [];
-                var sql = currentView.CarrierSql(parameters, fields, covered ? ProbeLimit(maximum) : null);
+                var sql = currentView.CarrierSql(
+                    parameters,
+                    fields,
+                    covered
+                        ? ProbeLimit(maximum)
+                        : null);
+
                 raw = MySqlGraphSourceQuery.SqlRoot(
                     frame.Lease.Context,
                     metadata,

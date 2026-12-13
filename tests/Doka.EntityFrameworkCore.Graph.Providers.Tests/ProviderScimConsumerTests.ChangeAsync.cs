@@ -5,31 +5,46 @@ public sealed partial class ProviderScimConsumerTests
     /// <summary>Removing one route preserves both composite coordinates and the subject's alternative path.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ExecuteAsync_UnfilteredCompositeDelta_ReportsOnlyTheDisconnectedGroup(string target)
+    public async Task ExecuteAsync_UnfilteredCompositeDelta_ReportsOnlyTheDisconnectedGroup(
+        string target
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        var writer = host.Graph<ScimMembershipGraph>().InGraph(DirectoryId).Structural().Mutations();
+        var writer = host
+            .Graph<ScimMembershipGraph>()
+            .InGraph(DirectoryId)
+            .Structural()
+            .Mutations();
+
         await using var transaction = await host.Database.BeginTransactionAsync(
             writer.RequiredIsolation,
             cancellationToken);
 
-        var delta = writer.ReachabilityDelta().Structural().IncludingCyclicSelfPairs();
+        var delta = writer
+            .ReachabilityDelta()
+            .Structural()
+            .IncludingCyclicSelfPairs();
+
         List<GraphReachabilityChange<Guid, ScimResourceKey>> added = [];
         List<GraphReachabilityChange<Guid, ScimResourceKey>> removed = [];
 
         // Act
-        await writer.WithReachabilityDelta(delta).ExecuteAsync(
-            async (group, writeCancellationToken) =>
-                await group.Edge(Group("A"), Group("C")).RemoveAsync(writeCancellationToken),
-            async (effects, readCancellationToken) =>
-            {
-                added = await effects.Reachability!.Added.ToListAsync(readCancellationToken);
-                removed = await effects.Reachability.Removed.ToListAsync(readCancellationToken);
-            },
-            cancellationToken);
+        await writer
+            .WithReachabilityDelta(delta)
+            .ExecuteAsync(
+                async (group, writeCancellationToken) =>
+                    await group
+                        .Edge(Group("A"), Group("C"))
+                        .RemoveAsync(writeCancellationToken),
+                async (effects, readCancellationToken) =>
+                {
+                    added = await effects.Reachability!.Added.ToListAsync(readCancellationToken);
+                    removed = await effects.Reachability.Removed.ToListAsync(readCancellationToken);
+                },
+                cancellationToken);
 
         // Assert
         Assert.Equal(ProviderTarget.MutationIsolation, writer.RequiredIsolation);
@@ -37,7 +52,11 @@ public sealed partial class ProviderScimConsumerTests
         Assert.Empty(added);
         Assert.Equal(2, removed.Count);
         Assert.All(removed, change => Assert.Equal(Group("A"), change.Source.Key));
-        Assert.Equal([Group("C"), Group("D")], removed.Select(change => change.Target.Key).OrderBy(key => key.Id));
+        Assert.Equal(
+            [Group("C"), Group("D")],
+            removed
+                .Select(change => change.Target.Key)
+                .OrderBy(key => key.Id, StringComparer.Ordinal));
     }
 
     /// <summary>An alternative membership path avoids false resource revocation and revision changes.</summary>
