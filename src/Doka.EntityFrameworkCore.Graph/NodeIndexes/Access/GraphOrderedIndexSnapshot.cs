@@ -252,7 +252,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                 ? new GraphNodeIndexStreams<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>(
                     processRead(process, execution, cancellationToken))
                 : ReadNativeAsync(selection, execution, cancellationToken),
-            projection);
+            projection,
+            Window(selection, positionBinding));
     }
 
     private object?[] Capture(

@@ -5,6 +5,8 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
 {
     internal static readonly PostgresGraphWorkspaceDialect Instance = new();
 
+    internal override bool SupportsRecursiveClosure => true;
+
     internal override bool CreationRollsBackWithSavepoint => true;
 
     internal override bool AscendingNullsFirst => false;

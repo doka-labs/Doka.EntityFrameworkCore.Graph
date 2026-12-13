@@ -28,7 +28,6 @@ internal sealed partial class GraphBidirectionalSearch<TGraphKey, TNodeKey, TEdg
         }
 
         internal int Count => _frontier.Count;
-        internal int Depth { get; set; }
 
         public void Dispose()
         {

@@ -79,10 +79,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     internal GraphQueryRelation<TResult> CreateRelation<TResult>(
         Expression<Func<Dictionary<string, object>, TResult>> selector,
-        IReadOnlyList<string>? identity = null
+        IReadOnlyList<string>? identity = null,
+        IQueryable<Dictionary<string, object>>? input = null
     )
     {
-        var query = Query;
+        var query = input ?? Query;
         var row = selector.Parameters[0];
         var columns = identity ?? OutputIdentity();
         var order = columns

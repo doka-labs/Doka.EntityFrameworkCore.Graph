@@ -14,13 +14,15 @@ public sealed partial class GraphNodeIndexQuery<TResult>
     private readonly string _positionBinding;
     private readonly GraphNodeIndexProjectionBinding<TResult>? _projection;
     private readonly Action _validate;
+    private readonly GraphNodeIndexWindow<TResult>? _window;
 
     internal GraphNodeIndexQuery(
         string positionBinding,
         GraphQueryOptions options,
         Action validate,
         Func<GraphExecutionScope, CancellationToken, IAsyncEnumerable<TResult>> open,
-        GraphNodeIndexProjectionBinding<TResult>? projection = null
+        GraphNodeIndexProjectionBinding<TResult>? projection = null,
+        GraphNodeIndexWindow<TResult>? window = null
     )
     {
         _positionBinding = positionBinding;
@@ -28,6 +30,7 @@ public sealed partial class GraphNodeIndexQuery<TResult>
         _validate = validate;
         _open = open;
         _projection = projection;
+        _window = window;
     }
 
     /// <summary>Streams results without materializing the complete result set.</summary>
@@ -56,6 +59,22 @@ public sealed partial class GraphNodeIndexQuery<TResult>
 
         try
         {
+            if (_window is { } window)
+            {
+                _validate();
+                var execution = new GraphExecutionScope(_options, cancellationToken);
+                execution.Checkpoint(cancellationToken);
+                var result = await window.Read(new GraphPageRequest.Offset(0, 0, true), execution, cancellationToken)
+                    .ConfigureAwait(false);
+
+                count = result.TotalCount ?? throw new InvalidOperationException("The exact count was not returned.");
+                _validate();
+                execution.Checkpoint(cancellationToken);
+                telemetry?.Complete(null);
+
+                return count;
+            }
+
             reader = ReadCoreAsync(null, cancellationToken)
                 .GetAsyncEnumerator(cancellationToken);
 
@@ -92,6 +111,19 @@ public sealed partial class GraphNodeIndexQuery<TResult>
 
         try
         {
+            if (_window is { } window)
+            {
+                try
+                {
+                    return GraphPagePosition.Import(encoded, _positionBinding, window.Types);
+                }
+                catch (FormatException)
+                {
+                    // WHY: Published ordinal-only positions still belong to this immutable generation.
+                    // Validate their separate one-component shape before falling back to sequential reads.
+                }
+            }
+
             return GraphPagePosition.Import(encoded, _positionBinding, GraphNodeIndexPositionShape.Types);
         }
         catch (FormatException failure)
@@ -125,9 +157,35 @@ public sealed partial class GraphNodeIndexQuery<TResult>
         ArgumentNullException.ThrowIfNull(request);
         request.Validate();
         _validate();
-        var boundary = Boundary(request);
         var execution = new GraphExecutionScope(_options, cancellationToken);
         execution.Checkpoint(cancellationToken);
+        if (_window is { } window
+            && request is not GraphPageRequest.Offset { Skip: > int.MaxValue }
+            && request is not GraphPageRequest.Seek { Position.Values.Length: 1 }
+        )
+        {
+            if (request is GraphPageRequest.Seek { Position: { } position })
+            {
+                try
+                {
+                    position.Validate(_positionBinding, window.Types);
+                }
+                catch (FormatException invalid)
+                {
+                    throw InvalidPosition(invalid);
+                }
+            }
+
+            if (request.Take == 0 && !request.IncludeCount)
+            {
+                return new GraphPage<TResult>([], null, []);
+            }
+
+            return await window.Read(request, execution, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        var boundary = Boundary(request);
         var rows = new Queue<(TResult Item, long Ordinal)>();
         long retainedRows = 0;
         long retainedSummaries = 0;

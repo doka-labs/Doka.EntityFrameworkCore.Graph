@@ -76,6 +76,37 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
             cancellationToken);
     }
 
+    /// <summary>Starts strictly beyond a complete immutable entry in the selected traversal order.</summary>
+    internal IEnumerable<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> Seek(
+        GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> anchor,
+        bool reverse,
+        GraphExecutionScope scope,
+        CancellationToken cancellationToken
+    )
+    {
+        var boundary = new Position(anchor, 0);
+        var entries = ReadRange(
+            reverse ? new Position(default, -2) : boundary,
+            reverse ? boundary : new Position(default, 2),
+            reverse,
+            null,
+            scope,
+            cancellationToken);
+
+        // WHY: SortedSet includes the anchor itself. Skip only that complete identity, never all equal sort keys.
+        using var reader = entries.GetEnumerator();
+
+        if (reader.MoveNext() && !_referenceEquality.Equals(reader.Current.Reference, anchor.Reference))
+        {
+            yield return reader.Current;
+        }
+
+        while (reader.MoveNext())
+        {
+            yield return reader.Current;
+        }
+    }
+
     /// <summary>Streams a key range under the enclosing operation's existing resource ledger.</summary>
     internal IEnumerable<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> Range(
         TSortKey lowerKey,

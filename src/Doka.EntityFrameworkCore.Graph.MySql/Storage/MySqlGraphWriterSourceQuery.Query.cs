@@ -118,7 +118,8 @@ internal static partial class MySqlGraphWriterSourceQuery
             bool includePosition,
             IReadOnlyList<GraphWorksetDescriptor.AddressField>? carriers = null,
             IReadOnlyList<IProperty>? nativeProperties = null,
-            bool indexed = true
+            bool indexed = true,
+            int? carrierLimit = null
         )
         {
             _scopePrefix ??= _owner?.TryRequireSourceScope(_source);
@@ -189,6 +190,17 @@ internal static partial class MySqlGraphWriterSourceQuery
                         indexed
                             ? AfterSqlRoot(_locator, _after, Column, parameters)
                             : AfterSql(_locator, _after, Column, parameters));
+            }
+
+            if (carrierLimit is { } maximum)
+            {
+                // WHY: A locking derived table can materialize the whole range before an outer
+                // Take(1). Bound it in the same complete native locator order as the outer cursor.
+                var order = string.Join(", ", _locator.Select(Column));
+                sql.Append(" ORDER BY ")
+                    .Append(MySqlGraphSourceQuery.SqlRootLiteral(order))
+                    .Append(" LIMIT ")
+                    .Append(maximum.ToString(CultureInfo.InvariantCulture));
             }
 
             sql.Append(
@@ -336,10 +348,41 @@ internal static partial class MySqlGraphWriterSourceQuery
                 return view;
             }
 
+            /// <summary>Proves the current carrier already contains the complete membership predicate.</summary>
+            internal bool CoversMembership()
+            {
+                RequireCurrent();
+
+                // WHY: Only a closed, unfiltered physical range has identical carrier and entity
+                // membership. A page, literal, participation predicate or converter needs the full join.
+                return _page is null
+                    && _root._owner is { Initialization: null }
+                    && _root._scopePrefix is not null
+                    && _root._sourceRead is null
+                    && _root._participation is null
+                    && _root._inputs is null
+                    && _root._features is null
+                    && _root._canonical is null
+                    && _root._hostRange is null
+                    && Source.GraphKey?.Components.All(component => component.Literal is null) is true
+                    && Source.Metadata.FindPrimaryKey() is { } primary
+                    && _root._locator.SequenceEqual(primary.Properties)
+                    && _root._locator.All(IsPlainLocator)
+                    && MySqlGraphWriteProtection.IsPlainHostSource(Source);
+            }
+
+            private static bool IsPlainLocator(
+                IProperty property
+            ) => !property.IsNullable
+                && (property.ClrType == typeof(string) || property.ClrType == typeof(int)
+                    || property.ClrType == typeof(long))
+                && property.GetRelationalTypeMapping().Converter is null;
+
             /// <summary>Formats the original source's fixed native carriers and captured current predicates.</summary>
             internal string CarrierSql(
                 List<MySqlGraphParameter> parameters,
-                IReadOnlyList<GraphWorksetDescriptor.AddressField>? selected = null
+                IReadOnlyList<GraphWorksetDescriptor.AddressField>? selected = null,
+                int? maximum = null
             )
             {
                 RequireCurrent();
@@ -351,7 +394,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                     throw Invariant("A current native carrier requires its actual selected source field.");
                 }
 
-                return _root.Sql(parameters, includePosition: _page is null, carriers: fields);
+                return _root.Sql(parameters, includePosition: _page is null, carriers: fields, carrierLimit: maximum);
             }
 
             /// <summary>Formats only an actual observed target's source fields for a named native copy.</summary>

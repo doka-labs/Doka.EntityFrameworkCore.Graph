@@ -344,7 +344,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             .ConfigureAwait(false);
     }
 
-    private void Validate(
+    /// <summary>Revalidates the borrowed session before returning a buffered row.</summary>
+    internal void Validate(
         CancellationToken cancellationToken
     )
     {

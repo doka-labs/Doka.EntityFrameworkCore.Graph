@@ -7,6 +7,11 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
         Expression row
     )
     {
+        if (_intervals.TryGetValue(source, out var interval))
+        {
+            return interval.Admitted(row);
+        }
+
         if (!_restricted.Contains(source))
         {
             return Expression.Constant(true);

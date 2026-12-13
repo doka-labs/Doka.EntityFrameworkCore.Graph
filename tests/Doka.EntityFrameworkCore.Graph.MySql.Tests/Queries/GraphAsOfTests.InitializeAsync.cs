@@ -2,19 +2,49 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAsOfTests
 {
-    /// <summary>Qualifies the actual temporal owner's complete native node and edge lookup indexes.</summary>
+    /// <summary>Gets the direct interval and converted presence cases for each selected target.</summary>
+    public static TheoryData<string, bool> LookupCases
+    {
+        get
+        {
+            var cases = new TheoryData<string, bool>();
+
+            foreach (var target in MariaDbTarget.Selected())
+            {
+                cases.Add(target.Alias, false);
+                cases.Add(target.Alias, true);
+            }
+
+            return cases;
+        }
+    }
+
+    /// <summary>Qualifies every consumed native lookup and checks when node staging is unnecessary.</summary>
     /// <param name="target">The selected native database target.</param>
+    /// <param name="converted">Whether the presence mapping requires the projection path.</param>
     [Theory]
-    [MemberData(nameof(SelectedTargets))]
+    [MemberData(nameof(LookupCases))]
     public async Task InitializeAsync_TemporalAdmissionIndexesIts_CompleteConsumedNodeAndEdgeCoordinates(
-        string target
+        string target,
+        bool converted
     )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            Configure,
+            model =>
+            {
+                Configure(model);
+
+                if (converted)
+                {
+                    // WHY: An opaque converter prevents the direct predicate from assuming native
+                    // presence semantics. Keep identical input and therefore the same admitted nodes.
+                    model.Entity<Node>().Property(node => node.Present).HasConversion<bool>(value => value,
+                        value => value);
+                }
+            },
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -61,7 +91,7 @@ public sealed partial class GraphAsOfTests
                     RegexOptions.CultureInvariant)
                 .Groups[1].Value;
 
-            var coordinate = index == 0
+            var coordinate = converted && index == 0
                 ? "K0"
                 : "E0";
 
@@ -93,11 +123,19 @@ public sealed partial class GraphAsOfTests
         await source.DisposeAsync();
 
         // Assert
-        Assert.Equal(2, creates.Length);
+        Assert.Equal(converted ? 2 : 1, creates.Length);
+
+        if (!converted)
+        {
+            Assert.Contains(database.Probe.Commands, command =>
+                command.Sql.Contains("EXISTS", StringComparison.Ordinal)
+                && command.Sql.Contains("AsOfNodes", StringComparison.Ordinal)
+                && command.Sql.Contains("Present", StringComparison.Ordinal));
+        }
 
         for (var index = 0; index < catalogs.Count; index++)
         {
-            var coordinate = index == 0
+            var coordinate = converted && index == 0
                 ? "K0"
                 : "E0";
 

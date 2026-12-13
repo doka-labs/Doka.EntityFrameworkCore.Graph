@@ -18,12 +18,19 @@ internal sealed partial class MySqlGraphSetTable
     }
 
     /// <summary>Declares every result column with its native collation or character set and nullability.</summary>
-    private List<string> LookupFields()
+    private List<string> LookupFields(
+        IReadOnlyList<string>? pairs = null
+    )
     {
         List<string> fields = [];
 
         foreach (var property in Metadata.GetProperties())
         {
+            if (pairs is not null && !pairs.Contains(property.Name))
+            {
+                continue;
+            }
+
             var identifierSql = Quote(property.Name);
             var storeTypeSql = property.GetRelationalTypeMapping()
                 .StoreType;
@@ -59,7 +66,8 @@ internal sealed partial class MySqlGraphSetTable
             sql += true switch
             {
                 _ when property.Name == "Sequence" => " NOT NULL PRIMARY KEY",
-                _ when property.IsNullable => " NULL",
+                // WHY: A missing principal must survive the outer join until the admission check.
+                _ when pairs is not null || property.IsNullable => " NULL",
                 _ => " NOT NULL",
             };
 
@@ -169,7 +177,12 @@ internal sealed partial class MySqlGraphSetTable
         string table
     )
     {
-        RequireRole(table);
+        if (RequireRole(table).PairProjection is { } columns)
+        {
+            // WHY: This temporary table belongs exclusively to this graph and snapshot. Its
+            // source projection already applied the native scope and canonical principal joins.
+            return $"SELECT {columns} FROM {table}";
+        }
 
         return $$"""
             SELECT {{
@@ -199,15 +212,28 @@ internal sealed partial class MySqlGraphSetTable
             .AsReadOnly();
     }
 
+    internal override string Match(string left, string right) => $$"""{{left}} <=> {{right}}""";
+
     internal override IQueryable<Dictionary<string, object>> RootSql(
-        string sql
+        string sql,
+        GraphRelationalSetStorage? additional = null
     )
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        var scoped = ScopeParameters();
+
+        // WHY: Initial and final relations have independent parameter prefixes and installed ownership IDs.
+        if (additional is not null && !ReferenceEquals(additional, this))
+        {
+            var other = (MySqlGraphSetTable)additional;
+            ObjectDisposedException.ThrowIf(other._disposed, other);
+            scoped.AddRange(other.ScopeParameters());
+        }
+
         var query = Session
             .Context
             .Set<Dictionary<string, object>>(Metadata.Name)
-            .FromSqlRaw(sql, MySqlGraphSourceQuery.NativeParameters(Session, ScopeParameters()))
+            .FromSqlRaw(sql, MySqlGraphSourceQuery.NativeParameters(Session, scoped))
             .AsNoTracking();
 
         if (_published)

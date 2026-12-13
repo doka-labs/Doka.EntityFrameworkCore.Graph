@@ -15,7 +15,12 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
     {
         var session = _session ?? throw new InvalidOperationException("A bounded set scan needs its native session.");
         var payloadCount = ((NewArrayExpression)projection.Body).Expressions.Count;
-        using var position = GraphRelationalSetScanPosition.TryCreate(source, projection, RowMetadata, Execution);
+        using var position = GraphRelationalSetScanPosition.TryCreate(
+            source,
+            projection,
+            RowMetadata,
+            Execution,
+            _dialect.SupportsTextSeeks);
         projection = position?.Projection ?? projection;
         long offset = 0;
 

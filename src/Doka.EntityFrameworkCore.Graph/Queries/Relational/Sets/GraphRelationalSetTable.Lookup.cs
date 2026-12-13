@@ -103,7 +103,7 @@ internal sealed partial class GraphRelationalSetTable
         return (inline, separate);
     }
 
-    /// <summary>Marks each ineligible tuple in the role's relation SQL instead of narrowing its native domain.</summary>
+    /// <summary>Marks ineligible tuples in the role SQL to preserve their native domain.</summary>
     private void MarkUnindexed(
         string address,
         IReadOnlyList<IReadOnlyList<string>> tuples,
@@ -182,11 +182,24 @@ internal sealed partial class GraphRelationalSetTable
         string address
     ) => RootSql(RelationSql(address));
 
+    internal override string Match(string left, string right) => _dialect.MatchResult(left, right);
+
     internal override IQueryable<Dictionary<string, object>> RootSql(
-        string sql
+        string sql,
+        GraphRelationalSetStorage? additional = null
     )
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        var scoped = ScopeParameters();
+
+        // WHY: Initial and final relations have independent parameter prefixes and installed ownership IDs.
+        if (additional is not null && !ReferenceEquals(additional, this))
+        {
+            var other = (GraphRelationalSetTable)additional;
+            ObjectDisposedException.ThrowIf(other._disposed, other);
+            scoped.AddRange(other.ScopeParameters());
+        }
+
         _session.Validate(_execution, CancellationToken.None);
         using var command = _session
             .Context
@@ -194,7 +207,7 @@ internal sealed partial class GraphRelationalSetTable
             .GetDbConnection()
             .CreateCommand();
 
-        var parameters = ScopeParameters()
+        var parameters = scoped
             .Select(parameter => parameter.Create(command))
             .Cast<object>()
             .ToArray();

@@ -95,6 +95,8 @@ internal sealed partial class MySqlGraphSetTable : GraphRelationalSetStorage
 
     private sealed class Role
     {
+        internal string? PairProjection { get; init; }
+        internal bool HasPairLookup { get; init; }
         internal long Sequence { get; set; }
         internal long Count { get; set; }
     }

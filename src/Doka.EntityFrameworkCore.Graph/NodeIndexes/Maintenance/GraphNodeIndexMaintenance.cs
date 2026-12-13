@@ -66,6 +66,8 @@ internal static class GraphNodeIndexMaintenance
         var binding =
             new GraphNodeIndexBinding<TGraphKey, TNodeKey>(execution, index.Name, index.Kind, index.SortKeyType);
 
+        GraphNodeIndexStoredGeneration? active = null;
+
         if (index.Storage is GraphNodeIndexStorage.Process)
         {
             var slot = GraphNodeIndexProcessOwner<TGraphKey, TNodeKey>.Get(binding);
@@ -109,9 +111,11 @@ internal static class GraphNodeIndexMaintenance
                 return;
             }
 
-            if (await store
-                .ReadActiveAsync(cancellationToken)
-                .ConfigureAwait(false) is null)
+            // WHY: Reuse the protected activation proof as the compare-and-swap predecessor.
+            active = await store.ReadActiveAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            if (active is null)
             {
                 // WHY: A mapped index is not an instruction to activate one during an ordinary Host save.
                 return;
@@ -121,7 +125,7 @@ internal static class GraphNodeIndexMaintenance
         if (index.Kind is GraphNodeIndexKind.Kd)
         {
             using var published = await GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
-                .BuildKdAsync(binding, session, cancellationToken)
+                .BuildKdAsync(binding, session, active, cancellationToken)
                 .ConfigureAwait(false);
         }
         else
@@ -130,6 +134,7 @@ internal static class GraphNodeIndexMaintenance
                 .BuildOrderedAsync<TSortKey>(
                     binding,
                     session,
+                    active,
                     cancellationToken)
                 .ConfigureAwait(false);
         }

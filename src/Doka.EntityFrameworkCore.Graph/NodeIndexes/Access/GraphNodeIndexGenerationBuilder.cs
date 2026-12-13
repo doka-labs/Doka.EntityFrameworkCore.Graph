@@ -32,9 +32,16 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
         return Comparer<NodeReference<TGraphKey, TNodeKey>>.Create((left, right) => order.Compare(left.Key, right.Key));
     }
 
+    internal static ValueTask<GraphKdIndexSnapshot<TGraphKey, TNodeKey>> BuildKdAsync(
+        GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
+        GraphRelationalReadSession session,
+        CancellationToken cancellationToken
+    ) => BuildKdAsync(binding, session, null, cancellationToken);
+
     internal static async ValueTask<GraphKdIndexSnapshot<TGraphKey, TNodeKey>> BuildKdAsync(
         GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
         GraphRelationalReadSession session,
+        GraphNodeIndexStoredGeneration? active,
         CancellationToken cancellationToken
     )
     {
@@ -61,7 +68,7 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             binding.GraphInstance,
             session);
 
-        var before = await store
+        var before = active ?? await store
             .ReadActiveAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -84,10 +91,18 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             order);
     }
 
+    internal static ValueTask<GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>>
+        BuildOrderedAsync<TSortKey>(
+            GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
+            GraphRelationalReadSession session,
+            CancellationToken cancellationToken
+        ) => BuildOrderedAsync<TSortKey>(binding, session, null, cancellationToken);
+
     internal static async ValueTask<GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>>
         BuildOrderedAsync<TSortKey>(
             GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
             GraphRelationalReadSession session,
+            GraphNodeIndexStoredGeneration? active,
             CancellationToken cancellationToken
         )
     {
@@ -135,7 +150,7 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             binding.GraphInstance,
             session);
 
-        var before = await store
+        var before = active ?? await store
             .ReadActiveAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -306,14 +321,14 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
         GraphExecutionScope execution
     )
     {
-        using var ranked = new RankedRows(binding, population, order, execution);
+        SortRows(binding, population, order, execution);
 
         // WHY: Persist node rank independently from O* values so native duplicate-key ordering stays deterministic.
         // ReSharper disable once ForCanBeConvertedToForeach
-        for (var rank = 0; rank < ranked.Rows.Length; rank++)
+        for (var rank = 0; rank < population.Rows.Count; rank++)
         {
             execution.AcquireTransition();
-            var row = ranked.Rows[rank];
+            var row = population.Rows[rank];
 
             yield return new GraphNodeIndexStoredNode<TNodeKey>(
                 rank,
@@ -329,6 +344,23 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
         }
     }
 
+    private static void SortRows(
+        GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
+        GraphNodeIndexPopulation<TGraphKey, TNodeKey> population,
+        IComparer<NodeReference<TGraphKey, TNodeKey>> order,
+        GraphExecutionScope execution
+    )
+    {
+        // WHY: The builder owns this closed population. No reader observes its original order, and no
+        // structural change can invalidate the span. Only spatial topology needs a separate rank lookup.
+        GraphKdSort.Sort(
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(population.Rows),
+            (left, right) => order.Compare(
+                new NodeReference<TGraphKey, TNodeKey>(binding.Graph, left.Key),
+                new NodeReference<TGraphKey, TNodeKey>(binding.Graph, right.Key)),
+            execution);
+    }
+
     private sealed class RankedRows : IDisposable
     {
         private readonly GraphExecutionScope _execution;
@@ -342,43 +374,33 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
         )
         {
             _execution = execution;
-            execution.Retain(checked((long)population.Rows.Count * 2), GraphRetainedRole.Scratch);
+            SortRows(binding, population, order, execution);
+            execution.Retain(population.Rows.Count, GraphRetainedRole.Scratch);
 
             try
             {
-                // WHY: Keep this eager materialization explicit instead of using a spread.
-                // ReSharper disable once UseCollectionExpression
-                Rows = population.Rows.ToArray();
-                GraphKdSort.Sort(
-                    Rows.AsSpan(),
-                    (left, right) => order.Compare(
-                        new NodeReference<TGraphKey, TNodeKey>(binding.Graph, left.Key),
-                        new NodeReference<TGraphKey, TNodeKey>(binding.Graph, right.Key)),
-                    execution);
-
+                var rows = population.Rows;
                 _ranks = new Dictionary<TNodeKey, (GraphNodeIndexReadRow<TNodeKey>, long)>(
-                    Rows.Length,
+                    rows.Count,
                     binding.NodeEquality(binding.Platform));
 
                 // WHY: One lookup map reconnects compact tree nodes with their original source and assigned rank.
                 // ReSharper disable once ForCanBeConvertedToForeach
-                for (var rank = 0; rank < Rows.Length; rank++)
+                for (var rank = 0; rank < rows.Count; rank++)
                 {
                     execution.AcquireTransition();
-                    _ranks.Add(Rows[rank].Key, (Rows[rank], rank));
+                    _ranks.Add(rows[rank].Key, (rows[rank], rank));
                 }
             }
             catch
             {
-                execution.Release(checked((long)population.Rows.Count * 2), GraphRetainedRole.Scratch);
+                execution.Release(population.Rows.Count, GraphRetainedRole.Scratch);
 
                 throw;
             }
         }
 
-        internal GraphNodeIndexReadRow<TNodeKey>[] Rows { get; }
-
-        public void Dispose() => _execution.Release(checked((long)Rows.Length * 2), GraphRetainedRole.Scratch);
+        public void Dispose() => _execution.Release(_ranks.Count, GraphRetainedRole.Scratch);
 
         internal (GraphNodeIndexReadRow<TNodeKey> Row, long Rank) Find(
             TNodeKey key

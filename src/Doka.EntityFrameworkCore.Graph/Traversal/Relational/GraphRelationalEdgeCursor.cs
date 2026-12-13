@@ -167,7 +167,16 @@ internal sealed partial class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEd
             {
                 AppendAdmitted(batch, admitted);
 
-                AdvancePosition(candidates[^1]);
+                // WHY: Take exhausted this source in the same read view. Only a full candidate page
+                // needs a continuation, regardless of how many of those candidates were admitted.
+                if (candidates.Count < candidates.Capacity)
+                {
+                    AdvanceSource();
+                }
+                else
+                {
+                    AdvancePosition(candidates[^1]);
+                }
 
                 if (_roles is not null)
                 {

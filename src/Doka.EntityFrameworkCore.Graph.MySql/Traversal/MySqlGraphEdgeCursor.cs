@@ -161,7 +161,16 @@ internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey
             {
                 AppendAdmittedRows(batch, admitted);
 
-                AdvancePosition(candidates);
+                // WHY: Take exhausted this source in the same read view. Only a full candidate page
+                // needs a continuation, regardless of how many of those candidates were admitted.
+                if (candidates.Count < candidates.Capacity)
+                {
+                    AdvanceSource();
+                }
+                else
+                {
+                    AdvancePosition(candidates);
+                }
 
                 if (_roles is not null)
                 {

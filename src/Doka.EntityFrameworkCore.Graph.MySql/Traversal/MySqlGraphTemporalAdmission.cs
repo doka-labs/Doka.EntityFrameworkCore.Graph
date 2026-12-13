@@ -12,6 +12,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
+    private readonly Dictionary<GraphSourceDescriptor, GraphRelationalIntervalPredicate> _intervals = [];
     private readonly GraphKeyDescriptor? _edgeKey;
     private readonly bool _needsEdges;
     private readonly GraphKeyDescriptor _nodeKey;
@@ -57,6 +58,9 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
     /// <summary>Gets exact SQL-root receipts produced by this live published temporal owner.</summary>
     internal IReadOnlySet<Expression> KnownRoots => _tables.KnownRoots;
 
+    /// <summary>Gets whether native endpoint pairing must avoid reopening a node work table.</summary>
+    internal bool UsesNodeTable => _nodes is not null;
+
     public ValueTask DisposeAsync() => _tables.DisposeAsync();
 
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
@@ -73,6 +77,32 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
 
         try
         {
+            var features = source.Features(session.Execution, cancellationToken);
+            var owners = admission._needsEdges
+                ? source.Identity.Nodes.Concat(source.EdgeSources)
+                : source.Identity.Nodes;
+
+            foreach (var owner in owners)
+            {
+                // WHY: Validate every present interval before inlining. A failed proof must replay the
+                // original projection to report its precise domain error, even for an unreachable owner.
+                var singleSource = owner.Kind is GraphSourceKind.Edge
+                    ? source.EdgeSources.Count == 1
+                    : source.Identity.Nodes.Count == 1;
+
+                if (singleSource
+                    && admission._restricted.Contains(owner)
+                    && GraphRelationalIntervalPredicate.TryCreate(
+                        request.Binding.Descriptor,
+                        owner,
+                        request.AsOfUtc!.Value) is { } interval
+                    && await features.IsValidAsync(owner, interval, cancellationToken).ConfigureAwait(false))
+                {
+                    admission._intervals.Add(owner, interval);
+                    admission._restricted.Remove(owner);
+                }
+            }
+
             if (source.Identity.Nodes.Any(admission._restricted.Contains))
             {
                 admission._nodes = await admission
@@ -94,15 +124,10 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
                     .ConfigureAwait(false);
             }
 
-            var features = source.Features(session.Execution, cancellationToken);
             prepare = new GraphRelationalAvailabilityPreparation<TNodeKey>(
                 request.Binding.Descriptor,
                 features,
                 session.Execution);
-
-            var owners = admission._needsEdges
-                ? source.Identity.Nodes.Concat(source.EdgeSources)
-                : source.Identity.Nodes;
 
             foreach (var owner in owners.Where(admission._restricted.Contains))
             {

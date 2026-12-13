@@ -5,12 +5,31 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
-    private BinaryExpression Incident(
+    private Expression Incident(
         GraphSourceDescriptor source,
         Expression edge,
         Expression anchor
     )
     {
+        if (HasDirectOrientation)
+        {
+            var endpoint = IncidentKey(source);
+            Expression match = Expression.Constant(true);
+
+            // WHY: The frontier already proves the principal exists. Expose the complete endpoint tuple
+            // to the optimizer so the edge index can be sought instead of probing a principal per pair.
+            for (var index = 0; index < endpoint.Components.Count; index++)
+            {
+                match = Expression.AndAlso(
+                    match,
+                    GraphRelationalProjection.Equal(
+                        GraphRelationalProjection.Component(endpoint.Components[index], edge),
+                        Field(anchor, "K" + index.ToString(CultureInfo.InvariantCulture))));
+            }
+
+            return match;
+        }
+
         var forward = EndpointEquals(source.SourceKey!, edge, anchor, "K");
         var reverse = EndpointEquals(source.TargetKey!, edge, anchor, "K");
         var kinds = Kinds(source, edge);

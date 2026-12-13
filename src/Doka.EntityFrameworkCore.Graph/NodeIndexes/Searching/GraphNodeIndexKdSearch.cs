@@ -55,7 +55,7 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
 
             // WHY: Factory and read-demand tokens are identical, avoiding a linked cancellation source.
             // ReSharper disable once RedundantWithCancellation
-            await foreach (var match in Search(origin, null, cancellationToken)
+            await foreach (var match in Search(origin, null, count == 1, cancellationToken)
                 .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
@@ -90,7 +90,7 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
             throw new ArgumentOutOfRangeException(nameof(radius));
         }
 
-        return Search(Capture(point), radius, cancellationToken);
+        return Search(Capture(point), radius, false, cancellationToken);
     }
 
     /// <summary>Captures inclusive box coordinates before opening a native ordered row stream.</summary>

@@ -104,6 +104,60 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             return;
         }
 
+        if (_currentCount != 0
+            && Request is
+            {
+                Kind: GraphSetKind.Connections,
+                CyclicSelfPairs: true,
+                CommonExistential: false,
+                IsUnfilteredStatic: true,
+                Binding.Descriptor: { IsMultigraph: false, Adjacency: null },
+            }
+            && Execution is { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null }
+            && HasDirectOrientation
+            && NodeKey.Components.Count == 1
+            && GraphKey?.Components.Count == Identity.Nodes[0].GraphKey?.Components.Count
+            && await Tables.TryCloseSelectedAsync(
+                    _currentCount,
+                    CurrentAddress,
+                    _visited,
+                    Identity.Nodes[0],
+                    EdgeSources[0],
+                    Request.Direction,
+                    cancellationToken)
+                .ConfigureAwait(false))
+        {
+            return;
+        }
+
+        // WHY: Only a universal seed covers every possible intermediate node. Its validated first
+        // expansion is the complete admitted transition relation. Metered walks keep per-hop accounting.
+        if (Request is { Kind: GraphSetKind.Connections, AnchorPredicate.Body: ConstantExpression { Value: true } }
+            && !Request.CommonExistential
+            && Execution is { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null }
+            && Tables is GraphRelationalSetTable { SupportsRecursiveClosure: true } recursive)
+        {
+            await ReadEdgesAsync(Tables.Root(CurrentAddress), cancellationToken)
+                .ConfigureAwait(false);
+
+            await recursive
+                .CloseAsync(_next, _visited, Request.CyclicSelfPairs ? null : CurrentAddress, pairs, cancellationToken)
+                .ConfigureAwait(false);
+
+            await Tables
+                .ClearAsync(CurrentAddress, _currentCount, cancellationToken)
+                .ConfigureAwait(false);
+
+            await Tables
+                .ClearAsync(_next, _nextCount, cancellationToken)
+                .ConfigureAwait(false);
+
+            _currentCount = 0;
+            _nextCount = 0;
+
+            return;
+        }
+
         // WHY: A cyclic self pair must come from an expansion. Seeds stay out of the visited pairs, so a path that
         // returns to its origin is admitted as a new pair instead of being absorbed by the seed row.
         if (!Request.CyclicSelfPairs)

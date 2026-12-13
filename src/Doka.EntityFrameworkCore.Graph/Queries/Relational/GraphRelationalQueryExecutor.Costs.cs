@@ -37,10 +37,17 @@ internal abstract partial class GraphRelationalQueryExecutor
 
         try
         {
-            var strategy = request.Read.Binding.Options.Algorithms?.CostStrategy
-                ?? GraphCostSearchStrategy.Reference;
+            var options = request.Read.Binding.Options;
 
-            var diagnostics = request.Read.Binding.Options.Algorithms?.CostDiagnostics;
+            // WHY: Revisit improved labels only. Keep round order for bounded and partial searches because
+            // expansion order determines the budget boundary and the observable exploratory result.
+            var strategy = options.Algorithms?.CostStrategy
+                ?? (request.Signed && !request.Exploratory && options is
+                    { MaxElapsedTime: null, MaxExaminedTransitions: null, MaxRetainedSearchStates: null }
+                    ? GraphCostSearchStrategy.Worklist
+                    : GraphCostSearchStrategy.Reference);
+
+            var diagnostics = options.Algorithms?.CostDiagnostics;
 
             // WHY: TCost is long or decimal in the branches below, checked by typeof; a request typed by a generic
             // type parameter converts to the concrete request type only through object.

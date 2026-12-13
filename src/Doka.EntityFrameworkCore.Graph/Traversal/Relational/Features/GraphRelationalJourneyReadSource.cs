@@ -157,6 +157,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
         }
 
         _payloads.Clear();
+        _profiles?.Clear();
         failure = GraphReadCleanup.Capture(_availability, failure);
         _availability = null;
         _features = null;

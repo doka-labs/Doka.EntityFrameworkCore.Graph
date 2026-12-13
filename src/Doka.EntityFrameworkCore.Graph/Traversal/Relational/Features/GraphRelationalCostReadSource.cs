@@ -86,6 +86,15 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
         for (var sourceIndex = 0; sourceIndex < _source.EdgeSources.Count; sourceIndex++)
         {
             var edge = _source.EdgeSources[sourceIndex];
+
+            // WHY: A successful proof covers every scoped original, including unvisited edges. On any
+            // possible violation retain ordered diagnosis and the exact existing error precedence.
+            if (features is IGraphCostProofSource proof
+                && await proof.ProveCostsAsync(edge, Roles(edge), cancellationToken).ConfigureAwait(false))
+            {
+                continue;
+            }
+
             var owner = new QualificationOwner(execution);
             Exception? failure = null;
 

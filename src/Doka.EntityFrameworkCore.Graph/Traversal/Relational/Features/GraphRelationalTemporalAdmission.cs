@@ -12,6 +12,7 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
+    private readonly Dictionary<GraphSourceDescriptor, GraphRelationalIntervalPredicate> _intervals = [];
     private readonly GraphKeyDescriptor? _edgeKey;
     private readonly bool _needsEdges;
     private readonly GraphKeyDescriptor _nodeKey;
@@ -77,6 +78,32 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
 
         try
         {
+            var features = source.Features(session.Execution, cancellationToken);
+            var owners = admission._needsEdges
+                ? source.Identity.Nodes.Concat(source.EdgeSources)
+                : source.Identity.Nodes;
+
+            foreach (var owner in owners)
+            {
+                // WHY: Validate every present interval before inlining. A failed proof must replay the
+                // original projection to report its precise domain error, even for an unreachable owner.
+                var singleSource = owner.Kind is GraphSourceKind.Edge
+                    ? source.EdgeSources.Count == 1
+                    : source.Identity.Nodes.Count == 1;
+
+                if (singleSource
+                    && admission._restricted.Contains(owner)
+                    && GraphRelationalIntervalPredicate.TryCreate(
+                        request.Binding.Descriptor,
+                        owner,
+                        request.AsOfUtc!.Value) is { } interval
+                    && await features.IsValidAsync(owner, interval, cancellationToken).ConfigureAwait(false))
+                {
+                    admission._intervals.Add(owner, interval);
+                    admission._restricted.Remove(owner);
+                }
+            }
+
             if (source.Identity.Nodes.Any(admission._restricted.Contains))
             {
                 admission._nodes = await admission
@@ -94,15 +121,10 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
                     .ConfigureAwait(false);
             }
 
-            var features = source.Features(session.Execution, cancellationToken);
             prepare = new GraphRelationalAvailabilityPreparation<TNodeKey>(
                 request.Binding.Descriptor,
                 features,
                 session.Execution);
-
-            var owners = admission._needsEdges
-                ? source.Identity.Nodes.Concat(source.EdgeSources)
-                : source.Identity.Nodes;
 
             foreach (var owner in owners.Where(admission._restricted.Contains))
             {
@@ -218,6 +240,11 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
         Expression row
     )
     {
+        if (_intervals.TryGetValue(source, out var interval))
+        {
+            return interval.Admitted(row);
+        }
+
         if (!_restricted.Contains(source))
         {
             return Expression.Constant(true);

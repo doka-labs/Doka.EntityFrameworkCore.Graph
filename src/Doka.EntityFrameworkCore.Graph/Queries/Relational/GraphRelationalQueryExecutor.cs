@@ -10,6 +10,29 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// </remarks>
 internal abstract partial class GraphRelationalQueryExecutor : GraphQueryExecutor
 {
+    private static readonly GraphQueryOptions s_staticPair = new()
+    {
+        Algorithms = new GraphAlgorithmOptions { BidirectionalPairs = true },
+    };
+
+    // WHY: A static pair can expand the smaller frontier. Preserve the reference traversal order for
+    // budget boundaries, explicit comparisons and requests with time or user-defined admission rules.
+    private static GraphQueryOptions PairOptions<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        var options = request.Binding.Options;
+
+        return options is
+            { Algorithms: null, MaxElapsedTime: null, MaxExaminedTransitions: null, MaxRetainedSearchStates: null }
+            && request.IsUnfilteredStatic
+            ? s_staticPair
+            : options;
+    }
+
     /// <summary>Creates the lazy structural source without opening or reading its native connection.</summary>
     protected abstract IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>
         CreateSource<TGraphKey, TNodeKey, TEdgeKey>(
@@ -57,7 +80,7 @@ internal abstract partial class GraphRelationalQueryExecutor : GraphQueryExecuto
                     operation.Source,
                     operation.Target,
                     operation.Direction,
-                    operation.Binding.Options,
+                    PairOptions(operation),
                     callbackCancellationToken),
         cancellationToken);
 
@@ -94,7 +117,7 @@ internal abstract partial class GraphRelationalQueryExecutor : GraphQueryExecuto
                         operation.Source,
                         operation.Target,
                         operation.Direction,
-                        operation.Binding.Options,
+                        PairOptions(operation),
                         callbackCancellationToken)
                 : new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
                     .FindPathAsync(

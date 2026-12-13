@@ -127,6 +127,13 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         List<Expression> members = [];
         IReadOnlyList<string> columns;
 
+        if (current is null && Request.Kind is GraphSetKind.Neighbors)
+        {
+            members.AddRange(KeyParts(Request.Direction is GraphTraversalDirection.Forward ? to : from, NodeKey));
+
+            return (Columns("K"), members);
+        }
+
         if (current is null
             || Request.Kind is GraphSetKind.OrientedEdges)
         {
@@ -193,6 +200,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         {
             row = original;
             edge = original;
+            if (Request.Kind is GraphSetKind.Neighbors)
+            {
+                var endpoint = IncidentKey(source);
+                var parts = GraphRelationalProjection.Split(NodeKey, Request.Anchors[0]);
+                var selected = GraphRelationalProjection.EqualComponents(endpoint, original, parts);
+                root = GraphRelationalSourceQuery.Where(root, Expression.Lambda(selected, original));
+            }
+
             root = OrderOriginal(root, source, original);
         }
         else

@@ -51,11 +51,13 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         internal static async Task<Fixture> CreateAsync(
             bool process,
             bool descending,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            params IInterceptor[] interceptors
         )
         {
             var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True;Default Timeout=0");
             var options = new DbContextOptionsBuilder()
+                .AddInterceptors(interceptors)
                 .UseSqlite(
                     connection,
                     provider => provider

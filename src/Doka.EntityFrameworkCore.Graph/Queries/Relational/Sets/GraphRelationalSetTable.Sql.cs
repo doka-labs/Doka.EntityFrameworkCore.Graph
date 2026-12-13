@@ -42,7 +42,7 @@ internal sealed partial class GraphRelationalSetTable
     private IEnumerable<string> GraphColumns() => _graphParts.Select((_, index) =>
         "G" + index.ToString(CultureInfo.InvariantCulture));
 
-    private IEnumerable<string> GraphValues() => _graphParts.Select((_, index) =>
+    internal override IEnumerable<string> GraphValues() => _graphParts.Select((_, index) =>
         $$"""@{{_parameterPrefix}}g{{index.ToString(CultureInfo.InvariantCulture)}}""");
 
     private IEnumerable<string> PrefixColumns() => (Installed

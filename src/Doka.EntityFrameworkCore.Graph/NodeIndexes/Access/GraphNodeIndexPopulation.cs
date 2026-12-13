@@ -69,6 +69,10 @@ internal sealed class GraphNodeIndexPopulation<TGraphKey, TNodeKey> : IDisposabl
                 result.Rows.Add(row);
             }
 
+            // WHY: Only the private row list survives capture. The duplicate detector has no further owner.
+            result._retained -= identities.Count;
+            session.Execution.Release(identities.Count, GraphRetainedRole.Scratch);
+
             return result;
         }
         catch

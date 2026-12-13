@@ -50,13 +50,15 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
         internal static async Task<Fixture> CreateAsync(
             GraphQueryOptions options,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            params IInterceptor[] interceptors
         )
         {
             var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
             await connection.OpenAsync(cancellationToken);
             var context = new StorageContext(
                 new DbContextOptionsBuilder<StorageContext>()
+                    .AddInterceptors(interceptors)
                     .UseSqlite(connection, provider => provider.UseGraphs())
                     .Options);
 
@@ -66,7 +68,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             context.ChangeTracker.Clear();
             var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
             var binding = GraphBinding.Create(context, typeof(StorageGraph));
-            var execution = new GraphExecutionScope(options, cancellationToken);
+            var observations = interceptors.Length == 0 ? null : new GraphExecutionObservations();
+            var execution = new GraphExecutionScope(options, null, observations, cancellationToken);
             var session = await SqliteGraphReadPlatform.Instance
                 .OpenSessionAsync(binding, execution, cancellationToken);
 

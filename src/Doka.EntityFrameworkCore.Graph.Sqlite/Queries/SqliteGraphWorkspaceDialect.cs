@@ -3,7 +3,13 @@ namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 /// <summary>Preserves native temporary-table scope and coordinate collation for shared workspaces.</summary>
 internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorkspaceDialect
 {
+    internal override string MatchResult(string left, string right) => $$"""{{left}} IS {{right}}""";
+
     internal static readonly SqliteGraphWorkspaceDialect Instance = new();
+
+    internal override bool SupportsTextSeeks => true;
+
+    internal override bool SupportsRecursiveClosure => true;
 
     internal override bool CreationRollsBackWithSavepoint => true;
 

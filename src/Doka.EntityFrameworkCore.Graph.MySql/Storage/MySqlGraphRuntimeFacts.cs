@@ -15,6 +15,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
 
     private readonly HashSet<(string? Schema, string Table)> _transactionalTables = [];
 
+    /// <summary>Shares a single positive width between result roles on the same native operation.</summary>
+    internal (GraphNativePropertyFacts? Source, int Width) LookupWidth { get; set; }
+
     private MySqlGraphRuntimeFacts(
         string version,
         string? database,

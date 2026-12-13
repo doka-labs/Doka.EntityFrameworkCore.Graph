@@ -257,11 +257,14 @@ internal sealed partial class MySqlGraphDirectQuery : IDisposable
             .Select<object?[]>(
                 root,
                 Expression.Lambda(Expression.NewArrayInit(typeof(object), reads), row))
-            .Take(
-                maximum == 0
-                    ? 1
-                    : maximum);
+            .Take(ProbeLimit(maximum));
     }
+
+    // WHY: A zero allowance still needs a one-row existence probe. The reader rejects an actual
+    // row before publication, while an empty scope can finish without spending a retained slot.
+    private static int ProbeLimit(
+        int maximum
+    ) => maximum == 0 ? 1 : maximum;
 
     /// <summary>Builds a keyless direct projection after the complete ordinary predicates and native order.</summary>
     internal static MySqlGraphDirectQuery Create(
@@ -319,6 +322,8 @@ internal sealed partial class MySqlGraphDirectQuery : IDisposable
             var metadata = (IEntityType)layout.Carriers[0].DeclaringType;
             IQueryable raw;
 
+            var covered = currentView?.CoversMembership() is true;
+
             if (currentView is null)
             {
                 var sql = Select(
@@ -334,7 +339,7 @@ internal sealed partial class MySqlGraphDirectQuery : IDisposable
             else
             {
                 List<MySqlGraphParameter> parameters = [];
-                var sql = currentView.CarrierSql(parameters, fields);
+                var sql = currentView.CarrierSql(parameters, fields, covered ? ProbeLimit(maximum) : null);
                 raw = MySqlGraphSourceQuery.SqlRoot(
                     frame.Lease.Context,
                     metadata,
@@ -343,15 +348,18 @@ internal sealed partial class MySqlGraphDirectQuery : IDisposable
             }
 
             var address = Expression.Parameter(raw.ElementType, "nativeAddress");
-            var original = Expression.Parameter(ordinaryRoot.ElementType, "ordinarySource");
-            var match = Match(source, fields, original, address);
-            raw = MySqlGraphSourceQuery.Where(
-                raw,
-                Expression.Lambda(
-                    MySqlGraphSourceQuery.Any(
-                        ordinaryRoot,
-                        Expression.Lambda(match, original)),
-                    address));
+            if (!covered)
+            {
+                var original = Expression.Parameter(ordinaryRoot.ElementType, "ordinarySource");
+                var match = Match(source, fields, original, address);
+                raw = MySqlGraphSourceQuery.Where(
+                    raw,
+                    Expression.Lambda(
+                        MySqlGraphSourceQuery.Any(
+                            ordinaryRoot,
+                            Expression.Lambda(match, original)),
+                        address));
+            }
 
             var ordered = locator
                 .Select(property => fields.Single(field => ReferenceEquals(field.Origin, property))

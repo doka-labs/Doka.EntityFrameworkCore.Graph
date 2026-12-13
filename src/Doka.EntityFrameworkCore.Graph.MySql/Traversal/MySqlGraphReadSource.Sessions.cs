@@ -47,7 +47,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
 
             Identity.UseTemporalAdmission(_temporal.Predicate);
 
-            if (!session.RuntimeFacts.IsMariaDb)
+            if (!session.RuntimeFacts.IsMariaDb && _temporal.UsesNodeTable)
             {
                 Identity.UseTemporalPairAdmission(_temporal.EndpointMask);
             }
