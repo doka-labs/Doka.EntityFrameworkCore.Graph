@@ -36,6 +36,138 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         }
     }
 
+    /// <summary>Provides the native engines that support deduplicating recursive closure.</summary>
+    public static IEnumerable<TheoryDataRow<string>> RecursiveTargets => ProviderTarget.Selected()
+        .Where(target => target.IsPostgres || target.IsSqlite)
+        .Select(target => new TheoryDataRow<string>(target.Alias));
+
+    /// <summary>Longer positive paths in one page must not introduce commands for each additional hop.</summary>
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(RecursiveTargets))]
+    public async Task ExecuteAsync_DifferentCycleDepth_KeepsNativeCommandCount(string target)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var probe = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
+        await using var host = database.CreateContext<PlainContext>(
+            options => new PlainContext(options),
+            sharedConnection: probe.Connection);
+
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
+
+        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(
+            host,
+            false,
+            cancellationToken,
+            (11, 1, 2),
+            (12, 2, 3),
+            (13, 3, 4),
+            (14, 5, 6));
+
+        // Act
+        var shortCycle = await CloseAsync(host, probe, 15, 6, 5, cancellationToken);
+        var longCycle = await CloseAsync(host, probe, 16, 4, 1, cancellationToken);
+
+        // Assert
+        Assert.Equal(3, shortCycle.Added);
+        Assert.Equal(10, longCycle.Added);
+        Assert.True(shortCycle.Commands > 0);
+        Assert.Equal(shortCycle.Commands, longCycle.Commands);
+    }
+
+    /// <summary>Unrelated parallel edges must not add Host pages to an unrestricted delta.</summary>
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(RecursiveTargets))]
+    public async Task ExecuteAsync_ParallelEdgesBeyondPageSize_KeepsNativeCommandCount(string target)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var probe = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
+        await using var host = database.CreateContext<PlainContext>(
+            options => new PlainContext(options),
+            sharedConnection: probe.Connection);
+
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
+
+        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(
+            host,
+            false,
+            cancellationToken,
+            (11, 1, 2),
+            (12, 3, 4));
+
+        var baseline = await CloseAsync(host, probe, 13, 2, 1, cancellationToken);
+
+        host.AddRange(Enumerable.Range(1, 260).Select(id => new GraphScaleEdge
+        {
+            GraphId = GraphCyclicSelfPairDeltaScenario.Instance,
+            Id = id + 20,
+            Source = 5,
+            Target = 6,
+        }));
+
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        host.ChangeTracker.Clear();
+
+        // Act
+        var result = await CloseAsync(host, probe, 14, 4, 3, cancellationToken);
+
+        // Assert
+        Assert.Equal(3, result.Added);
+        Assert.Equal(3, baseline.Added);
+        Assert.True(baseline.Commands > 0);
+        Assert.Equal(baseline.Commands, result.Commands);
+    }
+
+    /// <summary>A callback can change the endpoint relation outside the reported direct writes.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task ExecuteAsync_UntrackedRemovalAndParallelEdge_ReportsOnlyTheLostPath(string target)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var host = CreateContext(database, adjacency: false);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
+
+        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(
+            host,
+            false,
+            cancellationToken,
+            (11, 1, 2),
+            (12, 1, 2),
+            (13, 2, 3));
+
+        // Act
+        var result = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
+            host,
+            null,
+            async (group, callbackCancellationToken) =>
+            {
+                await group.Edge(11L).RemoveAsync(callbackCancellationToken);
+                await host.Set<GraphScaleEdge>()
+                    .Where(edge => edge.GraphId == GraphCyclicSelfPairDeltaScenario.Instance && edge.Id == 13L)
+                    .ExecuteDeleteAsync(callbackCancellationToken);
+            },
+            cancellationToken);
+
+        // Assert
+        Assert.Empty(result.Added);
+        Assert.Equal([(1L, 3L), (2L, 3L)], result.Removed);
+        GraphCyclicSelfPairDeltaScenario.AssertMatchesReference(result);
+    }
+
     /// <summary>Checks two reverse hops, parallel edges, an alternate path and an unrelated component.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -412,6 +544,29 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         Assert.IsType<InvalidOperationException>(cyclicFirst);
         Assert.IsType<InvalidOperationException>(everyFirst);
         Assert.Null(repeated);
+    }
+
+    private static async Task<(int Added, long Commands)> CloseAsync(
+        DbContext host,
+        ProviderNativeCommandProbe probe,
+        long id,
+        long source,
+        long target,
+        CancellationToken cancellationToken
+    )
+    {
+        var writer = host.Graph<GraphCyclicDeltaAccess>().InGraph(1L).Structural().Mutations();
+        var delta = writer.ReachabilityDelta().IncludingCyclicSelfPairs();
+        var added = 0;
+        var before = probe.Capture();
+        await writer.WithReachabilityDelta(delta).ExecuteAsync(
+            async (group, writeCancellationToken) =>
+                await group.AddNamedEdgeAsync(id, new EdgeInput<long>(source, target), writeCancellationToken),
+            async (effects, readCancellationToken) =>
+                added = (await effects.Reachability!.Added.ToListAsync(readCancellationToken)).Count,
+            cancellationToken);
+
+        return (added, probe.Capture().Since(before).Starts);
     }
 
     private static DbContext CreateContext(

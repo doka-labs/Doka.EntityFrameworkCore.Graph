@@ -83,6 +83,18 @@ internal static partial class MySqlGraphRecursiveQuery
                  (SELECT 1 FROM dg_nodes AS t WHERE {{MatchNames("t", "N", "e", "T")}}))
                 """;
 
+            // WHY: With a skewed graph MariaDB may choose the reverse index and scan
+            // the entire instance for each hop. Force only a proven incident PK prefix.
+            var directed = _kind is GraphKind.Directed;
+            var opposite = direction is GraphTraversalDirection.Forward ? edge.TargetKey : edge.SourceKey;
+            var index = directed && _count == 1
+                && GraphRelationalFactLayout.Covers(node, edge)
+                && edge.Metadata.FindPrimaryKey()!.Properties[^1] == opposite.Properties[0].Metadata
+                ? Quote("PRIMARY")
+                : null;
+
+            var hint = MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex: true);
+
             var arcs = ArcSelect(from, to, valid);
 
             if (_kind is GraphKind.Undirected)
@@ -113,7 +125,7 @@ internal static partial class MySqlGraphRecursiveQuery
 
             return $$"""
                 WITH RECURSIVE dg_nodes AS (SELECT {{nodeSelect}} FROM {{Table(node)}} AS n WHERE
-                 {{nodeScope}}), dg_edges AS (SELECT {{edgeSelect}} FROM {{Table(edge)}} AS e WHERE
+                 {{nodeScope}}), dg_edges AS (SELECT {{edgeSelect}} FROM {{Table(edge)}} AS e{{hint}} WHERE
                  {{edgeScope}}), dg_start AS (SELECT {{Names("s", "N")}} FROM dg_nodes AS s WHERE
                  {{startMatch}}), dg_arcs AS ({{arcs}}), dg_reach ({{names}}) AS ({{reach}})
                  SELECT {{Status(header, "GraphExists", graphExists)}}, {{

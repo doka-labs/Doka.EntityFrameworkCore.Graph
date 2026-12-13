@@ -117,6 +117,186 @@ public sealed class GraphSelectedClosureTests
             command => command.Sql.Contains("WITH RECURSIVE", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [MemberData(nameof(Targets))]
+    public async Task LongCountAsync_SingleOriginBeyondInspectionPage_PublishesOnlyCompleteClosure(
+        string target,
+        bool restricted
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target, Configure, false, false, cancellationToken);
+
+        await using var context = database.CreateContext();
+        await SeedStarAsync(context, 129, true, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead, cancellationToken);
+
+        if (restricted)
+        {
+            await context.Database.ExecuteSqlRawAsync(
+                MariaDbTarget.Resolve(target).IsMariaDb
+                    ? "SET SESSION max_recursive_iterations = 1"
+                    : "SET SESSION cte_max_recursion_depth = 1",
+                cancellationToken);
+        }
+
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var count = await context.Graph<NativeDirectedGraph>()
+            .InGraph(7)
+            .Structural()
+            .ReachableFrom(1)
+            .LongCountAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(130, count);
+        Assert.Equal(MariaDbTarget.Resolve(target).IsMariaDb && !restricted, database.Probe.Commands.Any(
+            command => command.Sql.Contains("FROM dg_walk", StringComparison.Ordinal)
+                && command.Sql.Contains("GROUP BY dg_origin", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
+    public async Task CanReachAsync_PrimaryPrefix_UsesAnIndexedFrontier(string target)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target, Configure, false, false, cancellationToken);
+
+        await using var context = database.CreateContext();
+        await SeedStarAsync(context, 129, true, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead, cancellationToken);
+
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var reached = await context.Graph<NativeDirectedGraph>()
+            .InGraph(7)
+            .Structural()
+            .CanReachAsync(1, 3, cancellationToken: cancellationToken);
+
+        // Assert
+        Assert.True(reached);
+        Assert.Contains(database.Probe.Commands,
+            command => command.Sql.Contains("FORCE INDEX (`PRIMARY`)", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
+    public async Task LongCountAsync_ConcurrentRemoval_PreservesTheBoundReadView(string target)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target, Configure, false, false, cancellationToken);
+
+        await using var context = database.CreateContext();
+        await SeedStarAsync(context, 129, true, cancellationToken);
+        context.Add(new NativeGraphInstance { Id = 8 });
+        context.Add(new NativeNode { GraphId = 8, Id = 132, Enabled = true });
+        await context.SaveChangesAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead, cancellationToken);
+
+        _ = await context.Set<NativeNode>().CountAsync(cancellationToken);
+        await using var writer = database.CreateContext();
+        await writer.Set<NativeEdge>().Where(edge => edge.FromId == 3).ExecuteDeleteAsync(cancellationToken);
+
+        // Act
+        var count = await context.Graph<NativeDirectedGraph>()
+            .InGraph(7)
+            .Structural()
+            .ReachableFrom(1)
+            .LongCountAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(130, count);
+    }
+
+    [Theory]
+    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
+    public async Task ToListAsync_ScopedPrimaryNodes_UsesOnlyTheBoundGraph(string target)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target, Configure, false, false, cancellationToken);
+
+        await using var context = database.CreateContext();
+        await SeedStarAsync(context, 129, true, cancellationToken);
+        context.Add(new NativeGraphInstance { Id = 8 });
+        context.Add(new NativeNode { GraphId = 8, Id = 132, Enabled = true });
+        await context.SaveChangesAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead, cancellationToken);
+
+        _ = await context.Set<NativeNode>().CountAsync(cancellationToken);
+        await using var writer = database.CreateContext();
+        writer.Add(new NativeNode { GraphId = 7, Id = 133, Enabled = true });
+        await writer.SaveChangesAsync(cancellationToken);
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var keys = await context.Graph<NativeDirectedGraph>()
+            .InGraph(7)
+            .Structural()
+            .Nodes
+            .ToListAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(Enumerable.Range(1, 131).Select(key => (long)key), keys.Select(node => node.Key).Order());
+        Assert.All(keys, node => Assert.Equal(7, node.Graph.Key));
+        Assert.DoesNotContain(database.Probe.Commands, command =>
+            command.Sql.Contains("INSERT INTO", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
+    public async Task ToListAsync_WideTerminalFrontier_RetainsFullDirectReferences(string target)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target, Configure, false, false, cancellationToken);
+
+        await using var context = database.CreateContext();
+        await SeedStarAsync(context, 135, false, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead, cancellationToken);
+
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var connections = await context.Graph<NativeDirectedGraph>()
+            .InGraph(7)
+            .Structural()
+            .ReachableFrom(4)
+            .SelectConnections()
+            .ToListAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(Enumerable.Range(5, 133).Select(key => (long)key),
+            connections.Select(connection => connection.Node.Key).Order());
+
+        Assert.All(connections, connection =>
+        {
+            Assert.True(connection.IsDirect);
+            Assert.Equal(7, connection.Node.Graph.Key);
+        });
+
+        if (MariaDbTarget.Resolve(target).IsMariaDb)
+        {
+            Assert.DoesNotContain(database.Probe.Commands, command =>
+                command.Sql.Contains("WITH RECURSIVE", StringComparison.Ordinal));
+        }
+    }
+
     private static async Task SeedStarAsync(
         NativeContext context,
         int size,

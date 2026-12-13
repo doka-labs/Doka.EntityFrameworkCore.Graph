@@ -13,7 +13,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         IsPairedDelta = true;
     }
 
-    /// <summary>Reads both private snapshots into a single direction-tagged result.</summary>
+    /// <summary>Reads both snapshots into a single direction-tagged result.</summary>
     private async Task CloseDeltaAsync(
         GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> before,
         GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> after,
@@ -22,42 +22,60 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     )
     {
         validate(cancellationToken);
-        _visited = await Tables.CreateLookupAsync([["O0", "K0"]], cancellationToken).ConfigureAwait(false);
+        var origins = Columns("O");
+        var keys = Columns("K");
+        string[] pairs = [.. origins, .. keys];
+        _visited = await Tables.CreateLookupAsync([pairs], cancellationToken).ConfigureAwait(false);
         var previous = before.Tables.RelationSql(before._visited);
         var current = after.Tables.RelationSql(after._visited);
+        var pairNames = string.Join(", ", pairs.Select(Tables.Quote));
+        var originValues = Qualified("dg_edge", origins);
+        var destinations = Qualified("dg_edge", keys);
+        var starts = Qualified("dg_origin", origins);
 
-        // WHY: Both walks start at positive first hops. UNION DISTINCT visits each pair once per
-        // side, so a singleton group has exactly one owner and retains that side's spelling.
+        // WHY: Both private captures prove non-null keys. Ordinary equality propagates
+        // both traversal directions through the canonical joins to the original indexes.
+        var nonNull = before._privatePairs && after._privatePairs;
+        var forward = OriginMatch(origins, keys, nonNull: nonNull);
+        var reverse = OriginMatch(keys, keys, nonNull: nonNull);
+        var reverseJoin = before.Tables.SnapshotJoin(before._visited, reverse: true);
+
+        // WHY: Both walks start at positive first hops. UNION visits each pair once per side,
+        // so a singleton group has exactly one owner and retains that side's spelling.
         var projection = $$"""
-            WITH RECURSIVE dg_sources (K0) AS (
+            WITH RECURSIVE dg_sources ({{string.Join(", ", keys.Select(Tables.Quote))}}) AS (
                 {{before.ChangedOrigins(after)}}
-                UNION DISTINCT
-                SELECT step.O0 FROM dg_sources AS source
-                JOIN ({{previous}}) AS step ON step.K0 = source.K0
-            ), dg_old (O0, K0) AS (
-                {{Walk(previous, "dg_old")}}
-            ), dg_new (O0, K0) AS (
-                {{Walk(current, "dg_new")}}
+                UNION
+                SELECT {{originValues}} FROM dg_sources AS dg_origin
+                {{reverseJoin}} ({{previous}}) AS dg_edge ON {{reverse}}
+            ), dg_old ({{pairNames}}) AS (
+                {{Walk(previous, "dg_old", before.Tables.SnapshotJoin(before._visited))}}
+            ), dg_new ({{pairNames}}) AS (
+                {{Walk(current, "dg_new", after.Tables.SnapshotJoin(after._visited))}}
             )
-            SELECT O0, K0, MIN(dg_side) AS {{Tables.Quote("EffectKind")}} FROM (
-                SELECT O0, K0, {{(int)GraphDirectEdgeChangeKind.Removed}} AS dg_side FROM dg_old
+            SELECT {{pairNames}}, MIN(dg_side) AS {{Tables.Quote("EffectKind")}} FROM (
+                SELECT {{pairNames}}, {{(int)GraphDirectEdgeChangeKind.Removed}} AS dg_side FROM dg_old
                 UNION ALL
-                SELECT O0, K0, {{(int)GraphDirectEdgeChangeKind.Added}} AS dg_side FROM dg_new
-            ) AS dg_pairs GROUP BY O0, K0 HAVING COUNT(*) = 1
+                SELECT {{pairNames}}, {{(int)GraphDirectEdgeChangeKind.Added}} AS dg_side FROM dg_new
+            ) AS dg_pairs GROUP BY {{pairNames}} HAVING COUNT(*) = 1
             """;
 
         await Tables.AppendSelectAsync(
-                _visited, ["O0", "K0", "EffectKind"], projection, cancellationToken, before.Tables, after.Tables)
+                _visited, [.. pairs, "EffectKind"], projection, cancellationToken, before.Tables, after.Tables)
             .ConfigureAwait(false);
 
         validate(cancellationToken);
 
-        static string Walk(string facts, string name) => $$"""
-            SELECT step.O0, step.K0 FROM dg_sources AS source
-            JOIN ({{facts}}) AS step ON step.O0 = source.K0
-            UNION DISTINCT
-            SELECT walk.O0, step.K0 FROM {{name}} AS walk
-            JOIN ({{facts}}) AS step ON step.O0 = walk.K0
+        string Qualified(string alias, string[] columns) => string.Join(
+            ", ",
+            columns.Select(column => $"{alias}.{Tables.Quote(column)}"));
+
+        string Walk(string facts, string name, string join) => $$"""
+            SELECT {{originValues}}, {{destinations}} FROM dg_sources AS dg_origin
+            {{join}} ({{facts}}) AS dg_edge ON {{forward}}
+            UNION
+            SELECT {{starts}}, {{destinations}} FROM {{name}} AS dg_origin
+            {{join}} ({{facts}}) AS dg_edge ON {{forward}}
             """;
     }
 

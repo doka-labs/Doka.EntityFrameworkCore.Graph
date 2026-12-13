@@ -165,10 +165,30 @@ internal sealed partial class GraphRelationalSetTable
             };
     }
 
+    private string? _borrowedPairs;
+
+    /// <summary>Installed result roles retain their explicit owner and physical layout.</summary>
+    internal bool CanBorrowPairs => !Installed;
+
+    /// <summary>Binds a private step projection without assuming ownership of a second native copy.</summary>
+    internal string BorrowPairs(string projection)
+    {
+        _borrowedPairs = projection;
+
+        return nameof(BorrowPairs);
+    }
+
     internal override string RelationSql(
         string address
     )
     {
+        if (address == nameof(BorrowPairs) && _borrowedPairs is not null)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            return _borrowedPairs;
+        }
+
         var role = Require(address);
 
         return $$"""
@@ -215,7 +235,7 @@ internal sealed partial class GraphRelationalSetTable
         var query = _session
             .Context
             .Set<Dictionary<string, object>>(Metadata.Name)
-            .FromSqlRaw(sql, parameters)
+            .FromSqlRaw(GraphRelationalSourceQuery.SqlRootLiteral(sql), parameters)
             .AsNoTracking();
 
         if (_published)

@@ -19,7 +19,8 @@ internal sealed partial class MySqlGraphSetTable
 
     /// <summary>Declares every result column with its native collation or character set and nullability.</summary>
     private List<string> LookupFields(
-        IReadOnlyList<string>? pairs = null
+        IReadOnlyList<string>? pairs = null,
+        bool clustered = false
     )
     {
         List<string> fields = [];
@@ -66,6 +67,7 @@ internal sealed partial class MySqlGraphSetTable
             sql += true switch
             {
                 _ when property.Name == "Sequence" => " NOT NULL PRIMARY KEY",
+                _ when clustered => " NOT NULL",
                 // WHY: A missing principal must survive the outer join until the admission check.
                 _ when pairs is not null || property.IsNullable => " NULL",
                 _ => " NOT NULL",
@@ -177,7 +179,14 @@ internal sealed partial class MySqlGraphSetTable
         string table
     )
     {
-        if (RequireRole(table).PairProjection is { } columns)
+        var role = RequireRole(table);
+
+        if (role.CurrentPairs is { } current)
+        {
+            return current;
+        }
+
+        if (role.PairProjection is { } columns)
         {
             // WHY: This temporary table belongs exclusively to this graph and snapshot. Its
             // source projection already applied the native scope and canonical principal joins.
@@ -233,7 +242,9 @@ internal sealed partial class MySqlGraphSetTable
         var query = Session
             .Context
             .Set<Dictionary<string, object>>(Metadata.Name)
-            .FromSqlRaw(sql, MySqlGraphSourceQuery.NativeParameters(Session, scoped))
+            .FromSqlRaw(
+                GraphRelationalSourceQuery.SqlRootLiteral(sql),
+                MySqlGraphSourceQuery.NativeParameters(Session, scoped))
             .AsNoTracking();
 
         if (_published)

@@ -124,6 +124,28 @@ internal sealed partial class GraphRelationalDbMutationStore
         _databaseImagesReady = true;
     }
 
+    /// <summary>Exposes only the exact protected source image captured before this group's callback.</summary>
+    internal string BeforeSource(GraphSourceDescriptor source)
+    {
+        if (!_owner._databaseImagesReady || _boundary.EffectsMayHaveDispatched)
+        {
+            throw Invariant("A delta requires its protected initial image before any group effect.");
+        }
+
+        var image = _owner._databaseImages.Single(candidate =>
+            ReferenceEquals(candidate.View, this) && ReferenceEquals(candidate.Scope.Source, source));
+
+        var table = Table(source);
+        var sql = Binding.Context.GetService<ISqlGenerationHelper>();
+
+        // WHY: A physical image is already scoped and stores native types and collations under
+        // private column names. Restore mapped aliases without copying or publishing payload rows.
+        var aliases = image.Properties.Select((property, index) =>
+            $"{image.Columns[index]} AS {sql.DelimitIdentifier(property.GetColumnName(table.Store)!)}");
+
+        return $"(SELECT {string.Join(", ", aliases)} FROM {image.Before})";
+    }
+
     /// <summary>
     /// Selects one property per physical column for every fact, locator, creation and generated value.
     /// </summary>
@@ -190,6 +212,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             IReadOnlyList<string> columns,
             string before,
             string current,
+            string declarations,
             GraphExecutionScope execution
         )
         {
@@ -201,6 +224,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             Columns = columns;
             Before = before;
             Current = current;
+            Declarations = declarations;
         }
 
         internal GraphRelationalDbMutationStore View { get; }
@@ -209,6 +233,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         internal IReadOnlyList<string> Columns { get; }
         internal string Before { get; }
         internal string Current { get; }
+        internal string Declarations { get; }
         internal bool BeforeCreated { get; set; }
         internal bool CurrentCreated { get; set; }
         internal IQueryable? Root { get; set; }

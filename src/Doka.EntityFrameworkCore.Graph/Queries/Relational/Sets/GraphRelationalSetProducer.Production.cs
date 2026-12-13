@@ -104,13 +104,16 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             return;
         }
 
+        // WHY: For a non-reflexive reachable set, the result projection already excludes
+        // the origin. A positive walk can therefore use the same closure as cyclic pairs.
         if (_currentCount != 0
+            && (Request is { Kind: GraphSetKind.Connections, CyclicSelfPairs: true }
+                or { Kind: GraphSetKind.Reachable or GraphSetKind.ReachableConnections, IncludeAnchor: false })
             && Request is
             {
-                Kind: GraphSetKind.Connections,
-                CyclicSelfPairs: true,
                 CommonExistential: false,
-                IsUnfilteredStatic: true,
+                NodePredicates.Count: 0, EdgePredicates.Count: 0,
+                NodeDataPredicates.Count: 0, EdgeDataPredicates.Count: 0,
                 Binding.Descriptor: { IsMultigraph: false, Adjacency: null },
             }
             && Execution is { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null }
@@ -119,6 +122,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             && GraphKey?.Components.Count == Identity.Nodes[0].GraphKey?.Components.Count
             && await Tables.TryCloseSelectedAsync(
                     _currentCount,
+                    Request.Anchors.Count == 1,
+                    Request.AsOfUtc is not null,
                     CurrentAddress,
                     _visited,
                     Identity.Nodes[0],

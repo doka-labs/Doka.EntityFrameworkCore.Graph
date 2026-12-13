@@ -200,10 +200,14 @@ public sealed class ProviderDatabaseBeforeImageTests
             .Structural()
             .Mutations();
 
+        long protectedTables = 0;
+
         // Act
         var receipt = await writer.ExecuteAsync(
             async (group, callbackCancellationToken) =>
             {
+                protectedTables = await CountPrivateTablesAsync(host, database.Target, callbackCancellationToken);
+
                 await group
                     .Edge(1L)
                     .RemoveAsync(callbackCancellationToken);
@@ -214,6 +218,8 @@ public sealed class ProviderDatabaseBeforeImageTests
         var privateTables = await CountPrivateTablesAsync(host, database.Target, cancellationToken);
 
         // Assert
+        // WHY: Only the protected node and edge images belong on the success path.
+        Assert.Equal(2L, protectedTables);
         Assert.Equal(1L, receipt.CompletedOperationCount);
         Assert.Equal(EdgeCount - 1L, retained);
         Assert.Equal(0L, privateTables);
@@ -299,7 +305,7 @@ public sealed class ProviderDatabaseBeforeImageTests
             _ when target.IsPostgres => """
             SELECT COUNT(*)
             FROM pg_catalog.pg_class
-            WHERE relnamespace = pg_my_temp_schema() AND (relname LIKE 'dg_before_%' OR
+            WHERE relkind = 'r' AND relnamespace = pg_my_temp_schema() AND (relname LIKE 'dg_before_%' OR
             relname LIKE 'dg_current_%' OR relname LIKE 'dg_owners_%')
             """,
             _ => """

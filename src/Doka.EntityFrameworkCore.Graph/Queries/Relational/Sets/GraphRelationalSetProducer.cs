@@ -16,6 +16,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     private readonly IQueryable<Dictionary<string, object>>? _descriptionRoot;
     private readonly GraphRelationalSetStorage? _ownedTables;
     private long _currentCount;
+    private string? _liveNodes;
     private bool _disposed;
     private string _next = null!;
     private long _nextCount;
@@ -148,9 +149,28 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     /// <summary>Creates finite roles and publishes only the completed producer's actual SQL roots.</summary>
     protected async Task InitializeAsync(
         CancellationToken cancellationToken,
-        GraphPairSnapshot snapshotPairs = GraphPairSnapshot.None
+        GraphPairSnapshot snapshotPairs = GraphPairSnapshot.None,
+        Func<GraphSourceDescriptor, string>? beforeSource = null
     )
     {
+        // WHY: Ordinary primary-key pages must use the caller's read view. INSERT ... SELECT
+        // can take current locks on InnoDB. Leave ordering and seek predicates on the live source.
+        // Old-view captures include their anchors and must remain materialized across the callback.
+        if (Request is
+            {
+                Kind: GraphSetKind.Nodes, IsUnfilteredStatic: true, AnchorPredicate: null, IncludeAnchor: false,
+            }
+            && Execution is { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null }
+            && Identity.Nodes is [var node]
+            && GraphKey?.Components.Count == node.GraphKey?.Components.Count
+            && GraphRelationalFactLayout.CoversNodes(node))
+        {
+            _liveNodes = GraphRelationalFactLayout.Nodes(Tables, node);
+            Tables.Publish();
+
+            return;
+        }
+
         if (Request is { Kind: GraphSetKind.Neighbors, Anchors.Count: 1, AnchorPredicate: null }
             && Request.Binding.Descriptor is { IsMultigraph: false, Adjacency: null }
             && HasDirectOrientation
@@ -164,8 +184,12 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             return;
         }
 
-        if (CanProjectFacts()
-            && await TryProjectFactsAsync(snapshotPairs, cancellationToken).ConfigureAwait(false))
+        var borrow = Tables is GraphRelationalSetTable { CanBorrowPairs: true }
+            && (snapshotPairs is GraphPairSnapshot.Final
+                || (snapshotPairs is GraphPairSnapshot.Initial && beforeSource is not null));
+
+        if (CanProjectFacts(borrow)
+            && await TryProjectFactsAsync(snapshotPairs, borrow, beforeSource, cancellationToken).ConfigureAwait(false))
         {
             Tables.Publish();
 

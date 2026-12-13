@@ -17,7 +17,13 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 return description;
             }
 
-            if (Request.Kind is not (GraphSetKind.Reachable or GraphSetKind.ReachableConnections))
+            if (_liveNodes is { } nodes)
+            {
+                return Tables.RootSql(nodes);
+            }
+
+            if (Request.Kind is not (GraphSetKind.Reachable or GraphSetKind.ReachableConnections)
+                || Tables.HasUniqueDestinations)
             {
                 return Pairs;
             }

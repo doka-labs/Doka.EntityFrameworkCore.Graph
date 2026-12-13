@@ -60,7 +60,9 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
         GraphRelationalReadPlatform platform,
         GraphRelationalWorkspaceDialect dialect,
         GraphRelationalReadSession session,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        GraphPairSnapshot snapshot = GraphPairSnapshot.None,
+        Func<GraphSourceDescriptor, string>? beforeSource = null
     )
     {
         var source = new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, platform);
@@ -93,7 +95,7 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
                 .ConfigureAwait(false);
 
             await relation
-                .InitializeAsync(cancellationToken)
+                .InitializeAsync(cancellationToken, snapshot, beforeSource)
                 .ConfigureAwait(false);
 
             return relation;

@@ -5,13 +5,13 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     private bool _privatePairs;
 
     /// <summary>Qualifies whole-population reads whose structural identity is the physical primary key.</summary>
-    private bool CanProjectFacts() => Request is
+    private bool CanProjectFacts(bool borrow) => Request is
         {
             IsUnfilteredStatic: true,
             Anchors.Count: 0,
             AnchorPredicate.Body: ConstantExpression { Value: true },
             CommonExistential: false,
-            Binding.Descriptor: { IsMultigraph: false, Adjacency: null },
+            Binding.Descriptor.Adjacency: null,
         }
         && (Request.Kind is GraphSetKind.OrientedEdges
             || (Request is { Kind: GraphSetKind.Connections, CyclicSelfPairs: true }
@@ -19,11 +19,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         && Execution is { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null }
         && HasDirectOrientation
         && GraphKey?.Components.Count == Identity.Nodes[0].GraphKey?.Components.Count
-        && GraphRelationalFactLayout.Covers(Identity.Nodes[0], EdgeSources[0]);
+        && (Request.Binding.Descriptor.IsMultigraph
+            ? borrow && GraphRelationalFactLayout.CoversNamedPairs(Identity.Nodes[0], EdgeSources[0])
+            : GraphRelationalFactLayout.Covers(Identity.Nodes[0], EdgeSources[0]));
 
     /// <summary>Transfers all original facts without materializing either endpoint or edge rows in the host.</summary>
     private async Task<bool> TryProjectFactsAsync(
         GraphPairSnapshot snapshotPairs,
+        bool borrow,
+        Func<GraphSourceDescriptor, string>? beforeSource,
         CancellationToken cancellationToken
     )
     {
@@ -33,12 +37,13 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         // WHY: Only changed-origin reconstruction reads just the endpoints. Explicit old-view
         // reconstruction and public edge projections still require the complete edge layout.
-        if (oriented && snapshotPairs is not GraphPairSnapshot.None)
+        if (oriented && !borrow && snapshotPairs is not GraphPairSnapshot.None)
         {
             var steps = GraphRelationalFactLayout.Projection(
                 Tables, Identity.Nodes[0], source, Request.Direction, oriented: false, exposeMissing: true);
 
-            if (await Tables.TryCapturePairsAsync(snapshotPairs, pairs, steps, cancellationToken)
+            if (await Tables.TryCapturePairsAsync(
+                        snapshotPairs, Identity.Nodes[0], source, Request.Direction, pairs, steps, cancellationToken)
                     .ConfigureAwait(false) is { } facts)
             {
                 _visited = facts;
@@ -77,13 +82,22 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             Identity.Nodes[0],
             source,
             Request.Direction,
-            oriented);
+            oriented && !borrow,
+            beforeSource: borrow ? beforeSource : null);
 
-        // WHY: Direct projections require the result and a scratch role, but never a node frontier.
+        if (borrow)
+        {
+            // WHY: The group already owns immutable rollback images. After its callback completes,
+            // the protected live rows supply the final side until both closures are materialized.
+            // Neither side publishes an edge identity or uses the original row sequence.
+            _visited = ((GraphRelationalSetTable)Tables).BorrowPairs(projection);
+            _privatePairs = true;
+
+            return true;
+        }
+
+        // WHY: The edge result supports both forward and reverse lookup without a node frontier.
         _visited = await Tables.CreateLookupAsync(oriented ? [pairs, Columns("K")] : [pairs], cancellationToken)
-            .ConfigureAwait(false);
-
-        _next = await Tables.CreateLookupAsync(oriented ? [Columns("K")] : [pairs], cancellationToken)
             .ConfigureAwait(false);
 
         if (oriented)
@@ -94,6 +108,10 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
             return true;
         }
+
+        // WHY: A projected edge snapshot has no frontier. Iterative reverse discovery creates
+        // its own lookup on the old snapshot only if a later comparison needs one.
+        _next = await Tables.CreateLookupAsync([pairs], cancellationToken).ConfigureAwait(false);
 
         var count = await Tables
             .AppendSelectAsync(_next, pairs, projection, cancellationToken)

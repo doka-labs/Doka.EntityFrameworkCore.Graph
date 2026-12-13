@@ -58,6 +58,11 @@ internal sealed partial class MySqlGraphSetTable
     private List<MySqlGraphParameter> ScopeParameters()
     {
         List<MySqlGraphParameter> result = [];
+        if (_closureInstant is { } instant)
+        {
+            result.Add(instant);
+        }
+
 
         if (_installed)
         {
@@ -114,8 +119,19 @@ internal sealed partial class MySqlGraphSetTable
             .ExecuteAsync(sql, parameters, completed, cancellationToken)
             .ConfigureAwait(false);
 
+        if (!await HasCleanDiagnosticsAsync(cancellationToken).ConfigureAwait(false))
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.QualificationUndetermined,
+                "A native operation-result transition has warnings or no exact warning proof.");
+        }
+    }
+
+    private async Task<bool> HasCleanDiagnosticsAsync(CancellationToken cancellationToken)
+    {
         RelationalDataReader? reader = null;
         Exception? failure = null;
+        var clean = false;
 
         try
         {
@@ -123,16 +139,11 @@ internal sealed partial class MySqlGraphSetTable
                 .ReadAsync(Session, "SHOW COUNT(*) WARNINGS", null, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (!await reader
+            clean = await reader
                     .DbDataReader
                     .ReadAsync(cancellationToken)
                     .ConfigureAwait(false)
-                || reader.DbDataReader.GetInt64(0) != 0)
-            {
-                throw new GraphQueryException(
-                    GraphQueryFailureReason.QualificationUndetermined,
-                    "A native operation-result transition has warnings or no exact warning proof.");
-            }
+                && reader.DbDataReader.GetInt64(0) == 0;
         }
         catch (Exception primary)
         {
@@ -145,5 +156,7 @@ internal sealed partial class MySqlGraphSetTable
 
         GraphReadCleanup.Throw(failure);
         _context.Validate(cancellationToken);
+
+        return clean;
     }
 }

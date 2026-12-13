@@ -21,6 +21,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         {
             if (protection is not null)
             {
+                relation.Tables.CapturingForWrite = true;
                 var roots = new Dictionary<GraphSourceDescriptor, IQueryable>();
 
                 foreach (var mapped in request.Binding.Descriptor.Sources.Where(mapped => mapped.Kind is
@@ -67,6 +68,11 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             await source
                 .InitializeAsync(session.Execution, cancellationToken)
                 .ConfigureAwait(false);
+
+            if (request.AsOfUtc is not null && protection is null && request.Anchors.Count == 1)
+            {
+                relation.Tables.EdgeInterval = source.SingleEdgeInterval;
+            }
 
             await relation
                 .InitializeAsync(cancellationToken, snapshotPairs)

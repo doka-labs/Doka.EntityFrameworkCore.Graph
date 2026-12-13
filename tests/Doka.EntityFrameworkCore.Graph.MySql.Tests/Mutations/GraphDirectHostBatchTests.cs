@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks batched direct publication against stored string identities under a native collation.</summary>
-public sealed class GraphDirectHostBatchTests
+public sealed partial class GraphDirectHostBatchTests
 {
     private static readonly GraphData<string> s_payload = new("direct.batch.payload");
     private readonly GraphDatabaseFixture _fixture;
@@ -129,20 +129,28 @@ public sealed class GraphDirectHostBatchTests
             [("Member0", "Member0"), ("Member0", "Member1"), ("Member1", "Member1")],
             added.Select(change => (change.Source.Key, change.Target.Key)).Order());
 
-        // WHY: Public pairs still require ordered publication. Only the two private one-hop
-        // captures may omit sequence, graph and duplicate endpoint columns.
+        // WHY: The initial facts must survive the callback. Only that side needs a physical
+        // copy because the final endpoints remain locked through publication.
         var compact = database.Probe.Commands.Count(command => command.Sql.StartsWith("INSERT INTO ",
                 StringComparison.Ordinal)
-            && command.Sql.Contains(" (`O0`, `K0`) SELECT ", StringComparison.Ordinal));
+            && command.Sql.Contains(" (`O0`, `K0`, `Broken`) SELECT ", StringComparison.Ordinal));
 
         var mariaDb = MariaDbTarget.Resolve(target).IsMariaDb;
-        Assert.Equal(mariaDb ? 2 : 0, compact);
+        Assert.Equal(1, compact);
+        Assert.Contains(database.Probe.Commands, command =>
+            command.Sql.Contains("PRIMARY KEY (`O0`, `K0`)", StringComparison.Ordinal)
+            && command.Sql.Contains("`Broken`", StringComparison.Ordinal));
+        Assert.Contains(database.Probe.Commands, command =>
+            command.Sql.Contains("AS dg_final WHERE O0 IS NULL", StringComparison.Ordinal)
+            && command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal));
         Assert.Equal(mariaDb ? 1 : 0, database.Probe.Commands.Count(command =>
             command.Sql.Contains("other.O0 = candidate.O0 AND other.K0 = candidate.K0", StringComparison.Ordinal)));
         Assert.Equal(mariaDb && !restricted ? 1 : 0, database.Probe.Commands.Count(command =>
             command.Sql.Contains("WITH RECURSIVE dg_sources", StringComparison.Ordinal)
+            && command.Sql.Contains("STRAIGHT_JOIN (SELECT", StringComparison.Ordinal)
             && command.Sql.Contains("FROM dg_old", StringComparison.Ordinal)
             && command.Sql.Contains("FROM dg_new", StringComparison.Ordinal)
+            && command.Sql.Contains("STRAIGHT_JOIN `", StringComparison.Ordinal)
             && command.Sql.Contains("HAVING COUNT(*) = 1", StringComparison.Ordinal)));
         Assert.DoesNotContain(database.Probe.Commands, command =>
             command.Sql.Contains("WITH RECURSIVE dg_snapshot", StringComparison.Ordinal));
@@ -164,14 +172,24 @@ public sealed class GraphDirectHostBatchTests
 
         await PrepareAsync(host, 2, cancellationToken);
         await host.Database.ExecuteSqlRawAsync("SET SESSION foreign_key_checks = 0", cancellationToken);
-        await host.Database.ExecuteSqlRawAsync(
-            """
-            INSERT INTO `Link` (`Inventory`, `Source`, `Target`, `Payload`)
-            VALUES ('inventory', 'member0', 'absent', 'original')
-            """,
-            cancellationToken);
+        try
+        {
+            // WHY: Replacing missing targets with one shared sentinel would raise a duplicate-key
+            // error before the graph can report its ordered endpoint integrity failure.
+            await host.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO `Link` (`Inventory`, `Source`, `Target`, `Payload`)
+                VALUES ('inventory', 'member0', 'absent', 'original'),
+                       ('inventory', 'member0', 'missing', 'original')
+                """,
+                cancellationToken);
+        }
+        finally
+        {
+            // WHY: Restore constraint checks even when the injected setup is canceled.
+            await host.Database.ExecuteSqlRawAsync("SET SESSION foreign_key_checks = 1", CancellationToken.None);
+        }
 
-        await host.Database.ExecuteSqlRawAsync("SET SESSION foreign_key_checks = 1", cancellationToken);
         var writer = host.Graph<Membership>().InGraph("inventory").Structural().Mutations();
         var request = writer.ReachabilityDelta().Structural();
         var started = false;

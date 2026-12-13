@@ -3,10 +3,21 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphSetTable
 {
     private const int InspectionPage = 128;
+    private MySqlGraphParameter? _closureInstant;
+
+    /// <summary>Gets the single validated temporal restriction for an ordinary fixed-origin read.</summary>
+    internal GraphRelationalIntervalPredicate? EdgeInterval { private get; set; }
+
+    private bool _singleHop;
+
+    /// <inheritdoc />
+    internal override bool HasUniqueDestinations => _singleHop;
 
     /// <inheritdoc />
     internal override async Task<bool> TryCloseSelectedAsync(
         long seedCount,
+        bool singleAnchor,
+        bool temporal,
         string seeds,
         string target,
         GraphSourceDescriptor node,
@@ -33,31 +44,83 @@ internal sealed partial class MySqlGraphSetTable
         var steps = GraphRelationalFactLayout.FrontierProjection(
             this, node, edge, direction, MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex: true));
 
+        if (temporal)
+        {
+            if (EdgeInterval?.PhysicalBounds() is not { } bounds || !Session.Descriptor.Rules.AllowSelfLoops)
+            {
+                return false;
+            }
+
+            // WHY: The admission owner already checked every interval, including disconnected rows.
+            // Retain missing destinations even for inactive edges so the ordered integrity check wins.
+            var start = Quote(bounds.Start.NativeFacts[0].ColumnName!);
+            var end = Quote(bounds.End.NativeFacts[0].ColumnName!);
+            var destination = Quote(node.Key!.Components[0].Property!.NativeFacts[0].ColumnName!);
+            var alias = direction is GraphTraversalDirection.Forward ? "t" : "s";
+            var name = _parameterPrefix + "asof";
+            _closureInstant = new MySqlGraphParameter(
+                name, bounds.Start.Metadata.GetRelationalTypeMapping(), bounds.Instant, false);
+
+            steps = $$"""
+                {{steps}} AND ({{alias}}.{{destination}} IS NULL
+                    OR ((e.{{start}} IS NULL OR e.{{start}} <= @{{name}})
+                        AND (e.{{end}} IS NULL OR e.{{end}} > @{{name}})))
+                """;
+        }
+
         // WHY: For small seed sets, a short walk can prove completeness even when the
         // disconnected edge population overflows the inspection page.
         var origins = RelationSql(seeds);
         var local = seedCount <= InspectionPage ? origins : null;
+        var walk = WalkSql(origins, steps, "step.K0");
         if (!await CanCloseAsync(steps, cancellationToken, local).ConfigureAwait(false))
         {
-            return false;
+            if (!singleAnchor || local is null || !Session.RuntimeFacts.IsMariaDb)
+            {
+                return false;
+            }
+
+            if (!CapturingForWrite && seedCount == 1
+                && await TryPublishSingleHopAsync(origins, steps, target, cancellationToken).ConfigureAwait(false))
+            {
+                return true;
+            }
+
+            // WHY: Check the same reachable states when the global proof page overflows.
+            // A missing principal or forbidden loop must survive duplicate elimination as NULL.
+            // A truncated recursive result cannot prove completeness, even if it looks valid.
+            var proof = Session.Descriptor.Rules.AllowSelfLoops
+                ? walk
+                : WalkSql(origins, steps, "NULLIF(step.K0, step.O0)");
+
+            var check = $$"""{{proof}} SELECT COUNT(*) = COUNT(dg_destination) FROM dg_walk""";
+
+            if (!await ReadProofAsync(check, cancellationToken).ConfigureAwait(false)
+                || !await HasCleanDiagnosticsAsync(cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
         }
 
-        // WHY: Reference the temporary seed role only once. The repeated relation reads qualified physical
-        // originals, avoiding a second open of a MySQL temporary table. UNION bounds cyclic discovery.
         var projection = $$"""
-            WITH RECURSIVE dg_walk (dg_origin, dg_destination, dg_direct) AS (
-                SELECT seed.K0, step.K0, 1
-                FROM ({{origins}}) AS seed
-                STRAIGHT_JOIN ({{steps}}) AS step ON step.O0 = seed.K0
-                UNION DISTINCT
-                SELECT walk.dg_origin, step.K0, 0
-                FROM dg_walk AS walk
-                STRAIGHT_JOIN ({{steps}}) AS step ON step.O0 = walk.dg_destination
-            )
+            {{walk}}
             SELECT dg_origin AS O0, dg_destination AS K0, MAX(dg_direct) AS {{Quote("Direct")}}
             FROM dg_walk
             GROUP BY dg_origin, dg_destination
             """;
+
+        if (!CapturingForWrite)
+        {
+            // WHY: INSERT ... SELECT reads current InnoDB rows even inside RepeatableRead.
+            // Keep the proven walk inside the final consistent SELECT. Its original seed
+            // stays alive until result disposal. Only mutation captures require a frozen copy.
+            RequireRole(target).CurrentPairs = $$"""
+                SELECT dg_pairs.*, 0 AS {{Quote("Sequence")}}{{ScopeColumnsSql()}}
+                FROM ({{projection}}) AS dg_pairs
+                """;
+
+            return true;
+        }
 
         // WHY: AppendSelectAsync checks the server warning count before any subsequent table statement.
         await AppendSelectAsync(target, ["O0", "K0", "Direct"], projection, cancellationToken)
@@ -65,6 +128,59 @@ internal sealed partial class MySqlGraphSetTable
 
         return true;
     }
+
+    /// <summary>Proves the first frontier is the entire result without materializing a wide star.</summary>
+    private async Task<bool> TryPublishSingleHopAsync(
+        string origins,
+        string steps,
+        string target,
+        CancellationToken cancellationToken
+    )
+    {
+        // WHY: A missing destination invalidates the proof. A self-edge necessarily has a second
+        // hop back through itself. With one seed and unique physical pairs, all remaining first
+        // hops have distinct destinations. Keep both statements in the same consistent read view.
+        var first = $$"""
+            FROM ({{origins}}) AS seed
+            STRAIGHT_JOIN ({{steps}}) AS a ON a.O0 = seed.K0
+            """;
+
+        var proof = $$"""
+            SELECT NOT EXISTS (
+                SELECT 1 {{first}}
+                LEFT JOIN ({{steps}}) AS b ON b.O0 = a.K0
+                WHERE a.K0 IS NULL OR b.O0 IS NOT NULL
+            )
+            """;
+
+        if (!await ReadProofAsync(proof, cancellationToken).ConfigureAwait(false)
+            || !await HasCleanDiagnosticsAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        RequireRole(target).CurrentPairs = $$"""
+            SELECT seed.K0 AS O0, a.K0, 1 AS {{Quote("Direct")}}{{ScopeColumnsSql()}} {{first}}
+            """;
+
+        _singleHop = true;
+
+        return true;
+    }
+
+    // WHY: Each statement opens the temporary seeds only once. The repeated relation
+    // references physical originals. UNION bounds cyclic discovery for each origin.
+    private static string WalkSql(string origins, string steps, string destination) => $$"""
+        WITH RECURSIVE dg_walk (dg_origin, dg_destination, dg_direct) AS (
+            SELECT seed.K0, {{destination}}, 1
+            FROM ({{origins}}) AS seed
+            STRAIGHT_JOIN ({{steps}}) AS step ON step.O0 = seed.K0
+            UNION DISTINCT
+            SELECT walk.dg_origin, {{destination}}, 0
+            FROM dg_walk AS walk
+            STRAIGHT_JOIN ({{steps}}) AS step ON step.O0 = walk.dg_destination
+        )
+        """;
 
     /// <inheritdoc />
     internal override Task<bool> CanCloseSnapshotAsync(
@@ -75,10 +191,27 @@ internal sealed partial class MySqlGraphSetTable
         // WHY: The anchor and recursive term both open the same temporary facts. MySQL cannot
         // reopen that table. The forward depth bound also covers the reverse walk, since each
         // distinct predecessor has at least one outgoing step in the captured relation.
-        return !_installed
-            && Session.RuntimeFacts is { IsMariaDb: true, Capabilities.HasCompleteRecursiveDiagnostics: true }
-            ? CanCloseAsync(RelationSql(steps), cancellationToken)
-            : Task.FromResult(false);
+        if (_installed
+            || Session.RuntimeFacts is not { IsMariaDb: true, Capabilities.HasCompleteRecursiveDiagnostics: true })
+        {
+            return Task.FromResult(false);
+        }
+
+        var role = RequireRole(steps);
+        var inspection = ComparisonSql(steps);
+        if (role.PairProjection is null && role.ComparisonPairs is null)
+        {
+            return CanCloseAsync(inspection, cancellationToken);
+        }
+
+        // WHY: Both private captures already checked the complete relation for unresolved
+        // endpoints and forbidden loops. Only the current session depth remains to be proved.
+        var sql = $$"""
+            SELECT @@session.max_recursive_iterations >= 2 * COUNT(DISTINCT O0) + 3
+            FROM ({{inspection}}) AS dg_inspection
+            """;
+
+        return ReadProofAsync(sql, cancellationToken);
     }
 
     /// <summary>Proves the current session can cover every nonterminal state without truncating recursion.</summary>

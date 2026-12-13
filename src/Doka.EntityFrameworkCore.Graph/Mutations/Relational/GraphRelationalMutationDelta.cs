@@ -109,7 +109,9 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                         scope.ReadPlatform,
                         scope.ReadPlatform.WorkspaceDialect,
                         scope.ReadSession,
-                        cancellationToken)
+                        cancellationToken,
+                        GraphPairSnapshot.Initial,
+                        scope is GraphRelationalDbMutationStore database ? database.BeforeSource : null)
                     .ConfigureAwait(false);
             }
             else if (binding.Options.Algorithms?.MutationComparison?.DeltaCapture
@@ -184,7 +186,8 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                         _scope.ReadPlatform,
                         _scope.ReadPlatform.WorkspaceDialect,
                         _scope.ReadSession,
-                        cancellationToken)
+                        cancellationToken,
+                        GraphPairSnapshot.Final)
                     .ConfigureAwait(false);
             }
 
@@ -200,7 +203,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                     _finalSteps)
                 .ConfigureAwait(false);
 
-            if (_finalSteps is { } current)
+            if (!_initial.IsPairedDelta && _finalSteps is { } current)
             {
                 _final = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                     .FromSnapshotAsync(
@@ -254,7 +257,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         var initial = _initial ?? throw new InvalidOperationException("The initial native delta view is absent.");
         _finished = true;
 
-        if (!ended && _final is null)
+        if (!ended && _final is null && !initial.IsPairedDelta)
         {
             _final = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                 .OpenAsync(
@@ -276,11 +279,11 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
 
         return new GraphReachabilityDelta<TGraphKey, TNodeKey>(
             new GraphEffectSet<GraphReachabilityChange<TGraphKey, TNodeKey>>(
-                Difference(_final ?? initial, initial, selectedEmpty: ended),
+                Difference(_final ?? initial, initial, added: true, ended),
                 validateQuery,
                 lifetime),
             new GraphEffectSet<GraphReachabilityChange<TGraphKey, TNodeKey>>(
-                Difference(initial, _final ?? initial, excludedEmpty: ended),
+                Difference(initial, _final ?? initial, added: false, ended),
                 validateQuery,
                 lifetime));
     }
@@ -288,8 +291,8 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
     private GraphQueryRelation<GraphReachabilityChange<TGraphKey, TNodeKey>> Difference(
         GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey> selected,
         GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey> excluded,
-        bool selectedEmpty = false,
-        bool excludedEmpty = false
+        bool added,
+        bool ended
     )
     {
         var row = Expression.Parameter(typeof(Dictionary<string, object>), "pair");
@@ -326,11 +329,15 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         var selector = Expression.Lambda<Func<Dictionary<string, object>,
             GraphReachabilityChange<TGraphKey, TNodeKey>>>(output, row);
 
-        var input = selectedEmpty
-            ? selected.Query.Where(_ => false)
-            : excludedEmpty
-                ? selected.Query
-                : selected.ExceptPairs(excluded);
+        var kind = added ? GraphDirectEdgeChangeKind.Added : GraphDirectEdgeChangeKind.Removed;
+        var input = selected switch
+        {
+            { IsPairedDelta: true } => selected.Query.Where(
+                pair => EF.Property<GraphDirectEdgeChangeKind>(pair, "EffectKind") == kind),
+            _ when ended && added => selected.Query.Where(_ => false),
+            _ when ended => selected.Query,
+            _ => selected.ExceptPairs(excluded),
+        };
 
         var relation = selected.CreateRelation(selector, input: input);
 

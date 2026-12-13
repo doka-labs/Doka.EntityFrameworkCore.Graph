@@ -28,9 +28,19 @@ internal abstract class GraphRelationalSetStorage : IAsyncDisposable
     /// <summary>Returns the scope parameter references already bound by this storage owner.</summary>
     internal abstract IEnumerable<string> GraphValues();
 
+    /// <summary>Reports a proven unique, non-reflexive destination per row of this live result.</summary>
+    internal virtual bool HasUniqueDestinations => false;
+
+    /// <summary>Projects the bound instance coordinates for full references as well as key-only selections.</summary>
+    internal string ScopeColumnsSql() => string.Concat(GraphValues().Select((value, index) =>
+        $", {value} AS {Quote("G" + index.ToString(CultureInfo.InvariantCulture))}"));
+
     internal abstract string RelationSql(
         string address
     );
+
+    /// <summary>Returns a native equality projection for comparing steps, never for publishing identities.</summary>
+    internal virtual string ComparisonSql(string address) => RelationSql(address);
 
     internal abstract IQueryable<Dictionary<string, object>> Root(
         string address
@@ -47,9 +57,15 @@ internal abstract class GraphRelationalSetStorage : IAsyncDisposable
     /// <summary>Reports a private snapshot with a complete native lookup on both non-null endpoints.</summary>
     internal virtual bool HasPairLookup(string address) => false;
 
+    /// <summary>Chooses the join operator for one indexed direction of a protected recursive walk.</summary>
+    internal virtual string SnapshotJoin(string address, bool reverse = false) => "JOIN";
+
     /// <summary>Captures private directed pairs when the owner can omit the public edge row layout.</summary>
     internal virtual ValueTask<string?> TryCapturePairsAsync(
         GraphPairSnapshot snapshot,
+        GraphSourceDescriptor node,
+        GraphSourceDescriptor edge,
+        GraphTraversalDirection direction,
         IReadOnlyList<string> pairs,
         string projection,
         CancellationToken cancellationToken
@@ -120,6 +136,8 @@ internal abstract class GraphRelationalSetStorage : IAsyncDisposable
     /// <summary>Attempts native cyclic pairs from qualified scalar seeds where a depth proof is available.</summary>
     internal virtual Task<bool> TryCloseSelectedAsync(
         long seedCount,
+        bool singleAnchor,
+        bool temporal,
         string seeds,
         string target,
         GraphSourceDescriptor node,

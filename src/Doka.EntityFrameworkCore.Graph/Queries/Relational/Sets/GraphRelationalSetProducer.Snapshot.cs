@@ -25,6 +25,16 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>? finalFacts = null
     )
     {
+        // WHY: The portable recursive engines deduplicate complete pairs without a session depth limit.
+        // Only unrestricted comparisons pass both snapshots. Other requests keep their accounting path.
+        if (finalFacts is not null && Tables is GraphRelationalSetTable { SupportsRecursiveClosure: true })
+        {
+            await CloseDeltaAsync(nodes, finalFacts, validate, cancellationToken).ConfigureAwait(false);
+            PublishPairedDelta(_visited);
+
+            return;
+        }
+
         var recursive = nodes.Request.Kind is GraphSetKind.OrientedEdges
             && NodeKey.Components.Count is 1
             && await steps.Tables.CanCloseSnapshotAsync(steps._visited, cancellationToken).ConfigureAwait(false);
@@ -69,6 +79,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             if (finalFacts is not null)
             {
                 await PrepareOriginsAsync(nodes, finalFacts, validate, cancellationToken).ConfigureAwait(false);
+
+                if (nodes._restrictedOrigins is 0 && Tables is GraphRelationalSetTable)
+                {
+                    // WHY: Equal one-hop sets imply equal positive closures. Both directions can
+                    // borrow the same empty result, including after a parallel edge was removed.
+                    PublishPairedDelta(_visited);
+
+                    return;
+                }
             }
 
             await ExpandOriginsAsync(nodes, steps, pairs, validate, cancellationToken).ConfigureAwait(false);

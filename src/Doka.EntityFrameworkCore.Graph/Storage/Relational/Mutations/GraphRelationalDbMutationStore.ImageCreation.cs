@@ -47,19 +47,14 @@ internal sealed partial class GraphRelationalDbMutationStore
             columns,
             before,
             current,
+            string.Join(", ", declarations),
             Execution);
 
         _owner._databaseImages.Add(image);
 
         await CreateImageObjectAsync(
-                workspace.CreateTemporaryTableSql(before, string.Join(", ", declarations)),
+                workspace.CreateTemporaryTableSql(before, image.Declarations),
                 () => image.BeforeCreated = true,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        await CreateImageObjectAsync(
-                workspace.CreateTemporaryTableSql(current, string.Join(", ", declarations)),
-                () => image.CurrentCreated = true,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -68,14 +63,6 @@ internal sealed partial class GraphRelationalDbMutationStore
                 $$"""
                 CREATE INDEX {{sql.DelimitIdentifier("dg_before_pk_" + suffix)}}
                 ON {{before}} ({{indexColumns}})
-                """,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        await CommandAsync(
-                $$"""
-                CREATE INDEX {{sql.DelimitIdentifier("dg_current_pk_" + suffix)}}
-                ON {{current}} ({{indexColumns}})
                 """,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -143,14 +130,18 @@ internal sealed partial class GraphRelationalDbMutationStore
     private async Task CreateImageObjectAsync(
         string sql,
         Action created,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool cleanup = false
     )
     {
         var acknowledged = false;
 
         try
         {
-            var command = Lease.CreateCommand(sql, cancellationToken);
+            var command = cleanup
+                ? Lease.CreateCleanupCommand(sql, cancellationToken)
+                : Lease.CreateCommand(sql, cancellationToken);
+
             await using var commandDisposal = command.ConfigureAwait(false);
             await command
                 .ExecuteNonQueryAsync(cancellationToken)
@@ -158,7 +149,15 @@ internal sealed partial class GraphRelationalDbMutationStore
 
             acknowledged = true;
             created();
-            Validate(cancellationToken);
+
+            if (cleanup)
+            {
+                Lease.ValidateWitness(cancellationToken);
+            }
+            else
+            {
+                Validate(cancellationToken);
+            }
         }
         catch (Exception failure) when (!acknowledged)
         {

@@ -83,8 +83,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     private string OriginMatch(
         string[] edge,
         string[] origin,
-        string alias = "dg_origin"
+        string alias = "dg_origin",
+        bool nonNull = false
     ) => string.Join(
         " AND ",
-        edge.Select((key, i) => Tables.Match($"dg_edge.{Tables.Quote(key)}", $"{alias}.{Tables.Quote(origin[i])}")));
+        edge.Select((key, i) =>
+        {
+            var left = $"dg_edge.{Tables.Quote(key)}";
+            var right = $"{alias}.{Tables.Quote(origin[i])}";
+
+            return nonNull ? $"{left} = {right}" : Tables.Match(left, right);
+        }));
 }

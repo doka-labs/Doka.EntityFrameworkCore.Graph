@@ -62,10 +62,10 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         if (_privatePairs && after._privatePairs
             && Tables.HasPairLookup(_visited) && after.Tables.HasPairLookup(after._visited))
         {
-            // WHY: The native joins supply non-null principal keys. Probe the entire opposite pair
+            // WHY: The native joins proved non-null principal keys. Probe the entire opposite pair
             // before deduplicating origins so an unchanged fan-out never enters a grouping table.
-            var previous = Tables.RelationSql(_visited);
-            var current = after.Tables.RelationSql(after._visited);
+            var previous = Tables.ComparisonSql(_visited);
+            var current = after.Tables.ComparisonSql(after._visited);
 
             return $$"""
                 SELECT K0 FROM (
@@ -85,9 +85,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         return $$"""
             SELECT DISTINCT {{selected}} FROM (
                 SELECT {{pairs}} FROM (
-                    SELECT {{pairs}}, 0 AS dg_side FROM ({{Tables.RelationSql(_visited)}}) AS dg_previous
+                    SELECT {{pairs}}, 0 AS dg_side FROM ({{Tables.ComparisonSql(_visited)}}) AS dg_previous
                     UNION ALL
-                    SELECT {{pairs}}, 1 AS dg_side FROM ({{after.Tables.RelationSql(after._visited)}}) AS dg_current
+                    SELECT {{pairs}}, 1 AS dg_side FROM ({{after.Tables.ComparisonSql(after._visited)}}) AS dg_current
                 ) AS dg_union GROUP BY {{pairs}} HAVING MIN(dg_side) = MAX(dg_side)
             ) AS dg_changed
             """;

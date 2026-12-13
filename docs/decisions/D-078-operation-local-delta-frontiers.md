@@ -89,37 +89,35 @@ walks. A successful insert must still pass the warning check. Insufficient
 depth, composite coordinates, installed roles and engines without the required
 temporary table or diagnostic behavior retain iterative expansion.
 
-For private scalar steps on MariaDB, store only the ordered pair of canonical
-principal coordinates in a temporary table owned by that snapshot. The source
-projection applies the graph scope. Outer joins keep missing endpoints visible
-as nulls in the private copy. Check both endpoints and the loop rule before
-using the copy. A suspect copy returns control to the ordered validation path
-so that missing destinations cannot disappear through an inner join. Neither traversal direction consumes a public sequence or the
-original edge payload. Both recursive and iterative expansion use the same
-native column types, collations and lookup qualification.
+For private scalar steps on MariaDB and MySQL, store the initial pair of
+canonical principal coordinates in a temporary table. After the callback,
+the protected current projection can supply the complete final relation.
+The original ranges remain locked until the host transaction ends. Apply
+a locking read inside the final derived table even with an older consistent
+read view. Both projections use outer joins to retain missing endpoints.
+Check both endpoints and the loop rule. On a suspect projection use the
+ordered validation path. Walks retain the canonical principal spelling.
+Only equality probes may use raw keys in the proven native comparison domain.
 
-Only the initial copy needs a reverse index. When both private copies have
-a full forward index, probe both directions on the complete native endpoint
-pair. A missing match is unambiguous because both coordinates were checked
-for nulls. Deduplicate the changed origins after these probes. Other layouts
-retain the grouped two-sided comparison. Both methods examine the full
-one-hop relations, including changes outside the Host change tracker.
+The initial copy needs a reverse index. With a complete forward lookup on
+both sides MariaDB probes both directions before grouping changed origins.
+The MySQL comparison reads the temporary relation once to avoid reopening
+it. Both methods examine the complete admitted one-hop relations, including
+changes outside the host change tracker. A host callback can change more
+than the reported edge. A list of direct effects cannot replace either
+side. The separate [journal proof](D-080-transactional-change-journal.md)
+can qualify a more local comparison.
 
-When both snapshots
-are private and both depth checks pass, compute the reverse frontier and
-the two positive closures in one statement. Each closure deduplicates whole
-pairs. A pair occurring once across their union belongs to exactly one side.
-Keep that side's coordinates and change kind in one result table. Both
-public views share its lifetime and apply their own direction filter before
-the ordinary self-pair and target predicates. Verify server warnings before
-publishing either view. Separate reconstruction retains a materialized
-frontier on the initial owner when needed. Installed tables, explicit
-old-view reconstruction and published edge sets keep their complete layouts.
-
-Both sides still capture all admitted steps. A Host callback can change more
-than the reported edge, so a list of direct effects cannot replace either
-capture. The size of the returned delta alone does not bound the work.
-An edge trigger alone also misses changes caused by cascading foreign keys.
+When both depth checks pass, compute the reverse frontier and the two
+positive closures in one statement. PostgreSQL and SQLite also support this
+form for qualified temporary relations with composite coordinates. Each
+closure deduplicates whole pairs. A pair occurring once across their union
+belongs to exactly one side. Retain its coordinates and change kind in one
+result table. Both public views share its lifetime and apply their direction
+filter before the ordinary self-pair and target predicates. Verify MariaDB
+warnings before publishing either view. Separate reconstruction retains a
+materialized frontier on the initial owner when needed. Installed tables,
+explicit old-view reconstruction and published edge sets keep their complete layouts.
 
 ### Re-evaluation Triggers
 
@@ -130,6 +128,25 @@ An edge trigger alone also misses changes caused by cascading foreign keys.
 ### Decision History
 
 - 2026-12-13: Decision recorded with status proposed.
+
+### Ordering a validated frontier
+
+When the primary key covers the frontier prefix, the MySQL adapter drives
+the walk from each affected key through its edges and then to both canonical
+principals. A forced index alone still permits a target population scan per
+origin after the optimizer merges the derived relation. Pin the inner joins
+as well as the frontier join. Missing principals are checked under lock
+before this plan can use inner joins.
+
+### Reusing protected facts
+
+For eligible directed layouts on the portable providers, private rollback
+images already contain the scoped initial facts. Project these facts and
+the protected final state within the same transaction. Allocate scratch
+space for rollback verification only when rollback is needed. PostgreSQL
+and SQLite can use recursive expansion. SQL Server retains iterative
+expansion. An unrestricted callback still requires complete comparison
+unless the database proves every relevant change.
 
 ### Implementation References
 
