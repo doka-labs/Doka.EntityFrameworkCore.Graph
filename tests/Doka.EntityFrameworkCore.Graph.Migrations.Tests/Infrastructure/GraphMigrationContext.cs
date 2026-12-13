@@ -89,6 +89,17 @@ public sealed class GraphMigrationContext : DbContext
             edges.UseStorageEngine("InnoDB");
         }
 
+        if (Stage is GraphMigrationStage.JournalHost
+            or GraphMigrationStage.PreferredJournal
+            or GraphMigrationStage.LegacyJournal
+            or GraphMigrationStage.Journal
+            or GraphMigrationStage.RenamedJournal)
+        {
+            ConfigureJournal(modelBuilder);
+
+            return;
+        }
+
         if (Stage is GraphMigrationStage.PreparedParents
             or GraphMigrationStage.CurrentOnPreparedParents
             or GraphMigrationStage.RetiredToPreparedParents
@@ -158,6 +169,45 @@ public sealed class GraphMigrationContext : DbContext
             }
 
             graph.UseInstalledWorksets("MigrationWork");
+        });
+    }
+
+    private void ConfigureJournal(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<GraphMigrationNode>().HasKey(row => new { row.GraphId, row.Id });
+        modelBuilder.Entity<GraphMigrationEdge>().HasKey(row => new { row.GraphId, row.Source, row.Target });
+
+        if (Stage is GraphMigrationStage.RenamedJournal)
+        {
+            modelBuilder.Entity<GraphMigrationEdge>().Property(row => row.Target).HasColumnName("MemberId");
+        }
+
+        modelBuilder.HasGraph<JournalMigrationAccess>(graph =>
+        {
+            graph.HasIdentity("migration.journal").IsDirected().AllowSelfEdges();
+            graph.Instances<GraphMigrationInstance>(instance => instance.HasGraphKey(row => row.Id));
+            graph.Nodes<GraphMigrationNode>(node => node.HasGraphKey(row => row.GraphId).HasNodeKey(row => row.Id));
+            graph.Edges<GraphMigrationEdge>(edge => edge
+                .HasGraphKey(row => row.GraphId)
+                .HasSource(row => row.Source)
+                .HasTarget(row => row.Target));
+
+            if (Stage is GraphMigrationStage.LegacyJournal)
+            {
+                // WHY: Freeze the historical snapshot without depending on the current journal writer.
+                modelBuilder.HasAnnotation("Doka:Graph:MariaDbJournalOwner", "migration.journal");
+                modelBuilder.HasAnnotation(
+                    "Doka:Graph:MariaDbJournal",
+                    "MigrationInstances|Id|MigrationNodes|GraphId|Id|MigrationEdges|GraphId|Source|Target");
+            }
+            else if (Stage is GraphMigrationStage.PreferredJournal)
+            {
+                graph.PreferChangeJournal();
+            }
+            else if (Stage is not GraphMigrationStage.JournalHost)
+            {
+                graph.UseMariaDbChangeJournal();
+            }
         });
     }
 }

@@ -23,4 +23,19 @@ public enum GraphMigrationStage
 
     /// <summary>Graph uses prepared host keys, private proofs and worksets without optional cyclic adjacency.</summary>
     CurrentWithoutAdjacencyOnPreparedParents,
+
+    /// <summary>A directed host with composite keys and no change journal.</summary>
+    JournalHost,
+
+    /// <summary>Requests native journaling where qualified and exact comparison elsewhere.</summary>
+    PreferredJournal,
+
+    /// <summary>The unversioned journal snapshot with the original capture triggers.</summary>
+    LegacyJournal,
+
+    /// <summary>The directed host with transactional change capture enabled.</summary>
+    Journal,
+
+    /// <summary>The journal-enabled host after a physical endpoint rename.</summary>
+    RenamedJournal,
 }

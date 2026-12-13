@@ -45,13 +45,19 @@ A line for .NET 11 follows when its Doka dependencies offer one.
 | SQLite 3.46.1 or later, file and in-memory (`Microsoft.EntityFrameworkCore.Sqlite` 10.0.16) | yes | yes, both forms |
 | SQL Server 2019, 2022 and 2025 (`Microsoft.EntityFrameworkCore.SqlServer` 10.0.16) | secondary, with the routes that [D-015](decisions/D-015-secondary-sql-server-investment.md) qualifies | yes, each engine and compatibility level of `ProviderTarget` |
 | `Doka.EntityFrameworkCore.NestedSet.MySql` 10.4.1 in the same model | yes | yes, both registration orders on each MySQL and MariaDB engine |
-| `Doka.EntityFrameworkCore.SafeMigrations` 10.7.4 adapters | yes, optional | yes, generated and executed migrations on MariaDB 12.3, SQLite and PostgreSQL 18 |
+| `Doka.EntityFrameworkCore.SafeMigrations` 10.7.4 adapters | optional, excludes [journal DDL](guides/migrations.md#automatic-change-journal) | yes, generated and executed migrations on MariaDB 12.3, SQLite and PostgreSQL 18 |
 | Trimming and native AOT | not qualified | no |
 
 The exact images of the database engines are pinned in
 `docker/compose.yml`. Package version compatibility alone
 establishes no support for an engine, operation or mapping; support means the
 operation, mapping and options combinations the tests below execute.
+
+The [optional change journal](performance/scalability.md#journal-provider-support)
+has a narrower support matrix. Ordinary EF migrations and transactional
+capture cover MariaDB and MySQL. The same `PreferChangeJournal()` mapping
+uses exact comparison on PostgreSQL, SQLite and SQL Server. No provider
+installs a journal by default. Keep migration histories separate by engine.
 
 ## Maintenance
 

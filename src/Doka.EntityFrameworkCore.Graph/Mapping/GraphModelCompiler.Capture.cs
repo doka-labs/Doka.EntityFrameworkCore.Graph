@@ -79,6 +79,22 @@ internal static partial class GraphModelCompiler
                 nodeIndexes: CaptureNodeIndexes(definition, facts));
 
             descriptor.Workset.ValidateAddresses(descriptor, typeMappingSource);
+            if (definition.Declaration.RequireMariaDbJournal)
+            {
+                if (policy is not IGraphChangeJournalPolicy journal)
+                {
+                    throw new GraphMappingException(
+                        GraphMappingFailureReason.NativeFacetUnsupported,
+                        "The selected provider does not support transactional graph change capture.");
+                }
+
+                journal.ConfigureJournal((IMutableModel)model, descriptor, requireMariaDb: true);
+            }
+            else if (definition.Declaration.PreferChangeJournal && policy is IGraphChangeJournalPolicy optional)
+            {
+                optional.ConfigureJournal((IMutableModel)model, descriptor, requireMariaDb: false);
+            }
+
             descriptors.Add(descriptor);
         }
 

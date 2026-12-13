@@ -173,11 +173,12 @@ var options = new DbContextOptionsBuilder<FamilyTreeContext>()
     .Options;
 
 await using var context = new FamilyTreeContext(options);
-await using var transaction = await context.Database.BeginTransactionAsync(
-    IsolationLevel.RepeatableRead, cancellationToken);
-
 var graph = context.Graph<FamilyTreeGraph>().InGraph(familyId).Structural();
-await graph.Mutations().AddEdgeAsync(parentId, childId, cancellationToken);
+var writer = graph.Mutations();
+await using var transaction = await context.Database.BeginTransactionAsync(
+    writer.RequiredIsolation, cancellationToken);
+
+await writer.AddEdgeAsync(parentId, childId, cancellationToken);
 var descendants = await graph.ReachableFrom(parentId).ToListAsync(cancellationToken);
 
 await transaction.CommitAsync(cancellationToken);
@@ -232,6 +233,15 @@ await graph.Mutations().Edge(parentId, childId).RemoveAsync(cancellationToken);
 look up an edge directly through a `DbSet`, include the graph key alongside
 the endpoints. Omitting it can match another graph and cause a full table
 scan. See [edge lookups and indexes](docs/guides/migrations.md#edge-lookups-and-indexes).
+
+For frequent local membership changes in large graphs, consider the
+[optional change journal](docs/performance/scalability.md#optional-change-journal).
+Call `graph.PreferChangeJournal()` once in the mapping. Ordinary EF migrations
+install capture for qualified MariaDB and MySQL models. PostgreSQL, SQLite
+and SQL Server retain exact comparison. Use the same writer and effect
+consumer in either case. Inspect `writer.HasMappedChangeJournal` to check
+the model choice. This does not certify deployment or runtime admission.
+The triggers affect all writers. Keep the option off with SafeMigrations 10.7.4.
 
 [Errors and failure information](docs/guides/errors.md) describes how to
 decide whether the transaction is still usable after a failed write.

@@ -1,4 +1,7 @@
 #nullable enable
+Doka.EntityFrameworkCore.Graph.MariaDbGraphModelBuilderExtensions
+Doka.EntityFrameworkCore.Graph.MariaDbGraphModelBuilderExtensions.extension<TGraph>(Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!)
+Doka.EntityFrameworkCore.Graph.MariaDbGraphModelBuilderExtensions.extension<TGraph>(Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!).UseMariaDbChangeJournal() -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
 Doka.EntityFrameworkCore.Graph.MySqlGraphJournalContextExtensions
 Doka.EntityFrameworkCore.Graph.MySqlGraphJournalContextExtensions.extension(Microsoft.EntityFrameworkCore.DbContext!)
 Doka.EntityFrameworkCore.Graph.MySqlGraphJournalContextExtensions.extension(Microsoft.EntityFrameworkCore.DbContext!).EnableGraphJournal(Doka.EntityFrameworkCore.Graph.MySqlGraphJournalDefinition! definition) -> void
@@ -8,6 +11,7 @@ Doka.EntityFrameworkCore.Graph.MySqlGraphJournalExtensions
 Doka.EntityFrameworkCore.Graph.MySqlGraphJournalExtensions.extension(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder!)
 Doka.EntityFrameworkCore.Graph.MySqlGraphJournalExtensions.extension(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder!).InstallGraphJournal(Doka.EntityFrameworkCore.Graph.MySqlGraphJournalDefinition! definition) -> void
 Doka.EntityFrameworkCore.Graph.MySqlGraphJournalExtensions.extension(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder!).RemoveGraphJournal(Doka.EntityFrameworkCore.Graph.MySqlGraphJournalDefinition! definition) -> void
+static Doka.EntityFrameworkCore.Graph.MariaDbGraphModelBuilderExtensions.UseMariaDbChangeJournal<TGraph>(this Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>! graph) -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
 static Doka.EntityFrameworkCore.Graph.MySqlGraphJournalContextExtensions.EnableGraphJournal(this Microsoft.EntityFrameworkCore.DbContext! context, Doka.EntityFrameworkCore.Graph.MySqlGraphJournalDefinition! definition) -> void
 static Doka.EntityFrameworkCore.Graph.MySqlGraphJournalExtensions.InstallGraphJournal(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, Doka.EntityFrameworkCore.Graph.MySqlGraphJournalDefinition! definition) -> void
 static Doka.EntityFrameworkCore.Graph.MySqlGraphJournalExtensions.RemoveGraphJournal(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, Doka.EntityFrameworkCore.Graph.MySqlGraphJournalDefinition! definition) -> void

@@ -9,6 +9,10 @@ and maintenance. One package serves both engines.
 - Run graph queries, mutations and maintenance as native SQL on MariaDB and MySQL
 - Register Graph with `UseGraphs()` on the `UseMySql` options of a context
 - Keep the Graph schema in the migrations of the application
+- Use `graph.PreferChangeJournal()` on eligible MariaDB and MySQL graphs for
+  local structural deltas. Ordinary EF migrations manage its two tables and
+  nine triggers. All writers pay the trigger cost. Keep it off with SafeMigrations
+  10.7.4. Use `graph.UseMariaDbChangeJournal()` to require MariaDB explicitly.
 - Use Graph and `Doka.EntityFrameworkCore.NestedSet.MySql` in the same model
 
 ## Compatibility

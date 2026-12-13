@@ -43,7 +43,8 @@ New ordinary Graph writes maintain their own proofs and adjacency atomically.
 
 ```csharp
 await using var transaction = await context.Database.BeginTransactionAsync(
-    IsolationLevel.RepeatableRead, cancellationToken);
+    context.Graph<ScimMembershipGraph>().InGraph(directoryId).Mutations().RequiredIsolation,
+    cancellationToken);
 
 var memberships = new ScimMembershipService(context);
 var user = new ScimResourceKey(ScimResourceKinds.User, opaqueUserId);
@@ -110,6 +111,12 @@ opaque IDs per native query. The example retains distinct affected IDs and
 Host tracked revisions/journal rows until its explicit save. Revision is an
 EF concurrency token, so a stale Host representation cannot silently overwrite
 another writer's revision.
+
+The SCIM journal above records application events. Graph's optional
+[MariaDB and MySQL change journal](../../docs/performance/scalability.md#optional-change-journal)
+tracks touched coordinates inside a transaction. This sample uses converted
+directory IDs and composite node keys, so it uses the full comparison for
+reachability deltas. Enabling capture requires a different physical mapping.
 
 The example implements this Graph integration boundary. SCIM HTTP parsing,
 authorization, mapping policies and protocol responses belong to the SCIM

@@ -11,12 +11,9 @@ public sealed partial class GraphJournalTests
 
             foreach (var target in MariaDbTarget.Selected())
             {
-                if (target.IsMariaDb)
-                {
-                    cases.Add(target.Alias, "instance");
-                    cases.Add(target.Alias, "source");
-                    cases.Add(target.Alias, "destination");
-                }
+                cases.Add(target.Alias, "instance");
+                cases.Add(target.Alias, "source");
+                cases.Add(target.Alias, "destination");
             }
 
             return cases;
@@ -32,7 +29,7 @@ public sealed partial class GraphJournalTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, cancellationToken);
+        await using var database = await CreateUnmappedAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await host.Database.OpenConnectionAsync(cancellationToken);
         await SeedAsync(host, cancellationToken);
@@ -69,8 +66,16 @@ public sealed partial class GraphJournalTests
 
         // Assert
         var error = Assert.IsType<MySqlException>(failure);
-        Assert.Equal("45000", error.SqlState);
-        Assert.Contains("Graph journal requires intact graph references", error.Message, StringComparison.Ordinal);
+        if (database.Target.IsMariaDb)
+        {
+            Assert.Equal("45000", error.SqlState);
+            Assert.Contains("Graph journal requires intact graph references", error.Message, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Equal(1242, error.Number);
+        }
+
         Assert.Equal(0, tables);
     }
 
@@ -149,7 +154,7 @@ public sealed partial class GraphJournalTests
     }
 
     [Theory(SkipTestWithoutData = true)]
-    [MemberData(nameof(Targets))]
+    [MemberData(nameof(MariaDbTargets))]
     public async Task VerifyWave_IgnoredDuplicate_RejectsFalseExhaustion(string target)
     {
         // Arrange
@@ -180,19 +185,80 @@ public sealed partial class GraphJournalTests
         Assert.Contains("Graph frontier lacks an exact transition", error.Message, StringComparison.Ordinal);
     }
 
-    private Task<NativeDatabase> CreateAsync(
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task AddEdgeAsync_RecursionLimitBelowPathDepth_PublishesBothCompleteFrontiers(string target)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await InstallAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
+        await host.Database.ExecuteSqlRawAsync(
+            database.Target.IsMariaDb
+                ? "SET SESSION max_recursive_iterations = 1"
+                : "SET SESSION cte_max_recursion_depth = 1",
+            cancellationToken);
+
+        var result = new Result();
+        using var observation = database.Probe.Observe();
+
+        // Act
+        await Capture(host).AddEdgeAsync("c", "d", result.ReadAsync, cancellationToken);
+
+        // Assert
+        AssertCaptured(database);
+        Assert.Equal([("A", "D"), ("A", "E"), ("B", "D"), ("B", "E"), ("C", "D"), ("C", "E")], result.Added);
+        Assert.Empty(result.Removed);
+        Assert.Equal(1, result.Direct);
+    }
+
+    private Task<NativeDatabase> CreateUnmappedAsync(
         string target,
         CancellationToken cancellationToken
     ) => _fixture.CreateDatabaseAsync(target, Configure, false, false, cancellationToken);
+
+    private Task<NativeDatabase> CreateAsync(
+        string target,
+        CancellationToken cancellationToken
+    ) => _fixture.CreateDatabaseAsync(
+        target,
+        MariaDbTarget.Resolve(target).IsMariaDb ? Configure : ConfigurePreferred,
+        false,
+        false,
+        cancellationToken);
+
+    private static void ConfigurePreferred(ModelBuilder model)
+    {
+        Configure(model);
+        model.HasGraph<Membership>(graph => graph.PreferChangeJournal());
+    }
+
+    private static MySqlGraphJournalDefinition Definition(NativeContext host) =>
+        host.Database.IsMariaDb()
+            ? s_definition
+            : MySqlGraphJournalDefinition.Parse(
+                "mysql-v2:Inventory|Id|Member|Inventory|Id|Link|Inventory|Source|Target");
 
     private static async Task InstallAsync(
         NativeContext host,
         CancellationToken cancellationToken
     )
     {
-        await MigrateAsync(host, cancellationToken);
+        if (host.Database.IsMariaDb())
+        {
+            await MigrateAsync(host, cancellationToken);
+            host.EnableGraphJournal(s_definition);
+        }
+        else
+        {
+            // WHY: The MySQL fixture creates an empty database from the preferred journal
+            // mapping. No second registration or manually issued DDL may mask a missing differ.
+            Assert.True(host.Graph<Membership>().InGraph("graph").Structural().Mutations().HasMappedChangeJournal);
+        }
+
         await SeedAsync(host, cancellationToken);
-        host.EnableGraphJournal(s_definition);
     }
 
     private static async Task MigrateAsync(
@@ -201,7 +267,7 @@ public sealed partial class GraphJournalTests
     )
     {
         var builder = new MigrationBuilder("Doka.EntityFrameworkCore.MySql");
-        builder.InstallGraphJournal(s_definition);
+        builder.InstallGraphJournal(Definition(host));
 
         foreach (var operation in builder.Operations)
         {

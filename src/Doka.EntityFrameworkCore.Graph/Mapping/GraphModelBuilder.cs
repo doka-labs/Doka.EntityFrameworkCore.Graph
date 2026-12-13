@@ -52,6 +52,20 @@ public sealed class GraphModelBuilder<TGraph>
         return this;
     }
 
+    /// <summary>Requests provider-managed change capture where the mapping supports it.</summary>
+    /// <returns>This builder for further configuration.</returns>
+    /// <remarks>
+    /// Apply ordinary EF migrations before writing. A provider without a qualified journal uses
+    /// exact comparison. Conflicting ownership remains an error. This preference cannot weaken
+    /// a provider-specific requirement. Check the writer for the resolved model choice.
+    /// </remarks>
+    public GraphModelBuilder<TGraph> PreferChangeJournal()
+    {
+        Declaration.PreferChangeJournal = true;
+
+        return this;
+    }
+
     /// <summary>Declares directed edges as the graph's stable mapped kind.</summary>
     /// <returns>This builder for fluent declaration composition.</returns>
     public GraphModelBuilder<TGraph> IsDirected()

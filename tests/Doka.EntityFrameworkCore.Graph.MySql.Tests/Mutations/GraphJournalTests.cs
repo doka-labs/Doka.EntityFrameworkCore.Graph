@@ -15,7 +15,10 @@ public sealed partial class GraphJournalTests
     }
 
     /// <summary>Gets the selected servers that support journal installation.</summary>
-    public static TheoryData<string> Targets
+    public static TheoryData<string> Targets => new(MariaDbTarget.Selected().Select(target => target.Alias));
+
+    /// <summary>Gets the servers with anonymous compound statements and unversioned journal installations.</summary>
+    public static TheoryData<string> MariaDbTargets
     {
         get
         {
@@ -31,6 +34,30 @@ public sealed partial class GraphJournalTests
 
             return targets;
         }
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ExecuteAsync_MissingJournalTables_UsesFullCaptureBeforeCallback(string target)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateUnmappedAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await SeedAsync(host, cancellationToken);
+        host.EnableGraphJournal(Definition(host));
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
+        var result = new Result();
+
+        // Act
+        await Capture(host).RemoveEdgeAsync("b", "c", result.ReadAsync, cancellationToken);
+
+        // Assert
+        Assert.Equal([("A", "C"), ("B", "C")], result.Removed);
+        Assert.Empty(result.Added);
+        Assert.Equal(1, result.Direct);
+        Assert.DoesNotContain(database.Probe.Commands, command =>
+            command.Sql.StartsWith("INSERT INTO doka_graph_capture", StringComparison.Ordinal));
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -462,10 +489,37 @@ public sealed partial class GraphJournalTests
     private static void AssertCaptured(NativeDatabase database)
     {
         var commands = database.Probe.Commands;
-        var traversal = Assert.Single(commands, command => command.Sql.Contains("w.depth", StringComparison.Ordinal));
-        Assert.Contains("BEGIN NOT ATOMIC", traversal.Sql, StringComparison.Ordinal);
-        Assert.Contains("@@warning_count", traversal.Sql, StringComparison.Ordinal);
-        Assert.Contains("FORCE INDEX", traversal.Sql, StringComparison.Ordinal);
+        var admission = Assert.Single(commands, command =>
+            command.Sql.Contains("doka_graph_changes j", StringComparison.Ordinal));
+
+        // WHY: Engine and table classification share one inventory only after all three
+        // physical metadata locks have been acquired by the journal admission command.
+        Assert.Single(commands, command => command.Sql.Contains(
+            "TABLE_NAME IN (@instanceTable, @nodeTable, @edgeTable)", StringComparison.Ordinal));
+
+        Assert.DoesNotContain(commands, command =>
+            command.Sql.StartsWith("SELECT requested.Ordinal, actual.ENGINE", StringComparison.Ordinal));
+        Assert.Contains("FOR UPDATE", admission.Sql, StringComparison.Ordinal);
+
+        // WHY: Directed self-inclusive claims have a single orientation even for aliases.
+        // Native principal lookup still supplies both canonical endpoint values.
+        Assert.DoesNotContain(commands, command => command.Sql.Contains("AS `first` CROSS", StringComparison.Ordinal));
+        if (database.Target.IsMariaDb)
+        {
+            Assert.Contains("BEGIN NOT ATOMIC", admission.Sql, StringComparison.Ordinal);
+            var traversal = Assert.Single(commands, command =>
+                command.Sql.Contains("w.depth", StringComparison.Ordinal));
+            Assert.Contains("BEGIN NOT ATOMIC", traversal.Sql, StringComparison.Ordinal);
+            Assert.Contains("@@warning_count", traversal.Sql, StringComparison.Ordinal);
+            Assert.Contains("FORCE INDEX", traversal.Sql, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Contains(commands, command => command.Sql.Contains("w.depth", StringComparison.Ordinal)
+                && command.Sql.Contains("FORCE INDEX", StringComparison.Ordinal));
+            Assert.Contains(commands, command => command.Sql == "SHOW COUNT(*) WARNINGS");
+        }
+
         Assert.Contains(commands, command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal)
             && command.Sql.Contains("doka_graph_capture", StringComparison.Ordinal));
 
@@ -478,14 +532,15 @@ public sealed partial class GraphJournalTests
     private static void AssertAnchorBeforeLocalLocks(NativeDatabase database)
     {
         var commands = database.Probe.Commands.Select(command => command.Sql).ToList();
+        var hint = database.Target.IsMariaDb ? "FORCE" : "USE";
         var anchor = commands.FindIndex(sql =>
-            sql.StartsWith("SELECT COUNT(*) FROM `Inventory` FORCE INDEX", StringComparison.Ordinal)
+            sql.StartsWith($"SELECT COUNT(*) FROM `Inventory` {hint} INDEX", StringComparison.Ordinal)
             && sql.EndsWith("FOR UPDATE", StringComparison.Ordinal));
 
         Assert.True(anchor >= 0);
         foreach (var table in new[] { "Member", "Link" })
         {
-            var prefix = $"SELECT 1 FROM `{table}` FORCE INDEX";
+            var prefix = $"SELECT 1 FROM `{table}` {hint} INDEX";
             var local = commands.FindIndex(sql => sql.StartsWith(prefix, StringComparison.Ordinal)
                 && sql.EndsWith("LIMIT 1 FOR UPDATE", StringComparison.Ordinal));
 

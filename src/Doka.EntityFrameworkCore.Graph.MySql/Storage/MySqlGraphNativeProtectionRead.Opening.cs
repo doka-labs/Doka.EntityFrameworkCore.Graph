@@ -133,7 +133,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead
 
             // WHY: A scope barrier consumes no original values. Metered or observed scans must
             // still charge each record. Only a separate instance barrier can replace the full scan.
-            var unmeteredScope = scopeOnly && facts.IsMariaDb && locking is MySqlGraphWriterLock.Update
+            var unmeteredScope = scopeOnly && (facts.IsMariaDb || scope.Journal is not null)
+                && locking is MySqlGraphWriterLock.Update
                 && alternative is null && comparisons is null
                 && scope.Execution is
                 {

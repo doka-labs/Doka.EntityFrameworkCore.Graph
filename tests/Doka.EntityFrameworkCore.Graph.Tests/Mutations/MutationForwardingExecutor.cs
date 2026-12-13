@@ -7,6 +7,8 @@ internal sealed class MutationForwardingExecutor : GraphMutationExecutor
     /// <summary>Creates the actual scoped forwarding service used by the offline EF fixture.</summary>
     public MutationForwardingExecutor() { }
 
+    internal override System.Data.IsolationLevel RequiredIsolation => System.Data.IsolationLevel.RepeatableRead;
+
     internal override string ProviderName => NativeProviderName;
     internal string NativeProviderName { get; set; } = "Doka.EntityFrameworkCore.MySql";
     internal int Calls { get; private set; }

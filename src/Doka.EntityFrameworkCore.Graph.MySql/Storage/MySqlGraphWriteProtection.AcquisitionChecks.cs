@@ -289,6 +289,10 @@ internal sealed partial class MySqlGraphWriteProtection
                 throw Invariant("The journal belongs to another graph instance.");
             }
 
+            await Frame.GetNativeTableFactsCache()
+                .ObserveJournalSourcesAsync(journal, cancellationToken)
+                .ConfigureAwait(false);
+
             var instance = Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Instance);
             await SourceWitnesses.EnsureScopeAsync(instance, cancellationToken).ConfigureAwait(false);
             journal.Validate(Frame);

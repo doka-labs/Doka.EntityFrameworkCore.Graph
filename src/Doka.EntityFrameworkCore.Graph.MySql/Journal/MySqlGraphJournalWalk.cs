@@ -21,12 +21,12 @@ internal sealed class MySqlGraphJournalWalk
         _edges = $"`{_mapping.EdgeTable}`";
     }
 
+    // WHY: Unpivot both images with one event-table reference. MySQL cannot open a
+    // transaction-local temporary table separately for the old and new sides of a UNION.
     private const string Events = """
-        SELECT id, old_source AS s, old_target AS t, 1 AS existed
-        FROM doka_graph_changes WHERE owner_id = CONNECTION_ID() AND kind = 'E' AND old_source IS NOT NULL
-        UNION ALL
-        SELECT id, new_source, new_target, 0
-        FROM doka_graph_changes WHERE owner_id = CONNECTION_ID() AND kind = 'E' AND new_source IS NOT NULL
+        SELECT id, IF(existed, old_source, new_source) AS s, IF(existed, old_target, new_target) AS t, existed
+        FROM doka_graph_changes CROSS JOIN (SELECT 1 AS existed UNION ALL SELECT 0) AS image
+        WHERE owner_id = CONNECTION_ID() AND kind = 'E' AND IF(existed, old_source, new_source) IS NOT NULL
         """;
 
     // WHY: Only the first event for a native pair determines its initial membership. On
@@ -82,16 +82,31 @@ internal sealed class MySqlGraphJournalWalk
 
     // WHY: The prefix before the first changed edge survives in the final graph.
     // Its reverse closure covers origins of both gained and lost positive paths.
-    private string Predecessors => $"""
-        INSERT INTO {_walk} (O0, K0, side, depth)
-        SELECT DISTINCT e.`{_mapping.Source}`, e.`{_mapping.Source}`, {Origins}, dg_depth + 1
-        FROM {_walk} AS w STRAIGHT_JOIN {_edges} AS e FORCE INDEX ({_reverse})
-            ON e.`{_mapping.EdgeScope}` = {_graph} AND e.`{_mapping.Target}` = w.K0
-        LEFT JOIN {_walk} AS seen ON seen.side = {Origins}
-            AND seen.O0 = e.`{_mapping.Source}` AND seen.K0 = e.`{_mapping.Source}`
-        WHERE w.side = {Origins} AND w.depth = dg_depth AND seen.side IS NULL
-        LOCK IN SHARE MODE
-        """;
+    private string Predecessors => Reverse(_walk, "dg_depth", true);
+
+    // WHY: MySQL cannot reopen a temporary table. Stage candidates in a second relation
+    // and subtract previous visits there. MariaDB can exclude them in the same statement.
+    internal string Reverse(string target) => Reverse(target, "@dg_depth", false);
+
+    private string Reverse(string target, string depth, bool excludeVisited)
+    {
+        var seen = excludeVisited
+            ? $"""
+                LEFT JOIN {_walk} AS seen ON seen.side = {Origins}
+                    AND seen.O0 = e.`{_mapping.Source}` AND seen.K0 = e.`{_mapping.Source}`
+                """
+            : string.Empty;
+
+        return $"""
+            INSERT INTO {target} (O0, K0, side, depth)
+            SELECT DISTINCT e.`{_mapping.Source}`, e.`{_mapping.Source}`, {Origins}, {depth} + 1
+            FROM {_walk} AS w STRAIGHT_JOIN {_edges} AS e FORCE INDEX ({_reverse})
+                ON e.`{_mapping.EdgeScope}` = {_graph} AND e.`{_mapping.Target}` = w.K0
+            {seen}
+            WHERE w.side = {Origins} AND w.depth = {depth}{(excludeVisited ? " AND seen.side IS NULL" : string.Empty)}
+            LOCK IN SHARE MODE
+            """;
+    }
 
     // WHY: The first wave starts both sides from separate origin rows. A positive
     // return to an origin must not be discarded as an already visited zero-hop pair.
@@ -124,13 +139,46 @@ internal sealed class MySqlGraphJournalWalk
             """;
     }
 
+    // WHY: Even multiple references to a materialized CTE over the temporary table
+    // cause ER_CANT_REOPEN_TABLE. The two correlated seeks share one outer visit. The
+    // initial side's single first-touch bit overrides the live row, whose bit is NULL.
+    internal string Forward(string target, bool first)
+    {
+        var source = first ? $"w.side = {Origins}" : $"w.side IN ({Current}, {Old}) AND w.depth = @dg_depth";
+        var side = first ? "sides.side" : "w.side";
+        var both = first ? $"CROSS JOIN (SELECT {Old} AS side UNION ALL SELECT {Current}) AS sides" : string.Empty;
+
+        return $"""
+            INSERT INTO {target} (O0, K0, side, depth)
+            WITH prior AS ({Prior})
+            SELECT DISTINCT w.O0, step.K0, {side}, @dg_depth + 1
+            FROM {_walk} AS w {both}
+            JOIN LATERAL (
+                SELECT facts.K0 FROM (
+                    (SELECT e.`{_mapping.Target}` AS K0, NULL AS existed
+                    FROM {_edges} AS e FORCE INDEX (PRIMARY)
+                    WHERE e.`{_mapping.EdgeScope}` = {_graph} AND e.`{_mapping.Source}` = w.K0
+                    LOCK IN SHARE MODE)
+                    UNION ALL
+                    SELECT p.t, p.existed FROM prior AS p WHERE p.s = w.K0 AND {side} = {Old}
+                ) AS facts
+                GROUP BY facts.K0 HAVING COALESCE(MAX(facts.existed), 1) = 1
+            ) AS step ON TRUE
+            WHERE {source}
+            """;
+    }
+
     // WHY: Native equality can collapse different spellings. Resolve removed pairs against
     // the first original node image, including a deletion followed by a case-only replacement.
-    internal string Difference => $"""
+    private const string Originals = """
         WITH originals AS (
             SELECT old_source AS k, ROW_NUMBER() OVER (PARTITION BY old_source ORDER BY id) AS position_id
             FROM doka_graph_changes WHERE owner_id = CONNECTION_ID() AND kind = 'N' AND old_source IS NOT NULL
         )
+        """;
+
+    internal string Difference => _mapping.IsMySql ? MySqlDifference : $"""
+        {Originals}
         SELECT CASE WHEN w.side = {Old} THEN COALESCE(a.k, s.`{_mapping.NodeKey}`)
                 ELSE s.`{_mapping.NodeKey}` END AS O0,
             CASE WHEN w.side = {Old} THEN COALESCE(b.k, t.`{_mapping.NodeKey}`)
@@ -143,6 +191,28 @@ internal sealed class MySqlGraphJournalWalk
         LEFT JOIN originals AS a ON a.k = w.O0 AND a.position_id = 1
         LEFT JOIN originals AS b ON b.k = w.K0 AND b.position_id = 1
         WHERE w.side <> {Origins} AND other.side IS NULL
+        LOCK IN SHARE MODE
+        """;
+
+    // WHY: One visit per pair and side makes a single occurrence the symmetric difference.
+    // Count only positive paths. The zero-length origin markers are not visits.
+    // Project the two endpoints through one original-key lookup. Each endpoint contributes
+    // exactly one non-null value to its aggregate, even when both refer to the same node.
+    private string MySqlDifference => $"""
+        {Originals}
+        SELECT MAX(IF(endpoint.origin, COALESCE(a.k, n.`{_mapping.NodeKey}`), NULL)) AS O0,
+            MAX(IF(endpoint.origin, NULL, COALESCE(a.k, n.`{_mapping.NodeKey}`))) AS K0,
+            w.side AS EffectKind
+        FROM (
+            SELECT O0, K0, side, COUNT(*) OVER (PARTITION BY O0, K0) AS copies
+            FROM {_walk} WHERE side <> {Origins}
+        ) AS w
+        CROSS JOIN (SELECT 1 AS origin UNION ALL SELECT 0) AS endpoint
+        LEFT JOIN `{_mapping.NodeTable}` AS n ON n.`{_mapping.NodeScope}` = {_graph}
+            AND n.`{_mapping.NodeKey}` = IF(endpoint.origin, w.O0, w.K0)
+        LEFT JOIN originals AS a ON w.side = {Old} AND a.position_id = 1 AND a.k = IF(endpoint.origin, w.O0, w.K0)
+        WHERE w.copies = 1
+        GROUP BY w.O0, w.K0, w.side
         LOCK IN SHARE MODE
         """;
 }

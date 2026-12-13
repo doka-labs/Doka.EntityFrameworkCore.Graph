@@ -122,6 +122,89 @@ cyclic Down/retirement qualification. The suites separately check successful
 supported lifecycles and the ordinary generator's exact rejection; an expected
 rejection is not successful retirement evidence.
 
+## Automatic change journal
+
+For an [eligible workload](../performance/scalability.md#optional-change-journal),
+declare the option once in the existing graph mapping. The names come from
+the final EF table and column mappings, including `ToTable` and `HasColumnName`.
+Use an engine-specific model and migration history when targeting multiple
+engines. Register the corresponding adapter with `UseGraphs()`.
+
+```csharp
+modelBuilder.HasGraph<Membership>(graph =>
+{
+    graph.HasIdentity("scim.membership").IsDirected().AllowSelfEdges();
+    graph.Instances<Inventory>(role => role.HasGraphKey(row => row.Id));
+    graph.Nodes<Resource>(role => role.HasGraphKey(row => row.Inventory)
+        .HasNodeKey(row => row.Key));
+    graph.Edges<Edge>(role => role.HasGraphKey(row => row.Inventory)
+        .HasSource(row => row.Group)
+        .HasTarget(row => row.Member));
+    graph.PreferChangeJournal();
+});
+```
+
+This declaration is portable. MariaDB and MySQL use distinct migration SQL
+for supported mappings. PostgreSQL, SQLite and SQL Server use complete
+comparison without creating journal objects. A filtered source or an
+incompatible key layout can also require complete comparison. Inspect
+`writer.HasMappedChangeJournal` before assuming migration ownership. A
+conflicting second owner is an error. For a strict MariaDB deployment use
+`UseMariaDbChangeJournal()`. It keeps its original rejection behavior in
+either declaration order. Neither option changes host transaction ownership.
+
+For a migration-owned journal:
+
+1. Scaffold a normal EF migration. Review both directions. The snapshot
+   retains the physical coordinates and the owning graph identity. The
+   provider creates the original tables, keys and reverse index first.
+   The journal preflight then checks the installed schema and references
+   before the two private tables and nine triggers are created.
+2. Stop writers and apply the migration with the
+   [required permissions](../performance/scalability.md#deployment-and-permissions).
+   Preserve generated SQL commands intact. Both engines can commit DDL one
+   statement at a time. If deployment stops midway, inspect the catalog and
+   repair the partial installation before resuming writers.
+3. Use the existing mutation API. Each context using this model requests
+   capture automatically for the owning graph. The provider verifies the
+   installation for each eligible operation. It never caches a previous
+   transaction's admission or installs schema during a mutation.
+4. Scaffold another migration after changing physical coordinates or
+   removing the option. EF removes the old journal before modifying the
+   original tables and reinstalls it when the target still requires it.
+   A rollback uses the previous snapshot. A repeated unchanged model adds
+   no journal operations. Removing the option retains the original data.
+
+MySQL records a separate `mysql-v2:` snapshot. Its preflight and foreign key
+installation differ from MariaDB. Never reuse one engine's snapshot on the
+other. Creating an empty database with `EnsureCreatedAsync` does not upgrade
+any existing database. Use migrations for schema changes.
+
+When upgrading an automatically managed installation with an unversioned
+nine-coordinate snapshot, scaffold a migration even if no identifier changed.
+The `v2:` snapshot selects the revised trigger bodies. Review the generated
+drop and installation under the same writer outage as the initial deployment.
+Downgrading restores the original bodies. Both exact revisions are recognized
+by the new runtime. Upgrade the schema before relying on the reduced trigger
+work. Restore the old bodies before reverting to a runtime that only recognizes
+the first revision.
+
+Existing manual deployments can keep their explicit migration and activation
+contract. To switch ownership, retire the manually installed journal during
+exclusive maintenance before applying the first generated installation.
+Keep historical migrations intact. Inspect the downgrade plan to restore
+the former manual installation if rolling back the ownership change.
+Do not install both sets of objects or combine conflicting context and
+model definitions. Only one mapping may reserve the journal in a database.
+
+**SafeMigrations 10.7.4** rejects the journal's `SqlOperation` during
+scaffolding in either registration order. This happens before deployment.
+Keep the journal disabled on that path. The existing non-journal Graph
+schema remains supported. Do not bypass guarded SQL generation or remove
+the rejected operations from the migration. See the
+[ordinary lifecycle tests](../../tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests/Integration/GraphMigrationLifecycleTests.Journal.cs)
+and [guard tests](../../tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests/Integration/GraphSafeJournalMigrationTests.cs).
+
 ## Optional SafeMigrations composition
 
 SafeMigrations is optional. Register its matching provider adapter through the

@@ -59,17 +59,33 @@ internal sealed class MySqlGraphTemporaryWorkspace
         CancellationToken cancellationToken
     ) => CreateCoreAsync(role, select, $$""" ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS {{select}}""", cancellationToken);
 
+    /// <summary>Uses the qualified trigger target only for the current mutation's private event role.</summary>
+    internal ValueTask<Table> CreateJournalEventsAsync(
+        MySqlGraphMutationScope frame,
+        MySqlGraphJournalLease journal,
+        CancellationToken cancellationToken
+    )
+    {
+        journal.Validate(frame);
+        _context.RequireMutationOwner(frame, frame.Binding, cancellationToken);
+        var declaration = MySqlGraphJournalSchema.TemporaryEvents(journal.Definition, frame.MarkerName);
+        var drop = MySqlGraphJournalSchema.DropTemporaryEvents(frame.MarkerName);
+
+        return CreateCoreAsync("doka_graph_changes", declaration, declaration, cancellationToken, drop);
+    }
+
     private async ValueTask<Table> CreateCoreAsync(
         string role,
         string image,
         string declaration,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? ownedDrop = null
     )
     {
         ObjectDisposedException.ThrowIf(_cleanupStarted, this);
         _context.Validate(cancellationToken);
-        var address = RoleAddress(_context, role);
-        var created = new Table(this, address, image);
+        var address = ownedDrop is null ? RoleAddress(_context, role) : role;
+        var created = new Table(this, address, image, ownedDrop ?? $"DROP TEMPORARY TABLE {address}");
         _created.EnsureCapacity(checked(_created.Count + 1));
         _uncertainCreate = true;
         await _context
@@ -110,7 +126,7 @@ internal sealed class MySqlGraphTemporaryWorkspace
             {
                 await _context
                     .ExecuteCleanupAsync(
-                        $$"""DROP TEMPORARY TABLE {{_created[index].Address}}""",
+                        _created[index].DropSql,
                         null,
                         cleanupCancellationToken)
                     .ConfigureAwait(false);
@@ -146,15 +162,18 @@ internal sealed class MySqlGraphTemporaryWorkspace
         internal Table(
             MySqlGraphTemporaryWorkspace owner,
             string address,
-            string columns
+            string columns,
+            string dropSql
         )
         {
             _owner = owner;
             Address = address;
+            DropSql = dropSql;
             _columns = columns;
         }
 
         internal string Address { get; }
+        internal string DropSql { get; }
 
         /// <summary>Requires the exact live owner before copying or reading its operation-local rows.</summary>
         internal void RequireCurrent(

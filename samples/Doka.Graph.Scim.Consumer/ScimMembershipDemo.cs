@@ -39,7 +39,7 @@ public static class ScimMembershipDemo
         await using (var host = new ScimGraphContext(options))
         {
             await using var transaction = await host.Database.BeginTransactionAsync(
-                IsolationLevel.RepeatableRead,
+                host.Graph<ScimMembershipGraph>().InGraph(directory).Mutations().RequiredIsolation,
                 cancellationToken);
 
             var service = new ScimMembershipService(host);
@@ -68,7 +68,7 @@ public static class ScimMembershipDemo
 
         await using var fresh = new ScimGraphContext(options);
         await using var read = await fresh.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
+            fresh.Graph<ScimMembershipGraph>().InGraph(directory).Mutations().RequiredIsolation,
             cancellationToken);
 
         await output.WriteLineAsync("After Host rollback:".AsMemory(), cancellationToken);
@@ -92,7 +92,7 @@ public static class ScimMembershipDemo
         await using var host = new ScimGraphContext(options);
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
+            host.Graph<ScimMembershipGraph>().InGraph(directory).Mutations().RequiredIsolation,
             cancellationToken);
 
         host.Directories.Add(

@@ -15,7 +15,7 @@ internal sealed partial class MySqlGraphJournalLease
         where TGraphKey : notnull
         where TNodeKey : notnull
     {
-        if (MySqlGraphJournalDefinition.Find(binding.Context) is not { } definition
+        if (MySqlGraphJournalDefinition.Resolve(binding.Context, binding.Descriptor.Identity) is not { } definition
             || delta.SourcePredicate is not null || delta.SelfPairs is GraphSelfPairs.All
             || delta.AsOfUtc is not null || binding.AsOfUtc is not null
             || binding.Options.Algorithms?.MutationComparison is not null
@@ -25,18 +25,15 @@ internal sealed partial class MySqlGraphJournalLease
                 Observations: null, RemainingTransitions: null, RemainingRetainedRecords: null,
                 HasElapsedTimeLimit: false,
             }
-            || binding.Descriptor is not
-            {
-                Kind: GraphKind.Directed, IsMultigraph: false, AllowSelfEdges: true,
-                Adjacency: null, Workset.IsInstalled: false, Sources.Count: 3,
-                HostReadProofs.Count: 0, NodeIndexes.Count: 0, PrivateInstanceProofs: null,
-            } model
+            || !MySqlGraphJournalDefinition.Supports(binding.Descriptor)
             || binding.Graph.Key is not (int or long or string)
-            || !(await frame.GetRuntimeFactsAsync(cancellationToken).ConfigureAwait(false)).IsMariaDb)
+            || (await frame.GetRuntimeFactsAsync(cancellationToken).ConfigureAwait(false)).IsMariaDb
+                == definition.IsMySql)
         {
             return null;
         }
 
+        var model = binding.Descriptor;
         var instance = model.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Instance);
         var node = model.Sources.FirstOrDefault(source =>
             source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
@@ -58,18 +55,21 @@ internal sealed partial class MySqlGraphJournalLease
 
         var lease = new MySqlGraphJournalLease(frame, binding.Graph.Key, node, edge, definition);
 
-        // WHY: Name resolution holds metadata locks through the transaction. Only the subsequent
-        // catalog comparison can certify triggers and FK actions for the entire mutation.
-        var metadata = $$"""
-            SELECT COUNT(*) = 0 FROM `{{definition.InstanceTable}}` i, `{{definition.NodeTable}}` n,
-                `{{definition.EdgeTable}}` e, doka_graph_capture c, doka_graph_changes j
-            WHERE 0 FOR UPDATE
-            """;
-
-        if (!await lease.ReadScalarAsync(Presence, Confirm, cancellationToken).ConfigureAwait(false)
-            || !await lease.ReadScalarAsync(metadata, Confirm, cancellationToken).ConfigureAwait(false))
+        // WHY: MySQL resolves table references before evaluating IF. Check existence separately,
+        // then acquire all metadata locks and requalify the complete installation in AccessSql.
+        if (definition.IsMySql)
         {
-            return null;
+            const string presence = """
+                SELECT COUNT(*) FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('doka_graph_capture', 'doka_graph_changes')
+                    AND ENGINE = 'InnoDB' AND TABLE_TYPE = 'BASE TABLE'
+                """;
+
+            if (await lease.ReadScalarAsync(presence, static row => row.GetInt64(0), cancellationToken)
+                    .ConfigureAwait(false) != 2)
+            {
+                return null;
+            }
         }
 
         var index = await lease.ReadScalarAsync(
@@ -84,24 +84,14 @@ internal sealed partial class MySqlGraphJournalLease
         lease.ReverseIndex = binding.Context.GetService<ISqlGenerationHelper>().DelimitIdentifier(index);
 
         return lease;
-
-        static bool Confirm(MySqlDataReader row) => !row.IsDBNull(0) && row.GetInt64(0) == 1;
     }
-
-    private const string Presence = """
-        SELECT COUNT(*) = 2 FROM information_schema.TABLES
-        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('doka_graph_capture', 'doka_graph_changes')
-            AND ENGINE = 'InnoDB' AND TABLE_TYPE = 'BASE TABLE'
-        """;
 
     private static bool Matches(GraphSourceDescriptor source, string table, string key) =>
         source.Metadata.GetTableName() == table && source.Metadata.GetSchema() is null
         && MySqlGraphWriteProtection.IsPlainHostSource(source) && Coordinate(source.GraphKey, key);
 
-    private static bool Coordinate(GraphKeyDescriptor? key, string column) => key is
-    {
-        BindingKind: not GraphEndpointBindingKind.PrincipalJoin,
-        Split: null, Properties.Count: 1,
-        Components: [{ Converter: null, Property.NativeFacts: [{ ColumnName: { } name }] }],
-    } && name == column;
+    private static bool Coordinate(
+        GraphKeyDescriptor? key,
+        string column
+    ) => MySqlGraphJournalDefinition.Column(key) == column;
 }

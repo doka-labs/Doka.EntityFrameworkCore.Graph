@@ -3,6 +3,12 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Shares metadata qualification and terminal preparation with the native operation owner.</summary>
 internal abstract partial class GraphMutationExecutor
 {
+    /// <summary>Gets the transaction isolation the host must supply for writes.</summary>
+    internal abstract IsolationLevel RequiredIsolation { get; }
+
+    /// <summary>Reports only the migration-owned mapping, independent of operation eligibility.</summary>
+    internal virtual bool HasMappedChangeJournal(IModel model, string identity) => false;
+
     internal abstract string ProviderName { get; }
 
     private GraphSupport Qualify<TGraphKey, TNodeKey, TEdgeKey>(

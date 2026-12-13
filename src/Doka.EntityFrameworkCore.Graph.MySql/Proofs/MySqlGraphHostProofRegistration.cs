@@ -32,6 +32,7 @@ internal sealed class MySqlGraphHostProofRegistration : IGraphHostProofRegistrat
         // authority preserves custom originals and NestedSet's IDatabase in either order.
         services.AddEntityFrameworkDokaMySql();
         MySqlGraphPagingServices.Install(services);
+        MySqlGraphJournalMigrationsDiffer.Install(services);
         GraphHostProofServiceRegistration.WrapServices(services, GetType(), ProviderName);
         GraphHostProofServiceRegistration.WrapCommandDiagnostics(
             services,

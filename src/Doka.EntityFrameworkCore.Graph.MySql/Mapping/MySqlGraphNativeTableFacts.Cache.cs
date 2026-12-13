@@ -6,7 +6,7 @@ internal static partial class MySqlGraphNativeTableFacts
     // a synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
     // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
     /// <summary>Retains mapped table facts while the real forward scope owns their metadata locks.</summary>
-    internal sealed class Cache
+    internal sealed partial class Cache
     {
         private readonly MySqlGraphMutationScope _scope;
         private Dictionary<string, string>? _characterSets;

@@ -86,6 +86,11 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
             .CaptureAsync(_finalSteps, failure)
             .ConfigureAwait(false);
 
+        if (_scope.Journal is { } journal)
+        {
+            failure = await GraphReadCleanup.CaptureAsync(journal, failure).ConfigureAwait(false);
+        }
+
         _finalSteps = null;
         _oldNodes = null;
         _oldSteps = null;

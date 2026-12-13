@@ -13,6 +13,8 @@ internal sealed class GraphDefinitionDeclaration
     internal Type AccessType { get; }
     internal string? Identity { get; set; }
     internal GraphKind? Kind { get; set; }
+    internal bool RequireMariaDbJournal { get; set; }
+    internal bool PreferChangeJournal { get; set; }
     internal bool IsMultigraph { get; set; }
     internal bool AllowSelfEdges { get; set; }
     internal GraphFixedInstanceDeclaration? FixedInstance { get; set; }

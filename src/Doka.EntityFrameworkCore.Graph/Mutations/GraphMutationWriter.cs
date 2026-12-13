@@ -20,6 +20,18 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
 
     internal GraphMutationBinding<TGraphKey> Binding { get; }
 
+    /// <summary>Gets the isolation level to request when opening the host write transaction.</summary>
+    /// <remarks>Does not open a connection, acquire locks or transfer transaction ownership.</remarks>
+    public IsolationLevel RequiredIsolation => Binding.ResolveExecutor().RequiredIsolation;
+
+    /// <summary>Gets whether EF migrations own a change journal for this graph.</summary>
+    /// <remarks>
+    /// This describes model metadata only. Each mutation still verifies installation and eligibility.
+    /// A manually activated journal does not change the migration model.
+    /// </remarks>
+    public bool HasMappedChangeJournal => Binding.ResolveExecutor()
+        .HasMappedChangeJournal(Binding.Context.Model, Binding.Descriptor.Identity);
+
     /// <summary>Addresses a local logical edge key, without inferring reference provenance.</summary>
     /// <param name="key">The complete structural or independent edge key; zero is not a generation request.</param>
     /// <returns>A new immutable addressed-edge description.</returns>

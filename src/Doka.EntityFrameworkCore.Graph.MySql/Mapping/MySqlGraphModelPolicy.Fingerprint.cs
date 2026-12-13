@@ -35,6 +35,14 @@ internal sealed partial class MySqlGraphModelPolicy
                 .ToHashSet<IReadOnlyProperty>(ReferenceEqualityComparer.Instance));
 
         var builder = new StringBuilder();
+        // WHY: A later convention must not redirect journal DDL or enroll a different graph.
+        if (model.FindAnnotation(MySqlGraphJournalDefinition.AnnotationName)?.Value is string journal)
+        {
+            GraphModelFingerprint.Add(builder, journal);
+            GraphModelFingerprint.Add(
+                builder, model.FindAnnotation(MySqlGraphJournalDefinition.OwnerAnnotation)?.Value as string);
+        }
+
         AppendProperties(builder, model, facts, selected.ToHashSet());
         GraphModelFingerprint.AppendIndexes(builder, facts);
         GraphModelFingerprint.Add(

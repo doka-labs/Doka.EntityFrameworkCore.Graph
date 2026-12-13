@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Links a verified journal installation to one graph and native transaction.</summary>
-internal sealed partial class MySqlGraphJournalLease
+internal sealed partial class MySqlGraphJournalLease : IAsyncDisposable
 {
     private readonly GraphSourceDescriptor _edge;
     private readonly MySqlGraphMutationScope _frame;

@@ -2,6 +2,16 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphRuntimeFacts
 {
+    /// <summary>Shares the completed three-table observation within its owning journal operation.</summary>
+    internal void RetainJournalEngines(MySqlGraphJournalLease journal, MySqlGraphMutationScope scope)
+    {
+        journal.Validate(scope);
+        var mapping = journal.Definition;
+        _transactionalTables.Add((Database, mapping.InstanceTable));
+        _transactionalTables.Add((Database, mapping.NodeTable));
+        _transactionalTables.Add((Database, mapping.EdgeTable));
+    }
+
     /// <summary>
     /// Checks only actually consumed host tables before a multistep answer relies on InnoDB isolation.
     /// </summary>

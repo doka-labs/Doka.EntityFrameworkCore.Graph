@@ -5,6 +5,11 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor, IGraphAdjacencyMaintenanceExecutor
 {
     /// <inheritdoc />
+    internal override bool HasMappedChangeJournal(IModel model, string identity) =>
+        model.FindAnnotation(MySqlGraphJournalDefinition.OwnerAnnotation)?.Value is string owner
+        && owner == identity && model.FindAnnotation(MySqlGraphJournalDefinition.AnnotationName)?.Value is string;
+
+    /// <inheritdoc />
     internal override string ProviderName => MySqlGraphOperationQualification.ProviderName;
 
     /// <inheritdoc />

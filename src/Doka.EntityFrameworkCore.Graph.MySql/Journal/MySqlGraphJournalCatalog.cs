@@ -4,12 +4,11 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal static class MySqlGraphJournalCatalog
 {
     /// <summary>Rejects corrupt existing rows before any implicit-commit DDL can install a partial journal.</summary>
-    internal static string InstallationCheck(MySqlGraphJournalDefinition mapping) => $"""
-        BEGIN NOT ATOMIC
-            IF ({Qualification(mapping, null)}) <> 1 THEN
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires a qualified schema';
-            END IF;
-            IF EXISTS (
+    internal static string InstallationCheck(MySqlGraphJournalDefinition mapping)
+    {
+        var qualification = Qualification(mapping, null);
+        var dangling = $"""
+            EXISTS (
                 SELECT 1 FROM `{mapping.NodeTable}` AS n
                 LEFT JOIN `{mapping.InstanceTable}` AS i ON i.`{mapping.InstanceKey}` = n.`{mapping.NodeScope}`
                 WHERE i.`{mapping.InstanceKey}` IS NULL
@@ -20,11 +19,26 @@ internal static class MySqlGraphJournalCatalog
                 LEFT JOIN `{mapping.NodeTable}` AS t ON t.`{mapping.NodeScope}` = e.`{mapping.EdgeScope}`
                     AND t.`{mapping.NodeKey}` = e.`{mapping.Target}`
                 WHERE s.`{mapping.NodeKey}` IS NULL OR t.`{mapping.NodeKey}` IS NULL
-            ) THEN
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires intact graph references';
-            END IF;
-        END
-        """;
+            )
+            """;
+
+        // WHY: MySQL has no anonymous compound blocks. A failed preflight deliberately
+        // raises ER_SUBQUERY_NO_1_ROW (1242) before the first implicit-commit DDL statement.
+        return mapping.IsMySql
+            ? $"""
+                SELECT IF(({qualification}) = 1 AND NOT ({dangling}), 1, (SELECT 1 UNION ALL SELECT 2))
+                """
+            : $"""
+                BEGIN NOT ATOMIC
+                    IF ({qualification}) <> 1 THEN
+                        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires a qualified schema';
+                    END IF;
+                    IF {dangling} THEN
+                        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires intact graph references';
+                    END IF;
+                END
+                """;
+    }
 
     /// <summary>Checks the host roles before deployment and the complete installation before every capture.</summary>
     internal static string Qualification(MySqlGraphJournalDefinition mapping, string? triggers)
@@ -70,7 +84,8 @@ internal static class MySqlGraphJournalCatalog
             SELECT INDEX_NAME FROM information_schema.STATISTICS
             WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_SCHEMA = BINARY DATABASE()
                 AND BINARY TABLE_NAME = '{mapping.EdgeTable}'
-                AND INDEX_TYPE = 'BTREE' AND IGNORED = 'NO' AND SUB_PART IS NULL
+                AND INDEX_TYPE = 'BTREE' AND {(mapping.IsMySql ? "IS_VISIBLE = 'YES'" : "IGNORED = 'NO'")}
+                AND SUB_PART IS NULL
             GROUP BY INDEX_NAME
             HAVING SUM((SEQ_IN_INDEX = 1 AND BINARY COLUMN_NAME = '{mapping.EdgeScope}')
                 OR (SEQ_IN_INDEX = 2 AND BINARY COLUMN_NAME = '{mapping.Target}')
@@ -137,7 +152,8 @@ internal static class MySqlGraphJournalCatalog
                 END AS role
                 FROM information_schema.COLUMNS
                 WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_SCHEMA = BINARY DATABASE()
-                    AND BINARY TABLE_NAME IN ({tables}) AND IS_GENERATED = 'NEVER'
+                    AND BINARY TABLE_NAME IN ({tables})
+                    AND {(m.IsMySql ? "GENERATION_EXPRESSION = ''" : "IS_GENERATED = 'NEVER'")}
             ) AS dg_columns WHERE role IS NOT NULL
             """;
     }

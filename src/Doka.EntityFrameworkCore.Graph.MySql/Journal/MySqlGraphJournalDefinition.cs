@@ -6,7 +6,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// All names are unqualified ASCII identifiers. Journal storage and triggers belong exclusively to Graph.
 /// </remarks>
 [PublicAPI]
-public sealed class MySqlGraphJournalDefinition
+public sealed partial class MySqlGraphJournalDefinition
 {
     private static readonly ConditionalWeakTable<DbContext, Activation> s_activations = new();
 
@@ -31,8 +31,26 @@ public sealed class MySqlGraphJournalDefinition
         string edgeScope,
         string source,
         string target
+    ) : this(instanceTable, instanceKey, nodeTable, nodeScope, nodeKey, edgeTable, edgeScope, source, target, false)
+    {
+    }
+
+    internal MySqlGraphJournalDefinition(
+        string instanceTable,
+        string instanceKey,
+        string nodeTable,
+        string nodeScope,
+        string nodeKey,
+        string edgeTable,
+        string edgeScope,
+        string source,
+        string target,
+        bool legacy,
+        bool mySql = false
     )
     {
+        IsMySql = mySql;
+        Legacy = legacy;
         InstanceTable = Identifier(instanceTable);
         InstanceKey = Identifier(instanceKey);
         NodeTable = Identifier(nodeTable);
@@ -51,10 +69,39 @@ public sealed class MySqlGraphJournalDefinition
         InstallSql = schema.Install;
         RemoveSql = schema.Remove;
         QualificationSql = MySqlGraphJournalCatalog.Qualification(this, schema.TriggerProof);
-        // WHY: One catalog round trip returns the actual reverse index only for a complete installation.
-        AccessSql = $"SELECT IF(({QualificationSql}) = 1, ({MySqlGraphJournalCatalog.ReverseIndexSql(this)}), NULL)";
+        // WHY: Cache the immutable statement, never its result. The first check allows a missing installation.
+        // Only after name resolution holds all five metadata locks may the catalog certify triggers and FK actions.
+        if (mySql)
+        {
+            AccessSql = $$"""
+                SELECT IF((SELECT COUNT(*) FROM `{{InstanceTable}}` i, `{{NodeTable}}` n,
+                    `{{EdgeTable}}` e, doka_graph_capture c, doka_graph_changes j WHERE 0 FOR UPDATE) = 0
+                    AND ({{QualificationSql}}) = 1, ({{MySqlGraphJournalCatalog.ReverseIndexSql(this)}}), NULL)
+                """;
+
+            return;
+        }
+
+        AccessSql = $$"""
+            BEGIN NOT ATOMIC
+                DECLARE dg_locked BIGINT;
+                IF (SELECT COUNT(*) = 2 FROM information_schema.TABLES
+                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('doka_graph_capture', 'doka_graph_changes')
+                        AND ENGINE = 'InnoDB' AND TABLE_TYPE = 'BASE TABLE') THEN
+                    SELECT COUNT(*) INTO dg_locked FROM `{{InstanceTable}}` i, `{{NodeTable}}` n,
+                        `{{EdgeTable}}` e, doka_graph_capture c, doka_graph_changes j
+                    WHERE 0 FOR UPDATE;
+                    SELECT IF(dg_locked = 0 AND ({{QualificationSql}}) = 1,
+                        ({{MySqlGraphJournalCatalog.ReverseIndexSql(this)}}), NULL);
+                ELSE
+                    SELECT NULL;
+                END IF;
+            END
+            """;
     }
 
+    internal bool IsMySql { get; }
+    internal bool Legacy { get; }
     internal string InstanceTable { get; }
     internal string InstanceKey { get; }
     internal string NodeTable { get; }
