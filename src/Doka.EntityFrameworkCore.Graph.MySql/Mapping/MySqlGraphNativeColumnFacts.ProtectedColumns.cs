@@ -10,6 +10,7 @@ internal static partial class MySqlGraphNativeColumnFacts
     {
         private readonly Dictionary<IProperty, HeldColumn> _columns;
         private readonly GraphBinding _definition;
+        private readonly bool _fixedLayout;
         private readonly MySqlGraphMutationScope _frame;
         private readonly MySqlGraphNativeLocator _locator;
         private readonly GraphSourceDescriptor? _privateOwner;
@@ -33,6 +34,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         {
             _frame = frame;
             _definition = definition;
+            _fixedLayout = MySqlGraphPhysicalReadBasis.HasFixedLayout(source.Metadata);
             _source = source;
             _locator = locator;
             _range = range;
@@ -303,12 +305,31 @@ internal static partial class MySqlGraphNativeColumnFacts
             _locator.RequireCurrent(frame, _source.Metadata);
             _range?.RequireCurrent(frame);
 
-            if (StoreObjectIdentifier.Create(_source.Metadata, StoreObjectType.Table) is not { } store
-                || !_store.Equals(store)
-                || _columns.Any(item => item.Key.GetColumnName(_store) != item.Value.Name))
+            // WHY: PlanColumns already checked every address on this exact immutable EF entity.
+            // The frame, model, locator and range above must still be current on every use.
+            if (!_fixedLayout && !HasCurrentAddresses())
             {
                 throw Invariant("The protected native table or column address changed in the actual model.");
             }
+        }
+
+        private bool HasCurrentAddresses()
+        {
+            if (StoreObjectIdentifier.Create(_source.Metadata, StoreObjectType.Table) is not { } store
+                || !_store.Equals(store))
+            {
+                return false;
+            }
+
+            foreach (var (property, held) in _columns)
+            {
+                if (property.GetColumnName(store) != held.Name)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         internal Column RequireSource(

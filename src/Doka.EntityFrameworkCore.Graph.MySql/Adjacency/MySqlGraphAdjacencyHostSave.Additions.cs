@@ -2,7 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphAdjacencyHostSave
 {
-    private bool _preparedAdditions;
+    private MySqlGraphWriteProtection.HostBatch? _preparedAdditions;
     private (string Source, string Target)[]? _verifiedAdditions;
     private MySqlGraphWriteProtection.HostBatch? _verifiedBatch;
 
@@ -29,9 +29,10 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         CancellationToken cancellationToken
     )
     {
-        Retain(_plan.Entries.Count);
+        var count = batch.EdgeCount;
+        Retain(count);
 
-        var pairs = new (string Source, string Target)[_plan.Entries.Count];
+        var pairs = new (string Source, string Target)[count];
 
         // WHY: Missing principals require the ordinary point path's exact reference diagnostic.
         // Verification of every saved edge still precedes that path.

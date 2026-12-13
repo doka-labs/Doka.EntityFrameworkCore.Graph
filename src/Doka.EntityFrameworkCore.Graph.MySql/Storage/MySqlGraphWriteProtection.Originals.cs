@@ -52,8 +52,14 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             var from = _addressFrom ?? From!;
             var to = _addressTo ?? To!;
-            var self = await SameNodeAsync(from, to, cancellationToken)
-                .ConfigureAwait(false);
+            // WHY: A directed edge has one orientation even when both native operands are aliases
+            // of the same principal. If self-loops are allowed, equality cannot affect admission
+            // or orientation. Keep both native row lookups and never infer identity from CLR keys.
+            var needsEquality = !sameOperands
+                || actualKind is not EdgeKind.Directed
+                || !Descriptor.Rules.AllowSelfLoops;
+
+            var self = needsEquality && await SameNodeAsync(from, to, cancellationToken).ConfigureAwait(false);
 
             _arcs = GraphArcSet.Create(Descriptor.Rules, actualKind, self);
             _addressKind = actualKind;

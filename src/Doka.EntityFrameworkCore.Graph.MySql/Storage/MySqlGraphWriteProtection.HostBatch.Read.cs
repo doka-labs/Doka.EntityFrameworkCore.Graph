@@ -22,6 +22,9 @@ internal sealed partial class MySqlGraphWriteProtection
         private readonly string _rightJoin;
         private readonly GraphAdjacencySetPopulation? _population;
 
+        private readonly int _firstEdge;
+        private readonly int[]? _edgeOrdinals;
+
         internal HostBatch(
             MySqlGraphWriteProtection owner,
             MySqlGraphMutationTable edges,
@@ -35,9 +38,16 @@ internal sealed partial class MySqlGraphWriteProtection
             string graph,
             string? commonSource,
             IProperty[] payload,
-            GraphAdjacencySetPopulation? population
+            GraphAdjacencySetPopulation? population,
+            GraphHostMutationPlan plan,
+            int firstEdge,
+            int edgeCount
         )
         {
+            HasNodes = edgeCount != plan.Entries.Count;
+            EdgeCount = edgeCount;
+            _firstEdge = firstEdge;
+            _edgeOrdinals = HasNodes ? InterleavedOrdinals(plan, firstEdge, edgeCount) : null;
             _population = population;
             _owner = owner;
             _edges = edges;
@@ -70,6 +80,53 @@ internal sealed partial class MySqlGraphWriteProtection
                     AND {{_right}} = {{target}}
                 """;
         }
+
+        /// <summary>Gets whether ordinary point proofs are required alongside the edge batches.</summary>
+        internal bool HasNodes { get; }
+
+        /// <summary>Gets the number of direct changes, excluding independent node effects.</summary>
+        internal int EdgeCount { get; }
+
+        /// <summary>Identifies edge rows after admission has proved one exact binding per entry.</summary>
+        internal static bool IsEdge(
+            GraphHostMutationPlan.EntrySnapshot entry
+        ) => entry.AdjacencyBindings[0].Source.Kind is GraphSourceKind.Edge;
+
+        private static int[]? InterleavedOrdinals(GraphHostMutationPlan plan, int firstEdge, int edgeCount)
+        {
+            // WHY: A single block of edges after a new group needs only an offset. Allocate a
+            // permutation only when another principal actually interrupts the edge sequence.
+            var next = firstEdge + 1;
+            var end = firstEdge + edgeCount;
+
+            while (next < end && IsEdge(plan.Entries[next]))
+            {
+                next++;
+            }
+
+            if (next == end)
+            {
+                return null;
+            }
+
+            var ordinals = new int[edgeCount];
+            var position = 0;
+
+            for (var index = firstEdge; index < plan.Entries.Count; index++)
+            {
+                if (IsEdge(plan.Entries[index]))
+                {
+                    ordinals[position++] = index;
+                }
+            }
+
+            return ordinals;
+        }
+
+        private GraphHostMutationPlan.EntrySnapshot EdgeAt(
+            GraphHostMutationPlan plan,
+            int index
+        ) => plan.Entries[_edgeOrdinals?[index] ?? _firstEdge + index];
 
         internal async Task<bool> VerifyAsync(
             GraphHostMutationPlan plan,
@@ -140,7 +197,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
             for (var index = start; index < end; index++)
             {
-                var entry = plan.Entries[index];
+                var entry = EdgeAt(plan, index);
                 var slot = (index - start).ToString(CultureInfo.InvariantCulture);
 
                 if (entry.FinalValue(_edgeGraph, attempt) is not string domain || domain != _graph

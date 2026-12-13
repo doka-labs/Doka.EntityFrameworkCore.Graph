@@ -208,8 +208,7 @@ internal sealed partial class MySqlGraphWriteProtection
             GraphSourceDescriptor source
         )
         {
-            var selections = _requiredColumns ??= new Dictionary<GraphSourceDescriptor, IReadOnlyList<IProperty>>(
-                ReferenceEqualityComparer.Instance);
+            var selections = Selections;
 
             if (!selections.TryGetValue(source, out var properties))
             {

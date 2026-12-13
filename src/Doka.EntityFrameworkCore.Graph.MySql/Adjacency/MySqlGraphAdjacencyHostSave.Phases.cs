@@ -119,10 +119,10 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 }
 
                 // WHY: Admission checks every frozen entry against this exact physical scope.
-                // A homogeneous insertion has no old edge, incident node or other owner to resolve.
+                // Added nodes retain their point and lifecycle proofs within the same envelope.
                 if (entryIndex == 0 && index == 0 && BindAdditions() is { } batch)
                 {
-                    _preparedAdditions = true;
+                    _preparedAdditions = batch;
 
                     return batch;
                 }

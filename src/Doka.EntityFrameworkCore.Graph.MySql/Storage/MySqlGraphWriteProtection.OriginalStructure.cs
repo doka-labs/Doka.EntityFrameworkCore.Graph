@@ -5,8 +5,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal sealed partial class MySqlGraphWriteProtection
 {
-    // WHY: ResolveOriginalsAsync already qualified the direction and native self relation
-    // of these exact locked principals. A distinct request, alias or mapping cannot borrow it.
+    // WHY: ResolveOriginalsAsync already validated the directed orientation for these exact
+    // locked principals. A distinct request, alias or mapping cannot borrow it.
     private bool HasJournalAddress => IsJournalChild && _addressKind is EdgeKind.Directed
         && _addressFrom is not null && _addressTo is not null
         && ReferenceEquals(_addressFrom, From) && ReferenceEquals(_addressTo, To);

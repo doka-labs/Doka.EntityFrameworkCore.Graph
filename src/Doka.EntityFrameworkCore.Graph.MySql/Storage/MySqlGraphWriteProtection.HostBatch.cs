@@ -63,14 +63,21 @@ internal sealed partial class MySqlGraphWriteProtection
             }
         }
 
-        var sample = plan.Entries[0];
+        // WHY: Principals can precede the edge block. Locate its first record without
+        // allocating an enumerator or a predicate closure on the single-edge path.
+        var firstEdge = 0;
 
-        if (sample.EntityType != edge.Metadata
-            || (removal && (population is not null || plan.Entries.Count != 1)))
+        while (firstEdge < plan.Entries.Count && plan.Entries[firstEdge].EntityType != edge.Metadata)
+        {
+            firstEdge++;
+        }
+
+        if (firstEdge == plan.Entries.Count || (removal && (population is not null || plan.Entries.Count != 1)))
         {
             return null;
         }
 
+        var sample = plan.Entries[firstEdge];
         MySqlGraphWriterSourceQuery.ValidatePhysicalShape(sample.EntityType);
         var payload = sample.Properties.Where(property => !property.IsPrimaryKey() && sample.IsWritten(property))
             .ToArray();
@@ -83,10 +90,28 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         string? commonSource = null;
+        var edgeCount = 0;
 
         for (var index = 0; index < plan.Entries.Count; index++)
         {
             var entry = plan.Entries[index];
+
+            if (!removal && entry.EntityType == node.Metadata)
+            {
+                // WHY: Only the domain is shared. Each node keeps its independent native point
+                // proof, lifecycle observation and publication, even when it is also an endpoint.
+                if (entry.State is not EntityState.Added || entry.AdjacencyBindings is not [var owner]
+                    || owner.Source != node || owner.Definition != Descriptor
+                    || owner.Properties[nodeGraph] != nodeGraph || owner.Properties[key] != key
+                    || !entry.IsWritten(nodeGraph) || entry.IsUnknown(nodeGraph)
+                    || entry.Value(nodeGraph, original: false) is not string domain || domain != graph
+                    || !entry.IsWritten(key) || entry.IsUnknown(key) || entry.Value(key, original: false) is not string)
+                {
+                    return null;
+                }
+
+                continue;
+            }
 
             if (entry.State != (removal ? EntityState.Deleted : EntityState.Added) || entry.EntityType != edge.Metadata
                 || entry.AdjacencyBindings is not [var binding] || binding.Source != edge
@@ -101,7 +126,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 return null;
             }
 
-            if (index == 0)
+            if (edgeCount == 0)
             {
                 commonSource = start;
             }
@@ -109,11 +134,14 @@ internal sealed partial class MySqlGraphWriteProtection
             {
                 commonSource = null;
             }
+
+            edgeCount++;
         }
 
         return new HostBatch(
             this, SourceWitnesses.ModelTable(edge.Metadata), SourceWitnesses.ModelTable(node.Metadata),
-            edgeGraph, nodeGraph, from, to, key, keyCollation, graph, commonSource, payload, population);
+            edgeGraph, nodeGraph, from, to, key, keyCollation, graph, commonSource, payload, population,
+            plan, firstEdge, edgeCount);
     }
 
     private static bool SameWrittenProperties(

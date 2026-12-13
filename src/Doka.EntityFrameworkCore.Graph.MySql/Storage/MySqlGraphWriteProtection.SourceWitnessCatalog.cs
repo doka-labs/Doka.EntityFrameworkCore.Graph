@@ -20,6 +20,12 @@ internal sealed partial class MySqlGraphWriteProtection
 
         private MySqlGraphMutationScope Frame => _owner.Frame;
 
+        private Dictionary<IEntityType, MySqlGraphMutationTable> Tables => _tables
+            ??= new Dictionary<IEntityType, MySqlGraphMutationTable>(ReferenceEqualityComparer.Instance);
+
+        private Dictionary<GraphSourceDescriptor, IReadOnlyList<IProperty>> Selections => _requiredColumns
+            ??= new Dictionary<GraphSourceDescriptor, IReadOnlyList<IProperty>>(ReferenceEqualityComparer.Instance);
+
         /// <summary>Retains only the declared source's guard selected before native acquisition.</summary>
         internal void RetainGuardedRead(
             GraphSourceDescriptor source,
@@ -130,8 +136,7 @@ internal sealed partial class MySqlGraphWriteProtection
             IEntityType metadata
         )
         {
-            var tables = _tables ??= new Dictionary<IEntityType, MySqlGraphMutationTable>(
-                ReferenceEqualityComparer.Instance);
+            var tables = Tables;
 
             if (!tables.TryGetValue(metadata, out var table))
             {
@@ -183,6 +188,14 @@ internal sealed partial class MySqlGraphWriteProtection
             var columns = _owner._acquisitionKind is AcquisitionKind.Host || _owner.IsJournalChild
                 ? prior.RequireSourceColumns(source)
                 : null;
+
+            if (columns is not null)
+            {
+                // WHY: Copy only this exact source's immutable model plans. Both owners clear their
+                // own dictionaries independently, and neither plan confers native read authority.
+                Tables.TryAdd(source.Metadata, prior.ModelTable(source.Metadata));
+                Selections.TryAdd(source, prior.RequiredColumns(source));
+            }
 
             witnesses[source] = witnesses[source] with
             {

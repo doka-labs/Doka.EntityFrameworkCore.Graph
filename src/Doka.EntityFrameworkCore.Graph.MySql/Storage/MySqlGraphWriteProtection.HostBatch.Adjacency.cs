@@ -20,9 +20,9 @@ internal sealed partial class MySqlGraphWriteProtection
             var first = _edges.Column(_from, "dg_original");
             var second = _edges.Column(_to, "dg_original");
 
-            for (var start = 0; start < plan.Entries.Count;)
+            for (var start = 0; start < EdgeCount;)
             {
-                var count = Math.Min(GraphAdjacencyMaintenance.OnlineBatchSize, plan.Entries.Count - start);
+                var count = Math.Min(GraphAdjacencyMaintenance.OnlineBatchSize, EdgeCount - start);
                 var parameters = new List<MySqlGraphParameter>(1 + count * 2)
                 {
                     new("graph", _edgeGraph.GetRelationalTypeMapping(), _graph, false),
@@ -31,7 +31,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 var offset = start;
                 var selection = _population.PageSelection(count, (index, property) =>
                 {
-                    var value = plan.Entries[offset + index].Value(property, original: false);
+                    var value = EdgeAt(plan, offset + index).Value(property, original: false);
                     var name = "k" + parameters.Count.ToString(CultureInfo.InvariantCulture);
                     parameters.Add(new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, false));
 
@@ -114,16 +114,16 @@ internal sealed partial class MySqlGraphWriteProtection
             // WHY: The retained generation order is fixed by the locked header throughout this save.
             for (var generation = 0; generation < generations.Count; generation++)
             {
-                for (var start = 0; start < plan.Entries.Count;)
+                for (var start = 0; start < EdgeCount;)
                 {
-                    var count = Math.Min(GraphAdjacencyMaintenance.OnlineBatchSize, plan.Entries.Count - start);
+                    var count = Math.Min(GraphAdjacencyMaintenance.OnlineBatchSize, EdgeCount - start);
                     var offset = start;
                     await MySqlGraphSetPopulation.InsertPageAsync(
                             _owner,
                             _population,
                             generations[generation],
                             count,
-                            (index, property) => plan.Entries[offset + index].FinalValue(property, attempt),
+                            (index, property) => EdgeAt(plan, offset + index).FinalValue(property, attempt),
                             cancellationToken)
                         .ConfigureAwait(false);
 

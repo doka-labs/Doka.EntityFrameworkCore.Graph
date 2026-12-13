@@ -160,15 +160,21 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             {
                 await batch.ProtectAsync(_plan, cancellationToken).ConfigureAwait(false);
             }
-            else
+
+            if (batch is null or { HasNodes: true })
             {
                 if (deferPoints)
                 {
-                    // WHY: There are no proof dependencies or excluded owners for these entries.
-                    // Keep the original point reader for all layouts outside the batch contract.
+                    // WHY: Batched edge receipts prove no node values. Preserve the full point
+                    // observations for every other entry before the single Host persistence call.
                     for (var index = 0; index < _plan.Entries.Count; index++)
                     {
-                        _effects.Add(new Effect(_plan.Entries[index], scope, []));
+                        var entry = _plan.Entries[index];
+
+                        if (batch is null || !MySqlGraphWriteProtection.HostBatch.IsEdge(entry))
+                        {
+                            _effects.Add(new Effect(entry, scope, []));
+                        }
                     }
                 }
 
@@ -241,16 +247,14 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 await _adjacency.VerifyAdditionsAsync(batch, _attempt, cancellationToken)
                     .ConfigureAwait(false);
             }
-            else
+
+            // WHY: ExecuteAsync walks _effects in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < _effects.Count; index++)
             {
-                // WHY: ExecuteAsync walks _effects in stored order, completing each native operation before advancing.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var index = 0; index < _effects.Count; index++)
-                {
-                    await _effects[index]
-                        .VerifyAfterAsync(_attempt, cancellationToken)
-                        .ConfigureAwait(false);
-                }
+                await _effects[index]
+                    .VerifyAfterAsync(_attempt, cancellationToken)
+                    .ConfigureAwait(false);
             }
 
             ValidateExcludedEffects();

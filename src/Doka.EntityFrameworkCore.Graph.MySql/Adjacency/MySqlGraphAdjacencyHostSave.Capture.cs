@@ -11,7 +11,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         // WHY: Keep ordered native awaits in one state machine; an async impact dispatcher would add a
         // suspended state-machine owner per entry. Impact policy belongs to GraphHostAdjacencyTransition.
         Validate();
-        if (_preparedAdditions)
+        if (_preparedAdditions is { HasNodes: false })
         {
             return;
         }
@@ -94,6 +94,11 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         for (var entryIndex = 0; entryIndex < _plan.Entries.Count; entryIndex++)
         {
             var entry = _plan.Entries[entryIndex];
+
+            if (_preparedAdditions is not null && MySqlGraphWriteProtection.HostBatch.IsEdge(entry))
+            {
+                continue;
+            }
 
             // WHY: CaptureBeforeAsync walks entry.AdjacencyBindings in stored order, completing each native operation
             // before advancing.
