@@ -2,7 +2,7 @@ namespace Doka.Graph.Providers.Tests;
 
 /// <summary>
 /// Verifies cyclic self pairs of reachability deltas on every selected native target, with and without a maintained
-/// adjacency and with both initial-view captures.
+/// adjacency and with the public default and both comparison captures.
 /// </summary>
 public sealed class ProviderCyclicSelfPairDeltaTests
 {
@@ -15,17 +15,18 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         _fixture = fixture;
     }
 
-    /// <summary>Combines every selected native target with and without adjacency and both initial-view captures.</summary>
-    public static TheoryData<string, bool, bool> Cases
+    /// <summary>Combines each target and adjacency mode with the default and both comparison captures.</summary>
+    public static TheoryData<string, bool, bool?> Cases
     {
         get
         {
-            var data = new TheoryData<string, bool, bool>();
+            var data = new TheoryData<string, bool, bool?>();
 
             foreach (var target in ProviderTarget.Selected())
             {
                 foreach (var adjacency in new[] { false, true })
                 {
+                    data.Add(target.Alias, adjacency, null);
                     data.Add(target.Alias, adjacency, false);
                     data.Add(target.Alias, adjacency, true);
                 }
@@ -33,6 +34,54 @@ public sealed class ProviderCyclicSelfPairDeltaTests
 
             return data;
         }
+    }
+
+    /// <summary>Checks two reverse hops, parallel edges, an alternate path and an unrelated component.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task ExecuteAsync_MixedGroup_FindsChangedPairsThroughUnchangedPrefixes(
+        string target,
+        bool adjacency,
+        bool? reconstruct
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var host = CreateContext(database, adjacency);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
+
+        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(
+            host,
+            adjacency,
+            cancellationToken,
+            (11, 1, 2),
+            (12, 2, 3),
+            (13, 3, 4),
+            (14, 3, 4),
+            (15, 5, 6),
+            (16, 2, 4));
+
+        // Act
+        var result = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
+            host,
+            reconstruct,
+            async (group, callbackCancellationToken) =>
+            {
+                await group.Edge(13L).RemoveAsync(callbackCancellationToken);
+                await group.Edge(14L).RemoveAsync(callbackCancellationToken);
+                await group.AddNamedEdgeAsync(17L, new EdgeInput<long>(3L, 1L), callbackCancellationToken);
+            },
+            cancellationToken);
+
+        // Assert
+        Assert.Equal([(1L, 1L), (2L, 1L), (2L, 2L), (3L, 1L), (3L, 2L), (3L, 3L)], result.Added);
+        Assert.Empty(result.Removed);
+        GraphCyclicSelfPairDeltaScenario.AssertMatchesReference(result);
     }
 
     /// <summary>
@@ -43,7 +92,7 @@ public sealed class ProviderCyclicSelfPairDeltaTests
     public async Task ExecuteAsync_ClosingAndOpeningATwoCycle_AddsAndThenRemovesBothSelfPairs(
         string target,
         bool adjacency,
-        bool reconstruct
+        bool? reconstruct
     )
     {
         // Arrange
@@ -89,7 +138,7 @@ public sealed class ProviderCyclicSelfPairDeltaTests
     public async Task ExecuteAsync_AddingAndRemovingASelfEdge_ReportsTheSelfPairAndTheDirectChange(
         string target,
         bool adjacency,
-        bool reconstruct
+        bool? reconstruct
     )
     {
         // Arrange
@@ -137,7 +186,7 @@ public sealed class ProviderCyclicSelfPairDeltaTests
     public async Task ExecuteAsync_SelfEdgeOnAnExistingCycle_ReportsOnlyTheDirectChange(
         string target,
         bool adjacency,
-        bool reconstruct
+        bool? reconstruct
     )
     {
         // Arrange
@@ -179,7 +228,7 @@ public sealed class ProviderCyclicSelfPairDeltaTests
     public async Task ExecuteAsync_RemovingAnAlternativePathOfACycle_ReportsNoDelta(
         string target,
         bool adjacency,
-        bool reconstruct
+        bool? reconstruct
     )
     {
         // Arrange
@@ -224,7 +273,7 @@ public sealed class ProviderCyclicSelfPairDeltaTests
     public async Task ExecuteAsync_AcyclicEdgeBesideAnIsolatedNode_ReportsNoSelfPair(
         string target,
         bool adjacency,
-        bool reconstruct
+        bool? reconstruct
     )
     {
         // Arrange
@@ -261,7 +310,7 @@ public sealed class ProviderCyclicSelfPairDeltaTests
     public async Task ExecuteAsync_ClosingAndOpeningACycleInOneGroup_ReportsAnEmptyNetDelta(
         string target,
         bool adjacency,
-        bool reconstruct
+        bool? reconstruct
     )
     {
         // Arrange
@@ -296,13 +345,13 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         GraphCyclicSelfPairDeltaScenario.AssertMatchesReference(observation);
     }
 
-    /// <summary>Source and target filters keep a cyclic self pair of the selected node and drop the other pairs.</summary>
+    /// <summary>Source and target filters keep only the selected cyclic self pair.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
     public async Task ExecuteAsync_SourceAndTargetFilters_KeepTheSelectedCyclicSelfPair(
         string target,
         bool adjacency,
-        bool reconstruct
+        bool? reconstruct
     )
     {
         // Arrange

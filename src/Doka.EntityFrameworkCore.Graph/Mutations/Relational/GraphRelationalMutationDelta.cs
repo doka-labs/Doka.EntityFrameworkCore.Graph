@@ -18,6 +18,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
     private readonly GraphRelationalMutationStore _scope;
     private readonly GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> _selection;
     private GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>? _final;
+    private GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>? _finalSteps;
     private bool _finished;
     private GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>? _initial;
     private GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>? _oldNodes;
@@ -78,8 +79,13 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
             .CaptureAsync(_oldNodes, failure)
             .ConfigureAwait(false);
 
-        _oldSteps = null;
+        failure = await GraphReadCleanup
+            .CaptureAsync(_finalSteps, failure)
+            .ConfigureAwait(false);
+
+        _finalSteps = null;
         _oldNodes = null;
+        _oldSteps = null;
         GraphReadCleanup.Throw(failure);
     }
 
@@ -95,7 +101,18 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         try
         {
             using var query = capture._queryExecution?.Activate();
-            if (binding.Options.Algorithms?.MutationComparison?.DeltaCapture
+            if (GraphMutationOldView.CanRestrictOrigins(request, capture._selection, scope.Execution))
+            {
+                capture._oldSteps = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                    .OpenAsync(
+                        GraphMutationOldView.Facts(capture._selection, steps: true),
+                        scope.ReadPlatform,
+                        scope.ReadPlatform.WorkspaceDialect,
+                        scope.ReadSession,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else if (binding.Options.Algorithms?.MutationComparison?.DeltaCapture
                     is GraphDeltaCaptureStrategy.ReconstructOldView
                 && GraphMutationOldView.CanReconstruct(request, capture._selection))
             {
@@ -157,6 +174,53 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         _scope.Execution.Checkpoint(cancellationToken);
         using var query = _queryExecution?.Activate();
 
+        if (_oldSteps is { } original && _oldNodes is null)
+        {
+            if (!ended)
+            {
+                _finalSteps = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                    .OpenAsync(
+                        GraphMutationOldView.Facts(_selection, steps: true),
+                        _scope.ReadPlatform,
+                        _scope.ReadPlatform.WorkspaceDialect,
+                        _scope.ReadSession,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            _initial = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                .FromSnapshotAsync(
+                    _selection,
+                    _scope.ReadPlatform,
+                    _scope.ReadPlatform.WorkspaceDialect,
+                    _scope.ReadSession,
+                    original,
+                    original,
+                    cancellationToken,
+                    _finalSteps)
+                .ConfigureAwait(false);
+
+            if (_finalSteps is { } current)
+            {
+                _final = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                    .FromSnapshotAsync(
+                        _selection,
+                        _scope.ReadPlatform,
+                        _scope.ReadPlatform.WorkspaceDialect,
+                        _scope.ReadSession,
+                        original,
+                        current,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            // WHY: Both independent pair relations have finished reading the one-hop facts.
+            var finalCleanup = await GraphReadCleanup.CaptureAsync(_finalSteps, null).ConfigureAwait(false);
+            _finalSteps = null;
+            _oldSteps = null;
+            GraphReadCleanup.Throw(await GraphReadCleanup.CaptureAsync(original, finalCleanup).ConfigureAwait(false));
+        }
+
         if (_initial is null
             && _oldNodes is { } nodes
             && _oldSteps is { } steps)
@@ -190,7 +254,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         var initial = _initial ?? throw new InvalidOperationException("The initial native delta view is absent.");
         _finished = true;
 
-        if (!ended)
+        if (!ended && _final is null)
         {
             _final = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                 .OpenAsync(
@@ -229,34 +293,6 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
     )
     {
         var row = Expression.Parameter(typeof(Dictionary<string, object>), "pair");
-        var other = Expression.Parameter(typeof(Dictionary<string, object>), "otherPair");
-        Expression equal = Expression.Constant(true);
-
-        foreach (var prefix in new[] { "O", "K" })
-        {
-            for (var index = 0; index < selected.NodeKey.Components.Count; index++)
-            {
-                var name = prefix + index.ToString(CultureInfo.InvariantCulture);
-                equal = Expression.AndAlso(
-                    equal,
-                    GraphRelationalProjection.Equal(
-                        GraphRelationalProjection.Property(row, selected.RowMetadata.FindProperty(name)!),
-                        GraphRelationalProjection.Property(other, excluded.RowMetadata.FindProperty(name)!)));
-            }
-        }
-
-        var excludedQuery = excludedEmpty
-            ? excluded.Query.Where(_ => false)
-            : excluded.Query;
-
-        var match = Expression.Lambda<Func<Dictionary<string, object>, bool>>(equal, other);
-        var exists = Expression.Call(
-            typeof(Queryable),
-            nameof(Queryable.Any),
-            [typeof(Dictionary<string, object>)],
-            excludedQuery.Expression,
-            Expression.Quote(match));
-
         var graph = GraphSetResultKey.Graph(
             _binding.Graph,
             row,
@@ -290,20 +326,13 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         var selector = Expression.Lambda<Func<Dictionary<string, object>,
             GraphReachabilityChange<TGraphKey, TNodeKey>>>(output, row);
 
-        var baseRelation = selected.CreateRelation(selector);
+        var input = selectedEmpty
+            ? selected.Query.Where(_ => false)
+            : excludedEmpty
+                ? selected.Query
+                : selected.ExceptPairs(excluded);
 
-        if (selectedEmpty)
-        {
-            // WHY: CreateRelation owns the explicit self-pair policy. Replacing its filtered raw
-            // query with selected.Query would report implicit reflexive removals after node retirement.
-            baseRelation = baseRelation.WithRaw(
-                ((IQueryable<Dictionary<string, object>>)baseRelation.Raw)
-                .Where(_ => false));
-        }
-
-        var relation = baseRelation.WithRaw(
-            ((IQueryable<Dictionary<string, object>>)baseRelation.Raw)
-            .Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(Expression.Not(exists), row)));
+        var relation = selected.CreateRelation(selector, input: input);
 
         if (_request.TargetPredicate is { } predicate)
         {

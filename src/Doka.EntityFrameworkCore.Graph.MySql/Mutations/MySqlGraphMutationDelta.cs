@@ -19,6 +19,7 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
     private readonly MySqlGraphMutationScope _scope;
     private readonly GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> _selection;
     private MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>? _final;
+    private MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>? _finalSteps;
     private bool _finished;
     private MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>? _initial;
     private MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>? _oldNodes;
@@ -81,8 +82,13 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
             .CaptureAsync(_oldNodes, failure)
             .ConfigureAwait(false);
 
-        _oldSteps = null;
+        failure = await GraphReadCleanup
+            .CaptureAsync(_finalSteps, failure)
+            .ConfigureAwait(false);
+
+        _finalSteps = null;
         _oldNodes = null;
+        _oldSteps = null;
         GraphReadCleanup.Throw(failure);
     }
 
@@ -99,7 +105,18 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
         try
         {
             using var query = capture._queryExecution?.Activate();
-            if (binding.Options.Algorithms?.MutationComparison?.DeltaCapture
+            if (GraphMutationOldView.CanRestrictOrigins(request, capture._selection, scope.Execution))
+            {
+                capture._oldSteps = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                    .CaptureAsync(
+                        GraphMutationOldView.Facts(capture._selection, steps: true),
+                        scope,
+                        protection,
+                        cancellationToken,
+                        snapshotPairs: GraphPairSnapshot.Initial)
+                    .ConfigureAwait(false);
+            }
+            else if (binding.Options.Algorithms?.MutationComparison?.DeltaCapture
                     is GraphDeltaCaptureStrategy.ReconstructOldView
                 && GraphMutationOldView.CanReconstruct(request, capture._selection))
             {
@@ -153,6 +170,49 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
         _scope.Validate(cancellationToken);
         using var query = _queryExecution?.Activate();
 
+        if (_oldSteps is { } original && _oldNodes is null)
+        {
+            if (_scope.Ended is null)
+            {
+                _finalSteps = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                    .CaptureAsync(
+                        GraphMutationOldView.Facts(_selection, steps: true),
+                        _scope,
+                        _protection,
+                        cancellationToken,
+                        snapshotPairs: GraphPairSnapshot.Final)
+                    .ConfigureAwait(false);
+            }
+
+            _initial = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                .FromSnapshotAsync(
+                    _selection,
+                    _scope,
+                    original,
+                    original,
+                    cancellationToken,
+                    _finalSteps)
+                .ConfigureAwait(false);
+
+            if (!_initial.IsPairedDelta && _finalSteps is { } current)
+            {
+                _final = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                    .FromSnapshotAsync(
+                        _selection,
+                        _scope,
+                        original,
+                        current,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            // WHY: All result owners have finished reading the one-hop facts.
+            var finalCleanup = await GraphReadCleanup.CaptureAsync(_finalSteps, null).ConfigureAwait(false);
+            _finalSteps = null;
+            _oldSteps = null;
+            GraphReadCleanup.Throw(await GraphReadCleanup.CaptureAsync(original, finalCleanup).ConfigureAwait(false));
+        }
+
         if (_initial is null
             && _oldNodes is { } nodes
             && _oldSteps is { } steps)
@@ -183,13 +243,20 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
 
         var initial = _initial ?? throw new InvalidOperationException("The initial native delta view is absent.");
         _finished = true;
-        _final = _scope.Ended is { } ended
-            ? await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-                .CaptureEmptyAsync(_selection, _scope, _protection, ended, cancellationToken)
-                .ConfigureAwait(false)
-            : await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-                .CaptureAsync(_selection, _scope, _protection, cancellationToken)
-                .ConfigureAwait(false);
+        // WHY: The paired result has one cleanup owner even though both public views read it.
+        var final = initial;
+        if (!initial.IsPairedDelta)
+        {
+            _final ??= _scope.Ended is { } ended
+                ? await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                    .CaptureEmptyAsync(_selection, _scope, _protection, ended, cancellationToken)
+                    .ConfigureAwait(false)
+                : await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                    .CaptureAsync(_selection, _scope, _protection, cancellationToken)
+                    .ConfigureAwait(false);
+
+            final = _final;
+        }
 
         var validateQuery = _queryExecution is null
             ? validate
@@ -201,45 +268,22 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
 
         return new GraphReachabilityDelta<TGraphKey, TNodeKey>(
             new GraphEffectSet<GraphReachabilityChange<TGraphKey, TNodeKey>>(
-                Difference(_final, initial),
+                Difference(final, initial, added: true),
                 validateQuery,
                 lifetime),
             new GraphEffectSet<GraphReachabilityChange<TGraphKey, TNodeKey>>(
-                Difference(initial, _final),
+                Difference(initial, final, added: false),
                 validateQuery,
                 lifetime));
     }
 
     private GraphQueryRelation<GraphReachabilityChange<TGraphKey, TNodeKey>> Difference(
         MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> selected,
-        MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> excluded
+        MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> excluded,
+        bool added
     )
     {
         var row = Expression.Parameter(typeof(Dictionary<string, object>), "pair");
-        var other = Expression.Parameter(typeof(Dictionary<string, object>), "otherPair");
-        Expression equal = Expression.Constant(true);
-
-        foreach (var prefix in new[] { "O", "K" })
-        {
-            for (var index = 0; index < selected.NodeKey.Components.Count; index++)
-            {
-                var name = prefix + index.ToString(CultureInfo.InvariantCulture);
-                equal = Expression.AndAlso(
-                    equal,
-                    MySqlGraphProjection.Equal(
-                        MySqlGraphProjection.Property(row, selected.RowMetadata.FindProperty(name)!),
-                        MySqlGraphProjection.Property(other, excluded.RowMetadata.FindProperty(name)!)));
-            }
-        }
-
-        var match = Expression.Lambda<Func<Dictionary<string, object>, bool>>(equal, other);
-        var exists = Expression.Call(
-            typeof(Queryable),
-            nameof(Queryable.Any),
-            [typeof(Dictionary<string, object>)],
-            excluded.Query.Expression,
-            Expression.Quote(match));
-
         var graph = MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>.BuildGraphReference(
             _binding.Graph,
             row,
@@ -272,10 +316,12 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
         var selector = Expression.Lambda<Func<Dictionary<string, object>,
             GraphReachabilityChange<TGraphKey, TNodeKey>>>(output, row);
 
-        var baseRelation = selected.CreateRelation(selector);
-        var relation = baseRelation.WithRaw(
-            ((IQueryable<Dictionary<string, object>>)baseRelation.Raw)
-            .Where(Expression.Lambda<Func<Dictionary<string, object>, bool>>(Expression.Not(exists), row)));
+        var kind = added ? GraphDirectEdgeChangeKind.Added : GraphDirectEdgeChangeKind.Removed;
+        var input = selected.IsPairedDelta
+            ? selected.Query.Where(pair => EF.Property<GraphDirectEdgeChangeKind>(pair, "EffectKind") == kind)
+            : selected.ExceptPairs(excluded);
+
+        var relation = selected.CreateRelation(selector, input: input);
 
         if (_request.TargetPredicate is { } predicate)
         {

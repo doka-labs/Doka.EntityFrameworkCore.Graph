@@ -22,14 +22,15 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         MySqlGraphMutationScope frame,
         MySqlGraphWriteProtection protection,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        GraphPairSnapshot snapshotPairs = GraphPairSnapshot.None
     )
     {
         var session = await MySqlGraphSession
             .BorrowAsync(frame, request.Binding.HostBinding, cancellationToken)
             .ConfigureAwait(false);
 
-        return await OpenAsync(request, session, cancellationToken, protection)
+        return await OpenAsync(request, session, cancellationToken, protection, snapshotPairs)
             .ConfigureAwait(false);
     }
 
@@ -39,7 +40,8 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         MySqlGraphMutationScope frame,
         MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> nodes,
         MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> steps,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>? finalFacts = null
     )
     {
         var session = await MySqlGraphSession
@@ -56,7 +58,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                 is MySqlGraphPagingCompilationContextFactory { IsQualified: true };
 
             await relation
-                .InitializeSnapshotAsync(nodes, steps, session.Validate, longOffsets, cancellationToken)
+                .InitializeSnapshotAsync(nodes, steps, session.Validate, longOffsets, cancellationToken, finalFacts)
                 .ConfigureAwait(false);
 
             return relation;

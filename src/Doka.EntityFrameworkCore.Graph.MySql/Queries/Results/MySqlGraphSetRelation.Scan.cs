@@ -9,7 +9,8 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         MySqlGraphSession session,
         CancellationToken cancellationToken,
-        MySqlGraphWriteProtection? protection = null
+        MySqlGraphWriteProtection? protection = null,
+        GraphPairSnapshot snapshotPairs = GraphPairSnapshot.None
     )
     {
         var source = new MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>(request);
@@ -32,6 +33,27 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                 {
                     var current = MySqlGraphWriterSourceQuery.BindScope(protection, mapped, MySqlGraphWriterLock.Share);
                     relation._currentRoots.Add(current);
+                    if (snapshotPairs is not GraphPairSnapshot.None
+                        && session.Execution is
+                        {
+                            RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null,
+                        }
+                        && protection.TryRequireSourceScope(mapped) is not null
+                        && MySqlGraphWriteProtection.IsPlainHostSource(mapped)
+                        && mapped.Metadata.GetProperties().All(IsPlainScalar))
+                    {
+                        // WHY: The native range is already held. A private endpoint projection
+                        // needs current SQL and its column proofs, not a cursor loan of the first row.
+                        await session.RuntimeFacts
+                            .EnsureTransactionalAsync(session, [mapped.Metadata], cancellationToken)
+                            .ConfigureAwait(false);
+
+                        roots.Add(mapped, await current.PrepareCurrentQueryAsync(cancellationToken)
+                            .ConfigureAwait(false));
+
+                        continue;
+                    }
+
                     using var prepared = await current
                         .ReadAsync(session.Execution, 1, cancellationToken)
                         .ConfigureAwait(false);
@@ -47,7 +69,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                 .ConfigureAwait(false);
 
             await relation
-                .InitializeAsync(cancellationToken)
+                .InitializeAsync(cancellationToken, snapshotPairs)
                 .ConfigureAwait(false);
 
             return relation;
@@ -63,6 +85,11 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             throw;
         }
     }
+
+    private static bool IsPlainScalar(
+        IProperty property
+    ) => property.GetRelationalTypeMapping().Converter is null
+        && (property.ClrType == typeof(int) || property.ClrType == typeof(long) || property.ClrType == typeof(string));
 
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.

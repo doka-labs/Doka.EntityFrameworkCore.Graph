@@ -21,15 +21,61 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> steps,
         Action<CancellationToken> validate,
         bool supportsLongOffset,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>? finalFacts = null
     )
     {
+        var recursive = nodes.Request.Kind is GraphSetKind.OrientedEdges
+            && NodeKey.Components.Count is 1
+            && await steps.Tables.CanCloseSnapshotAsync(steps._visited, cancellationToken).ConfigureAwait(false);
+
+        // WHY: Only private scalar snapshots omit the candidate role. A paired result needs both
+        // depth proofs before allocating any output. Other captures keep independent lifetimes.
+        if (recursive && nodes._privatePairs && finalFacts is { _privatePairs: true }
+            && await finalFacts.Tables.CanCloseSnapshotAsync(finalFacts._visited, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            await CloseDeltaAsync(nodes, finalFacts, validate, cancellationToken).ConfigureAwait(false);
+            PublishPairedDelta(_visited);
+
+            return;
+        }
+
+        // WHY: Only the old owner needs a reverse frontier. A private endpoint capture
+        // does not allocate the otherwise unused candidate role on the final owner.
+        if (finalFacts is not null && nodes._next is null)
+        {
+            nodes._next = await nodes.Tables.CreateLookupAsync([Columns("K")], cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (recursive)
+        {
+            await CloseSnapshotAsync(nodes, steps, finalFacts, validate, cancellationToken).ConfigureAwait(false);
+            Tables.Publish();
+
+            return;
+        }
+
         await CreateProductionRolesAsync(cancellationToken)
             .ConfigureAwait(false);
 
         var pairs = Columns("O")
             .Concat(Columns("K"))
             .ToArray();
+
+        if (nodes.Request.Kind is GraphSetKind.OrientedEdges)
+        {
+            if (finalFacts is not null)
+            {
+                await PrepareOriginsAsync(nodes, finalFacts, validate, cancellationToken).ConfigureAwait(false);
+            }
+
+            await ExpandOriginsAsync(nodes, steps, pairs, validate, cancellationToken).ConfigureAwait(false);
+            Tables.Publish();
+
+            return;
+        }
 
         var seeded = await AppendSnapshotAsync(
                 SeedQuery(nodes),
@@ -88,6 +134,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 .ClearAsync(CurrentAddress, _currentCount, cancellationToken)
                 .ConfigureAwait(false);
 
+            if (count == 0)
+            {
+                _currentCount = 0;
+                Execution.Checkpoint(cancellationToken);
+
+                break;
+            }
+
             _currentCount = await Tables
                 .CompactAsync(_next, CurrentAddress, pairs, count, cancellationToken, _visited)
                 .ConfigureAwait(false);
@@ -115,8 +169,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         // WHY: The selected old origins were already materialized before the Host callback.
         // Reapplying their predicate here could consume changed Host attributes or a volatile SQL value.
-        var originals = nodes.Query;
-        originals = (IQueryable<Dictionary<string, object>>)Order(originals, row, Field(row, "Sequence"), false);
+        var originals = (IQueryable<Dictionary<string, object>>)Order(nodes.Query, row, Field(row, "Sequence"), false);
         var seeds = Columns("K")
             .Select(column => Field(row, column));
 

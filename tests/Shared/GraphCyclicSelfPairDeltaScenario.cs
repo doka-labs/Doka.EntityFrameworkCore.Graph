@@ -122,16 +122,20 @@ internal static class GraphCyclicSelfPairDeltaScenario
         }
     }
 
-    /// <summary>Runs one group with a cyclic self-pair delta and direct changes and reads both reference relations.</summary>
+    /// <summary>Captures cyclic and direct changes and both reference relations for one group.</summary>
     internal static async Task<GraphCyclicDeltaObservation> CaptureAsync(
         DbContext host,
-        bool reconstruct,
+        bool? reconstruct,
         Func<GraphMutationWriter<long, long, long>, CancellationToken, Task> work,
         CancellationToken cancellationToken,
         Func<GraphReachabilityDeltaRequest<long, long>, GraphReachabilityDeltaRequest<long, long>>? select = null
     )
     {
-        var graph = Graph(host, reconstruct);
+        // WHY: Null exercises the public default without opting into either internal comparison strategy.
+        var graph = reconstruct is { } strategy
+            ? Graph(host, strategy)
+            : host.Graph<GraphCyclicDeltaAccess>().InGraph(Instance).Structural();
+
         var before = await ReferenceAsync(graph, cancellationToken);
         var writer = graph.Mutations();
         var delta = writer

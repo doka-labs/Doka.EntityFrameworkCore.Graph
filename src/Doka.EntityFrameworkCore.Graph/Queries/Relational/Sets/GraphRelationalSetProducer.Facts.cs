@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>
 {
+    private bool _privatePairs;
+
     /// <summary>Qualifies whole-population reads whose structural identity is the physical primary key.</summary>
     private bool CanProjectFacts() => Request is
         {
@@ -28,6 +30,23 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var source = EdgeSources[0];
         var oriented = Request.Kind is GraphSetKind.OrientedEdges;
         var pairs = Columns("O").Concat(Columns("K")).ToArray();
+
+        // WHY: Only changed-origin reconstruction reads just the endpoints. Explicit old-view
+        // reconstruction and public edge projections still require the complete edge layout.
+        if (oriented && snapshotPairs is not GraphPairSnapshot.None)
+        {
+            var steps = GraphRelationalFactLayout.Projection(
+                Tables, Identity.Nodes[0], source, Request.Direction, oriented: false, exposeMissing: true);
+
+            if (await Tables.TryCapturePairsAsync(snapshotPairs, pairs, steps, cancellationToken)
+                    .ConfigureAwait(false) is { } facts)
+            {
+                _visited = facts;
+                _privatePairs = true;
+
+                return true;
+            }
+        }
 
         var row = Expression.Parameter(source.Metadata.ClrType, "original");
         var opposite = Request.Direction is GraphTraversalDirection.Forward

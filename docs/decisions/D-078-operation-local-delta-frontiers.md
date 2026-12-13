@@ -1,0 +1,144 @@
+---
+id: D-078
+status: proposed
+date: 2026-12-13
+decision-makers: ["Dominic Kalkbrenner"]
+consulted: []
+informed: ["@doka-labs/core-maintainers"]
+scope: "Bound the origins of exact reachability deltas using operation-local admitted facts"
+supersedes: []
+superseded-by: []
+amends: []
+amended-by: []
+madr-version: "4.0.0"
+doka-profile-version: "1.0"
+---
+
+# D-078 -- Operation-local delta frontiers
+
+## Context and Problem Statement
+
+Closing a cycle can change very few pairs while unrelated components contribute
+most of the transitive closure. Capturing a complete pair relation on both sides
+also repeats work when the Host writes only payload data. Direct receipts alone
+cannot prove the effect of node removal, changed admission or parallel edges.
+
+## Decision Drivers
+
+- Keep exact net changes under native identity, graph scope and the Host transaction.
+- Preserve the positive path definition of cyclic self pairs from D-075.
+- Avoid retaining a transitive view between operations.
+- Preserve existing limits, observation accounting and selected-source diagnostics.
+
+## Considered Options
+
+- Capture complete pair relations
+- Restrict origins using the symmetric difference of directed steps
+
+## Decision Outcome
+
+Chosen option: "Restrict origins using the symmetric difference of directed steps",
+because every gained or lost positive path contains a first changed step.
+The prefix preceding that step exists in both views. Reverse traversal of the
+old relation from all changed tails therefore covers every possible origin of
+a changed pair, even for mixed additions and removals.
+
+### Consequences
+
+- Good, because unchanged disconnected components need no transitive expansion.
+- Good, because a surviving parallel edge preserves the directed endpoint pair.
+- Bad, because both admitted one-hop populations still require capture and comparison.
+- Bad, because dense changes can select the entire graph and add reverse traversal.
+
+### Confirmation
+
+Compare the default with both explicit reference strategies for mixed groups,
+cycles, parallel edges, alternate paths, self edges and an isolated component.
+Check both directions of the difference and compare with independent reachability.
+Measure SQL shape, allocation and round trips separately from correctness.
+Full native matrix qualification is pending.
+
+## Pros and Cons of the Options
+
+### Capture complete pair relations
+
+- Good, because this covers zero-hop membership and selected-source predicates.
+- Bad, because even a local mutation can force full closure twice.
+
+### Restrict origins using the symmetric difference of directed steps
+
+- Good, because each expansion uses a distinct frontier and excludes visited pairs.
+- Bad, because the initial capture needs a predecessor lookup as well as a forward lookup.
+
+## More Information
+
+Each side expands from its own admitted first steps. A zero-length seed must
+never absorb a positive return to the same node. The final query excludes
+self pairs when requested. A terminated graph uses its entire initial view.
+An explicit source filter, reflexive semantics, work counters or active
+observations retain the reference path. An explicit comparison retains its
+chosen strategy. All operations stay inside the original session. The comparison
+includes both workspace owners and their native graph parameters.
+
+For scalar captured steps, MariaDB can read the same temporary relation in
+both terms of a recursive query. Check the effective session recursion limit
+against the number of distinct origins before each reconstruction. A path can
+extend only from an origin, and every new predecessor is itself an origin.
+The existing two-state bound for selected closures is conservative for both
+walks. A successful insert must still pass the warning check. Insufficient
+depth, composite coordinates, installed roles and engines without the required
+temporary table or diagnostic behavior retain iterative expansion.
+
+For private scalar steps on MariaDB, store only the ordered pair of canonical
+principal coordinates in a temporary table owned by that snapshot. The source
+projection applies the graph scope. Outer joins keep missing endpoints visible
+as nulls in the private copy. Check both endpoints and the loop rule before
+using the copy. A suspect copy returns control to the ordered validation path
+so that missing destinations cannot disappear through an inner join. Neither traversal direction consumes a public sequence or the
+original edge payload. Both recursive and iterative expansion use the same
+native column types, collations and lookup qualification.
+
+Only the initial copy needs a reverse index. When both private copies have
+a full forward index, probe both directions on the complete native endpoint
+pair. A missing match is unambiguous because both coordinates were checked
+for nulls. Deduplicate the changed origins after these probes. Other layouts
+retain the grouped two-sided comparison. Both methods examine the full
+one-hop relations, including changes outside the Host change tracker.
+
+When both snapshots
+are private and both depth checks pass, compute the reverse frontier and
+the two positive closures in one statement. Each closure deduplicates whole
+pairs. A pair occurring once across their union belongs to exactly one side.
+Keep that side's coordinates and change kind in one result table. Both
+public views share its lifetime and apply their own direction filter before
+the ordinary self-pair and target predicates. Verify server warnings before
+publishing either view. Separate reconstruction retains a materialized
+frontier on the initial owner when needed. Installed tables, explicit
+old-view reconstruction and published edge sets keep their complete layouts.
+
+Both sides still capture all admitted steps. A Host callback can change more
+than the reported edge, so a list of direct effects cannot replace either
+capture. The size of the returned delta alone does not bound the work.
+An edge trigger alone also misses changes caused by cascading foreign keys.
+
+### Re-evaluation Triggers
+
+- Revisit admission if new filters or budgets change the required diagnostic scope.
+- Revisit snapshot storage if the Host supplies a complete transactional change feed
+  covering all old and new admission changes.
+
+### Decision History
+
+- 2026-12-13: Decision recorded with status proposed.
+
+### Implementation References
+
+- [Eligibility](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Relational/GraphMutationOldView.cs)
+- [Reverse frontier](../../src/Doka.EntityFrameworkCore.Graph/Queries/Relational/Sets/GraphRelationalSetProducer.Origins.cs)
+- [Recursive reconstruction](../../src/Doka.EntityFrameworkCore.Graph/Queries/Relational/Sets/GraphRelationalSetProducer.RecursiveSnapshot.cs)
+- [Positive expansion](../../src/Doka.EntityFrameworkCore.Graph/Queries/Relational/Sets/GraphRelationalSetProducer.Expansion.cs)
+- [Shared oracle](../../tests/Shared/GraphCyclicSelfPairDeltaScenario.cs)
+
+### Sources
+
+- No external sources; repository evidence only.

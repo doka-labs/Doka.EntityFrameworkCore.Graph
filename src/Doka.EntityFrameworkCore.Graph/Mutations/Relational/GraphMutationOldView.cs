@@ -18,6 +18,24 @@ internal static class GraphMutationOldView
         && selection.NodeDataPredicates.Count == 0
         && selection.EdgeDataPredicates.Count == 0;
 
+    /// <summary>Uses the changed-origin proof only for complete, unrestricted positive paths.</summary>
+    // WHY: Isolated nodes also contribute to reflexive deltas. Keep explicit comparison strategies
+    // and count-limited searches on their original accounting paths.
+    internal static bool CanRestrictOrigins<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> delta,
+        GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> selection,
+        GraphExecutionScope execution
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull => !selection.IncludeAnchor
+        && delta.Binding.Options.Algorithms?.MutationComparison is null
+        && delta.Options is not { MaxExaminedTransitions: not null } and not { MaxRetainedSearchStates: not null }
+        && execution.Observations is null
+        && execution.RemainingTransitions is null
+        && execution.RemainingRetainedRecords is null
+        && CanReconstruct(delta, selection);
+
     /// <summary>Captures admitted old nodes or one-hop transitions without computing transitive pairs.</summary>
     internal static GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> Facts<TGraphKey, TNodeKey, TEdgeKey>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> selected,
