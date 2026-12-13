@@ -17,6 +17,7 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
     private readonly GraphJourneyDiagnostics? _diagnostics;
     private readonly GraphTraversalDirection _direction;
     private readonly GraphExecutionScope _execution;
+    private readonly DateTime? _delayDeadline;
     private readonly GraphJourneyReduction _reductions;
     private readonly GraphJourneyRequest _request;
     private readonly IGraphJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey> _source;
@@ -25,6 +26,7 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
     private int _best = -1;
     private Action<int>? _candidateChanged;
     private bool _cleanupFailed;
+    private bool _delayUnproved;
     private BigInteger? _targetArrivalFloor;
     private bool _targetArrivalQualificationAttempted;
 
@@ -35,7 +37,8 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
         GraphTraversalDirection direction,
         GraphExecutionScope execution,
         GraphJourneyReduction reductions,
-        GraphJourneyDiagnostics? diagnostics
+        GraphJourneyDiagnostics? diagnostics,
+        DateTime? delayDeadline = null
     )
     {
         _source = source;
@@ -43,6 +46,7 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
         _request = request;
         _direction = direction;
         _execution = execution;
+        _delayDeadline = delayDeadline;
         _reductions = reductions;
         _diagnostics = diagnostics;
         _translation = (reductions & GraphJourneyReduction.R4) != 0 && source.IsTimeTranslationInvariant;
@@ -184,10 +188,10 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
     {
         result = -1;
 
-        if (TargetArrivalExcluded)
+        if (_delayUnproved || TargetArrivalExcluded)
         {
-            // WHY: A complete negative incoming proof excludes every nonempty journey in the
-            // requested domain. The traversal already handled zero-edge membership and usability.
+            // WHY: The restricted attempt cannot publish its incumbent after losing its delay proof.
+            // A negative incoming proof excludes all nonempty journeys in the current request.
             return true;
         }
 

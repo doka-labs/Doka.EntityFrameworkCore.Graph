@@ -25,6 +25,9 @@ internal enum GraphJourneyReduction
     /// <summary>Bound earliest-arrival agenda keys by proved incoming target availability.</summary>
     R6 = 32,
 
+    /// <summary>Certify a fastest witness at the latest start across delay-preserving alternatives.</summary>
+    R7 = 64,
+
     /// <summary>Enable each rule only where its complete qualification holds.</summary>
-    All = R1 | R2 | R3 | R4 | R5 | R6,
+    All = R1 | R2 | R3 | R4 | R5 | R6 | R7,
 }

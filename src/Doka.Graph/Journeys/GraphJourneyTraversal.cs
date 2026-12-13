@@ -139,7 +139,8 @@ internal sealed partial class GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKe
         GraphJourneyRequest request,
         GraphTraversalDirection direction,
         GraphExecutionScope execution,
-        GraphJourneyDiagnostics? diagnostics
+        GraphJourneyDiagnostics? diagnostics,
+        DateTime? delayDeadline = null
     ) => new(
         _source,
         destination.Inspection.CanonicalKey,
@@ -147,7 +148,8 @@ internal sealed partial class GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKe
         direction,
         execution,
         _reductions,
-        diagnostics);
+        diagnostics,
+        delayDeadline);
 
     /// <summary>Closes the output, then applies the exploratory budget-stop or rethrows.</summary>
     private static void Finish(
@@ -253,7 +255,25 @@ internal sealed partial class GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKe
                 else if (arrivalFits
                     && (request.LatestFirstDepartureUtc is not { } latest || latest >= request.ReferenceTimeUtc))
                 {
-                    search = CreateSearch(destination, request, direction, execution, diagnostics);
+                    var restrictedRequest = !exploratory && !same && (_reductions & GraphJourneyReduction.R7) != 0
+                        ? GraphJourneyDelay.Latest(request, execution, source.Availability)
+                        : null;
+
+                    // WHY: A whole-relation translation proof already reduces the initial family to
+                    // readiness, including negative searches. It never needs a second attempt.
+                    if (restrictedRequest is not null && (_reductions & GraphJourneyReduction.R4) != 0
+                        && _source.IsTimeTranslationInvariant)
+                    {
+                        restrictedRequest = null;
+                    }
+
+                    search = CreateSearch(
+                        destination,
+                        restrictedRequest ?? request,
+                        direction,
+                        execution,
+                        diagnostics,
+                        restrictedRequest?.LatestArrivalUtc);
 
                     output.Bind(search.State);
                     var winner = await search
@@ -264,6 +284,23 @@ internal sealed partial class GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKe
                                 : null,
                             cancellationToken)
                         .ConfigureAwait(false);
+
+                    if (winner < 0 && restrictedRequest is not null)
+                    {
+                        // WHY: An earlier departure may still meet the deadline. Close all speculative
+                        // ownership first. Cleanup failures must propagate instead of triggering a retry.
+                        var restricted = search;
+                        search = null;
+                        await restricted
+                            .DisposeAsync()
+                            .ConfigureAwait(false);
+
+                        search = CreateSearch(destination, request, direction, execution, diagnostics);
+                        output.Bind(search.State);
+                        winner = await search
+                            .RunAsync(source, null, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
 
                     if (winner >= 0)
                     {

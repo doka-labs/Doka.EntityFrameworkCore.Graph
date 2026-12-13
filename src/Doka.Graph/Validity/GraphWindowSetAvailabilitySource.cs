@@ -14,6 +14,10 @@ internal sealed class GraphWindowSetAvailabilitySource : IGraphJourneyAvailabili
 
     public bool IsUnbounded => _windows is [{ Start: null, End: null }];
 
+    /// <summary>Proves that delaying a usable instant through the inclusive deadline keeps it usable.</summary>
+    internal bool RemainsOpenThrough(DateTime deadline) => _windows is [] or [{ End: null }]
+        || (_windows is [{ End: { } end }] && end > deadline);
+
     public ValueTask<IGraphJourneyAvailabilityCursor> OpenAsync(
         GraphTickRange demand,
         GraphExecutionScope execution,
