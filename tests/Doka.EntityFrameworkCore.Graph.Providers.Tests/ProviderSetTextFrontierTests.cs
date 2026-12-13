@@ -156,6 +156,45 @@ public sealed class ProviderSetTextFrontierTests
         Assert.Equal(1, probe.CreatedRoles);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_ReturnEdgeAcrossFanOut_ExpandsFromIndexedPairSets()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var probe = new CommandProbe();
+        await using var host = await CreateAsync(probe, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
+        var writer = host.Graph<Membership>().InGraph("one").Structural().Mutations();
+        var delta = writer.ReachabilityDelta().IncludingCyclicSelfPairs();
+        var added = 0;
+        var removed = 0;
+        host.Add(new Link("one", "0000", "A"));
+
+        // Act
+        await writer.WithReachabilityDelta(delta).WithDirectChanges().ExecuteAsync(
+            async (_, writeCancellationToken) =>
+                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, writeCancellationToken),
+            async (effects, readCancellationToken) =>
+            {
+                added = (await effects.Reachability!.Added.ToListAsync(readCancellationToken)).Count;
+                removed = (await effects.Reachability.Removed.ToListAsync(readCancellationToken)).Count;
+            },
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(260, added);
+        Assert.Equal(0, removed);
+
+        // WHY: Counts alone cannot distinguish a bounded lookup from a principal cross product.
+        // Check the actual statement on the connection without a machine-dependent time gate.
+        var sql = Assert.Single(probe.Deltas);
+        Assert.Contains("dg_before_pairs AS MATERIALIZED", sql, StringComparison.Ordinal);
+        Assert.Contains("dg_after_pairs AS MATERIALIZED", sql, StringComparison.Ordinal);
+        Assert.Contains("CROSS JOIN (SELECT \"c0\" AS \"Inventory\"", sql, StringComparison.Ordinal);
+        Assert.Contains("CROSS JOIN \"Member\" AS t ON", sql, StringComparison.Ordinal);
+        Assert.Contains("CROSS JOIN (SELECT \"O0\", \"K0\" FROM dg_before_pairs)", sql, StringComparison.Ordinal);
+    }
+
     private static async Task<MembershipContext> CreateAsync(
         CommandProbe probe,
         CancellationToken cancellationToken
@@ -279,11 +318,17 @@ public sealed class ProviderSetTextFrontierTests
         internal bool NativeFacts { get; private set; }
         internal bool Recursive { get; private set; }
         internal bool Offset { get; private set; }
+        internal List<string> Deltas { get; } = [];
 
         internal void Observe(
             string sql
         )
         {
+            if (sql.Contains("dg_sources", StringComparison.Ordinal))
+            {
+                Deltas.Add(sql);
+            }
+
             if (sql.Contains("\"Links\"", StringComparison.Ordinal))
             {
                 NativeFacts |= sql.StartsWith("INSERT INTO", StringComparison.Ordinal);

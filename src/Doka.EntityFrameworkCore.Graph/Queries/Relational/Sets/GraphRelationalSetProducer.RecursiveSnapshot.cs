@@ -34,6 +34,28 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var previous = before.Tables.RelationSql(before._visited);
         var current = after.Tables.RelationSql(after._visited);
         var pairNames = string.Join(", ", pairs.Select(Tables.Quote));
+        var pairDefinitions = string.Empty;
+        string changes;
+
+        if (before.Tables is GraphRelationalSetTable { MaterializePairs: true }
+            && after.Tables is GraphRelationalSetTable { MaterializePairs: true })
+        {
+            // WHY: Build each canonical pair set once. SQLite can index both directions
+            // independently, including reverse walks over images with only a forward key.
+            pairDefinitions = $$"""
+                dg_before_pairs AS MATERIALIZED ({{previous}}),
+                dg_after_pairs AS MATERIALIZED ({{current}}),
+                """;
+
+            previous = $"SELECT {pairNames} FROM dg_before_pairs";
+            current = $"SELECT {pairNames} FROM dg_after_pairs";
+            changes = before.GroupedOrigins(previous, current);
+        }
+        else
+        {
+            changes = before.ChangedOrigins(after);
+        }
+
         var originValues = Qualified("dg_edge", origins);
         var destinations = Qualified("dg_edge", keys);
         var starts = Qualified("dg_origin", origins);
@@ -48,8 +70,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         // WHY: Both walks start at positive first hops. UNION visits each pair once per side,
         // so a singleton group has exactly one owner and retains that side's spelling.
         var projection = $$"""
-            WITH RECURSIVE dg_sources ({{string.Join(", ", keys.Select(Tables.Quote))}}) AS (
-                {{before.ChangedOrigins(after)}}
+            WITH RECURSIVE {{pairDefinitions}}dg_sources ({{string.Join(", ", keys.Select(Tables.Quote))}}) AS (
+                {{changes}}
                 UNION
                 SELECT {{originValues}} FROM dg_sources AS dg_origin
                 {{reverseJoin}} ({{previous}}) AS dg_edge ON {{reverse}}

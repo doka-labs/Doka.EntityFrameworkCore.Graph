@@ -98,6 +98,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 """;
         }
 
+        return GroupedOrigins(Tables.ComparisonSql(_visited), after.Tables.ComparisonSql(after._visited));
+    }
+
+    private string GroupedOrigins(
+        string initialPairs,
+        string finalPairs
+    )
+    {
         var origins = Columns("O");
         var keys = Columns("K");
         var pairs = string.Join(
@@ -114,9 +122,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         return $$"""
             SELECT DISTINCT {{selected}} FROM (
                 SELECT {{pairs}} FROM (
-                    SELECT {{pairs}}, 0 AS dg_side FROM ({{Tables.ComparisonSql(_visited)}}) AS dg_previous
+                    SELECT {{pairs}}, 0 AS dg_side FROM ({{initialPairs}}) AS dg_previous
                     UNION ALL
-                    SELECT {{pairs}}, 1 AS dg_side FROM ({{after.Tables.ComparisonSql(after._visited)}}) AS dg_current
+                    SELECT {{pairs}}, 1 AS dg_side FROM ({{finalPairs}}) AS dg_current
                 ) AS dg_union GROUP BY {{pairs}} HAVING MIN(dg_side) = MAX(dg_side)
             ) AS dg_changed
             """;

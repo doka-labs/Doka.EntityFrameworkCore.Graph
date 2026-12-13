@@ -7,6 +7,18 @@ internal sealed partial class GraphRelationalSetTable
     /// <summary>Installed result roles retain their explicit owner and physical layout.</summary>
     internal bool CanBorrowPairs => !Installed;
 
+    /// <summary>Limits the statement-local fence to borrowed projections on the requesting dialect.</summary>
+    internal bool MaterializePairs => _borrowedPairs is not null && _dialect.MaterializeBorrowedPairs;
+
+    /// <summary>Keeps the edge before its two principal lookups on SQLite.</summary>
+    internal string BorrowedPairJoin => _dialect.MaterializeBorrowedPairs ? "CROSS JOIN" : "JOIN";
+
+    /// <inheritdoc />
+    internal override string SnapshotJoin(
+        string address,
+        bool reverse = false
+    ) => address == nameof(BorrowPairs) ? BorrowedPairJoin : base.SnapshotJoin(address, reverse);
+
     /// <inheritdoc />
     internal override async ValueTask<string> CreateLookupAsync(
         IReadOnlyList<IReadOnlyList<string>> tuples,

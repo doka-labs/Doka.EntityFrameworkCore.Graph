@@ -148,6 +148,18 @@ and SQLite can use recursive expansion. SQL Server retains iterative
 expansion. An unrestricted callback still requires complete comparison
 unless the database proves every relevant change.
 
+### SQLite borrowed pairs
+
+SQLite can flatten the initial projection and enumerate both principal
+populations before probing the edge. For borrowed snapshots, order the
+joins from the scoped edges to the two indexed principals. Materialize
+only the canonical endpoint pairs in two statement-local CTEs. The
+reverse and forward walks start at their frontier and can use independent
+automatic indexes on the pairs. This costs transient SQLite storage.
+There are no additional Host tables, client copies or commands. The
+original membership checks, grouped comparison and transaction remain
+in force. The optimizer still chooses whether to build automatic indexes.
+
 ### Implementation References
 
 - [Eligibility](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Relational/GraphMutationOldView.cs)

@@ -105,9 +105,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             source,
             Request.Direction,
             oriented && !borrow,
-            beforeSource: borrow
-                ? beforeSource
-                : null);
+            beforeSource: borrow ? beforeSource : null,
+            principalJoin: borrow ? ((GraphRelationalSetTable)Tables).BorrowedPairJoin : "JOIN");
 
         if (borrow)
         {

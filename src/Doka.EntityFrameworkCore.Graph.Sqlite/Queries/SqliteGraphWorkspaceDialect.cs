@@ -9,6 +9,10 @@ internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorks
 
     internal override bool SupportsRecursiveClosure => true;
 
+    // WHY: SQLite can flatten a borrowed projection into two independent principal scans
+    // before probing the edge. Repeated recursive expansion then multiplies those scans.
+    internal override bool MaterializeBorrowedPairs => true;
+
     internal override bool CreationRollsBackWithSavepoint => true;
 
     internal override bool RequiresScalarOrderCollation => true;
