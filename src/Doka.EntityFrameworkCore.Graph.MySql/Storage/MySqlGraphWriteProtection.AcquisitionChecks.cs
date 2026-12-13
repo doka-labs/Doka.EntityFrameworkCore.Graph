@@ -258,7 +258,24 @@ internal sealed partial class MySqlGraphWriteProtection
         CancellationToken cancellationToken
     )
     {
-        // WHY: This physical scan deliberately has no participation/global predicate. Presently
+        var share = _acquisitionKind is AcquisitionKind.Local or AcquisitionKind.Inspection
+            && _sourceGuard is null
+            && GraphKey.UntypedValue is long or int or Guid or string;
+        // WHY: A coordinated Host child uses the same frame and transaction as the group inspection.
+        // The Host still acquires its own current row images and participation checks. It cannot
+        // lend its shorter-lived envelope to other operations.
+        var host = _acquisitionKind is AcquisitionKind.Host
+            && _sourceGuard is null
+            && GraphKey.UntypedValue is long or int or Guid or string
+            && Frame.Execution.RemainingTransitions is null
+            && Frame.Execution.RemainingRetainedRecords is null
+            && Frame.Execution.Observations is null
+            && Frame.LocalScopeOwner is { _acquisitionKind: AcquisitionKind.Inspection };
+        var previous = host || (share && _acquisitionKind is AcquisitionKind.Local)
+            ? Frame.LocalScopeOwner
+            : null;
+
+        // WHY: Uncovered ranges deliberately have no participation/global predicate. Presently
         // excluded rows and empty ranges are part of the barrier before ordinary EF current reads.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
@@ -273,9 +290,24 @@ internal sealed partial class MySqlGraphWriteProtection
                 continue;
             }
 
+            if (previous is { _disposed: false, _invalidated: false }
+                && Equals(previous.GraphKey.UntypedValue, GraphKey.UntypedValue)
+                && ReferenceEquals(previous._binding, _binding)
+                && SourceWitnesses.TryBorrowScope(previous, source))
+            {
+                continue;
+            }
+
             await SourceWitnesses
                 .EnsureScopeAsync(source, cancellationToken)
                 .ConfigureAwait(false);
+        }
+
+        if (share && Frame.LocalScopeOwner is null)
+        {
+            // WHY: The group inspection and children can carry separate immutable instances of the same key.
+            // One retained owner bounds the memo. Row images remain local to each child until reconciliation.
+            Frame.LocalScopeOwner = this;
         }
     }
 

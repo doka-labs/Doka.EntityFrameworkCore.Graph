@@ -44,6 +44,9 @@ internal sealed partial class MySqlGraphMutationScope : IGraphRelationalMutation
                 .ToString("N", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Gets or sets the first owner lending native ranges within this frame.</summary>
+    internal MySqlGraphWriteProtection? LocalScopeOwner { get; set; }
+
     internal EndedInstance? Ended { get; private set; }
 
     /// <summary>Gets the shared session owner for bounded dependent commands and protection consumers.</summary>
@@ -95,6 +98,7 @@ internal sealed partial class MySqlGraphMutationScope : IGraphRelationalMutation
                 .ConfigureAwait(false);
         }
 
+        LocalScopeOwner = null;
         _state = State.Disposed;
         var gatesReleased = false;
 

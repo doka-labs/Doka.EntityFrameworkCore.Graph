@@ -19,9 +19,16 @@ internal sealed partial class GraphRelationalDbMutationInputStage
 
         var records = values.Length + 1L;
 
-        if (!_created
-            && _direct.Count < MaximumBufferedRows
-            && (Execution.RemainingRetainedRecords is not { } remaining || remaining >= records + 1))
+        if (_direct.Count == MaximumBufferedRows)
+        {
+            await EnsureTableAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            await FlushAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (Execution.RemainingRetainedRecords is not { } remaining || (!_created && remaining >= records + 1))
         {
             Execution.Retain(records);
 

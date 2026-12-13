@@ -127,7 +127,7 @@ internal static partial class MySqlGraphEdgeWriter
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
     /// <summary>Verifies actual physical withdrawal rather than trusting an interceptor's affected count.</summary>
-    private static async Task RequireDeletedAsync(
+    private static Task RequireDeletedAsync(
         MySqlGraphWriteProtection protection,
         MySqlGraphMutationTable table,
         IReadOnlyDictionary<IProperty, object?> address,
@@ -137,6 +137,19 @@ internal static partial class MySqlGraphEdgeWriter
         protection.Validate();
         var parameters = new List<MySqlGraphParameter>(address.Count);
         var predicate = table.Match(address, parameters);
+
+        return RequireDeletedAsync(protection, table, predicate, parameters, cancellationToken);
+    }
+
+    private static async Task RequireDeletedAsync(
+        MySqlGraphWriteProtection protection,
+        MySqlGraphMutationTable table,
+        string predicate,
+        List<MySqlGraphParameter> parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        protection.Validate();
         RelationalDataReader? reader = null;
         Exception? failure = null;
 

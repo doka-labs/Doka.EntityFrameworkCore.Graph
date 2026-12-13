@@ -121,22 +121,70 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
 
     // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
     // object.
-    internal IReadOnlyList<MySqlGraphParameter> Parameters(
-        object?[] values
+    internal int PageSize(
+        IReadOnlyList<object?[]> rows,
+        int offset,
+        long? remaining
     )
     {
-        var result = new MySqlGraphParameter[Fields.Count];
+        // WHY: Cap statement width as well as row count. Never combine oversized variable-length
+        // inputs into an even larger packet. A single cell retains its original transport contract.
+        var maximum = Math.Min(rows.Count - offset, Math.Max(1, 1024 / Count));
+        maximum = (int)Math.Min(maximum, Math.Max(1, remaining ?? maximum));
+        var payload = 0L;
 
-        for (var index = 0; index < result.Length; index++)
+        for (var index = 0; index < maximum; index++)
         {
-            result[index] = new MySqlGraphParameter(
-                "input" + index.ToString(CultureInfo.InvariantCulture),
-                Fields[index].Mapping,
-                values[index],
-                true);
+            foreach (var value in rows[offset + index])
+            {
+                payload += value switch
+                {
+                    string text => 4L * text.Length,
+                    byte[] binary => 2L * binary.Length,
+                    _ => 32,
+                };
+            }
+
+            if (payload > 256 * 1024)
+            {
+                return Math.Max(1, index);
+            }
         }
 
-        return result;
+        return maximum;
+    }
+
+    // WHY: Each distinct ordinal/column pair needs its own parameter with the original EF scalar mapping.
+    internal string Bind(
+        IReadOnlyList<object?[]> rows,
+        int offset,
+        int count,
+        MySqlGraphParameter[] parameters
+    )
+    {
+        var sql = new StringBuilder();
+
+        for (var row = 0; row < count; row++)
+        {
+            sql.Append(row == 0 ? "(" : ", (");
+
+            for (var column = 0; column < Count; column++)
+            {
+                var index = row * Count + column;
+                var name = "input" + index.ToString(CultureInfo.InvariantCulture);
+                parameters[index] = new MySqlGraphParameter(
+                    name,
+                    Fields[column].Mapping,
+                    rows[offset + row][column],
+                    true);
+
+                sql.Append(column == 0 ? "@" : ", @").Append(name);
+            }
+
+            sql.Append(')');
+        }
+
+        return sql.ToString();
     }
 
     // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as

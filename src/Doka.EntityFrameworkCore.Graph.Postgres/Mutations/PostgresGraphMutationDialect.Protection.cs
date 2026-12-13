@@ -22,12 +22,6 @@ internal sealed partial class PostgresGraphMutationDialect
         GraphRelationalNativeGraphDomains? domains = null
     ) => ProtectLifecycleAsync(lease, definition, graphKey, true, domains, cancellationToken);
 
-    internal override Task ProtectReadRowAsync(
-        GraphRelationalSessionLease lease,
-        GraphRelationalMutationRow row,
-        CancellationToken cancellationToken
-    ) => ProtectPhysicalRowAsync(lease, row, "KEY SHARE", cancellationToken);
-
     internal override Task ProtectRowAsync(
         GraphRelationalSessionLease lease,
         GraphRelationalMutationRow row,

@@ -83,12 +83,13 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
     private static void CheckUnrelated(
         GraphHostProofModelIndex index,
         GraphContextRental rental,
-        IList<IUpdateEntry> entries
+        IList<IUpdateEntry> entries,
+        int first = 0
     )
     {
         // WHY: Keep ordered index access to check actual EF entries in their existing command order.
         // ReSharper disable once ForCanBeConvertedToForeach
-        for (var position = 0; position < entries.Count; position++)
+        for (var position = first; position < entries.Count; position++)
         {
             CheckUnrelated(index, rental, entries[position]);
         }
@@ -124,6 +125,7 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
         private readonly IEnumerable<ModificationCommandBatch> _inner;
         private readonly GraphContextRental _rental;
         private readonly GraphHostProofScopeState _scope;
+        private int _checked;
         private bool _consumed;
         private bool _forwarded;
 
@@ -187,9 +189,20 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
             return true;
         }
 
-        internal void Validate()
+        /// <summary>Checks the bound list completely, or only the entries appended since the last check.</summary>
+        /// <remarks>
+        /// Between batches only appended entries need a check: each batch checks its own entries before it runs, and
+        /// the complete check before the first and after the last batch still covers every entry before the save
+        /// returns. A complete check before every batch would cost the square of the entry count.
+        /// </remarks>
+        internal void Validate(
+            bool complete = true
+        )
         {
             _rental.Validate();
+            var first = complete || _entries is null || _entries.Count < _checked
+                ? 0
+                : _checked;
 
             if (Attempt is not null)
             {
@@ -197,13 +210,15 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
 
                 if (_entries is not null)
                 {
-                    Attempt.CheckEntries(_entries);
+                    Attempt.CheckEntries(_entries, first);
                 }
             }
             else if (_entries is not null)
             {
-                CheckUnrelated(_index, _rental, _entries);
+                CheckUnrelated(_index, _rental, _entries, first);
             }
+
+            _checked = _entries?.Count ?? 0;
         }
 
         internal void CheckBatch(
@@ -263,11 +278,12 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
 
             try
             {
-                _source.Validate();
+                _source.Validate(complete: false);
                 var moved = _inner.MoveNext();
 
-                // WHY: Native first MoveNext expands the SAME list even when no batch is yielded.
-                _source.Validate();
+                // WHY: Native first MoveNext expands the SAME list even when no batch is yielded. The last step
+                // checks the complete list once more.
+                _source.Validate(complete: !moved);
 
                 if (moved)
                 {

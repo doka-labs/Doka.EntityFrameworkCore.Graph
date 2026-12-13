@@ -15,6 +15,7 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
     private readonly List<object?[]> _direct = [];
+    private readonly Queue<GraphRelationalMutationInputRow> _page = new();
     private readonly bool _references;
     private readonly GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> _request;
     private MySqlGraphWorksetContext _context;
@@ -99,6 +100,7 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
 
         _retained = 0;
         _direct.Clear();
+        _page.Clear();
 
         GraphReadCleanup.Throw(failure);
     }

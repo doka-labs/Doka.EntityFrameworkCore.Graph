@@ -13,6 +13,8 @@ internal static partial class MySqlGraphNativeTableFacts
         private bool _invalidated;
         private bool _nativeCatalogQualified;
 
+        private Dictionary<MySqlGraphNativeKeyComparison, int>? _comparisons;
+        private Dictionary<StoreObjectIdentifier, MySqlGraphNativeIndexFacts.Row[]>? _indexes;
         private Dictionary<StoreObjectIdentifier, Observation>? _tables;
 
         public Cache(
@@ -30,7 +32,98 @@ internal static partial class MySqlGraphNativeTableFacts
             _tables = null;
             _characterSets?.Clear();
             _characterSets = null;
+            _indexes?.Clear();
+            _indexes = null;
+            _comparisons?.Clear();
+            _comparisons = null;
         }
+
+        /// <summary>Gets a native ordering of two exact key tuples that this forward scope already observed.</summary>
+        internal bool TryGetComparison(
+            MySqlGraphNativeKeyComparison comparison,
+            CancellationToken cancellationToken,
+            out int result
+        )
+        {
+            _scope.Validate(cancellationToken);
+            result = 0;
+
+            return !_invalidated
+                && _comparisons is not null
+                && _comparisons.TryGetValue(comparison, out result);
+        }
+
+        /// <summary>Retains a completed native ordering of two exact key tuples.</summary>
+        /// <remarks>
+        /// The server orders the same parameters under the same declared collations the same way within one session.
+        /// </remarks>
+        internal void StoreComparison(
+            MySqlGraphNativeKeyComparison comparison,
+            int result
+        )
+        {
+            if (!_invalidated)
+            {
+                (_comparisons ??= [])[comparison] = result;
+            }
+        }
+
+        /// <summary>Allows index reuse only after a protected physical table observation in this frame.</summary>
+        internal bool CanRetainIndexes(
+            MySqlGraphNativeMetadataReader owner,
+            StoreObjectIdentifier table
+        ) => !_invalidated
+            && ReferenceEquals(owner.Scope, _scope)
+            && _tables?.ContainsKey(IndexKey(owner, table)) is true;
+
+        /// <summary>Gets the complete index rows of a table that this forward scope already observed.</summary>
+        internal bool TryGetIndexes(
+            MySqlGraphNativeMetadataReader owner,
+            StoreObjectIdentifier table,
+            CancellationToken cancellationToken,
+            out MySqlGraphNativeIndexFacts.Row[] rows
+        )
+        {
+            // WHY: As for table facts, a retained catalog result is valid only while the real forward owner keeps
+            // its metadata locks; validate the owner before every hit.
+            _scope.Validate(cancellationToken);
+            rows = [];
+
+            if (_invalidated
+                || !ReferenceEquals(owner.Scope, _scope)
+                || _indexes is null
+                || !_indexes.TryGetValue(IndexKey(owner, table), out var cached))
+            {
+                return false;
+            }
+
+            rows = cached;
+
+            return true;
+        }
+
+        /// <summary>Retains the complete index rows of a table after a fully qualified catalog read.</summary>
+        internal void StoreIndexes(
+            MySqlGraphNativeMetadataReader owner,
+            StoreObjectIdentifier table,
+            MySqlGraphNativeIndexFacts.Row[] rows,
+            CancellationToken cancellationToken
+        )
+        {
+            _scope.Validate(cancellationToken);
+
+            if (!CanRetainIndexes(owner, table))
+            {
+                return;
+            }
+
+            (_indexes ??= [])[IndexKey(owner, table)] = rows;
+        }
+
+        private static StoreObjectIdentifier IndexKey(
+            MySqlGraphNativeMetadataReader owner,
+            StoreObjectIdentifier table
+        ) => StoreObjectIdentifier.Table(table.Name, table.Schema ?? owner.NativeConnection.Database);
 
         private RelationalTypeMapping TextMapping() => _scope
                 .Lease

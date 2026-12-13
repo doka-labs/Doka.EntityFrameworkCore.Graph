@@ -107,6 +107,16 @@ public sealed partial class GraphExtendedEdgeMutationTests
         Assert.Equal(132, receipt.Added);
         Assert.Equal(0, receipt.AlreadyPresent);
         Assert.Equal(132, count);
+
+        // WHY: One full page and one tail preserve input order without a separate round trip per edge.
+        var staging = database.Probe.Commands.Where(command => command.Sql.Contains("bulk", StringComparison.Ordinal));
+        var commands = staging.Select(command => command.Sql).ToArray();
+        Assert.Equal(2, commands.Count(sql => sql.StartsWith("INSERT INTO", StringComparison.Ordinal)));
+        Assert.Equal(2, commands.Count(sql => sql.StartsWith("SELECT `ordinal`,", StringComparison.Ordinal)));
+
+        Assert.Equal(2, database.Probe.Commands.Count(command =>
+            command.Sql.StartsWith("INSERT INTO `ExtendedEdges`", StringComparison.Ordinal)));
+
         Assert.Equal(1, enumerations);
         Assert.Contains(
             database.Probe.Commands,
@@ -123,6 +133,49 @@ public sealed partial class GraphExtendedEdgeMutationTests
                 && command.Sql.Contains("bulk", StringComparison.Ordinal));
 
         Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    /// <summary>An identity conflict after the first page undoes all writes on the same host transaction.</summary>
+    [Theory]
+    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
+    public async Task ExecuteAsync_ConflictingSecondPage_RollsBackInsertedNamedOwners(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
+            Configure,
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: cancellationToken);
+
+        await using var host = database.CreateContext();
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
+        var writer = host.Graph<ExtendedGraph>().InGraph(7L).Mutations();
+        var inputs = Enumerable.Range(1, 128)
+            .Select(key => new NamedEdgeInput<long, long>(key, new EdgeInput<long>(1, 2)))
+            .Append(new NamedEdgeInput<long, long>(1, new EdgeInput<long>(2, 1)));
+
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => writer.AddNamedEdges(inputs).ExecuteAsync(cancellationToken));
+        var stored = await host.Set<ExtendedEdge>().LongCountAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(
+            GraphMutationRejectionReason.IdentityConflict,
+            Assert.IsType<GraphMutationRejectedException>(failure).Reason);
+
+        Assert.Single(
+            database.Probe.Commands,
+            command => command.Sql.StartsWith("INSERT INTO `ExtendedEdges`", StringComparison.Ordinal));
+
+        Assert.Equal(0, stored);
+        Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
     /// <summary>Finishes a failing finite async input including disposal before applying original mutations.</summary>

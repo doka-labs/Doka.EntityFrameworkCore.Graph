@@ -164,17 +164,8 @@ internal sealed partial class GraphRelationalDbMutationStore
                 found = candidate;
             }
 
-            if (!_owner._hostEffectsStarted)
-            {
-                await CaptureBeforeAsync(source, locator, found?.Values, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            else if (_owner._hostEffectsConfirmed
-                && found is not null)
-            {
-                await CaptureBeforeAsync(source, locator, null, cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            await CapturePhysicalAsync(source, locator, found, cancellationToken)
+                .ConfigureAwait(false);
 
             var result = found;
             found = null;

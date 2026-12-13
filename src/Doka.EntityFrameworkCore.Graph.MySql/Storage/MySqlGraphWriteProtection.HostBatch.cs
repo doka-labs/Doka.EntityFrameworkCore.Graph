@@ -2,6 +2,139 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphWriteProtection
 {
+    /// <summary>Qualifies one unfiltered edge table under existing closed native scope receipts.</summary>
+    internal HostBatch? BindHostBatch(
+        GraphHostMutationPlan plan,
+        bool removal = false
+    )
+    {
+        Validate();
+
+        // WHY: Structural budgets belong to the existing point algorithm. A join has a different number
+        // of observed rows and must not silently change the accounting for those requests.
+        if (_acquisitionKind is not AcquisitionKind.Host
+            || Descriptor is not
+            {
+                Kind: GraphKind.Directed, Rules.AllowSelfLoops: true, IsMultigraph: false,
+                HostReadProofs.Count: 0, Sources.Count: 3,
+            }
+            || Frame.Execution.RemainingTransitions is not null
+            || Frame.Execution.RemainingRetainedRecords is not null
+            || !Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Instance)
+            || !Descriptor.Sources.All(IsPlainHostSource)
+            || Descriptor.Sources.FirstOrDefault(
+                source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode) is not { } node
+            || Descriptor.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Edge) is not { } edge
+            || edge.EdgeKind is not null
+            || HostScopeValues is not [string graph]
+            || HostTextKey(node.GraphKey) is not { } nodeGraph
+            || HostTextKey(node.Key) is not { } key
+            || HostTextKey(edge.GraphKey) is not { } edgeGraph
+            || HostTextKey(edge.SourceKey) is not { } from
+            || HostTextKey(edge.TargetKey) is not { } to
+            || node.Metadata.FindPrimaryKey()?.Properties is not [var inventory, var id]
+            || inventory != nodeGraph || id != key
+            || edge.Metadata.FindPrimaryKey()?.Properties is not [var scope, var first, var second]
+            || scope != edgeGraph || first != from || second != to
+            || (Descriptor.Adjacency is null
+                && (TryRequireSourceScope(node) is null || TryRequireSourceScope(edge) is null))
+            || HostCollation(node, nodeGraph) is not { } graphCollation
+            || HostCollation(edge, edgeGraph) != graphCollation
+            || HostCollation(node, key) is not { } keyCollation
+            || HostCollation(edge, from) != keyCollation || HostCollation(edge, to) != keyCollation)
+        {
+            return null;
+        }
+
+        GraphAdjacencySetPopulation? population = null;
+
+        if (Descriptor.Adjacency is not null)
+        {
+            population = GraphAdjacencySetPopulation.TryCreate(
+                Descriptor,
+                Frame.Lease.Context.GetService<ISqlGenerationHelper>(),
+                currentRead: true);
+
+            if (population is null || population.OriginalSource != edge
+                || GenerationState.TargetGeneration is not null
+                || GenerationState.Generations.Any(GenerationState.IsPartialOnlineGeneration))
+            {
+                return null;
+            }
+        }
+
+        var sample = plan.Entries[0];
+
+        if (sample.EntityType != edge.Metadata
+            || (removal && (population is not null || plan.Entries.Count != 1)))
+        {
+            return null;
+        }
+
+        MySqlGraphWriterSourceQuery.ValidatePhysicalShape(sample.EntityType);
+        var payload = sample.Properties.Where(property => !property.IsPrimaryKey() && sample.IsWritten(property))
+            .ToArray();
+
+        if (payload.Length > 16 || payload.Any(property =>
+                property.GetRelationalTypeMapping().Converter is not null
+                || (property.ClrType != typeof(string) && property.ClrType != typeof(int))))
+        {
+            return null;
+        }
+
+        string? commonSource = null;
+
+        for (var index = 0; index < plan.Entries.Count; index++)
+        {
+            var entry = plan.Entries[index];
+
+            if (entry.State != (removal ? EntityState.Deleted : EntityState.Added) || entry.EntityType != edge.Metadata
+                || entry.AdjacencyBindings is not [var binding] || binding.Source != edge
+                || binding.Definition != Descriptor || binding.Properties[edgeGraph] != edgeGraph
+                || binding.Properties[from] != from || binding.Properties[to] != to
+                || (!removal && (!entry.IsWritten(edgeGraph) || !entry.IsWritten(from) || !entry.IsWritten(to)))
+                || entry.Value(edgeGraph, original: removal) is not string value || value != graph
+                || entry.Value(from, original: removal) is not string start
+                || entry.Value(to, original: removal) is not string
+                || !SameWrittenProperties(sample, entry))
+            {
+                return null;
+            }
+
+            if (index == 0)
+            {
+                commonSource = start;
+            }
+            else if (commonSource != start)
+            {
+                commonSource = null;
+            }
+        }
+
+        return new HostBatch(
+            this, SourceWitnesses.ModelTable(edge.Metadata), SourceWitnesses.ModelTable(node.Metadata),
+            edgeGraph, nodeGraph, from, to, key, keyCollation, graph, commonSource, payload, population);
+    }
+
+    private static bool SameWrittenProperties(
+        GraphHostMutationPlan.EntrySnapshot sample,
+        GraphHostMutationPlan.EntrySnapshot entry
+    )
+    {
+        // WHY: Unknown output and differing write masks require independent verification plans.
+        for (var index = 0; index < entry.Properties.Count; index++)
+        {
+            var property = entry.Properties[index];
+
+            if (entry.IsUnknown(property) || entry.IsWritten(property) != sample.IsWritten(property))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     internal static bool IsPlainHostSource(
         GraphSourceDescriptor source
     )
@@ -20,4 +153,27 @@ internal sealed partial class MySqlGraphWriteProtection
 
         return tables.Length == 1 && tables[0].Table.EntityTypeMappings.Count() == 1;
     }
+
+    private static IProperty? HostTextKey(
+        GraphKeyDescriptor? key
+    ) => key is
+        {
+            BindingKind: GraphEndpointBindingKind.Direct, Components.Count: 1, Properties: [var property],
+            Compose: null, Split: null,
+        }
+        && key.CanonicalType == typeof(string)
+        && property.Metadata.ClrType == typeof(string)
+        && property.Metadata.GetRelationalTypeMapping().Converter is null
+            ? property.Metadata
+            : null;
+
+    private string? HostCollation(
+        GraphSourceDescriptor source,
+        IProperty property
+    ) => RequireSourceColumns(source)?.RequireSource(Frame, Descriptor, source, property) is
+        {
+            DataType: "varchar", CharacterSet: "utf8mb4", Nullable: false,
+        } column
+            ? column.Collation
+            : null;
 }

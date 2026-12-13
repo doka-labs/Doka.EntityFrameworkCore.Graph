@@ -48,6 +48,37 @@ internal static class MySqlGraphNativeIndexFacts
             ?? throw Unqualified("A native index inventory requires its actual physical table.");
 
         owner.RequireTransaction();
+        // WHY: Initial access path selection precedes the real table read. A concurrent schema
+        // change can still alter uniqueness until that read holds the table metadata lock.
+        var facts = owner.Scope?.GetNativeTableFactsCache();
+        var cache = facts?.CanRetainIndexes(owner, table) is true ? facts : null;
+
+        // WHY: Within one forward scope the held metadata locks keep the index inventory of a consumed table fixed,
+        // so a repeated qualification replays the observed rows instead of one catalog read per Host row.
+        if (cache is not null
+            && cache.TryGetIndexes(owner, table, cancellationToken, out var cached))
+        {
+            // WHY: Keep ordered index access to replay the catalog rows in their observed order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < cached.Length; index++)
+            {
+                owner.Validate(cancellationToken);
+
+                // WHY: Retain mutation inventory accounting; read qualification examines no graph transition.
+                owner.Scope!.Execution.AcquireTransition();
+                consume(cached[index]);
+            }
+
+            complete?.Invoke();
+            owner.Validate(cancellationToken);
+
+            return;
+        }
+
+        var observed = cache is null
+            ? null
+            : new List<Row>();
+
         var runtime = await owner
             .RuntimeFactsAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -104,7 +135,9 @@ internal static class MySqlGraphNativeIndexFacts
                     frame.Execution.AcquireTransition();
                 }
 
-                consume(IndexRow(data, runtime.IsMariaDb));
+                var row = IndexRow(data, runtime.IsMariaDb);
+                observed?.Add(row);
+                consume(row);
             }
 
             if (await data
@@ -128,6 +161,11 @@ internal static class MySqlGraphNativeIndexFacts
 
         GraphReadCleanup.Throw(failure);
         owner.Validate(cancellationToken);
+
+        if (observed is not null)
+        {
+            cache!.StoreIndexes(owner, table, observed.ToArray(), cancellationToken);
+        }
     }
 
     private static Row IndexRow(

@@ -18,6 +18,9 @@
 
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: Keep native validation evidence, cursors and ownership topics under their shared entry. -->
+    <Compile Update="Maintenance/MySqlGraphSetPopulation.*.cs">
+      <DependentUpon>MySqlGraphSetPopulation.cs</DependentUpon>
+    </Compile>
     <Compile Update="Maintenance/MySqlGraphAdjacencyValidation.*.cs">
       <DependentUpon>MySqlGraphAdjacencyValidation.cs</DependentUpon>
     </Compile>

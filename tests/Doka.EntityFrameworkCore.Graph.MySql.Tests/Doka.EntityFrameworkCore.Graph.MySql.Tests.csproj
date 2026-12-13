@@ -136,6 +136,9 @@
       <DependentUpon>GraphJourneyNativeTests.cs</DependentUpon>
     </Compile>
 
+    <Compile Update="Maintenance/GraphSetPopulationTests.*.cs">
+      <DependentUpon>GraphSetPopulationTests.cs</DependentUpon>
+    </Compile>
     <Compile Update="Maintenance/GraphOnlineRebuildTests.*.cs">
       <DependentUpon>GraphOnlineRebuildTests.cs</DependentUpon>
     </Compile>
@@ -247,6 +250,7 @@
     <Compile Update="Mutations/GraphLocalEdgeMutationTests.*.cs">
       <DependentUpon>GraphLocalEdgeMutationTests.cs</DependentUpon>
     </Compile>
+
 
     <Compile Update="Mutations/GraphMutationComparisonTests.*.cs">
       <DependentUpon>GraphMutationComparisonTests.cs</DependentUpon>

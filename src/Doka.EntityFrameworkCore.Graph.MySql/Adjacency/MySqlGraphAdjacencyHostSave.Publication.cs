@@ -2,6 +2,20 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphAdjacencyHostSave
 {
+    private (string Source, string Target)[]? _verifiedRemoval;
+
+    private Task PublishPairsAsync(
+        (string Source, string Target)[] pairs,
+        GraphDirectEdgeChangeKind kind,
+        CancellationToken cancellationToken
+    )
+    {
+        var publisher = MySqlGraphMutationGroup.Find(_scope.Binding)?.HostPublisher
+            ?? throw Invalid("The verified Host pairs lost their typed direct publisher.");
+
+        return publisher.PublishHostPairsAsync(_envelopes[0].Protection, pairs, kind, cancellationToken);
+    }
+
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.
     async ValueTask IGraphHostAdjacencyPublication.PublishAfterAsync(
@@ -50,6 +64,26 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
         if (phase is not GraphHostAdjacencyPublicationPhase.Original)
         {
+            return;
+        }
+
+        if (_verifiedRemoval is { } removal)
+        {
+            await PublishPairsAsync(removal, GraphDirectEdgeChangeKind.Removed, cancellationToken)
+                .ConfigureAwait(false);
+
+            return;
+        }
+
+        if (_verifiedAdditions is { } additions)
+        {
+            var batch = _verifiedBatch ?? throw Invalid("The Host additions lost their verified owner.");
+            await batch.PublishAdjacencyAsync(_plan, attempt, cancellationToken)
+                .ConfigureAwait(false);
+
+            await PublishPairsAsync(additions, GraphDirectEdgeChangeKind.Added, cancellationToken)
+                .ConfigureAwait(false);
+
             return;
         }
 

@@ -62,7 +62,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
     ) => ValueTask.CompletedTask;
 
     /// <summary>Acquires every known old/new generation envelope before actual source point locks.</summary>
-    internal async Task PrepareEnvelopesAsync(
+    internal async Task<MySqlGraphWriteProtection.HostBatch?> PrepareEnvelopesAsync(
         MySqlGraphNativeProofGuard? guard,
         CancellationToken cancellationToken
     )
@@ -117,8 +117,19 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                     _ = await EnvelopeAsync(binding, key, guard, cancellationToken)
                         .ConfigureAwait(false);
                 }
+
+                // WHY: Admission checks every frozen entry against this exact physical scope.
+                // A homogeneous insertion has no old edge, incident node or other owner to resolve.
+                if (entryIndex == 0 && index == 0 && BindAdditions() is { } batch)
+                {
+                    _preparedAdditions = true;
+
+                    return batch;
+                }
             }
         }
+
+        return null;
     }
 
     /// <summary>Captures affected source points and incident ranges before removing any derived row.</summary>

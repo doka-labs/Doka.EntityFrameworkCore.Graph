@@ -73,6 +73,35 @@ internal static partial class MySqlGraphEdgeWriter
             return _stage;
         }
 
+        internal async Task<GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>?> NamedBatchAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            if (_request is not { Named: true, Mapping: null } || Protection is null)
+            {
+                return null;
+            }
+
+            var batch = GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>.TryCreate(
+                _request.Binding,
+                Execution,
+                MySqlGraphMutationGroup.Find(Binding)?.CaptureDirect is true,
+                new MySqlGraphNamedEdgeTransport(Protection));
+
+            if (batch is not null)
+            {
+                MySqlGraphWriterSourceQuery.ValidatePhysicalShape(batch.Plan.Source.Metadata);
+                if (!await MySqlGraphIndependentEdgeCheck
+                    .AllowsAsync(Protection, batch.Plan, cancellationToken)
+                    .ConfigureAwait(false))
+                {
+                    return null;
+                }
+            }
+
+            return batch;
+        }
+
         public override async ValueTask DisposeAsync()
         {
             Exception? failure = null;

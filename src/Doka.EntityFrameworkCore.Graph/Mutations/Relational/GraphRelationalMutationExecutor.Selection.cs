@@ -8,9 +8,6 @@ internal abstract partial class GraphRelationalMutationExecutor
     ) => RunAsync(
         selection.Binding,
 
-        // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
-        // that type.
-        // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
         async (store, callbackCancellationToken) =>
         {
             await store
@@ -36,45 +33,39 @@ internal abstract partial class GraphRelationalMutationExecutor
                         .ConfigureAwait(false))
                 .ConfigureAwait(false);
 
-            var relation = staged.Result<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>();
-            var raw = (IQueryable<Dictionary<string, object>>)relation.Raw;
-            var row = relation.Selector.Parameters[0];
-            var sequence = GraphRelationalProjection.Property(row, staged.RowMetadata.FindProperty("Sequence")!);
-            var constructor = typeof(GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>)
-                .GetConstructors()
-                .Single();
-
-            var selector = Expression.Lambda<Func<Dictionary<string, object>,
-                GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>>>(
-                Expression.New(
-                    constructor,
-                    relation.Selector.Body,
-                    sequence),
-                row);
-
-            long after = 0;
             long removed = 0;
+            var pages = GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>
+                .ReadPagesAsync(staged, store.Execution, callbackCancellationToken);
 
-            while (true)
+            var plan = GraphIndependentEdgePlan.Resolve(
+                selection.Binding,
+                store.Execution,
+                _active?.Direct is not null);
+
+            if (plan is not null
+                && store is GraphRelationalDbMutationStore native
+                && !await native.AllowsIndependentEdgesAsync(plan, callbackCancellationToken).ConfigureAwait(false))
             {
-                store.Execution.Checkpoint(callbackCancellationToken);
-                var query = raw
+                plan = null;
+            }
 
-                    // WHY: ReadAsync fully materializes this query before the next page advances after.
-                    // ReSharper disable once AccessToModifiedClosure
-                    .Where(value => EF.Property<long>(value, "Sequence") > after)
-                    .OrderBy(value => EF.Property<long>(value, "Sequence"))
-                    .Take(128)
-                    .Select(selector);
+            await foreach (var page in pages
 
-                using var page = await GraphRelationalRows<GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>>
-                    .ReadAsync(query, store.Execution, 128, callbackCancellationToken)
-                    .ConfigureAwait(false);
-
-                if (page is null
-                    || page.Count == 0)
+                // WHY: ReadPagesAsync already receives the same token. Keep enumeration cancellation explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(callbackCancellationToken)
+                .ConfigureAwait(false))
+            {
+                if (plan is not null && store is GraphRelationalDbMutationStore database)
                 {
-                    break;
+                    await database
+                        .DeleteSelectionAsync(plan, page, selection.Binding.Graph.Key, callbackCancellationToken)
+                        .ConfigureAwait(false);
+
+                    Changed();
+                    removed = checked(removed + page.Count);
+
+                    continue;
                 }
 
                 for (var index = 0; index < page.Count; index++)
@@ -93,8 +84,6 @@ internal abstract partial class GraphRelationalMutationExecutor
                     {
                         removed = checked(removed + 1);
                     }
-
-                    after = actual.Sequence;
                 }
             }
 

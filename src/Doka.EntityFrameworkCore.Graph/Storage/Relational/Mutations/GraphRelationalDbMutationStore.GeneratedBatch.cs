@@ -35,6 +35,10 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         var page = GeneratedPage(read, locators.Count);
 
+        await _dialect
+            .ProtectReadPageAsync(Lease, Table(source), properties, page.Rows, cancellationToken)
+            .ConfigureAwait(false);
+
         var seen = new HashSet<long>();
         var reserved = 0L;
         Execution.Retain(1);
@@ -57,19 +61,6 @@ internal sealed partial class GraphRelationalDbMutationStore
                     source,
                     GeneratedValues(properties, page[index]),
                     Execution);
-
-                try
-                {
-                    await _dialect
-                        .ProtectReadRowAsync(Lease, original, cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                catch
-                {
-                    original.Dispose();
-
-                    throw;
-                }
 
                 yield return new GraphGeneratedOriginal(ordinal, original);
             }

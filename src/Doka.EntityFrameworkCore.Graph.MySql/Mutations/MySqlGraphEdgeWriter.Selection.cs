@@ -17,55 +17,55 @@ internal static partial class MySqlGraphEdgeWriter
                 .RunAsync(owner, callbackCancellationToken)
                 .ConfigureAwait(false);
 
-            var result = relation.Result<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>();
             var removed = 0L;
-            var offset = 0;
+            var pages = GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>
+                .ReadPagesAsync(relation, owner.Execution, callbackCancellationToken);
 
-            while (true)
+            var plan = GraphIndependentEdgePlan.Resolve(
+                selection.Binding,
+                owner.Execution,
+                MySqlGraphMutationGroup.Find(selection.Binding.HostBinding)?.CaptureDirect is true);
+
+            if (plan is not null
+                && !await owner.AllowsPageAsync(plan, callbackCancellationToken).ConfigureAwait(false))
             {
-                owner.Execution.Checkpoint(callbackCancellationToken);
-                var batch = await result
-                    .Query
-                    .Skip(offset)
-                    .Take(128)
-                    .ToListAsync(callbackCancellationToken)
-                    .ConfigureAwait(false);
+                plan = null;
+            }
 
-                if (batch.Count == 0)
+            await foreach (var batch in pages
+
+                // WHY: ReadPagesAsync already receives the same token. Keep enumeration cancellation explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(callbackCancellationToken)
+                .ConfigureAwait(false))
+            {
+                if (plan is not null)
                 {
-                    break;
+                    await owner
+                        .DeleteSelectionAsync(plan, batch, callbackCancellationToken)
+                        .ConfigureAwait(false);
+
+                    removed = checked(removed + batch.Count);
+
+                    continue;
                 }
 
-                owner.Execution.Retain(batch.Count);
-
-                try
+                for (var index = 0; index < batch.Count; index++)
                 {
-                    // WHY: RemoveSelectionAsync walks batch in stored order, completing each native operation
-                    // before advancing.
-                    // ReSharper disable once ForCanBeConvertedToForeach
-                    for (var index = 0; index < batch.Count; index++)
-                    {
-                        var reference = batch[index];
-                        var receipt = await RemoveAsync(
-                                new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                                    selection.Binding.WithoutVersion(),
-                                    reference.Key,
-                                    GraphValue.Specified(reference)),
-                                callbackCancellationToken)
-                            .ConfigureAwait(false);
+                    var reference = batch[index].Edge;
+                    var receipt = await RemoveAsync(
+                            new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(
+                                selection.Binding.WithoutVersion(),
+                                reference.Key,
+                                GraphValue.Specified(reference)),
+                            callbackCancellationToken)
+                        .ConfigureAwait(false);
 
-                        if (receipt.Outcome is GraphRemoveOutcome.Removed)
-                        {
-                            removed++;
-                        }
+                    if (receipt.Outcome is GraphRemoveOutcome.Removed)
+                    {
+                        removed++;
                     }
                 }
-                finally
-                {
-                    owner.Execution.Release(batch.Count);
-                }
-
-                offset = checked(offset + batch.Count);
             }
 
             return new GraphRemoveBatchReceipt(removed);
@@ -136,6 +136,70 @@ internal static partial class MySqlGraphEdgeWriter
                 .ConfigureAwait(false);
 
             return _relation;
+        }
+
+        internal Task<bool> AllowsPageAsync(
+            GraphIndependentEdgePlan plan,
+            CancellationToken cancellationToken
+        ) => MySqlGraphIndependentEdgeCheck.AllowsAsync(
+            Protection ?? throw Invalid("A selected delete lost its native protection."),
+            plan,
+            cancellationToken);
+
+        /// <summary>Deletes only complete protected owners admitted by the frozen selection.</summary>
+        internal async Task DeleteSelectionAsync(
+            GraphIndependentEdgePlan plan,
+            GraphRelationalRows<GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>> page,
+            CancellationToken cancellationToken
+        )
+        {
+            var protection = Protection ?? throw Invalid("A selected delete lost its native protection.");
+            var scope = protection.Frame;
+            RequireAtomicEffects(scope);
+            MySqlGraphWriterSourceQuery.ValidatePhysicalShape(plan.Source.Metadata);
+            var table = new MySqlGraphMutationTable(
+                plan.Source.Metadata,
+                Binding.Context.GetService<ISqlGenerationHelper>());
+
+            var parameters = new List<MySqlGraphParameter>(page.Count + 1)
+            {
+                new("graph", plan.Graph.GetRelationalTypeMapping(), OperationBinding.Graph.Key, false),
+            };
+
+            var mapping = plan.Edge.GetRelationalTypeMapping();
+            var keys = new string[page.Count];
+
+            for (var index = 0; index < keys.Length; index++)
+            {
+                var name = "edge" + index.ToString(CultureInfo.InvariantCulture);
+                parameters.Add(new MySqlGraphParameter(name, mapping, page[index].Edge.Key, false));
+                keys[index] = "@" + name;
+            }
+
+            var predicate = $$"""
+                {{table.Column(plan.Graph)}} = @graph
+                AND {{table.Column(plan.Edge)}} IN ({{string.Join(", ", keys)}})
+                """;
+
+            protection.BeforeEffect();
+            var affected = await MySqlGraphCommand
+                .ExecuteAsync(
+                    scope.Lease,
+                    Execution,
+                    $$"""DELETE FROM {{table.Address}} WHERE {{predicate}}""",
+                    parameters,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            if (affected != page.Count)
+            {
+                throw Invalid("A selected delete did not remove the complete set of protected original owners.");
+            }
+
+            await RequireDeletedAsync(protection, table, predicate, parameters, cancellationToken)
+                .ConfigureAwait(false);
+
+            MySqlGraphMutationGroup.MarkChanged(scope);
         }
 
         public override async ValueTask DisposeAsync()

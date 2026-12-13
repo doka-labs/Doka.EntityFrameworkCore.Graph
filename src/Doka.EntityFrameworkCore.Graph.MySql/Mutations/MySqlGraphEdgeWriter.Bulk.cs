@@ -74,13 +74,13 @@ internal static partial class MySqlGraphEdgeWriter
         request.Binding,
         async callbackCancellationToken =>
         {
+            var owner = new BulkStageUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
+                request,
+                consume is not null,
+                callbackCancellationToken);
+
             var stage = await MySqlGraphMutationBoundaryRunner
-                .RunAsync(
-                    new BulkStageUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
-                        request,
-                        consume is not null,
-                        callbackCancellationToken),
-                    callbackCancellationToken)
+                .RunAsync(owner, callbackCancellationToken)
                 .ConfigureAwait(false);
 
             var binding = request.Binding.WithoutVersion();
@@ -97,7 +97,27 @@ internal static partial class MySqlGraphEdgeWriter
                     .ConfigureAwait(false);
             }
 
-            if (CanBundle(request))
+            if (await owner.NamedBatchAsync(callbackCancellationToken).ConfigureAwait(false) is { } named)
+            {
+                for (var ordinal = 0L; ordinal < stage.Count; ordinal++)
+                {
+                    var captured = await stage
+                        .ReadAsync(ordinal, callbackCancellationToken)
+                        .ConfigureAwait(false);
+
+                    var input = stage.Layout.Restore(captured.Values, default!);
+
+                    if (named.Append(input.Key.Value, input.Structure))
+                    {
+                        await named.FlushAsync(callbackCancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                await named.FlushAsync(callbackCancellationToken).ConfigureAwait(false);
+                added = named.Added;
+                existing = named.Present;
+            }
+            else if (CanBundle(request))
             {
                 added = await CreateBatchesAsync(stage, request, consume is not null, callbackCancellationToken)
                     .ConfigureAwait(false);

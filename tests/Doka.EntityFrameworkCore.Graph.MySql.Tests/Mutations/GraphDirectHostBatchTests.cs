@@ -1,0 +1,645 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
+
+/// <summary>Checks batched direct publication against stored string identities under a native collation.</summary>
+public sealed class GraphDirectHostBatchTests
+{
+    private static readonly GraphData<string> s_payload = new("direct.batch.payload");
+    private readonly GraphDatabaseFixture _fixture;
+
+    private readonly ITestOutputHelper _output;
+
+    public GraphDirectHostBatchTests(
+        GraphDatabaseFixture fixture,
+        ITestOutputHelper output
+    )
+    {
+        _fixture = fixture;
+        _output = output;
+    }
+
+    /// <summary>Gets the selected native targets.</summary>
+    public static TheoryData<string> Targets => GraphDirectReadTests.SelectedTargets;
+
+    /// <summary>Gets both direct and retained layouts for boundary and scale cases.</summary>
+    public static TheoryData<string, bool, int, bool> Sizes
+    {
+        get
+        {
+            var result = new TheoryData<string, bool, int, bool>();
+            int[] sizes = [1, 50, 127, 128, 129, 255, 256, 257, 500, 2000];
+
+            foreach (var target in MariaDbTarget.Selected())
+            {
+                foreach (var count in sizes)
+                {
+                    result.Add(target.Alias, false, count, false);
+                    result.Add(target.Alias, false, count, true);
+                    result.Add(target.Alias, true, count, false);
+                    result.Add(target.Alias, true, count, true);
+                }
+            }
+
+            return result;
+        }
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public Task ExecuteAsync_MultiplePages_PublishesPrincipalSpellingsWithBoundedReads(
+        string target
+    ) => VerifyAsync(target, false, 129, false, TestContext.Current.CancellationToken);
+
+    [Theory(SkipTestWithoutData = true, Explicit = true)]
+    [MemberData(nameof(Sizes))]
+    public Task ExecuteAsync_BoundariesAndScale_ReadsBoundedPages(
+        string target,
+        bool adjacency,
+        int count,
+        bool varying
+    ) => VerifyAsync(target, adjacency, count, varying, TestContext.Current.CancellationToken);
+
+    /// <summary>Exercises the compact facts with both recursion and an iterative fallback.</summary>
+    public static TheoryData<string, bool> SnapshotTargets
+    {
+        get
+        {
+            var targets = new TheoryData<string, bool>();
+
+            foreach (var target in MariaDbTarget.Selected())
+            {
+                targets.Add(target.Alias, false);
+
+                if (target.IsMariaDb)
+                {
+                    targets.Add(target.Alias, true);
+                }
+            }
+
+            return targets;
+        }
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(SnapshotTargets))]
+    public async Task ExecuteAsync_ClosingCycleWithCaseVariants_ReportsCanonicalPositivePairs(
+        string target,
+        bool restricted
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await PrepareAsync(host, 4, cancellationToken);
+        host.Add(new Link { Source = "member1", Target = "member0" });
+        host.Add(new Link { Source = "member2", Target = "member3" });
+        await host.SaveChangesAsync(cancellationToken);
+        host.ChangeTracker.Clear();
+        host.Add(new Link { Source = "MEMBER0", Target = "member1" });
+        if (restricted)
+        {
+            await host.Database.ExecuteSqlRawAsync("SET SESSION max_recursive_iterations = 1", cancellationToken);
+        }
+
+        var writer = host.Graph<Membership>().InGraph("inventory").Structural().Mutations();
+        var request = writer.ReachabilityDelta().Structural().IncludingCyclicSelfPairs();
+        List<GraphReachabilityChange<string, string>> added = [];
+        List<GraphReachabilityChange<string, string>> removed = [];
+        using var observation = database.Probe.Observe();
+
+        // Act
+        await writer.WithReachabilityDelta(request).ExecuteAsync(
+            async (_, writeToken) =>
+            {
+                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, writeToken);
+            },
+            async (effects, readToken) =>
+            {
+                added = await effects.Reachability!.Added.ToListAsync(readToken);
+                removed = await effects.Reachability.Removed.ToListAsync(readToken);
+            },
+            cancellationToken);
+
+        // Assert
+        Assert.Empty(removed);
+        Assert.Equal(
+            [("Member0", "Member0"), ("Member0", "Member1"), ("Member1", "Member1")],
+            added.Select(change => (change.Source.Key, change.Target.Key)).Order());
+
+        // WHY: Public pairs still require ordered publication. Only the two private one-hop
+        // captures may omit sequence, graph and duplicate endpoint columns.
+        var compact = database.Probe.Commands.Count(command => command.Sql.StartsWith("INSERT INTO ",
+                StringComparison.Ordinal)
+            && command.Sql.Contains(" (`O0`, `K0`) SELECT ", StringComparison.Ordinal));
+
+        var mariaDb = MariaDbTarget.Resolve(target).IsMariaDb;
+        Assert.Equal(mariaDb ? 2 : 0, compact);
+        Assert.Equal(mariaDb ? 1 : 0, database.Probe.Commands.Count(command =>
+            command.Sql.Contains("other.O0 = candidate.O0 AND other.K0 = candidate.K0", StringComparison.Ordinal)));
+        Assert.Equal(mariaDb && !restricted ? 1 : 0, database.Probe.Commands.Count(command =>
+            command.Sql.Contains("WITH RECURSIVE dg_sources", StringComparison.Ordinal)
+            && command.Sql.Contains("FROM dg_old", StringComparison.Ordinal)
+            && command.Sql.Contains("FROM dg_new", StringComparison.Ordinal)
+            && command.Sql.Contains("HAVING COUNT(*) = 1", StringComparison.Ordinal)));
+        Assert.DoesNotContain(database.Probe.Commands, command =>
+            command.Sql.Contains("WITH RECURSIVE dg_snapshot", StringComparison.Ordinal));
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ExecuteAsync_MissingDestination_RejectsBeforeInvokingTheWriter(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await PrepareAsync(host, 2, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("SET SESSION foreign_key_checks = 0", cancellationToken);
+        await host.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO `Link` (`Inventory`, `Source`, `Target`, `Payload`)
+            VALUES ('inventory', 'member0', 'absent', 'original')
+            """,
+            cancellationToken);
+
+        await host.Database.ExecuteSqlRawAsync("SET SESSION foreign_key_checks = 1", cancellationToken);
+        var writer = host.Graph<Membership>().InGraph("inventory").Structural().Mutations();
+        var request = writer.ReachabilityDelta().Structural();
+        var started = false;
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () =>
+            await writer.WithReachabilityDelta(request).ExecuteAsync(
+                (_, _) =>
+                {
+                    started = true;
+
+                    return Task.CompletedTask;
+                },
+                static (_, _) => Task.CompletedTask,
+                cancellationToken));
+
+        // Assert
+        Assert.False(started);
+        Assert.Equal(
+            GraphQueryFailureReason.EndpointIntegrityViolation,
+            Assert.IsType<GraphQueryException>(failure).Reason);
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ExecuteAsync_UntrackedDeletion_IncludesPredecessorsOutsideTheSave(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await PrepareAsync(host, 5, cancellationToken);
+        host.Add(new Link { Source = "member0", Target = "member1" });
+        host.Add(new Link { Source = "member1", Target = "member2" });
+        await host.SaveChangesAsync(cancellationToken);
+        host.ChangeTracker.Clear();
+        host.Add(new Link { Source = "member3", Target = "member4" });
+        var writer = host.Graph<Membership>().InGraph("inventory").Structural().Mutations();
+        var request = writer.ReachabilityDelta().Structural();
+        List<GraphReachabilityChange<string, string>> added = [];
+        List<GraphReachabilityChange<string, string>> removed = [];
+
+        // Act
+        await writer.WithReachabilityDelta(request).ExecuteAsync(
+            async (_, writeCancellationToken) =>
+            {
+                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, writeCancellationToken);
+
+                // WHY: This separate component has no change-tracker entry or direct Save receipt.
+                await host.Set<Link>()
+                    .Where(link => link.Inventory == "inventory" && link.Source == "member1")
+                    .ExecuteDeleteAsync(writeCancellationToken);
+            },
+            async (effects, readCancellationToken) =>
+            {
+                removed = await effects.Reachability!.Removed.ToListAsync(readCancellationToken);
+                added = await effects.Reachability.Added.ToListAsync(readCancellationToken);
+            },
+            cancellationToken);
+
+        // Assert
+        Assert.Equal([("Member3", "Member4")], added.Select(change => (change.Source.Key, change.Target.Key)));
+        Assert.Equal(
+            [("Member0", "Member2"), ("Member1", "Member2")],
+            removed.Select(change => (change.Source.Key, change.Target.Key)).Order());
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ExecuteAsync_MixedChangesWithoutSelfPairs_SeparatesBothDirections(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await PrepareAsync(host, 4, cancellationToken);
+        host.Add(new Link { Source = "member0", Target = "member1" });
+        host.Add(new Link { Source = "member1", Target = "member2" });
+        await host.SaveChangesAsync(cancellationToken);
+        host.ChangeTracker.Clear();
+        host.Remove(new Link { Source = "member1", Target = "member2" });
+        host.Add(new Link { Source = "member1", Target = "member0" });
+        var writer = host.Graph<Membership>().InGraph("inventory").Structural().Mutations();
+        var request = writer.ReachabilityDelta().Structural();
+        List<GraphReachabilityChange<string, string>> added = [];
+        List<GraphReachabilityChange<string, string>> removed = [];
+
+        // Act
+        await writer.WithReachabilityDelta(request).ExecuteAsync(
+            async (_, writeToken) =>
+            {
+                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, writeToken);
+            },
+            async (effects, readToken) =>
+            {
+                removed = await effects.Reachability!.Removed.ToListAsync(readToken);
+                added = await effects.Reachability.Added.ToListAsync(readToken);
+            },
+            cancellationToken);
+
+        // Assert
+        Assert.Equal([("Member1", "Member0")], added.Select(change => (change.Source.Key, change.Target.Key)));
+        Assert.Equal(
+            [("Member0", "Member2"), ("Member1", "Member2")],
+            removed.Select(change => (change.Source.Key, change.Target.Key)).Order());
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ExecuteAsync_OneDeletedEdge_PublishesBothOriginalPrincipalSpellings(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await PrepareAsync(host, 2, cancellationToken);
+        host.Add(new Link { Source = "member0", Target = "member1" });
+        await host.SaveChangesAsync(cancellationToken);
+        host.ChangeTracker.Clear();
+        host.Remove(new Link { Source = "MEMBER0", Target = "MEMBER1" });
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var changes = await PublishAsync(host, cancellationToken);
+
+        // Assert
+        var change = Assert.Single(changes);
+        Assert.Equal(GraphDirectEdgeChangeKind.Removed, change.Kind);
+        Assert.Equal("Member0", change.Edge.Source);
+        Assert.Equal("Member1", change.Edge.Target);
+        Assert.Single(database.Probe.Commands,
+            command => command.Sql.StartsWith("SELECT q.i,", StringComparison.Ordinal));
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ExecuteAsync_SecondInstanceInBatch_ProtectsBothAndPublishesOnlyRequestedEdges(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await PrepareAsync(host, 2, cancellationToken);
+        host.Add(new Inventory { Id = "other" });
+        host.Add(new Member { Inventory = "other", Id = "Member0" });
+        await host.SaveChangesAsync(cancellationToken);
+        host.ChangeTracker.Clear();
+        host.Add(new Link { Target = "member1" });
+        host.Add(new Link { Inventory = "other", Target = "member0" });
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var changes = await PublishAsync(host, cancellationToken);
+        var stored = await host.Set<Link>().CountAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(2, stored);
+        Assert.Equal("Member1", Assert.Single(changes).Edge.Target);
+        Assert.DoesNotContain(database.Probe.Commands,
+            command => command.Sql.StartsWith("SELECT q.i,", StringComparison.Ordinal));
+    }
+
+    private async Task VerifyAsync(
+        string target,
+        bool adjacency,
+        int count,
+        bool varying,
+        CancellationToken cancellationToken
+    )
+    {
+        // Arrange
+        await using var database = await CreateAsync(target, cancellationToken, adjacency);
+        await using var host = database.CreateContext();
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await PrepareAsync(host, count, cancellationToken, adjacency);
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var changes = await SaveAsync(host, count, cancellationToken, varying);
+
+        // Assert
+        Assert.Equal(count, changes.Count);
+        Assert.All(changes, change => Assert.Equal(GraphDirectEdgeChangeKind.Added, change.Kind));
+
+        Assert.Equal(
+            Enumerable.Range(0, count)
+                .Select(index => (Source: varying ? Key((index + 1) % count) : "Member0", Target: Key(index)))
+                .OrderBy(pair => pair.Target, StringComparer.Ordinal),
+            changes.Select(change => (change.Edge.Source, change.Edge.Target))
+                .OrderBy(pair => pair.Target, StringComparer.Ordinal));
+
+        Assert.All(changes, change => Assert.Equal(0, change.OperationIndex));
+        var commands = database.Probe.Commands;
+        var writes = commands.Where(command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal)
+                && command.Sql.Contains("`EffectOperation`", StringComparison.Ordinal)
+                && command.Sql.Contains("VALUES", StringComparison.Ordinal))
+            .ToArray();
+
+        // WHY: Only endpoint values can vary per row. The sequence is generated by Graph, and
+        // graph, operation, kind and default fields must remain shared across a homogeneous page.
+        var fullPages = varying ? count / 128 : count / 256;
+        var tail = varying ? count % 128 : count % 256;
+        Assert.Equal(fullPages + (tail + 127) / 128, writes.Length);
+        Assert.All(writes, write => Assert.True(write.Parameters.Count <= 256 + 6));
+
+        var reads = commands.Where(command => command.Sql.StartsWith("SELECT", StringComparison.Ordinal))
+            .ToArray();
+
+        var pages = reads.Count(command => command.Sql.StartsWith("SELECT q.i,", StringComparison.Ordinal));
+        _output.WriteLine($"edges={count} adjacency={adjacency} varying={varying} reads={reads.Length} pages={pages}");
+
+        var capacity = adjacency && !varying ? 256 : 128;
+        Assert.Equal((count + capacity - 1) / capacity, pages);
+        Assert.Equal(pages, reads.Count(command => command.Sql.StartsWith("SELECT q.i,", StringComparison.Ordinal)
+            && command.Sql.Contains("AS (VALUES ", StringComparison.Ordinal)
+            && !command.Sql.Contains("UNION ALL", StringComparison.Ordinal)));
+        Assert.True(reads.Length < 100 + 6 * ((count + 63) / 64));
+        if (!adjacency)
+        {
+            // WHY: A Host child must reuse the group's completed physical ranges and column proofs.
+            // Point checks for the actual persisted values remain separate.
+            Assert.Equal(3, reads.Count(command => command.Sql.StartsWith(
+                "SELECT r.positionId, c.COLUMN_TYPE", StringComparison.Ordinal)));
+            var range = database.Target.IsMariaDb ? "SELECT COUNT(*) FROM " : "SELECT 1 FROM ";
+            Assert.Equal(3, reads.Count(command => command.Sql.StartsWith(range, StringComparison.Ordinal)
+                && command.Sql.Contains("FOR UPDATE", StringComparison.Ordinal)
+                && command.Sql.Contains("@guard0", StringComparison.Ordinal)
+                && !command.Sql.Contains("@guard1", StringComparison.Ordinal)));
+        }
+
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ExecuteAsync_MissingEndpointInSecondPage_RollsBackTheEntireSave(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await PrepareAsync(host, 128, cancellationToken);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => SaveAsync(host, 129, cancellationToken));
+        var stored = await host.Set<Link>().CountAsync(cancellationToken);
+
+        // Assert
+        Assert.IsType<DbUpdateException>(failure);
+        Assert.Equal(0, stored);
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ExecuteAsync_TriggerChangesWrittenValue_RejectsSaveAndRollsBack(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await host.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TRIGGER `ChangeLink` BEFORE INSERT ON `Link` FOR EACH ROW
+            SET NEW.`Payload` = IF(NEW.`Target` = 'member1', 'changed', NEW.`Payload`)
+            """,
+            cancellationToken);
+
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await PrepareAsync(host, 2, cancellationToken);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => SaveAsync(host, 2, cancellationToken));
+        var stored = await host.Set<Link>().CountAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(
+            GraphMutationRejectionReason.StateInvariantViolation,
+            Assert.IsType<GraphMutationRejectedException>(failure).Reason);
+
+        Assert.Equal(0, stored);
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private Task<NativeDatabase> CreateAsync(
+        string target,
+        CancellationToken cancellationToken,
+        bool adjacency = false
+    ) => _fixture.CreateDatabaseAsync(
+        target,
+        model => Configure(model, adjacency),
+        hostFilters: false,
+        accessRuleFilter: false,
+        cancellationToken: cancellationToken);
+
+    private static string Key(
+        int index
+    ) => "Member" + index.ToString(CultureInfo.InvariantCulture);
+
+    private static async Task PrepareAsync(
+        NativeContext host,
+        int count,
+        CancellationToken cancellationToken,
+        bool adjacency = false
+    )
+    {
+        if (adjacency)
+        {
+            await host.Database.ExecuteSqlRawAsync(
+                "INSERT INTO `Inventory` (`Id`) VALUES ('inventory')",
+                cancellationToken);
+
+            var keys = Enumerable.Range(0, count).Select(Key).ToArray();
+            var slots = string.Join(", ", Enumerable.Range(0, count).Select(index =>
+                "('inventory', {" + index.ToString(CultureInfo.InvariantCulture) + "})"));
+
+            var seed = $$"""INSERT INTO `Member` (`Inventory`, `Id`) VALUES {{slots}}""";
+            await host.Database.ExecuteSqlRawAsync(seed, keys, cancellationToken);
+            await host.Graph<Membership>().InGraph("inventory").Structural().RebuildAsync(cancellationToken);
+
+            return;
+        }
+
+        host.Add(new Inventory { Id = "inventory" });
+        host.AddRange(Enumerable.Range(0, count).Select(index => new Member { Id = Key(index) }));
+        await host.SaveChangesAsync(cancellationToken);
+        host.ChangeTracker.Clear();
+    }
+
+    private static Task<List<GraphDirectEdgeChange<string, string, SimpleEdgeKey<string>>>> SaveAsync(
+        NativeContext host,
+        int count,
+        CancellationToken cancellationToken,
+        bool varying = false
+    )
+    {
+        host.AddRange(Enumerable.Range(0, count).Select(index => new Link
+        {
+            Source = varying ? Key((index + 1) % count).ToLowerInvariant() : "member0",
+            Target = Key(index).ToLowerInvariant(),
+        }));
+
+        return PublishAsync(host, cancellationToken);
+    }
+
+    private static async Task<List<GraphDirectEdgeChange<string, string, SimpleEdgeKey<string>>>> PublishAsync(
+        NativeContext host,
+        CancellationToken cancellationToken
+    )
+    {
+        List<GraphDirectEdgeChange<string, string, SimpleEdgeKey<string>>> changes = [];
+
+        await host.Graph<Membership>()
+            .InGraph("inventory")
+            .Structural()
+            .Mutations()
+            .WithDirectChanges()
+            .ExecuteAsync(
+                async (_, saveCancellationToken) =>
+                {
+                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
+                },
+                async (effects, readCancellationToken) =>
+                    changes = await effects.DirectEdges!.ToListAsync(readCancellationToken),
+                cancellationToken);
+
+        return changes;
+    }
+
+    private static void Configure(
+        ModelBuilder model,
+        bool adjacency
+    )
+    {
+        model.Entity<Inventory>().UseStorageEngine("InnoDB");
+        model.Entity<Member>().UseStorageEngine("InnoDB");
+        model.Entity<Link>().UseStorageEngine("InnoDB");
+        model.Entity<Inventory>().HasKey(row => row.Id);
+        model.Entity<Member>().HasKey(row => new { row.Inventory, row.Id });
+        model.Entity<Link>().HasKey(row => new { row.Inventory, row.Source, row.Target });
+
+        foreach (var entity in model.Model.GetEntityTypes())
+        {
+            foreach (var property in entity.GetProperties())
+            {
+                property.SetMaxLength(64);
+                property.SetCollation("utf8mb4_unicode_ci");
+            }
+        }
+
+        model.HasGraph<Membership>(graph =>
+        {
+            graph.HasIdentity("test.direct.batch").IsDirected().AllowSelfEdges();
+
+            if (adjacency)
+            {
+                graph.Adjacency(storage => storage.ToTables("DirectHostBatch_"));
+            }
+
+            graph.Instances<Inventory>(role => role.HasGraphKey(row => row.Id));
+            graph.Nodes<Member>(role => role.HasGraphKey(row => row.Inventory).HasNodeKey(row => row.Id));
+            graph.Edges<Link>(role =>
+            {
+                role.HasGraphKey(row => row.Inventory)
+                    .HasSource(row => row.Source)
+                    .HasTarget(row => row.Target);
+
+                if (!adjacency)
+                {
+                    // WHY: Only graph-selected writes belong to the stored-effect proof. The retained
+                    // layout intentionally exercises the plain structural set-population contract.
+                    role.HasData(s_payload, data => data.Value(row => row.Payload));
+                }
+            });
+        });
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    private sealed class Membership : GraphAccess<string, string>;
+
+    private sealed class Inventory
+    {
+        public required string Id { get; set; }
+    }
+
+    private sealed class Member
+    {
+        public string Inventory { get; set; } = "inventory";
+        public required string Id { get; set; }
+    }
+
+    private sealed class Link
+    {
+        public string Inventory { get; set; } = "inventory";
+        public string Source { get; set; } = "member0";
+        public required string Target { get; set; }
+        public string Payload { get; set; } = "original";
+    }
+}

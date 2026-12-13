@@ -13,36 +13,27 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
         Execution.AcquireTransition();
         var values = Layout.Read(input, Execution);
 
-        if (_table is null
-            && _direct.Count < DirectInputLimit)
-        {
-            Execution.Retain(Layout.Count + 1L);
-            _retained += Layout.Count + 1L;
-            _direct.Add(values);
-        }
-        else
+        if (_direct.Count == DirectInputLimit)
         {
             await EnsureTableAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            if (_direct.Count != 0)
-            {
-                // WHY: AddAsync walks _direct in stored order, completing each native operation before advancing.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var index = 0; index < _direct.Count; index++)
-                {
-                    await InsertAsync(_direct[index], cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                var released = _direct.Count * (Layout.Count + 1L);
-                _direct.Clear();
-                Execution.Release(released);
-                _retained -= released;
-            }
-
-            await InsertAsync(values, cancellationToken)
+            await FlushAsync(cancellationToken)
                 .ConfigureAwait(false);
+        }
+
+        // WHY: Once spilled, a tight retained-state budget must not require another full CLR page.
+        // Transfer one input immediately when the operation cannot reserve the next buffered snapshot.
+        if (_table is not null && Execution.RemainingRetainedRecords is not null)
+        {
+            await InsertAsync([values], 0, 1, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        else
+        {
+            Execution.Retain(Layout.Count + 1L);
+            _retained += Layout.Count + 1L;
+            _direct.Add(values);
         }
 
         Count++;
@@ -69,34 +60,60 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
             .ConfigureAwait(false);
     }
 
-    // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
-    // object.
+    private async Task FlushAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var offset = 0;
+
+        while (offset < _direct.Count)
+        {
+            var count = Layout.PageSize(_direct, offset, Execution.RemainingRetainedRecords);
+            await InsertAsync(_direct, offset, count, cancellationToken)
+                .ConfigureAwait(false);
+
+            var released = count * (Layout.Count + 1L);
+
+            for (var index = offset; index < offset + count; index++)
+            {
+                _direct[index] = [];
+            }
+
+            Execution.Release(released);
+            _retained -= released;
+            offset += count;
+        }
+
+        _direct.Clear();
+    }
+
+    // WHY: Staging transports heterogeneous EF-mapped scalar cells with their original type mappings.
     private async Task InsertAsync(
-        object?[] values,
+        IReadOnlyList<object?[]> rows,
+        int offset,
+        int count,
         CancellationToken cancellationToken
     )
     {
         var table = _table ?? throw new InvalidOperationException("The typed input stage is not created.");
         table.RequireColumns(Frame, _request.Binding.HostBinding, Layout.Columns);
-        var slots = Enumerable
-            .Range(0, Layout.Count)
-            .Select(index => $$"""@input{{index.ToString(CultureInfo.InvariantCulture)}}""");
-
-        Execution.Retain(1);
-        _retained++;
+        Execution.Retain(count);
+        _retained += count;
+        var parameters = new MySqlGraphParameter[checked(count * Layout.Count)];
+        var tuples = Layout.Bind(rows, offset, count, parameters);
         var inserted = await _context
             .ExecuteAsync(
                 $$"""
-                INSERT INTO {{table.Address}} ({{Layout.Names}}) VALUES ({{string.Join(", ", slots)}})
+                INSERT INTO {{table.Address}} ({{Layout.Names}}) VALUES {{tuples}}
                 """,
-                Layout.Parameters(values),
+                parameters,
                 null,
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (inserted != 1)
+        if (inserted != count)
         {
-            throw Invalid("The typed input stage did not retain exactly one input.");
+            throw Invalid("The typed input stage did not retain the complete input page.");
         }
     }
 
@@ -109,22 +126,8 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
         await EnsureTableAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        if (_direct.Count != 0)
-        {
-            // WHY: The list is indexable; the index loop follows the loop rule for indexable collections that
-            // are not arrays.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < _direct.Count; index++)
-            {
-                await InsertAsync(_direct[index], cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            var released = _direct.Count * (Layout.Count + 1L);
-            _direct.Clear();
-            Execution.Release(released);
-            _retained -= released;
-        }
+        await FlushAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         var table = _table ?? throw Invalid("The native correlation relation has no actual input table.");
         table.RequireColumns(Frame, _request.Binding.HostBinding, Layout.Columns);
@@ -158,10 +161,43 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
             return new GraphRelationalMutationInputRow(position, _direct[checked((int)position)]);
         }
 
-        _table.RequireColumns(Frame, _request.Binding.HostBinding, Layout.Columns);
+        if (_page.Count == 0)
+        {
+            await ReadPageAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        _nextReadPosition++;
+        var row = _page.Dequeue();
+
+        if (_page.Count != 0)
+        {
+            var released = Layout.Count + 2L;
+            Execution.Release(released);
+            _retained -= released;
+        }
+
+        return row;
+    }
+
+    private async Task ReadPageAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var table = _table ?? throw Invalid("Native paging requires the captured input table.");
+        table.RequireColumns(Frame, _request.Binding.HostBinding, Layout.Columns);
+
+        // WHY: A prefetched row is retained until ownership moves to the consuming mutation. Avoid
+        // speculative read-ahead under explicit execution budgets, including bounded generated batches.
+        var maximum = Execution.RemainingRetainedRecords is null && Execution.RemainingTransitions is null
+            ? DirectInputLimit
+            : 1;
+
+        var capacity = (int)Math.Min(Count - _nextReadPosition, maximum);
+        var reservation = (capacity - 1) * (Layout.Count + 2L);
+        Execution.Retain(reservation);
+        _retained += reservation;
         RelationalDataReader? reader = null;
-        object?[]? output = null;
-        long ordinal = 0;
         Exception? failure = null;
 
         try
@@ -170,10 +206,9 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
                 .ReadMappedNativeAsync(
                     Frame,
                     $$"""
-                    SELECT `ordinal`, {{Layout.Names}} FROM {{_table.Address}} WHERE `ordinal` > {{
-                        _lastNativeOrdinal.ToString(CultureInfo.InvariantCulture)
-                    }}
-                     ORDER BY `ordinal` LIMIT 1
+                    SELECT `ordinal`, {{Layout.Names}} FROM {{table.Address}}
+                    WHERE `ordinal` > {{_lastNativeOrdinal.ToString(CultureInfo.InvariantCulture)}}
+                    ORDER BY `ordinal` LIMIT {{capacity.ToString(CultureInfo.InvariantCulture)}}
                     """,
                     [],
                     cancellationToken)
@@ -181,31 +216,28 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
 
             reader = actual.Reader;
             var native = actual.NativeReader
-                ?? throw Invalid(
-                    "The typed input stage has no genuine nonsuppressed native reader.");
+                ?? throw Invalid("The typed input stage has no genuine nonsuppressed native reader.");
 
-            if (!await native
-                .ReadAsync(cancellationToken)
-                .ConfigureAwait(false))
+            while (await native.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                Frame.Validate(cancellationToken);
+                Execution.AcquireTransition();
+                var ordinal = native.GetInt64(0);
+
+                // WHY: Native AUTO_INCREMENT may have a non-unit stride. Only actual assigned
+                // ordinals can correlate inputs with generated references.
+                if (ordinal <= _lastNativeOrdinal || _page.Count == capacity)
+                {
+                    throw Invalid("A captured native input page exceeded its ordered bounds.");
+                }
+
+                _page.Enqueue(new GraphRelationalMutationInputRow(ordinal - 1, Layout.ReadNative(native)));
+                _lastNativeOrdinal = ordinal;
+            }
+
+            if (_page.Count != capacity)
             {
                 throw Invalid("A complete typed input ordinal disappeared before application.");
-            }
-
-            Execution.AcquireTransition();
-            ordinal = native.GetInt64(0);
-
-            if (ordinal <= _lastNativeOrdinal)
-            {
-                throw Invalid("A captured native input ordinal did not advance strictly.");
-            }
-
-            output = Layout.ReadNative(native);
-
-            if (await native
-                .ReadAsync(cancellationToken)
-                .ConfigureAwait(false))
-            {
-                throw Invalid("A typed input ordinal is not unique.");
             }
         }
         catch (Exception primary)
@@ -213,17 +245,12 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
             failure = primary;
         }
 
+        // WHY: Close the genuine native reader before any mutation uses this same connection.
         failure = await MySqlGraphMutationCleanup
             .DisposeAsync(Frame.Boundary, reader, failure)
             .ConfigureAwait(false);
 
         GraphReadCleanup.Throw(failure);
         Frame.Validate(cancellationToken);
-        _lastNativeOrdinal = ordinal;
-        _nextReadPosition++;
-
-        return new GraphRelationalMutationInputRow(
-            checked(ordinal - 1),
-            output ?? throw Invalid("The typed input stage returned no complete row."));
     }
 }

@@ -6,10 +6,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal sealed class GraphHostProofEntryAdmission
 {
     private readonly IEntityType _entityType;
-    private readonly Dictionary<IProperty, object?> _expected = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<IProperty, object?> _expected;
     private readonly IUpdateEntry? _shared;
     private readonly EntityState[] _states;
-    private readonly HashSet<IProperty> _writes;
 
     /// <summary>Snapshots permitted selected writes using metadata and actual update-entry values.</summary>
     internal GraphHostProofEntryAdmission(
@@ -33,29 +32,63 @@ internal sealed class GraphHostProofEntryAdmission
             expectedValues ?? throw new ArgumentNullException(nameof(expectedValues)),
             true) { }
 
-    /// <summary>Freezes values from the certified source selection of this actual model's capture index.</summary>
+    /// <summary>Adopts an independent copy of the exact selected slots from the frozen entry.</summary>
     internal GraphHostProofEntryAdmission(
-        IUpdateEntry entry,
-        IReadOnlyList<EntityState> allowedStates,
-        IReadOnlyList<IProperty> writableProperties,
-        IReadOnlyDictionary<IProperty, object?> expectedValues,
+        GraphHostMutationPlan.EntrySnapshot snapshot,
         GraphHostProofModelIndex index
     )
-        : this(
-            entry,
-            allowedStates,
-            writableProperties,
-            expectedValues ?? throw new ArgumentNullException(nameof(expectedValues)),
-            true,
-            index) { }
+    {
+        Entry = snapshot.Entry;
+        _expected = snapshot.CopyExpectedValues();
+        _entityType = Entry.EntityType;
+        _shared = Entry.SharedIdentityEntry;
+        _states = [snapshot.State];
+        var selection = RequireSelection(Entry, index);
+
+        if (!ReferenceEquals(snapshot.Properties, selection.Coordinates) || !Enum.IsDefined(snapshot.State))
+        {
+            throw GraphHostProofSavePlan.Invalid("The entry has no matching frozen selection and state.");
+        }
+
+        // WHY: The snapshot created this private map in selection order, rejecting duplicate
+        // identities. Preserve the independent comparer snapshot without copying the map again.
+        for (var position = 0; position < selection.Properties.Count; position++)
+        {
+            var selected = selection.Properties[position];
+            _expected[selected.Metadata] = GraphHostProofValueSnapshots.Snapshot(
+                selected.SnapshotComparer, _expected[selected.Metadata]);
+        }
+    }
+
+    private static GraphHostProofEntitySelection RequireSelection(
+        IUpdateEntry entry,
+        GraphHostProofModelIndex? index
+    )
+    {
+        var model = entry.Context.Model;
+        var modelIndex = GraphModelMapping.GetHostProofIndex(model);
+
+        if (index is not null && !index.BelongsTo(modelIndex, model))
+        {
+            throw GraphHostProofSavePlan.Invalid("Frozen source admission requires this actual model's index.");
+        }
+
+        var selection = (index ?? modelIndex).Find(entry.EntityType);
+
+        if (!ReferenceEquals(entry.EntityType.Model, model) || selection is null)
+        {
+            throw GraphHostProofSavePlan.Invalid("Frozen admission requires this actual selected entry mapping.");
+        }
+
+        return selection;
+    }
 
     private GraphHostProofEntryAdmission(
         IUpdateEntry entry,
         IReadOnlyList<EntityState> allowedStates,
         IReadOnlyList<IProperty> writableProperties,
         IReadOnlyDictionary<IProperty, object?>? expectedValues,
-        bool frozen,
-        GraphHostProofModelIndex? index = null
+        bool frozen
     )
     {
         Entry = entry;
@@ -65,31 +98,17 @@ internal sealed class GraphHostProofEntryAdmission
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         _states = allowedStates.ToArray();
-        _writes = new HashSet<IProperty>(writableProperties, ReferenceEqualityComparer.Instance);
+        var writes = new HashSet<IProperty>(writableProperties, ReferenceEqualityComparer.Instance);
 
-        if (frozen)
+        _expected = new Dictionary<IProperty, object?>(writes.Count, ReferenceEqualityComparer.Instance);
+
+        if (frozen && expectedValues is not null)
         {
-            var model = entry.Context.Model;
-            var modelIndex = GraphModelMapping.GetHostProofIndex(model);
-
-            if (index is not null
-                && !index.BelongsTo(modelIndex, model))
-            {
-                throw GraphHostProofSavePlan.Invalid("Frozen source admission requires this actual model's index.");
-            }
-
-            var selection = (index ?? modelIndex).Find(entry.EntityType);
-
-            if (!ReferenceEquals(entry.EntityType.Model, model)
-                || selection is null
-                || expectedValues is null)
-            {
-                throw GraphHostProofSavePlan.Invalid("Frozen admission requires this actual selected entry mapping.");
-            }
+            var selection = RequireSelection(entry, null);
 
             foreach (var pair in expectedValues)
             {
-                if (!_writes.Contains(pair.Key)
+                if (!writes.Contains(pair.Key)
                     || _expected.ContainsKey(pair.Key))
                 {
                     throw GraphHostProofSavePlan.Invalid("Frozen admission has a foreign or duplicate selected slot.");
@@ -99,14 +118,14 @@ internal sealed class GraphHostProofEntryAdmission
                 _expected.Add(pair.Key, GraphHostProofValueSnapshots.Snapshot(comparer, pair.Value));
             }
 
-            if (_expected.Count != _writes.Count)
+            if (_expected.Count != writes.Count)
             {
                 throw GraphHostProofSavePlan.Invalid("Frozen admission omits a selected writable slot.");
             }
         }
         else
         {
-            foreach (var property in _writes)
+            foreach (var property in writes)
             {
                 _expected.Add(
                     property,
@@ -171,13 +190,16 @@ internal sealed class GraphHostProofEntryAdmission
                 _ => false,
             };
 
-            if (writes && !_writes.Contains(property))
+            // WHY: Admission requires exact equality of the writable and expected slots.
+            // One reference-keyed lookup therefore proves membership and supplies the value.
+            var admitted = _expected.TryGetValue(property, out var expected);
+
+            if (writes && !admitted)
             {
                 throw GraphHostProofSavePlan.Invalid("An entry writes a selected property outside its admission.");
             }
 
-            if (_expected.TryGetValue(property, out var expected)
-                && !HasUnknownOutput(outputs, property))
+            if (admitted && !HasUnknownOutput(outputs, property))
             {
                 var comparer = selection.Properties[index].SnapshotComparer;
 

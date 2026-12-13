@@ -108,6 +108,16 @@ internal static class MySqlGraphNativeLiteralEquality
             throw Invariant("Native graph ordering requires both complete canonical coordinate tuples.");
         }
 
+        var cache = scope.GetNativeTableFactsCache();
+        var comparison = new MySqlGraphNativeKeyComparison(key, left, right);
+
+        if (cache.TryGetComparison(comparison, cancellationToken, out var known))
+        {
+            scope.Execution.AcquireTransition();
+
+            return known;
+        }
+
         var mappings = scope.Lease.Context.GetService<IRelationalTypeMappingSource>();
         List<MySqlGraphParameter> parameters = [];
         var equal = new string[key.Components.Count];
@@ -195,6 +205,7 @@ internal static class MySqlGraphNativeLiteralEquality
 
         GraphReadCleanup.Throw(failure);
         scope.Validate(cancellationToken);
+        cache.StoreComparison(comparison, result);
 
         return result;
     }

@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Executes the shared whole-population plan inside the native maintenance acquisition.</summary>
-internal static class MySqlGraphSetPopulation
+internal static partial class MySqlGraphSetPopulation
 {
     internal static GraphAdjacencySetPopulation? TryCreate(
         MySqlGraphWriteProtection.MaintenanceScope scope
@@ -40,9 +40,7 @@ internal static class MySqlGraphSetPopulation
 
         scope.RequireRebuildGeneration(generation);
         var protection = scope.Protection;
-        GraphAdjacencyTableRole[] roles = [GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc];
-
-        foreach (var role in roles)
+        foreach (var role in plan.Roles)
         {
             var parameters = Parameters(protection, role, generation);
             protection.BeforeEffect();
@@ -79,7 +77,7 @@ internal static class MySqlGraphSetPopulation
                 false),
         ];
 
-        return ScalarAsync(scope, plan.StructureSql("@population_scope"), parameters, cancellationToken);
+        return ScalarAsync(protection, plan.StructureSql("@population_scope"), parameters, cancellationToken);
     }
 
     /// <summary>Proves each complete role in both directions without relying on affected row counts.</summary>
@@ -93,10 +91,10 @@ internal static class MySqlGraphSetPopulation
         var protection = scope.Protection;
         protection.GenerationState.RequireGeneration(generation);
 
-        foreach (var role in new[] { GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc })
+        foreach (var role in plan.Roles)
         {
             if (!await ScalarAsync(
-                    scope,
+                    protection,
                     plan.ExactSql(role, "@population_scope", "@population_generation"),
                     Parameters(protection, role, generation),
                     cancellationToken)
@@ -139,13 +137,12 @@ internal static class MySqlGraphSetPopulation
     }
 
     private static async ValueTask<bool> ScalarAsync(
-        MySqlGraphWriteProtection.MaintenanceScope scope,
+        MySqlGraphWriteProtection protection,
         string sql,
         IReadOnlyList<MySqlGraphParameter> parameters,
         CancellationToken cancellationToken
     )
     {
-        var protection = scope.Protection;
         RelationalDataReader? reader = null;
         Exception? failure = null;
         var value = false;

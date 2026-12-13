@@ -96,8 +96,9 @@ internal abstract partial class GraphRelationalMutationExecutor
                         .ConfigureAwait(false))
                 .ConfigureAwait(false);
 
-            if (request.Binding.Options.Algorithms?.MutationComparison?.InputCapture
-                is GraphInputCaptureStrategy.DatabaseStaging)
+            if (request.Query is null
+                && request.Binding.Options.Algorithms?.MutationComparison?.InputCapture
+                    is GraphInputCaptureStrategy.DatabaseStaging)
             {
                 // WHY: The reference must really use native input storage; merely choosing the
                 // existing lazy stage owner would still execute its small-input direct candidate.
@@ -137,7 +138,44 @@ internal abstract partial class GraphRelationalMutationExecutor
                 .PrepareDatabaseBeforeImagesAsync(callbackCancellationToken)
                 .ConfigureAwait(false);
 
-            if (!request.Named
+            if (request is { Named: true, Mapping: null }
+                && store is GraphRelationalDbMutationStore { SupportsNamedPageInsert: true } database
+                && GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>.TryCreate(
+                    request.Binding, store.Execution, _active?.Direct is not null, database) is { } named
+                && await database
+                    .AllowsIndependentEdgesAsync(named.Plan, callbackCancellationToken)
+                    .ConfigureAwait(false))
+            {
+                await foreach (var row in stage
+                    .ReadAsync(callbackCancellationToken)
+
+                    // WHY: ReadAsync receives the same token. Keep enumeration cancellation explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(callbackCancellationToken)
+                    .ConfigureAwait(false))
+                {
+                    var input = layout.Restore(row.Values, default!);
+
+                    if (named.Append(input.Key.Value, input.Structure))
+                    {
+                        await named.FlushAsync(callbackCancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                await named.FlushAsync(callbackCancellationToken).ConfigureAwait(false);
+                added = named.Added;
+                present = named.Present;
+
+                if (added != 0)
+                {
+                    await store
+                        .RecordChangedAsync<TEdgeKey>(GraphSourceKind.Edge, callbackCancellationToken)
+                        .ConfigureAwait(false);
+
+                    Changed();
+                }
+            }
+            else if (!request.Named
                 && CanBundleGenerated(request.Binding, store))
             {
                 added = await CreateBundledAsync(store, stage, layout, request, outputs, callbackCancellationToken)

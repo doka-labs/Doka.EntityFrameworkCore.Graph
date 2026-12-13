@@ -69,26 +69,35 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 }
             }
 
-            var footprints = CaptureEffectFootprints();
+            // WHY: Only proof inputs can require early subtype evidence. Defer point-effect objects
+            // when the entire save may be verified by one bounded plan after envelope acquisition.
+            var deferPoints = _plan.Domains.Count == 0 && _plan.Entries.Count != 0
+                && scope.Execution.RemainingRetainedRecords is null
+                && MySqlGraphMutationGroup.Find(scope.Binding)?.CaptureDirect is true;
 
-            // WHY: ExecuteAsync walks _plan.Entries in stored order, completing each native operation before
-            // advancing.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < _plan.Entries.Count; index++)
+            if (!deferPoints)
             {
-                var entry = _plan.Entries[index];
-                var effect = new Effect(
-                    entry,
-                    scope,
-                    footprints.GetValueOrDefault(entry) ?? []);
+                var footprints = CaptureEffectFootprints();
 
-                _effects.Add(effect);
-                _effectByEntry.Add(entry, effect);
-                if (effect.RequiresEarlyBefore)
+                // WHY: ExecuteAsync walks _plan.Entries in stored order, completing each native operation before
+                // advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < _plan.Entries.Count; index++)
                 {
-                    await effect
-                        .ObserveBeforeAsync(cancellationToken)
-                        .ConfigureAwait(false);
+                    var entry = _plan.Entries[index];
+                    var effect = new Effect(
+                        entry,
+                        scope,
+                        footprints.GetValueOrDefault(entry) ?? []);
+
+                    _effects.Add(effect);
+                    _effectByEntry.Add(entry, effect);
+                    if (effect.RequiresEarlyBefore)
+                    {
+                        await effect
+                            .ObserveBeforeAsync(cancellationToken)
+                            .ConfigureAwait(false);
+                    }
                 }
             }
 
@@ -143,20 +152,37 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             }
 
             _adjacency = new MySqlGraphAdjacencyHostSave(scope, _plan, Bind);
-            await _adjacency
+            var batch = await _adjacency
                 .PrepareEnvelopesAsync(protectedGuard, cancellationToken)
                 .ConfigureAwait(false);
 
-            // WHY: Normal Host writes follow the local writer's proof-domain, generation-header,
-            // original order. Only intrinsic missing-owner exclusion requires an earlier before read.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < _effects.Count; index++)
+            if (batch is not null)
             {
-                if (!_effects[index].RequiresEarlyBefore)
+                await batch.ProtectAsync(_plan, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                if (deferPoints)
                 {
-                    await _effects[index]
-                        .ObserveBeforeAsync(cancellationToken)
-                        .ConfigureAwait(false);
+                    // WHY: There are no proof dependencies or excluded owners for these entries.
+                    // Keep the original point reader for all layouts outside the batch contract.
+                    for (var index = 0; index < _plan.Entries.Count; index++)
+                    {
+                        _effects.Add(new Effect(_plan.Entries[index], scope, []));
+                    }
+                }
+
+                // WHY: Normal Host writes follow the local writer's proof-domain, generation-header,
+                // original order. Only intrinsic missing-owner exclusion requires an earlier before read.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < _effects.Count; index++)
+                {
+                    if (!_effects[index].RequiresEarlyBefore)
+                    {
+                        await _effects[index]
+                            .ObserveBeforeAsync(cancellationToken)
+                            .ConfigureAwait(false);
+                    }
                 }
             }
 
@@ -210,13 +236,21 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 throw Invariant("The selected Host delegate did not complete its actual admitted persistence step.");
             }
 
-            // WHY: ExecuteAsync walks _effects in stored order, completing each native operation before advancing.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < _effects.Count; index++)
+            if (batch is not null)
             {
-                await _effects[index]
-                    .VerifyAfterAsync(_attempt, cancellationToken)
+                await _adjacency.VerifyAdditionsAsync(batch, _attempt, cancellationToken)
                     .ConfigureAwait(false);
+            }
+            else
+            {
+                // WHY: ExecuteAsync walks _effects in stored order, completing each native operation before advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < _effects.Count; index++)
+                {
+                    await _effects[index]
+                        .VerifyAfterAsync(_attempt, cancellationToken)
+                        .ConfigureAwait(false);
+                }
             }
 
             ValidateExcludedEffects();

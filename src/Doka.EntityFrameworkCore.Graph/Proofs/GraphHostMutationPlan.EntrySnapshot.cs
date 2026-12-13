@@ -28,14 +28,7 @@ internal sealed partial class GraphHostMutationPlan
             EntityType = entry.EntityType;
             AdjacencyBindings = selection.AdjacencyBindings;
             State = entry.EntityState;
-            Properties = Array.AsReadOnly(
-                selection
-                    .Properties
-                    .Select(property => property.Metadata)
-
-                    // WHY: Keep this eager materialization explicit instead of using a spread.
-                    // ReSharper disable once UseCollectionExpression
-                    .ToArray());
+            Properties = selection.Coordinates;
 
             _original = new object?[Properties.Count];
             _proposed = new object?[Properties.Count];
@@ -125,7 +118,7 @@ internal sealed partial class GraphHostMutationPlan
         // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
         // ADO.NET exchange them as object.
         /// <summary>Copies frozen values for the admission owner without recapturing a live tracker entry.</summary>
-        internal IReadOnlyDictionary<IProperty, object?> ExpectedValues()
+        internal Dictionary<IProperty, object?> CopyExpectedValues()
         {
             var values = new Dictionary<IProperty, object?>(Properties.Count, ReferenceEqualityComparer.Instance);
 

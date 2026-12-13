@@ -290,7 +290,7 @@ internal static partial class MySqlGraphEdgeWriter
         return true;
     }
 
-    private static async ValueTask<bool> HostScopeMatchesAsync<TGraphKey>(
+    internal static async ValueTask<bool> HostScopeMatchesAsync<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding,
         MySqlGraphWriteProtection protection,
         CancellationToken cancellationToken

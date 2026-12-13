@@ -212,13 +212,7 @@ internal sealed partial class GraphHostMutationPlan : IDisposable
 
         for (var index = 0; index < admissions.Length; index++)
         {
-            var entry = _entries[index];
-            admissions[index] = new GraphHostProofEntryAdmission(
-                entry.Entry,
-                [entry.State],
-                entry.Properties,
-                entry.ExpectedValues(),
-                Index);
+            admissions[index] = new GraphHostProofEntryAdmission(_entries[index], Index);
         }
 
         return GraphHostProofSavePlan.Create(Rental, Index, admissions, Outputs);

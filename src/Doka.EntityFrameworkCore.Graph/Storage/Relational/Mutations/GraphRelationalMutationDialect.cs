@@ -18,6 +18,11 @@ internal abstract class GraphRelationalMutationDialect
     /// <summary>Gets whether count SQL returns one scalar count rather than one row per affected original.</summary>
     internal virtual bool HasScalarAffectedCount => false;
 
+    /// <summary>Returns a positive trigger-free catalog proof or declines page-level original writes.</summary>
+    internal virtual (string Sql, string Relation)? IndependentEdgeCheck(
+        GraphRelationalMutationTable table
+    ) => null;
+
     /// <summary>Qualifies the actual native Host transaction before protection or marker creation.</summary>
     internal abstract Task RequireTransactionAsync(
         GraphRelationalSessionLease lease,
@@ -51,10 +56,13 @@ internal abstract class GraphRelationalMutationDialect
         CancellationToken cancellationToken
     ) => Task.CompletedTask;
 
-    /// <summary>Protects a stored point-read witness against lifecycle retirement on this native frame.</summary>
-    internal virtual Task ProtectReadRowAsync(
+    // WHY: Projected cells carry the CLR types of their mapped properties.
+    /// <summary>Locks every physical owner in a detached read page before its first row can escape.</summary>
+    internal virtual Task ProtectReadPageAsync(
         GraphRelationalSessionLease lease,
-        GraphRelationalMutationRow row,
+        GraphRelationalMutationTable table,
+        IReadOnlyList<IProperty> properties,
+        IReadOnlyList<object?[]> rows,
         CancellationToken cancellationToken
     ) => Task.CompletedTask;
 

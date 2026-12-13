@@ -11,7 +11,32 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         // WHY: Keep ordered native awaits in one state machine; an async impact dispatcher would add a
         // suspended state-machine owner per entry. Impact policy belongs to GraphHostAdjacencyTransition.
         Validate();
+        if (_preparedAdditions)
+        {
+            return;
+        }
+
         var guard = _guard;
+
+        if (_captureDirect && guard is null && _plan.Domains.Count == 0
+            && _plan.Entries is [{ State: EntityState.Deleted } entryToRemove]
+            && _envelopes is [var owner] && owner.DependentSources.Count == 0
+            && ReferenceEquals(_scope.Binding.Descriptor, owner.Binding.Descriptor)
+            && owner.Binding.Descriptor.Adjacency is null
+            && owner.Protection.BindHostBatch(_plan, removal: true) is { } batch)
+        {
+            Retain(1);
+            var pair = new (string Source, string Target)[1];
+
+            if (await batch.CaptureRemovalAsync(entryToRemove, pair, cancellationToken).ConfigureAwait(false))
+            {
+                _verifiedRemoval = pair;
+
+                return;
+            }
+
+            Release(1);
+        }
 
         // WHY: CaptureBeforeAsync walks _plan.Domains in stored order, completing each native operation before
         // advancing.

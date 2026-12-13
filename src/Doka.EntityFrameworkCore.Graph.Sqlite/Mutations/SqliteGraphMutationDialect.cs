@@ -12,6 +12,20 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
     internal override string ProviderName => "Microsoft.EntityFrameworkCore.Sqlite";
     internal override bool ProtectionSurvivesSavepointRollback => true;
 
+    // WHY: A TEMP trigger can observe a persistent table even though the main catalog has no trigger.
+    // The existing writer reservation protects the main catalog for the rest of the transaction.
+    internal override (string Sql, string Relation)? IndependentEdgeCheck(
+        GraphRelationalMutationTable table
+    ) => (
+        """
+        SELECT EXISTS (SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = @relation COLLATE NOCASE)
+            AND NOT EXISTS (SELECT 1 FROM main.sqlite_schema
+                WHERE type = 'trigger' AND tbl_name = @relation COLLATE NOCASE)
+            AND NOT EXISTS (SELECT 1 FROM temp.sqlite_schema
+                WHERE type IN ('trigger', 'table', 'view') AND tbl_name = @relation COLLATE NOCASE)
+        """,
+        table.Store.Name);
+
     internal override async Task RequireTransactionAsync(
         GraphRelationalSessionLease lease,
         CancellationToken cancellationToken

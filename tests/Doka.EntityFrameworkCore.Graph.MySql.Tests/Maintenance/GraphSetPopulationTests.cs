@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Exercises the same exact set projection through genuine MySQL and MariaDB maintenance.</summary>
-public sealed class GraphSetPopulationTests
+public sealed partial class GraphSetPopulationTests
 {
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
@@ -247,9 +247,14 @@ public sealed class GraphSetPopulationTests
 
     private static void Configure(
         ModelBuilder model
+    ) => Configure(model, true);
+
+    private static void Configure(
+        ModelBuilder model,
+        bool adjacency
     )
     {
-        GraphScalabilityWorkload.Configure(model, adjacency: true);
+        GraphScalabilityWorkload.Configure(model, adjacency);
         model
             .Entity<GraphScaleInstance>()
             .UseStorageEngine("InnoDB");

@@ -215,12 +215,15 @@ internal static partial class MySqlGraphNativeColumnFacts
     {
         var parameters = new List<MySqlGraphParameter>(count * 3);
         var requests = new string[count];
+        var first = addresses[offset];
+        var singleTable = true;
 
         for (var index = 0; index < count; index++)
         {
             var position = offset + index;
             var suffix = position.ToString(CultureInfo.InvariantCulture);
             var address = addresses[position];
+            singleTable &= address.Schema == first.Schema && address.Table == first.Table;
             parameters.Add(new MySqlGraphParameter("schema" + suffix, mapping, address.Schema, true));
             parameters.Add(new MySqlGraphParameter("table" + suffix, mapping, address.Table, false));
             parameters.Add(new MySqlGraphParameter("column" + suffix, mapping, address.ColumnName, false));
@@ -230,12 +233,19 @@ internal static partial class MySqlGraphNativeColumnFacts
                 """;
         }
 
+        // WHY: MariaDB can restrict INFORMATION_SCHEMA to one physical table before the ordinal
+        // join only when the schema and table are constants. Keep the join for exact correlation.
+        var start = offset.ToString(CultureInfo.InvariantCulture);
+        var restriction = singleTable
+            ? $$"""WHERE c.TABLE_SCHEMA = COALESCE(@schema{{start}}, DATABASE()) AND c.TABLE_NAME = @table{{start}}"""
+            : string.Empty;
+
         var sql = $$"""
             SELECT r.positionId, c.COLUMN_TYPE, c.DATA_TYPE, c.IS_NULLABLE, c.CHARACTER_SET_NAME,
              c.COLLATION_NAME, c.CHARACTER_MAXIMUM_LENGTH, c.NUMERIC_PRECISION, c.NUMERIC_SCALE,
              c.DATETIME_PRECISION FROM ({{string.Join(" UNION ALL ", requests)}}) AS r
              INNER JOIN information_schema.COLUMNS AS c ON c.TABLE_SCHEMA = r.schemaName AND c.TABLE_NAME
-             = r.tableName AND c.COLUMN_NAME = r.columnName ORDER BY r.positionId
+             = r.tableName AND c.COLUMN_NAME = r.columnName {{restriction}} ORDER BY r.positionId
             """;
 
         return (sql, parameters);

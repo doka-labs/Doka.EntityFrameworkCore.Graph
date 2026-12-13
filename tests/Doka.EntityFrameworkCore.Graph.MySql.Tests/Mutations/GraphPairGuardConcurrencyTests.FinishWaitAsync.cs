@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphPairGuardConcurrencyTests
 {
     /// <summary>Releases the real holder before draining its waiter while retaining the first failure.</summary>
-    private static async Task<Exception?> FinishWaitAsync(
+    internal static async Task<Exception?> FinishWaitAsync(
         IDbContextTransaction holder,
         IDbContextTransaction writer,
         Task<int>? pending,
@@ -64,7 +64,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         await MySqlTestSessionFacts.ApplySnapshotProfileAsync(context, false, cancellationToken);
     }
 
-    private static WriterReadBasisContext Observer(
+    /// <summary>Creates an independent observer on the same server with the shared lock observation gate.</summary>
+    internal static WriterReadBasisContext Observer(
         NativeDatabase database
     )
     {

@@ -179,6 +179,7 @@ internal sealed partial class GraphRelationalHostSaveWork : IAsyncDisposable, IG
         internal GraphHostMutationPlan.EntrySnapshot Entry { get; }
         internal GraphRelationalMutationRow? Before { get; set; }
         internal GraphRelationalMutationRow? After { get; set; }
+        internal bool BeforeRead { get; set; }
         internal bool Changed { get; set; }
         internal List<SourceEffect> Sources { get; }
     }
@@ -199,6 +200,8 @@ internal sealed partial class GraphRelationalHostSaveWork : IAsyncDisposable, IG
         internal IReadOnlyDictionary<IProperty, IProperty> Aliases { get; }
         internal GraphRelationalMutationRow? Before { get; set; }
         internal GraphRelationalMutationRow? After { get; set; }
+        internal bool BeforeRead { get; set; }
+        internal bool AfterRead { get; set; }
         internal GraphRelationalHostEdgeEffects.Reference? BeforeReference { get; set; }
         internal List<AuxiliaryParent> AuxiliaryParents { get; }
         internal bool Incident { get; set; }

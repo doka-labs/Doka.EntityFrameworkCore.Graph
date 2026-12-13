@@ -105,7 +105,37 @@ internal sealed partial class MySqlGraphMutationGroup
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
-        scope.Execution.Checkpoint(operationCancellationToken);
+        var group = BeginDirectRecord(scope, operationCancellationToken);
+
+        return group.CaptureDirect
+            ? (group._direct ?? throw new InvalidOperationException("The requested native direct relation is absent."))
+            .RecordAsync(change with { OperationIndex = group._completed }, operationCancellationToken)
+            : ValueTask.CompletedTask;
+    }
+
+    /// <summary>Resolves the operation index for one synchronous page of verified Host additions.</summary>
+    internal static long BeginHostPage(
+        MySqlGraphMutationScope scope,
+        IMySqlGraphDirectEffects publisher,
+        CancellationToken cancellationToken
+    )
+    {
+        var group = BeginDirectRecord(scope, cancellationToken);
+
+        if (!ReferenceEquals(group._direct, publisher))
+        {
+            throw new InvalidOperationException("The Host page must belong to its active direct publisher.");
+        }
+
+        return group._completed;
+    }
+
+    private static MySqlGraphMutationGroup BeginDirectRecord(
+        MySqlGraphMutationScope scope,
+        CancellationToken cancellationToken
+    )
+    {
+        scope.Execution.Checkpoint(cancellationToken);
 
         var group = Find(scope.Binding)
             ?? throw new InvalidOperationException("A direct effect requires its actual mutation owner.");
@@ -119,10 +149,7 @@ internal sealed partial class MySqlGraphMutationGroup
 
         group._changed = true;
 
-        return group.CaptureDirect
-            ? (group._direct ?? throw new InvalidOperationException("The requested native direct relation is absent."))
-            .RecordAsync(change with { OperationIndex = group._completed }, operationCancellationToken)
-            : ValueTask.CompletedTask;
+        return group;
     }
 
     internal static void MarkChanged(

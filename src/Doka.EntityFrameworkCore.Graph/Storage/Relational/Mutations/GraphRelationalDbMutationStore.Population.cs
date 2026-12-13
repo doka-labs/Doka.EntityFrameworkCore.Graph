@@ -29,9 +29,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         var count = await PopulationCountAsync(plan, cancellationToken)
             .ConfigureAwait(false);
 
-        GraphAdjacencyTableRole[] roles = [GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc];
-
-        foreach (var role in roles)
+        foreach (var role in plan.Roles)
         {
             var metadata = plan.Metadata(role);
             var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
@@ -53,7 +51,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         UnverifiedDispatch = false;
 
-        return checked(count * 2);
+        return checked(count * plan.Roles.Length);
     }
 
     internal override async ValueTask<bool> TryValidateAdjacencyPopulationAsync(
@@ -92,10 +90,10 @@ internal sealed partial class GraphRelationalDbMutationStore
             return false;
         }
 
-        GraphAdjacencyTableRole[] roles = [GraphAdjacencyTableRole.MultiArc, GraphAdjacencyTableRole.MultiOwner];
-
-        foreach (var role in roles)
+        // WHY: Remove the dependent arcs before their optional owner.
+        for (var index = plan.Roles.Length - 1; index >= 0; index--)
         {
+            var role = plan.Roles[index];
             var metadata = plan.Metadata(role);
             var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
             var table = Table(source);
@@ -149,7 +147,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             return false;
         }
 
-        foreach (var role in new[] { GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc })
+        foreach (var role in plan.Roles)
         {
             var metadata = plan.Metadata(role);
             var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
@@ -234,7 +232,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         _boundary.BeforeEffect();
         UnverifiedDispatch = true;
 
-        // WHY: Complete native before-images cover set effects without a growing client row journal.
+        // WHY: Whole sets have native before-images. Online pages journal only their bounded insert locators.
         // Affected counts are not publication evidence; the exact anti-join check follows population.
         _ = await command
             .ExecuteNonQueryAsync(cancellationToken)

@@ -151,6 +151,12 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
 
         GraphReadCleanup.Throw(failure);
         Frame.Validate(cancellationToken);
+
+        if (_table is not null)
+        {
+            await FlushAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
     }
 
     /// <summary>Qualifies and composes the actual Host projection without taking command or input ownership.</summary>

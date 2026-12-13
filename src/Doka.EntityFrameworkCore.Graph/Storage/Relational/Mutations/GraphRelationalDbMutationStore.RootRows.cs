@@ -71,6 +71,10 @@ internal sealed partial class GraphRelationalDbMutationStore
                     yield break;
                 }
 
+                await _dialect
+                    .ProtectReadPageAsync(Lease, table, properties, page.Rows, cancellationToken)
+                    .ConfigureAwait(false);
+
                 for (var index = 0; index < page.Count; index++)
                 {
                     Validate(cancellationToken);
@@ -85,19 +89,6 @@ internal sealed partial class GraphRelationalDbMutationStore
                     // WHY: EF has closed its native reader before this yield. Consumers may issue
                     // writes and canonical-key lookups on the same transaction without MARS.
                     var detached = new GraphRelationalMutationRow(source, values, Execution);
-
-                    try
-                    {
-                        await _dialect
-                            .ProtectReadRowAsync(Lease, detached, cancellationToken)
-                            .ConfigureAwait(false);
-                    }
-                    catch
-                    {
-                        detached.Dispose();
-
-                        throw;
-                    }
 
                     yield return detached;
                     returned++;

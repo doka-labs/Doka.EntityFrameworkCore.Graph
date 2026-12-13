@@ -58,7 +58,8 @@ internal sealed partial class GraphAdjacencySetPopulation
     internal string InsertSql(
         GraphAdjacencyTableRole role,
         string scope,
-        string generation
+        string generation,
+        string selection = ""
     )
     {
         var metadata = Metadata(role);
@@ -69,7 +70,7 @@ internal sealed partial class GraphAdjacencySetPopulation
 
         return $"""
             INSERT INTO {Address(metadata)} ({string.Join(", ", columns)})
-            {ExpectedSql(role, scope, generation)}
+            {ExpectedSql(role, scope, generation, selection)}
             """;
     }
 
@@ -82,13 +83,7 @@ internal sealed partial class GraphAdjacencySetPopulation
     {
         var metadata = Metadata(role);
         var expected = ExpectedSql(role, scope, generation);
-        var equal = string.Join(
-            " AND ",
-            metadata
-                .GetProperties()
-                .Select(property =>
-                    $"{Column(metadata, property, "dg_expected")} = {Column(metadata, property, "dg_stored")}"));
-
+        var equal = EqualColumns(metadata);
         var storedScope = $"""
             {Column(metadata, Required(metadata, "S0"), "dg_stored")} = {scope}
             AND {Column(metadata, Required(metadata, "Generation"), "dg_stored")} = {generation}
@@ -114,10 +109,20 @@ internal sealed partial class GraphAdjacencySetPopulation
             """;
     }
 
+    private string EqualColumns(
+        IEntityType metadata
+    ) => string.Join(
+            " AND ",
+            metadata
+                .GetProperties()
+                .Select(property =>
+                    $"{Column(metadata, property, "dg_expected")} = {Column(metadata, property, "dg_stored")}"));
+
     private string ExpectedSql(
         GraphAdjacencyTableRole role,
         string scope,
-        string generation
+        string generation,
+        string selection = ""
     )
     {
         var metadata = Metadata(role);
@@ -132,7 +137,7 @@ internal sealed partial class GraphAdjacencySetPopulation
             ON {NodeMatch("dg_from", _from)}
             JOIN {Address(_nodes.Metadata)} {Quote("dg_to")}
             ON {NodeMatch("dg_to", _to)}
-            WHERE {OriginalScope(scope)}{LockClause}
+            WHERE {OriginalScope(scope)}{selection}{LockClause}
             """;
     }
 
@@ -148,13 +153,13 @@ internal sealed partial class GraphAdjacencySetPopulation
                 return Column(OriginalSource.Metadata, _edgeScope, "dg_original");
             case "Generation":
                 return generation;
-            case "L0":
+            case "L0" when _edgeKey is not null:
                 return Column(OriginalSource.Metadata, _edgeKey, "dg_original");
             case "Source":
                 return _original.Slot.ToString(CultureInfo.InvariantCulture);
             case "Kind":
                 return ((byte)EdgeKind.Directed).ToString(CultureInfo.InvariantCulture);
-            case "Orientation" when role is GraphAdjacencyTableRole.MultiArc:
+            case "Orientation" when role is GraphAdjacencyTableRole.MultiArc or GraphAdjacencyTableRole.SimpleArc:
                 return "0";
         }
 
@@ -166,7 +171,7 @@ internal sealed partial class GraphAdjacencySetPopulation
             }
         }
 
-        if (role is GraphAdjacencyTableRole.MultiArc)
+        if (role is GraphAdjacencyTableRole.MultiArc or GraphAdjacencyTableRole.SimpleArc)
         {
             // WHY: Use indexed traversal of the endpoint list to resolve the first matching stored adjacency
             // coordinate.
@@ -247,7 +252,7 @@ internal sealed partial class GraphAdjacencySetPopulation
             CanonicalType: { } type, BindingKind: GraphEndpointBindingKind.Direct, Components.Count: 1,
             Properties.Count: 1,
         }
-        && type == typeof(long)
+        && (type == typeof(long) || type == typeof(int) || type == typeof(string))
         && key.Components[0].Literal is null
         && key.Components[0].Path.Count == 0
         && !key.Properties[0].Metadata.IsNullable
@@ -267,7 +272,7 @@ internal sealed partial class GraphAdjacencySetPopulation
 
         return primary is not null
             && primary.Count == keys.Length
-            && keys.All(key => primary.Contains(key.Properties[0].Metadata));
+            && primary.All(property => keys.Any(key => property == key.Properties[0].Metadata));
     }
 
     private static IProperty Required(

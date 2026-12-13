@@ -197,7 +197,9 @@ internal sealed partial class MySqlGraphWriteProtection
                 {
                     var previous = witnesses.GetValueOrDefault(source);
                     previous?.Columns?.RequireCurrent(Frame);
-                    witnesses[source] = new SourceWitness(this, source, actual, previous?.Scope, previous?.Columns);
+                    witnesses[source] = previous is null
+                        ? new SourceWitness(this, source, actual, null)
+                        : previous with { Locator = actual };
                 }
             }
         }

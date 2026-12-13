@@ -147,7 +147,54 @@ internal sealed partial class MySqlGraphWriteProtection
             return table;
         }
 
-        /// <summary>Acquires and records the exact source's full physical scope on this native frame.</summary>
+        /// <summary>Borrows only completed physical locks from the same immutable scalar graph instance.</summary>
+        internal bool TryBorrowScope(
+            MySqlGraphWriteProtection previous,
+            GraphSourceDescriptor source
+        )
+        {
+            // WHY: A custom split or conversion could supply a different native operand on each invocation.
+            // Current row contents and participation must be read again after DML.
+            if (source.GraphKey is { } key
+                && (key.Split is not null
+                    || key.Components.Count != 1
+                    || key.Components[0].Property is not { } property
+                    || property.Metadata.GetRelationalTypeMapping().Converter is not null))
+            {
+                return false;
+            }
+
+            previous.ValidateSourceOperand(Frame);
+            var prior = previous.SourceWitnesses;
+            var prefix = prior.TryRequireSourceScope(source);
+
+            if (prefix is null)
+            {
+                return false;
+            }
+
+            var locator = prior.RequireSourceLocator(source);
+            RetainSourceLocator(source.Metadata, locator);
+            var witnesses = _witnesses ?? throw Invariant("The source locator catalog is absent.");
+
+            // WHY: The inspection holds metadata locks and the immutable source selection until
+            // its Host child exits. Only the inspection releases these columns. The child
+            // revalidates the actual frame, locator and selected properties at every use.
+            var columns = _owner._acquisitionKind is AcquisitionKind.Host
+                ? prior.RequireSourceColumns(source)
+                : null;
+
+            witnesses[source] = witnesses[source] with
+            {
+                Scope = prefix,
+                Columns = columns,
+                BorrowsColumns = columns is not null,
+            };
+
+            return true;
+        }
+
+        /// <summary>Acquires the source barrier and its native operands on this exact frame.</summary>
         internal async Task EnsureScopeAsync(
             GraphSourceDescriptor source,
             CancellationToken cancellationToken
@@ -160,12 +207,17 @@ internal sealed partial class MySqlGraphWriteProtection
 
             var table = ModelTable(source.Metadata);
             var values = _owner.ScopeValues(source);
-            var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(Frame, table, values.Keys.ToArray(), cancellationToken)
-                .ConfigureAwait(false);
 
+            // WHY: This scope has no prior index decision. OpenRangeAsync qualifies the access path
+            // before locking and CompleteLocatorAsync independently verifies it under the metadata lock.
             var completed = await _owner
-                .DrainAsync(table, values, null, index, cancellationToken)
+                .DrainAsync(
+                    table,
+                    values,
+                    null,
+                    index: null,
+                    cancellationToken,
+                    scopeOnly: true)
                 .ConfigureAwait(false);
 
             var prefix = completed.RequireNativePrefix(Frame, table);
@@ -200,6 +252,11 @@ internal sealed partial class MySqlGraphWriteProtection
             // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var witness in witnesses.Values)
             {
+                if (witness.BorrowsColumns)
+                {
+                    continue;
+                }
+
                 var cleanup = GraphReadCleanup.Capture(witness.Columns, null);
 
                 if (cleanup is not null)
@@ -219,7 +276,8 @@ internal sealed partial class MySqlGraphWriteProtection
             GraphSourceDescriptor Source,
             MySqlGraphNativeLocator Locator,
             MySqlGraphNativeProtectionRead.Prefix? Scope,
-            MySqlGraphNativeColumnFacts.ProtectedColumns? Columns = null
+            MySqlGraphNativeColumnFacts.ProtectedColumns? Columns = null,
+            bool BorrowsColumns = false
         );
     }
 }

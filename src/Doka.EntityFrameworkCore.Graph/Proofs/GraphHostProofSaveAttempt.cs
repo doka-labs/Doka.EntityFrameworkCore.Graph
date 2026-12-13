@@ -89,9 +89,11 @@ internal sealed class GraphHostProofSaveAttempt : IDisposable
         CheckEntries(entries);
     }
 
-    /// <summary>Rechecks the same actual list after lazy native preparation may have expanded it.</summary>
+    /// <summary>Rechecks the same actual list, from the given entry on, after lazy native preparation may have
+    /// expanded it.</summary>
     internal void CheckEntries(
-        IList<IUpdateEntry> entries
+        IList<IUpdateEntry> entries,
+        int first = 0
     )
     {
         Validate();
@@ -103,7 +105,7 @@ internal sealed class GraphHostProofSaveAttempt : IDisposable
 
         // WHY: Keep ordered index access to validate actual EF entries in their existing command order.
         // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < entries.Count; index++)
+        for (var index = first; index < entries.Count; index++)
         {
             Plan.CheckEntry(entries[index]);
         }

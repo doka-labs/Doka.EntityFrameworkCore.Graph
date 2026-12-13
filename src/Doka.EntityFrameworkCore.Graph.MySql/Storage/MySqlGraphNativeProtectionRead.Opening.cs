@@ -105,7 +105,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         MySqlGraphWriterLock locking,
         CancellationToken cancellationToken,
         IReadOnlyDictionary<IProperty, object?>? alternativeValues = null,
-        IReadOnlyList<Comparison>? comparisons = null
+        IReadOnlyList<Comparison>? comparisons = null,
+        bool scopeOnly = false
     )
     {
         var read = BeginRead(scope, table, cancellationToken);
@@ -122,24 +123,30 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 selected.Keys.ToArray(),
                 alternative?.Keys.ToArray());
 
-            var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    scope,
-                    table,
-                    prefix,
-                    read,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            read._accessPrefix = prefix;
-            read._accessIndex = index;
-            var forceIndex = await ForceQualifiedIndexAsync(scope, cancellationToken)
+            var facts = await scope.GetRuntimeFactsAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             var projection = locking is MySqlGraphWriterLock.Share
                 ? table.Properties
                 : null;
 
+            // WHY: A scope barrier consumes no original values. Metered or observed scans must
+            // still charge each record. Only a separate instance barrier can replace the full scan.
+            var unmeteredScope = scopeOnly && facts.IsMariaDb && locking is MySqlGraphWriterLock.Update
+                && alternative is null && comparisons is null
+                && scope.Execution is
+                {
+                    HasElapsedTimeLimit: false, RemainingTransitions: null, RemainingRetainedRecords: null,
+                    Observations: null,
+                };
+
+            var index = await MySqlGraphNativeIndexQualification
+                .QualifyIndexAsync(scope, table, prefix, read, cancellationToken)
+                .ConfigureAwait(false);
+
+            read._accessPrefix = prefix;
+            read._accessIndex = index;
+            read._countedRange = unmeteredScope;
             var statement = BuildRead(
                 scope,
                 table,
@@ -151,7 +158,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 null,
                 read,
                 comparisons,
-                forceIndex);
+                ForceQualifiedIndex(facts));
 
             try
             {
@@ -358,14 +365,19 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         CancellationToken cancellationToken
     )
     {
-        // WHY: MySQL FORCE INDEX can skip multi-range costing and choose a full index scan,
-        // retaining foreign next-key locks. USE preserves the qualified index allowlist without
-        // that FORCE-only shortcut. Native draining and catalog proof remain the protection authority;
-        // neither hint guarantees a universal access plan. MariaDB retains its qualified FORCE route.
         var facts = await scope
             .GetRuntimeFactsAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        return ForceQualifiedIndex(facts);
+    }
+
+    private static bool ForceQualifiedIndex(MySqlGraphRuntimeFacts facts)
+    {
+        // WHY: MySQL FORCE INDEX can skip multi-range costing and choose a full index scan,
+        // retaining foreign next-key locks. USE preserves the qualified index allowlist without
+        // that FORCE-only shortcut. Native draining and catalog proof remain the protection authority;
+        // neither hint guarantees a universal access plan. MariaDB retains its qualified FORCE route.
         return facts.IsMariaDb;
     }
 }

@@ -66,7 +66,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 .GetService<ISqlGenerationHelper>()
                 .DelimitIdentifier(forcedIndex);
 
-        var columnsSql = columns;
+        var columnsSql = prefixOwner is { _countedRange: true } ? "COUNT(*)" : columns;
         var addressSql = table.Address;
         var indexHintSql = MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex);
         var predicateSql = predicate;
