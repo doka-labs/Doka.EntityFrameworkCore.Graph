@@ -178,9 +178,9 @@ internal sealed partial class MySqlGraphWriteProtection
             var witnesses = _witnesses ?? throw Invariant("The source locator catalog is absent.");
 
             // WHY: The inspection holds metadata locks and the immutable source selection until
-            // its Host child exits. Only the inspection releases these columns. The child
+            // its Host or journal child exits. Only the inspection releases these columns. The child
             // revalidates the actual frame, locator and selected properties at every use.
-            var columns = _owner._acquisitionKind is AcquisitionKind.Host
+            var columns = _owner._acquisitionKind is AcquisitionKind.Host || _owner.IsJournalChild
                 ? prior.RequireSourceColumns(source)
                 : null;
 
@@ -197,7 +197,8 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Acquires the source barrier and its native operands on this exact frame.</summary>
         internal async Task EnsureScopeAsync(
             GraphSourceDescriptor source,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            MySqlGraphJournalLease? journal = null
         )
         {
             if (TryRequireSourceScope(source) is not null)
@@ -207,6 +208,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
             var table = ModelTable(source.Metadata);
             var values = _owner.ScopeValues(source);
+            var anchored = journal is not null && journal.Covers(source);
 
             // WHY: This scope has no prior index decision. OpenRangeAsync qualifies the access path
             // before locking and CompleteLocatorAsync independently verifies it under the metadata lock.
@@ -217,7 +219,8 @@ internal sealed partial class MySqlGraphWriteProtection
                     null,
                     index: null,
                     cancellationToken,
-                    scopeOnly: true)
+                    scopeOnly: true,
+                    journal: anchored ? journal : null)
                 .ConfigureAwait(false);
 
             var prefix = completed.RequireNativePrefix(Frame, table);

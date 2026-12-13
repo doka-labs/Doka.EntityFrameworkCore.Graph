@@ -224,6 +224,10 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         {
             throw Invariant("The actual native protection table belongs to another frame or mapped table.");
         }
+
+        // WHY: A limited probe certifies native prefix operands, never the full physical range.
+        // Every replay, including a borrowed Host prefix, needs the original anchor witness.
+        _journal?.Validate(scope);
     }
 
     /// <summary>Requires this once-started closed producer before the scope lends its completion lifetime.</summary>

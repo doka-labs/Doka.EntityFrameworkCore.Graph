@@ -105,7 +105,11 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
         try
         {
             using var query = capture._queryExecution?.Activate();
-            if (GraphMutationOldView.CanRestrictOrigins(request, capture._selection, scope.Execution))
+            if (scope.Journal is { } journal)
+            {
+                await journal.StartAsync(cancellationToken).ConfigureAwait(false);
+            }
+            else if (GraphMutationOldView.CanRestrictOrigins(request, capture._selection, scope.Execution))
             {
                 capture._oldSteps = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                     .CaptureAsync(
@@ -170,7 +174,16 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
         _scope.Validate(cancellationToken);
         using var query = _queryExecution?.Activate();
 
-        if (_oldSteps is { } original && _oldNodes is null)
+        if (_scope.Journal is { } journal)
+        {
+            journal.Validate(_scope);
+            _initial = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                .FromJournalAsync(_selection, _scope, journal, cancellationToken)
+                .ConfigureAwait(false);
+
+            await journal.CompleteAsync(cancellationToken).ConfigureAwait(false);
+        }
+        else if (_oldSteps is { } original && _oldNodes is null)
         {
             if (_scope.Ended is null)
             {

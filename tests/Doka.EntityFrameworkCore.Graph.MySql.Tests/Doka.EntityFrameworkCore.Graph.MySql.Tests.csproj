@@ -251,6 +251,9 @@
       <DependentUpon>GraphLocalEdgeMutationTests.cs</DependentUpon>
     </Compile>
 
+    <Compile Update="Mutations/GraphJournalTests.*.cs">
+      <DependentUpon>GraphJournalTests.cs</DependentUpon>
+    </Compile>
 
     <Compile Update="Mutations/GraphMutationComparisonTests.*.cs">
       <DependentUpon>GraphMutationComparisonTests.cs</DependentUpon>

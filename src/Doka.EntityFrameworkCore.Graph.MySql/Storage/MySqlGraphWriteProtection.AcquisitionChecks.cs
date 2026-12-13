@@ -275,6 +275,25 @@ internal sealed partial class MySqlGraphWriteProtection
             ? Frame.LocalScopeOwner
             : null;
 
+        // WHY: The journal's triggers serialize source DML on the instance row. Acquire that
+        // entire native range first, regardless of model declaration order. The regular loop
+        // reuses the completed instance receipt. Children can only borrow a completed barrier.
+        var journal = share && _acquisitionKind is AcquisitionKind.Inspection && Frame.LocalScopeOwner is null
+            ? Frame.Journal
+            : null;
+
+        if (journal is not null)
+        {
+            if (!Equals(GraphKey.UntypedValue, journal.GraphKey))
+            {
+                throw Invariant("The journal belongs to another graph instance.");
+            }
+
+            var instance = Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Instance);
+            await SourceWitnesses.EnsureScopeAsync(instance, cancellationToken).ConfigureAwait(false);
+            journal.Validate(Frame);
+        }
+
         // WHY: Uncovered ranges deliberately have no participation/global predicate. Presently
         // excluded rows and empty ranges are part of the barrier before ordinary EF current reads.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -299,7 +318,7 @@ internal sealed partial class MySqlGraphWriteProtection
             }
 
             await SourceWitnesses
-                .EnsureScopeAsync(source, cancellationToken)
+                .EnsureScopeAsync(source, cancellationToken, journal)
                 .ConfigureAwait(false);
         }
 

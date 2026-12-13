@@ -34,6 +34,36 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             .ConfigureAwait(false);
     }
 
+    /// <summary>Publishes the journal delta before the native marker is released.</summary>
+    internal static async Task<MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>> FromJournalAsync(
+        GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        MySqlGraphMutationScope frame,
+        MySqlGraphJournalLease journal,
+        CancellationToken cancellationToken
+    )
+    {
+        var session = await MySqlGraphSession.BorrowAsync(frame, request.Binding.HostBinding, cancellationToken)
+            .ConfigureAwait(false);
+
+        var source = new MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>(request);
+        source.Borrow(session);
+        var relation = new MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>(request, source, session);
+
+        try
+        {
+            var address = await relation.Tables.CaptureJournalAsync(journal, cancellationToken).ConfigureAwait(false);
+            relation.PublishPairedDelta(address);
+
+            return relation;
+        }
+        catch (Exception primary)
+        {
+            GraphReadCleanup.Throw(await GraphReadCleanup.CaptureAsync(relation, primary).ConfigureAwait(false));
+
+            throw;
+        }
+    }
+
     /// <summary>Reconstructs old selected pairs from captured native facts under the same mutation owner.</summary>
     internal static async ValueTask<MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>> FromSnapshotAsync(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,

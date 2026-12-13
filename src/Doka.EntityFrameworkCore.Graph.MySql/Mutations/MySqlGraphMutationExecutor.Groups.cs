@@ -102,6 +102,13 @@ internal sealed partial class MySqlGraphMutationExecutor
             await ProtectSourceClosureAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
+            if (_delta is not null && SourceGuard is null)
+            {
+                scope.Journal = await MySqlGraphJournalLease.TryBindAsync(
+                        scope, OperationBinding, _delta, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             _inspection = await MySqlGraphWriteProtection
                 .InspectAsync(
                     scope,

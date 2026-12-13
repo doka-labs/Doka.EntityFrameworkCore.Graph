@@ -70,12 +70,13 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         var addressSql = table.Address;
         var indexHintSql = MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex);
         var predicateSql = predicate;
+        var limitSql = prefixOwner?._journal is null ? string.Empty : " LIMIT 1";
         var lockingSql = locking is MySqlGraphWriterLock.Update
             ? " FOR UPDATE"
             : " LOCK IN SHARE MODE";
 
         var sql = $$"""
-            SELECT {{columnsSql}} FROM {{addressSql}}{{indexHintSql}} WHERE {{predicateSql}}{{lockingSql}}
+            SELECT {{columnsSql}} FROM {{addressSql}}{{indexHintSql}} WHERE {{predicateSql}}{{limitSql}}{{lockingSql}}
             """;
 
         return (sql, parameters);

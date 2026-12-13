@@ -47,6 +47,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     private Dictionary<GraphSourceDescriptor, OriginalAddress>? _originalAddresses;
     private ProofStorageCatalog? _proofStorageCatalog;
     private SourceWitnessCatalog? _sourceWitnesses;
+    private ProtectedRow? _verifiedInsertion;
 
     private MySqlGraphWriteProtection(
         MySqlGraphMutationScope frame,
@@ -255,6 +256,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         _rows.Clear();
         From = null;
         To = null;
+        _verifiedInsertion = null;
         _addressFrom = null;
         _addressTo = null;
         _additionKey = null;

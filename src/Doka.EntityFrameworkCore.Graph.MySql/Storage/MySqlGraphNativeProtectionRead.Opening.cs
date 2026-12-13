@@ -106,7 +106,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         CancellationToken cancellationToken,
         IReadOnlyDictionary<IProperty, object?>? alternativeValues = null,
         IReadOnlyList<Comparison>? comparisons = null,
-        bool scopeOnly = false
+        bool scopeOnly = false,
+        MySqlGraphJournalLease? journal = null
     )
     {
         var read = BeginRead(scope, table, cancellationToken);
@@ -140,13 +141,27 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                     Observations: null,
                 };
 
-            var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(scope, table, prefix, read, cancellationToken)
-                .ConfigureAwait(false);
+            if (unmeteredScope && journal is not null)
+            {
+                journal.Validate(scope);
+                read._journal = journal;
+            }
+
+            // WHY: Admission checked InnoDB and the complete scope-first primary key under
+            // metadata locks. The closed read still verifies both the table and every index
+            // component before publishing its locator. No other read borrows this proof.
+            var index = read._journal is not null
+                && prefix is [var coordinate]
+                && table.Metadata.FindPrimaryKey()?.Properties is [var first, ..]
+                && ReferenceEquals(first, coordinate)
+                    ? "PRIMARY"
+                    : await MySqlGraphNativeIndexQualification
+                        .QualifyIndexAsync(scope, table, prefix, read, cancellationToken)
+                        .ConfigureAwait(false);
 
             read._accessPrefix = prefix;
             read._accessIndex = index;
-            read._countedRange = unmeteredScope;
+            read._countedRange = unmeteredScope && journal is null;
             var statement = BuildRead(
                 scope,
                 table,

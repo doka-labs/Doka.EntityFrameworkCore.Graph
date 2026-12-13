@@ -15,7 +15,8 @@ internal sealed partial class MySqlGraphWriteProtection
         string? index,
         CancellationToken cancellationToken,
         MySqlGraphWriterLock locking = MySqlGraphWriterLock.Update,
-        bool scopeOnly = false
+        bool scopeOnly = false,
+        MySqlGraphJournalLease? journal = null
     )
     {
         // WHY: The sole native range producer captures the prefix once and chooses wide S
@@ -33,7 +34,8 @@ internal sealed partial class MySqlGraphWriteProtection
                     locking,
                     cancellationToken,
                     alternative,
-                    scopeOnly: scopeOnly)
+                    scopeOnly: scopeOnly,
+                    journal: journal)
                 .ConfigureAwait(false);
 
             protectionRead = opened.Read;

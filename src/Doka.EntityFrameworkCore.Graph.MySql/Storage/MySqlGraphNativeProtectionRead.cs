@@ -21,6 +21,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
     private CompletionState _completion;
     private bool _consumed;
     private bool _countedRange;
+    private MySqlGraphJournalLease? _journal;
     private Prefix? _nativePrefix;
     private MySqlDataReader? _nativeReader;
     private Dictionary<IProperty, string?>? _prefixBindings;

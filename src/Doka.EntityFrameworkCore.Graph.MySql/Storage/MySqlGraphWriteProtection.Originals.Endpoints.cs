@@ -47,6 +47,20 @@ internal sealed partial class MySqlGraphWriteProtection
             throw new InvalidOperationException("Stored endpoints require this frame's actual original source.");
         }
 
+        // WHY: A verified directed original has exactly the held native primary key.
+        // Its two restrictive FKs use the same domain as the locked principal rows.
+        // The receipt borrows their canonical values and never releases their ownership.
+        var original = _verifiedInsertion ?? (_originals.Count == 1 ? _originals[0] : null);
+
+        if (page is null && original is not null && IsVerifiedJournalOriginal(original)
+            && ReferenceEquals(original.Source, source) && ReferenceEquals(original.Root, root)
+            && ReferenceEquals(original.Values, row) && From is { } fromRow && To is { } toRow)
+        {
+            Frame.Validate(cancellationToken);
+
+            return new OriginalEndpoints(this, [], fromRow, toRow, EdgeKind.Directed, _arcs);
+        }
+
         var start = _rows.Count;
 
         try

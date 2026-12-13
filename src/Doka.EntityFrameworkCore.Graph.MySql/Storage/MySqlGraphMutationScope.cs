@@ -47,6 +47,9 @@ internal sealed partial class MySqlGraphMutationScope : IGraphRelationalMutation
     /// <summary>Gets or sets the first owner lending native ranges within this frame.</summary>
     internal MySqlGraphWriteProtection? LocalScopeOwner { get; set; }
 
+    /// <summary>Gets or sets the qualified instance barrier for this group's original transaction.</summary>
+    internal MySqlGraphJournalLease? Journal { get; set; }
+
     internal EndedInstance? Ended { get; private set; }
 
     /// <summary>Gets the shared session owner for bounded dependent commands and protection consumers.</summary>
@@ -99,6 +102,7 @@ internal sealed partial class MySqlGraphMutationScope : IGraphRelationalMutation
         }
 
         LocalScopeOwner = null;
+        Journal = null;
         _state = State.Disposed;
         var gatesReleased = false;
 
