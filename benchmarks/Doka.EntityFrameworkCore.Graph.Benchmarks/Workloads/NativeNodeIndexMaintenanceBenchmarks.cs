@@ -2,7 +2,7 @@ using BenchmarkDotNet.Helpers;
 
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks;
 
-/// <summary>Measures the actual EF Host-save footprint of two active synchronous indexes against no indexes.</summary>
+/// <summary>Measures the actual EF Host-save footprint of individual and combined indexes against no indexes.</summary>
 [MemoryDiagnoser]
 [InvocationCount(1, unrollFactor: 1)]
 [BenchmarkCategory("NodeIndex", "NativeMaintenance")]
@@ -22,6 +22,10 @@ public partial class NativeNodeIndexMaintenanceBenchmarks : NativeBenchmarkCase
     [Params(GraphNodeIndexStorage.Process, GraphNodeIndexStorage.Database)]
     public GraphNodeIndexStorage Storage { get; set; } = GraphNodeIndexStorage.Process;
 
+    /// <summary>Gets or sets the exact index declarations active during the measured save.</summary>
+    [Params("Ordered", "Kd", "Both")]
+    public string Indexes { get; set; } = "Both";
+
     private protected override void Configure(
         ModelBuilder model
     ) => ConfigureModel(
@@ -29,7 +33,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks : NativeBenchmarkCase
         IsReference
             ? null
             : Storage,
-        Database.IsMySql);
+        Database.IsMySql,
+        Indexes);
 
     private protected override async Task SeedAsync(
         GraphBenchmarkContext host,
@@ -90,16 +95,17 @@ public partial class NativeNodeIndexMaintenanceBenchmarks : NativeBenchmarkCase
                     .Graph<MaintenanceGraph>()
                     .InGraph(7L);
 
-                using var kd = await graph
-                    .KdIndex("spatial")
-                    .RefreshAsync(cancellationToken);
+                if (Indexes is "Kd" or "Both")
+                {
+                    using var kd = await graph.KdIndex("spatial").RefreshAsync(cancellationToken);
+                    _oldKd = kd.Generation;
+                }
 
-                using var ordered = await graph
-                    .OrderedIndex<long>("ordered")
-                    .RefreshAsync(cancellationToken);
-
-                _oldKd = kd.Generation;
-                _oldOrdered = ordered.Generation;
+                if (Indexes is "Ordered" or "Both")
+                {
+                    using var ordered = await graph.OrderedIndex<long>("ordered").RefreshAsync(cancellationToken);
+                    _oldOrdered = ordered.Generation;
+                }
             }
 
             row.X += 0.5;

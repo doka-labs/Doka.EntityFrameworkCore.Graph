@@ -69,6 +69,29 @@ Rollback restores database state. After a failed callback the Host must also
 coordinate its tracked entries or discard that unit of work; Graph does not
 restore or refresh EF tracking state automatically.
 
+### Directory-scoped lookups
+
+`ScimMembershipService` binds Graph operations with `InGraph(directory)`.
+For an independent EF lookup by membership, include the same directory
+explicitly. The physical primary key in this sample is `StorageId`. To find
+a membership by its business identity, use all four coordinates:
+
+```csharp
+var membership = await context.Memberships.AsNoTracking().SingleOrDefaultAsync(
+    row => row.DirectoryId == directoryId
+        && row.SubjectKind == ScimResourceKinds.User
+        && row.SubjectId == opaqueUserId
+        && row.GroupId == opaqueGroupId,
+    cancellationToken);
+```
+
+The same user and group IDs can occur in another directory. Omitting
+`DirectoryId` also risks scanning unrelated memberships. See
+[edge lookups and indexes](../../docs/guides/migrations.md#edge-lookups-and-indexes)
+for guidance on queries that deliberately span graph instances.
+
+### Membership views
+
 `DirectGroups` is the default direct view. `TransitiveGroups` is an explicit
 selection. Both filter and join in the database. Transitive output is
 deduplicated, terminates cycles and retains direct-membership precedence.

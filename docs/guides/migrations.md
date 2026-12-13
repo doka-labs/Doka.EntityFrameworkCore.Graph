@@ -37,6 +37,41 @@ does not restore data that an application has deliberately discarded.
 `EnsureCreated` is suitable for disposable databases. It is not a substitute for
 a migration chain and its history in a database that the host evolves.
 
+## Edge lookups and indexes
+
+Graph derives indexes for its mapped operations. It cannot infer the access
+paths of arbitrary application queries, including EF queries inside a mutation
+callback. Binding a graph with `InGraph(key)` does not add a predicate to
+an independent `DbSet` query.
+
+For example, consider a simple directed edge with a composite primary key
+of `(Inventory, Group, Member)`. Here `Inventory` identifies the graph.
+For a lookup within one graph, use the complete key:
+
+```csharp
+var edge = await db.Edges.SingleAsync(
+    e => e.Inventory == inventory && e.Group == group && e.Member == member,
+    cancellationToken);
+```
+
+This lookup can use the existing primary key. Filtering only by `Group` and
+`Member` omits its leading column and can cause a full scan. The same pair
+can also exist in multiple inventories, so `SingleAsync` may throw or return
+an edge from a different inventory than intended.
+
+For frequent, intentionally cross-inventory lookups, check the query plan.
+If needed, declare a nonunique index in the application model and include
+it in the next EF migration:
+
+```csharp
+modelBuilder.Entity<Edge>().HasIndex(e => new { e.Group, e.Member });
+```
+
+Graph does not automatically add this extra index for application queries.
+It consumes storage and adds work to writes. It also leaves uniqueness scoped
+to the inventory. Use a collection query when multiple matches are valid.
+See the [SCIM directory example](../../samples/Doka.Graph.Scim.Consumer/README.md#directory-scoped-lookups).
+
 ## Populated SQLite upgrades with the ordinary EF generator
 
 The qualified ordinary EF Core SQLite 10.0.16 path prepares newly required

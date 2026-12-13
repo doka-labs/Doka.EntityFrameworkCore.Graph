@@ -163,7 +163,10 @@ This supports specific decisions:
   commands fell from 314 to 239 for plain input and from 331 to 256 for typed
   input; parameter counts fell by 424 in both cases. It is a qualified IO
   optimization with additional bounded locator, claim and readback ownership.
-- Keep initial-pair capture as the reference/default delta representation.
+- Initial-pair capture remains the reference for explicit comparisons.
+  The [changed-origin path](../decisions/D-078-operation-local-delta-frontiers.md)
+  can now select a smaller set for unrestricted positive paths. The original
+  comparison below measured full old-fact reconstruction.
   Old-fact reconstruction added 40 observed commands, 19 SELECT counters and
   three INSERT counters in this small cyclic workload, although observed SQL
   text decreased from 154272 to 142948 characters. Both paths returned exactly

@@ -9,6 +9,62 @@ current repair status. xUnit retains structural and
 correctness controls. Historical tables retain their source scope; superseded
 one-shot timing/GC samples do not justify a performance ranking or decision.
 
+## Operation shapes and limits
+
+A Host save with direct receipts and an exact reachability delta exercises
+different code from a plain EF save or a named Graph bulk mutation. Record
+these operations separately. For Host saves record the before/after capture,
+the save callback, effect enumeration and cleanup. An EF interceptor does
+not observe every native command. Keep database counters, EF command counts,
+allocated bytes, retained records and elapsed time separate.
+
+- The MySQL family can verify known simple directed text-key additions in
+  pages of up to 256 when only the target varies and no payload is written.
+  Other eligible pages verify up to 128 additions, including canonical
+  endpoint spellings and selected payload. A single eligible deletion can
+  read both old canonical principals together before the Host writes.
+  Physical absence after deletion is verified independently.
+  A mixed save, an unknown generated value, a filtered mapping or an
+  unqualified adjacency retains individual verification. The explicit
+  `GraphDirectHostBatchTests` cover sizes 1, 50, 127, 128, 129, 255, 256, 257, 500 and 2000
+  with fixed and changing sources and with and without adjacency.
+- Portable Host saves can fold common locator components and verify
+  multiple independent native predicates in one command. The Host still
+  determines how EF writes the originals. PostgreSQL read protection
+  validates the complete set of owners on each protected page.
+- Named bulk input stages preserve ordinal order on both write and read.
+  Native original-row batching requires independent mappings with exact
+  correlation. Generated keys, selection withdrawal and direct receipts
+  have separate contracts. A staging command count excludes original
+  writes, validation, protection, publication and cleanup.
+- [Changed origins](../decisions/D-078-operation-local-delta-frontiers.md)
+  restrict positive transitive expansion. With complete comparison the two snapshot scans still
+  depend on the admitted edge count. Direct neighbors can use one result
+  role. SQL recursion requires a proof of complete execution. A selected
+  MySQL-family closure checks the current session limit before recursion.
+  For up to 128 selected seeds the proof inspects at most 129 projected
+  steps. On overflow a second bounded check can prove that the selected
+  walk ends within two hops. A missing endpoint, a third hop, an incomplete
+  page or an insufficient recursion limit retains exact iterative traversal
+  without a result limit. This can trade additional commands
+  and managed allocations for less work on disconnected components.
+  Larger seed sets retain the complete proof.
+- MariaDB can return one count from an unmetered physical scope barrier.
+  Without journal coverage it still locks the full range. With two indexed private scalar captures,
+  two endpoint probes per common pair replace grouping the entire union.
+  Only the initial capture needs a reverse index.
+  With two qualified private scalar snapshots, MariaDB can compute both
+  closures and store just the changed pairs in one shared result table.
+  Intermediate recursive work can still grow with both reachable relations.
+- Synchronous ordered and spatial indexes still publish complete immutable
+  generations. A changed node can therefore require a full population
+  read. Benchmark each index alone, both together, and no active index.
+  Ordered seeks use the complete sort tuple and a unique coordinate where
+  qualified. Persistent spatial searches can read up to 64 ordinal neighbors
+  together. Clustered coordinates may still require visiting every node.
+
+## Historical qualification
+
 Status: 2026-11-03. All 24 native and sixteen PostgreSQL 10k/100k workload
 cases passed, with actual local SCIM and native plan evidence below. The six
 complete MySQL/MariaDB processes retain only their [two known external transport failures](../../tests/README.md#known-external-transport-failures) each; the complete portable suite passed all 1,902 cases. These are
@@ -443,3 +499,97 @@ Use separate processes for retained native target profiles. The focused selector
 reproduce these declared workloads; they do not replace the complete suites.
 SQL Server remains secondary and has no native large-input result in this ARM
 environment.
+
+## Optional MariaDB journal
+
+Use the [transactional journal](../decisions/D-080-transactional-change-journal.md)
+when unrelated components dominate structural mutation costs. The default
+requires no journal. The MySQL adapter exposes the following definition in
+`Doka.EntityFrameworkCore.Graph`. Use actual table and column names.
+
+```csharp
+private static readonly MySqlGraphJournalDefinition s_journal = new(
+    "Inventory", "Id",
+    "Resource", "Inventory", "Key",
+    "Edges", "Inventory", "Group", "Member");
+```
+
+1. Provision one mapping per database. In a MariaDB migration call
+   `migrationBuilder.InstallGraphJournal(s_journal)` after creating the
+   originals. In Down call `migrationBuilder.RemoveGraphJournal(s_journal)`
+   before dropping them. Use exclusive schema maintenance. Preflight checks
+   existing references and schema. DDL can commit per statement. Inspect
+   and repair partial installations before resuming writers. Execute compound
+   commands intact. Separate script runners and SafeMigrations have not been
+   qualified for this extension.
+2. Reserve both private tables and all nine triggers for Graph. Installation
+   requires table and trigger DDL privileges. The runtime must see the
+   complete catalog including trigger bodies and all five FK actions, read
+   the tables and insert and delete registrations. Trigger execution requires
+   access to the anchor and change rows. Maintain these rights for the definer.
+   Do not shadow, truncate, tamper with or bypass these objects. All writers
+   must keep FK and uniqueness checks enabled. Coordinate schema changes offline.
+3. Call `db.EnableGraphJournal(s_journal)` for each context rental before
+   opening the mutation group. Use the existing RepeatableRead Host transaction.
+   Enrollment does not install objects. The Host still owns commit and rollback.
+
+For a simple edge with no required extra values, the typed operation takes
+the existing effect consumer and returns the mutation receipt.
+
+```csharp
+var writer = db.Graph<Membership>().InGraph(inventory).Structural().Mutations();
+var request = writer.ReachabilityDelta().Structural().IncludingCyclicSelfPairs();
+var capture = writer.WithReachabilityDelta(request).WithDirectChanges();
+var receipt = await capture.AddEdgeAsync(source, target, ConsumeAsync, cancellationToken);
+```
+
+Use `RemoveEdgeAsync` for deletion or `ExecuteAsync` for an open callback.
+Include the scope in Host lookup predicates when the business key includes
+it. Graph cannot rewrite arbitrary Host queries. With the example primary
+key, filtering by Group and Member alone can scan every inventory.
+
+Admission requires an unfiltered simple directed structural graph allowing
+self-edges, one instance table, one node table and one edge table with plain
+scalar coordinates. The original primary keys follow the definition order.
+A reverse edge index starts with scope, target and source. The original FKs must
+restrict changes and match the actual parents. Cascades on originals bypass
+row triggers. Additional storage roles, temporal views, source filters,
+all reflexive pairs and unsupported execution budgets retain reference execution.
+Missing or mismatched proofs prevent admission. Database errors still propagate.
+
+The instance lock lasts through the Host transaction. The journal adds work
+even for unenrolled writers, including imports. Measure that cost before
+deployment. A large affected component or long path can still require many
+visited pairs or SQL rounds. The journal does not bound work on that component.
+
+### Choosing the Host lookup
+
+When both endpoints are known within a graph, use the indexed scope and the
+two coordinates. The database can seek the original primary key directly.
+
+```csharp
+var edge = await db.Edges.SingleAsync(
+    e => e.Inventory == inventory && e.Group == group && e.Member == member,
+    cancellationToken);
+```
+
+If a lookup deliberately spans inventories, adding a scope predicate would
+change its meaning. For that workload consider an additional nonunique Host
+index with `modelBuilder.Entity<Edge>().HasIndex(e => new { e.Group, e.Member })`.
+Keep the existing uniqueness contract. In particular, `SingleAsync` still
+rejects multiple matches across inventories. Account for extra space and
+write maintenance before deploying the index.
+
+### Work per mutation
+
+The MariaDB journal performs the reverse and positive walks in one compound
+command after detecting a topology change. Each iteration checks its own
+row count and warnings before advancing. A rejected transition aborts the
+group. The command count no longer measures the number of frontier waves.
+Count visited rows, temporary storage and database time as well.
+
+For a typed local operation, Graph can reuse canonical principal rows only
+when the claimed address uses those same locked principals. The original
+must be the actual row found under that address or the verified insertion.
+The borrower does not own the rows. A different address retains the independent
+native comparisons. These proofs do not apply to arbitrary Host callbacks.

@@ -228,6 +228,11 @@ which Graph never commits, and report their net effect:
 await graph.Mutations().Edge(parentId, childId).RemoveAsync(cancellationToken);
 ```
 
+**Scope your own EF queries.** `InGraph(key)` scopes Graph operations. If you
+look up an edge directly through a `DbSet`, include the graph key alongside
+the endpoints. Omitting it can match another graph and cause a full table
+scan. See [edge lookups and indexes](docs/guides/migrations.md#edge-lookups-and-indexes).
+
 [Errors and failure information](docs/guides/errors.md) describes how to
 decide whether the transaction is still usable after a failed write.
 

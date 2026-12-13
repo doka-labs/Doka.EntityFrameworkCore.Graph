@@ -12,8 +12,11 @@ one-shot timing/GC samples do not justify a performance ranking or decision.
 These routes implement the retained comparisons V05, V06, V11 and V15.
 They do not establish a universal performance winner or change the public
 configuration contract. The internal immutable choices belong to the actual
-request and survive effective-budget resolution. Normal public requests use
-the retained reference paths and the existing proved journey reductions.
+request and survive effective-budget resolution. Eligible static, unfiltered and unbounded pair reachability and shortest
+path requests expand the smaller frontier. A first intersection while expanding
+a complete radius reaches the lower bound given by the two disjoint closed
+radii plus one edge. Arbitrary path discovery keeps its own ordering contract.
+Journey sessions can reuse a bounded complete profile under the same read view.
 There are no ambient algorithm switches, persistent query caches or exporter
 requirements.
 
