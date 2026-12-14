@@ -73,6 +73,10 @@
 
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="ProviderCyclicSelfPairTests.*.cs">
+      <DependentUpon>ProviderCyclicSelfPairTests.cs</DependentUpon>
+    </Compile>
+
     <Compile Update="NodeIndexes/ProviderNodeIndexTests.*.cs">
       <DependentUpon>ProviderNodeIndexTests.cs</DependentUpon>
     </Compile>

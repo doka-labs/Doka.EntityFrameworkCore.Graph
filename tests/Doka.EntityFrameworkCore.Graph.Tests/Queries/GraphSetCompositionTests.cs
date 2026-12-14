@@ -18,7 +18,7 @@ public sealed partial class GraphSetCompositionTests
         relation.Raw.Provider,
         "composition-test",
         [],
-        () => { },
+        _ => { },
         _ => GraphSupport.Supported,
         (_, _) => ValueTask.FromResult(relation),
         describe: () => relation);

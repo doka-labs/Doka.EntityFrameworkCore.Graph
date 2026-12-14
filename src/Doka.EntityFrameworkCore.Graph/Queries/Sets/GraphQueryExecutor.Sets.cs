@@ -5,6 +5,11 @@ namespace Doka.EntityFrameworkCore.Graph;
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal abstract partial class GraphQueryExecutor
 {
+    /// <summary>Rejects repeated result references on engines that cannot reopen their private result table.</summary>
+    internal virtual void RequireRepeatedReferences(
+        GraphBinding binding
+    ) { }
+
     internal GraphSupport QualifySet<TGraphKey, TNodeKey, TEdgeKey>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         SetQueryOperation operation

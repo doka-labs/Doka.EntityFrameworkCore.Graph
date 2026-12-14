@@ -28,7 +28,7 @@ public sealed partial class GraphSetCompositionTests
             rows.Provider,
             "cancelled-metadata",
             [],
-            () => validations++,
+            _ => validations++,
             _ => GraphSupport.Supported,
             (_, _) =>
             {

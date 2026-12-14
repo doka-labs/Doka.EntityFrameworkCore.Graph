@@ -124,6 +124,10 @@
   </ItemGroup>
 
   <ItemGroup Label="Topic partial nesting">
+    <Compile Update="Queries/GraphSelectedClosureTests.*.cs">
+      <DependentUpon>GraphSelectedClosureTests.cs</DependentUpon>
+    </Compile>
+
     <Compile Update="Mutations/GraphDirectHostBatchTests.*.cs">
       <DependentUpon>GraphDirectHostBatchTests.cs</DependentUpon>
     </Compile>

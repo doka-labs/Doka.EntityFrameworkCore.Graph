@@ -21,7 +21,7 @@ public sealed partial class GraphSetCompositionTests
             rows.Provider,
             "metadata-test",
             [],
-            () => { },
+            _ => { },
             _ => GraphSupport.Supported,
             (_, _) =>
             {

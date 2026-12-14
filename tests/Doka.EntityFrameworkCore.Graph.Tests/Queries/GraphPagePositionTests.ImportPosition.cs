@@ -18,7 +18,7 @@ public sealed partial class GraphPagePositionTests
             rows.Provider,
             "unsupported-binding",
             [expression],
-            () => { },
+            _ => { },
             _ => GraphSupport.Supported,
             (_, _) =>
             {

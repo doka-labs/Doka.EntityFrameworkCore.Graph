@@ -282,7 +282,18 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
             provider,
             root,
             expressions,
-            request.Binding.Validate,
+            repeated =>
+            {
+                request.Binding.Validate();
+
+                if (repeated)
+                {
+                    request
+                        .Binding
+                        .ResolveExecutor()
+                        .RequireRepeatedReferences(request.Binding.HostBinding);
+                }
+            },
             operation => request
                 .Binding
                 .ResolveExecutor()

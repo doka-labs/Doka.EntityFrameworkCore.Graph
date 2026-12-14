@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Proves cyclic pair completeness on either side of the session recursion limit.</summary>
-public sealed class GraphSelectedClosureTests
+public sealed partial class GraphSelectedClosureTests
 {
     private readonly GraphDatabaseFixture _fixture;
 

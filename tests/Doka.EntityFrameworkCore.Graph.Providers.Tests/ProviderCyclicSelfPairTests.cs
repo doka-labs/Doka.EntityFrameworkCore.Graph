@@ -1,7 +1,7 @@
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Verifies connection pairs that include a self pair only for a path of at least one edge.</summary>
-public sealed class ProviderCyclicSelfPairTests
+public sealed partial class ProviderCyclicSelfPairTests
 {
     private readonly ProviderDatabaseFixture _fixture;
 
