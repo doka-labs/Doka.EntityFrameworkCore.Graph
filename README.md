@@ -93,7 +93,7 @@ supported platforms and which versions receive fixes.
 | .NET | 10 |
 | EF Core | 10.0.16 and later 10.0 releases |
 | MariaDB | 10.11, 11.4, 11.8 and 12.3, primary target |
-| MySQL | 8.4 and 9.7; adjacency on 9.6 and later requires `innodb_native_foreign_keys=ON` |
+| MySQL | 8.4 and 9.7; multiple cascading paths to an edge on 9.6+ need [adjacency guards](docs/decisions/D-049-integrated-adjacency-reads-and-host-writes.md#mysql-foreign-key-handling) or native InnoDB keys |
 | PostgreSQL | 15, 16, 17, 18 and 19 |
 | SQLite | 3.46.1 or later, file and in-memory |
 | SQL Server | 2019, 2022 and 2025, secondary target with the qualified routes |

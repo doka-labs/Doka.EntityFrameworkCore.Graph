@@ -597,14 +597,32 @@ must keep FK and uniqueness checks enabled. Coordinate schema changes offline.
 | --- | --- |
 | MariaDB 10.11, 11.4, 11.8, 12.3 | Eligible mappings with ordinary EF migrations. Explicitly test the application's writer mix. |
 | MySQL 8.4 and 9.7 | Ordinary EF migrations with a separate candidate table during traversal. A wave reads each temporary relation once to respect [8.4](https://dev.mysql.com/doc/refman/8.4/en/temporary-table-problems.html) and [9.7](https://dev.mysql.com/doc/refman/9.7/en/temporary-table-problems.html) restrictions. |
-| PostgreSQL | The portable writer has no capture protocol for trigger functions, trigger state and row visibility. [TRUNCATE triggers](https://www.postgresql.org/docs/current/sql-createtrigger.html) are statement-level. Row triggers alone cannot prove complete coverage. |
-| SQLite | [REPLACE](https://www.sqlite.org/lang_conflict.html) can delete rows without firing delete triggers when recursive triggers are off. Even connection-local capture needs proof that trigger execution remains enabled throughout the callback. |
-| SQL Server | A port needs set-based trigger capture for all rows, a compatible [EF OUTPUT strategy](https://learn.microsoft.com/en-us/ef/core/providers/sql-server/misc) and a separately qualified transaction protocol. |
+| PostgreSQL | The transaction-local image journal includes bulk changes and [TRUNCATE](https://www.postgresql.org/docs/current/sql-createtrigger.html) visible in the protected final state. No trigger function or role change is required. |
+| SQLite | The image journal compares actual rows, including indirect deletions from [REPLACE](https://www.sqlite.org/lang_conflict.html) with recursive triggers disabled. |
+| SQL Server | The same image comparison supplies changed origins to iterative expansion. No trigger or [EF OUTPUT change](https://learn.microsoft.com/en-us/ef/core/providers/sql-server/misc) is required. Native verification requires an x64 server. |
 
-Use the ordinary comparison on other providers. The explicit MariaDB mapping
-is rejected on an unsupported engine. Graph never generates an inert journal
-as a substitute for complete capture. SafeMigrations 10.7.4
-rejects the required SQL during scaffolding. See the migration guide above.
+### Transaction-local image journal
+
+On PostgreSQL, SQLite and SQL Server, `PreferChangeJournal()` uses the
+existing rollback image and protected final rows for eligible structural
+deltas. Two native set differences select removed and added endpoint pairs
+before walking affected origins. These statements compare the entire
+selected instance. They need no extra migration objects, per-row trigger
+writes, second copy in the application or change-tracker notifications.
+`HasMappedChangeJournal` stays false because it reports migration ownership.
+
+Use this option to compare native set difference with the default grouped
+comparison on your actual data. The trigger-based crossover estimates
+above apply only to MariaDB and MySQL. The image journal still reads both
+inputs and the engine can allocate work space proportional to their size.
+It cannot provide a cost bound based only on the number of changed rows.
+
+Both endpoint joins must be valid on each side before physical keys can
+participate. The walks publish the corresponding principal values. Filters,
+unsupported domains, installed workspaces, explicit limits and unqualified
+images retain the exact comparison path. A strict MariaDB mapping still
+rejects other providers. See the [migration guide](../guides/migrations.md#automatic-change-journal)
+for the SafeMigrations 10.7.4 boundary on trigger DDL.
 
 For a simple edge with no required extra values, the typed operation takes
 the existing effect consumer and returns the mutation receipt.

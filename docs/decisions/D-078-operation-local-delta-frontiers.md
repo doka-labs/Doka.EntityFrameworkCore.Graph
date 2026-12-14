@@ -1,6 +1,6 @@
 ---
 id: D-078
-status: proposed
+status: implemented
 date: 2026-12-13
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
@@ -128,6 +128,8 @@ explicit old-view reconstruction and published edge sets keep their complete lay
 ### Decision History
 
 - 2026-12-13: Decision recorded with status proposed.
+- 2026-12-13: Status changed from proposed to accepted.
+- 2026-12-13: Status changed from accepted to implemented.
 
 ### Ordering a validated frontier
 

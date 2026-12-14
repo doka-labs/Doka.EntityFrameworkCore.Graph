@@ -12,6 +12,32 @@ All notable changes to this project are documented in this file. The format foll
   node, with the meaning it has for `ConnectionsFrom` and `ConnectionsTo`.
   Combining it with `IncludingSelfPairs()` throws `InvalidOperationException`.
 
+- Use [`ComposeGraph`](docs/guides/query-composition.md) to join a Host
+  query to a graph relation within the Graph execution scope.
+- `RemoveUsingHostAsync` coordinates cleanup of Host-owned edge features
+  before removing their edge. The callback shares the rollback boundary.
+- `PreferChangeJournal()` requests provider-managed capture for compatible
+  structural deltas. See [deployment and costs](docs/performance/scalability.md#optional-change-journal).
+- MySQL can use [cascade guards](docs/decisions/D-049-integrated-adjacency-reads-and-host-writes.md)
+  for dual-path adjacency on servers with SQL-layer foreign keys.
+
+### Changed
+
+- Allow additional [physical locator types](docs/support-and-qualification.md#mysql-and-mariadb-physical-keys)
+  for protected MySQL and MariaDB writes. The logical graph key is independent.
+- Restrict reachability comparison to affected origins for eligible groups
+  and batch verification of eligible mixed Host inserts.
+
+### Fixed
+
+- Respect incomplete EF discriminator mappings on MySQL and MariaDB even
+  when the root has no mapped subtypes. Structure validation reports a
+  missing endpoint instead of rejecting the entire validation request.
+- Keep SQLite delta expansion driven by the affected frontier instead of
+  repeatedly scanning the entire node population.
+- Resolve native workset dimensions consistently when the column type
+  specifies its size without a separate length annotation.
+
 ## [10.0.0-rc.2] - 2026-12-11
 
 ### Added

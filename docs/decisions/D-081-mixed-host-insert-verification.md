@@ -1,6 +1,6 @@
 ---
 id: D-081
-status: proposed
+status: implemented
 date: 2026-12-13
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
@@ -91,13 +91,16 @@ different payload shapes or multiple graph domains to the same batch.
 ### Decision History
 
 - 2026-12-13: Decision recorded with status proposed.
+- 2026-12-13: Status changed from proposed to accepted.
+- 2026-12-13: Status changed from accepted to implemented.
 
 ### Implementation References
 
 - [Admission](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphWriteProtection.HostBatch.cs)
 - [Verification](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphWriteProtection.HostBatch.Read.cs)
 - [Mixed tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Mutations/GraphDirectHostBatchTests.Mixed.cs)
+- [Host save and journal qualification](../performance/scalability.md#operation-shapes-and-limits)
 
 ### Sources
 
-- [Host save and journal qualification](../performance/scalability.md#operation-shapes-and-limits)
+- No external sources; repository evidence only.

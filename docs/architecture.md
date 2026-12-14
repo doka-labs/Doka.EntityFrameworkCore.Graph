@@ -136,6 +136,23 @@ flowchart LR
 4. The transition checks the persisted outputs and publishes the derived rows
    again; local changes maintain only their affected witnesses.
 
+### Removing an edge with Host-owned features
+
+Use `writer.Edge(key).RemoveUsingHostAsync(hostChange, cancellationToken)`
+inside the same Host transaction. Graph checks versions and locks the edge
+before invoking the callback once. An absent edge returns `AlreadyAbsent`
+without invoking the callback. The callback must leave the edge unchanged,
+withdraw its Host-owned feature rows and explicitly save tracked changes
+through `SaveGraphHostChangesAsync`. Do not replace the edge, including
+with a new row that has an identical stored image.
+
+Graph reads back the protected edge, rejects a missing or changed image,
+and checks for remaining Host-owned rows. It removes its own features and
+the original through the ordinary removal path, including adjacency,
+proofs and requested effects. The mutation boundary covers the callback
+and Graph writes together. The Host remains responsible for tracked state
+after rollback and for any external effects outside the transaction.
+
 ## Maintenance flow
 
 ```mermaid

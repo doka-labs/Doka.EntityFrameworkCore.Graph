@@ -1,6 +1,6 @@
 ---
 id: D-079
-status: proposed
+status: implemented
 date: 2026-12-13
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
@@ -140,6 +140,8 @@ still require the separate entity predicate.
 ### Decision History
 
 - 2026-12-13: Decision recorded with status proposed.
+- 2026-12-13: Status changed from proposed to accepted.
+- 2026-12-13: Status changed from accepted to implemented.
 
 ### Implementation References
 

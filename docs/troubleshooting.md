@@ -32,7 +32,7 @@ after Graph qualified it.
 **Symptom.** A call fails with the code [`OperationUnsupported`](https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/api/Doka.Graph.GraphErrorCode.html#Doka_Graph_GraphErrorCode_OperationUnsupported), for
 example when Graph rejects a SQLite connection with a message that the loaded
 SQLite library must be version 3.46.1 or later, or an adjacency call on MySQL
-9.6 or later with a message that it requires `innodb_native_foreign_keys=ON`.
+9.6 or later with an unsafe cascade layout.
 
 **Cause.** The requested combination of operation, options, mapping and
 provider has no qualified execution path, the loaded native library is older
@@ -45,8 +45,10 @@ use.
    [support and qualification](support-and-qualification.md#platform-matrix).
 2. For SQLite, load a library of version 3.46.1 or later, for example the one
    that `Microsoft.EntityFrameworkCore.Sqlite` brings.
-3. For adjacency on MySQL 9.6 or later, start the server with
-   `innodb_native_foreign_keys=ON`; the option is read only at startup
+3. For MySQL 9.6 or later with multiple cascading paths to an edge, call
+   `modelBuilder.UseMySqlGraphCascadeGuards()`, apply the EF migration and
+   check trigger visibility. Alternatively, keep the original layout and
+   start the server with `innodb_native_foreign_keys=ON`
    ([D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md#mysql-foreign-key-handling)).
 4. Otherwise choose a supported combination, for example another provider or
    fewer optional layers in the same call.

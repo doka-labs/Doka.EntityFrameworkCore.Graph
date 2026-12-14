@@ -26,7 +26,9 @@ and maintenance. One package serves both engines.
 The package targets `net10.0` and depends on `Doka.EntityFrameworkCore.Graph`,
 `Doka.EntityFrameworkCore.MySql` and `MySqlConnector`, which NuGet installs with
 it. The application needs a MariaDB or MySQL server of a supported version;
-adjacency storage on MySQL 9.6 and later requires `innodb_native_foreign_keys=ON`.
+on MySQL 9.6 and later, adjacency with multiple cascading foreign keys from
+one parent to an edge needs `modelBuilder.UseMySqlGraphCascadeGuards()` and
+the corresponding EF migration, or `innodb_native_foreign_keys=ON`.
 
 ```sh
 dotnet add package Doka.EntityFrameworkCore.Graph.MySql

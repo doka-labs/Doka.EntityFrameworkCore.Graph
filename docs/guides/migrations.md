@@ -145,8 +145,9 @@ modelBuilder.HasGraph<Membership>(graph =>
 ```
 
 This declaration is portable. MariaDB and MySQL use distinct migration SQL
-for supported mappings. PostgreSQL, SQLite and SQL Server use complete
-comparison without creating journal objects. A filtered source or an
+for supported mappings. PostgreSQL, SQLite and SQL Server can derive a
+[transaction-local journal](../performance/scalability.md#transaction-local-image-journal)
+from the protected images without installing schema objects. A filtered source or an
 incompatible key layout can also require complete comparison. Inspect
 `writer.HasMappedChangeJournal` before assuming migration ownership. A
 conflicting second owner is an error. For a strict MariaDB deployment use
