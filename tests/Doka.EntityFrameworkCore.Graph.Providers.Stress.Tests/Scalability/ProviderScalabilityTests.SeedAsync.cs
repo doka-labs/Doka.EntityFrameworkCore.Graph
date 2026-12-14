@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Stress.Tests;
 public sealed partial class ProviderScalabilityTests
 {
     /// <summary>Separates authoritative setup and public rebuild from read, local-write and Host-save costs.</summary>
-    [Theory(SkipTestWithoutData = true)]
+    [Theory(Explicit = true, SkipTestWithoutData = true)]
     [MemberData(nameof(Cases))]
     public async Task SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave(
         string target,

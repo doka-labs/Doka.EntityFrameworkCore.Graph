@@ -41,8 +41,13 @@ public sealed partial class ProviderVolatileProjectedInputTests
         var tag = "cancel-before-native-capture-" + target;
         var interceptor = new CancelCompilation(tag, canceled);
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+
+        // WHY: EF keys its shared provider cache by singleton interceptor identity. This interceptor
+        // holds a per-case cancellation source that must not be retained after the test.
         await using var host = database.CreateContext<VolatileContext>(options => new VolatileContext(
-            new DbContextOptionsBuilder<VolatileContext>(options).AddInterceptors(interceptor)
+            new DbContextOptionsBuilder<VolatileContext>(options)
+                .AddInterceptors(interceptor)
+                .EnableServiceProviderCaching(false)
                 .Options));
 
         await PrepareAsync(host, cancellationToken);

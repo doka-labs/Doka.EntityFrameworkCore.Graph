@@ -29,13 +29,14 @@ without range overrides or suppressed diagnostics.
 
 ```sh
 dotnet build Doka.EntityFrameworkCore.Graph.slnx --configuration Release
-dotnet test Doka.EntityFrameworkCore.Graph.slnx --configuration Release --no-build
+dotnet test --solution Doka.EntityFrameworkCore.Graph.slnx --configuration Release --no-build
 ```
 
-This runs every test project of the solution, including the stress and tooling
-projects described under [Test groups](#test-groups). To run only the ordinary
-functional, failure, ownership, rollback and small online rebuild cases, pass
-the ordinary test projects to `dotnet test --project` one at a time.
+The solution discovers every test project. With standard xUnit settings,
+Run All in Rider and the command above leave the stress and tooling workloads
+and explicit scale cases unexecuted. They can appear as skipped in the local
+report. Select a workload directly in Rider or use the commands under
+[Test groups](#test-groups) to execute it.
 
 The MySQL/MariaDB suite, consumer suite and NestedSet coexistence suite select
 MariaDB 12.3 when `DOKA_GRAPH_TEST_TARGET` is unset. This default belongs to
@@ -146,7 +147,7 @@ DOKA_GRAPH_MIGRATION_TARGET=mariadb123 dotnet test tests/Doka.EntityFrameworkCor
 
 `DOKA_GRAPH_MIGRATION_TARGET` accepts comma-separated existing native/portable
 aliases. `all` selects the six MySQL/MariaDB profiles, both SQLite forms, and
-PostgreSQL 15 through 18; it excludes secondary SQL Server. Explicit aliases
+PostgreSQL 15 through 19; it excludes secondary SQL Server. Explicit aliases
 select SQL Server on a supported x64 container host. The migration selector does
 not rewrite another suite's environment or change its native selection.
 
@@ -252,27 +253,29 @@ inference is implied by the provider's fixed-binary reader correction.
 
 ## Test groups
 
-Each test project runs completely in the jobs that select it; no case is marked
-explicit, so every result in a TRX file is a case that ran. The project decides
-what is checked, the workflow decides when it runs:
+The [shared test action](../.github/actions/run-tests/action.yml) passes
+`--explicit on` to xUnit in every selected project. This includes ordinary
+and explicit cases together. The release qualification still checks the TRX
+results. Never use `--explicit only` to qualify a mixed project.
 
 | Project | Checks | Runs |
 | --- | --- | --- |
 | Ordinary suites (`Doka.Graph.Tests`, `Doka.EntityFrameworkCore.Graph.Tests`, MySQL, consumer, coexistence, portable, migration and benchmark tests) | Product behavior, including the adjacency layout comparisons and the internal reference/candidate comparisons | Every pull request and release candidate, once per target |
 | `Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests`, `Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests` | Public operations on graphs with 10,000 and 100,000 edges, with exact results and no time thresholds | `.github/workflows/tests-stress.yml`, once per MySQL/MariaDB engine and PostgreSQL version; the provider cases select PostgreSQL only |
-| `Doka.EntityFrameworkCore.Graph.Tooling.Tests` | Container startup of the test fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | Every pull request that is not documentation-only, and the weekly CI run of `main` |
+| `Doka.EntityFrameworkCore.Graph.Tooling.Tests` | Container startup of the test fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | Every pull request that changes more than documentation, scheduled and manual CI, and release candidates |
 
 The release candidate runs `tests-stress.yml` and the tooling workflow too,
 because the release qualification requires results of every test project. Run
 one stress target locally:
 
 ```sh
-DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests --configuration Release --no-build
-DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests --configuration Release --no-build
+DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests --configuration Release --no-build -- --explicit on
+DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests --configuration Release --no-build -- --explicit on
 ```
 
-A target selection that finds no cases is not a successful run: the Microsoft
-Testing Platform fails an assembly without an executed test.
+A target selection that discovers no cases is a failed qualification.
+An assembly containing only unselected explicit cases can exit successfully
+with all cases skipped. Verify the executed counts in the TRX report.
 
 ## Benchmark execution and local packages
 
@@ -412,7 +415,7 @@ This distinction matters when collecting evidence from a slow Docker host.
 
 The startup checks of the tooling test project run one genuine entry point per fresh
 xUnit process: the portable PostgreSQL fixture, both benchmark database branches
-and each of the three console samples. All processes first require an empty
+and each of the four console samples. All processes first require an empty
 client cache. Samples execute their actual `Main` with no external-connection
 override. A deliberately premature builder exercises the same real provider
 startup and must be rejected specifically for its retained finite client timer.
@@ -425,7 +428,7 @@ these controls use the same test-only cache observation.
 Run them with the tooling test project:
 
 ```sh
-dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests --configuration Release --no-build
+dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests --configuration Release --no-build -- --explicit on
 ```
 
 The cases cover independent startup owners rather than duplicating the
@@ -472,6 +475,21 @@ The fixture does not fork those dependencies, patch private state, or silently
 retry operations to hide their outcomes. Public readiness timeout configuration
 does not disable these separate upstream boundaries. Driver, daemon and runner
 limits are not claimed to have disappeared.
+
+For coverage on a saturated Docker host, start one test module at a time.
+This keeps per-module case parallelism and the resource reaper enabled:
+
+```sh
+dotnet test --solution Doka.EntityFrameworkCore.Graph.slnx -c Release --no-build --max-parallel-test-modules 1 -- --coverlet
+```
+
+In Testcontainers 4.17.0, even calling
+[`GetAndStartDefaultAsync`](https://github.com/testcontainers/testcontainers-dotnet/blob/4.17.0/src/Testcontainers/Containers/ResourceReaper.cs#L110-L135)
+before creating any database uses the same
+[private handshake timer](https://github.com/testcontainers/testcontainers-dotnet/blob/4.17.0/src/Testcontainers/Containers/ResourceReaper.cs#L243-L264).
+The timer starts after the Ryuk container starts. A resource reaper initialization
+failure is an infrastructure failure. Serial module startup limits simultaneous
+handshakes but cannot extend this deadline. Keep the failed run visible.
 
 Primary implementation references: [Docker request options](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet.Handler.Abstractions/ClientOptions.cs),
 [request cancellation](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet/DockerClient.cs),

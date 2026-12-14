@@ -5,7 +5,7 @@ public sealed partial class ProviderScalabilityTests
     /// <summary>
     /// Explains exact first/continued adjacency source batches before their native roots are released.
     /// </summary>
-    [Theory(SkipTestWithoutData = true)]
+    [Theory(Explicit = true, SkipTestWithoutData = true)]
     [MemberData(nameof(ExplainTargets))]
     public async Task LongCountAsync_Adjacency100K_ReportsNativeFirstAndContinuedBatchPlans(
         string target

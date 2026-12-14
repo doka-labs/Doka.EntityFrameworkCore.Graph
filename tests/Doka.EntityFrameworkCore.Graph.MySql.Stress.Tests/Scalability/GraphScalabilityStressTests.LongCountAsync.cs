@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests;
 public sealed partial class GraphScalabilityStressTests
 {
     /// <summary>Explains first and continued source batches while their actual frontier still exists.</summary>
-    [Theory]
+    [Theory(Explicit = true)]
     [MemberData(nameof(ExplainCases))]
     public async Task LongCountAsync_NeighborScan_ReportsNativeFirstAndContinuedBatchPlans(
         string target,

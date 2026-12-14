@@ -16,7 +16,7 @@ public sealed class ProviderDockerStartupTests
     }
 
     /// <summary>The portable fixture initializes its first real PostgreSQL client before construction.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public async Task RunAsync_ProviderStartup_UsesTheUnlimitedClient()
     {
         // Arrange
@@ -35,7 +35,7 @@ public sealed class ProviderDockerStartupTests
     }
 
     /// <summary>The same actual startup check rejects a builder created before provider initialization.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public async Task RunAsync_PrematureBuilder_IsRejectedAfterRealProviderStartup()
     {
         // Arrange
@@ -55,7 +55,7 @@ public sealed class ProviderDockerStartupTests
     }
 
     /// <summary>The SCIM sample's actual console entry point configures its own first client.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public async Task RunAsync_ScimSampleStartup_UsesTheUnlimitedClient()
     {
         // Arrange
@@ -75,7 +75,7 @@ public sealed class ProviderDockerStartupTests
     }
 
     /// <summary>The family sample cannot inherit initialization from the SCIM sample's process.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public async Task RunAsync_FamilySampleStartup_UsesTheUnlimitedClient()
     {
         // Arrange
@@ -95,7 +95,7 @@ public sealed class ProviderDockerStartupTests
     }
 
     /// <summary>The routing sample exercises its console startup and full resource cleanup independently.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public async Task RunAsync_RoutingSampleStartup_UsesTheUnlimitedClient()
     {
         // Arrange
@@ -117,7 +117,7 @@ public sealed class ProviderDockerStartupTests
     /// <summary>
     /// The index consumer initializes the actual Docker client before constructing its first builder.
     /// </summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public async Task RunAsync_IndexSampleStartup_UsesTheUnlimitedClient()
     {
         // Arrange

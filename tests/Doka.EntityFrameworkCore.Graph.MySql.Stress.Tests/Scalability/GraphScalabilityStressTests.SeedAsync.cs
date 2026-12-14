@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests;
 public sealed partial class GraphScalabilityStressTests
 {
     /// <summary>Records actual same-session work for reads and both original-write entry points.</summary>
-    [Theory]
+    [Theory(Explicit = true)]
     [MemberData(nameof(Cases))]
     public async Task SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave(
         string target,

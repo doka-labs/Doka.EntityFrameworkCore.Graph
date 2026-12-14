@@ -4,7 +4,7 @@ public sealed partial class ProviderScalabilityTests
 {
     /// <summary>Preserves the model-key and observer contracts inside the fixture-owned native service root.</summary>
     /// <param name="target">The selected real PostgreSQL profile.</param>
-    [Theory(SkipTestWithoutData = true)]
+    [Theory(Explicit = true, SkipTestWithoutData = true)]
     [MemberData(nameof(ExplainTargets))]
     public async Task GetService_OwnedServices_ReuseEqualModelsAndSeparateDirectFromAdjacency(
         string target
