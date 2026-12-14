@@ -113,7 +113,11 @@ internal abstract partial class GraphRelationalMutationExecutor
                                 .ConfigureAwait(false);
 
                         await consume(
-                                new GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>(receipt, reachable, changes),
+                                new GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>(
+                                    receipt,
+                                    reachable,
+                                    changes,
+                                    lifetime),
                                 callbackCancellationToken)
                             .ConfigureAwait(false);
                     }

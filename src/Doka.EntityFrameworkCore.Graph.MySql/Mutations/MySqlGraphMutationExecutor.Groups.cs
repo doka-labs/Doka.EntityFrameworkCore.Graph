@@ -113,18 +113,14 @@ internal sealed partial class MySqlGraphMutationExecutor
                         cancellationToken)
                     .ConfigureAwait(false);
 
-                if (scope.Journal is null
+                // WHY: The first range check can sample transaction activity and inspect
+                // the complete source layout together. Never lend that sample to a child.
+                scope.BatchSourceInventory = scope.Journal is null
                     && scope.Execution is
                     {
                         Observations: null, RemainingTransitions: null, RemainingRetainedRecords: null,
                         HasElapsedTimeLimit: false,
-                    })
-                {
-                    await scope
-                        .GetNativeTableFactsCache()
-                        .ObserveSourcesAsync(null, cancellationToken)
-                        .ConfigureAwait(false);
-                }
+                    };
             }
 
             _inspection = await MySqlGraphWriteProtection
@@ -150,7 +146,7 @@ internal sealed partial class MySqlGraphMutationExecutor
             if (CaptureDirect)
             {
                 _direct = await MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
-                    .OpenAsync(OperationBinding, scope, cancellationToken)
+                    .OpenAsync(OperationBinding, scope, cancellationToken, allowBuffer: _delta is not null)
                     .ConfigureAwait(false);
 
                 group.AttachDirect(_direct);
@@ -185,7 +181,11 @@ internal sealed partial class MySqlGraphMutationExecutor
             var direct = _direct is null
                 ? null
                 : await _direct
-                    .PublishAsync(group.ValidateEffects, group.EffectLifetime, cancellationToken)
+                    .PublishAsync(
+                        group.ValidateEffects,
+                        group.EffectLifetime,
+                        _capture is { RequiresCombinedTable: true },
+                        cancellationToken)
                     .ConfigureAwait(false);
 
             var receipt = group.Receipt;
@@ -202,7 +202,9 @@ internal sealed partial class MySqlGraphMutationExecutor
                             new GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>(
                                 receipt,
                                 reachability,
-                                direct),
+                                direct,
+                                group.EffectLifetime,
+                                CombinedReader(receipt)),
                             cancellationToken)
                         .ConfigureAwait(false);
 
@@ -235,6 +237,26 @@ internal sealed partial class MySqlGraphMutationExecutor
             }
 
             return receipt;
+        }
+
+        private Func<CancellationToken, Task<GraphMutationSnapshot<TGraphKey, TNodeKey, TEdgeKey>>>? CombinedReader(
+            GraphGroupReceipt receipt
+        )
+        {
+            if (_capture?.PublishedJournalTable is not { } pairs
+                || _direct?.PublishedScalarTable is not { } edges)
+            {
+                return null;
+            }
+
+            // WHY: PublishedScalarTable proves the exact closed generic types. Specializing the reader
+            // avoids boxing a simple edge key on every row of a large import.
+            return MySqlGraphCombinedEffects.Bind<TGraphKey, TNodeKey, TEdgeKey>(
+                _direct.Scope,
+                OperationBinding.Graph,
+                receipt,
+                pairs,
+                edges);
         }
 
         public override async ValueTask DisposeAsync()

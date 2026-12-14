@@ -9,7 +9,8 @@ internal sealed partial class MySqlGraphRuntimeFacts
     internal static async ValueTask<(bool Active, string? Database)> ReadTransactionStateAsync(
         MySqlGraphSessionLease lease,
         GraphExecutionScope execution,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Action<MySqlGraphRuntimeFacts>? onMariaDbEntry = null
     )
     {
         var access = new Access(lease, execution);
@@ -20,12 +21,21 @@ internal sealed partial class MySqlGraphRuntimeFacts
 
         try
         {
-            var dispatched = await ReadTransactionMetadataAsync(lease, execution, cancellationToken)
-                .ConfigureAwait(false);
+            var dispatched = onMariaDbEntry is null
+                ? await ReadTransactionMetadataAsync(lease, execution, cancellationToken)
+                    .ConfigureAwait(false)
+                : await MySqlGraphCommand
+                    .ReadNativeMetadataAsync(
+                        lease,
+                        execution,
+                        $"{MariaDbTransactionStateSql}, VERSION(), @@innodb_page_size",
+                        [],
+                        cancellationToken)
+                    .ConfigureAwait(false);
 
             reader = dispatched.Reader;
             var data = MySqlGraphNativeMetadataReader.RequireNativeProjection(dispatched.NativeReader);
-            state = await ReadTransactionStateRowAsync(data, cancellationToken)
+            state = await ReadTransactionStateRowAsync(data, cancellationToken, onMariaDbEntry)
                 .ConfigureAwait(false);
 
             access.Validate(cancellationToken);
@@ -299,9 +309,11 @@ internal sealed partial class MySqlGraphRuntimeFacts
         }
     }
 
-    private static async ValueTask<(bool Active, string? Database)> ReadTransactionStateRowAsync(
+    /// <summary>Validates one native activity result, including the absence of a second row.</summary>
+    internal static async ValueTask<(bool Active, string? Database)> ReadTransactionStateRowAsync(
         DbDataReader reader,
-        CancellationToken cleanupCancellationToken
+        CancellationToken cleanupCancellationToken,
+        Action<MySqlGraphRuntimeFacts>? onMariaDbEntry = null
     )
     {
         if (!await reader
@@ -327,6 +339,20 @@ internal sealed partial class MySqlGraphRuntimeFacts
         var database = reader.IsDBNull(1)
             ? null
             : reader.GetString(1);
+
+        if (active && onMariaDbEntry is not null)
+        {
+            var facts = new MySqlGraphRuntimeFacts(reader.GetString(2), database, reader.GetInt64(3));
+
+            if (!facts.IsMariaDb)
+            {
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.QualificationUndetermined,
+                    "The native entry profile disagrees with the server handshake.");
+            }
+
+            onMariaDbEntry(facts);
+        }
 
         if (await reader
             .ReadAsync(cleanupCancellationToken)

@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Builds native set transitions over the transaction's current edges and first-touch images.</summary>
-internal sealed class MySqlGraphJournalWalk
+internal sealed partial class MySqlGraphJournalWalk
 {
     private const int Origins = 2;
     private const int Old = (int)GraphDirectEdgeChangeKind.Removed;
@@ -128,32 +128,6 @@ internal sealed class MySqlGraphJournalWalk
             {statement};
             SET dg_rows = ROW_COUNT(), dg_warnings = @@warning_count;
             SELECT IF(dg_warnings = 0, dg_rows, -1);
-        END
-        """;
-
-    // WHY: Run both finite frontiers on the server. Each insertion must prove its own
-    // warning count before the next statement can replace the diagnostics area.
-    internal string Traverse(
-        string projection
-    ) => $"""
-        BEGIN NOT ATOMIC
-            DECLARE dg_depth BIGINT DEFAULT 0;
-            DECLARE dg_rows BIGINT;
-            DECLARE dg_warnings BIGINT;
-            REPEAT
-                {Predecessors};
-                {VerifyWave}
-            UNTIL dg_rows = 0 END REPEAT;
-            SET dg_depth = 0;
-            {Expand(first: true)};
-            {VerifyWave}
-            WHILE dg_rows > 0 DO
-                {Expand(first: false)};
-                {VerifyWave}
-            END WHILE;
-            {projection};
-            {VerifyWave}
-            SELECT dg_rows;
         END
         """;
 

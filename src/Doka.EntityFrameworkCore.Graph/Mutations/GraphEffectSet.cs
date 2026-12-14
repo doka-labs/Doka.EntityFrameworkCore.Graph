@@ -6,16 +6,26 @@ namespace Doka.EntityFrameworkCore.Graph;
 public sealed class GraphEffectSet<T>
 {
     private readonly GraphEffectLifetime? _lifetime;
+    private readonly Func<CancellationToken, Task>? _prepare;
     private readonly IQueryable<T> _query;
+
     private readonly GraphQueryRelation<T> _relation;
+
+    // WHY: Only uncomposed reads can use proved rows. Where and Select must retain native
+    // comparison, translation errors, and provider-specific projection behavior.
+    private readonly IReadOnlyList<T>? _rows;
     private readonly Action<CancellationToken> _validate;
 
     internal GraphEffectSet(
         GraphQueryRelation<T> relation,
         Action<CancellationToken> validate,
-        GraphEffectLifetime? lifetime = null
+        GraphEffectLifetime? lifetime = null,
+        IReadOnlyList<T>? rows = null,
+        Func<CancellationToken, Task>? prepare = null
     )
     {
+        _prepare = prepare;
+        _rows = rows;
         _relation = relation;
         _lifetime = lifetime;
         _query = relation.Query;
@@ -35,7 +45,7 @@ public sealed class GraphEffectSet<T>
         Validate(CancellationToken.None);
         ArgumentNullException.ThrowIfNull(predicate);
 
-        return new GraphEffectSet<T>(_relation.Where(predicate), _validate, _lifetime);
+        return new GraphEffectSet<T>(_relation.Where(predicate), _validate, _lifetime, prepare: _prepare);
     }
 
     /// <summary>Projects effects without materializing the source relation.</summary>
@@ -52,7 +62,7 @@ public sealed class GraphEffectSet<T>
         Validate(CancellationToken.None);
         ArgumentNullException.ThrowIfNull(selector);
 
-        return new GraphEffectSet<TResult>(_relation.Select(selector), _validate, _lifetime);
+        return new GraphEffectSet<TResult>(_relation.Select(selector), _validate, _lifetime, prepare: _prepare);
     }
 
     /// <summary>Returns an owned exact result list.</summary>
@@ -92,6 +102,19 @@ public sealed class GraphEffectSet<T>
     )
     {
         Validate(cancellationToken);
+        if (_rows is not null)
+        {
+            return _rows.Count;
+        }
+
+        if (_prepare is not null)
+        {
+            await _prepare(cancellationToken)
+                .ConfigureAwait(false);
+
+            Validate(cancellationToken);
+        }
+
         var result = _lifetime is { } lifetime
             ? await lifetime
                 .TrackAsync(_query.LongCountAsync(cancellationToken), cancellationToken)
@@ -119,6 +142,34 @@ public sealed class GraphEffectSet<T>
     {
         Validate(cancellationToken);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumRows);
+        if (_rows is not null)
+        {
+            for (var offset = 0; offset < _rows.Count;)
+            {
+                var count = Math.Min(maximumRows, _rows.Count - offset);
+                var copy = new T[count];
+
+                for (var index = 0; index < count; index++)
+                {
+                    copy[index] = _rows[offset++];
+                }
+
+                Validate(cancellationToken);
+                yield return copy;
+                Validate(cancellationToken);
+            }
+
+            yield break;
+        }
+
+        if (_prepare is not null)
+        {
+            await _prepare(cancellationToken)
+                .ConfigureAwait(false);
+
+            Validate(cancellationToken);
+        }
+
         var batch = new List<T>(maximumRows);
 
         var native = _query

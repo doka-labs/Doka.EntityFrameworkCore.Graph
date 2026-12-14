@@ -664,11 +664,16 @@ public sealed partial class GraphJournalTests
 
             Assert.Contains("BEGIN NOT ATOMIC", traversal.Sql, StringComparison.Ordinal);
             Assert.Contains("SELECT dg_rows", traversal.Sql, StringComparison.Ordinal);
+
+            // WHY: A star and a general walk have different transitions. Each transition
+            // must still check its own diagnostics before another statement can replace them.
             Assert.Equal(
-                4,
+                traversal.Sql.Split("ROW_COUNT()")
+                    .Length,
                 traversal.Sql.Split("@@warning_count")
-                    .Length
-                - 1);
+                    .Length);
+
+            Assert.Contains("SIGNAL SQLSTATE", traversal.Sql, StringComparison.Ordinal);
 
             Assert.Contains("FORCE INDEX", traversal.Sql, StringComparison.Ordinal);
         }

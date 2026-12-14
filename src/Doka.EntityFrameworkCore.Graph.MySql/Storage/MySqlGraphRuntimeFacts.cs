@@ -8,7 +8,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// </summary>
 internal sealed partial class MySqlGraphRuntimeFacts
 {
-    private const string MariaDbTransactionStateSql = "SELECT @@in_transaction, DATABASE()";
+    internal const string MariaDbTransactionStateSql = "SELECT @@in_transaction, DATABASE()";
 
     private const string MySqlInactiveTransactionStateSql =
         "SELECT CASE WHEN @@autocommit = 1 THEN FALSE ELSE NULL END, DATABASE()";

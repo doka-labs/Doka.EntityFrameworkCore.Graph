@@ -43,13 +43,25 @@ internal sealed partial class MySqlGraphMutationScope
             lease.BindMutationBoundary(facts);
             scope.EnterNativeFrame();
 
+            // WHY: Only stable server facts share the entry probe. Check transaction activity
+            // and the current database again before locks and at the final boundary.
+            var combine = lease.NativeConnection.ServerVersion.Contains("MariaDB", StringComparison.OrdinalIgnoreCase)
+                && (binding.Context.Model.FindAnnotation(MySqlGraphJournalDefinition.AnnotationName) is not null
+                    || MySqlGraphJournalDefinition.Find(binding.Context) is not null
+                    || MySqlGraphJournalDefinition.Supports(binding.Descriptor));
+
+            MySqlGraphRuntimeFacts? runtimeFacts = null;
             var entry = await MySqlGraphRuntimeFacts
                 .ReadTransactionStateAsync(
                     lease,
                     execution,
-                    cancellationToken)
+                    cancellationToken,
+                    combine
+                        ? value => runtimeFacts = value
+                        : null)
                 .ConfigureAwait(false);
 
+            scope._runtimeFacts = runtimeFacts;
             facts.EntryTransactionActive = entry.Active;
             lease.HostProofAuthority?.ObserveActivity(entry.Active);
             scope.ValidateAddress(entry.Database);

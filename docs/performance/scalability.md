@@ -588,6 +588,52 @@ requires no expansion. Otherwise the walk and the final projection run in
 one compound statement. Each transition checks its own diagnostics and the
 last receipt counts only projected rows. MySQL keeps separate wave tables.
 
+On MariaDB, journal entry reads the version and page size alongside transaction
+activity. Compatible admission checks share a catalog read. Later transaction
+and database checks stay independent. Small walks and their published deltas
+share a temporary table with disjoint row tags. With more than eight physical
+events and work to expand, a separate result table keeps bulk reads away
+from intermediate rows. This choice never limits the number of effects.
+
+For pure edge insertions or pure edge deletions with a common source or a
+common target, MariaDB can use the graph without those edges as a baseline.
+Every new positive path has a first and a last changed edge. The common
+endpoint lets one changed edge connect the unchanged prefix and suffix,
+even for a cycle. Graph excludes pairs already connected in the baseline.
+Deletion uses the same difference with the states reversed. Other event
+shapes retain the general comparison.
+
+For eligible scalar string keys the final MariaDB command can return up to
+eight reachability changes alongside its receipt. Plain reads can use those
+rows directly. Filters and projections still use the native relation. An
+empty direction needs no unfiltered read when the receipt proves emptiness.
+
+For qualifying MariaDB and MySQL groups requesting both kinds of effects,
+up to eight direct changes with scalar variable-length string keys can stay
+in the existing operation buffer. Plain reads and counts use owned copies
+or their exact length. A filter or projection still runs in SQL with the
+original column mappings and creates the native relation on first use.
+
+One verified Host batch can lend its canonical endpoint
+array to the direct reader. This requires an empty direct relation, the
+unmetered scalar mapping and at most 2,048 pairs containing at most 32,768
+UTF-16 code units in total. Only the requested batch becomes typed changes.
+An additional direct operation drains the retained pairs first, preserving
+their operation index. Composition also materializes the native relation
+before the first SQL read. A mixed journal result requiring both directions
+on the server also keeps direct changes there for the combined reader.
+A proved empty direction leaves at most one pair query for a plain read.
+Larger inputs use bounded database batches.
+The limits affect storage only. The callback lifetime and the full
+reachability comparison remain unchanged.
+
+For identical ASCII scope operands in a verified Host batch, the protected
+non-null utf8mb4 VARCHAR mapping without conversion proves equality. Other
+spellings still use the server comparison. Eligible MariaDB groups can read
+stable server facts at entry and combine the next transaction activity check
+with source inventory. Host children and finalization still check activity
+independently.
+
 Measure small additions and removals separately. Include the Host save,
 the requested effects and workspace cleanup. A lower command count reduces
 network latency but cannot eliminate the cost of checking unrelated edges
@@ -655,6 +701,16 @@ var receipt = await capture.AddEdgeAsync(source, target, ConsumeAsync, cancellat
 ```
 
 Use `RemoveEdgeAsync` for deletion or `ExecuteAsync` for an open callback.
+
+Inside the consumer, `var snapshot = await effects.ReadAllAsync(cancellationToken);`
+materializes the requested sets in memory. The receipt and owned lists
+survive the callback, including if the Host later rolls back. An omitted
+set is null and a requested set without changes is empty. Eligible MariaDB
+groups with separate private pair and direct tables can read added pairs,
+removed pairs and direct changes in one command. Other groups read the
+requested sets individually. Prefer the individual batch readers for
+unbounded results or when only part of the output is needed.
+
 Include the scope in Host lookup predicates when the business key includes
 it. Graph cannot rewrite arbitrary Host queries. With the example primary
 key, filtering by Group and Member alone can scan every inventory.

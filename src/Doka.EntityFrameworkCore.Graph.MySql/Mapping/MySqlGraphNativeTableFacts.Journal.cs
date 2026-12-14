@@ -49,10 +49,14 @@ internal static partial class MySqlGraphNativeTableFacts
             return result;
         }
 
+        // WHY: Keep dispatch, native observation ownership and exception-safe disposal in one
+        // state machine. Only the result decoder needs to know the shape of the activity prefix.
         /// <summary>Shares the three source inventories only under this transaction's metadata locks.</summary>
-        internal async Task ObserveSourcesAsync(
+        /// <returns>True only when this command also proved fresh range activity.</returns>
+        internal async Task<bool> ObserveSourcesAsync(
             MySqlGraphJournalLease? journal,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            GraphBinding? rangeBinding = null
         )
         {
             journal?.Validate(_scope);
@@ -60,7 +64,7 @@ internal static partial class MySqlGraphNativeTableFacts
             {
                 // WHY: A previously observed source retains its actual receipt. Ordinary per-table
                 // qualification will fill any missing entries without replacing earlier evidence.
-                return;
+                return false;
             }
 
             var owner = new MySqlGraphNativeMetadataReader(_scope);
@@ -72,12 +76,12 @@ internal static partial class MySqlGraphNativeTableFacts
             if (journal is null
                 && !facts.IsMariaDb)
             {
-                return;
+                return false;
             }
 
             if (SourceLayout.Resolve(_scope.Binding.Descriptor, journal) is not { } mapping)
             {
-                return;
+                return false;
             }
 
             RequireCatalogProfile(facts);
@@ -92,6 +96,16 @@ internal static partial class MySqlGraphNativeTableFacts
                 ?? throw Unqualified("Group qualification requires the existing text mapping.");
 
             var sql = mapping.Inventory(facts, journal is not null, owner.Context.GetService<ISqlGenerationHelper>());
+            if (rangeBinding is not null)
+            {
+                // WHY: Inspect the original transaction before the catalog result sets. A cached
+                // inventory must never be treated as evidence of current session activity.
+                sql = $"""
+                    {MySqlGraphRuntimeFacts.MariaDbTransactionStateSql};
+                    {sql}
+                    """;
+            }
+
             RelationalDataReader? reader = null;
             Exception? failure = null;
             Dictionary<StoreObjectIdentifier, Observation> observed = new(3);
@@ -111,38 +125,18 @@ internal static partial class MySqlGraphNativeTableFacts
                 reader = result.Reader;
                 var data = MySqlGraphNativeMetadataReader.RequireNativeProjection(result.NativeReader);
 
-                if (journal is null
-                    && data.FieldCount == 1)
-                {
-                    // WHY: A noncanonical or absent installation uses ordinary per-table diagnostics.
-                    // Do not publish any fact or bypass any physical read on this branch.
-                    if (!await data
-                            .ReadAsync(cancellationToken)
-                            .ConfigureAwait(false)
-                        || data.GetInt32(0) != 0
-                        || await data
-                            .ReadAsync(cancellationToken)
-                            .ConfigureAwait(false)
-                        || await data
-                            .NextResultAsync(cancellationToken)
-                            .ConfigureAwait(false))
-                    {
-                        throw Unqualified("The source preflight returned an unexpected result.");
-                    }
-                }
-                else
-                {
-                    await ReadInventoryAsync(
-                            data,
-                            owner,
-                            facts,
-                            mapping,
-                            observed,
-                            indexes,
-                            columns,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
+                await ReadInventoryAsync(
+                        data,
+                        owner,
+                        facts,
+                        mapping,
+                        observed,
+                        indexes,
+                        columns,
+                        journal is null,
+                        rangeBinding,
+                        cancellationToken)
+                    .ConfigureAwait(false);
 
                 observation.RequireScalarCurrent(_scope, cancellationToken);
             }
@@ -161,7 +155,7 @@ internal static partial class MySqlGraphNativeTableFacts
 
             if (observed.Count == 0)
             {
-                return;
+                return false;
             }
 
             if (_invalidated || _tables is not null)
@@ -175,6 +169,8 @@ internal static partial class MySqlGraphNativeTableFacts
             _tables = observed;
             _nativeCatalogQualified = true;
             facts.RetainProtectedEngines(observed.Keys);
+
+            return rangeBinding is not null;
         }
 
         private async Task ReadInventoryAsync(
@@ -185,9 +181,53 @@ internal static partial class MySqlGraphNativeTableFacts
             Dictionary<StoreObjectIdentifier, Observation> observed,
             Dictionary<StoreObjectIdentifier, List<IndexFact>> indexes,
             Dictionary<Address, Coordinate> columns,
+            bool allowFallback,
+            GraphBinding? rangeBinding,
             CancellationToken cancellationToken
         )
         {
+            if (rangeBinding is not null)
+            {
+                if (data.FieldCount != 2)
+                {
+                    throw Unqualified("The native transaction activity projection is incomplete.");
+                }
+
+                var state = await MySqlGraphRuntimeFacts
+                    .ReadTransactionStateRowAsync(data, cancellationToken)
+                    .ConfigureAwait(false);
+
+                MySqlGraphWriteProtection.ValidateRangeState(_scope, rangeBinding, state, cancellationToken);
+                if (!await data
+                    .NextResultAsync(cancellationToken)
+                    .ConfigureAwait(false))
+                {
+                    throw Unqualified("The protected source inventory is missing after the activity probe.");
+                }
+            }
+
+            if (allowFallback
+                && data.FieldCount == 1)
+            {
+                // WHY: A noncanonical or absent installation uses ordinary per-table diagnostics.
+                // Do not publish any fact or bypass any physical read on this branch.
+                if (!await data
+                        .ReadAsync(cancellationToken)
+                        .ConfigureAwait(false)
+                    || data.GetInt32(0) != 0
+                    || await data
+                        .ReadAsync(cancellationToken)
+                        .ConfigureAwait(false)
+                    || await data
+                        .NextResultAsync(cancellationToken)
+                        .ConfigureAwait(false))
+                {
+                    throw Unqualified("The source preflight returned an unexpected result.");
+                }
+
+                return;
+            }
+
             while (await data
                 .ReadAsync(cancellationToken)
                 .ConfigureAwait(false))

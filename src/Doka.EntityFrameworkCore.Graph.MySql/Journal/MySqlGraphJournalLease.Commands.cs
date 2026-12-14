@@ -48,72 +48,36 @@ internal sealed partial class MySqlGraphJournalLease
         CancellationToken cancellationToken
     ) => ReadScalarAsync(sql, static row => checked((int)row.GetInt64(0)), cancellationToken, parameters);
 
-    private async ValueTask<T?> ReadScalarAsync<T>(
+    /// <summary>Classifies all observed events in the same command that establishes the roots.</summary>
+    internal ValueTask<MySqlGraphJournalSeed> SeedAsync(
+        string sql,
+        IReadOnlyList<MySqlGraphParameter> parameters,
+        CancellationToken cancellationToken
+    ) => ReadScalarAsync(
+        sql,
+        static row => new MySqlGraphJournalSeed(
+            checked((int)row.GetInt64(0)),
+            row.GetInt64(1),
+            row.GetInt32(2),
+            row.GetInt32(3)),
+        cancellationToken,
+        parameters,
+        expectedColumns: 4);
+
+    private ValueTask<T?> ReadScalarAsync<T>(
         string sql,
         Func<MySqlDataReader, T> read,
         CancellationToken cancellationToken,
-        IReadOnlyList<MySqlGraphParameter>? parameters = null
+        IReadOnlyList<MySqlGraphParameter>? parameters = null,
+        int expectedColumns = 1
     )
     {
         if (parameters is not null)
         {
-            // WHY: Prove the write boundary before reserving the scalar reader. Its reservation
-            // excludes further effects, including reentrant commands during disposal.
             Validate(_frame);
-            _frame.RequireEffectBoundary();
         }
 
-        using var observation = _frame.BeginNativeScalarObservation(cancellationToken);
-        RelationalDataReader? reader = null;
-        Exception? failure = null;
-        T? value = default;
-
-        try
-        {
-            // WHY: Admission reads immutable catalog text. The write phase must also bind typed
-            // graph keys and operation values once, under the active effect boundary.
-            var result = parameters is null
-                ? await MySqlGraphCommand
-                    .ReadNativeMetadataAsync(_frame.Lease, _frame.Execution, sql, [], cancellationToken)
-                    .ConfigureAwait(false)
-                : await MySqlGraphCommand
-                    .ReadProtectionAsync(_frame.Lease, _frame.Execution, sql, parameters, cancellationToken)
-                    .ConfigureAwait(false);
-
-            reader = result.Reader;
-            if (result.NativeReader is not { } native
-                || !await native
-                    .ReadAsync(cancellationToken)
-                    .ConfigureAwait(false)
-                || native.FieldCount != 1)
-            {
-                throw Invalid("No native journal qualification result was available.");
-            }
-
-            value = read(native);
-            if (await native
-                    .ReadAsync(cancellationToken)
-                    .ConfigureAwait(false)
-                || await native
-                    .NextResultAsync(cancellationToken)
-                    .ConfigureAwait(false))
-            {
-                throw Invalid("The journal proof returned multiple rows.");
-            }
-        }
-        catch (Exception primary)
-        {
-            failure = primary;
-        }
-
-        GraphReadCleanup.Throw(
-            await GraphReadCleanup
-                .CaptureAsync(reader, failure)
-                .ConfigureAwait(false));
-
-        _frame.Validate(cancellationToken);
-
-        return value;
+        return MySqlGraphNativeReceipt.ReadAsync(_frame, sql, read, cancellationToken, parameters, expectedColumns);
     }
 
     /// <summary>Registers a connection-local capture after the group rollback marker is established.</summary>

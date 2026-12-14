@@ -134,13 +134,29 @@ internal sealed partial class MySqlGraphWriteProtection
 
     private Task RequireRangeIsolationAsync(
         CancellationToken cancellationToken
-    ) => RequireRangeIsolationAsync(Frame, _binding, cancellationToken);
+    )
+    {
+        var initial = _acquisitionKind is AcquisitionKind.Inspection
+            && _sourceGuard is null
+            && Frame.LocalScopeOwner is null;
+
+        return RequireRangeIsolationAsync(
+            Frame,
+            _binding,
+            cancellationToken,
+            initial
+                ? Frame.Journal
+                : null,
+            initial && Frame.BatchSourceInventory);
+    }
 
     /// <summary>Checks the existing qualified native range-isolation contract on a borrowed frame.</summary>
     internal static async Task RequireRangeIsolationAsync(
         MySqlGraphMutationScope scope,
         GraphBinding binding,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        MySqlGraphJournalLease? journal = null,
+        bool batchSourceInventory = false
     )
     {
         var transaction = scope.Lease.Connection.CurrentTransaction?.GetDbTransaction();
@@ -157,6 +173,17 @@ internal sealed partial class MySqlGraphWriteProtection
         // WHY: The pinned native driver issues SET TRANSACTION REPEATABLE READ for Unspecified
         // and Snapshot too. Its transaction property retains the requested enum, unlike that SQL.
         // A mutable session default is not evidence of the already-started transaction's isolation.
+        // WHY: Journal admission already owns the metadata locks. Ordinary groups take
+        // them inside the inventory command. Both require a fresh activity result first.
+        if ((batchSourceInventory || journal is { Definition.IsMySql: false })
+            && await scope
+                .GetNativeTableFactsCache()
+                .ObserveSourcesAsync(journal, cancellationToken, binding)
+                .ConfigureAwait(false))
+        {
+            return;
+        }
+
         var state = await MySqlGraphRuntimeFacts
             .ReadTransactionStateAsync(
                 scope.Lease,
@@ -164,6 +191,17 @@ internal sealed partial class MySqlGraphWriteProtection
                 cancellationToken)
             .ConfigureAwait(false);
 
+        ValidateRangeState(scope, binding, state, cancellationToken);
+    }
+
+    /// <summary>Applies identical range requirements to standalone and batched native observations.</summary>
+    internal static void ValidateRangeState(
+        MySqlGraphMutationScope scope,
+        GraphBinding binding,
+        (bool Active, string? Database) state,
+        CancellationToken cancellationToken
+    )
+    {
         binding.ReferenceProvider.ValidateExecutionAddress(
             binding.ReferenceDomain.StoreAddress,
             scope.Lease.NativeConnection,
@@ -291,10 +329,14 @@ internal sealed partial class MySqlGraphWriteProtection
                 throw Invariant("The journal belongs to another graph instance.");
             }
 
-            await Frame
-                .GetNativeTableFactsCache()
-                .ObserveSourcesAsync(journal, cancellationToken)
-                .ConfigureAwait(false);
+            if (journal.Definition.IsMySql)
+            {
+                // WHY: MySQL qualifies activity with its own savepoint protocol before this read.
+                await Frame
+                    .GetNativeTableFactsCache()
+                    .ObserveSourcesAsync(journal, cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
             var instance = Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Instance);
             await SourceWitnesses

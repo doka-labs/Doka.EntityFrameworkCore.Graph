@@ -9,25 +9,28 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
 // offers only DisposeAsync.
 /// <summary>Stages requested direct events in bounded batches with the shared native result domains.</summary>
-internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
+internal sealed partial class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
     : IMySqlGraphDirectEffects, IMySqlGraphHostChangePublisher, IAsyncDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
     private const int BatchSize = 128;
+    private const int InlineLimit = 8;
 
     private readonly GraphMutationBinding<TGraphKey> _binding;
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
-    private readonly List<object?[]> _buffer = new(BatchSize);
+    private readonly List<object?[]> _buffer = new(InlineLimit);
     private readonly string[] _columns;
     private readonly GraphKeyDescriptor? _edges;
     private readonly GraphKeyDescriptor _nodes;
     private readonly MySqlGraphSetTable _table;
-    private string _address = null!;
+    private string? _address;
     private bool _disposed;
+    private Task<string>? _materialization;
+    private int _preparing;
     private bool _published;
 
     private MySqlGraphDirectEffects(
@@ -64,6 +67,11 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         _columns = columns.ToArray();
     }
 
+    /// <summary>Exposes only an already published scalar relation for combined reads.</summary>
+    internal string? PublishedScalarTable => _published && !_disposed && _address is not null && CanBuffer()
+        ? _address
+        : null;
+
     public async ValueTask DisposeAsync()
     {
         if (_disposed)
@@ -72,6 +80,7 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         }
 
         _disposed = true;
+        ReleaseHostRows();
         Scope.Execution.Release(_buffer.Count);
         _buffer.Clear();
         await _table
@@ -100,6 +109,12 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         }
 
         change.Edge.EnsureValid();
+        if (_hostRows is not null)
+        {
+            await SpillHostRowsAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         var values = new object?[_columns.Length];
         values[0] = change.OperationIndex;
         values[1] = change.Kind;
@@ -144,9 +159,13 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         CancellationToken cancellationToken
     )
     {
-        if (!await MySqlGraphEdgeWriter
-            .HostScopeMatchesAsync(_binding, protection, cancellationToken)
-            .ConfigureAwait(false))
+        var stored = _binding.Graph.Key is string graph
+            && protection.MatchesStoredBatchScope(_binding.HostBinding, graph);
+
+        if (!stored
+            && !await MySqlGraphEdgeWriter
+                .HostScopeMatchesAsync(_binding, protection, cancellationToken)
+                .ConfigureAwait(false))
         {
             return;
         }
@@ -160,6 +179,27 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         }
 
         _binding.Graph.EnsureValid();
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Scope.Validate(cancellationToken);
+        if (_published)
+        {
+            throw new InvalidOperationException("A published relation cannot accept Host pairs.");
+        }
+
+        if (_hostRows is not null)
+        {
+            await SpillHostRowsAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        else if (CanKeepHostRows(pairs))
+        {
+            var operation = MySqlGraphMutationGroup.BeginHostPage(protection.Frame, this, cancellationToken);
+            var rows = new HostRows(_binding.Graph, operation, kind, pairs);
+            Scope.Execution.Retain(rows.Count);
+            _hostRows = rows;
+
+            return;
+        }
 
         for (var index = 0; index < pairs.Length;)
         {
@@ -265,7 +305,8 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
     internal static async ValueTask<MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>> OpenAsync(
         GraphMutationBinding<TGraphKey> binding,
         MySqlGraphMutationScope scope,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool allowBuffer = false
     )
     {
         var session = await MySqlGraphSession
@@ -279,10 +320,14 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
 
         try
         {
-            capture._address = await capture
-                ._table
-                .CreateAsync(cancellationToken)
-                .ConfigureAwait(false);
+            if (!allowBuffer
+                || !capture.CanBuffer())
+            {
+                capture._address = await capture
+                    ._table
+                    .CreateAsync(cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
             return capture;
         }
@@ -300,9 +345,30 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
     internal async ValueTask<GraphEffectSet<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>> PublishAsync(
         Action<CancellationToken> validate,
         GraphEffectLifetime lifetime,
+        bool requiresCombinedTable,
         CancellationToken cancellationToken
     )
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Scope.Validate(cancellationToken);
+
+        if (!_published
+            && _address is null
+            && (_hostRows is null || !requiresCombinedTable)
+            && _buffer.Count <= InlineLimit)
+        {
+            _published = true;
+            _table.Publish();
+            return new GraphEffectSet<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>(
+                Describe(_table.PendingRoot()),
+                validate,
+                lifetime,
+                _hostRows is null
+                    ? CopyRows()
+                    : _hostRows,
+                readCancellationToken => PrepareAsync(lifetime, readCancellationToken));
+        }
+
         var relation = await PublishRelationAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -324,11 +390,19 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
             throw new InvalidOperationException("A requested direct relation may be published only once.");
         }
 
-        await FlushAsync(cancellationToken)
+        var address = await MaterializeAsync(cancellationToken)
             .ConfigureAwait(false);
 
         _published = true;
         _table.Publish();
+
+        return Describe(_table.Root(address));
+    }
+
+    private GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>> Describe(
+        IQueryable<Dictionary<string, object>> root
+    )
+    {
         var row = Expression.Parameter(typeof(Dictionary<string, object>), "directEffect");
         var graph = MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>.BuildGraphReference(
             _binding.Graph,
@@ -388,7 +462,7 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
                 _table.Metadata.FindProperty("Sequence")!),
             row);
 
-        var relation = GraphQueryRelation.Create(_table.Root(_address), selector, [new GraphQueryOrder(order, false)]);
+        var relation = GraphQueryRelation.Create(root, selector, [new GraphQueryOrder(order, false)]);
 
         return relation;
     }
@@ -401,6 +475,10 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         {
             return;
         }
+
+        _address ??= await _table
+            .CreateAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         await _table
             .AppendAsync(_address, _columns, _buffer, cancellationToken)

@@ -210,6 +210,41 @@ internal sealed partial class MySqlGraphWriteProtection
         return true;
     }
 
+    /// <summary>Recognizes identical scalar scope operands of a verified Host edge batch.</summary>
+    internal bool MatchesStoredBatchScope(
+        GraphBinding binding,
+        string graph
+    )
+    {
+        // WHY: Identical ASCII operands survive an unconverted utf8mb4 round trip unchanged.
+        // Aliases, conversions and all other domains keep the native representability check.
+        if (!ReferenceEquals(binding.Descriptor, Descriptor)
+            || GraphKey.UntypedValue is not string requested
+            || requested != graph
+            || !Ascii.IsValid(graph)
+            || HostScopeValues is not [string stored]
+            || stored != graph
+            || Frame.Execution is not
+            {
+                Observations: null, RemainingTransitions: null, RemainingRetainedRecords: null,
+                HasElapsedTimeLimit: false,
+            })
+        {
+            return false;
+        }
+
+        foreach (var source in Descriptor.Sources)
+        {
+            if (source.GraphKey is { } key)
+            {
+                return HostTextKey(key) is { } property
+                    && HostCollation(source, property) is not null;
+            }
+        }
+
+        return false;
+    }
+
     private static IProperty? HostTextKey(
         GraphKeyDescriptor? key
     ) => key is

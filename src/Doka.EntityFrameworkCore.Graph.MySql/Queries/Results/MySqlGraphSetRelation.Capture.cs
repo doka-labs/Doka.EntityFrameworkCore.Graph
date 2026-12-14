@@ -5,6 +5,11 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
 {
+    internal string? SplitJournalTable => Tables.SplitJournalTable;
+    internal MySqlGraphPairProjection? PairProjectionReceipt => Tables.PairProjectionReceipt;
+    internal bool NoAdditions => Tables.NoAdditions;
+    internal bool NoRemovals => Tables.NoRemovals;
+
     protected override async ValueTask<GraphRelationalSetAdjacency?> AdjacencyAsync(
         CancellationToken cancellationToken
     )
@@ -39,6 +44,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         MySqlGraphMutationScope frame,
         MySqlGraphJournalLease journal,
+        bool inline,
         CancellationToken cancellationToken
     )
     {
@@ -54,7 +60,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         {
             var address = await relation
                 .Tables
-                .CaptureJournalAsync(journal, cancellationToken)
+                .CaptureJournalAsync(journal, inline, cancellationToken)
                 .ConfigureAwait(false);
 
             relation.PublishPairedDelta(address);
@@ -79,7 +85,8 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> nodes,
         MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> steps,
         CancellationToken cancellationToken,
-        MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>? finalFacts = null
+        MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>? finalFacts = null,
+        bool inline = false
     )
     {
         var session = await MySqlGraphSession
@@ -92,6 +99,11 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
 
         try
         {
+            relation.Tables.InlineSnapshot = inline
+                && finalFacts is not null
+                && !session.Descriptor.Workset.IsInstalled
+                && session.RuntimeFacts.IsMariaDb;
+
             var longOffsets = session.Context.GetService<IQueryCompilationContextFactory>()
                 is MySqlGraphPagingCompilationContextFactory { IsQualified: true };
 

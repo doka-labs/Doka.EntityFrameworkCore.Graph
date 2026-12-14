@@ -50,6 +50,9 @@ internal sealed partial class MySqlGraphMutationScope : IGraphRelationalMutation
     /// <summary>Gets or sets the qualified instance barrier for this group's original transaction.</summary>
     internal MySqlGraphJournalLease? Journal { get; set; }
 
+    /// <summary>Gets or sets whether this delta group can qualify its source inventory at first inspection.</summary>
+    internal bool BatchSourceInventory { get; set; }
+
     internal EndedInstance? Ended { get; private set; }
 
     /// <summary>Gets the shared session owner for bounded dependent commands and protection consumers.</summary>

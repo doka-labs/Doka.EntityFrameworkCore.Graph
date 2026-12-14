@@ -18,7 +18,7 @@ public sealed partial class GraphJournalTests
     [MemberData(nameof(MariaDbTargets))]
     public async Task ExecuteAsync_ProjectionCount_ReservesObservationThroughReaderDisposal(
         string target
-    ) => await VerifyObservationAsync(target, "SELECT dg_rows;", TestContext.Current.CancellationToken);
+    ) => await VerifyObservationAsync(target, "SELECT dg_rows, dg_kind;", TestContext.Current.CancellationToken);
 
     private async Task VerifyObservationAsync(
         string target,

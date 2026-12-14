@@ -21,6 +21,9 @@
     <Compile Update="Journal/MySqlGraphJournalDefinition.*.cs">
       <DependentUpon>MySqlGraphJournalDefinition.cs</DependentUpon>
     </Compile>
+    <Compile Update="Journal/MySqlGraphJournalWalk.*.cs">
+      <DependentUpon>MySqlGraphJournalWalk.cs</DependentUpon>
+    </Compile>
     <Compile Update="Journal/MySqlGraphJournalLease.*.cs">
       <DependentUpon>MySqlGraphJournalLease.cs</DependentUpon>
     </Compile>
@@ -104,6 +107,12 @@
       <DependentUpon>MySqlGraphAdjacencyRebuild.cs</DependentUpon>
     </Compile>
 
+    <Compile Update="Mutations/MySqlGraphMutationDelta.*.cs">
+      <DependentUpon>MySqlGraphMutationDelta.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/MySqlGraphDirectEffects.*.cs">
+      <DependentUpon>MySqlGraphDirectEffects.cs</DependentUpon>
+    </Compile>
     <Compile Update="Mutations/MySqlGraphEdgeWriter.*.cs">
       <DependentUpon>MySqlGraphEdgeWriter.cs</DependentUpon>
     </Compile>

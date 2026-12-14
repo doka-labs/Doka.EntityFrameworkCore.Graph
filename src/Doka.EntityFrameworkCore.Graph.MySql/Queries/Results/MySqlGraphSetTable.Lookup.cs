@@ -162,9 +162,7 @@ internal sealed partial class MySqlGraphSetTable
 
             var table = await _workspace
                 .CreateRoleAsync(
-                    _producerRole
-                    + "_"
-                    + _roles.Count.ToString(CultureInfo.InvariantCulture),
+                    NextRole(),
                     $$"""{{string.Join(", ", fields)}}{{string.Concat(reference)}}""",
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -175,6 +173,19 @@ internal sealed partial class MySqlGraphSetTable
         _roles.Add(address, new Role());
 
         return address;
+    }
+
+    private string NextRole() => _producerRole + "_" + _roles.Count.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Describes a temporary root whose creation is required before its first native read.</summary>
+    internal IQueryable<Dictionary<string, object>> PendingRoot()
+    {
+        if (_installed || _roles.Count != 0)
+        {
+            throw new InvalidOperationException("A deferred result needs an unused temporary workspace.");
+        }
+
+        return RootSql(ScopedSql(MySqlGraphTemporaryWorkspace.RoleAddress(_context, NextRole())));
     }
 
     internal override string RelationSql(
@@ -195,16 +206,20 @@ internal sealed partial class MySqlGraphSetTable
             return $"SELECT {columns} FROM {table}";
         }
 
-        return $$"""
-            SELECT {{
-                string.Join(
-                    ", ",
-                    Metadata
-                        .GetProperties()
-                        .Select(property => Quote(property.Name)))
-            }} FROM {{table}} WHERE {{ScopePredicate()}}
-            """;
+        return ScopedSql(table);
     }
+
+    private string ScopedSql(
+        string table
+    ) => $$"""
+        SELECT {{
+            string.Join(
+                ", ",
+                Metadata
+                    .GetProperties()
+                    .Select(property => Quote(property.Name)))
+        }} FROM {{table}} WHERE {{ScopePredicate()}}
+        """;
 
     internal override IQueryable<Dictionary<string, object>> Root(
         string table
