@@ -241,7 +241,9 @@ install capture for qualified MariaDB and MySQL models. PostgreSQL, SQLite
 and SQL Server retain exact comparison. Use the same writer and effect
 consumer in either case. Inspect `writer.HasMappedChangeJournal` to check
 the model choice. This does not certify deployment or runtime admission.
-The triggers affect all writers. Keep the option off with SafeMigrations 10.7.4.
+The triggers affect all writers. With SafeMigrations.MySql 10.8.0, the
+[guarded journal adapter](integrations/README.md) activates automatically
+for contexts configured with `UseMySqlSafeMigrations()` and `UseGraphs()` in either order.
 
 [Errors and failure information](docs/guides/errors.md) describes how to
 decide whether the transaction is still usable after a failed write.

@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- The MySQL package includes [guarded journal migrations](integrations/README.md)
+  for MariaDB and MySQL. Hosts using SafeMigrations.MySql 10.8.0 keep their
+  existing registrations. Ordinary EF consumers acquire no SafeMigrations dependency.
 - `Doka.EntityFrameworkCore.Graph`: `IncludingCyclicSelfPairs()` on
   `GraphReachabilityDeltaRequest` reports a self pair as added or removed when a
   mutation group closes or opens the last path of at least one edge back to the

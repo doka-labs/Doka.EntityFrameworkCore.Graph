@@ -11,8 +11,11 @@ and maintenance. One package serves both engines.
 - Keep the Graph schema in the migrations of the application
 - Use `graph.PreferChangeJournal()` on eligible MariaDB and MySQL graphs for
   local structural deltas. Ordinary EF migrations manage its two tables and
-  nine triggers. All writers pay the trigger cost. Keep it off with SafeMigrations
-  10.7.4. Use `graph.UseMariaDbChangeJournal()` to require MariaDB explicitly.
+  nine triggers. All writers pay the trigger cost. For guarded migrations,
+  use SafeMigrations.MySql 10.8.0 and call `UseMySqlSafeMigrations()` in
+  the same context at design time and runtime. This package supplies the
+  adapter through NuGet buildTransitive assets. Keep those imports enabled.
+  Use `graph.UseMariaDbChangeJournal()` to require MariaDB explicitly.
 - Use Graph and `Doka.EntityFrameworkCore.NestedSet.MySql` in the same model
 
 ## Compatibility

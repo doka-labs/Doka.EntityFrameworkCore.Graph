@@ -117,7 +117,7 @@ unchanged rescaffolding, public rebuild/reachability, and physical rejection of
 cross-graph endpoints. It separately reproduces the original one-step failure.
 **Ordinary EF and optional SafeMigrations have different retirement contracts:**
 EF Core SQLite 10.0.16 rejects the optional adjacency schema's cyclic-table
-retirement. The matching SafeMigrations 10.7.4 adapter has passed the positive
+retirement. The matching SafeMigrations 10.8.0 adapter has passed the positive
 cyclic Down/retirement qualification. The suites separately check successful
 supported lifecycles and the ordinary generator's exact rejection; an expected
 rejection is not successful retirement evidence.
@@ -198,23 +198,40 @@ the former manual installation if rolling back the ownership change.
 Do not install both sets of objects or combine conflicting context and
 model definitions. Only one mapping may reserve the journal in a database.
 
-**SafeMigrations 10.7.4** rejects the journal's `SqlOperation` during
-scaffolding in either registration order. This happens before deployment.
-Keep the journal disabled on that path. The existing non-journal Graph
-schema remains supported. Do not bypass guarded SQL generation or remove
-the rejected operations from the migration. See the
-[ordinary lifecycle tests](../../tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests/Integration/GraphMigrationLifecycleTests.Journal.cs)
-and [guard tests](../../tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests/Integration/GraphSafeJournalMigrationTests.cs).
+### Guarded journal integration
+
+Graph.MySql includes the [optional adapter](../../integrations/README.md).
+With SafeMigrations.MySql 10.8.0, keep both normal registrations in the
+options shared by the application and EF tools. Either order works.
+
+```csharp
+options.UseMySql(connectionString, serverVersion, static mysql => mysql.UseGraphs());
+options.UseMySqlSafeMigrations();
+```
+
+A context without the SafeMigrations registration continues to use ordinary
+EF migrations, even when the same application also hosts guarded contexts.
+
+Keep `PreferChangeJournal()` on the graph mapping. The companion emits one
+typed operation per installation or removal. It checks the owner, tables,
+indexes and trigger definitions before accepting an existing installation.
+Use the runtime migrator under exclusive schema maintenance. Remove a plain
+EF installation through its original owner before changing migration engines.
+
+Without the companion, SafeMigrations rejects journal `SqlOperation` during
+scaffolding in either registration order. Never remove the rejected operations
+from a migration. See the [guard tests](../../tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests/Integration/GraphSafeJournalMigrationTests.cs)
+and [typed migration tests](../../tests/integrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests).
 
 ## Optional SafeMigrations composition
 
 SafeMigrations is optional. Register its matching provider adapter through the
-adapter's public entry point alongside Graph. Graph's shipping packages do not
-reference SafeMigrations. The qualification project references the published
-adapters only for tests and discovers their actual package-generated design-time
+adapter's public entry point alongside Graph. Graph packages have no NuGet dependency
+on SafeMigrations. Keep the Graph.MySql buildTransitive assets enabled.
+The qualification project references the published adapters only for tests and discovers their actual package-generated design-time
 registrations. Neither integration is replaced by a test imitation.
 
-On SQLite, the published 10.7.4 adapter has passed the direct populated upgrade
+On SQLite, the published 10.8.0 adapter has passed the direct populated upgrade
 from the baseline without a separate parent-key preparation migration, followed
 by Graph rebuild, Down and reapplication. All four file/memory and registration-
 order combinations pass. This executes the existing public integration in
@@ -283,19 +300,18 @@ SafeMigrations guard is disabled to hide the comparison defect. This is not a
 claim that 10.7.1 introduced the defect; that version-to-version comparison was
 not executed. Partial MySQL DDL may already exist after the rejection.
 
-### SafeMigrations 10.7.4 selection
+### SafeMigrations 10.8.0 selection
 
-The selected optional dependency baseline is SafeMigrations 10.7.4 with Doka
-10.7.1, EF 10.0.16 and MySqlConnector 3.0.0. The same positive lifecycle, replay,
-drift, engine, scope and registration-order assertions remain required. Updating
-the package does not establish that the earlier CHECK-display boundary is
-repaired: that conclusion requires the actual MySQL 8.4 and 9.7 executions.
-Do not weaken a CHECK expression, suppress a package-range warning or accept
-an arbitrary exception to make the updated baseline pass.
+The selected optional dependency baseline is SafeMigrations 10.8.0 with Doka
+10.7.1, EF 10.0.16 and MySqlConnector 3.0.0. The populated lifecycle tests
+pass on MySQL 8.4 and 9.7 with the original CHECK expressions and both
+registration orders. This covers the earlier display mismatch for the
+Graph schema exercised by these tests.
 
-The new adapters remain test-only dependencies. A native result qualifies only
-its selected engine, generated schema and operation scope; old successful
-MariaDB/PostgreSQL/SQLite runs do not qualify changed adapter binaries.
+Only the optional companion uses the MySQL adapter outside tests. The
+ordinary SafeMigrations suite covers four MariaDB profiles, both MySQL
+profiles, PostgreSQL 15 through 19 and SQLite in memory and on disk.
+SQL Server registration alone does not establish native compatibility.
 
 ### Complete-chain checks
 

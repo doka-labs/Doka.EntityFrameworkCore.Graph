@@ -151,7 +151,25 @@ PostgreSQL 15 through 19; it excludes secondary SQL Server. Explicit aliases
 select SQL Server on a supported x64 container host. The migration selector does
 not rewrite another suite's environment or change its native selection.
 
-The optional project references the four SafeMigrations 10.7.4 adapters only for
+After a SafeMigrations package change, run `dotnet build -c Release --no-incremental`
+before using `--no-build`. Deterministic package timestamps and equal file sizes
+can leave an older adapter in an existing incremental output directory.
+
+The [journal integration suite](../integrations/README.md) checks guarded
+installation, replay, drift and removal on MySQL and MariaDB. The separate
+raw SQL rejection test runs without the companion. Run the package check
+after packing all six projects to an absolute directory, using the version
+from the feed (the local default is shown here).
+
+```sh
+bash eng/verify-journal-package.sh /path/to/packages 10.0.0-dev
+```
+
+The check publishes ordinary and guarded consumers from an isolated NuGet
+cache and verifies that rebuilding repairs stale adapter bytes even with the
+same file size and timestamp.
+
+The optional project references the four SafeMigrations 10.8.0 adapters only for
 qualification. Its registration tests inspect actual package-generated design
 references, and native cases use real runtime registration and generated
 migrations. Script-generation assertions do not claim to have executed a script.
@@ -162,7 +180,7 @@ The ordinary suite explicitly stages host-owned principal keys before populated
 SQLite upgrades. It also keeps the direct one-step EF rebuild defect as an exact
 negative control. The ordinary EF generator's rejection of cyclic private-table
 retirement is a separate exact boundary control. Positive SQLite lifecycle
-checks use SafeMigrations 10.7.4 for that optional cyclic schema and retain
+checks use SafeMigrations 10.8.0 for that optional cyclic schema and retain
 populated adjacency, host data, catalogs, history and registration-order checks.
 An expected ordinary-EF rejection does not qualify a successful retirement. See
 the [migration

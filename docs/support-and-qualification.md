@@ -45,7 +45,7 @@ A line for .NET 11 follows when its Doka dependencies offer one.
 | SQLite 3.46.1 or later, file and in-memory (`Microsoft.EntityFrameworkCore.Sqlite` 10.0.16) | yes | yes, both forms |
 | SQL Server 2019, 2022 and 2025 (`Microsoft.EntityFrameworkCore.SqlServer` 10.0.16) | secondary, with the routes that [D-015](decisions/D-015-secondary-sql-server-investment.md) qualifies | yes, each engine and compatibility level of `ProviderTarget` |
 | `Doka.EntityFrameworkCore.NestedSet.MySql` 10.4.1 in the same model | yes | yes, both registration orders on each MySQL and MariaDB engine |
-| `Doka.EntityFrameworkCore.SafeMigrations` 10.7.4 adapters | optional, excludes [journal DDL](guides/migrations.md#automatic-change-journal) | yes, generated and executed migrations on MariaDB 12.3, SQLite and PostgreSQL 18 |
+| `Doka.EntityFrameworkCore.SafeMigrations` 10.8.0 adapters | optional, [typed journal integration](../integrations/README.md) for MySQL and MariaDB | yes, [primary migration targets](guides/migrations.md#safemigrations-1080-selection) |
 | Trimming and native AOT | not qualified | no |
 
 The exact images of the database engines are pinned in
@@ -55,7 +55,9 @@ operation, mapping and options combinations the tests below execute.
 
 The [optional change journal](performance/scalability.md#journal-provider-support)
 has a narrower support matrix. Ordinary EF migrations and transactional
-capture cover MariaDB and MySQL. The same `PreferChangeJournal()` mapping
+capture cover MariaDB and MySQL. The MySQL package supplies the
+[guarded migration adapter](../integrations/README.md) automatically when
+the application also uses SafeMigrations.MySql 10.8.0. The same `PreferChangeJournal()` mapping
 can select a transaction-local image journal on PostgreSQL, SQLite and
 SQL Server. No provider
 installs a journal by default. Keep migration histories separate by engine.
@@ -95,6 +97,7 @@ Only the latest release receives fixes.
 | NestedSet in the same model | `tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests` | CI, in the job of each MariaDB and MySQL engine |
 | Generated EF Core migration chains | `tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests` | CI, one job on the default `DOKA_GRAPH_MIGRATION_TARGET` selection |
 | SafeMigrations composition | `tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests` | CI, one job on the default `DOKA_GRAPH_MIGRATION_TARGET` selection |
+| Guarded MySQL journal | `tests/integrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests` | [Local profile selection](../integrations/README.md#local-qualification) |
 | Large native graphs (stress) | `tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests`, `tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests` | `tests-stress.yml`, one job per MariaDB and MySQL engine and per PostgreSQL version, on release candidates or manual request |
 | Benchmark profiles | `tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests` | CI, one job, without Docker |
 | Container startup of fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | `tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests` | Every pull request that changes more than documentation, scheduled and manual CI, and release candidates |

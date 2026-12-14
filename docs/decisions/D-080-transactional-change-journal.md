@@ -85,6 +85,19 @@ role. Cleanup verifies its ownership and checks the persistent event table
 before releasing the registration. The registration and instance lock still
 serialize writers to the same graph.
 
+### Guarded migration integration
+
+The [optional companion](../../integrations/README.md) binds typed journal
+operations to the published SafeMigrations extension contract. Ship it in
+Graph.MySql behind a conditional NuGet buildTransitive import. A direct
+reference from the provider would impose SafeMigrations on ordinary EF hosts.
+Resolve one known handler type once per loaded provider assembly. Cache
+only the stateless handler or its absence. Select operations from the
+current context options and services, even with a shared service provider.
+Require matching engine revisions, owner evidence, complete
+trigger definitions, prerequisites and postconditions. Use the published 10.8.0 contract.
+Keep the rejection of unguarded SQL when the companion is absent.
+
 ### Image-based capture
 
 For a compatible portable mapping, derive a net journal from both protected
@@ -132,7 +145,8 @@ retain their original grammar.
 Verify initial scaffolding, upgrade, reversal, changed physical names and
 an empty second migration. Observe registration inside the callback, then
 verify that completion removes it. Check rejection of a MariaDB-only mapping on MySQL and
-SafeMigrations rejection before schema changes. Repeat the grouped save
+rejection of raw SQL before schema changes. With the companion, verify typed
+installation, replay, drift refusal and retirement. Repeat the grouped save
 with an unrelated adjacent key range, including the first insert after
 the last key.
 

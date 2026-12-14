@@ -688,7 +688,7 @@ participate. The walks publish the corresponding principal values. Filters,
 unsupported domains, installed workspaces, explicit limits and unqualified
 images retain the exact comparison path. A strict MariaDB mapping still
 rejects other providers. See the [migration guide](../guides/migrations.md#automatic-change-journal)
-for the SafeMigrations 10.7.4 boundary on trigger DDL.
+for the typed SafeMigrations 10.8.0 integration and the raw SQL restriction.
 
 For a simple edge with no required extra values, the typed operation takes
 the existing effect consumer and returns the mutation receipt.
