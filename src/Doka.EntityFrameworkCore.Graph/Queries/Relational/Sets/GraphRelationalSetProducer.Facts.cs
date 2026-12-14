@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>
 {
+    private string? _journalPairs;
     private bool _privatePairs;
 
     /// <summary>Qualifies whole-population reads whose structural identity is the physical primary key.</summary>
@@ -80,6 +81,22 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             Identity.Endpoint(opposite, row)
                 .Exists);
 
+        var journal = borrow && Request.Binding.Descriptor.PreferImageJournal;
+        if (journal)
+        {
+            // WHY: Raw keys are valid comparison operands only if both joins would retain every
+            // row. A dangling origin would otherwise enter the journal but not the admitted facts.
+            var origin = Request.Direction is GraphTraversalDirection.Forward
+                ? source.SourceKey!
+                : source.TargetKey!;
+
+            invalid = Expression.OrElse(
+                invalid,
+                Expression.Not(
+                    Identity.Endpoint(origin, row)
+                        .Exists));
+        }
+
         if (!Request.Binding.Descriptor.Rules.AllowSelfLoops)
         {
             invalid = Expression.OrElse(
@@ -105,14 +122,28 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             source,
             Request.Direction,
             oriented && !borrow,
-            beforeSource: borrow ? beforeSource : null,
-            principalJoin: borrow ? ((GraphRelationalSetTable)Tables).BorrowedPairJoin : "JOIN");
+            beforeSource: borrow
+                ? beforeSource
+                : null,
+            principalJoin: borrow
+                ? ((GraphRelationalSetTable)Tables).BorrowedPairJoin
+                : "JOIN");
 
         if (borrow)
         {
             // WHY: The group already owns immutable rollback images. After its callback completes,
             // the protected live rows supply the final side until both closures are materialized.
             // Neither side publishes an edge identity or uses the original row sequence.
+            if (journal)
+            {
+                _journalPairs = GraphRelationalFactLayout.ComparisonProjection(
+                    Tables,
+                    Identity.Nodes[0],
+                    source,
+                    Request.Direction,
+                    beforeSource);
+            }
+
             _visited = ((GraphRelationalSetTable)Tables).BorrowPairs(projection);
             _privatePairs = true;
 

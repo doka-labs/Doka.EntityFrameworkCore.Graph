@@ -79,6 +79,12 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> after
     )
     {
+        if (_journalPairs is not null
+            && after._journalPairs is not null)
+        {
+            return JournalOrigins(_journalPairs, after._journalPairs);
+        }
+
         if (_privatePairs
             && after._privatePairs
             && Tables.HasPairLookup(_visited)
@@ -99,6 +105,28 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         }
 
         return GroupedOrigins(Tables.ComparisonSql(_visited), after.Tables.ComparisonSql(after._visited));
+    }
+
+    /// <summary>Derives changed directed pairs from the transaction's undo image and live rows.</summary>
+    private string JournalOrigins(
+        string previous,
+        string current
+    )
+    {
+        var origins = Columns("O");
+        var keys = Columns("K");
+        var selected = string.Join(
+            ", ",
+            origins.Select((column, index) => $"{Tables.Quote(column)} AS {Tables.Quote(keys[index])}"));
+
+        // WHY: EXCEPT retains the native set domain and cancels all unchanged parallel edges.
+        // Compare both directions before projecting origins. A move can affect two different roots.
+        // The walks still read canonical principal values from their own side of the change.
+        return $$"""
+            SELECT {{selected}} FROM ({{previous}} EXCEPT {{current}}) AS dg_journal_removed
+            UNION
+            SELECT {{selected}} FROM ({{current}} EXCEPT {{previous}}) AS dg_journal_added
+            """;
     }
 
     private string GroupedOrigins(

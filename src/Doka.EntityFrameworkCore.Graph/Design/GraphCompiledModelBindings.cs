@@ -90,7 +90,8 @@ internal static partial class GraphCompiledModelBindings
                 .EnumerateArray())
             {
                 if (definition.ValueKind is not JsonValueKind.Array
-                    || definition.GetArrayLength() is not (18 or 19))
+                    || definition.GetArrayLength() is not (18 or 19 or 20)
+                    || (definition.GetArrayLength() == 20 && definition[19].ValueKind is not JsonValueKind.True))
                 {
                     throw Invalid("The graph definition has an invalid field count for its closed record.");
                 }

@@ -156,30 +156,45 @@ public sealed class ProviderSetTextFrontierTests
         Assert.Equal(1, probe.CreatedRoles);
     }
 
-    [Fact]
-    public async Task ExecuteAsync_ReturnEdgeAcrossFanOut_ExpandsFromIndexedPairSets()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_ReturnEdgeAcrossFanOut_ExpandsFromIndexedPairSets(
+        bool journal
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var probe = new CommandProbe();
-        await using var host = await CreateAsync(probe, cancellationToken);
+        await using var host = await CreateAsync(probe, cancellationToken, journal);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var writer = host.Graph<Membership>().InGraph("one").Structural().Mutations();
-        var delta = writer.ReachabilityDelta().IncludingCyclicSelfPairs();
+        var writer = host
+            .Graph<Membership>()
+            .InGraph("one")
+            .Structural()
+            .Mutations();
+
+        var delta = writer
+            .ReachabilityDelta()
+            .IncludingCyclicSelfPairs();
+
         var added = 0;
         var removed = 0;
         host.Add(new Link("one", "0000", "A"));
 
         // Act
-        await writer.WithReachabilityDelta(delta).WithDirectChanges().ExecuteAsync(
-            async (_, writeCancellationToken) =>
-                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, writeCancellationToken),
-            async (effects, readCancellationToken) =>
-            {
-                added = (await effects.Reachability!.Added.ToListAsync(readCancellationToken)).Count;
-                removed = (await effects.Reachability.Removed.ToListAsync(readCancellationToken)).Count;
-            },
-            cancellationToken);
+        await writer
+            .WithReachabilityDelta(delta)
+            .WithDirectChanges()
+            .ExecuteAsync(
+                async (_, writeCancellationToken) =>
+                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, writeCancellationToken),
+                async (effects, readCancellationToken) =>
+                {
+                    added = (await effects.Reachability!.Added.ToListAsync(readCancellationToken)).Count;
+                    removed = (await effects.Reachability.Removed.ToListAsync(readCancellationToken)).Count;
+                },
+                cancellationToken);
 
         // Assert
         Assert.Equal(260, added);
@@ -188,6 +203,8 @@ public sealed class ProviderSetTextFrontierTests
         // WHY: Counts alone cannot distinguish a bounded lookup from a principal cross product.
         // Check the actual statement on the connection without a machine-dependent time gate.
         var sql = Assert.Single(probe.Deltas);
+        Assert.Equal(journal, sql.Contains("dg_journal_removed", StringComparison.Ordinal));
+        Assert.Equal(journal, sql.Contains("dg_journal_added", StringComparison.Ordinal));
         Assert.Contains("dg_before_pairs AS MATERIALIZED", sql, StringComparison.Ordinal);
         Assert.Contains("dg_after_pairs AS MATERIALIZED", sql, StringComparison.Ordinal);
         Assert.Contains("CROSS JOIN (SELECT \"c0\" AS \"Inventory\"", sql, StringComparison.Ordinal);
@@ -195,15 +212,19 @@ public sealed class ProviderSetTextFrontierTests
         Assert.Contains("CROSS JOIN (SELECT \"O0\", \"K0\" FROM dg_before_pairs)", sql, StringComparison.Ordinal);
     }
 
-    private static async Task<MembershipContext> CreateAsync(
+    private static async Task<DbContext> CreateAsync(
         CommandProbe probe,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool journal = false
     )
     {
-        var host = new MembershipContext(
-            new DbContextOptionsBuilder<MembershipContext>()
-                .UseSqlite("Data Source=:memory:;Pooling=False", native => native.UseGraphs())
-                .Options);
+        var options = new DbContextOptionsBuilder()
+            .UseSqlite("Data Source=:memory:;Pooling=False", native => native.UseGraphs())
+            .Options;
+
+        var host = journal
+            ? new JournalContext(options)
+            : new MembershipContext(options);
 
         try
         {
@@ -254,10 +275,25 @@ public sealed class ProviderSetTextFrontierTests
         string Destination
     );
 
-    private sealed class MembershipContext : DbContext
+    private sealed class JournalContext : MembershipContext
+    {
+        public JournalContext(
+            DbContextOptions options
+        ) : base(options) { }
+
+        protected override void OnModelCreating(
+            ModelBuilder model
+        )
+        {
+            base.OnModelCreating(model);
+            model.HasGraph<Membership>(graph => graph.PreferChangeJournal());
+        }
+    }
+
+    private class MembershipContext : DbContext
     {
         public MembershipContext(
-            DbContextOptions<MembershipContext> options
+            DbContextOptions options
         ) : base(options) { }
 
         /// <inheritdoc />

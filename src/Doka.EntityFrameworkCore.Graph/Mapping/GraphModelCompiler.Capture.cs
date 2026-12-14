@@ -76,7 +76,9 @@ internal static partial class GraphModelCompiler
                 obligations,
                 CaptureAdjacency(definition.Adjacency, facts),
                 CaptureHostReadProofs(definition, facts),
-                nodeIndexes: CaptureNodeIndexes(definition, facts));
+                nodeIndexes: CaptureNodeIndexes(definition, facts),
+                preferImageJournal: definition.Declaration.PreferChangeJournal
+                && policy is not IGraphChangeJournalPolicy);
 
             descriptor.Workset.ValidateAddresses(descriptor, typeMappingSource);
             if (definition.Declaration.RequireMariaDbJournal)

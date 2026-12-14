@@ -1,6 +1,6 @@
 ---
 id: D-080
-status: proposed
+status: implemented
 date: 2026-12-13
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
@@ -36,8 +36,9 @@ protect the result but read unrelated components on every local change.
 
 ## Decision Outcome
 
-Chosen option: "Verify a transactional change journal" for eligible MariaDB
-and MySQL operations. Retain complete comparison for other mappings and operations.
+Chosen option: "Verify a transactional change journal", because only verified
+capture can include indirect writes while limiting the search to changed sources.
+Use trigger capture for eligible MariaDB and MySQL operations. Retain complete comparison for other mappings and operations.
 Typed mutations and open callbacks share the same admission and effect rules.
 A single explicit declaration on the graph selects both migration ownership
 and runtime qualification. Persist the nine physical identifiers as a primitive
@@ -84,6 +85,22 @@ role. Cleanup verifies its ownership and checks the persistent event table
 before releasing the registration. The registration and instance lock still
 serialize writers to the same graph.
 
+### Image-based capture
+
+For a compatible portable mapping, derive a net journal from both protected
+images using two directional SQL set differences. Compare directed endpoint
+tuples before projecting affected origins. A parallel removal changes no
+membership until the final witness disappears. Use the actual source for
+each side of each walk to preserve principal spelling. If either endpoint
+probe fails, retain the normal ordered integrity path.
+
+An image journal exchanges full grouping for native set difference. It
+preserves the full read cost of the rollback image, avoids trigger privileges
+and needs no registration or migration objects. This covers final changes
+outside EF, even when a server would omit a trigger event. The compiled
+profile persists the preference only when selected. Existing profiles
+retain their original grammar.
+
 ### Consequences
 
 - A qualified writer locks the instance exclusively. Triggers on node and edge
@@ -91,9 +108,9 @@ serialize writers to the same graph.
   Same-instance writes can block or deadlock. Disjoint instances may still
   share an InnoDB key gap. Current reads must see commits that predate
   admission even when the host already holds an older read view.
-- Installation adds trigger work to all writers. Captured changes require
+- Bad, because installation adds trigger work to all writers. Captured changes require
   transactional storage. There is no background consumer.
-- First images restore original membership for touched pairs. The final graph
+- Good, because first images restore original membership for touched pairs. The final graph
   supplies unchanged edges. Seed both searches from sources whose membership
   changed and their final predecessors. A changed path has a first changed
   edge. Its prefix exists on both sides, so this covers losses as well as gains.
@@ -151,8 +168,13 @@ providers, budgets or changes to the lock protocol.
 ### Decision History
 
 - 2026-12-13: Decision recorded with status proposed.
+- 2026-12-13: Status changed from proposed to accepted.
+- 2026-12-13: Status changed from accepted to implemented.
 
 ### Implementation References
+
+- [Image comparison](../../src/Doka.EntityFrameworkCore.Graph/Queries/Relational/Sets/GraphRelationalSetProducer.Origins.cs)
+- [Image preference round trip](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Design/GraphImageJournalManifestTests.cs)
 
 - [Model opt-in](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelBuilder.cs)
 - [Provider migration differ](../../src/Doka.EntityFrameworkCore.Graph.MySql/Journal/MySqlGraphJournalMigrationsDiffer.cs)
@@ -161,8 +183,8 @@ providers, budgets or changes to the lock protocol.
 - [Admission](../../src/Doka.EntityFrameworkCore.Graph.MySql/Journal/MySqlGraphJournalLease.Admission.cs)
 - [Traversal](../../src/Doka.EntityFrameworkCore.Graph.MySql/Journal/MySqlGraphJournalWalk.cs)
 - [Reference comparison](D-078-operation-local-delta-frontiers.md)
+- [Provider restrictions and primary references](../performance/scalability.md#journal-provider-support)
 
 ### Sources
 
-- [Provider restrictions and primary references](../performance/scalability.md#journal-provider-support)
-- Repository implementation and integration tests.
+- No external sources; repository evidence only.

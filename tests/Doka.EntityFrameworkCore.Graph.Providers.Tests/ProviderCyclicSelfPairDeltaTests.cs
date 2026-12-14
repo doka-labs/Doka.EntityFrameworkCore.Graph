@@ -42,6 +42,15 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         .Where(target => target.IsPostgres || target.IsSqlite)
         .Select(target => new TheoryDataRow<string>(target.Alias));
 
+    /// <summary>Executes each callback on both the full comparison and image journal paths.</summary>
+    public static IEnumerable<TheoryDataRow<string, bool>> ImageTargets => ProviderTarget
+        .Selected()
+        .SelectMany(target => new[]
+        {
+            new TheoryDataRow<string, bool>(target.Alias, false),
+            new TheoryDataRow<string, bool>(target.Alias, true),
+        });
+
     /// <summary>Longer positive paths in one page must not introduce commands for each additional hop.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(RecursiveTargets))]
@@ -135,17 +144,74 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         Assert.Equal(baseline.Commands, result.Commands);
     }
 
-    /// <summary>A callback can change the endpoint relation outside the reported direct writes.</summary>
-    [Theory]
-    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ExecuteAsync_UntrackedRemovalAndParallelEdge_ReportsOnlyTheLostPath(
+    /// <summary>Changes invisible to row-level delete triggers still affect the net reachability relation.</summary>
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(RecursiveTargets))]
+    public async Task ExecuteAsync_IndirectDeletionInImageJournal_ReportsLostPaths(
         string target
     )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = CreateContext(database, adjacency: false);
+        await using var host = database.CreateContext<JournalContext>(options => new JournalContext(options));
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
+
+        var sqlite = host.Database.IsSqlite();
+        if (sqlite)
+        {
+            await host.Database.ExecuteSqlRawAsync("PRAGMA recursive_triggers = OFF", cancellationToken);
+        }
+
+        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(host, false, cancellationToken, (11, 1, 2), (12, 2, 3));
+
+        // Act
+        var result = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
+            host,
+            null,
+            (_, writeCancellationToken) => sqlite
+                ? host.Database.ExecuteSqlRawAsync(
+                    """
+                    INSERT OR REPLACE INTO "CyclicEdges" ("GraphId", "Id", "Source", "Target", "Payload")
+                    VALUES (1, 12, 4, 5, 'replacement')
+                    """,
+                    writeCancellationToken)
+                : host.Database.ExecuteSqlRawAsync("""TRUNCATE TABLE "CyclicEdges" """, writeCancellationToken),
+            cancellationToken);
+
+        // Assert
+        if (sqlite)
+        {
+            Assert.Equal([(1L, 3L), (2L, 3L)], result.Removed);
+            Assert.Equal([(4L, 5L)], result.Added);
+        }
+        else
+        {
+            Assert.Equal([(1L, 2L), (1L, 3L), (2L, 3L)], result.Removed);
+            Assert.Empty(result.Added);
+        }
+
+        GraphCyclicSelfPairDeltaScenario.AssertMatchesReference(result);
+    }
+
+    /// <summary>A callback can change the endpoint relation outside the reported direct writes.</summary>
+    [Theory]
+    [MemberData(nameof(ImageTargets))]
+    public async Task ExecuteAsync_UntrackedRemovalAndParallelEdge_ReportsOnlyTheLostPath(
+        string target,
+        bool journal
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var host = journal
+            ? database.CreateContext<JournalContext>(options => new JournalContext(options))
+            : CreateContext(database, adjacency: false);
+
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
@@ -608,6 +674,21 @@ public sealed class ProviderCyclicSelfPairDeltaTests
     ) => adjacency
         ? database.CreateContext<AdjacencyContext>(options => new AdjacencyContext(options))
         : database.CreateContext<PlainContext>(options => new PlainContext(options));
+
+    private sealed class JournalContext : DbContext
+    {
+        public JournalContext(
+            DbContextOptions<JournalContext> options
+        ) : base(options) { }
+
+        protected override void OnModelCreating(
+            ModelBuilder model
+        )
+        {
+            GraphCyclicSelfPairDeltaScenario.Configure(model, adjacency: false);
+            model.HasGraph<GraphCyclicDeltaAccess>(graph => graph.PreferChangeJournal());
+        }
+    }
 
     private sealed class PlainContext : DbContext
     {

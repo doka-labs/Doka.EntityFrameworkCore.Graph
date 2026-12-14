@@ -200,7 +200,8 @@ internal static class GraphRelationalFactLayout
         GraphRelationalSetStorage tables,
         GraphSourceDescriptor node,
         GraphSourceDescriptor edge,
-        GraphTraversalDirection direction
+        GraphTraversalDirection direction,
+        Func<GraphSourceDescriptor, string>? beforeSource = null
     ) => BuildProjection(
         tables,
         node,
@@ -209,7 +210,8 @@ internal static class GraphRelationalFactLayout
         false,
         false,
         null,
-        comparisonOnly: true);
+        comparisonOnly: true,
+        beforeSource: beforeSource);
 
     /// <summary>Keeps missing endpoints distinguishable when storing scalar pairs under a primary key.</summary>
     internal static string CheckedPairProjection(

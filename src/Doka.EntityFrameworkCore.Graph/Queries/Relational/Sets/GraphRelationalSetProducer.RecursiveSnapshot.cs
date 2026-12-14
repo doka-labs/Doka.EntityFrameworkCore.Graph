@@ -49,7 +49,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
             previous = $"SELECT {pairNames} FROM dg_before_pairs";
             current = $"SELECT {pairNames} FROM dg_after_pairs";
-            changes = before.GroupedOrigins(previous, current);
+            changes = before._journalPairs is not null && after._journalPairs is not null
+                ? before.JournalOrigins(before._journalPairs, after._journalPairs)
+                : before.GroupedOrigins(previous, current);
         }
         else
         {

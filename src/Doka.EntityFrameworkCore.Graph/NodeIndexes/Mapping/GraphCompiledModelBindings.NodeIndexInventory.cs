@@ -33,7 +33,8 @@ internal static partial class GraphCompiledModelBindings
             var inventoryName = GraphNodeIndexModelAnnotations.InventoryName(accessOrdinal);
             var annotation = model.FindAnnotation(inventoryName);
 
-            if (definition.GetArrayLength() == 18)
+            if (definition.GetArrayLength() == 18
+                || (definition.GetArrayLength() == 20 && definition[18].ValueKind is JsonValueKind.Null))
             {
                 if (annotation is not null)
                 {

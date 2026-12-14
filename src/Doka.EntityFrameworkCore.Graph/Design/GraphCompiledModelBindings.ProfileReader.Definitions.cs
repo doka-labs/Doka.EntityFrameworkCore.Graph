@@ -20,7 +20,8 @@ internal static partial class GraphCompiledModelBindings
                 .Select(Source)
                 .ToArray();
 
-            var nodeIndexes = value.GetArrayLength() == 19
+            var imageJournal = value.GetArrayLength() == 20;
+            var nodeIndexes = value.GetArrayLength() == 19 || (imageJournal && !IsNull(value[18]))
                 ? NodeIndexes(value[18], sources)
                 : [];
 
@@ -75,7 +76,8 @@ internal static partial class GraphCompiledModelBindings
                 ?? (privateStorage
                     ? adjacency?.Checks
                     : null),
-                nodeIndexes);
+                nodeIndexes,
+                imageJournal);
 
             if (creationShape is not null
                 && descriptor.StorageShape != creationShape)
