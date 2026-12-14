@@ -4,7 +4,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed class MySqlGraphJournalSchema
 {
     internal MySqlGraphJournalSchema(
-        MySqlGraphJournalDefinition mapping
+        MySqlGraphJournalDefinition mapping,
+        string? ownershipDigest = null
     )
     {
         // WHY: Create empty copies in the original comparison domain instead of parsing server
@@ -15,16 +16,23 @@ internal sealed class MySqlGraphJournalSchema
             : $", {owner}";
 
         var index = $"KEY doka_graph_owner (owner_id, id){inlineOwner}";
+        var comment = ownershipDigest switch
+        {
+            null => string.Empty,
+            { Length: 64 } when ownershipDigest.All(char.IsAsciiHexDigit) => $" COMMENT='dg1:{ownershipDigest}'",
+            _ => throw new ArgumentException("Expected a SHA-256 ownership digest.", nameof(ownershipDigest)),
+        };
+
         List<string> install =
         [
             MySqlGraphJournalCatalog.InstallationCheck(mapping),
             $"""
             CREATE TABLE doka_graph_capture (
                 owner_id BIGINT UNSIGNED NOT NULL PRIMARY KEY
-            ) ENGINE=InnoDB AS SELECT 0 AS owner_id, `{mapping.InstanceKey}` AS inventory
+            ) ENGINE=InnoDB{comment} AS SELECT 0 AS owner_id, `{mapping.InstanceKey}` AS inventory
             FROM `{mapping.InstanceTable}` WHERE 0
             """,
-            $"CREATE TABLE doka_graph_changes{EventDeclaration(mapping, index)}",
+            $"CREATE TABLE doka_graph_changes{EventDeclaration(mapping, index, comment)}",
         ];
 
         if (mapping.IsMySql)
@@ -36,6 +44,7 @@ internal sealed class MySqlGraphJournalSchema
 
         List<string> remove = [];
         List<string> checks = [];
+        List<string>? names = ownershipDigest is null ? null : [];
 
         foreach (var operation in new[] { "INSERT", "UPDATE", "DELETE" })
         {
@@ -49,6 +58,7 @@ internal sealed class MySqlGraphJournalSchema
         Install = install.AsReadOnly();
         Remove = remove.AsReadOnly();
         TriggerProof = string.Join(" OR ", checks);
+        TriggerNames = names?.AsReadOnly();
 
         void Add(
             string kind,
@@ -58,6 +68,7 @@ internal sealed class MySqlGraphJournalSchema
         )
         {
             var name = $"doka_graph_{kind}_{operation}";
+            names?.Add(name);
             var legacy = Body(mapping, kind, operation, scope, optimized: false);
             var current = Body(mapping, kind, operation, scope, optimized: true);
             var body = mapping.Legacy
@@ -66,7 +77,9 @@ internal sealed class MySqlGraphJournalSchema
 
             // WHY: Both revisions protect the same barrier. Existing databases remain eligible
             // while their host schedules the migration, but no other body is trusted.
-            var fingerprints = $"'{Fingerprint(legacy)}', '{Fingerprint(current)}'";
+            var fingerprints = ownershipDigest is null
+                ? $"'{Fingerprint(legacy)}', '{Fingerprint(current)}'"
+                : $"'{Fingerprint(body)}'";
 
             install.Add($"CREATE TRIGGER {name} AFTER {operation} ON `{table}` FOR EACH ROW {body}");
             remove.Add($"DROP TRIGGER {name}");
@@ -81,6 +94,7 @@ internal sealed class MySqlGraphJournalSchema
     internal IReadOnlyList<string> Install { get; }
     internal IReadOnlyList<string> Remove { get; }
     internal string TriggerProof { get; }
+    internal IReadOnlyList<string>? TriggerNames { get; }
 
     /// <summary>Shares the durable column projection and isolates the event sequence on this session.</summary>
     internal static string TemporaryEvents(
@@ -92,14 +106,15 @@ internal sealed class MySqlGraphJournalSchema
     // the shared owner index whose next-key locks survive both a read and a cascading delete.
     private static string EventDeclaration(
         MySqlGraphJournalDefinition mapping,
-        string role
+        string role,
+        string comment = ""
     ) => $"""
          (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             owner_id BIGINT UNSIGNED NOT NULL,
             kind CHAR(1) CHARACTER SET ascii NOT NULL,
             {role}
-        ) ENGINE=InnoDB AS SELECT
+        ) ENGINE=InnoDB{comment} AS SELECT
             0 AS owner_id, 'E' AS kind,
             n.`{mapping.NodeKey}` AS old_source, n.`{mapping.NodeKey}` AS old_target,
             n.`{mapping.NodeKey}` AS new_source, n.`{mapping.NodeKey}` AS new_target

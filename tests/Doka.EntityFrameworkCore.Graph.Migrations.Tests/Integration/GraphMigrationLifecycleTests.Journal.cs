@@ -130,12 +130,12 @@ public sealed partial class GraphMigrationLifecycleTests
         await database.SeedAsync(cancellationToken);
 
         // Act
-        var captured = await CaptureCountAsync(database, chain, cancellationToken);
+        var captured = await JournalMigrationEvidence.CaptureCountAsync(database, chain, cancellationToken);
         await database.MigrateAsync(chain, cancellationToken, "0");
 
         // Assert
         Assert.Equal(1, captured);
-        Assert.Equal(0, await JournalObjectCountAsync(database, cancellationToken));
+        Assert.Equal(0, await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken));
     }
 
     /// <summary>Installs the journal after its host tables and proves runtime activation inside the callback.</summary>
@@ -158,9 +158,9 @@ public sealed partial class GraphMigrationLifecycleTests
         // WHY: Initial installation and rollback must order the triggers inside the lifetime of their tables.
         await database.MigrateAsync(chain, cancellationToken);
         await database.SeedAsync(cancellationToken);
-        var captured = await CaptureCountAsync(database, chain, cancellationToken);
+        var captured = await JournalMigrationEvidence.CaptureCountAsync(database, chain, cancellationToken);
         await database.MigrateAsync(chain, cancellationToken, Migration.InitialDatabase);
-        var retired = await JournalObjectCountAsync(database, cancellationToken);
+        var retired = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
 
         // Assert
         Assert.Equal(1, captured);
@@ -197,7 +197,7 @@ public sealed partial class GraphMigrationLifecycleTests
         var empty = unchanged.GetMigration(context, 1);
 
         // Assert
-        Assert.Equal(11, await JournalObjectCountAsync(database, cancellationToken));
+        Assert.Equal(11, await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken));
         Assert.Empty(empty.UpOperations);
         Assert.Empty(empty.DownOperations);
         Assert.False(context.Database.HasPendingModelChanges());
@@ -231,7 +231,7 @@ public sealed partial class GraphMigrationLifecycleTests
         // Act
         // WHY: Rolling back each switch must restore its exact predecessor, including the original host data.
         await database.MigrateAsync(enabled, cancellationToken);
-        var installed = await JournalObjectCountAsync(database, cancellationToken);
+        var installed = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
         var disabled = await database.ScaffoldAsync(
             GraphMigrationStage.JournalHost,
             "DisableJournal",
@@ -239,11 +239,11 @@ public sealed partial class GraphMigrationLifecycleTests
             cancellationToken);
 
         await database.MigrateAsync(disabled, cancellationToken);
-        var retired = await JournalObjectCountAsync(database, cancellationToken);
+        var retired = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
         await database.MigrateAsync(disabled, cancellationToken, enabled.MigrationIds[^1]);
-        var restored = await CaptureCountAsync(database, enabled, cancellationToken);
+        var restored = await JournalMigrationEvidence.CaptureCountAsync(database, enabled, cancellationToken);
         await database.MigrateAsync(enabled, cancellationToken, baseline.MigrationIds[^1]);
-        var original = await JournalObjectCountAsync(database, cancellationToken);
+        var original = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
 
         // Assert
         Assert.Equal(11, installed);
@@ -282,9 +282,9 @@ public sealed partial class GraphMigrationLifecycleTests
         // Act
         // WHY: Renaming back must also replace the trigger bodies with their original column bindings.
         await database.MigrateAsync(renamed, cancellationToken);
-        var upgraded = await CaptureCountAsync(database, renamed, cancellationToken);
+        var upgraded = await JournalMigrationEvidence.CaptureCountAsync(database, renamed, cancellationToken);
         await database.MigrateAsync(renamed, cancellationToken, baseline.MigrationIds[^1]);
-        var downgraded = await CaptureCountAsync(database, baseline, cancellationToken);
+        var downgraded = await JournalMigrationEvidence.CaptureCountAsync(database, baseline, cancellationToken);
 
         // Assert
         Assert.Equal(1, upgraded);
@@ -322,7 +322,7 @@ public sealed partial class GraphMigrationLifecycleTests
         // WHY: Rolling the upgrade back must restore the exact legacy trigger bodies it replaced.
         await database.MigrateAsync(current, cancellationToken);
         var upgraded = await TriggerBodiesAsync(database, cancellationToken);
-        var captured = await CaptureCountAsync(database, current, cancellationToken);
+        var captured = await JournalMigrationEvidence.CaptureCountAsync(database, current, cancellationToken);
         await database.MigrateAsync(current, cancellationToken, baseline.MigrationIds[^1]);
         var restored = await TriggerBodiesAsync(database, cancellationToken);
 
@@ -352,74 +352,5 @@ public sealed partial class GraphMigrationLifecycleTests
                 ORDER BY TRIGGER_NAME
                 """)
             .ToListAsync(cancellationToken);
-    }
-
-    private static async Task<long> CaptureCountAsync(
-        GraphMigrationDatabase database,
-        GraphMigrationChain chain,
-        CancellationToken cancellationToken
-    )
-    {
-        await using var context = database.CreateContext(chain.Stage, chain.Assembly);
-        await using var transaction = await context.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
-            cancellationToken);
-
-        var writer = context
-            .Graph<JournalMigrationAccess>()
-            .InGraph(1L)
-            .Structural()
-            .Mutations();
-
-        var delta = writer
-            .ReachabilityDelta()
-            .Structural()
-            .IncludingCyclicSelfPairs();
-
-        long captures = 0;
-
-        // WHY: A correct delta alone cannot distinguish the complete fallback from journal admission.
-        // ExecuteAsync awaits the callback before the transaction and context leave this scope.
-        await writer
-            .WithReachabilityDelta(delta)
-            .WithDirectChanges()
-            .ExecuteAsync(
-                async (_, innerCancellationToken) =>
-                {
-                    // ReSharper disable once AccessToDisposedClosure
-                    captures = await context
-                        .Database
-                        .SqlQueryRaw<long>(
-                            """
-                            SELECT COUNT(*) AS Value FROM doka_graph_capture
-                            WHERE owner_id = CONNECTION_ID() AND inventory = 1
-                            """)
-                        .SingleAsync(innerCancellationToken);
-                },
-                static (_, _) => Task.CompletedTask,
-                cancellationToken);
-
-        await transaction.RollbackAsync(cancellationToken);
-
-        return captures;
-    }
-
-    private static async Task<long> JournalObjectCountAsync(
-        GraphMigrationDatabase database,
-        CancellationToken cancellationToken
-    )
-    {
-        await using var context = database.CreateContext(GraphMigrationStage.JournalHost);
-
-        return await context
-            .Database
-            .SqlQueryRaw<long>(
-                """
-                SELECT (SELECT COUNT(*) FROM information_schema.TRIGGERS
-                    WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME LIKE 'doka_graph_%')
-                    + (SELECT COUNT(*) FROM information_schema.TABLES
-                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('doka_graph_capture', 'doka_graph_changes')) AS Value
-                """)
-            .SingleAsync(cancellationToken);
     }
 }

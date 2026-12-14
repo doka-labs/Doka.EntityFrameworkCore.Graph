@@ -333,4 +333,31 @@
     </Compile>
   </ItemGroup>
 
+  <PropertyGroup Label="Optional journal adapter">
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackDokaGraphJournal</TargetsForTfmSpecificContentInPackage>
+    <_JournalProject>Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations</_JournalProject>
+  </PropertyGroup>
+
+  <ItemGroup Label="Consumer asset selection">
+    <None Include="Doka.EntityFrameworkCore.Graph.MySql.targets" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+
+  <!-- WHY: The adapter references this provider. Build it only after the provider has built, without
+       introducing a circular project reference or a SafeMigrations dependency in the package manifest. -->
+  <Target Name="PackDokaGraphJournal">
+    <PropertyGroup>
+      <_JournalTarget>Build</_JournalTarget>
+      <_JournalTarget Condition="'$(NoBuild)' == 'true'">GetTargetPath</_JournalTarget>
+    </PropertyGroup>
+    <MSBuild Projects="../../integrations/$(_JournalProject)/$(_JournalProject).csproj"
+             Targets="$(_JournalTarget)" Properties="Configuration=$(Configuration);BuildProjectReferences=false">
+      <Output TaskParameter="TargetOutputs" ItemName="_JournalOutput" />
+    </MSBuild>
+    <Error Condition="'@(_JournalOutput)' == '' or !Exists('@(_JournalOutput)')"
+           Text="Build the Graph journal adapter with the solution before packing with --no-build." />
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(_JournalOutput)" PackagePath="buildTransitive/optional/$(TargetFramework)/" />
+    </ItemGroup>
+  </Target>
+
 </Project>

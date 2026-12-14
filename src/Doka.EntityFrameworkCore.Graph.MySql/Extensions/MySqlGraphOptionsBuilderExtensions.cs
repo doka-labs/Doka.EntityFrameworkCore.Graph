@@ -57,6 +57,8 @@ public static class MySqlGraphOptionsBuilderExtensions
 
         MySqlGraphHostProofTransactionObserver.Configure(core);
 
+        MySqlGraphJournalAdapter.Register(core);
+
         return optionsBuilder;
     }
 }

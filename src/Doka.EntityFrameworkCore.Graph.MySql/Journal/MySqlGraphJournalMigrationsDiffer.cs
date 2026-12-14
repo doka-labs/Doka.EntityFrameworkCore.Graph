@@ -3,20 +3,25 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Orders journal removal and installation around the native provider's migration operations.</summary>
 internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
 {
+    private readonly IMySqlGraphJournalOperationFactory? _factory;
     private readonly IMigrationsModelDiffer _provider;
 
     private MySqlGraphJournalMigrationsDiffer(
-        IMigrationsModelDiffer provider
+        IMigrationsModelDiffer provider,
+        IMySqlGraphJournalOperationFactory? factory
     )
     {
         _provider = provider;
+        _factory = factory;
     }
 
     /// <inheritdoc />
     public bool HasDifferences(
         IRelationalModel? source,
         IRelationalModel? target
-    ) => Mapping(source) != Mapping(target) || _provider.HasDifferences(source, target);
+    ) => Mapping(source) != Mapping(target)
+        || (_factory is not null && Owner(source) != Owner(target))
+        || _provider.HasDifferences(source, target);
 
     /// <inheritdoc />
     public IReadOnlyList<MigrationOperation> GetDifferences(
@@ -27,8 +32,9 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
         var operations = MySqlGraphCascadeGuards.Apply(source, target, _provider.GetDifferences(source, target));
         var before = Mapping(source);
         var after = Mapping(target);
+        var unchanged = before == after && (_factory is null || Owner(source) == Owner(target));
 
-        if (before == after
+        if (unchanged
             && (before is null || operations.Count == 0))
         {
             return operations;
@@ -38,7 +44,7 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
             ? null
             : MySqlGraphJournalDefinition.Parse(before);
 
-        if (before == after
+        if (unchanged
             && previous is not null
             && !RequiresRebuild(operations, previous))
         {
@@ -59,7 +65,7 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
                 operation is ITableMigrationOperation or SqlOperation);
 
             var removal = new MigrationBuilder(MySqlGraphOperationQualification.ProviderName);
-            removal.RemoveGraphJournal(previous);
+            Append(removal, previous, source, remove: true);
             builder.Operations.InsertRange(
                 firstChange < 0
                     ? builder.Operations.Count
@@ -73,7 +79,7 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
                 ? previous
                 : MySqlGraphJournalDefinition.Parse(after);
 
-            builder.InstallGraphJournal(next);
+            Append(builder, next, target, remove: false);
         }
 
         return builder.Operations;
@@ -120,8 +126,37 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
             ServiceDescriptor.Describe(
                 original.ServiceType,
                 provider => new MySqlGraphJournalMigrationsDiffer(
-                    provider.GetRequiredKeyedService<IMigrationsModelDiffer>(key)),
+                    provider.GetRequiredKeyedService<IMigrationsModelDiffer>(key),
+                    MySqlGraphJournalAdapter.Resolve(provider)),
                 original.Lifetime));
+    }
+
+    private static string? Owner(
+        IRelationalModel? model
+    ) => model?.Model.FindAnnotation(MySqlGraphJournalDefinition.OwnerAnnotation)?.Value as string;
+
+    private void Append(
+        MigrationBuilder builder,
+        MySqlGraphJournalDefinition definition,
+        IRelationalModel? model,
+        bool remove
+    )
+    {
+        if (_factory is not null)
+        {
+            // WHY: Only an actual model difference can issue the trusted operation. Inspecting SQL
+            // text would let arbitrary migration statements impersonate a journal installation.
+            var owner = Owner(model) ?? throw new InvalidOperationException("The graph journal has no owner.");
+            builder.Operations.Add(_factory.Create(definition, owner, remove));
+        }
+        else if (remove)
+        {
+            builder.RemoveGraphJournal(definition);
+        }
+        else
+        {
+            builder.InstallGraphJournal(definition);
+        }
     }
 
     private static string? Mapping(

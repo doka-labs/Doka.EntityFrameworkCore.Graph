@@ -77,4 +77,12 @@
     <Project Path="benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks.csproj" />
   </Folder>
 
+  <Folder Name="/integrations/">
+    <Project Path="integrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.csproj" />
+  </Folder>
+
+  <Folder Name="/tests/integrations/">
+    <Project Path="tests/integrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests.csproj" />
+  </Folder>
+
 </Solution>
