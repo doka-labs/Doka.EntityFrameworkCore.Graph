@@ -104,7 +104,11 @@ internal abstract partial class GraphMutationExecutor
         ArgumentNullException.ThrowIfNull(request.Key);
         request.Binding.RequireCompatible(request.ReferenceOperand);
         GraphQueryQualification.EnsureExecutable(
-            Qualify<TGraphKey, TNodeKey, TEdgeKey>(request.Binding, GraphEdgeMutationOperation.Remove));
+            Qualify<TGraphKey, TNodeKey, TEdgeKey>(
+                request.Binding,
+                request.HostChange is null
+                    ? GraphEdgeMutationOperation.Remove
+                    : GraphEdgeMutationOperation.RemoveUsingHost));
 
         return GraphOperationDiagnostics.RunAsync(
             GraphTelemetryOperation.EdgeRemove,
@@ -209,6 +213,7 @@ internal abstract partial class GraphMutationExecutor
 
         if (operation is not (GraphEdgeMutationOperation.Ensure
             or GraphEdgeMutationOperation.Remove
+            or GraphEdgeMutationOperation.RemoveUsingHost
             or GraphEdgeMutationOperation.ReplaceWithNamed
             or GraphEdgeMutationOperation.ReplaceWithNew))
         {
@@ -254,7 +259,8 @@ internal abstract partial class GraphMutationExecutor
         }
 
         if (dataName is null != dataType is null
-            || (operation is GraphEdgeMutationOperation.Remove && dataName is not null))
+            || (operation is GraphEdgeMutationOperation.Remove or GraphEdgeMutationOperation.RemoveUsingHost
+                && dataName is not null))
         {
             throw new ArgumentException("A data claim requires a complete typed role on an ensure operation.");
         }

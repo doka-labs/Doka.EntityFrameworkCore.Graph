@@ -47,10 +47,29 @@ public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>The requested logical key with removed or already-absent outcome.</returns>
     public Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> RemoveAsync(
         CancellationToken cancellationToken
+    ) => ExecuteRemoveAsync(null, cancellationToken);
+
+    /// <summary>Lets the Host withdraw its feature rows before Graph removes the protected edge.</summary>
+    /// <param name="hostChange">The awaited callback that saves Host changes and leaves the edge unchanged.</param>
+    /// <param name="cancellationToken">The original Host cancellation signal.</param>
+    /// <returns>The removal receipt. An absent edge skips the callback and returns already absent.</returns>
+    public Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> RemoveUsingHostAsync(
+        Func<CancellationToken, Task> hostChange,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(hostChange);
+
+        return ExecuteRemoveAsync(hostChange, cancellationToken);
+    }
+
+    private Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteRemoveAsync(
+        Func<CancellationToken, Task>? hostChange,
+        CancellationToken cancellationToken
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var request = CreateRemoveRequest();
+        var request = CreateRemoveRequest(hostChange);
 
         return Binding
             .ResolveExecutor()
@@ -102,11 +121,19 @@ public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
         return new GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey>(Binding, _key, structure, _referenceOperand);
     }
 
-    internal GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> CreateRemoveRequest()
+    internal GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> CreateRemoveRequest(
+        Func<CancellationToken, Task>? hostChange = null
+    )
     {
         ValidateOperand();
 
-        return new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(Binding, _key, _referenceOperand);
+        return hostChange is null
+            ? new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(Binding, _key, _referenceOperand)
+            : new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>.WithHost(
+                Binding,
+                _key,
+                _referenceOperand,
+                hostChange);
     }
 
     internal void ValidateOperand()

@@ -117,6 +117,12 @@ internal static partial class MySqlGraphEdgeWriter
             }
 
             var original = Protection.Originals[0];
+            if (_request.HostChange is { } hostChange)
+            {
+                await WithdrawHostFeaturesAsync(scope, Protection, original, hostChange, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             var affectedProofs = await RequireAffectedAsync(
                     original.Source,
                     original,
@@ -219,6 +225,43 @@ internal static partial class MySqlGraphEdgeWriter
             }
 
             return new GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>(GraphRemoveOutcome.Removed, _request.Key);
+        }
+
+        // WHY: Keep Host-only rollback and readback state out of the ordinary edge removal state machine.
+        private static async Task WithdrawHostFeaturesAsync(
+            MySqlGraphMutationScope scope,
+            MySqlGraphWriteProtection protection,
+            MySqlGraphWriteProtection.ProtectedRow original,
+            Func<CancellationToken, Task> hostChange,
+            CancellationToken cancellationToken
+        )
+        {
+            RequireAtomicEffects(scope);
+            scope.Boundary.RecordPossibleEffect();
+            await MySqlGraphHostSaveCoordinator
+                .ExecuteHostCallbackAsync(scope, hostChange, cancellationToken)
+                .ConfigureAwait(false);
+
+            using var current = await protection
+                    .ReloadOriginalAsync(original, cancellationToken)
+                    .ConfigureAwait(false)
+                ?? throw Invalid("The Host callback withdrew the protected edge.");
+
+            var properties = original.Root.Properties;
+
+            // WHY: Compare the protected projection in its original ordinal order before retiring proofs.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < properties.Count; index++)
+            {
+                var property = properties[index];
+                if (!GraphRelationalMutationState.HostLifecycle.SameStoredValue(
+                    property,
+                    original.Value(property),
+                    current.Value(property)))
+                {
+                    throw Invalid("The Host callback changed the protected edge.");
+                }
+            }
         }
     }
 }

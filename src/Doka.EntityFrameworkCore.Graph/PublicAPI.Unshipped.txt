@@ -12,3 +12,5 @@ static Doka.EntityFrameworkCore.Graph.GraphMutationCaptureExtensions.RemoveEdgeA
 Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph>.PreferChangeJournal() -> Doka.EntityFrameworkCore.Graph.GraphModelBuilder<TGraph!>!
 Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.HasMappedChangeJournal.get -> bool
 Doka.EntityFrameworkCore.Graph.GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>.RequiredIsolation.get -> System.Data.IsolationLevel
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>.RemoveUsingHostAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! hostChange, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation.RemoveUsingHost = 5 -> Doka.EntityFrameworkCore.Graph.GraphEdgeMutationOperation

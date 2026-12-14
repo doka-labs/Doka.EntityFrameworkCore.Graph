@@ -278,21 +278,31 @@ internal static partial class GraphRelationalMutationState
             for (var index = 0; index < coordinates.Count; index++)
             {
                 var coordinate = coordinates[index];
-                var left = Provider(coordinate, first.Value(coordinate));
-                var right = Provider(coordinate, second.Value(coordinate));
-                var same = left is byte[] binary && right is byte[] other
-                    ? binary
-                        .AsSpan()
-                        .SequenceEqual(other)
-                    : Equals(left, right);
-
-                if (!same)
+                if (!SameStoredValue(coordinate, first.Value(coordinate), second.Value(coordinate)))
                 {
                     return false;
                 }
             }
 
             return true;
+        }
+
+        // WHY: Host callbacks can move or replace a row without changing its logical lookup key.
+        // Compare detached provider values, including binary contents, before reusing a protected image.
+        internal static bool SameStoredValue(
+            IProperty property,
+            object? before,
+            object? after
+        )
+        {
+            var left = Provider(property, before);
+            var right = Provider(property, after);
+
+            return left is byte[] binary && right is byte[] other
+                ? binary
+                    .AsSpan()
+                    .SequenceEqual(other)
+                : Equals(left, right);
         }
 
         // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
