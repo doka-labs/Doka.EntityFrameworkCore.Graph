@@ -24,7 +24,7 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
         IRelationalModel? target
     )
     {
-        var operations = _provider.GetDifferences(source, target);
+        var operations = MySqlGraphCascadeGuards.Apply(source, target, _provider.GetDifferences(source, target));
         var before = Mapping(source);
         var after = Mapping(target);
 

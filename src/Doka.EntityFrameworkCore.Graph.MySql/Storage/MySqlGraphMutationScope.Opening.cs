@@ -70,7 +70,9 @@ internal sealed partial class MySqlGraphMutationScope
                     .GetRuntimeFactsAsync(cancellationToken)
                     .ConfigureAwait(false);
 
-                runtime.RequireCompleteCascades();
+                await runtime
+                    .RequireCompleteCascadesAsync(lease, execution, binding.Descriptor.Adjacency, cancellationToken)
+                    .ConfigureAwait(false);
             }
 
             scope.Validate(cancellationToken);

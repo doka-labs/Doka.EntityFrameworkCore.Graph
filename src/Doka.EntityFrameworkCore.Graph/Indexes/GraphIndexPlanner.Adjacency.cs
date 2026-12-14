@@ -188,7 +188,7 @@ internal static partial class GraphIndexPlanner
                     original.Witness,
                     original.PrincipalEntity,
                     original.Principal,
-                    DeleteBehavior.Cascade);
+                    GraphAdjacencyDescriptor.OriginalDelete(dependent.Model, _policy.ProviderName));
             }
 
             // WHY: Append endpoint adjacency witnesses by their existing ordered index.

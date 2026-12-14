@@ -15,3 +15,7 @@ static Doka.EntityFrameworkCore.Graph.MariaDbGraphModelBuilderExtensions.UseMari
 static Doka.EntityFrameworkCore.Graph.MySqlGraphJournalContextExtensions.EnableGraphJournal(this Microsoft.EntityFrameworkCore.DbContext! context, Doka.EntityFrameworkCore.Graph.MySqlGraphJournalDefinition! definition) -> void
 static Doka.EntityFrameworkCore.Graph.MySqlGraphJournalExtensions.InstallGraphJournal(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, Doka.EntityFrameworkCore.Graph.MySqlGraphJournalDefinition! definition) -> void
 static Doka.EntityFrameworkCore.Graph.MySqlGraphJournalExtensions.RemoveGraphJournal(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, Doka.EntityFrameworkCore.Graph.MySqlGraphJournalDefinition! definition) -> void
+Doka.EntityFrameworkCore.Graph.MySqlGraphCascadeExtensions
+Doka.EntityFrameworkCore.Graph.MySqlGraphCascadeExtensions.extension(Microsoft.EntityFrameworkCore.ModelBuilder!)
+Doka.EntityFrameworkCore.Graph.MySqlGraphCascadeExtensions.extension(Microsoft.EntityFrameworkCore.ModelBuilder!).UseMySqlGraphCascadeGuards() -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Doka.EntityFrameworkCore.Graph.MySqlGraphCascadeExtensions.UseMySqlGraphCascadeGuards(this Microsoft.EntityFrameworkCore.ModelBuilder! model) -> Microsoft.EntityFrameworkCore.ModelBuilder!

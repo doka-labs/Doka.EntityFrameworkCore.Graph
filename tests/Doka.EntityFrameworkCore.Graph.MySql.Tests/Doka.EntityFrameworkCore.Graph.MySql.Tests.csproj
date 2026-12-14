@@ -159,6 +159,10 @@
       <DependentUpon>GraphSetCandidateTests.cs</DependentUpon>
     </Compile>
 
+    <Compile Update="Adjacency/GraphAdjacencyNodeDeletionTests.*.cs">
+      <DependentUpon>GraphAdjacencyNodeDeletionTests.cs</DependentUpon>
+    </Compile>
+
     <Compile Update="Adjacency/GraphAdjacencyIntegrationTests.*.cs">
       <DependentUpon>GraphAdjacencyIntegrationTests.cs</DependentUpon>
     </Compile>

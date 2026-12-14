@@ -119,7 +119,10 @@ internal sealed class MySqlGraphSession : IAsyncDisposable
 
             if (binding.Descriptor.Adjacency is not null)
             {
-                session._runtimeFacts.RequireCompleteCascades();
+                await session
+                    ._runtimeFacts
+                    .RequireCompleteCascadesAsync(session, binding.Descriptor.Adjacency, cancellationToken)
+                    .ConfigureAwait(false);
             }
 
             return session;

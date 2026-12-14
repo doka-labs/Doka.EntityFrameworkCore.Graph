@@ -6,6 +6,8 @@ internal sealed class GraphAdjacencyDescriptor
     internal const string AnnotationName = "Doka:Graph:Adjacency";
     internal const string OperationalAnnotationName = "Doka:Graph:AdjacencyOperational";
 
+    internal const string GuardedOriginalProvider = "Doka:Graph:GuardedOriginalProvider";
+
     internal GraphAdjacencyDescriptor(
         GraphAdjacencyDeclaration declaration,
         IReadOnlyList<GraphAdjacencyTableDescriptor> tables,
@@ -30,6 +32,16 @@ internal sealed class GraphAdjacencyDescriptor
     internal GraphStorageShape? StorageShape { get; }
     internal IReadOnlyList<GraphStorageCheckFacts> Checks { get; }
 
+    /// <summary>Keeps edge ownership restrictive when the mapped provider installs explicit cleanup.</summary>
+    internal static DeleteBehavior OriginalDelete(
+        IReadOnlyModel model,
+        string providerName
+    ) => model.FindAnnotation(GuardedOriginalProvider)
+            ?.Value is string provider
+        && provider == providerName
+            ? DeleteBehavior.Restrict
+            : DeleteBehavior.Cascade;
+
     internal GraphAdjacencyDescriptor Rebind(
         IModel model,
         string providerName
@@ -50,7 +62,7 @@ internal sealed class GraphAdjacencyDescriptor
                 original.ScopedPrincipalTuple,
                 original.WitnessTuple,
                 original.PrincipalTable,
-                DeleteBehavior.Cascade);
+                OriginalDelete(model, providerName));
         }
 
         var compactNodeMap = Tables.FirstOrDefault(table => table.Role is GraphAdjacencyTableRole.CompactNode)
