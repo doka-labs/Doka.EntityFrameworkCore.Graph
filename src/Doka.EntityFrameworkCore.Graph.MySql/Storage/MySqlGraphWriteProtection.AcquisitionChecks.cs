@@ -293,7 +293,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
             await Frame
                 .GetNativeTableFactsCache()
-                .ObserveJournalSourcesAsync(journal, cancellationToken)
+                .ObserveSourcesAsync(journal, cancellationToken)
                 .ConfigureAwait(false);
 
             var instance = Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Instance);

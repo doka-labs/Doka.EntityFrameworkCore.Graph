@@ -58,7 +58,9 @@ internal sealed partial class MySqlGraphSetTable
                     role.Sequence = checked(before + affected);
                     role.Count = checked(role.Count + affected);
                 },
-                cancellationToken)
+                cancellationToken,
+                // WHY: Avoid copying and parsing the entire multi-row VALUES list again as a stored block.
+                compactCommand: rows.Count == 1)
             .ConfigureAwait(false);
     }
 

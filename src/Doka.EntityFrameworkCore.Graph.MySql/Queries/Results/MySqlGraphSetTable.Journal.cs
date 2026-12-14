@@ -33,35 +33,51 @@ internal sealed partial class MySqlGraphSetTable
 
         var parameters = ScopeParameters();
         var affected = 0;
-        await ExecuteExactAsync(sql.Seed, parameters, Record, cancellationToken)
+        await ExecuteExactAsync(sql.Seed, parameters, Record, cancellationToken, compactCommand: true)
             .ConfigureAwait(false);
 
-        if (affected != 0)
+        if (affected == 0)
         {
-            if (journal.Definition.IsMySql)
-            {
-                var stage = await _workspace
-                    .CreateRoleAsync(
-                        _producerRole + "_next",
-                        declaration,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-
-                await TraverseWavesAsync(sql, table.Address, stage.Address, parameters, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                await _context
-                    .ExecuteAsync(sql.Traverse, parameters, null, cancellationToken)
-                    .ConfigureAwait(false);
-
-                _context.Validate(cancellationToken);
-            }
-
-            await AppendSelectAsync(target, ["O0", "K0", "EffectKind"], sql.Difference, cancellationToken)
-                .ConfigureAwait(false);
+            return target;
         }
+
+        if (!journal.Definition.IsMySql)
+        {
+            // WHY: MariaDB can reopen the walk inside one compound statement. Read the projection
+            // receipt separately because the aggregate affected count includes every wave.
+            var role = RequireRole(target);
+            string[] columns = ["O0", "K0", "EffectKind"];
+            var projection = ProjectionSql(
+                target,
+                columns,
+                sql.Difference,
+                role.Sequence,
+                PrefixColumns(),
+                PrefixValues,
+                CompleteColumns(columns));
+
+            var count = await journal
+                .ReadCountAsync(sql.Traverse(projection), parameters, cancellationToken)
+                .ConfigureAwait(false);
+
+            _context.Validate(cancellationToken);
+            AccountProjection(role, count);
+
+            return target;
+        }
+
+        var stage = await _workspace
+            .CreateRoleAsync(
+                _producerRole + "_next",
+                declaration,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        await TraverseWavesAsync(sql, table.Address, stage.Address, parameters, cancellationToken)
+            .ConfigureAwait(false);
+
+        await AppendSelectAsync(target, ["O0", "K0", "EffectKind"], sql.Difference, cancellationToken)
+            .ConfigureAwait(false);
 
         return target;
 

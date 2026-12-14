@@ -93,7 +93,7 @@ internal static class MySqlGraphJournalCatalog
         SELECT MIN(INDEX_NAME) FROM (
             SELECT INDEX_NAME FROM information_schema.STATISTICS
             WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_SCHEMA = BINARY DATABASE()
-                AND BINARY TABLE_NAME = '{mapping.EdgeTable}'
+                AND TABLE_NAME = '{mapping.EdgeTable}' AND BINARY TABLE_NAME = '{mapping.EdgeTable}'
                 AND INDEX_TYPE = 'BTREE' AND {(mapping.IsMySql ? "IS_VISIBLE = 'YES'" : "IGNORED = 'NO'")}
                 AND SUB_PART IS NULL
             GROUP BY INDEX_NAME
@@ -185,7 +185,9 @@ internal static class MySqlGraphJournalCatalog
         string count
     )
     {
-        // WHY: Cascades bypass row triggers. Verify actual referential actions, not just EF metadata.
+        // WHY: Restrict both catalog inputs before the binary join. A binary expression alone can
+        // force the server to enumerate foreign keys across unrelated databases.
+        // Cascades bypass row triggers. Verify actual referential actions, not just EF metadata.
         return $"""
             SELECT COUNT(*) = {count} AND SUM(BINARY parent_schema = BINARY DATABASE()) = {count}
                 AND COUNT(DISTINCT table_name, first_key, COALESCE(second_key, '')) = {count} AND SUM(
@@ -213,6 +215,7 @@ internal static class MySqlGraphJournalCatalog
                     AND BINARY r.CONSTRAINT_NAME = BINARY k.CONSTRAINT_NAME
                     AND BINARY r.TABLE_NAME = BINARY k.TABLE_NAME
                 WHERE k.TABLE_SCHEMA = DATABASE() AND BINARY k.TABLE_SCHEMA = BINARY DATABASE()
+                    AND r.CONSTRAINT_SCHEMA = DATABASE() AND BINARY r.CONSTRAINT_SCHEMA = BINARY DATABASE()
                     AND BINARY k.TABLE_NAME IN ({tables})
                     AND k.REFERENCED_TABLE_SCHEMA IS NOT NULL
                 GROUP BY k.TABLE_NAME, k.REFERENCED_TABLE_NAME, k.REFERENCED_TABLE_SCHEMA,

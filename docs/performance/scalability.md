@@ -573,6 +573,26 @@ indexes, transaction isolation, data distribution and request mix. Separate
 the cost of locating the row from saving it and reading the complete delta.
 EF alone is a write baseline and does not compute reachability effects.
 
+### Fixed cost of a small change
+
+For a qualifying three-table group, MariaDB can read the tables, indexes,
+coordinate domains and character widths in one command. With a journal,
+admission already holds the metadata locks. Without a journal, an empty
+locking read first resolves all three sources. The regular range locks and
+the complete before/after comparison still apply. MySQL shares the catalog
+batch only after successful journal admission. No observation survives the
+mutation scope.
+
+MariaDB checks the seed count before sending the walk. An unchanged topology
+requires no expansion. Otherwise the walk and the final projection run in
+one compound statement. Each transition checks its own diagnostics and the
+last receipt counts only projected rows. MySQL keeps separate wave tables.
+
+Measure small additions and removals separately. Include the Host save,
+the requested effects and workspace cleanup. A lower command count reduces
+network latency but cannot eliminate the cost of checking unrelated edges
+on the full comparison path.
+
 ### Deployment and permissions
 
 Call `graph.PreferChangeJournal()` once in the

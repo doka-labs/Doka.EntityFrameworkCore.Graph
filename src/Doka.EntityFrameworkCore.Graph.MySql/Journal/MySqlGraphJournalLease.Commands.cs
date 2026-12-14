@@ -41,12 +41,28 @@ internal sealed partial class MySqlGraphJournalLease
         }
     }
 
+    /// <summary>Reads the exact count proved by a MariaDB statement before its diagnostics expire.</summary>
+    internal ValueTask<int> ReadCountAsync(
+        string sql,
+        IReadOnlyList<MySqlGraphParameter> parameters,
+        CancellationToken cancellationToken
+    ) => ReadScalarAsync(sql, static row => checked((int)row.GetInt64(0)), cancellationToken, parameters);
+
     private async ValueTask<T?> ReadScalarAsync<T>(
         string sql,
         Func<MySqlDataReader, T> read,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        IReadOnlyList<MySqlGraphParameter>? parameters = null
     )
     {
+        if (parameters is not null)
+        {
+            // WHY: Prove the write boundary before reserving the scalar reader. Its reservation
+            // excludes further effects, including reentrant commands during disposal.
+            Validate(_frame);
+            _frame.RequireEffectBoundary();
+        }
+
         using var observation = _frame.BeginNativeScalarObservation(cancellationToken);
         RelationalDataReader? reader = null;
         Exception? failure = null;
@@ -54,14 +70,15 @@ internal sealed partial class MySqlGraphJournalLease
 
         try
         {
-            var result = await MySqlGraphCommand
-                .ReadNativeMetadataAsync(
-                    _frame.Lease,
-                    _frame.Execution,
-                    sql,
-                    [],
-                    cancellationToken)
-                .ConfigureAwait(false);
+            // WHY: Admission reads immutable catalog text. The write phase must also bind typed
+            // graph keys and operation values once, under the active effect boundary.
+            var result = parameters is null
+                ? await MySqlGraphCommand
+                    .ReadNativeMetadataAsync(_frame.Lease, _frame.Execution, sql, [], cancellationToken)
+                    .ConfigureAwait(false)
+                : await MySqlGraphCommand
+                    .ReadProtectionAsync(_frame.Lease, _frame.Execution, sql, parameters, cancellationToken)
+                    .ConfigureAwait(false);
 
             reader = result.Reader;
             if (result.NativeReader is not { } native

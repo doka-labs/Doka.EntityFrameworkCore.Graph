@@ -2,17 +2,15 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphRuntimeFacts
 {
-    /// <summary>Shares the completed three-table observation within its owning journal operation.</summary>
-    internal void RetainJournalEngines(
-        MySqlGraphJournalLease journal,
-        MySqlGraphMutationScope scope
+    /// <summary>Retains the complete inventory after all source metadata locks have been proven.</summary>
+    internal void RetainProtectedEngines(
+        IEnumerable<StoreObjectIdentifier> tables
     )
     {
-        journal.Validate(scope);
-        var mapping = journal.Definition;
-        _transactionalTables.Add((Database, mapping.InstanceTable));
-        _transactionalTables.Add((Database, mapping.NodeTable));
-        _transactionalTables.Add((Database, mapping.EdgeTable));
+        foreach (var table in tables)
+        {
+            _transactionalTables.Add((table.Schema ?? Database, table.Name));
+        }
     }
 
     /// <summary>

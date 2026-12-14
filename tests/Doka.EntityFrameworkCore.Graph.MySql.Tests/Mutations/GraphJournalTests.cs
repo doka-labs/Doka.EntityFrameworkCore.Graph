@@ -63,6 +63,7 @@ public sealed partial class GraphJournalTests
         host.EnableGraphJournal(Definition(host));
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var result = new Result();
+        using var observation = database.Probe.Observe();
 
         // Act
         await Capture(host)
@@ -72,6 +73,23 @@ public sealed partial class GraphJournalTests
         Assert.Equal([("A", "C"), ("B", "C")], result.Removed);
         Assert.Empty(result.Added);
         Assert.Equal(1, result.Direct);
+        if (database.Target.IsMariaDb)
+        {
+            var inventory = Assert.Single(
+                database.Probe.Commands,
+                command => command.Sql.Contains(
+                    "IN (@instanceTable, @nodeTable, @edgeTable)",
+                    StringComparison.Ordinal));
+
+            Assert.Contains("WHERE 0 FOR UPDATE", inventory.Sql, StringComparison.Ordinal);
+            Assert.Contains("information_schema.STATISTICS", inventory.Sql, StringComparison.Ordinal);
+            Assert.Contains("information_schema.COLUMNS", inventory.Sql, StringComparison.Ordinal);
+            Assert.Contains(
+                database.Probe.Commands,
+                command => command.Sql.StartsWith("SELECT COUNT(*) FROM `Link`", StringComparison.Ordinal)
+                    && command.Sql.EndsWith("FOR UPDATE", StringComparison.Ordinal));
+        }
+
         Assert.DoesNotContain(
             database.Probe.Commands,
             command =>
@@ -620,7 +638,7 @@ public sealed partial class GraphJournalTests
 
         // WHY: Engine and table classification share one inventory only after all three
         // physical metadata locks have been acquired by the journal admission command.
-        Assert.Single(
+        var inventory = Assert.Single(
             commands,
             command => command.Sql.Contains(
                 "TABLE_NAME IN (@instanceTable, @nodeTable, @edgeTable)",
@@ -645,7 +663,13 @@ public sealed partial class GraphJournalTests
                     command.Sql.Contains("w.depth", StringComparison.Ordinal));
 
             Assert.Contains("BEGIN NOT ATOMIC", traversal.Sql, StringComparison.Ordinal);
-            Assert.Contains("@@warning_count", traversal.Sql, StringComparison.Ordinal);
+            Assert.Contains("SELECT dg_rows", traversal.Sql, StringComparison.Ordinal);
+            Assert.Equal(
+                4,
+                traversal.Sql.Split("@@warning_count")
+                    .Length
+                - 1);
+
             Assert.Contains("FORCE INDEX", traversal.Sql, StringComparison.Ordinal);
         }
         else
@@ -663,12 +687,14 @@ public sealed partial class GraphJournalTests
             command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal)
                 && command.Sql.Contains("doka_graph_capture", StringComparison.Ordinal));
 
-        // WHY: The protected operation can reuse the instance, node and edge column inspections
-        // while it owns the metadata locks. A second inspection adds round trips to every edit.
-        Assert.Equal(
-            3,
-            commands.Count(command =>
-                command.Sql.StartsWith("SELECT r.positionId, c.COLUMN_TYPE", StringComparison.Ordinal)));
+        // WHY: The inventory must cover all three roles under the same metadata locks. An extra
+        // standalone catalog request on this mapping would put a round trip back on every edit.
+        Assert.Contains("information_schema.STATISTICS", inventory.Sql, StringComparison.Ordinal);
+        Assert.Contains("information_schema.COLUMNS", inventory.Sql, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            commands,
+            command => command.Sql.StartsWith("SELECT r.positionId, c.COLUMN_TYPE", StringComparison.Ordinal)
+                || command.Sql.StartsWith("SELECT INDEX_NAME,SEQ_IN_INDEX", StringComparison.Ordinal));
     }
 
     private static void AssertAnchorBeforeLocalLocks(

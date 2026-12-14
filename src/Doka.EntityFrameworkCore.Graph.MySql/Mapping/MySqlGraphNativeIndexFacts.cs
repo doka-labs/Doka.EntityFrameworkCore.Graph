@@ -171,7 +171,7 @@ internal static class MySqlGraphNativeIndexFacts
         }
     }
 
-    private static Row IndexRow(
+    internal static Row IndexRow(
         MySqlDataReader data,
         bool isMariaDb
     )

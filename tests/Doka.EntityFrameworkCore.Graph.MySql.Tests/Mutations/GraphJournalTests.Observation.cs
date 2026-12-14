@@ -8,10 +8,27 @@ public sealed partial class GraphJournalTests
         string target
     )
     {
+        await VerifyObservationAsync(
+            target,
+            "TABLE_NAME IN (@instanceTable, @nodeTable, @edgeTable)",
+            TestContext.Current.CancellationToken);
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(MariaDbTargets))]
+    public async Task ExecuteAsync_ProjectionCount_ReservesObservationThroughReaderDisposal(
+        string target
+    ) => await VerifyObservationAsync(target, "SELECT dg_rows;", TestContext.Current.CancellationToken);
+
+    private async Task VerifyObservationAsync(
+        string target,
+        string fragment,
+        CancellationToken cancellationToken
+    )
+    {
         // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
-        var interceptor = new InventoryObserver();
+        var interceptor = new ReceiptObserver(fragment);
         await using var host = database.CreateContext(interceptor: interceptor);
         await InstallAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -38,8 +55,17 @@ public sealed partial class GraphJournalTests
                 .Reason);
     }
 
-    private sealed class InventoryObserver : DbCommandInterceptor
+    private sealed class ReceiptObserver : DbCommandInterceptor
     {
+        private readonly string _fragment;
+
+        internal ReceiptObserver(
+            string fragment
+        )
+        {
+            _fragment = fragment;
+        }
+
         internal GraphBinding? Binding { get; set; }
         internal Exception? AtRead { get; private set; }
         internal Exception? AtDisposal { get; private set; }
@@ -51,7 +77,7 @@ public sealed partial class GraphJournalTests
             CancellationToken cancellationToken = default
         )
         {
-            if (IsInventory(command))
+            if (Matches(command))
             {
                 AtRead = Attempt(cancellationToken);
             }
@@ -65,7 +91,7 @@ public sealed partial class GraphJournalTests
             InterceptionResult result
         )
         {
-            if (IsInventory(command))
+            if (Matches(command))
             {
                 AtDisposal = Attempt(CancellationToken.None);
             }
@@ -73,11 +99,9 @@ public sealed partial class GraphJournalTests
             return result;
         }
 
-        private static bool IsInventory(
+        private bool Matches(
             DbCommand command
-        ) => command.CommandText.Contains(
-            "TABLE_NAME IN (@instanceTable, @nodeTable, @edgeTable)",
-            StringComparison.Ordinal);
+        ) => command.CommandText.Contains(_fragment, StringComparison.Ordinal);
 
         private Exception? Attempt(
             CancellationToken cancellationToken

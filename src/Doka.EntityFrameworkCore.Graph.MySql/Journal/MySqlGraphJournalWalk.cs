@@ -73,27 +73,6 @@ internal sealed class MySqlGraphJournalWalk
         LOCK IN SHARE MODE
         """;
 
-    // WHY: Run both finite frontiers on the server. Each insertion must prove its own
-    // warning count before the next statement can replace the diagnostics area.
-    internal string Traverse => $"""
-        BEGIN NOT ATOMIC
-            DECLARE dg_depth BIGINT DEFAULT 0;
-            DECLARE dg_rows BIGINT;
-            DECLARE dg_warnings BIGINT;
-            REPEAT
-                {Predecessors};
-                {VerifyWave}
-            UNTIL dg_rows = 0 END REPEAT;
-            SET dg_depth = 0;
-            {Expand(first: true)};
-            {VerifyWave}
-            WHILE dg_rows > 0 DO
-                {Expand(first: false)};
-                {VerifyWave}
-            END WHILE;
-        END
-        """;
-
     // WHY: The prefix before the first changed edge survives in the final graph.
     // Its reverse closure covers origins of both gained and lost positive paths.
     private string Predecessors => Reverse(_walk, "dg_depth", true);
@@ -137,6 +116,45 @@ internal sealed class MySqlGraphJournalWalk
         WHERE w.copies = 1
         GROUP BY w.O0, w.K0, w.side
         LOCK IN SHARE MODE
+        """;
+
+    /// <summary>Returns a negative receipt for an unknown count or any native warning.</summary>
+    internal static string CountStatement(
+        string statement
+    ) => $"""
+        BEGIN NOT ATOMIC
+            DECLARE dg_rows BIGINT;
+            DECLARE dg_warnings BIGINT;
+            {statement};
+            SET dg_rows = ROW_COUNT(), dg_warnings = @@warning_count;
+            SELECT IF(dg_warnings = 0, dg_rows, -1);
+        END
+        """;
+
+    // WHY: Run both finite frontiers on the server. Each insertion must prove its own
+    // warning count before the next statement can replace the diagnostics area.
+    internal string Traverse(
+        string projection
+    ) => $"""
+        BEGIN NOT ATOMIC
+            DECLARE dg_depth BIGINT DEFAULT 0;
+            DECLARE dg_rows BIGINT;
+            DECLARE dg_warnings BIGINT;
+            REPEAT
+                {Predecessors};
+                {VerifyWave}
+            UNTIL dg_rows = 0 END REPEAT;
+            SET dg_depth = 0;
+            {Expand(first: true)};
+            {VerifyWave}
+            WHILE dg_rows > 0 DO
+                {Expand(first: false)};
+                {VerifyWave}
+            END WHILE;
+            {projection};
+            {VerifyWave}
+            SELECT dg_rows;
+        END
         """;
 
     // WHY: MySQL cannot reopen a temporary table. Stage candidates in a second relation

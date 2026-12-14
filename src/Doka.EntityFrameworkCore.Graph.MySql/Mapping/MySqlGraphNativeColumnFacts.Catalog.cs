@@ -12,7 +12,13 @@ internal static partial class MySqlGraphNativeColumnFacts
         MySqlGraphMutationScope? finiteStorage = null
     )
     {
-        var columns = await ReadCatalogAsync(owner, addresses, cancellationToken)
+        // WHY: Only source reads carrying the original mutation owner can use its post-lock inventory.
+        // Finite domains still require the independent, fresh catalog read below.
+        var columns = finiteStorage
+            ?.GetNativeTableFactsCache()
+            .SourceColumns(addresses, cancellationToken);
+
+        columns ??= await ReadCatalogAsync(owner, addresses, cancellationToken)
             .ConfigureAwait(false);
 
         var finite = FiniteIndexes(columns);
@@ -254,7 +260,7 @@ internal static partial class MySqlGraphNativeColumnFacts
     // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter
     // does not block; the async overload would only add a state machine per cell.
     // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
-    private static Column ReadColumn(
+    internal static Column ReadColumn(
         DbDataReader data
     ) => new(
         data.GetString(1),

@@ -34,6 +34,7 @@ internal static partial class MySqlGraphNativeTableFacts
             _characterSets = null;
             _indexes?.Clear();
             _indexes = null;
+            _sourceColumns = null;
             _comparisons?.Clear();
             _comparisons = null;
         }

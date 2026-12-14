@@ -200,6 +200,30 @@ public sealed partial class GraphJournalTests
     }
 
     [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(MariaDbTargets))]
+    public async Task CountStatement_IgnoredDuplicate_RejectsZeroRowReceipt(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await SeedAsync(host, cancellationToken);
+        var connection = host.Database.GetDbConnection();
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = MySqlGraphJournalWalk.CountStatement(
+            "INSERT IGNORE INTO Inventory (Id) VALUES ('graph')");
+
+        // Act
+        var receipt = await command.ExecuteScalarAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(-1L, Convert.ToInt64(receipt, CultureInfo.InvariantCulture));
+    }
+
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
     public async Task AddEdgeAsync_RecursionLimitBelowPathDepth_PublishesBothCompleteFrontiers(
         string target

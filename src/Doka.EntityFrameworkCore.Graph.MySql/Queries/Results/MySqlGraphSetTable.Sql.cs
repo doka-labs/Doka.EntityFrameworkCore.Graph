@@ -111,9 +111,33 @@ internal sealed partial class MySqlGraphSetTable
         string sql,
         IReadOnlyList<MySqlGraphParameter>? parameters,
         Action<int> completed,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool compactCommand = false
     )
     {
+        if (compactCommand && Session.MutationOwner?.Journal is { Definition.IsMySql: false } journal)
+        {
+            // WHY: Inspect diagnostics inside the same command. A separate SHOW can only observe
+            // the most recent statement on the connection, including intervening interceptor work.
+            var statement = MySqlGraphJournalWalk.CountStatement(sql);
+            _context.Validate(cancellationToken);
+            var count = await journal
+                .ReadCountAsync(statement, parameters ?? [], cancellationToken)
+                .ConfigureAwait(false);
+
+            _context.Validate(cancellationToken);
+            if (count < 0)
+            {
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.QualificationUndetermined,
+                    "A native operation-result transition has warnings or no exact warning proof.");
+            }
+
+            completed(count);
+
+            return;
+        }
+
         await _context
             .ExecuteAsync(sql, parameters, completed, cancellationToken)
             .ConfigureAwait(false);

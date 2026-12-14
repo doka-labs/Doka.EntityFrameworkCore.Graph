@@ -112,6 +112,19 @@ internal sealed partial class MySqlGraphMutationExecutor
                         _delta,
                         cancellationToken)
                     .ConfigureAwait(false);
+
+                if (scope.Journal is null
+                    && scope.Execution is
+                    {
+                        Observations: null, RemainingTransitions: null, RemainingRetainedRecords: null,
+                        HasElapsedTimeLimit: false,
+                    })
+                {
+                    await scope
+                        .GetNativeTableFactsCache()
+                        .ObserveSourcesAsync(null, cancellationToken)
+                        .ConfigureAwait(false);
+                }
             }
 
             _inspection = await MySqlGraphWriteProtection
