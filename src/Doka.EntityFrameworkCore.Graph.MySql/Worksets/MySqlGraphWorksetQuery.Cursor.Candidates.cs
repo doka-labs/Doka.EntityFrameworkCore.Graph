@@ -70,11 +70,7 @@ internal static partial class MySqlGraphWorksetQuery
                 {
                     match = Expression.AndAlso(
                         match,
-                        MySqlGraphProjection.Equal(
-                            MySqlGraphProjection.Property(original, locator[component]),
-                            MySqlGraphProjection.Parameter(
-                                address.Locator[component],
-                                locator[component].ClrType)));
+                        MySqlGraphSourceQuery.LocatorEquals(original, locator[component], address.Locator[component]));
                 }
 
                 selected = Expression.OrElse(selected, match);

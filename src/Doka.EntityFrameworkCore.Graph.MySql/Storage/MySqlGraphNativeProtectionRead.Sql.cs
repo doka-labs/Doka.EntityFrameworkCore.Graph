@@ -44,7 +44,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         if (comparison is not null)
         {
             parameters.Add(
-                new MySqlGraphParameter(
+                MySqlGraphParameter.ForComparison(
                     "expected",
                     comparison.ExpectedProperty.GetRelationalTypeMapping(),
                     MySqlGraphProjection.Snapshot(comparison.ExpectedProperty, comparison.Value),
@@ -113,7 +113,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
 
             var name = "comparison" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             parameters.Add(
-                new MySqlGraphParameter(
+                MySqlGraphParameter.ForComparison(
                     name,
                     item.ExpectedProperty.GetRelationalTypeMapping(),
                     MySqlGraphProjection.Snapshot(item.ExpectedProperty, item.Value),
@@ -217,7 +217,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                     MySqlGraphWriterSourceQuery.AfterSql(
                         locator,
                         after,
-                        property => table.Column(property, "p"),
+                        property => table.LocatorColumn(property, "p"),
                         parameters));
         }
 
@@ -235,7 +235,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
 
         sql
             .Append(" ORDER BY ")
-            .AppendJoin(", ", locator.Select(property => table.Column(property, "p")))
+            .AppendJoin(", ", locator.Select(property => table.LocatorColumn(property, "p")))
             .Append(" LIMIT ")
             .Append(maximum.ToString(CultureInfo.InvariantCulture))
             .Append(" FOR UPDATE");
@@ -292,7 +292,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                     .Parameter(property, name));
 
             names[position] = $$"""@{{name}}""";
-            equal[position] = $$"""{{table.Column(property, "p")}} = {{names[position]}}""";
+            equal[position] = $$"""{{table.LocatorColumn(property, "p")}} = {{names[position]}}""";
             before[position] = $$"""
                 ({{
                     string.Join(
@@ -300,7 +300,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                         equal
                             .Take(position)
                             .Append(
-                                $$"""{{table.Column(property, "p")}} < {{names[position]}}"""))
+                                $$"""{{table.LocatorColumn(property, "p")}} < {{names[position]}}"""))
                 }})
                 """;
         }
@@ -308,7 +308,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         var selected = sql.ToString();
         var strict = $$"""
             {{selected}} AND ({{string.Join(" OR ", before)}}) ORDER BY {{
-                string.Join(", ", locator.Select(property => table.Column(property, "p")))
+                string.Join(", ", locator.Select(property => table.LocatorColumn(property, "p")))
             }} LIMIT {{
                 maximum.ToString(CultureInfo.InvariantCulture)
             }} FOR UPDATE
@@ -320,7 +320,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         // stops at an actual owned row; its separate exact point preserves that final row.
         return ($$"""
             SELECT `bounded`.* FROM (({{strict}}) UNION ALL ({{point}})) AS `bounded` ORDER BY {{
-                string.Join(", ", locator.Select(property => table.Column(property, "bounded")))
+                string.Join(", ", locator.Select(property => table.LocatorColumn(property, "bounded")))
             }}
              LIMIT {{
                  maximum.ToString(CultureInfo.InvariantCulture)

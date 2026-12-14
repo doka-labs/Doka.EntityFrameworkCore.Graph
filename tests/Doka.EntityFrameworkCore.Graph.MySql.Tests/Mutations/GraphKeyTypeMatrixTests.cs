@@ -37,6 +37,7 @@ public sealed class GraphKeyTypeMatrixTests
                     "uint",
                     "long",
                     "ulong",
+                    "bit",
                     "decimal",
                     "string",
                     "bytes",
@@ -63,9 +64,9 @@ public sealed class GraphKeyTypeMatrixTests
     }
 
     /// <summary>
-    /// For every node and edge key type, the edge's private proofs initialize over the saved rows, its version is readable, an availability
-    /// extension writes one graph-owned window, a removal guarded by the read version removes the edge and its
-    /// window, and a repeated removal finds the edge already absent.
+    /// For each key type, private proofs initialize over saved rows, the edge version is readable,
+    /// an availability extension writes one graph-owned window, a removal guarded by the read version removes the edge
+    /// and its window, and a repeated removal finds the edge already absent.
     /// </summary>
     [Theory]
     [MemberData(nameof(KeyTypes))]
@@ -81,6 +82,7 @@ public sealed class GraphKeyTypeMatrixTests
         "int" => RunAsync(target, -70000, 80000, 80001, null),
         "uint" => RunAsync<uint>(target, 70000, 4000000000, 4000000001, null),
         "long" => RunAsync(target, -9000000000L, 9000000000L, 9000000001L, null),
+        "bit" => RunAsync(target, 1UL, 2UL, ulong.MaxValue, "bit(64)"),
         "ulong" => RunAsync(target, 9000000000UL, 18000000000000000000UL, 18000000000000000001UL, null),
         "decimal" => RunAsync(target, 1.25m, 2.5m, 3.75m, "decimal(10,2)"),
         "string" => RunAsync(target, "first", "second", "edge", "varchar(32)"),
@@ -104,52 +106,6 @@ public sealed class GraphKeyTypeMatrixTests
             Guid.Parse("1b4e28ba-2fa1-11d2-883f-0016d3cca427"),
             null),
     };
-
-    /// <summary>
-    /// A BIT key column is not a physically seekable store type, so private proofs over it have no qualified route;
-    /// initialization is rejected before it writes any proof row.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InitializePrivateProofsAsync_BitKey_IsRejectedBeforeWriting(
-        string target
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(
-            target,
-            model => Configure<ulong>(model, "bit(64)"),
-            hostFilters: false,
-            accessRuleFilter: false,
-            cancellationToken: cancellationToken);
-
-        await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
-            cancellationToken);
-
-        // Act
-        var failure = await Record.ExceptionAsync(() => context
-            .Graph<MatrixGraph<ulong>>()
-            .InGraph(7L)
-            .Structural()
-            .Maintenance()
-            .InitializePrivateProofsAsync(cancellationToken));
-
-        // Assert
-        Assert.Equal(
-            GraphQueryFailureReason.UnsupportedCombination,
-            Assert.IsType<GraphQueryException>(failure)
-                .Reason);
-
-        Assert.Equal(
-            0L,
-            await context
-                .Database
-                .SqlQueryRaw<long>("SELECT COUNT(*) AS `Value` FROM `MatrixEdgeProofs`")
-                .SingleAsync(cancellationToken));
-    }
 
     private static byte[] Bytes16(
         byte last

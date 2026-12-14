@@ -104,11 +104,12 @@ internal static partial class MySqlGraphPhysicalSource
             Require(_properties);
             var mapping = _mappings[index];
 
-            return new MySqlGraphParameter(
+            return MySqlGraphParameter.ForComparison(
                 name,
                 mapping,
                 GraphHostProofValueSnapshots.Snapshot(mapping.ProviderValueComparer, _values[index]),
-                false);
+                false,
+                native: true);
         }
 
         internal void Clear()

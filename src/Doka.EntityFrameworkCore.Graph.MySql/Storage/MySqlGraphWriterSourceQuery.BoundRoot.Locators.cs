@@ -104,7 +104,7 @@ internal static partial class MySqlGraphWriterSourceQuery
 
                 if (_values[index] is { } value)
                 {
-                    var parameter = new MySqlGraphParameter(
+                    var parameter = MySqlGraphParameter.ForComparison(
                         "address" + index.ToString(CultureInfo.InvariantCulture),
                         property.GetRelationalTypeMapping(),
                         value,

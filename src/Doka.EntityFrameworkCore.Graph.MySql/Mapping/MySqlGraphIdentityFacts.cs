@@ -9,6 +9,48 @@ internal static partial class MySqlGraphIdentityFacts
     /// <summary>Identifies the existing native table/model charset annotation consumed by address facts.</summary>
     internal const string CharacterSet = "Doka:MySql:CharSet";
 
+    /// <summary>Checks whether the physical table can contain rows outside this EF type.</summary>
+
+    // WHY: An incomplete root still filters unknown discriminator values without any mapped subtypes.
+    internal static bool HasTypeRestriction(
+        IEntityType metadata
+    ) => metadata.BaseType is not null
+        || !metadata.GetIsDiscriminatorMappingComplete()
+        || metadata
+            .GetDerivedTypes()
+            .Any();
+
+    /// <summary>Proves that reading a physical table preserves the Host source's membership.</summary>
+    internal static bool IsPlainHostSource(
+        GraphSourceDescriptor source
+    )
+    {
+        var metadata = source.Metadata;
+
+        if (source.Roles.Any(role => role.Kind is GraphRoleKind.SourceFilter)
+            || HasTypeRestriction(metadata)
+            || metadata.IsOwned()
+            || metadata.GetDeclaredQueryFilters()
+                .Count
+            != 0
+            || metadata.GetSqlQuery() is not null
+            || metadata.GetViewName() is not null)
+        {
+            return false;
+        }
+
+        var tables = metadata
+            .GetTableMappings()
+            .ToArray();
+
+        return tables.Length == 1
+            && tables[0]
+                .Table
+                .EntityTypeMappings
+                .Count()
+            == 1;
+    }
+
     /// <summary>Qualifies native physical seek positions using the existing closed roundtrip profile.</summary>
     private static bool PhysicalSeekRoundTrips(
         ValueConverter? converter
@@ -30,27 +72,78 @@ internal static partial class MySqlGraphIdentityFacts
     {
         var provider = Nullable.GetUnderlyingType(actualRawCarrier) ?? actualRawCarrier;
 
+        if (!PhysicalSeekStoreType(mapping))
+        {
+            // WHY: These carriers are qualified only for physical rows captured before Host conversion.
+            // A decoded ordinary position still needs the stronger model roundtrip contract.
+            return PhysicalLocatorCarrier(mapping) == provider;
+        }
+
         // WHY: An arbitrary Host converter cannot prove a model roundtrip. A physical cursor
         // retains its selected native scalar before Host customization; ordinary cursors stay unchanged.
-        return PhysicalSeekStoreType(mapping)
-            && (provider == typeof(Guid)
-                || provider == typeof(byte[])
-                || (!provider.IsEnum
-                    && Type.GetTypeCode(provider) is TypeCode.Boolean
-                        or TypeCode.SByte
-                        or TypeCode.Byte
-                        or TypeCode.Int16
-                        or TypeCode.UInt16
-                        or TypeCode.Int32
-                        or TypeCode.UInt32
-                        or TypeCode.Int64
-                        or TypeCode.UInt64
-                        or TypeCode.Decimal
-                        or TypeCode.String));
+        return provider == typeof(Guid)
+            || provider == typeof(byte[])
+            || (!provider.IsEnum
+                && Type.GetTypeCode(provider) is TypeCode.Boolean
+                    or TypeCode.SByte
+                    or TypeCode.Byte
+                    or TypeCode.Int16
+                    or TypeCode.UInt16
+                    or TypeCode.Int32
+                    or TypeCode.UInt32
+                    or TypeCode.Int64
+                    or TypeCode.UInt64
+                    or TypeCode.Decimal
+                    or TypeCode.String);
+    }
+
+    /// <summary>Checks locator metadata before the actual wire type is known.</summary>
+    internal static bool IsPhysicalLocator(
+        RelationalTypeMapping mapping
+    ) => PhysicalSeekStoreType(mapping) || PhysicalLocatorCarrier(mapping) is not null;
+
+    /// <summary>Gets the wire type for an additional native locator, without widening payload projections.</summary>
+    private static Type? PhysicalLocatorCarrier(
+        RelationalTypeMapping mapping
+    ) => ScalarTypeNameBase(mapping) switch
+    {
+        "datetime" or "date" => typeof(DateTime),
+        "time" => typeof(TimeSpan),
+        "bit" => typeof(ulong),
+        "year" => typeof(int),
+        "float" => typeof(float),
+        "double" => typeof(double),
+        "enum" or "set" => typeof(string),
+        _ => null,
+    };
+
+    /// <summary>Identifies locators ordered by stored ordinal or mask but transported as labels.</summary>
+    internal static bool UsesLabelOrder(
+        IProperty property
+    )
+    {
+        var type = property.GetRelationalTypeMapping()
+            .StoreTypeNameBase;
+
+        return type.Equals("enum", StringComparison.OrdinalIgnoreCase)
+            || type.Equals("set", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Keeps native ordering and string-parameter comparisons in the same label domain.</summary>
+    internal static string LocatorSql(
+        IProperty property,
+        string column
+    )
+    {
+        // WHY: ORDER BY on ENUM/SET uses declaration order, while comparisons with the observed
+        // string use label order. A descending maximum and every page must use the same collation.
+        return UsesLabelOrder(property)
+            ? $$"""CONCAT({{column}})"""
+            : column;
     }
 
     /// <summary>Checks metadata eligibility before a genuine producer qualifies its actual wire carrier.</summary>
-    internal static bool PhysicalSeekStoreType(
+    private static bool PhysicalSeekStoreType(
         RelationalTypeMapping mapping
     ) => ScalarTypeNameBase(mapping) is
         "tinyint"

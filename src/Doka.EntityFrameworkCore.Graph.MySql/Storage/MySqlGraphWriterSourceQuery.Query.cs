@@ -213,7 +213,7 @@ internal static partial class MySqlGraphWriterSourceQuery
 
             string Column(
                 IProperty property
-            ) => _table.Column(property, "p");
+            ) => _table.LocatorColumn(property, "p");
         }
 
         /// <summary>Renders existing prepared address coordinates without changing native parameter order.</summary>
@@ -366,7 +366,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                     && Source.Metadata.FindPrimaryKey() is { } primary
                     && _root._locator.SequenceEqual(primary.Properties)
                     && _root._locator.All(IsPlainLocator)
-                    && MySqlGraphWriteProtection.IsPlainHostSource(Source);
+                    && MySqlGraphIdentityFacts.IsPlainHostSource(Source);
             }
 
             private static bool IsPlainLocator(

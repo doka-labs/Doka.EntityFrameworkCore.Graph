@@ -266,6 +266,11 @@ internal static partial class MySqlGraphPhysicalSource
                 : _page.ProviderValue(_row, Property)
                     .Value;
 
+            if (value is float)
+            {
+                return MySqlGraphParameter.ForComparison(name, _mapping, value, _isNullable, native: true);
+            }
+
             if (_ordinarySource is not null
                 || _relation is not null)
             {

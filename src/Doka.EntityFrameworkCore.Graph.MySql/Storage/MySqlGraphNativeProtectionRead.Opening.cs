@@ -349,7 +349,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 .Append(" WHERE (")
                 .Append(predicate)
                 .Append(") ORDER BY ")
-                .AppendJoin(", ", locator.Select(property => $$"""{{table.Column(property, "p")}} DESC"""))
+                .AppendJoin(", ", locator.Select(property => $$"""{{table.LocatorColumn(property, "p")}} DESC"""))
                 .Append(" LIMIT 1 FOR UPDATE");
 
             var advance = after is null
@@ -357,7 +357,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 : MySqlGraphWriterSourceQuery.AfterSql(
                     locator,
                     after,
-                    property => table.Column(property, "maximum"),
+                    property => table.LocatorColumn(property, "maximum"),
                     parameters);
 
             var sql = $$"""

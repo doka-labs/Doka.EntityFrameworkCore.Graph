@@ -59,6 +59,7 @@ internal sealed partial class MySqlGraphDirectQuery
             "time" => (Carrier.Native, typeof(TimeSpan)),
             "float" => (Carrier.Native, typeof(float)),
             "double" => (Carrier.Native, typeof(double)),
+            "year" => (Carrier.Native, typeof(int)),
             "bit" => (Carrier.Native, typeof(ulong)),
             _ => throw Invalid("The actual native source field has no closed wire carrier qualification."),
         };

@@ -91,10 +91,8 @@ internal static partial class MySqlGraphPhysicalSource
             for (var index = 0; index < locator.Count; index++)
             {
                 var property = locator[index];
-                var mapping = property.GetRelationalTypeMapping();
-
                 if (property.IsNullable
-                    || !MySqlGraphIdentityFacts.PhysicalProviderSeekMapping(mapping, CarrierHint(mapping)))
+                    || !MySqlGraphIdentityFacts.IsPhysicalLocator(property.GetRelationalTypeMapping()))
                 {
                     throw Unsupported("The actual physical primary key has no closed native scalar seek profile.");
                 }

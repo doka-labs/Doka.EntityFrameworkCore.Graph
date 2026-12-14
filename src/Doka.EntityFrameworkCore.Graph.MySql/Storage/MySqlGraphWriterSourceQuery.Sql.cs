@@ -114,7 +114,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                     {
                         MySqlGraphPhysicalSource.PrefixPointInput bound => bound.Parameter(property, name),
                         MySqlGraphPhysicalSource.ProviderOperand observed => observed.Parameter(property, name),
-                        _ => new MySqlGraphParameter(
+                        _ => MySqlGraphParameter.ForComparison(
                             name,
                             property.GetRelationalTypeMapping(),
                             MySqlGraphProjection.Snapshot(property, values[index]),
@@ -151,7 +151,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                 var comparison = comparisons[index];
                 var name = "comparison" + parameters.Count.ToString(CultureInfo.InvariantCulture);
                 parameters.Add(
-                    new MySqlGraphParameter(
+                    MySqlGraphParameter.ForComparison(
                         name,
                         comparison.ExpectedProperty.GetRelationalTypeMapping(),
                         MySqlGraphProjection.Snapshot(comparison.ExpectedProperty, comparison.Value),
@@ -308,7 +308,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                     _ when values[index] is MySqlGraphPhysicalSource.ProviderOperand observed => observed.Parameter(
                         properties[index],
                         name),
-                    _ => new MySqlGraphParameter(
+                    _ => MySqlGraphParameter.ForComparison(
                         name,
                         properties[index]
                             .GetRelationalTypeMapping(),

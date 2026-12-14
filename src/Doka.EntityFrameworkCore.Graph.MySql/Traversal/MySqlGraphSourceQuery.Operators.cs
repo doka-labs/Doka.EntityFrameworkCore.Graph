@@ -60,6 +60,18 @@ internal static partial class MySqlGraphSourceQuery
         {
             var row = Expression.Parameter(source.ElementType, "ordered");
             var property = MySqlGraphProjection.Property(row, locator[index]);
+
+            if (property.Type == typeof(string)
+                && MySqlGraphIdentityFacts.UsesLabelOrder(locator[index]))
+            {
+                // WHY: The EF projection can take a page before the raw outer statement orders it.
+                // Keep ENUM and SET in the same text order as the protected locator predicate.
+                property = Expression.Call(
+                    typeof(string).GetMethod(nameof(string.Concat), [typeof(string), typeof(string)])!,
+                    property,
+                    Expression.Constant(string.Empty));
+            }
+
             var selector = Expression.Lambda(property, row);
             source = source.Provider.CreateQuery(
                 Expression.Call(
@@ -132,12 +144,34 @@ internal static partial class MySqlGraphSourceQuery
         {
             match = Expression.AndAlso(
                 match,
-                MySqlGraphProjection.Equal(
-                    MySqlGraphProjection.Property(row, properties[component]),
-                    MySqlGraphProjection.Parameter(candidate.Locator[component], properties[component].ClrType)));
+                LocatorEquals(row, properties[component], candidate.Locator[component]));
         }
 
         return match;
+    }
+
+    /// <summary>Compares a candidate locator with the same physical row in a second projection.</summary>
+    internal static Expression LocatorEquals(
+        Expression row,
+        IProperty property,
+        object? value
+    )
+    {
+        var column = MySqlGraphProjection.Property(row, property);
+
+        // WHY: MySQL compares FLOAT with a numeric literal in double precision. Sending the shortest
+        // float text for 3.3f loses the exact stored value. Widen before binding on both candidate paths.
+        if (value is float single
+            && property.ClrType == typeof(float)
+            && property.GetRelationalTypeMapping()
+                .Converter is null)
+        {
+            return Expression.Equal(
+                Expression.Convert(column, typeof(double)),
+                MySqlGraphProjection.Parameter((double)single, typeof(double)));
+        }
+
+        return MySqlGraphProjection.Equal(column, MySqlGraphProjection.Parameter(value, property.ClrType));
     }
 
     private static MethodInfo QueryMethod(

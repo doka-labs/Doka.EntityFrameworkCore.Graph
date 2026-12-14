@@ -91,11 +91,7 @@ internal sealed partial class MySqlGraphAddressQuery
     )
     {
         if (source.Kind is not (GraphSourceKind.Edge or GraphSourceKind.Node or GraphSourceKind.HostNode)
-            || source.Metadata.BaseType is not null
-            || source
-                .Metadata
-                .GetDerivedTypes()
-                .Any()
+            || MySqlGraphIdentityFacts.HasTypeRestriction(source.Metadata)
             || source.Metadata.FindPrimaryKey() is not { } key)
         {
             return null;

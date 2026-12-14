@@ -234,10 +234,19 @@ internal sealed partial class MySqlGraphDirectQuery
                 }
 
                 var use = Index(locator[index]);
-                sql
-                    .Append(alias)
-                    .Append('.')
-                    .Append(helper.DelimitIdentifier(Origins[UseOrdinals[use]].ExpectedName));
+                var name = helper.DelimitIdentifier(Origins[UseOrdinals[use]].ExpectedName);
+
+                if (MySqlGraphIdentityFacts.UsesLabelOrder(locator[index]))
+                {
+                    sql.Append(MySqlGraphIdentityFacts.LocatorSql(locator[index], $$"""{{alias}}.{{name}}"""));
+                }
+                else
+                {
+                    sql
+                        .Append(alias)
+                        .Append('.')
+                        .Append(name);
+                }
             }
         }
     }

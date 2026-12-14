@@ -40,7 +40,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                             RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null,
                         }
                         && protection.TryRequireSourceScope(mapped) is not null
-                        && MySqlGraphWriteProtection.IsPlainHostSource(mapped)
+                        && MySqlGraphIdentityFacts.IsPlainHostSource(mapped)
                         && mapped
                             .Metadata
                             .GetProperties()

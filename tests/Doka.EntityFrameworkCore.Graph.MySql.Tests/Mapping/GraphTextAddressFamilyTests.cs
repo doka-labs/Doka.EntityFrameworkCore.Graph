@@ -33,10 +33,10 @@ public sealed class GraphTextAddressFamilyTests
     }
 
     /// <summary>
-    /// Edge endpoint columns may be longer than their text or binary node key, or list more ENUM members: the model keeps the native foreign keys,
-    /// rows are stored and the edge proofs initialize. Another collation, another character set or a fixed-length
-    /// CHAR against a VARCHAR key compares differently and is rejected while the model is built, before any table
-    /// exists. Private proofs over an ENUM key are rejected because ENUM is not a seekable key type.
+    /// Edge endpoint columns may be longer than their text or binary node key, or list more ENUM members.
+    /// The model keeps native foreign keys and initializes edge proofs over stored rows. A different collation,
+    /// character set or fixed-length CHAR against a VARCHAR key changes comparison semantics. The model rejects
+    /// these combinations before creating tables.
     /// </summary>
     [Theory]
     [MemberData(nameof(Families))]
@@ -102,17 +102,7 @@ public sealed class GraphTextAddressFamilyTests
         });
 
         // Assert
-        if (nodeType.StartsWith("enum", StringComparison.Ordinal))
-        {
-            // WHY: ENUM is not a physically seekable store type, so private proofs over an ENUM key have no route.
-            Assert.Null(creation);
-            Assert.Equal(2L, foreignKeys);
-            Assert.Equal(
-                GraphQueryFailureReason.UnsupportedCombination,
-                Assert.IsType<GraphQueryException>(initialization)
-                    .Reason);
-        }
-        else if (sameComparison)
+        if (sameComparison)
         {
             Assert.Null(creation);
             Assert.Null(initialization);

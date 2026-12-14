@@ -108,7 +108,7 @@ internal sealed partial class MySqlGraphJournalLease
         string key
     ) => source.Metadata.GetTableName() == table
         && source.Metadata.GetSchema() is null
-        && MySqlGraphWriteProtection.IsPlainHostSource(source)
+        && MySqlGraphIdentityFacts.IsPlainHostSource(source)
         && Coordinate(source.GraphKey, key);
 
     private static bool Coordinate(

@@ -18,8 +18,7 @@ public sealed class GraphVersionWireDomainTests
 
     /// <summary>
     /// The exported version of a node whose key has byte, bool and char components imports back and
-    /// guards a write; date and time components cannot carry private proofs, because the proof key must be a seekable
-    /// native store key. Replacing one component value by one outside its provider domain is rejected.
+    /// guards a write. Replacing one component value by one outside its provider domain is rejected.
     /// </summary>
     [Theory]
     [MemberData(nameof(Forgeries))]

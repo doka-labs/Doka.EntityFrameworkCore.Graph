@@ -21,7 +21,7 @@ internal sealed partial class MySqlGraphWriteProtection
             || Frame.Execution.RemainingTransitions is not null
             || Frame.Execution.RemainingRetainedRecords is not null
             || !Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Instance)
-            || !Descriptor.Sources.All(IsPlainHostSource)
+            || !Descriptor.Sources.All(MySqlGraphIdentityFacts.IsPlainHostSource)
             || Descriptor.Sources.FirstOrDefault(source
                 => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode) is not { } node
             || Descriptor.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Edge) is not { } edge
@@ -208,39 +208,6 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         return true;
-    }
-
-    internal static bool IsPlainHostSource(
-        GraphSourceDescriptor source
-    )
-    {
-        var metadata = source.Metadata;
-
-        if (source.Roles.Any(role => role.Kind is GraphRoleKind.SourceFilter)
-            || metadata.BaseType is not null
-            || metadata
-                .GetDerivedTypes()
-                .Any()
-            || metadata.IsOwned()
-            || metadata.GetDeclaredQueryFilters()
-                .Count
-            != 0
-            || metadata.GetSqlQuery() is not null
-            || metadata.GetViewName() is not null)
-        {
-            return false;
-        }
-
-        var tables = metadata
-            .GetTableMappings()
-            .ToArray();
-
-        return tables.Length == 1
-            && tables[0]
-                .Table
-                .EntityTypeMappings
-                .Count()
-            == 1;
     }
 
     private static IProperty? HostTextKey(

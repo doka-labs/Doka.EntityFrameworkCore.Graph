@@ -73,6 +73,12 @@ internal sealed partial class MySqlGraphMutationTable
         }}
         """;
 
+    /// <summary>Gets the ordered expression used on both sides of a physical page boundary.</summary>
+    internal string LocatorColumn(
+        IProperty property,
+        string alias
+    ) => MySqlGraphIdentityFacts.LocatorSql(property, Column(property, alias));
+
     /// <summary>Renders native equality/NULL predicates with each actual mapped parameter exactly once.</summary>
     internal string Match(
         IReadOnlyDictionary<IProperty, object?> values,
@@ -118,7 +124,8 @@ internal sealed partial class MySqlGraphMutationTable
             {
                 var ordinal = parameters.Count.ToString(CultureInfo.InvariantCulture);
                 var name = "guard" + ordinal;
-                parameters.Add(new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, false));
+                parameters.Add(
+                    MySqlGraphParameter.ForComparison(name, property.GetRelationalTypeMapping(), value, false));
 
                 // WHY: EF can rename a DbParameter when the same root is nested. Indexed
                 // slots let EF render that actual name instead of leaving stale SQL tokens.

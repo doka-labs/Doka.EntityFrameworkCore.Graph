@@ -111,10 +111,7 @@ internal sealed partial class MySqlGraphModelPolicy
         if (entity.GetTableName() is not { } table
             || entity.GetSchema() is not null
             || entity.IsOwned()
-            || entity.BaseType is not null
-            || entity
-                .GetDerivedTypes()
-                .Any()
+            || MySqlGraphIdentityFacts.HasTypeRestriction(entity)
             || entity.GetDeclaredQueryFilters()
                 .Count
             != 0

@@ -319,6 +319,7 @@ public sealed partial class GraphSetPopulationTests
 
         // Assert
         Assert.False(report.IsValid);
+        Assert.Contains(report.Findings, finding => finding.Code is GraphValidationCode.ReferenceIntegrity);
         Assert.Equal(2L, participating);
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());

@@ -62,33 +62,7 @@ internal static class MySqlGraphRecursiveQualification
 
         foreach (var source in consumed)
         {
-            var metadata = source.Metadata;
-
-            if (source.Roles.Any(role => role.Kind is GraphRoleKind.SourceFilter)
-                || metadata.BaseType is not null
-                || metadata
-                    .GetDerivedTypes()
-                    .Any()
-                || metadata.IsOwned()
-                || metadata.GetDeclaredQueryFilters()
-                    .Count
-                != 0
-                || metadata.GetSqlQuery() is not null
-                || metadata.GetViewName() is not null)
-            {
-                return null;
-            }
-
-            var tables = metadata
-                .GetTableMappings()
-                .ToArray();
-
-            if (tables.Length != 1
-                || tables[0]
-                    .Table
-                    .EntityTypeMappings
-                    .Count()
-                != 1)
+            if (!MySqlGraphIdentityFacts.IsPlainHostSource(source))
             {
                 return null;
             }

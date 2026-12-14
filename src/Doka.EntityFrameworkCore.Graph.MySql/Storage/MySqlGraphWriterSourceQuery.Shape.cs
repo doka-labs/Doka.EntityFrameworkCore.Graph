@@ -249,7 +249,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             // WHY: Current pages keep provider scalars before Host decoding. The separate ordinary
             // model-position route still requires its existing decoded roundtrip profile.
             if (property.IsNullable
-                || !MySqlGraphIdentityFacts.PhysicalSeekStoreType(property.GetRelationalTypeMapping()))
+                || !MySqlGraphIdentityFacts.IsPhysicalLocator(property.GetRelationalTypeMapping()))
             {
                 throw Unsupported("The current native cursor has no qualified nonnullable closed store key.");
             }
