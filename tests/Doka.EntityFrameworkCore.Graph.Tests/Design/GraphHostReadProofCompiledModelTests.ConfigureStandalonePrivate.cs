@@ -11,95 +11,123 @@ public sealed partial class GraphHostReadProofCompiledModelTests
     {
         if (mode is "fixed" or "deep")
         {
-            MappingDefinitions.ConfigureFixed(model);
-
-            if (mode is "deep")
-            {
-                var row = Expression.Parameter(typeof(FixedNode), "row");
-                Expression body = Expression.Constant(true);
-
-                for (var index = 0; index < 80; index++)
-                {
-                    body = Expression.AndAlso(
-                        body,
-                        Expression.GreaterThanOrEqual(
-                            Expression.Property(row, nameof(FixedNode.Id)),
-                            Expression.Constant(-(long)index)));
-                }
-
-                var predicate = Expression.Lambda<Func<FixedNode, bool>>(body, row);
-                model.HasGraph<FixedGraph>(graph => graph.Nodes<FixedNode>(node => node.WhereSource(predicate)));
-            }
+            ConfigureFixedStandalone(model, mode);
 
             return;
         }
 
         if (mode is "auxiliary")
         {
-            GraphFeatureOwnerIndexModel.Configure(model, false);
-            model
-                .Entity<FeatureNode>()
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<FeatureEdge>()
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<FeatureWindow>()
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<FeatureRule>()
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<FeatureExclusion>()
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<FeatureDuration>()
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            model.HasGraph<FeatureGraph>(graph =>
-            {
-                graph.Nodes<FeatureNode>(node => node.Validity(validity => validity
-                    .MultipleIntervals()
-                    .Intervals<FeatureWindow>(window => window.PrivateProofs(proof => proof
-                        .Version()
-                        .Incarnation()
-                        .ToTable("RetainedAuxWindowProofs")))));
-
-                graph.Edges<FeatureEdge>(edge => edge
-                    .Durations(
-                        FeatureGraph.Travel,
-                        duration => duration.Segments<FeatureDuration>(section => section
-                            .PrivateProofs(proof => proof
-                                .Version()
-                                .Incarnation()
-                                .ToTable("RetainedAuxDurationProofs"))))
-                    .Validity(validity => validity
-                        .MultipleIntervals()
-                        .Recurring<FeatureRule>(rule => rule
-                            .PrivateProofs(proof => proof
-                                .Version()
-                                .Incarnation()
-                                .ToTable("RetainedAuxRuleProofs"))
-                            .Exceptions<FeatureExclusion>(exception => exception.PrivateProofs(proof => proof
-                                .Version()
-                                .Incarnation()
-                                .ToTable("RetainedAuxExceptionProofs"))))));
-            });
+            ConfigureAuxiliaryStandalone(model);
 
             return;
         }
 
+        ConfigureRetainedPrivateTables(model, mode);
+        ConfigureRetainedPrivateGraph(model, mode);
+
+        if (mode is "host-check")
+        {
+            ConfigureHostAdoptedChecks(model, policy, typeMappingSource);
+        }
+    }
+
+    private static void ConfigureFixedStandalone(
+        ModelBuilder model,
+        string mode
+    )
+    {
+        MappingDefinitions.ConfigureFixed(model);
+
+        if (mode is "deep")
+        {
+            var row = Expression.Parameter(typeof(FixedNode), "row");
+            Expression body = Expression.Constant(true);
+
+            for (var index = 0; index < 80; index++)
+            {
+                body = Expression.AndAlso(
+                    body,
+                    Expression.GreaterThanOrEqual(
+                        Expression.Property(row, nameof(FixedNode.Id)),
+                        Expression.Constant(-(long)index)));
+            }
+
+            var predicate = Expression.Lambda<Func<FixedNode, bool>>(body, row);
+            model.HasGraph<FixedGraph>(graph => graph.Nodes<FixedNode>(node => node.WhereSource(predicate)));
+        }
+    }
+
+    private static void ConfigureAuxiliaryStandalone(
+        ModelBuilder model
+    )
+    {
+        GraphFeatureOwnerIndexModel.Configure(model, false);
+        model
+            .Entity<FeatureNode>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<FeatureEdge>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<FeatureWindow>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<FeatureRule>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<FeatureExclusion>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<FeatureDuration>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model.HasGraph<FeatureGraph>(graph =>
+        {
+            graph.Nodes<FeatureNode>(node => node.Validity(validity => validity
+                .MultipleIntervals()
+                .Intervals<FeatureWindow>(window => window.PrivateProofs(proof => proof
+                    .Version()
+                    .Incarnation()
+                    .ToTable("RetainedAuxWindowProofs")))));
+
+            graph.Edges<FeatureEdge>(edge => edge
+                .Durations(
+                    FeatureGraph.Travel,
+                    duration => duration.Segments<FeatureDuration>(section => section.PrivateProofs(proof => proof
+                        .Version()
+                        .Incarnation()
+                        .ToTable("RetainedAuxDurationProofs"))))
+                .Validity(validity => validity
+                    .MultipleIntervals()
+                    .Recurring<FeatureRule>(rule => rule
+                        .PrivateProofs(proof => proof
+                            .Version()
+                            .Incarnation()
+                            .ToTable("RetainedAuxRuleProofs"))
+                        .Exceptions<FeatureExclusion>(exception => exception.PrivateProofs(proof => proof
+                            .Version()
+                            .Incarnation()
+                            .ToTable("RetainedAuxExceptionProofs"))))));
+        });
+    }
+
+    private static void ConfigureRetainedPrivateTables(
+        ModelBuilder model,
+        string mode
+    )
+    {
         model
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
@@ -151,22 +179,6 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                     value => value.ToUpperInvariant(),
                     value => value.ToLowerInvariant()));
 
-        var scope = GraphKey.Components(
-            (RetainedPrivateScope key) => new
-            {
-                key.Graph,
-                key.Tenant,
-            },
-            parts => new RetainedPrivateScope(parts.Tenant, parts.Graph));
-
-        var identity = GraphKey.Components(
-            (RetainedPrivateOwner key) => new
-            {
-                key.Kind,
-                key.Code,
-            },
-            parts => new RetainedPrivateOwner(parts.Kind, parts.Code));
-
         if (mode is "family")
         {
             model
@@ -184,6 +196,28 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                 .Property(row => row.Id)
                 .ValueGeneratedNever();
         }
+    }
+
+    private static void ConfigureRetainedPrivateGraph(
+        ModelBuilder model,
+        string mode
+    )
+    {
+        var scope = GraphKey.Components(
+            (RetainedPrivateScope key) => new
+            {
+                key.Graph,
+                key.Tenant,
+            },
+            parts => new RetainedPrivateScope(parts.Tenant, parts.Graph));
+
+        var identity = GraphKey.Components(
+            (RetainedPrivateOwner key) => new
+            {
+                key.Kind,
+                key.Code,
+            },
+            parts => new RetainedPrivateOwner(parts.Kind, parts.Code));
 
         model.HasGraph<RetainedPrivateGraph>(graph =>
         {
@@ -204,13 +238,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                         })
                     .WhereSource(row => row.Tenant == 3L);
 
-                if (mode is "instance-source")
-                {
-                    instance.PrivateProofs(proof => proof
-                        .Version()
-                        .Incarnation()
-                        .ToTable("RetainedInstanceProofs"));
-                }
+                ConfigureRetainedInstanceProofs(instance, mode);
             });
 
             graph.Nodes<RetainedPrivateNode>(node => node
@@ -245,13 +273,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                     .HasTarget(row => row.To)
                     .WhereSource(row => row.Tenant == 3L);
 
-                if (mode is "source" or "both" or "host-check")
-                {
-                    edge.PrivateProofs(proof => proof
-                        .Version()
-                        .Incarnation()
-                        .ToTable("RetainedEdgeProofs"));
-                }
+                ConfigureRetainedEdgeProofs(edge, mode);
             });
 
             if (mode is "family")
@@ -267,42 +289,80 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                     .WhereSource(row => row.Tenant == 4L));
             }
 
-            if (mode is "instance" or "both" or "family" or "host-check")
-            {
-                graph.PrivateInstanceProofs(proof => proof
-                    .Version()
-                    .Incarnation()
-                    .ToTable("RetainedGlobalProofs"));
-            }
+            ConfigureRetainedGlobalProofs(graph, mode);
         });
+    }
 
-        if (mode is "host-check")
+    private static void ConfigureRetainedInstanceProofs(
+        InstanceBuilder<RetainedPrivateInstance> instance,
+        string mode
+    )
+    {
+        if (mode is "instance-source")
         {
-            // WHY: A Host can augment an already Graph-owned table before final capture.
-            // Reconciliation accepts that exact owner; its CHECK must survive runtime stripping.
-            GraphModelCompiler.Reconcile((IConventionModel)model.Model, [policy], typeMappingSource);
-            var name = GraphConstraintReconciler.ProofEntityName("retained-private-storage", null);
-            model
-                .SharedTypeEntity<Dictionary<string, object>>(name)
-                .ToTable(
-                    "RetainedGlobalProofs",
-                    table => table.HasCheckConstraint("HostAdoptedPrivate", "`GraphAddress0` >= 0"));
-
-            model
-                .Entity<RetainedPrivateEdge>()
-                .ToTable(
-                    "RetainedPrivateEdges",
-                    table => table.HasCheckConstraint("HostUnrelatedSource", "`Storage` >= 0"));
+            instance.PrivateProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("RetainedInstanceProofs"));
         }
+    }
+
+    private static void ConfigureRetainedEdgeProofs(
+        EdgeBuilder<RetainedPrivateEdge> edge,
+        string mode
+    )
+    {
+        if (mode is "source" or "both" or "host-check")
+        {
+            edge.PrivateProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("RetainedEdgeProofs"));
+        }
+    }
+
+    private static void ConfigureRetainedGlobalProofs(
+        GraphModelBuilder<RetainedPrivateGraph> graph,
+        string mode
+    )
+    {
+        if (mode is "instance" or "both" or "family" or "host-check")
+        {
+            graph.PrivateInstanceProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("RetainedGlobalProofs"));
+        }
+    }
+
+    private static void ConfigureHostAdoptedChecks(
+        ModelBuilder model,
+        IGraphProviderModelPolicy policy,
+        ITypeMappingSource typeMappingSource
+    )
+    {
+        // WHY: A Host can augment an already Graph-owned table before final capture.
+        // Reconciliation accepts that exact owner; its CHECK must survive runtime stripping.
+        GraphModelCompiler.Reconcile((IConventionModel)model.Model, [policy], typeMappingSource);
+        var name = GraphConstraintReconciler.ProofEntityName("retained-private-storage", null);
+        model
+            .SharedTypeEntity<Dictionary<string, object>>(name)
+            .ToTable(
+                "RetainedGlobalProofs",
+                table => table.HasCheckConstraint("HostAdoptedPrivate", "`GraphAddress0` >= 0"));
+
+        model
+            .Entity<RetainedPrivateEdge>()
+            .ToTable(
+                "RetainedPrivateEdges",
+                table => table.HasCheckConstraint("HostUnrelatedSource", "`Storage` >= 0"));
     }
 
     private static int StorageDocumentDepth(
         string document
     )
     {
-        var reader = new Utf8JsonReader(
-            Encoding.UTF8.GetBytes(document),
-            new JsonReaderOptions { MaxDepth = 1024 });
+        var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(document), new JsonReaderOptions { MaxDepth = 1024 });
 
         var maximum = 0;
 

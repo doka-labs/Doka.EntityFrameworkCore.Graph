@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Records the actual retained source facts and every native page/relation stage.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
@@ -73,7 +75,7 @@ public sealed partial class GraphGuardCoverageTests
             boundary,
             cancellationToken);
 
-        Log("planned");
+        WriteLedgerStage("planned", plans, execution);
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
@@ -85,33 +87,22 @@ public sealed partial class GraphGuardCoverageTests
                 "ALPHA",
                 cancellationToken);
 
-            Log("acquired");
+            WriteLedgerStage("acquired", plans, execution);
             Assert.Equal(6L, execution.RetainedRecords);
             Assert.Equal(9L, execution.PeakRetainedRecords);
             using var current = maintenance.OpenSource(source);
             using var origin = await current.ReadAsync(1, cancellationToken)
                 ?? throw new InvalidOperationException("The genuine ledger origin is absent.");
 
-            Log("origin");
+            WriteLedgerStage("origin", plans, execution);
             Assert.Equal(9L, execution.RetainedRecords);
             Assert.Equal(9L, execution.PeakRetainedRecords);
             await origin.EnsureNativeRelationAsync(cancellationToken);
-            Log("relation");
+            WriteLedgerStage("relation", plans, execution);
             Assert.Equal(12L, execution.RetainedRecords);
             Assert.Equal(12L, execution.PeakRetainedRecords);
             var relation = origin.NativeRelation;
-            var row = Expression.Parameter(source.Metadata.ClrType, "dependent");
-            var parent = Expression.Parameter(source.Metadata.ClrType, "origin");
-            var equal = GraphRelationalProjection.Equal(
-                GraphRelationalProjection.Property(row, key),
-                GraphRelationalProjection.Property(parent, key));
-
-            var participation = Expression.Lambda(
-                MySqlGraphSourceQuery.Any(
-                    relation.Query,
-                    Expression.Lambda(equal, parent)),
-                row);
-
+            var participation = SameKeyParticipation(source, key, relation.Query);
             using var dependent = maintenance.OpenFeatureSource(
                 source,
                 MySqlGraphWriteProtection.MaintenanceScope.RequiredProperties(source),
@@ -121,17 +112,15 @@ public sealed partial class GraphGuardCoverageTests
             using var page = await dependent.ReadAsync(1, cancellationToken)
                 ?? throw new InvalidOperationException("The genuine dependent ledger page is absent.");
 
-            Log("dependent");
+            WriteLedgerStage("dependent", plans, execution);
             Assert.Equal(15L, execution.RetainedRecords);
             Assert.Equal(15L, execution.PeakRetainedRecords);
         });
 
-        Log("cleanup");
-        await frame.CompensateAsync(
-            failure ?? new IOException("The actual ledger completed."),
-            CancellationToken.None);
+        WriteLedgerStage("cleanup", plans, execution);
+        await frame.CompensateAsync(failure ?? new IOException("The actual ledger completed."), CancellationToken.None);
 
-        Log("completed");
+        WriteLedgerStage("completed", plans, execution);
 
         // Assert
         Assert.Null(failure);
@@ -139,17 +128,34 @@ public sealed partial class GraphGuardCoverageTests
         Assert.False(boundary.EffectsMayHaveDispatched);
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(host.ChangeTracker.Entries());
-
-        void Log(
-            string stage
-        ) => _output.WriteLine(
-            JsonSerializer.Serialize(
-                new
-                {
-                    Stage = stage,
-                    RequiredColumns = plans,
-                    Retained = execution.RetainedRecords,
-                    Peak = execution.PeakRetainedRecords,
-                }));
     }
+
+    private static LambdaExpression SameKeyParticipation(
+        GraphSourceDescriptor source,
+        IProperty key,
+        IQueryable relation
+    )
+    {
+        var row = Expression.Parameter(source.Metadata.ClrType, "dependent");
+        var parent = Expression.Parameter(source.Metadata.ClrType, "origin");
+        var equal = GraphRelationalProjection.Equal(
+            GraphRelationalProjection.Property(row, key),
+            GraphRelationalProjection.Property(parent, key));
+
+        return Expression.Lambda(MySqlGraphSourceQuery.Any(relation, Expression.Lambda(equal, parent)), row);
+    }
+
+    private void WriteLedgerStage(
+        string stage,
+        object plans,
+        GraphExecutionScope execution
+    ) => _output.WriteLine(
+        JsonSerializer.Serialize(
+            new
+            {
+                Stage = stage,
+                RequiredColumns = plans,
+                Retained = execution.RetainedRecords,
+                Peak = execution.PeakRetainedRecords,
+            }));
 }

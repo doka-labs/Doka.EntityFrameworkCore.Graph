@@ -5,6 +5,8 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
     private static readonly double[] s_rangeLower = [-1, -1];
     private static readonly double[] s_rangeUpper = [11, 11];
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A native SQLite WAL reader retains its read view while another Host retires its rows.</summary>
     [Theory]
     [InlineData(false)]
@@ -16,50 +18,18 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var path = Path.Combine(Path.GetTempPath(), $"graph-index-reader-{Guid.NewGuid():N}.db");
-        var connectionString = new SqliteConnectionStringBuilder
-        {
-            DataSource = path,
-            ForeignKeys = true,
-            Pooling = false,
-            DefaultTimeout = 0,
-        }.ToString();
+        var connectionString = WalConnectionString(path);
 
         try
         {
             await using var firstConnection = new SqliteConnection(connectionString);
             await firstConnection.OpenAsync(cancellationToken);
-            await using var firstContext = new DatabaseFixedContext(
-                new DbContextOptionsBuilder().UseSqlite(
-                        firstConnection,
-                        provider => provider
-                            .CommandTimeout(0)
-                            .UseGraphs())
-                    .Options);
+            await using var firstContext = new DatabaseFixedContext(SqliteGraphOptions(firstConnection));
 
             await firstContext.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL", cancellationToken);
             await firstContext.Database.EnsureCreatedAsync(cancellationToken);
             await using var setupTransaction = await firstContext.Database.BeginTransactionAsync(cancellationToken);
-            firstContext.Add(new Instance { Id = 1 });
-            firstContext.AddRange(
-                new Node
-                {
-                    GraphId = 1,
-                    Id = 1,
-                    X = 0,
-                    Y = 0,
-                    Rank = 20,
-                    Active = true,
-                },
-                new Node
-                {
-                    GraphId = 1,
-                    Id = 2,
-                    X = 10,
-                    Y = 10,
-                    Rank = 10,
-                    Active = true,
-                });
-
+            StageRetentionRows(firstContext);
             await firstContext.SaveChangesAsync(cancellationToken);
             var graph = firstContext
                 .Graph<AccessGraph>()
@@ -101,13 +71,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             await using var cursor = source.GetAsyncEnumerator(cancellationToken);
             await using var secondConnection = new SqliteConnection(connectionString);
             await secondConnection.OpenAsync(cancellationToken);
-            await using var secondContext = new DatabaseFixedContext(
-                new DbContextOptionsBuilder().UseSqlite(
-                        secondConnection,
-                        provider => provider
-                            .CommandTimeout(0)
-                            .UseGraphs())
-                    .Options);
+            await using var secondContext = new DatabaseFixedContext(SqliteGraphOptions(secondConnection));
 
             List<long> keys = [];
 
@@ -161,6 +125,51 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             File.Delete(path + "-wal");
             File.Delete(path + "-shm");
         }
+    }
+
+    private static string WalConnectionString(
+        string path
+    ) => new SqliteConnectionStringBuilder
+    {
+        DataSource = path,
+        ForeignKeys = true,
+        Pooling = false,
+        DefaultTimeout = 0,
+    }.ToString();
+
+    private static DbContextOptions SqliteGraphOptions(
+        SqliteConnection connection
+    ) => new DbContextOptionsBuilder().UseSqlite(
+            connection,
+            provider => provider
+                .CommandTimeout(0)
+                .UseGraphs())
+        .Options;
+
+    private static void StageRetentionRows(
+        DbContext context
+    )
+    {
+        context.Add(new Instance { Id = 1 });
+        context.AddRange(
+            new Node
+            {
+                GraphId = 1,
+                Id = 1,
+                X = 0,
+                Y = 0,
+                Rank = 20,
+                Active = true,
+            },
+            new Node
+            {
+                GraphId = 1,
+                Id = 2,
+                X = 10,
+                Y = 10,
+                Rank = 10,
+                Active = true,
+            });
     }
 
     private static async IAsyncEnumerable<long> SpatialRows(

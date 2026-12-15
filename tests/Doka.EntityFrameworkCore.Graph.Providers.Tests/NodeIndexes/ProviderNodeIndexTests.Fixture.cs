@@ -27,69 +27,7 @@ public sealed partial class ProviderNodeIndexTests
                 ProviderTarget.MutationIsolation,
                 cancellationToken);
 
-            context.AddRange(new Instance { Id = 1 }, new Instance { Id = 2 });
-            context.AddRange(
-                new Node
-                {
-                    GraphId = 1,
-                    Id = 1,
-                    X = 0,
-                    Y = 0,
-                    Rank = null,
-                    Group = 1,
-                    Active = true,
-                },
-                new Node
-                {
-                    GraphId = 1,
-                    Id = 2,
-                    X = 3,
-                    Y = 4,
-                    Rank = 10,
-                    Group = 1,
-                    Active = true,
-                },
-                new Node
-                {
-                    GraphId = 1,
-                    Id = 3,
-                    X = 0,
-                    Y = 5,
-                    Rank = 10,
-                    Group = 1,
-                    Active = true,
-                },
-                new Node
-                {
-                    GraphId = 1,
-                    Id = 4,
-                    X = 1,
-                    Y = 1,
-                    Rank = 5,
-                    Group = 1,
-                    Active = false,
-                },
-                new Node
-                {
-                    GraphId = 1,
-                    Id = 5,
-                    X = 20,
-                    Y = 20,
-                    Rank = 20,
-                    Group = 1,
-                    Active = true,
-                },
-                new Node
-                {
-                    GraphId = 2,
-                    Id = 1,
-                    X = 0,
-                    Y = 0,
-                    Rank = 0,
-                    Group = 1,
-                    Active = true,
-                });
-
+            AddIndexedNodes(context);
             await context.SaveChangesAsync(cancellationToken);
             context.ChangeTracker.Clear();
 
@@ -104,6 +42,75 @@ public sealed partial class ProviderNodeIndexTests
 
             throw;
         }
+    }
+
+    /// <summary>Adds two instances and six nodes covering null, equal, inactive and distant index values.</summary>
+    private static void AddIndexedNodes(
+        IndexContext context
+    )
+    {
+        context.AddRange(new Instance { Id = 1 }, new Instance { Id = 2 });
+        context.AddRange(
+            new Node
+            {
+                GraphId = 1,
+                Id = 1,
+                X = 0,
+                Y = 0,
+                Rank = null,
+                Group = 1,
+                Active = true,
+            },
+            new Node
+            {
+                GraphId = 1,
+                Id = 2,
+                X = 3,
+                Y = 4,
+                Rank = 10,
+                Group = 1,
+                Active = true,
+            },
+            new Node
+            {
+                GraphId = 1,
+                Id = 3,
+                X = 0,
+                Y = 5,
+                Rank = 10,
+                Group = 1,
+                Active = true,
+            },
+            new Node
+            {
+                GraphId = 1,
+                Id = 4,
+                X = 1,
+                Y = 1,
+                Rank = 5,
+                Group = 1,
+                Active = false,
+            },
+            new Node
+            {
+                GraphId = 1,
+                Id = 5,
+                X = 20,
+                Y = 20,
+                Rank = 20,
+                Group = 1,
+                Active = true,
+            },
+            new Node
+            {
+                GraphId = 2,
+                Id = 1,
+                X = 0,
+                Y = 0,
+                Rank = 0,
+                Group = 1,
+                Active = true,
+            });
     }
 
     // WHY: Releasing it runs database I/O (ending the transaction and closing the context and database), which this

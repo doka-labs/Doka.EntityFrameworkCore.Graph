@@ -39,8 +39,7 @@ public sealed partial class GraphNodeIndexMappingTests
         Assert.Equal(expected.StorageShape, actual.StorageShape);
         Assert.All(
             ordered.Sources[0].SortKey!.Properties,
-            property =>
-                Assert.Same(restored.Model, property.Metadata.DeclaringType.Model));
+            property => Assert.Same(restored.Model, property.Metadata.DeclaringType.Model));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -149,8 +148,6 @@ public sealed partial class GraphNodeIndexMappingTests
 
         await using var restored = fixture.Create(model: ReadModel(compilation.Load()));
 
-        // WHY: Record.Exception finishes this callback before the captured context is disposed.
-        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(restored.Graph<BasicGraph>);
 
         // Assert
@@ -171,8 +168,7 @@ public sealed partial class GraphNodeIndexMappingTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        await using var ordinary = fixture.Create(model =>
-            Configure(model, GraphNodeIndexStorage.Process));
+        await using var ordinary = fixture.Create(model => Configure(model, GraphNodeIndexStorage.Process));
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
@@ -219,8 +215,7 @@ public sealed partial class GraphNodeIndexMappingTests
             Assert.Equal(
                 typeof(CompositeSortKey),
                 Assert.Single(
-                        OfflineModelFixture
-                            .Descriptor<BasicGraph>(restored)
+                        OfflineModelFixture.Descriptor<BasicGraph>(restored)
                             .NodeIndexes,
                         index => index.Kind is GraphNodeIndexKind.Ordered)
                     .SortKeyType);

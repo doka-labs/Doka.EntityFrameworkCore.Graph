@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphPrivateProofStorageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Constant-only native charset conversion preserves both intended installed CHECK values.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -92,6 +94,16 @@ public sealed partial class GraphPrivateProofStorageTests
             "SELECT HEX(`Value`) FROM `PrinterPrintable`",
             cancellationToken);
 
+        var tabRows = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `PrinterTab`",
+            cancellationToken);
+
+        var printableRows = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `PrinterPrintable`",
+            cancellationToken);
+
         // Assert
         Assert.NotEqual(tabLiteral, printableLiteral);
         Assert.StartsWith("_utf8mb4 X'", tabLiteral);
@@ -133,19 +145,8 @@ public sealed partial class GraphPrivateProofStorageTests
         Assert.IsType<MySqlException>(wrongPrintable);
         Assert.Equal("09", tabValue);
         Assert.Equal("5C783039", printableValue);
-        Assert.Equal(
-            1L,
-            await MaintenanceFixture.ScalarAsync(
-                context,
-                "SELECT COUNT(*) FROM `PrinterTab`",
-                cancellationToken));
-
-        Assert.Equal(
-            1L,
-            await MaintenanceFixture.ScalarAsync(
-                context,
-                "SELECT COUNT(*) FROM `PrinterPrintable`",
-                cancellationToken));
+        Assert.Equal(1L, tabRows);
+        Assert.Equal(1L, printableRows);
 
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);

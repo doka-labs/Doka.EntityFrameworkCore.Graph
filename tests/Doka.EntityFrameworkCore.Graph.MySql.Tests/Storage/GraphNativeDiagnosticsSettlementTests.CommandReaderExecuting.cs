@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeDiagnosticsSettlementTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Issued callbacks drain before readiness, preserving callback failure identity on both routes.</summary>
     [Theory]
     [MemberData(nameof(CallbackCases))]
@@ -17,11 +19,13 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
         await using var database = await _fixture.CreateDatabaseAsync(target, null, false, false, cancellationToken);
         var callback = new SettlementCallback(mode, outcome);
         await using var context = database.CreateContext(interceptor: callback);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
         var binding = context
@@ -29,8 +33,11 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
             .InGraph(702L)
             .Binding;
 
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         using var demand = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using var producer = frame.Lease.BeginNativeMetadataRead(ExpectedSql, []);

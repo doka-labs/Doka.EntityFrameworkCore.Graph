@@ -51,37 +51,23 @@ public sealed partial class GraphDerivedReadEligibilityTests
         await using (var seed = Context(database, profile, 0))
         {
             await seed.Database.EnsureCreatedAsync(cancellationToken);
-            await using var write =
-                await seed.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+            await using var write = await seed.Database.BeginTransactionAsync(
+                IsolationLevel.RepeatableRead,
+                cancellationToken);
 
             await Scope(seed)
                 .Maintenance()
                 .RebuildAsync(cancellationToken);
 
-            seed.AddRange(new Node { Id = 1 }, new Node { Id = 2 }, new Node { Id = 3 }, new Node { Id = 4 });
-            seed.AddRange(
-                new Edge
-                {
-                    Id = 11,
-                    Source = 1,
-                    Target = 2,
-                    Visibility = 0,
-                },
-                new Edge
-                {
-                    Id = 12,
-                    Source = 3,
-                    Target = 4,
-                    Visibility = 1,
-                });
-
+            AddVisibilityRows(seed);
             await seed.SaveGraphHostChangesAsync(seed.SaveChangesAsync, cancellationToken);
             await write.CommitAsync(cancellationToken);
         }
 
         await using var host = Context(database, profile, 1);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var first = profile == "static"
             ? 1L
@@ -128,6 +114,38 @@ public sealed partial class GraphDerivedReadEligibilityTests
         Assert.Equal(profile == "static", eligible);
         Assert.Equal(0, preparationCommands);
         Assert.True(direct);
+        AssertReadFamilies(observations, profile);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    private static void AddVisibilityRows(
+        FilterContext seed
+    )
+    {
+        seed.AddRange(new Node { Id = 1 }, new Node { Id = 2 }, new Node { Id = 3 }, new Node { Id = 4 });
+        seed.AddRange(
+            new Edge
+            {
+                Id = 11,
+                Source = 1,
+                Target = 2,
+                Visibility = 0,
+            },
+            new Edge
+            {
+                Id = 12,
+                Source = 3,
+                Target = 4,
+                Visibility = 1,
+            });
+    }
+
+    private static void AssertReadFamilies(
+        IEnumerable<(bool Found, IReadOnlyList<NativeCommandObservation> Commands)> observations,
+        string profile
+    )
+    {
         Assert.All(
             observations,
             observation =>
@@ -135,30 +153,21 @@ public sealed partial class GraphDerivedReadEligibilityTests
                 Assert.True(observation.Found);
                 Assert.DoesNotContain(
                     observation.Commands,
-                    command => command.Sql.Contains(
-                        "doka-graph-native-input-projection-1",
-                        StringComparison.Ordinal));
+                    command => command.Sql.Contains("doka-graph-native-input-projection-1", StringComparison.Ordinal));
 
                 if (profile == "static")
                 {
                     Assert.Contains(
                         observation.Commands,
-                        command => command.Sql.Contains(
-                            "EligibilityAdjacency_MultiArc",
-                            StringComparison.Ordinal));
+                        command => command.Sql.Contains("EligibilityAdjacency_MultiArc", StringComparison.Ordinal));
                 }
                 else
                 {
                     Assert.DoesNotContain(
                         observation.Commands,
-                        command => command.Sql.Contains(
-                            "EligibilityAdjacency_",
-                            StringComparison.Ordinal));
+                        command => command.Sql.Contains("EligibilityAdjacency_", StringComparison.Ordinal));
                 }
             });
-
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Empty(host.ChangeTracker.Entries());
     }
 
     private static async Task<bool> ReadAsync(
@@ -175,22 +184,19 @@ public sealed partial class GraphDerivedReadEligibilityTests
         {
             0 => await structural.CanReachAsync(first, last, cancellationToken),
             1 => (await structural
-                    .PathsBetween(first, last)
-                    .ShortestAsync(cancellationToken)).Outcome
-                is GraphPathOutcome.Found,
+                .PathsBetween(first, last)
+                .ShortestAsync(cancellationToken)).Outcome is GraphPathOutcome.Found,
             2 => (await structural
                 .ReachableFrom(first)
                 .ToListAsync(cancellationToken)).Any(node => node.Key == last),
             3 => (await structural
-                .ReachableFrom(first)
-                .ToPageAsync(
-                    new GraphPageRequest.Offset(0, 2, true),
-                    cancellationToken)).Items.Any(node => node.Key == last),
+                    .ReachableFrom(first)
+                    .ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken)).Items
+                .Any(node => node.Key == last),
             4 => (await structural
-                    .WithCosts(s_cost)
-                    .PathsBetween(first, last)
-                    .MinimumAsync(cancellationToken)).Outcome
-                is GraphPathOutcome.Found,
+                .WithCosts(s_cost)
+                .PathsBetween(first, last)
+                .MinimumAsync(cancellationToken)).Outcome is GraphPathOutcome.Found,
             _ => (await scope
                 .JourneysBetween(
                     first,
@@ -252,8 +258,7 @@ public sealed partial class GraphDerivedReadEligibilityTests
     {
         protected FilterContext(
             DbContextOptions options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model
@@ -292,8 +297,7 @@ public sealed partial class GraphDerivedReadEligibilityTests
                     .Entity<Edge>()
                     .HasQueryFilter(
                         "host-visibility",
-                        row =>
-                            row.Visibility == runtime.Visibility || runtime.AllVisible);
+                        row => row.Visibility == runtime.Visibility || runtime.AllVisible);
             }
             else
             {
@@ -338,16 +342,14 @@ public sealed partial class GraphDerivedReadEligibilityTests
     {
         public StaticContext(
             DbContextOptions<StaticContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
     }
 
     private sealed class RuntimeContext : FilterContext
     {
         public RuntimeContext(
             DbContextOptions<RuntimeContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal int Visibility { get; init; }
         internal bool AllVisible { get; init; }

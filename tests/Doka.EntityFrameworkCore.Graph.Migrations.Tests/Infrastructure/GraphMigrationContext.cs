@@ -37,48 +37,9 @@ public sealed class GraphMigrationContext : DbContext
         ModelBuilder modelBuilder
     )
     {
-        var instances = modelBuilder.Entity<GraphMigrationInstance>();
-        instances
-            .ToTable("MigrationInstances")
-            .HasKey(row => row.Id);
-
-        instances
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        var nodes = modelBuilder.Entity<GraphMigrationNode>();
-        nodes
-            .ToTable("MigrationNodes")
-            .HasKey(row => row.Id);
-
-        nodes
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        nodes
-            .Property(row => row.Payload)
-            .HasMaxLength(120);
-
-        nodes
-            .HasIndex(row => row.Payload)
-            .HasDatabaseName("HostNodePayloadLookup");
-
-        var edges = modelBuilder.Entity<GraphMigrationEdge>();
-        edges
-            .ToTable("MigrationEdges")
-            .HasKey(row => row.Id);
-
-        edges
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        edges
-            .Property(row => row.Payload)
-            .HasMaxLength(120);
-
-        edges
-            .HasIndex(row => row.Payload)
-            .HasDatabaseName("HostEdgePayloadLookup");
+        var instances = ConfigureInstances(modelBuilder);
+        var nodes = ConfigureNodes(modelBuilder);
+        var edges = ConfigureEdges(modelBuilder);
 
         if (Database.ProviderName is "Doka.EntityFrameworkCore.MySql")
         {
@@ -105,23 +66,7 @@ public sealed class GraphMigrationContext : DbContext
             or GraphMigrationStage.RetiredToPreparedParents
             or GraphMigrationStage.CurrentWithoutAdjacencyOnPreparedParents)
         {
-            // WHY: These complete tuples belong to an explicit host migration. Graph subsequently reuses
-            // their actual metadata instead of relying on provider-generated Graph constraint names.
-            nodes
-                .HasAlternateKey(row => new
-                {
-                    row.GraphId,
-                    row.Id,
-                })
-                .HasName(NodeParentKeyName);
-
-            edges
-                .HasAlternateKey(row => new
-                {
-                    row.GraphId,
-                    row.Id,
-                })
-                .HasName(EdgeParentKeyName);
+            ConfigureHostParentKeys(nodes, edges);
         }
 
         if (Stage is not (GraphMigrationStage.Current
@@ -131,6 +76,101 @@ public sealed class GraphMigrationContext : DbContext
             return;
         }
 
+        ConfigureGraph(modelBuilder);
+    }
+
+    private static EntityTypeBuilder<GraphMigrationInstance> ConfigureInstances(
+        ModelBuilder modelBuilder
+    )
+    {
+        var instances = modelBuilder.Entity<GraphMigrationInstance>();
+        instances
+            .ToTable("MigrationInstances")
+            .HasKey(row => row.Id);
+
+        instances
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        return instances;
+    }
+
+    private static EntityTypeBuilder<GraphMigrationNode> ConfigureNodes(
+        ModelBuilder modelBuilder
+    )
+    {
+        var nodes = modelBuilder.Entity<GraphMigrationNode>();
+        nodes
+            .ToTable("MigrationNodes")
+            .HasKey(row => row.Id);
+
+        nodes
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        nodes
+            .Property(row => row.Payload)
+            .HasMaxLength(120);
+
+        nodes
+            .HasIndex(row => row.Payload)
+            .HasDatabaseName("HostNodePayloadLookup");
+
+        return nodes;
+    }
+
+    private static EntityTypeBuilder<GraphMigrationEdge> ConfigureEdges(
+        ModelBuilder modelBuilder
+    )
+    {
+        var edges = modelBuilder.Entity<GraphMigrationEdge>();
+        edges
+            .ToTable("MigrationEdges")
+            .HasKey(row => row.Id);
+
+        edges
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        edges
+            .Property(row => row.Payload)
+            .HasMaxLength(120);
+
+        edges
+            .HasIndex(row => row.Payload)
+            .HasDatabaseName("HostEdgePayloadLookup");
+
+        return edges;
+    }
+
+    private static void ConfigureHostParentKeys(
+        EntityTypeBuilder<GraphMigrationNode> nodes,
+        EntityTypeBuilder<GraphMigrationEdge> edges
+    )
+    {
+        // WHY: These complete tuples belong to an explicit host migration. Graph subsequently reuses
+        // their actual metadata instead of relying on provider-generated Graph constraint names.
+        nodes
+            .HasAlternateKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            })
+            .HasName(NodeParentKeyName);
+
+        edges
+            .HasAlternateKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            })
+            .HasName(EdgeParentKeyName);
+    }
+
+    private void ConfigureGraph(
+        ModelBuilder modelBuilder
+    )
+    {
         modelBuilder.HasGraph<GraphMigrationAccess>(graph =>
         {
             graph

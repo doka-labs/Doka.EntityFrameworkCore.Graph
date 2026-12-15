@@ -15,34 +15,17 @@ public sealed partial class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        var profile = variant switch
-        {
-            "inherited-provider-override" => "inherited-provider",
-            "converted-provider-override" => "inherited-converted-provider",
-            _ when variant.StartsWith("intermediate-", StringComparison.Ordinal) => "inherited-model",
-            _ => variant,
-        };
+        var profile = DriftProfile(variant);
 
-        await using var ordinary = fixture.Create(model =>
-            GraphReferenceBindingTests.ConfigureSelectedTextComparison(model, profile));
+        await using var ordinary = fixture.Create(model
+            => GraphReferenceBindingTests.ConfigureSelectedTextComparison(model, profile));
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
-        var options = new CompiledModelCodeGenerationOptions
-        {
-            ContextType = typeof(MappingContext),
-            ModelNamespace = "GraphAcceptance.SelectedComparisonDrift",
-            Language = "C#",
-            UseNullableReferenceTypes = true,
-        };
-
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
 
-        var generated = services
-            .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
-            .Select(options)
-            .GenerateModel(design, options);
+        var generated = GenerateModelFiles(services, design, "GraphAcceptance.SelectedComparisonDrift");
 
         var baselineResult = await compiler.CompileAsync(
             generated.ToDictionary(file => file.Path, file => file.Code),
@@ -79,32 +62,7 @@ public sealed partial class GraphCompiledModelTests
 
         // WHY: The corrupted fixture needs exactly one generated entity artifact before the binding under test runs.
         var actualFile = generated.Single(file => file.Path.EndsWith(suffix, StringComparison.Ordinal));
-        var changedCode = actualFile.Code.Replace(".TrimEnd()", ".TrimStart()", StringComparison.Ordinal);
-
-        if (intermediate)
-        {
-            var setter = variant is "intermediate-model"
-                ? "SetComparer"
-                : "SetProviderValueComparer";
-
-            var comparison = converted
-                ? "new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<byte[]>("
-                + "(left, right) => left == right, value => value.Length + 1,"
-                + "value => System.Linq.Enumerable.ToArray(value))"
-                : "new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<string>("
-                + "(left, right) => left == right || left != null && right != null"
-                + " && left.TrimStart() == right.TrimStart(),"
-                + "value => value.TrimStart().GetHashCode(), value => value)";
-
-            var replacement = "runtimeEntityType.FindProperty(\"GraphId\")."
-                + setter
-                + "("
-                + comparison
-                + ");\n"
-                + "            return runtimeEntityType;";
-
-            changedCode = actualFile.Code.Replace("return runtimeEntityType;", replacement, StringComparison.Ordinal);
-        }
+        var changedCode = DriftedComparerCode(actualFile.Code, variant, intermediate, converted);
 
         var alteredResult = await compiler.CompileAsync(
             generated.ToDictionary(
@@ -119,8 +77,6 @@ public sealed partial class GraphCompiledModelTests
         await using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
 
         // Act
-        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
-        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(altered.Graph<GraphReferenceBindingTests.TextReferenceGraph>);
 
         // Assert
@@ -215,8 +171,7 @@ public sealed partial class GraphCompiledModelTests
         var alteredResult = await compiler.CompileAsync(
             generated.ToDictionary(
                 file => file.Path,
-                file =>
-                    file.Code.Replace(originalLiteral, changedLiteral, StringComparison.Ordinal)),
+                file => file.Code.Replace(originalLiteral, changedLiteral, StringComparison.Ordinal)),
             additionalReferences: null,
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
@@ -224,8 +179,6 @@ public sealed partial class GraphCompiledModelTests
         await using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
 
         // Act
-        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
-        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(altered.Graph<GraphReferenceBindingTests.TextReferenceGraph>);
 
         // Assert
@@ -266,21 +219,10 @@ public sealed partial class GraphCompiledModelTests
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
-        var options = new CompiledModelCodeGenerationOptions
-        {
-            ContextType = typeof(MappingContext),
-            ModelNamespace = "GraphAcceptance.LiteralGrammar",
-            Language = "C#",
-            UseNullableReferenceTypes = true,
-        };
-
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
 
-        var generated = services
-            .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
-            .Select(options)
-            .GenerateModel(design, options);
+        var generated = GenerateModelFiles(services, design, "GraphAcceptance.LiteralGrammar");
 
         var baselineResult = await compiler.CompileAsync(
             generated.ToDictionary(file => file.Path, file => file.Code),
@@ -300,6 +242,89 @@ public sealed partial class GraphCompiledModelTests
 
         var key = node[6]!;
 
+        CorruptLiteralGrammar(variant, root, profile, key);
+
+        var helper = services.GetRequiredService<ICSharpHelper>();
+        var originalLiteral = helper.Literal(manifest);
+        var alteredLiteral = helper.Literal(root.ToJsonString());
+        var altered = await compiler.CompileAsync(
+            generated.ToDictionary(
+                file => file.Path,
+                file => file.Code.Replace(originalLiteral, alteredLiteral, StringComparison.Ordinal)),
+            additionalReferences: null,
+            assemblyName: null,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        await using var invalid = fixture.Create(model: ReadGeneratedModel(altered.Load()));
+
+        // Act
+        var error = Record.Exception(invalid.Graph<GraphLiteralKeyComponentTests.LiteralGraph>);
+
+        // Assert
+        Assert.Equal(0, baselineResult.ExitCode);
+        Assert.NotNull(expected.Adjacency);
+        Assert.True(altered.ExitCode == 0, altered.Output);
+        Assert.Contains(generated, file => file.Code.Contains(originalLiteral, StringComparison.Ordinal));
+        Assert.Equal(
+            GraphMappingFailureReason.InvalidManifest,
+            Assert.IsType<GraphMappingException>(error)
+                .Reason);
+
+        Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static string DriftProfile(
+        string variant
+    ) => variant switch
+    {
+        "inherited-provider-override" => "inherited-provider",
+        "converted-provider-override" => "inherited-converted-provider",
+        _ when variant.StartsWith("intermediate-", StringComparison.Ordinal) => "inherited-model",
+        _ => variant,
+    };
+
+    private static string DriftedComparerCode(
+        string code,
+        string variant,
+        bool intermediate,
+        bool converted
+    )
+    {
+        if (!intermediate)
+        {
+            return code.Replace(".TrimEnd()", ".TrimStart()", StringComparison.Ordinal);
+        }
+
+        var setter = variant is "intermediate-model"
+            ? "SetComparer"
+            : "SetProviderValueComparer";
+
+        var comparison = converted
+            ? "new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<byte[]>("
+            + "(left, right) => left == right, value => value.Length + 1,"
+            + "value => System.Linq.Enumerable.ToArray(value))"
+            : "new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<string>("
+            + "(left, right) => left == right || left != null && right != null"
+            + " && left.TrimStart() == right.TrimStart(),"
+            + "value => value.TrimStart().GetHashCode(), value => value)";
+
+        var replacement = "runtimeEntityType.FindProperty(\"GraphId\")."
+            + setter
+            + "("
+            + comparison
+            + ");\n"
+            + "            return runtimeEntityType;";
+
+        return code.Replace("return runtimeEntityType;", replacement, StringComparison.Ordinal);
+    }
+
+    private static void CorruptLiteralGrammar(
+        string variant,
+        JsonNode root,
+        JsonNode profile,
+        JsonNode key
+    )
+    {
         switch (variant)
         {
             case "key-version": key[0] = 999; break;
@@ -354,42 +379,9 @@ public sealed partial class GraphCompiledModelTests
 
                 var forged = shape.ToJsonString();
                 profile[15]![4]![3] = forged;
-                profile[15]![4]![4] = Convert.ToHexString(
-                    SHA256.HashData(
-                        Encoding.UTF8.GetBytes(forged)));
+                profile[15]![4]![4] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(forged)));
 
                 break;
         }
-
-        var helper = services.GetRequiredService<ICSharpHelper>();
-        var originalLiteral = helper.Literal(manifest);
-        var alteredLiteral = helper.Literal(root.ToJsonString());
-        var altered = await compiler.CompileAsync(
-            generated.ToDictionary(
-                file => file.Path,
-                file =>
-                    file.Code.Replace(originalLiteral, alteredLiteral, StringComparison.Ordinal)),
-            additionalReferences: null,
-            assemblyName: null,
-            cancellationToken: TestContext.Current.CancellationToken);
-
-        await using var invalid = fixture.Create(model: ReadGeneratedModel(altered.Load()));
-
-        // Act
-        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
-        // ReSharper disable once AccessToDisposedClosure
-        var error = Record.Exception(invalid.Graph<GraphLiteralKeyComponentTests.LiteralGraph>);
-
-        // Assert
-        Assert.Equal(0, baselineResult.ExitCode);
-        Assert.NotNull(expected.Adjacency);
-        Assert.True(altered.ExitCode == 0, altered.Output);
-        Assert.Contains(generated, file => file.Code.Contains(originalLiteral, StringComparison.Ordinal));
-        Assert.Equal(
-            GraphMappingFailureReason.InvalidManifest,
-            Assert.IsType<GraphMappingException>(error)
-                .Reason);
-
-        Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 }

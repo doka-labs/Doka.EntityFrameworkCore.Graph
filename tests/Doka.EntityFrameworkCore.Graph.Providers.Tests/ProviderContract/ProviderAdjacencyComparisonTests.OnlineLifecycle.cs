@@ -152,6 +152,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
         await transaction.CommitAsync(cancellationToken);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private static async Task<LifecycleResult> LifecycleAsync<TEdgeKey>(
         ProviderDatabase database,
         Func<ComparisonContext, GraphScope<long, string, TEdgeKey>> scope,
@@ -162,19 +164,19 @@ public sealed partial class ProviderAdjacencyComparisonTests
     {
         await using var caller = LifecycleContext(database, named);
         await caller.Database.OpenConnectionAsync(cancellationToken);
-        var maps = caller
-            .Model
-            .GetEntityTypes()
-            .Count(entity => entity.GetTableName()
-                is "CompareAdjCompactNode" or "CompareAdjCompactOriginal");
+        var maps = CountCompactMapRoles(caller);
 
         List<LifecycleHeader> headers = [await ReadLifecycleHeaderAsync(caller, cancellationToken)];
         List<bool> valid = [await ValidateLifecycleAsync(database, scope, named, cancellationToken)];
         await scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                (phase, callbackCancellationToken) =>
-                    ExecuteLifecyclePhaseAsync(database, scope, phase, named, callbackCancellationToken),
+                (phase, callbackCancellationToken) => ExecuteLifecyclePhaseAsync(
+                    database,
+                    scope,
+                    phase,
+                    named,
+                    callbackCancellationToken),
                 cancellationToken);
 
         headers.Add(await ReadLifecycleHeaderAsync(caller, cancellationToken));
@@ -202,8 +204,12 @@ public sealed partial class ProviderAdjacencyComparisonTests
         await scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                (phase, callbackCancellationToken) =>
-                    ExecuteLifecyclePhaseAsync(database, scope, phase, named, callbackCancellationToken),
+                (phase, callbackCancellationToken) => ExecuteLifecyclePhaseAsync(
+                    database,
+                    scope,
+                    phase,
+                    named,
+                    callbackCancellationToken),
                 cancellationToken);
 
         headers.Add(await ReadLifecycleHeaderAsync(caller, cancellationToken));
@@ -220,15 +226,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 .Set<ComparisonOriginal>()
                 .SingleAsync(row => row.Id == OriginalKey(2), cancellationToken);
 
-            changed.Target = NodeKey(16);
-            writer.Add(
-                new ComparisonOriginal
-                {
-                    Id = hostKey,
-                    Source = NodeKey(1),
-                    Target = NodeKey(16),
-                });
-
+            RetargetAndAddHostOriginal(writer, changed, hostKey);
             saved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -319,6 +317,29 @@ public sealed partial class ProviderAdjacencyComparisonTests
             changedTarget,
             originalPresent,
             hostPresent);
+    }
+
+    private static int CountCompactMapRoles(
+        ComparisonContext host
+    ) => host
+        .Model
+        .GetEntityTypes()
+        .Count(entity => entity.GetTableName() is "CompareAdjCompactNode" or "CompareAdjCompactOriginal");
+
+    private static void RetargetAndAddHostOriginal(
+        ComparisonContext writer,
+        ComparisonOriginal changed,
+        string hostKey
+    )
+    {
+        changed.Target = NodeKey(16);
+        writer.Add(
+            new ComparisonOriginal
+            {
+                Id = hostKey,
+                Source = NodeKey(1),
+                Target = NodeKey(16),
+            });
     }
 
     private static async Task ExecuteLifecyclePhaseAsync<TEdgeKey>(

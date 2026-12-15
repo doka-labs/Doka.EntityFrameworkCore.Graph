@@ -39,6 +39,8 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Records actual catalog, DEFAULT and isolated omission behavior beside an exact full copy.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
@@ -227,8 +229,13 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
             Assert.False(await native.NextResultAsync(cancellationToken));
         }
 
+        var transactionActive = await MySqlTestSessionFacts.ReadTransactionActiveAsync(
+            connection,
+            transaction,
+            cancellationToken);
+
         // Assert
-        Assert.True(await MySqlTestSessionFacts.ReadTransactionActiveAsync(connection, transaction, cancellationToken));
+        Assert.True(transactionActive);
         Assert.Equal(1, inserted);
         if (defaultFailure is null)
         {
@@ -291,8 +298,7 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
 
     // WHY: Releasing it runs database I/O (dropping the temporary account), which this code performs only through
     // asynchronous APIs; a synchronous Dispose could only block on that I/O.
-    private sealed class TemporaryAccount
-        : IAsyncDisposable
+    private sealed class TemporaryAccount : IAsyncDisposable
     {
         private readonly string _account;
         private readonly DbContext _administrator;
@@ -376,8 +382,8 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
             {
                 command.Parameters.Clear();
                 command.CommandText = $$"""DROP USER {{account}}""";
-                var cleanup = await Record.ExceptionAsync(async () =>
-                    await command.ExecuteNonQueryAsync(CancellationToken.None));
+                var cleanup = await Record.ExceptionAsync(async ()
+                    => await command.ExecuteNonQueryAsync(CancellationToken.None));
 
                 if (cleanup is not null)
                 {

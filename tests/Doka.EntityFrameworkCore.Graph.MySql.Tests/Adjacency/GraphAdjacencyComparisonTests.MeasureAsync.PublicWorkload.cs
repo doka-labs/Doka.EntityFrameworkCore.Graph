@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencyComparisonTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Records setup, reads, local writes, actual Host saves, rebuild and complete stored state.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -128,13 +130,9 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationCancellationToken =>
-
-                // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
-                // ReSharper disable once AccessToDisposedClosure
-                context.SaveGraphHostChangesAsync(
-                    context.SaveChangesAsync,
-                    operationCancellationToken),
+            operationCancellationToken => context.SaveGraphHostChangesAsync(
+                context.SaveChangesAsync,
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         var hostShortcut = await MeasureAsync(
@@ -152,13 +150,9 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationCancellationToken =>
-
-                // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
-                // ReSharper disable once AccessToDisposedClosure
-                context.SaveGraphHostChangesAsync(
-                    context.SaveChangesAsync,
-                    operationCancellationToken),
+            operationCancellationToken => context.SaveGraphHostChangesAsync(
+                context.SaveChangesAsync,
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         var reverse = await MeasureAsync(
@@ -175,13 +169,9 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationCancellationToken =>
-
-                // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
-                // ReSharper disable once AccessToDisposedClosure
-                context.SaveGraphHostChangesAsync(
-                    context.SaveChangesAsync,
-                    operationCancellationToken),
+            operationCancellationToken => context.SaveGraphHostChangesAsync(
+                context.SaveChangesAsync,
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         context.ChangeTracker.Clear();
@@ -264,18 +254,12 @@ public sealed partial class GraphAdjacencyComparisonTests
         Assert.Equal(edges.LongLength, originalRows);
         Assert.Equal(0, openReaders);
         Assert.NotNull(plan?.Plan);
-        Assert.All(
-            stages.Where(stage => stage.Name.Contains("read", StringComparison.Ordinal)),
-            stage =>
-            {
-                Assert.Equal(0, stage.HostConstructions);
-                Assert.Equal(0, stage.HostMaterializations);
-            });
+        AssertReadStagesSkipHostMaterialization(stages);
 
         Assert.Equal(
             layout is not "direct",
             configuredArc is not null
-            && workloadCommands.Any(command =>
-                command.Kind == "reader" && command.Sql.Contains(configuredArc, StringComparison.Ordinal)));
+            && workloadCommands.Any(command
+                => command.Kind == "reader" && command.Sql.Contains(configuredArc, StringComparison.Ordinal)));
     }
 }

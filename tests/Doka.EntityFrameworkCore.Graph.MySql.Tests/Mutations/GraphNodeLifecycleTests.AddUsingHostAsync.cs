@@ -20,8 +20,9 @@ public sealed partial class GraphNodeLifecycleTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()
@@ -42,6 +43,10 @@ public sealed partial class GraphNodeLifecycleTests
             "SELECT COUNT(*) FROM `Life_CompactNode` WHERE `N0` = 1",
             cancellationToken);
 
+        var nodeCount = await host
+            .Set<NativeNode>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
@@ -49,12 +54,7 @@ public sealed partial class GraphNodeLifecycleTests
                 .Reason);
 
         Assert.Equal(0, maps);
-        Assert.Equal(
-            3,
-            await host
-                .Set<NativeNode>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(3, nodeCount);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 }

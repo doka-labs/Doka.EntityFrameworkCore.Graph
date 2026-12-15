@@ -147,10 +147,30 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
+    /// <summary>Composes the owner key of an auxiliary feature row from its mapped values.</summary>
+    private static GraphSourceKey FeatureOwnerKey(
+        GraphSourceDescriptor source,
+        Func<IProperty, object?> value
+    )
+    {
+        var ownerRole = GraphSourceScope.OwnerRole(source);
+        var key = ownerRole.KeyBinding ?? throw Invalid("The affected feature has no complete owner binding.");
+        var parts = key
+            .Components
+            .Select(component => component.Property is { } property
+                ? value(property.Metadata)
+                : component.Literal!.Value)
+            .ToArray();
+
+        return GraphSourceKey.FromTracked(key.CanonicalType, MySqlGraphProjection.Compose(key, parts));
+    }
+
+    // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
+    // exchange them as object.
     private static async Task ValidateFeatureInputAsync(
         MySqlGraphWriteProtection protection,
         GraphSourceDescriptor source,
-        Func<IProperty, object?> value,
+        [InstantHandle(RequireAwait = true)] Func<IProperty, object?> value,
         CancellationToken cancellationToken,
         bool prepare = false
     )
@@ -195,16 +215,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             return;
         }
 
-        var ownerRole = GraphSourceScope.OwnerRole(source);
-        var key = ownerRole.KeyBinding ?? throw Invalid("The affected feature has no complete owner binding.");
-        var parts = key
-            .Components
-            .Select(component => component.Property is { } property
-                ? value(property.Metadata)
-                : component.Literal!.Value)
-            .ToArray();
-
-        var owner = GraphSourceKey.FromTracked(key.CanonicalType, MySqlGraphProjection.Compose(key, parts));
+        var owner = FeatureOwnerKey(source, value);
         using var borrowed = protection.BorrowVersionScope();
         using var current = await protection
             .OpenFeatureParentsAsync(borrowed, source, owner, cancellationToken)
@@ -232,16 +243,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 await ValidateFeatureInputAsync(
                         protection,
                         page.Source,
-
-                        // WHY: Validation and all nested value reads finish before this iteration disposes page.
-                        // ReSharper disable once AccessToDisposedClosure
-                        property => page.Root.Value(
-
-                            // WHY: The page indexer is read in the same validation call, before this iteration disposes
-                            // page.
-                            // ReSharper disable once AccessToDisposedClosure
-                            page[ordinal],
-                            property),
+                        property => page.Root.Value(page[ordinal], property),
                         cancellationToken,
                         prepare)
                     .ConfigureAwait(false);

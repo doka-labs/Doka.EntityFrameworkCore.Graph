@@ -349,7 +349,7 @@
       <_JournalTarget>Build</_JournalTarget>
       <_JournalTarget Condition="'$(NoBuild)' == 'true'">GetTargetPath</_JournalTarget>
     </PropertyGroup>
-    <MSBuild Projects="../../integrations/$(_JournalProject)/$(_JournalProject).csproj"
+    <MSBuild Projects="../$(_JournalProject)/$(_JournalProject).csproj"
              Targets="$(_JournalTarget)" Properties="Configuration=$(Configuration);BuildProjectReferences=false">
       <Output TaskParameter="TargetOutputs" ItemName="_JournalOutput" />
     </MSBuild>

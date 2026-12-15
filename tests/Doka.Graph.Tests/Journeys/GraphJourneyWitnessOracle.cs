@@ -28,18 +28,7 @@ internal static class GraphJourneyWitnessOracle
 
         if (journey.Count == 0)
         {
-            Assert.True(graph.NodeComparer.Equals(source.Key, destination.Key));
-            Assert.True(Visible(source.Availability, readiness));
-            Assert.Null(journey.FirstDepartureUtc);
-            Assert.Equal(readiness, journey.ArrivalUtc.Ticks);
-            Assert.Equal(TimeSpan.Zero, journey.Duration);
-            Assert.Equal(TimeSpan.Zero, journey.InitialDelay);
-            Assert.Equal(TimeSpan.Zero, journey.TotalWaiting);
-
-            if (request.LatestArrivalUtc is { } zeroArrivalLimit)
-            {
-                Assert.True(readiness <= zeroArrivalLimit.Ticks);
-            }
+            AssertEmptyJourney(graph, source, destination, request, journey);
 
             return;
         }
@@ -55,84 +44,26 @@ internal static class GraphJourneyWitnessOracle
             var original = Original(graph, step.Edge.Key);
             var departure = (BigInteger)step.DepartureUtc.Ticks;
             var arrival = (BigInteger)step.ArrivalUtc.Ticks;
-            Assert.True(original.IsAdmitted);
-            Assert.True(node.IsAdmitted);
-            Assert.Equal(node.Key, step.From.Key);
-            Assert.Equal(graph.GraphKey, step.From.Graph.Key);
-            Assert.Equal(graph.GraphKey, step.To.Graph.Key);
-            Assert.Equal(graph.GraphKey, step.Edge.Graph.Key);
-            Assert.Equal(original.Source, step.Edge.Source);
-            Assert.Equal(original.Target, step.Edge.Target);
-            Assert.Equal(original.Kind, step.Edge.Kind);
-            Assert.Equal(DateTimeKind.Utc, step.VisitArrivalUtc.Kind);
-            Assert.Equal(DateTimeKind.Utc, step.DepartureUtc.Kind);
-            Assert.Equal(DateTimeKind.Utc, step.ArrivalUtc.Kind);
-            Assert.True(departure >= previousArrival);
-            Assert.True(arrival >= departure);
-            Assert.True(Visible(node.Availability, departure));
-            Assert.True(Visible(original.Availability, departure));
+            AssertStepIdentity(
+                graph,
+                node,
+                original,
+                step,
+                previousArrival,
+                departure,
+                arrival);
 
-            var forward = original.Kind is EdgeKind.Undirected || direction is GraphTraversalDirection.Forward;
-            var reverse = original.Kind is EdgeKind.Undirected || direction is GraphTraversalDirection.Reverse;
-            var traversesForward = forward && graph.NodeComparer.Equals(node.Key, original.Source);
-            var traversesReverse = reverse && graph.NodeComparer.Equals(node.Key, original.Target);
-            Assert.True(traversesForward || traversesReverse);
-            var reversed = !traversesForward && traversesReverse;
-            var next = graph.Node(
-                reversed
-                    ? original.Source
-                    : original.Target);
-
-            Assert.Equal(reversed, step.IsReversed);
-            Assert.Equal(next.Key, step.To.Key);
-            Assert.True(next.IsAdmitted);
-            Assert.True(Visible(next.Availability, arrival));
+            var next = AssertTraversedEdge(graph, node, original, step, direction, arrival);
 
             if (index == 0)
             {
-                Assert.Equal(departure, step.VisitArrivalUtc.Ticks);
-                Assert.Equal(TimeSpan.Zero, step.Waiting);
-                Assert.True(departure >= readiness);
-
-                if (request.StartMode is GraphJourneyStartMode.Exact)
-                {
-                    Assert.Equal(readiness, departure);
-                }
-
-                if (request.LatestFirstDepartureUtc is { } departureLimit)
-                {
-                    Assert.True(departure <= departureLimit.Ticks);
-                }
+                AssertFirstDeparture(request, step, readiness, departure);
             }
             else
             {
                 var waiting = departure - previousArrival;
                 totalWaiting += waiting;
-                Assert.Equal(previousArrival, step.VisitArrivalUtc.Ticks);
-                Assert.Equal(waiting, step.Waiting.Ticks);
-
-                if (request.WaitMode is GraphJourneyWaitMode.Forbidden)
-                {
-                    Assert.Equal(BigInteger.Zero, waiting);
-                }
-
-                if (node.MinimumTransferTicks is { } minimum)
-                {
-                    Assert.True(waiting >= minimum);
-                }
-
-                if (node.MaximumStayTicks is { } maximum)
-                {
-                    Assert.True(waiting <= maximum);
-                }
-
-                if (request.MaximumWaitPerVisit is { } perVisit)
-                {
-                    Assert.True(waiting <= perVisit.Ticks);
-                }
-
-                // WHY: This independent checker uses literal ticks, not the oracle solver's coverage sweep.
-                AssertEveryTick(node.Availability, previousArrival, departure + 1);
+                AssertTransfer(request, node, step, previousArrival, departure, waiting);
             }
 
             if (request.MaximumTotalWait is { } total)
@@ -162,6 +93,144 @@ internal static class GraphJourneyWitnessOracle
         {
             Assert.True(previousArrival <= arrivalLimit.Ticks);
         }
+    }
+
+    /// <summary>Checks that the step follows its edge in an allowed direction and returns the node it reaches.</summary>
+    private static JourneyOracleNode AssertTraversedEdge(
+        JourneyOracleGraph graph,
+        JourneyOracleNode node,
+        JourneyOracleEdge original,
+        GraphJourneyStep<string, string, int> step,
+        GraphTraversalDirection direction,
+        BigInteger arrival
+    )
+    {
+        var forward = original.Kind is EdgeKind.Undirected || direction is GraphTraversalDirection.Forward;
+        var reverse = original.Kind is EdgeKind.Undirected || direction is GraphTraversalDirection.Reverse;
+        var traversesForward = forward && graph.NodeComparer.Equals(node.Key, original.Source);
+        var traversesReverse = reverse && graph.NodeComparer.Equals(node.Key, original.Target);
+        Assert.True(traversesForward || traversesReverse);
+        var reversed = !traversesForward && traversesReverse;
+        var next = graph.Node(
+            reversed
+                ? original.Source
+                : original.Target);
+
+        Assert.Equal(reversed, step.IsReversed);
+        Assert.Equal(next.Key, step.To.Key);
+        Assert.True(next.IsAdmitted);
+        Assert.True(Visible(next.Availability, arrival));
+
+        return next;
+    }
+
+    private static void AssertEmptyJourney(
+        JourneyOracleGraph graph,
+        JourneyOracleNode source,
+        JourneyOracleNode destination,
+        GraphJourneyRequest request,
+        GraphJourney<string, string, int> journey
+    )
+    {
+        var readiness = request.ReferenceTimeUtc.Ticks;
+        Assert.True(graph.NodeComparer.Equals(source.Key, destination.Key));
+        Assert.True(Visible(source.Availability, readiness));
+        Assert.Null(journey.FirstDepartureUtc);
+        Assert.Equal(readiness, journey.ArrivalUtc.Ticks);
+        Assert.Equal(TimeSpan.Zero, journey.Duration);
+        Assert.Equal(TimeSpan.Zero, journey.InitialDelay);
+        Assert.Equal(TimeSpan.Zero, journey.TotalWaiting);
+
+        if (request.LatestArrivalUtc is { } zeroArrivalLimit)
+        {
+            Assert.True(readiness <= zeroArrivalLimit.Ticks);
+        }
+    }
+
+    private static void AssertStepIdentity(
+        JourneyOracleGraph graph,
+        JourneyOracleNode node,
+        JourneyOracleEdge original,
+        GraphJourneyStep<string, string, int> step,
+        BigInteger previousArrival,
+        BigInteger departure,
+        BigInteger arrival
+    )
+    {
+        Assert.True(original.IsAdmitted);
+        Assert.True(node.IsAdmitted);
+        Assert.Equal(node.Key, step.From.Key);
+        Assert.Equal(graph.GraphKey, step.From.Graph.Key);
+        Assert.Equal(graph.GraphKey, step.To.Graph.Key);
+        Assert.Equal(graph.GraphKey, step.Edge.Graph.Key);
+        Assert.Equal(original.Source, step.Edge.Source);
+        Assert.Equal(original.Target, step.Edge.Target);
+        Assert.Equal(original.Kind, step.Edge.Kind);
+        Assert.Equal(DateTimeKind.Utc, step.VisitArrivalUtc.Kind);
+        Assert.Equal(DateTimeKind.Utc, step.DepartureUtc.Kind);
+        Assert.Equal(DateTimeKind.Utc, step.ArrivalUtc.Kind);
+        Assert.True(departure >= previousArrival);
+        Assert.True(arrival >= departure);
+        Assert.True(Visible(node.Availability, departure));
+        Assert.True(Visible(original.Availability, departure));
+    }
+
+    private static void AssertFirstDeparture(
+        GraphJourneyRequest request,
+        GraphJourneyStep<string, string, int> step,
+        long readiness,
+        BigInteger departure
+    )
+    {
+        Assert.Equal(departure, step.VisitArrivalUtc.Ticks);
+        Assert.Equal(TimeSpan.Zero, step.Waiting);
+        Assert.True(departure >= readiness);
+
+        if (request.StartMode is GraphJourneyStartMode.Exact)
+        {
+            Assert.Equal(readiness, departure);
+        }
+
+        if (request.LatestFirstDepartureUtc is { } departureLimit)
+        {
+            Assert.True(departure <= departureLimit.Ticks);
+        }
+    }
+
+    private static void AssertTransfer(
+        GraphJourneyRequest request,
+        JourneyOracleNode node,
+        GraphJourneyStep<string, string, int> step,
+        BigInteger previousArrival,
+        BigInteger departure,
+        BigInteger waiting
+    )
+    {
+        Assert.Equal(previousArrival, step.VisitArrivalUtc.Ticks);
+        Assert.Equal(waiting, step.Waiting.Ticks);
+
+        if (request.WaitMode is GraphJourneyWaitMode.Forbidden)
+        {
+            Assert.Equal(BigInteger.Zero, waiting);
+        }
+
+        if (node.MinimumTransferTicks is { } minimum)
+        {
+            Assert.True(waiting >= minimum);
+        }
+
+        if (node.MaximumStayTicks is { } maximum)
+        {
+            Assert.True(waiting <= maximum);
+        }
+
+        if (request.MaximumWaitPerVisit is { } perVisit)
+        {
+            Assert.True(waiting <= perVisit.Ticks);
+        }
+
+        // WHY: This independent checker uses literal ticks, not the oracle solver's coverage sweep.
+        AssertEveryTick(node.Availability, previousArrival, departure + 1);
     }
 
     /// <summary>Compares the promised primary time and hop optimum without selecting a canonical tied route.</summary>

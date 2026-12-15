@@ -87,6 +87,8 @@ public static partial class MappingDefinitions
         });
     }
 
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     public static void ConfigureShadowComponents(
         ModelBuilder model,
         bool mistypedPart = false,
@@ -122,14 +124,13 @@ public static partial class MappingDefinitions
                 .IsDirected()
                 .IsMultigraph();
 
-            graph.Instances<SourceScope>(instance => instance
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.SourceId,
-                    }));
+            graph.Instances<SourceScope>(instance => instance.HasGraphKey(
+                scope,
+                row => new
+                {
+                    row.TenantId,
+                    row.SourceId,
+                }));
 
             graph.Nodes<ResourceRow>(node =>
             {
@@ -208,6 +209,14 @@ public static partial class MappingDefinitions
                     }));
         });
 
+        ConfigureShadowComponentProperties(model, wrongMappedType);
+    }
+
+    private static void ConfigureShadowComponentProperties(
+        ModelBuilder model,
+        bool wrongMappedType
+    )
+    {
         model
             .Entity<ResourceRow>()
             .Property<Guid>("ShadowTenant");

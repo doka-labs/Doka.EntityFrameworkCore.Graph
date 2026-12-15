@@ -2,6 +2,8 @@ namespace Doka.Graph.Providers.Tests;
 
 public sealed partial class ProviderAdjacencyComparisonTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Includes schema, source setup, builds, reads, both writers and every derived table/index.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -17,14 +19,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
 
         // WHY: Sharing the actual native connection includes raw Graph ADO commands which EF interceptors miss.
         await using var nativeCommands = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
-        await using var host = database.CreateContext<ComparisonContext>(
-            options => new ComparisonContext(
-                new DbContextOptionsBuilder<ComparisonContext>(options)
-                    .ReplaceService<IModelCacheKeyFactory, ComparisonModelKey>()
-                    .AddInterceptors(ComparisonProbe.Shared)
-                    .Options,
-                layout),
-            sharedConnection: nativeCommands.Connection);
+        await using var host = CreateMeasuredHost(database, layout, nativeCommands);
 
         var nativeSetupStart = nativeCommands.Capture();
         await host.Database.EnsureCreatedAsync(cancellationToken);
@@ -61,16 +56,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 host,
                 nativeCommands,
                 stages,
-                async callbackCancellationToken =>
-                {
-                    await graph
-                        .Maintenance()
-                        .RebuildAsync(callbackCancellationToken);
-
-                    return true;
-                },
-                cancellationToken
-            );
+                RebuildOperation(graph),
+                cancellationToken);
         }
 
         var cold = await MeasureAsync(
@@ -79,8 +66,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
             nativeCommands,
             stages,
             callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
-            cancellationToken
-        );
+            cancellationToken);
 
         var warm = await MeasureAsync(
             "warm-read",
@@ -88,8 +74,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
             nativeCommands,
             stages,
             callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
-            cancellationToken
-        );
+            cancellationToken);
 
         var first = NodeKey(1);
         var last = NodeKey(nodes);
@@ -101,12 +86,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             stages,
             callbackCancellationToken => graph
                 .Mutations()
-                .AddNamedEdgeAsync(
-                    shortcutKey,
-                    new EdgeInput<string>(first, last),
-                    callbackCancellationToken),
-            cancellationToken
-        );
+                .AddNamedEdgeAsync(shortcutKey, new EdgeInput<string>(first, last), callbackCancellationToken),
+            cancellationToken);
 
         var shortcut = await MeasureAsync(
             "read-after-local-add",
@@ -114,8 +95,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
             nativeCommands,
             stages,
             callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
-            cancellationToken
-        );
+            cancellationToken);
 
         var removed = await MeasureAsync(
             "local-remove",
@@ -126,8 +106,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 .Mutations()
                 .Edge(shortcutKey)
                 .RemoveAsync(callbackCancellationToken),
-            cancellationToken
-        );
+            cancellationToken);
 
         var hostOriginal = new ComparisonOriginal
         {
@@ -142,8 +121,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackCancellationToken =>
-                host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+            callbackCancellationToken
+                => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
             cancellationToken);
 
         var hostShortcut = await MeasureAsync(
@@ -152,8 +131,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
             nativeCommands,
             stages,
             callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
-            cancellationToken
-        );
+            cancellationToken);
 
         host.Remove(hostOriginal);
         var hostRemoved = await MeasureAsync(
@@ -161,8 +139,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackCancellationToken =>
-                host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+            callbackCancellationToken
+                => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
             cancellationToken);
 
         host.ChangeTracker.Clear();
@@ -174,16 +152,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 host,
                 nativeCommands,
                 stages,
-                async callbackCancellationToken =>
-                {
-                    await graph
-                        .Maintenance()
-                        .RebuildAsync(callbackCancellationToken);
-
-                    return true;
-                },
-                cancellationToken
-            );
+                RebuildOperation(graph),
+                cancellationToken);
         }
 
         var final = await MeasureAsync(
@@ -192,41 +162,119 @@ public sealed partial class ProviderAdjacencyComparisonTests
             nativeCommands,
             stages,
             callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
-            cancellationToken
-        );
+            cancellationToken);
 
         var tables = await TablesAsync(host, database.Target, cancellationToken);
         var indexes = await IndexesAsync(host, database.Target, cancellationToken);
         var nativeAllocation = await NativeAllocationAsync(host, database.Target, cancellationToken);
         var allCommands = host.Commands.ToArray();
         await transaction.CommitAsync(cancellationToken);
-        _output.WriteLine(
-            "PROVIDER_ADJACENCY_COMPARISON "
-            + JsonSerializer.Serialize(
-                new
-                {
-                    Target = target,
-                    Native = native,
-                    Layout = layout,
-                    Nodes = nodes,
-                    OriginalEdges = nodes - 1,
-                    Seed = "portable-wide-physical-chain-v1",
-                    PhysicalKeys = "full 136-character node and original key columns; no numeric locator",
-                    SchemaCommandCount = schemaCommands.Length,
-                    SeedCommandCount = setupCommands.Length - schemaCommands.Length,
-                    NativeSchema = nativeSchema,
-                    NativeSeed = nativeSeed,
-                    Stages = stages,
-                    Tables = tables,
-                    Indexes = indexes,
-                    NativeAllocation = nativeAllocation,
-                    ReadView = ProviderTarget.MutationIsolation,
-                    CommandBoundary =
-                        "EF-observed fields exclude raw native commands; Native includes the shared connection",
-                    MeasurementBoundary = "diagnostic only; no elapsed, allocation, RAM or throughput gates",
-                }));
+        WriteComparisonReport(
+            target,
+            native,
+            layout,
+            nodes,
+            schemaCommands.Length,
+            setupCommands.Length - schemaCommands.Length,
+            nativeSchema,
+            nativeSeed,
+            stages,
+            tables,
+            indexes,
+            nativeAllocation);
 
         // Assert
+        AssertMeasuredReads(
+            cold,
+            warm,
+            shortcut,
+            hostShortcut,
+            final,
+            shortcutKey,
+            nodes);
+
+        Assert.Equal(GraphAddOutcome.Added, added.Outcome);
+        Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
+        Assert.Equal(1, hostAdded);
+        Assert.Equal(1, hostRemoved);
+        AssertMeasuredStorage(tables, allCommands, layout, nodes);
+        AssertNativeStages(database.Target, tables, stages);
+        Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    private static ComparisonContext CreateMeasuredHost(
+        ProviderDatabase database,
+        string layout,
+        ProviderNativeCommandProbe nativeCommands
+    ) => database.CreateContext<ComparisonContext>(
+        options => new ComparisonContext(
+            new DbContextOptionsBuilder<ComparisonContext>(options)
+                .ReplaceService<IModelCacheKeyFactory, ComparisonModelKey>()
+                .AddInterceptors(ComparisonProbe.Shared)
+                .Options,
+            layout),
+        sharedConnection: nativeCommands.Connection);
+
+    private static Func<CancellationToken, Task<bool>> RebuildOperation(
+        GraphScope<long, string, string> graph
+    ) => async callbackCancellationToken =>
+    {
+        await graph
+            .Maintenance()
+            .RebuildAsync(callbackCancellationToken);
+
+        return true;
+    };
+
+    private void WriteComparisonReport(
+        string target,
+        ProviderNativeFacts native,
+        string layout,
+        int nodes,
+        int schemaCommandCount,
+        int seedCommandCount,
+        ProviderNativeCommandProbe.Sample nativeSchema,
+        ProviderNativeCommandProbe.Sample nativeSeed,
+        List<Stage> stages,
+        TableFootprint[] tables,
+        string[] indexes,
+        object nativeAllocation
+    ) => _output.WriteLine(
+        "PROVIDER_ADJACENCY_COMPARISON "
+        + JsonSerializer.Serialize(
+            new
+            {
+                Target = target,
+                Native = native,
+                Layout = layout,
+                Nodes = nodes,
+                OriginalEdges = nodes - 1,
+                Seed = "portable-wide-physical-chain-v1",
+                PhysicalKeys = "full 136-character node and original key columns; no numeric locator",
+                SchemaCommandCount = schemaCommandCount,
+                SeedCommandCount = seedCommandCount,
+                NativeSchema = nativeSchema,
+                NativeSeed = nativeSeed,
+                Stages = stages,
+                Tables = tables,
+                Indexes = indexes,
+                NativeAllocation = nativeAllocation,
+                ReadView = ProviderTarget.MutationIsolation,
+                CommandBoundary =
+                    "EF-observed fields exclude raw native commands; Native includes the shared connection",
+                MeasurementBoundary = "diagnostic only; no elapsed, allocation, RAM or throughput gates",
+            }));
+
+    private static void AssertMeasuredReads(
+        ReadResult cold,
+        ReadResult warm,
+        ReadResult shortcut,
+        ReadResult hostShortcut,
+        ReadResult final,
+        string shortcutKey,
+        int nodes
+    )
+    {
         Assert.True(cold.Reachable);
         Assert.False(cold.ReverseReachable);
         Assert.Equal(nodes - 1, cold.Reached);
@@ -237,17 +285,20 @@ public sealed partial class ProviderAdjacencyComparisonTests
             cold.Originals);
 
         Assert.Equal(cold.Originals, warm.Originals);
-        Assert.Equal(GraphAddOutcome.Added, added.Outcome);
         Assert.Equal([shortcutKey], shortcut.Originals);
-        Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
-        Assert.Equal(1, hostAdded);
         Assert.Equal(shortcut.Originals, hostShortcut.Originals);
-        Assert.Equal(1, hostRemoved);
         Assert.Equal(cold.Originals, final.Originals);
+    }
+
+    private static void AssertMeasuredStorage(
+        TableFootprint[] tables,
+        Command[] allCommands,
+        string layout,
+        int nodes
+    )
+    {
         Assert.Equal(layout is "nodes" or "both", tables.Any(table => table.Table is "CompareAdjCompactNode"));
-        Assert.Equal(
-            layout is "originals" or "both",
-            tables.Any(table => table.Table is "CompareAdjCompactOriginal"));
+        Assert.Equal(layout is "originals" or "both", tables.Any(table => table.Table is "CompareAdjCompactOriginal"));
 
         Assert.Equal(
             layout is not "direct",
@@ -265,19 +316,26 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 .Rows);
 
         Assert.All(tables, table => Assert.False(string.IsNullOrWhiteSpace(table.Table)));
+    }
 
-        if (database.Target.IsPostgres)
+    private static void AssertNativeStages(
+        ProviderTarget target,
+        TableFootprint[] tables,
+        List<Stage> stages
+    )
+    {
+        if (target.IsPostgres)
         {
             Assert.All(tables, table => Assert.False(string.IsNullOrWhiteSpace(table.Schema)));
         }
 
-        if (database.Target.IsPostgres
-            || database.Target.IsSqlite)
+        if (target.IsPostgres
+            || target.IsSqlite)
         {
             Assert.All(stages, stage => Assert.True(stage.Native.Starts > 0));
         }
 
-        if (database.Target.IsPostgres)
+        if (target.IsPostgres)
         {
             Assert.All(
                 stages,
@@ -287,7 +345,5 @@ public sealed partial class ProviderAdjacencyComparisonTests
                     Assert.Equal(0L, stage.Native.Failures);
                 });
         }
-
-        Assert.Empty(host.ChangeTracker.Entries());
     }
 }

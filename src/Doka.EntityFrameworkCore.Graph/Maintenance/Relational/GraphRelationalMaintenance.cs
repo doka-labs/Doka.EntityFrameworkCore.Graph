@@ -10,13 +10,13 @@ internal static partial class GraphRelationalMaintenance
         GraphMaintenanceReadBasis.QualifiedWriteScope,
         "The existing Host transaction protects the complete captured graph source and derived-table closure.");
 
-    internal static async ValueTask<GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>> InspectAsync
-        <TGraphKey, TNodeKey, TEdgeKey>(
-            GraphRelationalMutationStore store,
-            GraphMutationBinding<TGraphKey> binding,
-            GraphValidationOptions options,
-            CancellationToken cancellationToken
-        )
+    internal static async ValueTask<GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>> InspectAsync<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphRelationalMutationStore store,
+        GraphMutationBinding<TGraphKey> binding,
+        GraphValidationOptions options,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -85,9 +85,6 @@ internal static partial class GraphRelationalMaintenance
             await GraphRelationalVersions
                 .InspectAsync(
                     store,
-
-                    // WHY: InspectAsync awaits every issue callback before this using scope releases findings.
-                    // ReSharper disable once AccessToDisposedClosure
                     message => findings.Add(GraphValidationCode.VersionProof, message),
                     cancellationToken)
                 .ConfigureAwait(false);

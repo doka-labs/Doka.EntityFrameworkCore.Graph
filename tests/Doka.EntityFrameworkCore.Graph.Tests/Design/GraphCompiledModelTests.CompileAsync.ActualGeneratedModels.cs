@@ -13,82 +13,14 @@ public sealed partial class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        await using var ordinary = fixture.Create(model =>
-        {
-            var scopes = model
-                .Entity<BroadStorageScope>()
-                .ToTable("CompiledBroadScopes");
-
-            scopes.HasKey(row => row.Id);
-            scopes
-                .Property(row => row.Id)
-                .ValueGeneratedNever();
-
-            scopes
-                .Property(row => row.Key)
-                .IsRequired()
-                .HasColumnType(
-                    broadScope
-                        ? "longtext"
-                        : "varchar(32)");
-
-            var nodes = model
-                .Entity<BroadStorageNode>()
-                .ToTable("CompiledBroadNodes");
-
-            nodes.HasKey(row => row.Id);
-            nodes
-                .Property(row => row.Id)
-                .ValueGeneratedNever();
-
-            nodes
-                .Property(row => row.Scope)
-                .IsRequired()
-                .HasColumnType(
-                    broadScope
-                        ? "longtext"
-                        : "varchar(32)");
-
-            nodes
-                .Property(row => row.Key)
-                .IsRequired()
-                .HasColumnType("longtext");
-
-            model.HasGraph<BroadStorageGraph>(graph =>
-            {
-                graph
-                    .HasIdentity("compiled.broad-storage")
-                    .IsDirected()
-                    .UseInstalledWorksets("CompiledBroad");
-
-                graph.Instances<BroadStorageScope>(scope => scope
-                    .HasGraphKey(row => row.Key)
-                    .WhereSource(row => row.Id > 0));
-
-                graph.Nodes<BroadStorageNode>(node => node
-                    .HasGraphKey(row => row.Scope)
-                    .HasNodeKey(row => row.Key)
-                    .WhereSource(row => row.Id > 0));
-            });
-        });
+        await using var ordinary = fixture.Create(model => ConfigureBroadStorage(model, broadScope));
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
-        var options = new CompiledModelCodeGenerationOptions
-        {
-            ContextType = typeof(MappingContext),
-            ModelNamespace = "GraphAcceptance.BroadWorksets",
-            Language = "C#",
-            UseNullableReferenceTypes = true,
-        };
-
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
 
-        var generated = services
-            .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
-            .Select(options)
-            .GenerateModel(design, options);
+        var generated = GenerateModelFiles(services, design, "GraphAcceptance.BroadWorksets");
 
         var before = OfflineModelFixture.Descriptor<BroadStorageGraph>(ordinary);
         var files = generated.ToDictionary(file => file.Path, file => file.Code);
@@ -172,6 +104,68 @@ public sealed partial class GraphCompiledModelTests
 
         Assert.Null(published);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void ConfigureBroadStorage(
+        ModelBuilder model,
+        bool broadScope
+    )
+    {
+        var scopes = model
+            .Entity<BroadStorageScope>()
+            .ToTable("CompiledBroadScopes");
+
+        scopes.HasKey(row => row.Id);
+        scopes
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        scopes
+            .Property(row => row.Key)
+            .IsRequired()
+            .HasColumnType(
+                broadScope
+                    ? "longtext"
+                    : "varchar(32)");
+
+        var nodes = model
+            .Entity<BroadStorageNode>()
+            .ToTable("CompiledBroadNodes");
+
+        nodes.HasKey(row => row.Id);
+        nodes
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        nodes
+            .Property(row => row.Scope)
+            .IsRequired()
+            .HasColumnType(
+                broadScope
+                    ? "longtext"
+                    : "varchar(32)");
+
+        nodes
+            .Property(row => row.Key)
+            .IsRequired()
+            .HasColumnType("longtext");
+
+        model.HasGraph<BroadStorageGraph>(graph =>
+        {
+            graph
+                .HasIdentity("compiled.broad-storage")
+                .IsDirected()
+                .UseInstalledWorksets("CompiledBroad");
+
+            graph.Instances<BroadStorageScope>(scope => scope
+                .HasGraphKey(row => row.Key)
+                .WhereSource(row => row.Id > 0));
+
+            graph.Nodes<BroadStorageNode>(node => node
+                .HasGraphKey(row => row.Scope)
+                .HasNodeKey(row => row.Key)
+                .WhereSource(row => row.Id > 0));
+        });
     }
 
     [Fact]

@@ -39,6 +39,8 @@ public sealed class GraphSetUniformBatchTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Sharing an identical origin never merges duplicate rows or weakens native input/count checks.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -71,8 +73,9 @@ public sealed class GraphSetUniformBatchTests
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(
             GraphBinding.Create(context, typeof(NativeDirectedGraph)),
@@ -88,8 +91,8 @@ public sealed class GraphSetUniformBatchTests
             : [[101L, 201L, 1], [101L, 202L, 0], [101L, 201L, 1]];
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await tables.AppendAsync(address, ["O0", "K0", "Direct"], input, cancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => await tables.AppendAsync(address, ["O0", "K0", "Direct"], input, cancellationToken));
 
         fault.Armed = false;
         var rows = await GraphSetLookupTests.RowsAsync(

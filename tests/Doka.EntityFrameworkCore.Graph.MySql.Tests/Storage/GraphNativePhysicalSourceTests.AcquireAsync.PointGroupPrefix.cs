@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativePhysicalSourceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Uses the original sealed range prefix for complete point matches, including empty ranges.</summary>
     [Theory]
     [MemberData(nameof(RangeCases))]
@@ -113,9 +115,7 @@ public sealed partial class GraphNativePhysicalSourceTests
         var physical = database
             .Probe
             .Commands
-            .Where(command => command.Sql.Contains(
-                "FROM `PrefixNodes`",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.Contains("FROM `PrefixNodes`", StringComparison.Ordinal))
             .ToArray();
 
         Assert.Equal(2, physical.Length);

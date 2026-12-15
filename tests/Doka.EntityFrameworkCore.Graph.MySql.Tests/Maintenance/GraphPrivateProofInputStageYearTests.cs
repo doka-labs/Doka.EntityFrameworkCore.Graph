@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Observes constant-sensitive native comparison on a genuinely mapped opaque YEAR owner.</summary>
 public sealed class GraphPrivateProofInputStageYearTests
 {
+    private static readonly long[] s_yearInputs = [24L, 0L, 69L, 70L, 1880L, 2160L];
     private readonly ITestOutputHelper _output;
     private readonly GraphDatabaseFixture _servers;
 
@@ -18,6 +19,8 @@ public sealed class GraphPrivateProofInputStageYearTests
     /// <summary>Uses each selected native server without deriving semantics from its version label.</summary>
     public static TheoryData<string> Targets => GraphPrivateProofSharedCoordinateTests.Targets;
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Distinguishes an original once-bound YEAR comparison from a widened integer-column join.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -51,15 +54,7 @@ public sealed class GraphPrivateProofInputStageYearTests
         var helper = context.GetService<ISqlGenerationHelper>();
         var table = new MySqlGraphMutationTable(child.Metadata, helper);
         var stage = helper.DelimitIdentifier("proof_year_input_stage");
-        var inputs = new[]
-        {
-            24L,
-            0L,
-            69L,
-            70L,
-            1880L,
-            2160L,
-        };
+        var inputs = s_yearInputs;
 
         await ExecuteAsync(
             context,
@@ -95,7 +90,8 @@ public sealed class GraphPrivateProofInputStageYearTests
 
                 var model = new SimpleEdgeKey<long>(inputs[ordinal], 999L, EdgeKind.Directed);
                 var mapping = property.GetRelationalTypeMapping();
-                var native = MySqlGraphCommand.BindNativeParameter(
+                var native =
+                    MySqlGraphCommand.BindNativeParameter(
                         binder,
                         new MySqlGraphParameter("input", mapping, model, false)) as MySqlParameter
                     ?? throw new InvalidOperationException("The fixture requires an actual native parameter.");

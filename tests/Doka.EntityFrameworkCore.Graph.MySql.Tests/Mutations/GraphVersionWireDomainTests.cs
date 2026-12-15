@@ -42,8 +42,9 @@ public sealed class GraphVersionWireDomainTests
             "INSERT INTO `WireNodes` (`Id`,`Small`,`Flag`,`Letter`) VALUES (1,7,1,'a')",
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<WireGraph>()
@@ -70,26 +71,29 @@ public sealed class GraphVersionWireDomainTests
             .ToArray();
 
         var transported = new GraphNodeVersion<long, WireKey>(
-                new GraphVersionState(
-                    state.Role,
-                    state.Domain,
-                    state.Graph,
-                    state.Source,
-                    state.Address,
-                    state.Version,
-                    state.Incarnation,
-                    state.InstanceIncarnation,
-                    [identity with { Values = values }],
-                    state.Kind),
-                before.Graph,
-                s_key)
-            .Export();
+            new GraphVersionState(
+                state.Role,
+                state.Domain,
+                state.Graph,
+                state.Source,
+                state.Address,
+                state.Version,
+                state.Incarnation,
+                state.InstanceIncarnation,
+                [identity with { Values = values }],
+                state.Kind),
+            before.Graph,
+            s_key).Export();
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await writer
             .Node(s_key)
             .IfVersion(writer.ImportNodeVersion(transported))
             .EnsureAsync(cancellationToken));
+
+        var nodeCount = await host
+            .Set<WireNode>()
+            .CountAsync(cancellationToken);
 
         // Assert
         if (forgery is "same")
@@ -105,11 +109,7 @@ public sealed class GraphVersionWireDomainTests
                 query.Message);
         }
 
-        Assert.Equal(
-            1,
-            await host
-                .Set<WireNode>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(1, nodeCount);
     }
 
     public static TheoryData<string, string, string> Forgeries()

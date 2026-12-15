@@ -50,8 +50,7 @@ public sealed class ProviderJourneyTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         var commands = new ProviderStructuralComparisonTests.CandidateCommands();
         await using var host = database.CreateContext<ProviderContext>(options => new ProviderContext(
-            new DbContextOptionsBuilder<ProviderContext>(options)
-                .AddInterceptors(commands)
+            new DbContextOptionsBuilder<ProviderContext>(options).AddInterceptors(commands)
                 .Options));
 
         await ProviderSeed.InitializeAsync(
@@ -154,20 +153,12 @@ public sealed class ProviderJourneyTests
         await writer
             .Edge(12)
             .Availability
-            .ReplaceAsync(
-                ProviderSeed.Windows(
-                    epoch.AddSeconds(5),
-                    epoch.AddSeconds(100)),
-                cancellationToken);
+            .ReplaceAsync(ProviderSeed.Windows(epoch.AddSeconds(5), epoch.AddSeconds(100)), cancellationToken);
 
         await writer
             .Edge(13)
             .Availability
-            .ReplaceAsync(
-                ProviderSeed.Windows(
-                    epoch.AddSeconds(10),
-                    epoch.AddSeconds(100)),
-                cancellationToken);
+            .ReplaceAsync(ProviderSeed.Windows(epoch.AddSeconds(10), epoch.AddSeconds(100)), cancellationToken);
 
         var query = ProviderSeed
             .Journey(host, JourneyWaiting.Allow(null, null))
@@ -211,6 +202,19 @@ public sealed class ProviderJourneyTests
         Assert.Equal(TimeSpan.FromSeconds(1), fastestWitness.Duration);
         Assert.Equal(TimeSpan.FromSeconds(10), fastestWitness.InitialDelay);
         Assert.Equal(TimeSpan.Zero, fastestWitness.TotalWaiting);
+        AssertCompleteExplorations(exploredExists, exploredFind, exploredEarliest, exploredFastest, epoch);
+        Assert.Equal(new long[] { 11, 12 }, exactDepartureWitness.Select(step => step.Edge.Key));
+        Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    private static void AssertCompleteExplorations(
+        GraphJourneyExploration<long, long, long> exploredExists,
+        GraphJourneyExploration<long, long, long> exploredFind,
+        GraphJourneyExploration<long, long, long> exploredEarliest,
+        GraphJourneyExploration<long, long, long> exploredFastest,
+        DateTime epoch
+    )
+    {
         Assert.True(exploredExists.IsComplete);
         Assert.True(
             Assert.IsType<GraphJourneyResult<long, long, long>>(exploredExists.Result)
@@ -232,9 +236,6 @@ public sealed class ProviderJourneyTests
             TimeSpan.FromSeconds(1),
             Assert.IsType<GraphJourneyResult<long, long, long>>(exploredFastest.Result)
                 .Journey!.Duration);
-
-        Assert.Equal(new long[] { 11, 12 }, exactDepartureWitness.Select(step => step.Edge.Key));
-        Assert.Empty(host.ChangeTracker.Entries());
     }
 
     /// <summary>Enforces independent optional waiting and inclusive deadlines, including zero-duration edges.</summary>
@@ -263,16 +264,10 @@ public sealed class ProviderJourneyTests
             .Writer(host)
             .Edge(12)
             .Availability
-            .ReplaceAsync(
-                ProviderSeed.Windows(
-                    epoch.AddSeconds(20),
-                    epoch.AddSeconds(30)),
-                cancellationToken);
+            .ReplaceAsync(ProviderSeed.Windows(epoch.AddSeconds(20), epoch.AddSeconds(30)), cancellationToken);
 
         var bounded = ProviderSeed
-            .Journey(
-                host,
-                JourneyWaiting.Allow(TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20)))
+            .Journey(host, JourneyWaiting.Allow(TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20)))
             .DepartAt(epoch)
             .FirstDepartureNoLaterThan(epoch)
             .ArrivalNoLaterThan(epoch.AddSeconds(20));
@@ -310,12 +305,7 @@ public sealed class ProviderJourneyTests
 
         var already = await ProviderSeed
             .Scope(host)
-            .JourneysBetween(
-                1,
-                1,
-                ProviderGraph.Fixed,
-                GraphEdgeAvailabilityRule.AtDeparture,
-                JourneyWaiting.Forbidden)
+            .JourneysBetween(1, 1, ProviderGraph.Fixed, GraphEdgeAvailabilityRule.AtDeparture, JourneyWaiting.Forbidden)
             .DepartAt(epoch)
             .EarliestArrivalAsync(cancellationToken);
 
@@ -365,11 +355,7 @@ public sealed class ProviderJourneyTests
         await writer
             .Edge(12)
             .Availability
-            .ReplaceAsync(
-                ProviderSeed.Windows(
-                    epoch.AddSeconds(30),
-                    epoch.AddSeconds(40)),
-                cancellationToken);
+            .ReplaceAsync(ProviderSeed.Windows(epoch.AddSeconds(30), epoch.AddSeconds(40)), cancellationToken);
 
         await writer
             .Edge(11)

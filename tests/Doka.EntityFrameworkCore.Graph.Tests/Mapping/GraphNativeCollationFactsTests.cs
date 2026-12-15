@@ -13,9 +13,7 @@ public sealed partial class GraphNativeCollationFactsTests
             ?? property.GetRelationalTypeMapping()
                 .StoreType;
 
-        var finite = MySqlGraphFiniteTextFacetReader.TryRead(
-            declaration.AsSpan(),
-            out var facets);
+        var finite = MySqlGraphFiniteTextFacetReader.TryRead(declaration.AsSpan(), out var facets);
 
         Assert.Equal(expected.ColumnType, declaration);
 
@@ -53,8 +51,8 @@ public sealed partial class GraphNativeCollationFactsTests
         .SelectMany(key => key.Properties.Select((property, index) =>
         {
             var principal = key.PrincipalKey.Properties[index];
-            var expected = descriptor.NativeFacts!.Properties.Single(fact =>
-                fact.EntityName == principal.DeclaringType.Name
+            var expected = descriptor.NativeFacts!.Properties.Single(fact
+                => fact.EntityName == principal.DeclaringType.Name
                 && fact.PropertyName == principal.Name
                 && fact.TableName == key.PrincipalEntityType.GetTableName());
 
@@ -71,6 +69,23 @@ public sealed partial class GraphNativeCollationFactsTests
         bool named,
         bool characterGuid,
         string? finiteType = null
+    )
+    {
+        ConfigureFacetTables(model);
+        ConfigureFacetColumns(model, characterGuid, finiteType);
+
+        if (named)
+        {
+            model.HasGraph<NamedFacetGraph>(graph => Declare(graph, layout, named));
+        }
+        else
+        {
+            model.HasGraph<SimpleFacetGraph>(graph => Declare(graph, layout, named));
+        }
+    }
+
+    private static void ConfigureFacetTables(
+        ModelBuilder model
     )
     {
         model
@@ -132,7 +147,14 @@ public sealed partial class GraphNativeCollationFactsTests
             .Entity<FacetOriginal>()
             .Property(row => row.Kind)
             .HasConversion<byte>();
+    }
 
+    private static void ConfigureFacetColumns(
+        ModelBuilder model,
+        bool characterGuid,
+        string? finiteType
+    )
+    {
         if (finiteType is not null)
         {
             var length = finiteType.StartsWith("enum(", StringComparison.Ordinal)
@@ -169,15 +191,6 @@ public sealed partial class GraphNativeCollationFactsTests
                 .Entity<FacetOriginal>()
                 .Property(row => row.StorageId)
                 .HasColumnType("char(36)");
-        }
-
-        if (named)
-        {
-            model.HasGraph<NamedFacetGraph>(graph => Declare(graph, layout, named));
-        }
-        else
-        {
-            model.HasGraph<SimpleFacetGraph>(graph => Declare(graph, layout, named));
         }
     }
 

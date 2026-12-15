@@ -21,8 +21,9 @@ public sealed partial class GraphNodeLifecycleTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()
@@ -48,9 +49,6 @@ public sealed partial class GraphNodeLifecycleTests
                         .AddUsingHostAsync(
                             async saveCancellationToken =>
                             {
-                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
-                                // context is disposed.
-                                // ReSharper disable once AccessToDisposedClosure
                                 host.Add(
                                     new NativeNode
                                     {
@@ -59,24 +57,12 @@ public sealed partial class GraphNodeLifecycleTests
                                         Enabled = true,
                                     });
 
-                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
-                                // context is disposed.
-                                // ReSharper disable once AccessToDisposedClosure
-                                await host.SaveGraphHostChangesAsync(
-
-                                    // WHY: The awaited Host save runs this save callback before the context is
-                                    // disposed.
-                                    // ReSharper disable once AccessToDisposedClosure
-                                    host.SaveChangesAsync,
-                                    saveCancellationToken);
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
                             },
                             signalCancellationToken);
 
                     await writer.AddEdgeAsync(1L, 4L, signalCancellationToken);
 
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     observed = await host
                         .Set<NativeEdge>()
                         .CountAsync(signalCancellationToken);
@@ -98,9 +84,7 @@ public sealed partial class GraphNodeLifecycleTests
         Assert.Equal(1, observed);
         Assert.Equal(3, nodes);
         Assert.Equal(0, edges);
-        Assert.Equal(
-            GraphRollbackDisposition.ScopeRolledBackHostUsable,
-            GraphFailures.Inspect(expected)!.Disposition);
+        Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(expected)!.Disposition);
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }

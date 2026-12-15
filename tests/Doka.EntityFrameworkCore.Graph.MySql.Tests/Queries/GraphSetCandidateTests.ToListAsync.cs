@@ -14,35 +14,96 @@ public sealed partial class GraphSetCandidateTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                NativeGraphDefinitions.ConfigureComposite(model);
-                model
-                    .Entity<NativeCompositeNode>()
-                    .Property(row => row.Local)
-                    .UseCollation("utf8mb4_unicode_ci");
-
-                model
-                    .Entity<NativeCompositeEdge>()
-                    .Property(row => row.FromLocal)
-                    .UseCollation("utf8mb4_unicode_ci");
-
-                model
-                    .Entity<NativeCompositeEdge>()
-                    .Property(row => row.ToLocal)
-                    .UseCollation("utf8mb4_unicode_ci");
-
-                if (installed)
-                {
-                    model.HasGraph<NativeCompositeGraph>(graph => graph.UseInstalledWorksets("CandidateSet"));
-                }
-            },
+            model => ConfigureCollatedModel(model, installed),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
+        AddFixtureRows(host);
+        await host.SaveChangesAsync(cancellationToken);
+        host.ChangeTracker.Clear();
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
+        var scope = host
+            .Graph<NativeCompositeGraph>()
+            .InGraph(new NativeScopeKey(1, 7))
+            .Structural()
+            .WithQueryOptions(
+                new GraphQueryOptions
+                {
+                    Algorithms = new GraphAlgorithmOptions
+                    {
+                        ExistentialStrategy = candidate
+                            ? GraphExistentialStrategy.CommonReverse
+                            : GraphExistentialStrategy.PairRelation,
+                    },
+                });
+
+        var pairs = scope
+            .ConnectionsFrom(node => node.Key.Kind < 9)
+            .Where(pair => pair.Target.Key.Kind == 9
+                && (pair.Target.Key.Local == "ALPHA"
+                    || pair.Target.Key.Local == "BETA"
+                    || pair.Target.Key.Local == "GAMMA"));
+
+        // Act
+        var origins = await scope
+            .Nodes
+            .WhereExists(
+                pairs,
+                (node, pair) => node.Key.Kind == pair.Source.Key.Kind && node.Key.Local == pair.Source.Key.Local)
+            .Select(node => node.Key.Kind)
+            .ToListAsync(cancellationToken);
+
+        var empty = await host
+            .Graph<NativeCompositeGraph>()
+            .InGraph(new NativeScopeKey(2, 7))
+            .Structural()
+            .ConnectionsFrom(_ => true)
+            .LongCountAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(s_expectedInt12, origins.Order());
+        Assert.Equal(0L, empty);
+        Assert.Empty(host.ChangeTracker.Entries());
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    private static void ConfigureCollatedModel(
+        ModelBuilder model,
+        bool installed
+    )
+    {
+        NativeGraphDefinitions.ConfigureComposite(model);
+        model
+            .Entity<NativeCompositeNode>()
+            .Property(row => row.Local)
+            .UseCollation("utf8mb4_unicode_ci");
+
+        model
+            .Entity<NativeCompositeEdge>()
+            .Property(row => row.FromLocal)
+            .UseCollation("utf8mb4_unicode_ci");
+
+        model
+            .Entity<NativeCompositeEdge>()
+            .Property(row => row.ToLocal)
+            .UseCollation("utf8mb4_unicode_ci");
+
+        if (installed)
+        {
+            model.HasGraph<NativeCompositeGraph>(graph => graph.UseInstalledWorksets("CandidateSet"));
+        }
+    }
+
+    private static void AddFixtureRows(
+        NativeContext host
+    )
+    {
         foreach (var tenant in new long[] { 1, 2 })
         {
             host.Add(
@@ -91,57 +152,6 @@ public sealed partial class GraphSetCandidateTests
                     ToLocal = edge.Item4,
                 });
         }
-
-        await host.SaveChangesAsync(cancellationToken);
-        host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
-
-        var scope = host
-            .Graph<NativeCompositeGraph>()
-            .InGraph(new NativeScopeKey(1, 7))
-            .Structural()
-            .WithQueryOptions(
-                new GraphQueryOptions
-                {
-                    Algorithms = new GraphAlgorithmOptions
-                    {
-                        ExistentialStrategy = candidate
-                            ? GraphExistentialStrategy.CommonReverse
-                            : GraphExistentialStrategy.PairRelation,
-                    },
-                });
-
-        var pairs = scope
-            .ConnectionsFrom(node => node.Key.Kind < 9)
-            .Where(pair => pair.Target.Key.Kind == 9
-                && (pair.Target.Key.Local == "ALPHA"
-                    || pair.Target.Key.Local == "BETA"
-                    || pair.Target.Key.Local == "GAMMA"));
-
-        // Act
-        var origins = await scope
-            .Nodes
-            .WhereExists(
-                pairs,
-                (node, pair) => node.Key.Kind == pair.Source.Key.Kind
-                    && node.Key.Local == pair.Source.Key.Local)
-            .Select(node => node.Key.Kind)
-            .ToListAsync(cancellationToken);
-
-        var empty = await host
-            .Graph<NativeCompositeGraph>()
-            .InGraph(new NativeScopeKey(2, 7))
-            .Structural()
-            .ConnectionsFrom(_ => true)
-            .LongCountAsync(cancellationToken);
-
-        // Assert
-        Assert.Equal(s_expectedInt12, origins.Order());
-        Assert.Equal(0L, empty);
-        Assert.Empty(host.ChangeTracker.Entries());
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
     [Theory]
@@ -162,8 +172,9 @@ public sealed partial class GraphSetCandidateTests
 
         await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = Scope(host, candidate);
         var pairs = scope
@@ -189,9 +200,7 @@ public sealed partial class GraphSetCandidateTests
             .ToListAsync(cancellationToken);
 
         var directFallback = await source
-            .GraphWhereExists(
-                pairs,
-                (row, pair) => row.Id == pair.Source.Key && pair.IsDirect)
+            .GraphWhereExists(pairs, (row, pair) => row.Id == pair.Source.Key && pair.IsDirect)
             .Select(row => row.Id)
             .ToListAsync(cancellationToken);
 

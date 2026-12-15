@@ -26,8 +26,9 @@ public sealed partial class GraphNodeLifecycleTests
             .Set<NativeGraphInstance>()
             .SingleAsync(cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()
@@ -54,9 +55,7 @@ public sealed partial class GraphNodeLifecycleTests
                         .Property("Alive")
                         .CurrentValue = false;
 
-                    await host.SaveGraphHostChangesAsync(
-                        host.SaveChangesAsync,
-                        signalCancellationToken);
+                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, signalCancellationToken);
                 },
                 cancellationToken);
 
@@ -72,16 +71,15 @@ public sealed partial class GraphNodeLifecycleTests
             .Set<NativeEdge>()
             .CountAsync(cancellationToken);
 
+        var instanceCount = await host
+            .Set<NativeGraphInstance>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(7L, receipt.Graph.Key);
         Assert.Equal(1, callbackCount);
         Assert.Equal(0, owners);
-        Assert.Equal(
-            1,
-            await host
-                .Set<NativeGraphInstance>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(1, instanceCount);
         Assert.Equal(3, resources);
         Assert.Equal(0, edges);
         Assert.Same(transaction, host.Database.CurrentTransaction);
@@ -108,8 +106,9 @@ public sealed partial class GraphNodeLifecycleTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await SeedEdgesAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()

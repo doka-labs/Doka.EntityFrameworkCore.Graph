@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphMutationComparisonTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Measures the real direct input candidate separately from requested-correlation fallback.</summary>
     [Theory]
     [MemberData(nameof(OrdinaryInputs))]
@@ -24,19 +26,7 @@ public sealed partial class GraphMutationComparisonTests
         await using var host = database.CreateContext();
         await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var options = new GraphQueryOptions
-        {
-            Algorithms = new GraphAlgorithmOptions
-            {
-                MutationComparison = new GraphMutationComparisonOptions
-                {
-                    InputCapture = databaseStaging
-                        ? GraphInputCaptureStrategy.DatabaseStaging
-                        : GraphInputCaptureStrategy.AdaptiveDirect,
-                },
-            },
-        };
-
+        var options = InputCaptureOptions(databaseStaging);
         var writer = host
             .Graph<CompoundComparisonGraph>()
             .InGraph(7L)
@@ -133,8 +123,7 @@ public sealed partial class GraphMutationComparisonTests
 
         Assert.Equal(
             databaseStaging || source == 2,
-            commands.Any(command =>
-                command.Sql.Contains("CREATE TEMPORARY TABLE", StringComparison.OrdinalIgnoreCase)
+            commands.Any(command => command.Sql.Contains("CREATE TEMPORARY TABLE", StringComparison.OrdinalIgnoreCase)
                 && command.Sql.Contains("bulk", StringComparison.Ordinal)));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
@@ -154,6 +143,8 @@ public sealed partial class GraphMutationComparisonTests
                 }));
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Retains the actual pre-group paths when callbacks remove old nodes and change alternatives.</summary>
     [Theory]
     [MemberData(nameof(DeltaCases))]
@@ -182,19 +173,7 @@ public sealed partial class GraphMutationComparisonTests
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var options = new GraphQueryOptions
-        {
-            Algorithms = new GraphAlgorithmOptions
-            {
-                MutationComparison = new GraphMutationComparisonOptions
-                {
-                    DeltaCapture = reconstruct
-                        ? GraphDeltaCaptureStrategy.ReconstructOldView
-                        : GraphDeltaCaptureStrategy.InitialPairs,
-                },
-            },
-        };
-
+        var options = DeltaCaptureOptions(reconstruct);
         var graph = host
             .Graph<ComparisonGraph>()
             .InGraph(7L)
@@ -260,9 +239,7 @@ public sealed partial class GraphMutationComparisonTests
         Assert.Equal(new long[] { 2, 5 }, reached.Order());
         Assert.Equal(
             reconstruct,
-            commands.Any(command => command.Sql.Contains(
-                "doka-graph-old-view",
-                StringComparison.Ordinal)));
+            commands.Any(command => command.Sql.Contains("doka-graph-old-view", StringComparison.Ordinal)));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
@@ -283,4 +260,34 @@ public sealed partial class GraphMutationComparisonTests
                     operation = measurements[0],
                 }));
     }
+
+    private static GraphQueryOptions InputCaptureOptions(
+        bool databaseStaging
+    ) => new()
+    {
+        Algorithms = new GraphAlgorithmOptions
+        {
+            MutationComparison = new GraphMutationComparisonOptions
+            {
+                InputCapture = databaseStaging
+                    ? GraphInputCaptureStrategy.DatabaseStaging
+                    : GraphInputCaptureStrategy.AdaptiveDirect,
+            },
+        },
+    };
+
+    private static GraphQueryOptions DeltaCaptureOptions(
+        bool reconstruct
+    ) => new()
+    {
+        Algorithms = new GraphAlgorithmOptions
+        {
+            MutationComparison = new GraphMutationComparisonOptions
+            {
+                DeltaCapture = reconstruct
+                    ? GraphDeltaCaptureStrategy.ReconstructOldView
+                    : GraphDeltaCaptureStrategy.InitialPairs,
+            },
+        },
+    };
 }

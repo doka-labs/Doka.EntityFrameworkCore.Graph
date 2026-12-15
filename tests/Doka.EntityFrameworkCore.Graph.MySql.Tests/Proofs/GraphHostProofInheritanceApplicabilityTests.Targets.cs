@@ -46,38 +46,7 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
     )
     {
         ConfigureOwners(model);
-        model
-            .Entity<SourceBase>()
-            .ToTable("ActualTphRows")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<SourceBase>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<SourceBase>()
-            .Property(row => row.Payload)
-            .HasDefaultValue(0L);
-
-        model
-            .Entity<SourceBase>()
-            .HasDiscriminator<string>(Discriminator)
-            .HasValue<SourceA>("A")
-            .HasValue<SourceB>("B");
-
-        model
-            .Entity<SourceBase>()
-            .Property<string>(Discriminator)
-            .HasMaxLength(1)
-            .Metadata
-            .SetAfterSaveBehavior(
-                mutableDiscriminator
-                    ? PropertySaveBehavior.Save
-                    : PropertySaveBehavior.Throw);
-
+        ConfigureTphRows(model, mutableDiscriminator);
         MapEdge<EdgeA>(model, "InheritanceEdgesA");
         MapEdge<EdgeB>(model, "InheritanceEdgesB");
 
@@ -142,6 +111,44 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
                     .Nodes<SourceB>()
                     .Edges<EdgeB>());
         });
+    }
+
+    private static void ConfigureTphRows(
+        ModelBuilder model,
+        bool mutableDiscriminator
+    )
+    {
+        model
+            .Entity<SourceBase>()
+            .ToTable("ActualTphRows")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<SourceBase>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<SourceBase>()
+            .Property(row => row.Payload)
+            .HasDefaultValue(0L);
+
+        model
+            .Entity<SourceBase>()
+            .HasDiscriminator<string>(Discriminator)
+            .HasValue<SourceA>("A")
+            .HasValue<SourceB>("B");
+
+        model
+            .Entity<SourceBase>()
+            .Property<string>(Discriminator)
+            .HasMaxLength(1)
+            .Metadata
+            .SetAfterSaveBehavior(
+                mutableDiscriminator
+                    ? PropertySaveBehavior.Save
+                    : PropertySaveBehavior.Throw);
     }
 
     private static void ConfigureGeneratedTph(

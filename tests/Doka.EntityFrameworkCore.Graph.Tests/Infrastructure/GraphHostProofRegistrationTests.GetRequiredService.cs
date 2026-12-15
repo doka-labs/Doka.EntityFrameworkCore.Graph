@@ -12,54 +12,17 @@ public sealed partial class GraphHostProofRegistrationTests
         registrations.AddScoped<IBatchExecutor, HostProofTestExecutor>();
         registrations.AddEntityFrameworkDokaMySql();
         var originalResets = new HashSet<ServiceDescriptor>(
-            registrations.Where(item =>
-                item.ServiceType == typeof(IResettableService)),
+            registrations.Where(item => item.ServiceType == typeof(IResettableService)),
             ReferenceEqualityComparer.Instance);
 
         List<Type> operationalRequests = [];
-        Type[] forbidden =
-        [
-            typeof(ICurrentDbContext), typeof(IModel), typeof(IRelationalConnection),
-            typeof(DbContext), typeof(DbConnection), typeof(IDbContextOptions),
-        ];
-
-        foreach (var type in forbidden)
-        {
-            for (var descriptor = registrations.Count - 1; descriptor >= 0; descriptor--)
-            {
-                if (!registrations[descriptor].IsKeyedService
-                    && registrations[descriptor].ServiceType == type)
-                {
-                    registrations.RemoveAt(descriptor);
-                }
-            }
-
-            registrations.Add(
-                ServiceDescriptor.Scoped(
-                    type,
-                    _ =>
-                    {
-                        operationalRequests.Add(type);
-
-                        throw new InvalidOperationException(
-                            "Construction requested an operational dependency: " + type.Name);
-                    }));
-        }
+        ReplaceOperationalDependencies(registrations, operationalRequests);
 
         var registration = new MySqlGraphHostProofRegistration();
         registration.ApplyServices(registrations);
         registration.ApplyServices(registrations);
 
-        // WHY: Other provider reset aliases legitimately construct operational EF services. Exclude
-        // only those preexisting descriptors; retain the actual newly installed R/N alias factories.
-        for (var index = registrations.Count - 1; index >= 0; index--)
-        {
-            if (originalResets.Contains(registrations[index]))
-            {
-                registrations.RemoveAt(index);
-            }
-        }
-
+        RemovePreexistingResets(registrations, originalResets);
         using var provider = registrations.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var scope = provider.CreateScope();
 
@@ -82,8 +45,7 @@ public sealed partial class GraphHostProofRegistrationTests
 
         foreach (var reset in resets)
         {
-            reset
-                .ResetState();
+            reset.ResetState();
         }
 
         // Assert
@@ -124,5 +86,57 @@ public sealed partial class GraphHostProofRegistrationTests
                 == typeof(MySqlGraphHostProofCommandDiagnostics).Assembly);
 
         Assert.Empty(operationalRequests);
+    }
+
+    /// <summary>Replaces operational EF services by factories that record and reject any construction.</summary>
+    private static void ReplaceOperationalDependencies(
+        IServiceCollection registrations,
+        List<Type> operationalRequests
+    )
+    {
+        Type[] forbidden =
+        [
+            typeof(ICurrentDbContext), typeof(IModel), typeof(IRelationalConnection),
+            typeof(DbContext), typeof(DbConnection), typeof(IDbContextOptions),
+        ];
+
+        foreach (var type in forbidden)
+        {
+            for (var descriptor = registrations.Count - 1; descriptor >= 0; descriptor--)
+            {
+                if (!registrations[descriptor].IsKeyedService
+                    && registrations[descriptor].ServiceType == type)
+                {
+                    registrations.RemoveAt(descriptor);
+                }
+            }
+
+            registrations.Add(
+                ServiceDescriptor.Scoped(
+                    type,
+                    _ =>
+                    {
+                        operationalRequests.Add(type);
+
+                        throw new InvalidOperationException(
+                            "Construction requested an operational dependency: " + type.Name);
+                    }));
+        }
+    }
+
+    private static void RemovePreexistingResets(
+        IServiceCollection registrations,
+        HashSet<ServiceDescriptor> originalResets
+    )
+    {
+        // WHY: Other provider reset aliases legitimately construct operational EF services. Exclude
+        // only those preexisting descriptors; retain the actual newly installed R/N alias factories.
+        for (var index = registrations.Count - 1; index >= 0; index--)
+        {
+            if (originalResets.Contains(registrations[index]))
+            {
+                registrations.RemoveAt(index);
+            }
+        }
     }
 }

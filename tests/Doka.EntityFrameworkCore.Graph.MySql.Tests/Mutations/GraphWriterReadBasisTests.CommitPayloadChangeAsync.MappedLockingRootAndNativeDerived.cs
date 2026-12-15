@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Compares independent derived shapes against a separately committed oracle.</summary>
     [Theory]
     [MemberData(nameof(DerivedControls))]
@@ -27,14 +29,7 @@ public sealed partial class GraphWriterReadBasisTests
 
         await WriteHostSentinelAsync(host, cancellationToken);
         var beforeFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
-        var before = await WriterReadBasisFixture
-            .ProjectNodes(
-                WriterReadBasisFixture
-                    .OrdinaryRoot(
-                        host,
-                        7,
-                        WriterReadBasisFixture.PrimaryNodeId)
-                    .Where(row => row.Enabled))
+        var before = await EnabledPrimaryOrdinaryNodes(host)
             .SingleAsync(cancellationToken);
 
         // Act
@@ -65,11 +60,7 @@ public sealed partial class GraphWriterReadBasisTests
                 : await WriterReadBasisFixture
                     .ProjectNodes(
                         WriterReadBasisFixture
-                            .CurrentRoot(
-                                host,
-                                7,
-                                WriterReadBasisFixture.PrimaryNodeId,
-                                locking)
+                            .CurrentRoot(host, 7, WriterReadBasisFixture.PrimaryNodeId, locking)
                             .Where(row => row.Enabled))
                     .SingleOrDefaultAsync(cancellationToken);
         });
@@ -154,61 +145,18 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Null(cleanup);
         Assert.Equal("committed-before", externalSentinel);
         Assert.Equal("REPEATABLE-READ", afterFacts.SessionIsolation);
-        Assert.Equal(
-            profile == "Default"
-                ? owned.Original.SnapshotIsolation
-                : owned.Original.IsMariaDb && profile == "On",
-            owned.Applied.SnapshotIsolation);
-
-        Assert.Equal(beforeFacts.Autocommit, afterFacts.Autocommit);
-        Assert.Equal(beforeFacts.SnapshotIsolation, afterFacts.SnapshotIsolation);
-        Assert.Equal(beforeFacts.OptimizerSwitch, afterFacts.OptimizerSwitch);
-        Assert.Equal(beforeFacts.ConnectionId, afterFacts.ConnectionId);
-        Assert.Same(beforeFacts.Connection, afterFacts.Connection);
-        Assert.Equal(beforeFacts.ContextRental, afterFacts.ContextRental);
-        Assert.Equal(beforeFacts.TransactionId, afterFacts.TransactionId);
-        Assert.Same(beforeFacts.NativeTransaction, afterFacts.NativeTransaction);
+        AssertAppliedSnapshotProfile(owned, profile);
+        AssertSessionIdentityRetained(beforeFacts, afterFacts);
         Assert.Equal(0, afterFacts.TrackedEntries);
         Assert.Equal(0, host.NativeOpenReaders);
         Assert.Equal(0, fixture.Probe.OpenReaders);
         Assert.Equal(0, fixture.Probe.HostMaterializations);
-        var candidate = Assert.Single(candidateCommands);
-        Assert.Contains(
-            update
-                ? " FOR UPDATE"
-                : " LOCK IN SHARE MODE",
-            candidate.Sql,
-            StringComparison.Ordinal);
-
-        Assert.Contains("FROM (", candidate.Sql, StringComparison.Ordinal);
-        Assert.Contains(
-            candidate.Parameters,
-
-            // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
-            // ReSharper disable once MergeIntoPattern
-            parameter => parameter.Name.TrimStart('@') == "graph"
-                && parameter.DbType is DbType.Int64
-                && Equals(parameter.Value, 7L));
-
-        Assert.Contains(candidate.Parameters, parameter => parameter.Name.TrimStart('@') == "node");
-
-        if (!nativeDerived)
-        {
-            Assert.Contains("`TenantId`", candidate.Sql, StringComparison.Ordinal);
-            Assert.Contains("`Deleted`", candidate.Sql, StringComparison.Ordinal);
-            Assert.Contains("`Enabled`", candidate.Sql, StringComparison.Ordinal);
-        }
-
-        Assert.DoesNotContain(
-            commands,
-
-            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"^\s*(COMMIT|ROLLBACK|START TRANSACTION|SET)\b",
-                RegexOptions.IgnoreCase));
+        AssertDerivedCandidate(candidateCommands, update, nativeDerived);
+        AssertNoTransactionControl(commands);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Tests stale visibility separately from the protection owner's barrier-lifetime schedule.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
@@ -232,14 +180,7 @@ public sealed partial class GraphWriterReadBasisTests
 
         await WriteHostSentinelAsync(host, cancellationToken);
         var beforeFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
-        var before = await WriterReadBasisFixture
-            .ProjectNodes(
-                WriterReadBasisFixture
-                    .OrdinaryRoot(
-                        host,
-                        7,
-                        WriterReadBasisFixture.PrimaryNodeId)
-                    .Where(row => row.Enabled))
+        var before = await EnabledPrimaryOrdinaryNodes(host)
             .SingleAsync(cancellationToken);
 
         await transaction.CreateSavepointAsync("writer_basis", cancellationToken);
@@ -267,14 +208,7 @@ public sealed partial class GraphWriterReadBasisTests
         barrier.Parameters.Add(mapping.CreateParameter(barrier, "barrier", 2L, false));
         host.RecordNative(barrier, "scalar");
         var lockedBarrier = await barrier.ExecuteScalarAsync(cancellationToken);
-        var repeated = await WriterReadBasisFixture
-            .ProjectNodes(
-                WriterReadBasisFixture
-                    .OrdinaryRoot(
-                        host,
-                        7,
-                        WriterReadBasisFixture.PrimaryNodeId)
-                    .Where(row => row.Enabled))
+        var repeated = await EnabledPrimaryOrdinaryNodes(host)
             .SingleAsync(cancellationToken);
 
         var afterFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
@@ -292,8 +226,8 @@ public sealed partial class GraphWriterReadBasisTests
             .Skip(nativeStart)
             .ToArray();
 
-        var savepointError = await Record.ExceptionAsync(() =>
-            transaction.RollbackToSavepointAsync("writer_basis", cancellationToken));
+        var savepointError =
+            await Record.ExceptionAsync(() => transaction.RollbackToSavepointAsync("writer_basis", cancellationToken));
 
         await transaction.RollbackAsync(cancellationToken);
 
@@ -328,33 +262,48 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal("committed-before", externalSentinel);
         Assert.Null(savepointError);
         Assert.True(afterFacts.InTransaction);
-        Assert.Equal(
-            profile == "Default"
-                ? owned.Original.SnapshotIsolation
-                : owned.Original.IsMariaDb && profile == "On",
-            owned.Applied.SnapshotIsolation);
-
-        Assert.Equal(beforeFacts.Autocommit, afterFacts.Autocommit);
-        Assert.Equal(beforeFacts.SnapshotIsolation, afterFacts.SnapshotIsolation);
+        AssertAppliedSnapshotProfile(owned, profile);
         Assert.Equal(beforeFacts.SessionIsolation, afterFacts.SessionIsolation);
-        Assert.Equal(beforeFacts.OptimizerSwitch, afterFacts.OptimizerSwitch);
-        Assert.Equal(beforeFacts.ConnectionId, afterFacts.ConnectionId);
-        Assert.Same(beforeFacts.Connection, afterFacts.Connection);
-        Assert.Equal(beforeFacts.ContextRental, afterFacts.ContextRental);
-        Assert.Equal(beforeFacts.TransactionId, afterFacts.TransactionId);
-        Assert.Same(beforeFacts.NativeTransaction, afterFacts.NativeTransaction);
+        AssertSessionIdentityRetained(beforeFacts, afterFacts);
         Assert.Equal(0, afterFacts.TrackedEntries);
         Assert.Equal(0, host.NativeOpenReaders);
         Assert.Equal(0, fixture.Probe.OpenReaders);
         Assert.Equal(0, fixture.Probe.HostMaterializations);
         Assert.Single(nativeCommands, command => command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal));
-        Assert.DoesNotContain(
-            commands,
+        AssertNoTransactionControl(commands);
+    }
 
-            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"^\s*(COMMIT|ROLLBACK|START TRANSACTION|SET)\b",
-                RegexOptions.IgnoreCase));
+    private static void AssertDerivedCandidate(
+        NativeCommandObservation[] candidateCommands,
+        bool update,
+        bool nativeDerived
+    )
+    {
+        var candidate = Assert.Single(candidateCommands);
+        Assert.Contains(
+            update
+                ? " FOR UPDATE"
+                : " LOCK IN SHARE MODE",
+            candidate.Sql,
+            StringComparison.Ordinal);
+
+        Assert.Contains("FROM (", candidate.Sql, StringComparison.Ordinal);
+        Assert.Contains(
+            candidate.Parameters,
+
+            // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
+            // ReSharper disable once MergeIntoPattern
+            parameter => parameter.Name.TrimStart('@') == "graph"
+                && parameter.DbType is DbType.Int64
+                && Equals(parameter.Value, 7L));
+
+        Assert.Contains(candidate.Parameters, parameter => parameter.Name.TrimStart('@') == "node");
+
+        if (!nativeDerived)
+        {
+            Assert.Contains("`TenantId`", candidate.Sql, StringComparison.Ordinal);
+            Assert.Contains("`Deleted`", candidate.Sql, StringComparison.Ordinal);
+            Assert.Contains("`Enabled`", candidate.Sql, StringComparison.Ordinal);
+        }
     }
 }

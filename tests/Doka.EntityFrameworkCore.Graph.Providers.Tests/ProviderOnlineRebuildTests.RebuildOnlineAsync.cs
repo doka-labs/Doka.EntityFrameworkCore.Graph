@@ -162,6 +162,8 @@ public sealed partial class ProviderOnlineRebuildTests
         Assert.Equal(1, hostSaved);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Committed partial progress survives cancellation, lost replies and a rolled-back next batch.</summary>
     [Theory]
     [MemberData(nameof(CleanupInterruptions))]
@@ -190,9 +192,6 @@ public sealed partial class ProviderOnlineRebuildTests
                         && ++cleanupCount == 2
                         && scenario == "rollback")
                     {
-                        // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
-                        // resource is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
                         await using var host = Context(database);
                         await using var transaction = await host.Database.BeginTransactionAsync(
                             phase.RequiredIsolation,
@@ -204,25 +203,16 @@ public sealed partial class ProviderOnlineRebuildTests
                         return;
                     }
 
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await ExecuteAsync(database, phase, callbackCancellationToken);
 
                     if (phase.Kind is GraphRebuildPhaseKind.Cleanup)
                     {
-                        // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
-                        // resource is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
                         committed = await CleanupStateAsync(database, callbackCancellationToken);
 
                         if (scenario == "cancel")
                         {
-                            // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
-                            // resource is disposed.
                             // WHY: Inject cancellation inline at this controlled callback phase before the boundary
                             // or pending read resumes.
-                            // ReSharper disable once AccessToDisposedClosure
                             // ReSharper disable once MethodHasAsyncOverload
                             forward.Cancel();
                         }
@@ -251,14 +241,37 @@ public sealed partial class ProviderOnlineRebuildTests
                 cancellationToken);
 
         var final = await CleanupStateAsync(database, cancellationToken);
-        await using var read =
-            await caller.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
+        await using var read = await caller.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
 
         var valid = (await Scope(caller)
             .Maintenance()
             .ValidateAsync(cancellationToken)).IsValid;
 
         // Assert
+        AssertInterruption(scenario, failure, lost, cleanupCount);
+        Assert.NotNull(committed);
+        Assert.Equal(committed, interrupted);
+        Assert.Equal((byte)6, interrupted.Phase);
+        Assert.True(interrupted.RetiredRows > 0);
+        Assert.Equal(GraphRebuildActivationState.ReplacementActive, pending.Activation);
+        Assert.Equal(GraphRecoveryRequirement.Required, pending.Recovery);
+        Assert.Equal(GraphRebuildPhaseKind.Cleanup, pending.RequiredPhase);
+        Assert.True(recoveryCount >= 2);
+        Assert.Equal(GraphRecoveryRequirement.NotRequired, recovered.Recovery);
+        Assert.Equal((byte)4, final.Phase);
+        Assert.Equal(0L, final.RetiredRows);
+        Assert.True(valid);
+    }
+
+    private static void AssertInterruption(
+        string scenario,
+        Exception? failure,
+        InvalidOperationException lost,
+        int cleanupCount
+    )
+    {
         Assert.NotNull(failure);
 
         if (scenario == "lost-response")
@@ -274,18 +287,5 @@ public sealed partial class ProviderOnlineRebuildTests
             Assert.IsType<InvalidOperationException>(failure);
             Assert.Equal(2, cleanupCount);
         }
-
-        Assert.NotNull(committed);
-        Assert.Equal(committed, interrupted);
-        Assert.Equal((byte)6, interrupted.Phase);
-        Assert.True(interrupted.RetiredRows > 0);
-        Assert.Equal(GraphRebuildActivationState.ReplacementActive, pending.Activation);
-        Assert.Equal(GraphRecoveryRequirement.Required, pending.Recovery);
-        Assert.Equal(GraphRebuildPhaseKind.Cleanup, pending.RequiredPhase);
-        Assert.True(recoveryCount >= 2);
-        Assert.Equal(GraphRecoveryRequirement.NotRequired, recovered.Recovery);
-        Assert.Equal((byte)4, final.Phase);
-        Assert.Equal(0L, final.RetiredRows);
-        Assert.True(valid);
     }
 }

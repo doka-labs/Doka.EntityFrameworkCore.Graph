@@ -25,6 +25,8 @@ public sealed partial class GraphAdjacencyComparisonTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Compares protected reverse/self identity while preserving native Unicode alias equality.</summary>
     [Theory]
     [MemberData(nameof(CanonicalSignatureLayouts))]
@@ -167,8 +169,8 @@ public sealed partial class GraphAdjacencyComparisonTests
         Assert.Equal(0, countAfter);
         Assert.Equal(
             layout is "canonical-original",
-            indexes.Any(index =>
-                index is { Table: "CanonicalSignatureOriginals", Index: "UX_CanonicalSignature", Unique: true }));
+            indexes.Any(index => index is
+                { Table: "CanonicalSignatureOriginals", Index: "UX_CanonicalSignature", Unique: true }));
 
         Assert.All(indexes, index => Assert.Null(index.PrefixLength));
         Assert.Equal(
@@ -207,9 +209,7 @@ public sealed partial class GraphAdjacencyComparisonTests
                 To = new NativeCode("target"),
             });
 
-        await setup.SaveGraphHostChangesAsync(
-            setup.SaveChangesAsync,
-            cancellationToken);
+        await setup.SaveGraphHostChangesAsync(setup.SaveChangesAsync, cancellationToken);
 
         await using var contender = database.CreateContext();
         contender.Add(
@@ -222,9 +222,6 @@ public sealed partial class GraphAdjacencyComparisonTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => contender.SaveGraphHostChangesAsync(
-
-            // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
-            // ReSharper disable once AccessToDisposedClosure
             contender.SaveChangesAsync,
             cancellationToken));
 

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterSourceShapeTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Resolves canonical Guid and physical long together under complete scope and EF filters.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
@@ -14,11 +16,14 @@ public sealed partial class GraphWriterSourceShapeTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
-        var profile =
-            await WriterReadBasisFixture.OpenOwnedSessionAsync(host, WriterSnapshotProfile.Off, cancellationToken);
+        var profile = await WriterReadBasisFixture.OpenOwnedSessionAsync(
+            host,
+            WriterSnapshotProfile.Off,
+            cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await WriteSentinelAsync(host, cancellationToken);
         var before = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
@@ -110,42 +115,9 @@ public sealed partial class GraphWriterSourceShapeTests
 
         // Assert
         Assert.Null(error);
-        Assert.Equal(
-            new WriterReadRow(
-                101,
-                7,
-                s_primaryId,
-                1,
-                true,
-                false,
-                1,
-                "before"),
-            old);
-
-        Assert.Equal(
-            new WriterReadRow(
-                101,
-                7,
-                s_primaryId,
-                1,
-                true,
-                false,
-                2,
-                "after"),
-            current);
-
-        Assert.Equal(
-            new WriterReadRow(
-                801,
-                8,
-                s_primaryId,
-                1,
-                true,
-                false,
-                1,
-                "other-scope"),
-            sibling);
-
+        Assert.Equal(ScopedPrincipalRow(101, 7, 1, "before"), old);
+        Assert.Equal(ScopedPrincipalRow(101, 7, 2, "after"), current);
+        Assert.Equal(ScopedPrincipalRow(801, 8, 1, "other-scope"), sibling);
         Assert.Null(absent);
         Assert.Equal(new OriginalRead(7, new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), 101, 102), original);
         Assert.Equal("shape-host-pending", ownSentinel);
@@ -162,6 +134,8 @@ public sealed partial class GraphWriterSourceShapeTests
         AssertClean(fixture, host, audit);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves every composite scope component and the host's converted Guid facets.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -178,8 +152,9 @@ public sealed partial class GraphWriterSourceShapeTests
         await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
         var profile = await OpenShapeSessionAsync(host, audit, null, cancellationToken);
         var facets = await ReadColumnAsync(host, audit, "WriterConvertedNodes", "PublicId", cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var before = await ReadFactsAsync(host, audit, cancellationToken);
         var old = await host
@@ -256,22 +231,7 @@ public sealed partial class GraphWriterSourceShapeTests
             fixture,
             audit);
 
-        // Assert
-        Assert.Null(error);
-        Assert.Equal(new ShapeRead(101, 7, s_primaryId, true, 1, "before"), old);
-        Assert.Equal(new ShapeRead(101, 7, s_primaryId, true, 2, "after"), current);
-        Assert.Equal(new ShapeRead(801, 8, s_primaryId, true, 1, "other-scope"), sibling);
-        Assert.Null(wrongTenant);
-        Assert.Equal(new ShapeRead(201, 7, s_primaryId, true, 1, "other-tenant"), ownTenant);
-        Assert.Equal("char(36)|ascii|ascii_bin|NO", facets);
         var guid = entity.FindProperty("PublicId")!;
-        Assert.Equal(typeof(Guid), guid.ClrType);
-        Assert.Equal(
-            typeof(string),
-            guid.GetTypeMapping()
-                .Converter!.ProviderClrType);
-
-        Assert.Equal(36, guid.GetMaxLength());
         await using var parameterCommand = host
             .Database
             .GetDbConnection()
@@ -288,6 +248,40 @@ public sealed partial class GraphWriterSourceShapeTests
             .Where(parameter => parameter.Name.TrimStart('@') == "node")
             .ToArray();
 
+        // Assert
+        Assert.Null(error);
+        Assert.Equal(new ShapeRead(101, 7, s_primaryId, true, 1, "before"), old);
+        Assert.Equal(new ShapeRead(101, 7, s_primaryId, true, 2, "after"), current);
+        Assert.Equal(new ShapeRead(801, 8, s_primaryId, true, 1, "other-scope"), sibling);
+        Assert.Null(wrongTenant);
+        Assert.Equal(new ShapeRead(201, 7, s_primaryId, true, 1, "other-tenant"), ownTenant);
+        Assert.Equal("char(36)|ascii|ascii_bin|NO", facets);
+        AssertConvertedGuid(guid);
+        AssertConvertedNodeParameters(nodeParameters, expectedParameter);
+        AssertConvertedEdgeForeignKeys(host.Model.FindEntityType(typeof(ConvertedEdge))!);
+        AssertSession(before, after);
+        AssertProtection(protection, "WriterConvertedNodes");
+        AssertClean(fixture, host, audit);
+    }
+
+    private static void AssertConvertedGuid(
+        IProperty guid
+    )
+    {
+        Assert.Equal(typeof(Guid), guid.ClrType);
+        Assert.Equal(
+            typeof(string),
+            guid.GetTypeMapping()
+                .Converter!.ProviderClrType);
+
+        Assert.Equal(36, guid.GetMaxLength());
+    }
+
+    private static void AssertConvertedNodeParameters(
+        NativeParameterObservation[] nodeParameters,
+        DbParameter expectedParameter
+    )
+    {
         Assert.NotEmpty(nodeParameters);
 
         // WHY: Native column width and parameter Size are distinct; this host mapping uses Size=0.
@@ -302,8 +296,12 @@ public sealed partial class GraphWriterSourceShapeTests
                 Assert.Equal(expectedParameter.Scale, parameter.Scale);
                 Assert.Equal("11111111-1111-1111-1111-111111111111", parameter.Value);
             });
+    }
 
-        var edge = host.Model.FindEntityType(typeof(ConvertedEdge))!;
+    private static void AssertConvertedEdgeForeignKeys(
+        IEntityType edge
+    )
+    {
         Assert.All(
             edge.GetForeignKeys(),
             foreignKey =>
@@ -326,9 +324,20 @@ public sealed partial class GraphWriterSourceShapeTests
                 .GetForeignKeys()
                 .Select(foreignKey => string.Join(",", foreignKey.Properties.Select(property => property.Name)))
                 .Order(StringComparer.Ordinal));
-
-        AssertSession(before, after);
-        AssertProtection(protection, "WriterConvertedNodes");
-        AssertClean(fixture, host, audit);
     }
+
+    private static WriterReadRow ScopedPrincipalRow(
+        long storageId,
+        long graph,
+        long version,
+        string payload
+    ) => new(
+        storageId,
+        graph,
+        s_primaryId,
+        1,
+        true,
+        false,
+        version,
+        payload);
 }

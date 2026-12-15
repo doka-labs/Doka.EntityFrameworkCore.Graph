@@ -20,7 +20,7 @@ internal sealed partial class MySqlGraphJournalLease
                 .CleanupAsync(CancellationToken.None)
                 .ConfigureAwait(false);
         }
-        catch (Exception)
+        catch
         {
             var state = new GraphQueryException(
                 GraphQueryFailureReason.CleanupRequiresHostAbort,
@@ -42,14 +42,14 @@ internal sealed partial class MySqlGraphJournalLease
     }
 
     /// <summary>Reads the exact count proved by a MariaDB statement before its diagnostics expire.</summary>
-    internal ValueTask<int> ReadCountAsync(
+    internal Task<int> ReadCountAsync(
         string sql,
         IReadOnlyList<MySqlGraphParameter> parameters,
         CancellationToken cancellationToken
-    ) => ReadScalarAsync(sql, static row => checked((int)row.GetInt64(0)), cancellationToken, parameters);
+    ) => ReadScalarAsync(sql, static row => checked((int)row.GetInt64(0)), parameters, 1, cancellationToken);
 
     /// <summary>Classifies all observed events in the same command that establishes the roots.</summary>
-    internal ValueTask<MySqlGraphJournalSeed> SeedAsync(
+    internal Task<MySqlGraphJournalSeed> SeedAsync(
         string sql,
         IReadOnlyList<MySqlGraphParameter> parameters,
         CancellationToken cancellationToken
@@ -60,16 +60,17 @@ internal sealed partial class MySqlGraphJournalLease
             row.GetInt64(1),
             row.GetInt32(2),
             row.GetInt32(3)),
-        cancellationToken,
         parameters,
-        expectedColumns: 4);
+        4,
+        cancellationToken);
 
-    private ValueTask<T?> ReadScalarAsync<T>(
+    /// <summary>Reads one scalar row under this lease; parameterized reads first prove the write boundary.</summary>
+    private Task<T?> ReadScalarAsync<T>(
         string sql,
         Func<MySqlDataReader, T> read,
-        CancellationToken cancellationToken,
-        IReadOnlyList<MySqlGraphParameter>? parameters = null,
-        int expectedColumns = 1
+        IReadOnlyList<MySqlGraphParameter>? parameters,
+        int expectedColumns,
+        CancellationToken cancellationToken
     )
     {
         if (parameters is not null)
@@ -77,7 +78,14 @@ internal sealed partial class MySqlGraphJournalLease
             Validate(_frame);
         }
 
-        return MySqlGraphNativeReceipt.ReadAsync(_frame, sql, read, cancellationToken, parameters, expectedColumns);
+        return MySqlGraphNativeReceipt.ReadAsync(
+            _frame,
+            sql,
+            read,
+            parameters,
+            expectedColumns,
+            false,
+            cancellationToken);
     }
 
     /// <summary>Registers a connection-local capture after the group rollback marker is established.</summary>

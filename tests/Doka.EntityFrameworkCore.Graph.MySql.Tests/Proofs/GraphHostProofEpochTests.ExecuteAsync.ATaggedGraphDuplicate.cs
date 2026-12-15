@@ -38,8 +38,8 @@ public sealed partial class GraphHostProofEpochTests
         long? found = null;
 
         // Act
-        var duplicate = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCommand.ExecuteAsync(frame.Lease, execution, insert, null, cancellationToken));
+        var duplicate = await Record.ExceptionAsync(async ()
+            => await MySqlGraphCommand.ExecuteAsync(frame.Lease, execution, insert, null, cancellationToken));
 
         await using (var reader = await MySqlGraphCommand.ReadAsync(
             frame.Lease,
@@ -81,6 +81,8 @@ public sealed partial class GraphHostProofEpochTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ExecutionModes))]
     public async Task ExecuteAsync_TheActualNativeEfExecutor_KeepsSwallowedSavepointFailuresInOrder(
@@ -127,11 +129,9 @@ public sealed partial class GraphHostProofEpochTests
             .Where(entry => entry.EntityState is EntityState.Added)
             .ToList();
 
-        var preparer = GraphHostProofServiceRegistration
-            .Original<ICommandBatchPreparer>(services);
+        var preparer = GraphHostProofServiceRegistration.Original<ICommandBatchPreparer>(services);
 
-        var executor = GraphHostProofServiceRegistration
-            .Original<IBatchExecutor>(services);
+        var executor = GraphHostProofServiceRegistration.Original<IBatchExecutor>(services);
 
         var batches = preparer.BatchCommands(entries, adapter);
         var connection = context.GetService<IRelationalConnection>();
@@ -233,13 +233,12 @@ public sealed partial class GraphHostProofEpochTests
         long? originalRows = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCommand.ExecuteAsync(
-                frame.Lease,
-                execution,
-                ReenteringHostFault.GraphInsert,
-                null,
-                cancellationToken));
+        var error = await Record.ExceptionAsync(async () => await MySqlGraphCommand.ExecuteAsync(
+            frame.Lease,
+            execution,
+            ReenteringHostFault.GraphInsert,
+            null,
+            cancellationToken));
 
         await using (var reader = await MySqlGraphCommand.ReadCleanupAsync(
             frame.Lease,
@@ -330,8 +329,8 @@ public sealed partial class GraphHostProofEpochTests
         long? found = null;
 
         // Act
-        var duplicate = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCommand.ExecuteAsync(frame.Lease, execution, insert, null, cancellationToken));
+        var duplicate = await Record.ExceptionAsync(async ()
+            => await MySqlGraphCommand.ExecuteAsync(frame.Lease, execution, insert, null, cancellationToken));
 
         await using (var reader = await MySqlGraphCommand.ReadAsync(
             frame.Lease,

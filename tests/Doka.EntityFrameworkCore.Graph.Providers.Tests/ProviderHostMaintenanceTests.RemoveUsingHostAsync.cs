@@ -31,12 +31,17 @@ public sealed partial class ProviderHostMaintenanceTests
             },
             cancellationToken);
 
+        var hasRules = await host.UtcRules.AnyAsync(cancellationToken);
+        var hasEdges = await host.Edges.AnyAsync(cancellationToken);
+        var hasEdgeWindows = await host.EdgeWindows.AnyAsync(cancellationToken);
+        var hasSections = await host.Sections.AnyAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphRemoveOutcome.Removed, receipt.Outcome);
-        Assert.False(await host.UtcRules.AnyAsync(cancellationToken));
-        Assert.False(await host.Edges.AnyAsync(cancellationToken));
-        Assert.False(await host.EdgeWindows.AnyAsync(cancellationToken));
-        Assert.False(await host.Sections.AnyAsync(cancellationToken));
+        Assert.False(hasRules);
+        Assert.False(hasEdges);
+        Assert.False(hasEdgeWindows);
+        Assert.False(hasSections);
     }
 
     [Theory]
@@ -64,13 +69,18 @@ public sealed partial class ProviderHostMaintenanceTests
             static _ => Task.CompletedTask,
             cancellationToken));
 
+        var hasRules = await host.UtcRules.AnyAsync(cancellationToken);
+        var hasEdges = await host.Edges.AnyAsync(cancellationToken);
+        var hasEdgeWindows = await host.EdgeWindows.AnyAsync(cancellationToken);
+        var hasSections = await host.Sections.AnyAsync(cancellationToken);
+
         // Assert
         var rejected = Assert.IsType<GraphMutationRejectedException>(error);
         Assert.Equal(GraphMutationRejectionReason.HostLifecycleRequired, rejected.Reason);
-        Assert.True(await host.UtcRules.AnyAsync(cancellationToken));
-        Assert.True(await host.Edges.AnyAsync(cancellationToken));
-        Assert.True(await host.EdgeWindows.AnyAsync(cancellationToken));
-        Assert.True(await host.Sections.AnyAsync(cancellationToken));
+        Assert.True(hasRules);
+        Assert.True(hasEdges);
+        Assert.True(hasEdgeWindows);
+        Assert.True(hasSections);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
@@ -100,23 +110,22 @@ public sealed partial class ProviderHostMaintenanceTests
         var error = await Record.ExceptionAsync(() => edge.RemoveUsingHostAsync(
             async callbackCancellationToken =>
             {
-                // WHY: Removal awaits the entire callback inside the host lifetime.
-                // ReSharper disable once AccessToDisposedClosure
                 await host
                     .UtcRules
                     .Where(rule => rule.EdgeId == 11)
                     .ExecuteDeleteAsync(callbackCancellationToken);
 
-                // WHY: The linked source outlives the awaited removal callback.
-                // ReSharper disable once AccessToDisposedClosure
                 await source.CancelAsync();
             },
             source.Token));
 
+        var hasRules = await host.UtcRules.AnyAsync(cancellationToken);
+        var hasEdges = await host.Edges.AnyAsync(cancellationToken);
+
         // Assert
         Assert.IsAssignableFrom<OperationCanceledException>(error);
-        Assert.True(await host.UtcRules.AnyAsync(cancellationToken));
-        Assert.True(await host.Edges.AnyAsync(cancellationToken));
+        Assert.True(hasRules);
+        Assert.True(hasEdges);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
@@ -145,23 +154,21 @@ public sealed partial class ProviderHostMaintenanceTests
 
         // Act
         var error = await Record.ExceptionAsync(() => edge.RemoveUsingHostAsync(
-
-            // WHY: The awaited removal owns the callback through completion.
-            // ReSharper disable once AccessToDisposedClosure
             callbackCancellationToken => host.SaveGraphHostChangesAsync(
-
-                // WHY: The host remains alive through the awaited save.
-                // ReSharper disable once AccessToDisposedClosure
                 host.SaveChangesAsync,
                 callbackCancellationToken),
             cancellationToken));
 
+        var hasEdges = await host.Edges.AnyAsync(cancellationToken);
+        var hasEdgeWindows = await host.EdgeWindows.AnyAsync(cancellationToken);
+        var hasSections = await host.Sections.AnyAsync(cancellationToken);
+
         // Assert
         var rejected = Assert.IsType<GraphMutationRejectedException>(error);
         Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, rejected.Reason);
-        Assert.True(await host.Edges.AnyAsync(cancellationToken));
-        Assert.True(await host.EdgeWindows.AnyAsync(cancellationToken));
-        Assert.True(await host.Sections.AnyAsync(cancellationToken));
+        Assert.True(hasEdges);
+        Assert.True(hasEdgeWindows);
+        Assert.True(hasSections);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostDomainProtectionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Separates successful B/C observations from the native whole-transaction stale-snapshot abort.</summary>
     [Theory]
     [MemberData(nameof(SnapshotCases))]

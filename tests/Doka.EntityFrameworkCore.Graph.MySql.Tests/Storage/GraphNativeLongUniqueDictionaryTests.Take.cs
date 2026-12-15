@@ -2,6 +2,32 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeLongUniqueDictionaryTests
 {
+    private static readonly string[] s_childOwners =
+    [
+        "ALPHA",
+        "ss",
+        "left",
+        "right",
+        "alpha",
+        "SS",
+        "left",
+        "right",
+        new('q', 96),
+        "nul\0tail",
+    ];
+
+    private static readonly string[] s_dictionaryTables =
+    [
+        "LongDictionary",
+        "CaseDictionary",
+        "PadDictionary",
+        "NoPadDictionary",
+        "BinaryDictionary",
+        "DictionaryAssociations",
+    ];
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks native identity, returned admissions and indexed child matches within 36 attempts.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -36,21 +62,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
             [],
             cancellationToken);
 
-        var childValues = new[]
-        {
-            "ALPHA",
-            "ss",
-            "left",
-            "right",
-            "alpha",
-            "SS",
-            "left",
-            "right",
-            new string('q', 96),
-            "nul\0tail",
-        };
-
-        for (var index = 0; index < childValues.Length; index++)
+        for (var index = 0; index < s_childOwners.Length; index++)
         {
             await ExecuteAsync(
                 connection,
@@ -60,7 +72,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
                 `BinaryOwner`) VALUES (7,@id,@owner,'pad','pad',@bytes)
                 """,
                 [
-                    Parameter("id", index + 1L), Parameter("owner", childValues[index]),
+                    Parameter("id", index + 1L), Parameter("owner", s_childOwners[index]),
 
                     // WHY: These are binary test values spelled as bytes, not text.
                     // ReSharper disable once UseUtf8StringLiteral
@@ -76,24 +88,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
             [],
             cancellationToken);
 
-        Assert.Equal(
-            "utf8mb4_unicode_ci",
-            childHeader
-                .Single(row => Equals(row[0], "Owner"))[2]);
-
-        Assert.Equal(
-            "utf8mb4_unicode_ci",
-            childHeader
-                .Single(row => Equals(row[0], "PadOwner"))[2]);
-
-        Assert.Equal(
-            "utf8mb4_unicode_nopad_ci",
-            childHeader
-                .Single(row => Equals(row[0], "NoPadOwner"))[2]);
-
-        Assert.Null(
-            childHeader
-                .Single(row => Equals(row[0], "BinaryOwner"))[2]);
+        AssertChildCollations(childHeader);
 
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
         var transaction = Assert.IsType<MySqlTransaction>(host.GetDbTransaction());
@@ -111,16 +106,6 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
         var longPrefix = new string('q', checked(sortLength + 32));
         var firstLong = longPrefix + "A";
         var secondLong = longPrefix + "B";
-        var tables = new[]
-        {
-            "LongDictionary",
-            "CaseDictionary",
-            "PadDictionary",
-            "NoPadDictionary",
-            "BinaryDictionary",
-            "DictionaryAssociations",
-        };
-
         var schemas = new Dictionary<string, object>();
         var admissions = new Dictionary<string, Admission>();
         Exception? primary = null;
@@ -128,18 +113,9 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
         // Act
         try
         {
-            foreach (var table in tables.Take(5))
+            foreach (var table in s_dictionaryTables.Take(5))
             {
-                var type = table == "BinaryDictionary"
-                    ? "LONGBLOB"
-                    : $$"""
-                    LONGTEXT CHARACTER SET utf8mb4 COLLATE {{
-                        (table == "NoPadDictionary"
-                            ? "utf8mb4_unicode_nopad_ci"
-                            : "utf8mb4_unicode_ci")
-                    }}
-                    """;
-
+                var type = InputColumnType(table);
                 await ExecuteAsync(
                     connection,
                     transaction,
@@ -299,31 +275,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
 
             var ordinaryWarnings = await WarningsAsync(connection, transaction, cancellationToken);
             Assert.All(ordinaryWarnings, warning => Assert.Equal(1062, warning.Code));
-            Assert.Equal(
-                new long[]
-                {
-                    1,
-                    2,
-                    4,
-                    5,
-                    6,
-                },
-                admissions["long"].Sequences);
-
-            Assert.Equal(
-                new long[]
-                {
-                    1,
-                    3,
-                    5,
-                    6,
-                    7,
-                },
-                admissions["case"].Sequences);
-
-            Assert.Equal(new long[] { 1 }, admissions["pad"].Sequences);
-            Assert.Equal(new long[] { 1, 2 }, admissions["nopad"].Sequences);
-            Assert.Equal(new long[] { 1, 2 }, admissions["binary"].Sequences);
+            AssertAdmittedSequences(admissions);
             Assert.Equal(
                 2L,
                 await CountAsync(
@@ -334,11 +286,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
 
             Assert.Equal(
                 5L,
-                await CountAsync(
-                    connection,
-                    transaction,
-                    "SELECT COUNT(*) FROM `LongDictionary`",
-                    cancellationToken));
+                await CountAsync(connection, transaction, "SELECT COUNT(*) FROM `LongDictionary`", cancellationToken));
 
             var preserved = await RowsAsync(
                 connection,
@@ -353,9 +301,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
             Assert.Equal(2, preserved.Count);
             Assert.All(
                 preserved,
-                row => Assert.Equal(
-                    firstLong.Length,
-                    Convert.ToInt32(row[1], CultureInfo.InvariantCulture)));
+                row => Assert.Equal(firstLong.Length, Convert.ToInt32(row[1], CultureInfo.InvariantCulture)));
 
             Assert.Equal("A", preserved[0][2]);
             Assert.Equal("B", preserved[1][2]);
@@ -389,8 +335,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
                     transaction,
                     "SELECT HEX(`Input`) FROM `BinaryDictionary` ORDER BY `Sequence`",
                     [],
-                    cancellationToken))
-                .Select(row => (string)row[0]!));
+                    cancellationToken)).Select(row => (string)row[0]!));
 
             List<object> work = [];
             foreach (var size in new[] { (Children: 4, LastInput: 4L), (Children: 10, LastInput: 8L) })
@@ -457,9 +402,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
                         size.Children,
                         size.LastInput,
                         plan,
-                        handlers = after.ToDictionary(
-                            pair => pair.Key,
-                            pair => pair.Value - before[pair.Key]),
+                        handlers = after.ToDictionary(pair => pair.Key, pair => pair.Value - before[pair.Key]),
                         matchedCompleteKeys = actual,
                     });
             }
@@ -523,14 +466,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
                     [],
                     cancellationToken));
 
-            Assert.Equal(1L, Convert.ToInt64(continuity[0], CultureInfo.InvariantCulture));
-            Assert.Equal(
-                Convert.ToInt64(runtime[5], CultureInfo.InvariantCulture),
-                Convert.ToInt64(continuity[1], CultureInfo.InvariantCulture));
-
-            Assert.Equal(runtime[1], continuity[2]);
-            Assert.Equal(runtime[2], continuity[3]);
-            Assert.Equal(runtime[3], continuity[4]);
+            AssertSessionContinuity(runtime, continuity);
             _output.WriteLine(
                 JsonSerializer.Serialize(
                     new
@@ -548,32 +484,20 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
 
             await host.RollbackAsync(cancellationToken);
             transaction = null;
-            foreach (var table in tables.Take(5))
+            foreach (var table in s_dictionaryTables.Take(5))
             {
                 Assert.Equal(
                     0L,
-                    await CountAsync(
-                        connection,
-                        null,
-                        $$"""SELECT COUNT(*) FROM `{{table}}`""",
-                        cancellationToken));
+                    await CountAsync(connection, null, $$"""SELECT COUNT(*) FROM `{{table}}`""", cancellationToken));
             }
 
             Assert.Equal(
                 0L,
-                await CountAsync(
-                    connection,
-                    null,
-                    "SELECT COUNT(*) FROM `DictionaryAssociations`",
-                    cancellationToken));
+                await CountAsync(connection, null, "SELECT COUNT(*) FROM `DictionaryAssociations`", cancellationToken));
 
             Assert.Equal(
                 10L,
-                await CountAsync(
-                    connection,
-                    null,
-                    "SELECT COUNT(*) FROM `DictionaryChildren`",
-                    cancellationToken));
+                await CountAsync(connection, null, "SELECT COUNT(*) FROM `DictionaryChildren`", cancellationToken));
         }
         catch (Exception failure)
         {
@@ -582,7 +506,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
         finally
         {
             using var cleanup = TestExecutionPolicy.CreateCleanupWatchdog();
-            foreach (var table in tables.Reverse())
+            foreach (var table in s_dictionaryTables.Reverse())
             {
                 var failure = await Record.ExceptionAsync(async () => await ExecuteAsync(
                     connection,
@@ -601,10 +525,93 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
         }
 
         GraphReadCleanup.Throw(primary);
+        var inTransaction = await CountAsync(connection, null, "SELECT @@in_transaction", cancellationToken);
 
         // Assert
-        Assert.Equal(0L, await CountAsync(connection, null, "SELECT @@in_transaction", cancellationToken));
+        Assert.Equal(0L, inTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    private static string InputColumnType(
+        string table
+    ) => table == "BinaryDictionary"
+        ? "LONGBLOB"
+        : $$"""
+        LONGTEXT CHARACTER SET utf8mb4 COLLATE {{
+            (table == "NoPadDictionary"
+                ? "utf8mb4_unicode_nopad_ci"
+                : "utf8mb4_unicode_ci")
+        }}
+        """;
+
+    private static void AssertChildCollations(
+        IReadOnlyList<object?[]> childHeader
+    )
+    {
+        Assert.Equal(
+            "utf8mb4_unicode_ci",
+            childHeader
+                .Single(row => Equals(row[0], "Owner"))[2]);
+
+        Assert.Equal(
+            "utf8mb4_unicode_ci",
+            childHeader
+                .Single(row => Equals(row[0], "PadOwner"))[2]);
+
+        Assert.Equal(
+            "utf8mb4_unicode_nopad_ci",
+            childHeader
+                .Single(row => Equals(row[0], "NoPadOwner"))[2]);
+
+        Assert.Null(
+            childHeader
+                .Single(row => Equals(row[0], "BinaryOwner"))[2]);
+    }
+
+    private static void AssertAdmittedSequences(
+        Dictionary<string, Admission> admissions
+    )
+    {
+        Assert.Equal(
+            new long[]
+            {
+                1,
+                2,
+                4,
+                5,
+                6,
+            },
+            admissions["long"].Sequences);
+
+        Assert.Equal(
+            new long[]
+            {
+                1,
+                3,
+                5,
+                6,
+                7,
+            },
+            admissions["case"].Sequences);
+
+        Assert.Equal(new long[] { 1 }, admissions["pad"].Sequences);
+        Assert.Equal(new long[] { 1, 2 }, admissions["nopad"].Sequences);
+        Assert.Equal(new long[] { 1, 2 }, admissions["binary"].Sequences);
+    }
+
+    private static void AssertSessionContinuity(
+        object?[] runtime,
+        object?[] continuity
+    )
+    {
+        Assert.Equal(1L, Convert.ToInt64(continuity[0], CultureInfo.InvariantCulture));
+        Assert.Equal(
+            Convert.ToInt64(runtime[5], CultureInfo.InvariantCulture),
+            Convert.ToInt64(continuity[1], CultureInfo.InvariantCulture));
+
+        Assert.Equal(runtime[1], continuity[2]);
+        Assert.Equal(runtime[2], continuity[3]);
+        Assert.Equal(runtime[3], continuity[4]);
     }
 }

@@ -20,6 +20,8 @@ public sealed class GraphSetDirectFlagTests
     /// <summary>Gets native targets for installed result schema validation.</summary>
     public static TheoryData<string> SelectedTargets => GraphDirectReadTests.SelectedTargets;
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves native directness through self-pairs, repeated paths and origin aggregation.</summary>
     /// <param name="target">The native database target.</param>
     /// <param name="installed">Whether the query uses explicitly installed result roles.</param>
@@ -214,14 +216,11 @@ public sealed class GraphSetDirectFlagTests
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, failure.Reason);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                    "INSERT INTO",
-                    StringComparison.Ordinal)
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal)
                 && command.Sql.Contains("DirectDriftResult", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);

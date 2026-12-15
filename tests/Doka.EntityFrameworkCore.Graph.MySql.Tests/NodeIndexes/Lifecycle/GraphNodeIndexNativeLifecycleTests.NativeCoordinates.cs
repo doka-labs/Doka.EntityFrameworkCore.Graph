@@ -145,49 +145,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         bool filtered = false
     )
     {
-        model
-            .HasCharSet("utf8mb4")
-            .UseCollation("utf8mb4_unicode_ci");
-
-        var node = model
-            .Entity<CoordinateRow>()
-            .ToTable("CoordinateRows")
-            .UseStorageEngine("InnoDB");
-
-        node.HasKey(row => row.Id);
-        node
-            .Property(row => row.Id)
-            .HasColumnType("varchar(16)");
-
-        node
-            .Property(row => row.Bits)
-            .HasColumnType(
-                fixedWidth
-                    ? "binary(2)"
-                    : "varbinary(2)");
-
-        node
-            .Property(row => row.Amount)
-            .HasPrecision(12, 6);
-
-        node
-            .Property(row => row.Recorded)
-            .HasColumnType("datetime(6)")
-            .HasPrecision(6);
-
-        var edge = model
-            .Entity<CoordinateEdge>()
-            .ToTable("CoordinateEdges")
-            .UseStorageEngine("InnoDB");
-
-        edge.HasKey(row => row.Id);
-        edge
-            .Property(row => row.Origin)
-            .HasColumnType("varchar(16)");
-
-        edge
-            .Property(row => row.Destination)
-            .HasColumnType("varchar(16)");
+        ConfigureCoordinateRows(model, fixedWidth);
+        ConfigureCoordinateEdges(model);
 
         var key = GraphKey.Components(
             (CoordinateKey value) => new
@@ -255,6 +214,61 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
                 }
             });
         });
+    }
+
+    private static void ConfigureCoordinateRows(
+        ModelBuilder model,
+        bool fixedWidth
+    )
+    {
+        model
+            .HasCharSet("utf8mb4")
+            .UseCollation("utf8mb4_unicode_ci");
+
+        var node = model
+            .Entity<CoordinateRow>()
+            .ToTable("CoordinateRows")
+            .UseStorageEngine("InnoDB");
+
+        node.HasKey(row => row.Id);
+        node
+            .Property(row => row.Id)
+            .HasColumnType("varchar(16)");
+
+        node
+            .Property(row => row.Bits)
+            .HasColumnType(
+                fixedWidth
+                    ? "binary(2)"
+                    : "varbinary(2)");
+
+        node
+            .Property(row => row.Amount)
+            .HasPrecision(12, 6);
+
+        node
+            .Property(row => row.Recorded)
+            .HasColumnType("datetime(6)")
+            .HasPrecision(6);
+    }
+
+    private static void ConfigureCoordinateEdges(
+        ModelBuilder model
+    )
+    {
+        var edge = model
+            .Entity<CoordinateEdge>()
+            .ToTable("CoordinateEdges")
+            .UseStorageEngine("InnoDB");
+
+        edge.HasKey(row => row.Id);
+        edge
+            .Property(row => row.Origin)
+            .HasColumnType("varchar(16)");
+
+        edge
+            .Property(row => row.Destination)
+            .HasColumnType("varchar(16)");
     }
 
     /// <summary>Pairs a virtual origin with a native text identity.</summary>

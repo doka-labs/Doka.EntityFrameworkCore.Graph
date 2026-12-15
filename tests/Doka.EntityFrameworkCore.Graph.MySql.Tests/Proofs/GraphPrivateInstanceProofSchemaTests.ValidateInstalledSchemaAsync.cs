@@ -81,8 +81,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphWorksetModelPolicy.ValidateInstalledSchemaAsync(session, cancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => await MySqlGraphWorksetModelPolicy.ValidateInstalledSchemaAsync(session, cancellationToken));
 
         // WHY: The Act phase deliberately closes session before Assert.Equal( and the subsequent native-state/cleanup
         // assertions; the using declaration remains a failure-path owner if the Act phase throws.
@@ -105,6 +105,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects source-member drift hidden by the existing catalog comparison.</summary>
     [Theory]
     [MemberData(nameof(FiniteSourceDriftCases))]
@@ -253,8 +255,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var columns = await MySqlGraphNativeColumnFacts.ReadAsync(session, addresses, cancellationToken);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphWorksetModelPolicy.ValidateInstalledSchemaAsync(session, cancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => await MySqlGraphWorksetModelPolicy.ValidateInstalledSchemaAsync(session, cancellationToken));
 
         // WHY: The Act phase deliberately closes session before Assert.Equal( and the subsequent native-state/cleanup
         // assertions; the using declaration remains a failure-path owner if the Act phase throws.

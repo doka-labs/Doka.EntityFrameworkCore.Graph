@@ -16,8 +16,9 @@ public sealed partial class GraphDirectHostBatchTests
         await PrepareAsync(outsider, 4, cancellationToken);
         await host.Database.OpenConnectionAsync(cancellationToken);
         await MySqlTestSessionFacts.ApplySnapshotProfileAsync(host, false, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var initial = await host
             .Set<Link>()
@@ -92,8 +93,9 @@ public sealed partial class GraphDirectHostBatchTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await PrepareAsync(host, 2, cancellationToken);
         var writer = host
@@ -109,38 +111,37 @@ public sealed partial class GraphDirectHostBatchTests
         var consumed = false;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await writer
-                .WithReachabilityDelta(request)
-                .ExecuteAsync(
-                    async (_, writeToken) =>
-                    {
-                        await host.Database.ExecuteSqlRawAsync("SET SESSION foreign_key_checks = 0", writeToken);
+        var failure = await Record.ExceptionAsync(async () => await writer
+            .WithReachabilityDelta(request)
+            .ExecuteAsync(
+                async (_, writeToken) =>
+                {
+                    await host.Database.ExecuteSqlRawAsync("SET SESSION foreign_key_checks = 0", writeToken);
 
-                        try
-                        {
-                            await host.Database.ExecuteSqlRawAsync(
-                                """
-                                INSERT INTO `Link` (`Inventory`, `Source`, `Target`, `Payload`)
-                                VALUES ('inventory', 'member0', 'absent', 'untracked')
-                                """,
-                                writeToken);
-                        }
-                        finally
-                        {
-                            // WHY: Restore session integrity checks even after cancellation of the injected write.
-                            await host.Database.ExecuteSqlRawAsync(
-                                "SET SESSION foreign_key_checks = 1",
-                                CancellationToken.None);
-                        }
-                    },
-                    (_, _) =>
+                    try
                     {
-                        consumed = true;
+                        await host.Database.ExecuteSqlRawAsync(
+                            """
+                            INSERT INTO `Link` (`Inventory`, `Source`, `Target`, `Payload`)
+                            VALUES ('inventory', 'member0', 'absent', 'untracked')
+                            """,
+                            writeToken);
+                    }
+                    finally
+                    {
+                        // WHY: Restore session integrity checks even after cancellation of the injected write.
+                        await host.Database.ExecuteSqlRawAsync(
+                            "SET SESSION foreign_key_checks = 1",
+                            CancellationToken.None);
+                    }
+                },
+                (_, _) =>
+                {
+                    consumed = true;
 
-                        return Task.CompletedTask;
-                    },
-                    cancellationToken));
+                    return Task.CompletedTask;
+                },
+                cancellationToken));
 
         var stored = await host
             .Set<Link>()

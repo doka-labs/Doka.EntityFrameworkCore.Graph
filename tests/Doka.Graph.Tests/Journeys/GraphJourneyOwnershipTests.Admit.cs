@@ -33,14 +33,7 @@ public sealed partial class GraphJourneyOwnershipTests
             null,
             false);
 
-        var arc = new GraphArc<string, int>(
-            "T",
-            11,
-            EdgeKind.Directed,
-            false,
-            true,
-            true,
-            false);
+        var arc = DirectedTargetArc();
 
         var agenda = new GraphJourneyAgenda<string, int>(execution);
         string? actualParent = null;
@@ -104,4 +97,13 @@ public sealed partial class GraphJourneyOwnershipTests
         Assert.Equal(0, execution.RetainedRecords);
         Assert.Equal(0, source.LiveCursors);
     }
+
+    private static GraphArc<string, int> DirectedTargetArc() => new(
+        "T",
+        11,
+        EdgeKind.Directed,
+        false,
+        true,
+        true,
+        false);
 }

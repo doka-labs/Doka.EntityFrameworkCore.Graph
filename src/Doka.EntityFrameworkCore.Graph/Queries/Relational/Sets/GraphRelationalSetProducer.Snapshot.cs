@@ -11,6 +11,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
     // that type.
     // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Reconstructs initial pairs from captured admitted nodes and oriented one-hop facts.</summary>
     /// <remarks>
     /// The old facts retain native complete key domains and admission at the group beginning. No live
@@ -247,11 +249,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             carrier.GetProperty("Current")!,
             carrier.GetProperty("Original")!);
 
-        var collection = Expression.Lambda<Func<Dictionary<string, object>,
-            IEnumerable<Dictionary<string, object>>>>(steps.Query.Expression, frontier);
+        var collection =
+            Expression.Lambda<Func<Dictionary<string, object>, IEnumerable<Dictionary<string, object>>>>(
+                steps.Query.Expression,
+                frontier);
 
-        var selector = Expression.Lambda<Func<Dictionary<string, object>, Dictionary<string, object>,
-            GraphRelationalSetJoin<Dictionary<string, object>>>>(joined, frontier, step);
+        var selector =
+            Expression
+                .Lambda<Func<Dictionary<string, object>, Dictionary<string, object>,
+                    GraphRelationalSetJoin<Dictionary<string, object>>>>(joined, frontier, step);
 
         var root = current.SelectMany(collection, selector);
         var pair = Expression.Parameter(carrier, "oldPair");
@@ -286,10 +292,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                     Expression.Constant(0)));
 
         var projection = Expression.Lambda(
-            Expression.NewArrayInit(
-                typeof(object),
-                cells.Select(value =>
-                    Expression.Convert(value, typeof(object)))),
+            Expression.NewArrayInit(typeof(object), cells.Select(value => Expression.Convert(value, typeof(object)))),
             pair);
 
         return GraphRelationalSourceQuery.Select<object?[]>(root, projection);
@@ -328,10 +331,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 capacity = (int)Math.Min(capacity, Math.Max(0, (retained - 3) / 2));
             }
 
-            var page = (IQueryable<object?[]>)GraphPagingQuery.ApplyOffset(
-                query,
-                offset,
-                supportsLongOffset);
+            var page = (IQueryable<object?[]>)GraphPagingQuery.ApplyOffset(query, offset, supportsLongOffset);
 
             if (capacity == 0)
             {
@@ -349,11 +349,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             }
 
             using var rows = await GraphRelationalRows<object?[]>
-                .ReadAsync(
-                    page,
-                    Execution,
-                    capacity,
-                    cancellationToken)
+                .ReadAsync(page, Execution, capacity, cancellationToken)
                 .ConfigureAwait(false);
 
             validate(cancellationToken);

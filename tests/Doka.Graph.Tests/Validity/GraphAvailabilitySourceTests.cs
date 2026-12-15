@@ -13,8 +13,7 @@ public sealed class GraphAvailabilitySourceTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new GraphWindowSetAvailabilitySource(
-            GraphWindowSet.Create(
-                [new GraphTimeWindow(null, Utc(5)), new GraphTimeWindow(Utc(20), null)]));
+            GraphWindowSet.Create([new GraphTimeWindow(null, Utc(5)), new GraphTimeWindow(Utc(20), null)]));
 
         var demand = new GraphTickRange(1, 4);
 
@@ -22,15 +21,17 @@ public sealed class GraphAvailabilitySourceTests
         await using (var cursor = await source.OpenAsync(demand, execution, TestContext.Current.CancellationToken))
         {
             using var batch = await cursor.ReadAsync(1, TestContext.Current.CancellationToken);
+            var coverageAfterFirstRead = cursor.Coverage;
+            using var batchAfterCompleteCoverage = await cursor.ReadAsync(1, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(batch);
             Assert.Equal(1, batch.Count);
             Assert.Null(batch[0].StartInclusive);
             Assert.Equal((BigInteger)5, batch[0].EndExclusive);
-            Assert.True(cursor.Coverage.IsComplete);
-            Assert.False(cursor.Coverage.IsSourceExhausted);
-            Assert.Null(await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+            Assert.True(coverageAfterFirstRead.IsComplete);
+            Assert.False(coverageAfterFirstRead.IsSourceExhausted);
+            Assert.Null(batchAfterCompleteCoverage);
         }
 
         Assert.Equal(0, execution.RetainedRecords);
@@ -162,8 +163,8 @@ public sealed class GraphAvailabilitySourceTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var failure =
+            await Record.ExceptionAsync(async () => await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
 

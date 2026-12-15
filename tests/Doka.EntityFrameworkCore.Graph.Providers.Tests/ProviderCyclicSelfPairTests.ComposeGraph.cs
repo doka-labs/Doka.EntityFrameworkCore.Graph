@@ -14,8 +14,9 @@ public sealed partial class ProviderCyclicSelfPairTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var pairs = Scope(host, candidate)
             .WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1 })
@@ -29,9 +30,11 @@ public sealed partial class ProviderCyclicSelfPairTests
             .ComposeGraph(pairs, (rows, paths) => rows.Where(node => paths.Contains(node.Id)))
             .ToListAsync(cancellationToken));
 
+        var nodesAfterFailure = await host.Nodes.CountAsync(cancellationToken);
+
         // Assert
         Assert.IsType<GraphBudgetExceededException>(failure);
-        Assert.Equal(6, await host.Nodes.CountAsync(cancellationToken));
+        Assert.Equal(6, nodesAfterFailure);
     }
 
     [Theory]
@@ -127,8 +130,9 @@ public sealed partial class ProviderCyclicSelfPairTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var pairs = Scope(host, candidate)
             .ConnectionsTo(_ => true)
@@ -209,8 +213,9 @@ public sealed partial class ProviderCyclicSelfPairTests
             ProviderSeed.Edge(16, 1, 5));
 
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var pairs = Scope(host, candidate)
             .WhereTraversalEdges(edge => edge.Key != 15 && edge.Key != 16)

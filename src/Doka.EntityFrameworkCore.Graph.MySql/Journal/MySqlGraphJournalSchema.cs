@@ -44,7 +44,9 @@ internal sealed class MySqlGraphJournalSchema
 
         List<string> remove = [];
         List<string> checks = [];
-        List<string>? names = ownershipDigest is null ? null : [];
+        List<string>? names = ownershipDigest is null
+            ? null
+            : [];
 
         foreach (var operation in new[] { "INSERT", "UPDATE", "DELETE" })
         {
@@ -131,8 +133,7 @@ internal sealed class MySqlGraphJournalSchema
 
     private static string Fingerprint(
         string body
-    ) => Convert.ToHexStringLower(
-        SHA256.HashData(Encoding.ASCII.GetBytes(body)));
+    ) => Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(body)));
 
     private static string Body(
         MySqlGraphJournalDefinition mapping,
@@ -152,6 +153,71 @@ internal sealed class MySqlGraphJournalSchema
             ? $"c.inventory = NEW.`{scope}`"
             : "0";
 
+        var insert = EventInsert(
+            mapping,
+            kind,
+            before,
+            after,
+            optimized,
+            oldMatch,
+            newMatch);
+
+        var registration = optimized
+            ? " DECLARE dg_old_match INT; DECLARE dg_new_match INT;"
+            : string.Empty;
+
+        // WHY: Evaluate each side in the native collation. A move can leave or enter the
+        // registered scope, and an unrelated write must contribute neither image.
+        var matches = $"COUNT(IF({oldMatch}, 1, NULL)), COUNT(IF({newMatch}, 1, NULL))";
+        var guard = LockGuard(
+            mapping,
+            kind,
+            scope,
+            optimized,
+            matches,
+            "NEW",
+            after);
+
+        if (optimized)
+        {
+            if (kind == "I")
+            {
+                guard = $"""
+                    SELECT {matches} INTO dg_old_match, dg_new_match FROM doka_graph_capture AS c
+                    WHERE c.owner_id = CONNECTION_ID() LOCK IN SHARE MODE;
+                    """;
+            }
+            else if (before && after)
+            {
+                // WHY: Native equality includes the instance collation. A move requires both
+                // anchors, but a payload-only update already holds the old anchor lock.
+                guard = $"IF OLD.`{scope}` <> NEW.`{scope}` THEN {guard} END IF;";
+            }
+        }
+
+        var body = $"""
+            BEGIN DECLARE dg_locked INT;{registration}
+            IF @@session.foreign_key_checks = 0 OR @@session.unique_checks = 0 THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires key checks'; END IF;
+            {LockGuard(mapping, kind, scope, optimized, matches, "OLD", before)} {guard}
+            {insert} END
+            """;
+
+        // WHY: Migration indentation and OS line endings must not change the trigger fingerprint.
+        return body.ReplaceLineEndings(" ");
+    }
+
+    /// <summary>Builds the statement that appends one event row with the old and new endpoint images.</summary>
+    private static string EventInsert(
+        MySqlGraphJournalDefinition mapping,
+        string kind,
+        bool before,
+        bool after,
+        bool optimized,
+        string oldMatch,
+        string newMatch
+    )
+    {
         // WHY: Instance keys and node keys need not share a storage type. Only edge and
         // node events have endpoint images. The registration already identifies the instance.
         var source = kind == "N"
@@ -180,7 +246,7 @@ internal sealed class MySqlGraphJournalSchema
         // WHY: INSERT ... SELECT can hold the InnoDB AUTO_INC table lock while waiting for an
         // owner-index gap. Reuse the locked comparison results for one VALUES row so independent
         // writers do not queue behind a bulk allocation. Keep the original snapshot SQL exact.
-        var insert = optimized
+        return optimized
             ? $"""
             IF dg_old_match OR dg_new_match THEN
             {append} VALUES (CONNECTION_ID(), '{kind}', {coordinates}); END IF;
@@ -191,81 +257,49 @@ internal sealed class MySqlGraphJournalSchema
             {coordinates}
             FROM doka_graph_capture AS c WHERE c.owner_id = CONNECTION_ID() AND ({oldMatch} OR {newMatch});
             """;
-
-        var registration = optimized
-            ? " DECLARE dg_old_match INT; DECLARE dg_new_match INT;"
-            : string.Empty;
-
-        // WHY: Evaluate each side in the native collation. A move can leave or enter the
-        // registered scope, and an unrelated write must contribute neither image.
-        var matches = $"COUNT(IF({oldMatch}, 1, NULL)), COUNT(IF({newMatch}, 1, NULL))";
-        var guard = Guard("NEW", after);
-
-        if (optimized)
-        {
-            if (kind == "I")
-            {
-                guard = $"""
-                    SELECT {matches} INTO dg_old_match, dg_new_match FROM doka_graph_capture AS c
-                    WHERE c.owner_id = CONNECTION_ID() LOCK IN SHARE MODE;
-                    """;
-            }
-            else if (before && after)
-            {
-                // WHY: Native equality includes the instance collation. A move requires both
-                // anchors, but a payload-only update already holds the old anchor lock.
-                guard = $"IF OLD.`{scope}` <> NEW.`{scope}` THEN {guard} END IF;";
-            }
-        }
-
-        var body = $"""
-            BEGIN DECLARE dg_locked INT;{registration}
-            IF @@session.foreign_key_checks = 0 OR @@session.unique_checks = 0 THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Graph journal requires key checks'; END IF;
-            {Guard("OLD", before)} {guard}
-            {insert} END
-            """;
-
-        // WHY: Migration indentation and OS line endings must not change the trigger fingerprint.
-        return body.ReplaceLineEndings(" ");
-
-        string Guard(
-            string side,
-            bool present
-        )
-        {
-            // WHY: Instance DML already owns its row. Other writers take a shared current
-            // lock that conflicts with the journal group's exclusive instance barrier.
-            if (!present
-                || kind == "I")
-            {
-                return string.Empty;
-            }
-
-            // WHY: Join the owner by its unique connection key without filtering the anchor.
-            // Every writer must take the same current lock, even without an active registration.
-            var lookup = optimized
-                ? $"""
-                SELECT COUNT(*), {matches} INTO dg_locked, dg_old_match, dg_new_match
-                FROM `{mapping.InstanceTable}` AS anchor
-                LEFT JOIN doka_graph_capture AS c ON c.owner_id = CONNECTION_ID()
-                """
-                : $"SELECT COUNT(*) INTO dg_locked FROM `{mapping.InstanceTable}` AS anchor";
-
-            return $"""
-                {lookup}
-                WHERE anchor.`{mapping.InstanceKey}` = {side}.`{scope}` LOCK IN SHARE MODE;
-                IF dg_locked <> 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Missing graph instance'; END IF;
-                """;
-        }
-
-        static string Coordinate(
-            string side,
-            string matches,
-            string key,
-            bool present
-        ) => present
-            ? $"CASE WHEN {matches} THEN {side}.`{key}` ELSE NULL END"
-            : "NULL";
     }
+
+    private static string LockGuard(
+        MySqlGraphJournalDefinition mapping,
+        string kind,
+        string scope,
+        bool optimized,
+        string matches,
+        string side,
+        bool present
+    )
+    {
+        // WHY: Instance DML already owns its row. Other writers take a shared current
+        // lock that conflicts with the journal group's exclusive instance barrier.
+        if (!present
+            || kind == "I")
+        {
+            return string.Empty;
+        }
+
+        // WHY: Join the owner by its unique connection key without filtering the anchor.
+        // Every writer must take the same current lock, even without an active registration.
+        var lookup = optimized
+            ? $"""
+            SELECT COUNT(*), {matches} INTO dg_locked, dg_old_match, dg_new_match
+            FROM `{mapping.InstanceTable}` AS anchor
+            LEFT JOIN doka_graph_capture AS c ON c.owner_id = CONNECTION_ID()
+            """
+            : $"SELECT COUNT(*) INTO dg_locked FROM `{mapping.InstanceTable}` AS anchor";
+
+        return $"""
+            {lookup}
+            WHERE anchor.`{mapping.InstanceKey}` = {side}.`{scope}` LOCK IN SHARE MODE;
+            IF dg_locked <> 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Missing graph instance'; END IF;
+            """;
+    }
+
+    private static string Coordinate(
+        string side,
+        string matches,
+        string key,
+        bool present
+    ) => present
+        ? $"CASE WHEN {matches} THEN {side}.`{key}` ELSE NULL END"
+        : "NULL";
 }

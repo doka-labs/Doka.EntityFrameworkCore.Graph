@@ -139,11 +139,7 @@ public sealed partial class GraphNativePhysicalSourceTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var range = await MySqlGraphPhysicalSource.AcquireAsync(
-                frame,
-                metadata,
-                prefix,
-                cancellationToken);
+            using var range = await MySqlGraphPhysicalSource.AcquireAsync(frame, metadata, prefix, cancellationToken);
 
             if (pageBoundary)
             {
@@ -191,6 +187,8 @@ public sealed partial class GraphNativePhysicalSourceTests
         Assert.Empty(context.ChangeTracker.Entries());
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Detaches a real binary command despite shallow snapshots and permissive Host equality.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -219,16 +217,11 @@ public sealed partial class GraphNativePhysicalSourceTests
         await using var frame = await OpenAsync(context, execution, boundary, cancellationToken);
         var metadata = Metadata(context);
         var token = Property(metadata, nameof(PhysicalRow.Token));
-        var shallow = new ValueComparer<byte[]>(
-            (left, right) => true,
-            value => 0,
-            value => value);
+        var shallow = new ValueComparer<byte[]>((left, right) => true, value => 0, value => value);
 
         var mapping = token
                 .GetRelationalTypeMapping()
-                .Clone(
-                    mappingInfo: null,
-                    providerValueComparer: shallow)
+                .Clone(mappingInfo: null, providerValueComparer: shallow)
             ?? throw new InvalidOperationException("The actual cloned native binary mapping is absent.");
 
         byte[] caller = [1];

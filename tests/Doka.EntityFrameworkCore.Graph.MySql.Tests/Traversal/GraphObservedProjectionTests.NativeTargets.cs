@@ -42,11 +42,7 @@ public sealed partial class GraphObservedProjectionTests
         var query = CarrierRoot(context, layout);
         var original = Expression.Parameter(layout.Source.Metadata.ClrType, "modelScalar");
         var carrier = Expression.Parameter(query.ElementType, "carrierScalar");
-        var body = MySqlGraphSourceQuery.RemapObserved(
-            layout,
-            original,
-            carrier,
-            Expression.Property(original, name));
+        var body = MySqlGraphSourceQuery.RemapObserved(layout, original, carrier, Expression.Property(original, name));
 
         var storage = layout.Fields.Single(field => field.Origin.Name == nameof(PrincipalBase.StorageId))
             .Carrier;
@@ -122,11 +118,7 @@ public sealed partial class GraphObservedProjectionTests
 
         return MySqlGraphSourceQuery.Where(
             query,
-            Expression.Lambda(
-                MySqlGraphSourceQuery.Any(
-                    ordinary,
-                    Expression.Lambda(same, principal)),
-                carrier));
+            Expression.Lambda(MySqlGraphSourceQuery.Any(ordinary, Expression.Lambda(same, principal)), carrier));
     }
 
     private async Task<NativeDatabase> CreateAsync(
@@ -206,6 +198,16 @@ public sealed partial class GraphObservedProjectionTests
             .Property(value => value.Id)
             .ValueGeneratedNever();
 
+        ConfigurePrincipals(model);
+        ConfigureRelationships(model);
+        ConfigureAliasRelationships(model);
+        ConfigureGraph(model);
+    }
+
+    private static void ConfigurePrincipals(
+        ModelBuilder model
+    )
+    {
         var principal = model.Entity<PrincipalBase>();
         principal
             .ToTable("ObservedPrincipals")
@@ -247,7 +249,12 @@ public sealed partial class GraphObservedProjectionTests
             .Property(value => value.DecodedCode)
             .HasColumnName("Code")
             .HasConversion(new ValueConverter<long, long>(value => value - 1000L, value => value + 1000L));
+    }
 
+    private static void ConfigureRelationships(
+        ModelBuilder model
+    )
+    {
         var edge = model.Entity<Relationship>();
         edge
             .ToTable("ObservedRelationships")
@@ -295,7 +302,12 @@ public sealed partial class GraphObservedProjectionTests
                 value.Alternate,
             })
             .OnDelete(DeleteBehavior.Restrict);
+    }
 
+    private static void ConfigureAliasRelationships(
+        ModelBuilder model
+    )
+    {
         var alias = model.Entity<AliasRelationship>();
         alias
             .ToTable("ObservedAliasRelationships")
@@ -343,7 +355,12 @@ public sealed partial class GraphObservedProjectionTests
                 value.Alternate,
             })
             .OnDelete(DeleteBehavior.Restrict);
+    }
 
+    private static void ConfigureGraph(
+        ModelBuilder model
+    )
+    {
         var key = GraphKey.Components(
             (CanonicalKey value) => new CanonicalKey(value.Family, value.Id, value.Tag),
             value => new CanonicalKey(value.Family, value.Id, value.Tag));

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphCanonicalPrincipalProofTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Rejects a lost original ordinary header even when canonical scalar presence is genuinely zero.
     /// </summary>
@@ -60,10 +62,7 @@ public sealed partial class GraphCanonicalPrincipalProofTests
         // Act
         if (loseHeader)
         {
-            await ExecuteAsync(
-                context,
-                "UPDATE `CanonicalOwners` SET `Enabled`=0 WHERE `Id`=7",
-                cancellationToken);
+            await ExecuteAsync(context, "UPDATE `CanonicalOwners` SET `Enabled`=0 WHERE `Id`=7", cancellationToken);
         }
 
         var actualRevision = await ScalarAsync(
@@ -164,6 +163,8 @@ public sealed partial class GraphCanonicalPrincipalProofTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Requires original headers and P even when the actual principal EF population is empty.</summary>
     [Theory]
     [MemberData(nameof(StaleCases))]
@@ -223,8 +224,7 @@ public sealed partial class GraphCanonicalPrincipalProofTests
 
         // Act
         await ExecuteAsync(context, sql, cancellationToken);
-        var failure = await Record.ExceptionAsync(async () =>
-            escaped = await current.ReadAsync(2, cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => escaped = await current.ReadAsync(2, cancellationToken));
 
         escaped?.Dispose();
 
@@ -239,8 +239,7 @@ public sealed partial class GraphCanonicalPrincipalProofTests
         // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         await frame.CompensateAsync(
-            failure
-            ?? throw new InvalidOperationException("The stale canonical proof was accepted."),
+            failure ?? throw new InvalidOperationException("The stale canonical proof was accepted."),
             cancellationToken);
 
         // WHY: The Act phase deliberately closes guard and frame before var restored = await ScalarAsync( and the

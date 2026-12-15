@@ -106,6 +106,8 @@ public sealed partial class GraphHostAuxiliaryParticipationTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Reads every ordinary parent candidate through exception, rule and graph-scoped node membership.
     /// </summary>
@@ -221,6 +223,8 @@ public sealed partial class GraphHostAuxiliaryParticipationTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Includes an unscoped duration row only through its ordinary graph-scoped named edge.</summary>
     [Theory]
     [MemberData(nameof(DurationCases))]

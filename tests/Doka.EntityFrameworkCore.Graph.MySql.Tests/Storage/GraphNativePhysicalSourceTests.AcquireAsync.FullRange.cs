@@ -124,8 +124,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             using var cursor = range.OpenCursor([code]);
             using var page = await cursor.ReadAsync(1, cancellationToken);
             actual = Assert.IsType<NativeCode>(
-                (page ?? throw new InvalidOperationException("No native row."))
-                .Value(0, code));
+                (page ?? throw new InvalidOperationException("No native row.")).Value(0, code));
         });
 
         if (failure is null)
@@ -138,29 +137,7 @@ public sealed partial class GraphNativePhysicalSourceTests
         }
 
         // Assert
-        Assert.Equal(
-            pageBoundary && !payloadOnly && mode is "wrap"
-                ? 2
-                : 1,
-            callback.Calls);
-
-        Assert.Equal(
-            pageBoundary && !payloadOnly
-                ? 1
-                : 0,
-            callback.MaximumCalls);
-
-        Assert.Equal(
-            pageBoundary && (payloadOnly || mode is "wrap")
-                ? 1
-                : 0,
-            callback.PayloadCalls);
-
-        Assert.Equal(
-            pageBoundary
-                ? 0
-                : 1,
-            callback.RangeCalls);
+        AssertCallbackCounts(callback, mode, pageBoundary, payloadOnly);
 
         Assert.Equal(0, callback.ManagedReads);
         Assert.Equal(0L, execution.RetainedRecords);
@@ -184,6 +161,38 @@ public sealed partial class GraphNativePhysicalSourceTests
             Assert.Null(actual);
             Assert.Equal(pageBoundary, boundary.HasQualifiedRollbackMarker);
         }
+    }
+
+    private static void AssertCallbackCounts(
+        ReaderFault callback,
+        string mode,
+        bool pageBoundary,
+        bool payloadOnly
+    )
+    {
+        Assert.Equal(
+            pageBoundary && !payloadOnly && mode is "wrap"
+                ? 2
+                : 1,
+            callback.Calls);
+
+        Assert.Equal(
+            pageBoundary && !payloadOnly
+                ? 1
+                : 0,
+            callback.MaximumCalls);
+
+        Assert.Equal(
+            pageBoundary && (payloadOnly || mode is "wrap")
+                ? 1
+                : 0,
+            callback.PayloadCalls);
+
+        Assert.Equal(
+            pageBoundary
+                ? 0
+                : 1,
+            callback.RangeCalls);
     }
 
     /// <summary>Rejects actual final native parameter redirection before an empty prefix can gain authority.</summary>
@@ -291,8 +300,11 @@ public sealed partial class GraphNativePhysicalSourceTests
                 : null,
         };
 
-        var execution =
-            new GraphExecutionScope(limits, clock, observations: null, cancellationToken: cancellationToken);
+        var execution = new GraphExecutionScope(
+            limits,
+            clock,
+            observations: null,
+            cancellationToken: cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
         await using var frame = await OpenAsync(context, execution, boundary, cancellationToken);

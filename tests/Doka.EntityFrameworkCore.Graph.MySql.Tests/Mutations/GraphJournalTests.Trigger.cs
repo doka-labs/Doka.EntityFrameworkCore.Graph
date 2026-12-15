@@ -92,8 +92,7 @@ public sealed partial class GraphJournalTests
 
         var events = await host
             .Database
-            .SqlQueryRaw<string>(
-                "SELECT CONCAT(kind, new_source, new_target) AS Value FROM doka_graph_changes")
+            .SqlQueryRaw<string>("SELECT CONCAT(kind, new_source, new_target) AS Value FROM doka_graph_changes")
             .ToArrayAsync(cancellationToken);
 
         // Assert
@@ -164,9 +163,11 @@ public sealed partial class GraphJournalTests
                 result.ReadAsync,
                 cancellationToken);
 
+        var journalRows = await JournalRowsAsync(host, cancellationToken);
+
         // Assert
         Assert.Equal(1, captures);
-        Assert.Equal(0, await JournalRowsAsync(host, cancellationToken));
+        Assert.Equal(0, journalRows);
     }
 
     [Theory(SkipTestWithoutData = true)]

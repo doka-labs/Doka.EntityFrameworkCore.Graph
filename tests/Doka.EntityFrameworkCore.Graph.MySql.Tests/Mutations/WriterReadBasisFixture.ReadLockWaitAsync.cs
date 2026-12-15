@@ -33,8 +33,11 @@ internal sealed partial class WriterReadBasisFixture
 
         return await MySqlTestSessionFacts.ReadLockObservationAsync(
             gate,
-            currentCancellationToken =>
-                ReadLockWaitCoreAsync(observer, waitingThreadId, blockingThreadId, currentCancellationToken),
+            currentCancellationToken => ReadLockWaitCoreAsync(
+                observer,
+                waitingThreadId,
+                blockingThreadId,
+                currentCancellationToken),
             cancellationToken);
     }
 
@@ -195,71 +198,15 @@ internal sealed partial class WriterReadBasisFixture
     {
         await using var context = CreateContext();
         await context.Database.EnsureCreatedAsync(cancellationToken);
-        var rows = new[]
-        {
-            new WriterReadNode
-            {
-                StorageId = 101,
-                GraphId = 7,
-                PublicId = PrimaryNodeId,
-                TenantId = 1,
-                Enabled = true,
-                Version = 1,
-                Payload = "before",
-            },
-            new WriterReadNode
-            {
-                StorageId = 102,
-                GraphId = 7,
-                PublicId = SecondaryNodeId,
-                TenantId = 1,
-                Enabled = true,
-                Version = 1,
-                Payload = "second-before",
-            },
-            new WriterReadNode
-            {
-                StorageId = 103,
-                GraphId = 7,
-                PublicId = DisabledNodeId,
-                TenantId = 1,
-                Enabled = false,
-                Version = 1,
-                Payload = "disabled-before",
-            },
-            new WriterReadNode
-            {
-                StorageId = 104,
-                GraphId = 7,
-                PublicId = DeletedNodeId,
-                TenantId = 1,
-                Enabled = true,
-                Deleted = true,
-                Version = 1,
-                Payload = "deleted-before",
-            },
-            new WriterReadNode
-            {
-                StorageId = 105,
-                GraphId = 7,
-                PublicId = OtherTenantNodeId,
-                TenantId = 2,
-                Enabled = true,
-                Version = 1,
-                Payload = "tenant-two-before",
-            },
-            new WriterReadNode
-            {
-                StorageId = 801,
-                GraphId = 8,
-                PublicId = PrimaryNodeId,
-                TenantId = 1,
-                Enabled = true,
-                Version = 1,
-                Payload = "other-scope",
-            },
-        };
+        AddSeedRows(context);
+        await context.SaveChangesAsync(cancellationToken);
+    }
 
+    private static void AddSeedRows(
+        WriterReadBasisContext context
+    )
+    {
+        var rows = SeedNodes();
         context.Nodes.AddRange(rows);
 
         foreach (var row in rows)
@@ -327,9 +274,72 @@ internal sealed partial class WriterReadBasisFixture
                 Id = 2,
                 Value = "barrier-before",
             });
-
-        await context.SaveChangesAsync(cancellationToken);
     }
+
+    private static WriterReadNode[] SeedNodes() =>
+    [
+        new()
+        {
+            StorageId = 101,
+            GraphId = 7,
+            PublicId = PrimaryNodeId,
+            TenantId = 1,
+            Enabled = true,
+            Version = 1,
+            Payload = "before",
+        },
+        new()
+        {
+            StorageId = 102,
+            GraphId = 7,
+            PublicId = SecondaryNodeId,
+            TenantId = 1,
+            Enabled = true,
+            Version = 1,
+            Payload = "second-before",
+        },
+        new()
+        {
+            StorageId = 103,
+            GraphId = 7,
+            PublicId = DisabledNodeId,
+            TenantId = 1,
+            Enabled = false,
+            Version = 1,
+            Payload = "disabled-before",
+        },
+        new()
+        {
+            StorageId = 104,
+            GraphId = 7,
+            PublicId = DeletedNodeId,
+            TenantId = 1,
+            Enabled = true,
+            Deleted = true,
+            Version = 1,
+            Payload = "deleted-before",
+        },
+        new()
+        {
+            StorageId = 105,
+            GraphId = 7,
+            PublicId = OtherTenantNodeId,
+            TenantId = 2,
+            Enabled = true,
+            Version = 1,
+            Payload = "tenant-two-before",
+        },
+        new()
+        {
+            StorageId = 801,
+            GraphId = 8,
+            PublicId = PrimaryNodeId,
+            TenantId = 1,
+            Enabled = true,
+            Version = 1,
+            Payload = "other-scope",
+        },
+    ];
 
     private static DbCommand NodeCommand(
         WriterReadBasisContext context,

@@ -25,32 +25,15 @@ public sealed class ProviderResultBasisConverterTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         var commands = new OrderCommandProbe();
-        await using var host = database.CreateContext<ConvertedBasisContext>(options => new ConvertedBasisContext(
-            new DbContextOptionsBuilder<ConvertedBasisContext>(options).AddInterceptors(commands)
-                .Options));
+        await using var host = CreateProbedHost(database, commands);
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        host.AddRange(
-            new ConvertedBasisNode
-            {
-                StorageId = 1,
-                Code = 1,
-            },
-            new ConvertedBasisNode
-            {
-                StorageId = 2,
-                Code = 2,
-            },
-            new ConvertedBasisNode
-            {
-                StorageId = 3,
-                Code = 3,
-            });
-
+        AddConvertedNodes(host);
         await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var query = host
             .Graph<ConvertedBasisGraph>()
@@ -59,7 +42,8 @@ public sealed class ProviderResultBasisConverterTests
             .WithQueryOptions(
                 new GraphQueryOptions
                 {
-                    Algorithms = new GraphAlgorithmOptions { ResultBasisStrategy = GraphResultBasisStrategy.Shared },
+                    Algorithms =
+                        new GraphAlgorithmOptions { ResultBasisStrategy = GraphResultBasisStrategy.Shared },
                 })
             .Nodes
             .Select(node => node.Key);
@@ -78,8 +62,7 @@ public sealed class ProviderResultBasisConverterTests
         // Act
         var native = await host
             .Database
-            .SqlQueryRaw<long>(
-                "SELECT \"StorageId\" AS \"Value\" FROM \"ConvertedBasisNodes\" ORDER BY \"Code\"")
+            .SqlQueryRaw<long>("SELECT \"StorageId\" AS \"Value\" FROM \"ConvertedBasisNodes\" ORDER BY \"Code\"")
             .ToArrayAsync(cancellationToken);
 
         var ordinary = await host
@@ -99,26 +82,10 @@ public sealed class ProviderResultBasisConverterTests
             cancellationToken);
 
         var previous = await query.ToPageAsync(
-            new GraphPageRequest.Seek(
-                second.Before,
-                SeekDirection.Backward,
-                1),
+            new GraphPageRequest.Seek(second.Before, SeekDirection.Backward, 1),
             cancellationToken);
 
-        _output.WriteLine(
-            "CONVERTED_BASIS_NATIVE_ORDER "
-            + JsonSerializer.Serialize(
-                new
-                {
-                    Target = target,
-                    Native = native,
-                    Ordinary = ordinary,
-                    Direct = direct.Items,
-                    Shared = first.Items,
-                    OrderedCommands = commands.Commands.Where(text => text.Contains(
-                        "ORDER BY",
-                        StringComparison.Ordinal)),
-                }));
+        WriteNativeOrder(target, native, ordinary, direct.Items, first.Items, commands);
 
         // Assert
         Assert.Equal(expected.Select(value => (long)value), native);
@@ -145,27 +112,12 @@ public sealed class ProviderResultBasisConverterTests
             database.CreateContext<ConvertedBasisContext>(options => new ConvertedBasisContext(options));
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        host.AddRange(
-            new ConvertedBasisNode
-            {
-                StorageId = 1,
-                Code = 1,
-            },
-            new ConvertedBasisNode
-            {
-                StorageId = 2,
-                Code = 2,
-            },
-            new ConvertedBasisNode
-            {
-                StorageId = 3,
-                Code = 3,
-            });
-
+        AddConvertedNodes(host);
         await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var query = host
             .Graph<NonkeyBasisGraph>()
@@ -184,17 +136,11 @@ public sealed class ProviderResultBasisConverterTests
 
         var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1, true), cancellationToken);
         var second = await query.ToPageAsync(
-            new GraphPageRequest.Seek(
-                first.After,
-                SeekDirection.Forward,
-                1),
+            new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 1),
             cancellationToken);
 
         var previous = await query.ToPageAsync(
-            new GraphPageRequest.Seek(
-                second.Before,
-                SeekDirection.Backward,
-                1),
+            new GraphPageRequest.Seek(second.Before, SeekDirection.Backward, 1),
             cancellationToken);
 
         // Assert
@@ -206,17 +152,63 @@ public sealed class ProviderResultBasisConverterTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
+    private static ConvertedBasisContext CreateProbedHost(
+        ProviderDatabase database,
+        OrderCommandProbe commands
+    ) => database.CreateContext<ConvertedBasisContext>(options => new ConvertedBasisContext(
+        new DbContextOptionsBuilder<ConvertedBasisContext>(options).AddInterceptors(commands)
+            .Options));
+
+    /// <summary>Adds three nodes whose numeric codes map to the mixed-case texts a, B and c.</summary>
+    private static void AddConvertedNodes(
+        ConvertedBasisContext host
+    ) => host.AddRange(
+        new ConvertedBasisNode
+        {
+            StorageId = 1,
+            Code = 1,
+        },
+        new ConvertedBasisNode
+        {
+            StorageId = 2,
+            Code = 2,
+        },
+        new ConvertedBasisNode
+        {
+            StorageId = 3,
+            Code = 3,
+        });
+
+    private void WriteNativeOrder(
+        string target,
+        long[] native,
+        int[] ordinary,
+        IReadOnlyList<int> direct,
+        IReadOnlyList<int> shared,
+        OrderCommandProbe commands
+    ) => _output.WriteLine(
+        "CONVERTED_BASIS_NATIVE_ORDER "
+        + JsonSerializer.Serialize(
+            new
+            {
+                Target = target,
+                Native = native,
+                Ordinary = ordinary,
+                Direct = direct,
+                Shared = shared,
+                OrderedCommands = commands.Commands.Where(text => text.Contains("ORDER BY", StringComparison.Ordinal)),
+            }));
+
     private sealed class OrderCommandProbe : DbCommandInterceptor
     {
         internal List<string> Commands { get; } = [];
 
-        public override ValueTask<InterceptionResult<DbDataReader>>
-            ReaderExecutingAsync(
-                DbCommand command,
-                CommandEventData data,
-                InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken = default
-            )
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData data,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
         {
             Commands.Add(command.CommandText);
 
@@ -229,11 +221,18 @@ public sealed class ProviderResultBasisConverterTests
     {
         public ConvertedBasisContext(
             DbContextOptions<ConvertedBasisContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         /// <inheritdoc />
         protected override void OnModelCreating(
+            ModelBuilder modelBuilder
+        )
+        {
+            ConfigureRows(modelBuilder);
+            ConfigureGraphs(modelBuilder);
+        }
+
+        private void ConfigureRows(
             ModelBuilder modelBuilder
         )
         {
@@ -316,7 +315,12 @@ public sealed class ProviderResultBasisConverterTests
                     .Property(row => row.Target)
                     .UseCollation(collation);
             }
+        }
 
+        private static void ConfigureGraphs(
+            ModelBuilder modelBuilder
+        )
+        {
             modelBuilder.HasGraph<ConvertedBasisGraph>(graph =>
             {
                 graph

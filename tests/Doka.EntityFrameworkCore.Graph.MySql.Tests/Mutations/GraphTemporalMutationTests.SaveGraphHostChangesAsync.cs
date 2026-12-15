@@ -24,9 +24,6 @@ public sealed partial class GraphTemporalMutationTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => context.SaveGraphHostChangesAsync(
-
-            // WHY: The awaited mutation or Host-save operation finishes its callback before this context is disposed.
-            // ReSharper disable once AccessToDisposedClosure
             context.SaveChangesAsync,
             cancellationToken));
 
@@ -68,9 +65,6 @@ public sealed partial class GraphTemporalMutationTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => context.SaveGraphHostChangesAsync(
-
-            // WHY: The awaited mutation or Host-save operation finishes its callback before this context is disposed.
-            // ReSharper disable once AccessToDisposedClosure
             context.SaveChangesAsync,
             cancellationToken));
 

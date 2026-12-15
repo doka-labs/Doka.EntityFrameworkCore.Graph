@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphTypedPointReaderOwnershipTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rechecks exact source-row owners after genuine native callbacks.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]

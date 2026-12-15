@@ -2,6 +2,15 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed partial class GraphHostProofModelIndexTests
 {
+    private const string InventoryPrefix = "AddAnnotation(\"Doka:Graph:KnownAccessTypes\",";
+    private const string EntryPrefix = "AddAnnotation(\"Doka:Graph:KnownAccessTypes:1\",";
+
+    private const string SelectedAccessSource = "typeof(global::Doka.EntityFrameworkCore.Graph.Tests."
+        + "GraphHostProofModelIndexTests.SelectedGraph)";
+
+    private const string ForeignAccessSource = "typeof(global::Doka.EntityFrameworkCore.Graph.Tests."
+        + "GraphHostProofModelIndexTests.ForeignGraph)";
+
     private static MappingContext CreateChar36Context(
         OfflineModelFixture fixture,
         bool installed,
@@ -134,16 +143,16 @@ public sealed partial class GraphHostProofModelIndexTests
         GraphHostProofModelIndex index
     ) => index
         .Entities
-        .SelectMany(entity =>
-            entity.Properties.Select(property => entity.Metadata.Name
-                + ":"
-                + property.Metadata.DeclaringType.Name
-                + ":"
-                + property.Metadata.Name
-                + ":"
-                + property.OutputRoles
-                + ":"
-                + property.SnapshotComparer.Type))
+        .SelectMany(entity => entity.Properties.Select(property
+            => entity.Metadata.Name
+            + ":"
+            + property.Metadata.DeclaringType.Name
+            + ":"
+            + property.Metadata.Name
+            + ":"
+            + property.OutputRoles
+            + ":"
+            + property.SnapshotComparer.Type))
         .Prepend(string.Join(",", index.Definitions.Select(definition => definition.AccessType.FullName)))
         .Order(StringComparer.Ordinal)
 
@@ -156,20 +165,18 @@ public sealed partial class GraphHostProofModelIndexTests
         IModel model,
         IServiceProvider services,
         string fault
+    ) => CorruptInventoryEntry(sources, fault)
+        ?? CorruptInventoryAnnotations(sources, fault) ?? CorruptManifest(sources, model, services, fault);
+
+    private static Dictionary<string, string>? CorruptInventoryEntry(
+        Dictionary<string, string> sources,
+        string fault
     )
     {
-        const string inventoryPrefix = "AddAnnotation(\"Doka:Graph:KnownAccessTypes\",";
-        const string entryPrefix = "AddAnnotation(\"Doka:Graph:KnownAccessTypes:1\",";
-        const string? selected = "typeof(global::Doka.EntityFrameworkCore.Graph.Tests."
-            + "GraphHostProofModelIndexTests.SelectedGraph)";
-
-        const string? foreign = "typeof(global::Doka.EntityFrameworkCore.Graph.Tests."
-            + "GraphHostProofModelIndexTests.ForeignGraph)";
-
         var replacement = fault switch
         {
-            "duplicate-inventory" => selected,
-            "foreign-inventory" => foreign,
+            "duplicate-inventory" => SelectedAccessSource,
+            "foreign-inventory" => ForeignAccessSource,
             "invalid-access" => "typeof(string)",
             "null-access" => "null",
             "wrong-entry-type" => "\"wrong\"",
@@ -185,11 +192,19 @@ public sealed partial class GraphHostProofModelIndexTests
             return sources.ToDictionary(
                 pair => pair.Key,
                 pair => pair.Value.Replace(
-                    entryPrefix,
-                    entryPrefix + replacement + ");\n            AddAnnotation(\"Doka:Graph:IgnoredInventory:1\",",
+                    EntryPrefix,
+                    EntryPrefix + replacement + ");\n            AddAnnotation(\"Doka:Graph:IgnoredInventory:1\",",
                     StringComparison.Ordinal));
         }
 
+        return null;
+    }
+
+    private static Dictionary<string, string>? CorruptInventoryAnnotations(
+        Dictionary<string, string> sources,
+        string fault
+    )
+    {
         if (fault is "wrong-inventory-type" or "inventory-count")
         {
             var value = fault is "wrong-inventory-type"
@@ -199,8 +214,8 @@ public sealed partial class GraphHostProofModelIndexTests
             return sources.ToDictionary(
                 pair => pair.Key,
                 pair => pair.Value.Replace(
-                    inventoryPrefix,
-                    inventoryPrefix + value + ");\n            AddAnnotation(\"Doka:Graph:IgnoredInventory\",",
+                    InventoryPrefix,
+                    InventoryPrefix + value + ");\n            AddAnnotation(\"Doka:Graph:IgnoredInventory\",",
                     StringComparison.Ordinal));
         }
 
@@ -227,11 +242,11 @@ public sealed partial class GraphHostProofModelIndexTests
             return sources.ToDictionary(
                 pair => pair.Key,
                 pair => pair.Value.Replace(
-                    inventoryPrefix,
+                    InventoryPrefix,
                     "AddAnnotation(\"Doka:Graph:KnownAccessTypes:2\", "
-                    + foreign
+                    + ForeignAccessSource
                     + ");\n            "
-                    + inventoryPrefix,
+                    + InventoryPrefix,
                     StringComparison.Ordinal));
         }
 
@@ -242,12 +257,22 @@ public sealed partial class GraphHostProofModelIndexTests
                 pair => pair
                     .Value
                     .Replace(
-                        inventoryPrefix,
+                        InventoryPrefix,
                         "AddAnnotation(\"Doka:Graph:IgnoredInventory\",",
                         StringComparison.Ordinal)
                     .Replace("\"Doka:Graph:Manifest\"", "\"Doka:Graph:IgnoredManifest\"", StringComparison.Ordinal));
         }
 
+        return null;
+    }
+
+    private static Dictionary<string, string> CorruptManifest(
+        Dictionary<string, string> sources,
+        IModel model,
+        IServiceProvider services,
+        string fault
+    )
+    {
         var manifest = (string)model.FindAnnotation(GraphManifest.AnnotationName)!.Value!;
         var helper = services.GetRequiredService<ICSharpHelper>();
         var original = helper.Literal(manifest);
@@ -294,6 +319,17 @@ public sealed partial class GraphHostProofModelIndexTests
         bool hostNodes = false,
         bool shared = false,
         int payloadLength = 16
+    )
+    {
+        ConfigureProofTables(model, payloadLength);
+        ConfigureProofDetails(model, shared);
+        Declare<SelectedGraph>(model, mode, hostNodes);
+        Declare<UnselectedGraph>(model, "none", hostNodes);
+    }
+
+    private static void ConfigureProofTables(
+        ModelBuilder model,
+        int payloadLength
     )
     {
         model
@@ -361,7 +397,13 @@ public sealed partial class GraphHostProofModelIndexTests
             .WithMany()
             .HasForeignKey(row => row.ToStorageId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
 
+    private static void ConfigureProofDetails(
+        ModelBuilder model,
+        bool shared
+    )
+    {
         if (shared)
         {
             model
@@ -390,8 +432,5 @@ public sealed partial class GraphHostProofModelIndexTests
                 .Entity<ProofNode>()
                 .Ignore(row => row.Details);
         }
-
-        Declare<SelectedGraph>(model, mode, hostNodes);
-        Declare<UnselectedGraph>(model, "none", hostNodes);
     }
 }

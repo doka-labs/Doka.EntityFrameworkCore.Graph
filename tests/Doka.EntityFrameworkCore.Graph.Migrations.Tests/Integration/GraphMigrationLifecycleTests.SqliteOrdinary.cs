@@ -36,6 +36,11 @@ public sealed partial class GraphMigrationLifecycleTests
         // Act
         await database.MigrateAsync(current, cancellationToken);
         var reappliedReached = await database.ReadGraphTargetCountAsync(current, cancellationToken);
+        var reappliedData = await database.ReadDataAsync(cancellationToken);
+        var reappliedCatalog = await database.ReadCatalogAsync(cancellationToken);
+        var reappliedHistory = await database.ReadHistoryAsync(cancellationToken);
+        await using var context = database.CreateContext(current.Stage, current.Assembly);
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
         Assert.Equal(1L, reached);
@@ -43,13 +48,12 @@ public sealed partial class GraphMigrationLifecycleTests
         Assert.Equal(data, downData);
         Assert.Equal(parentCatalog, downCatalog);
         Assert.Equal(parents.MigrationIds, downHistory);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(currentCatalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(current.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(data, reappliedData);
+        Assert.Equal(currentCatalog, reappliedCatalog);
+        Assert.Equal(current.MigrationIds, reappliedHistory);
         AssertNonAdjacencyGraphCatalog(currentCatalog);
-        await using var context = database.CreateContext(current.Stage, current.Assembly);
         AssertHostParentKeys(context);
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.False(hasPendingModelChanges);
     }
 
     /// <summary>Retires ordinary SQLite Graph metadata while preserving the prepared host.</summary>
@@ -86,16 +90,20 @@ public sealed partial class GraphMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(retired, cancellationToken);
+        var dataAfterRetirement = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterRetirement = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterRetirement = await database.ReadHistoryAsync(cancellationToken);
+        await using var context = database.CreateContext(retired.Stage, retired.Assembly);
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
         Assert.Equal(1L, reached);
         AssertNonAdjacencyGraphCatalog(currentCatalog);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(parentCatalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(retired.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        await using var context = database.CreateContext(retired.Stage, retired.Assembly);
+        Assert.Equal(data, dataAfterRetirement);
+        Assert.Equal(parentCatalog, catalogAfterRetirement);
+        Assert.Equal(retired.MigrationIds, historyAfterRetirement);
         AssertHostParentKeys(context);
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.False(hasPendingModelChanges);
     }
 
     private static void AssertNonAdjacencyGraphCatalog(

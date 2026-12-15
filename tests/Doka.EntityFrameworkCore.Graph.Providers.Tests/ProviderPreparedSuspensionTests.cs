@@ -95,6 +95,8 @@ public sealed class ProviderPreparedSuspensionTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Validates before state once, rejects corruption before callbacks, and preserves rollback.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Cases))]
@@ -107,9 +109,7 @@ public sealed class ProviderPreparedSuspensionTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         var probe = new SourceScanProbe();
-        await using var host = database.CreateContext<PreparedContext>(options => new PreparedContext(
-            new DbContextOptionsBuilder<PreparedContext>(options).AddInterceptors(probe)
-                .Options));
+        await using var host = CreateProbedHost(database, probe);
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
@@ -124,15 +124,7 @@ public sealed class ProviderPreparedSuspensionTests
             });
 
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
-        host.AddRange(new Node { Id = 1 }, new Node { Id = 2 }, new Node { Id = 3 });
-        host.Add(
-            new Edge
-            {
-                Id = 11,
-                Source = 1,
-                Target = 2,
-            });
-
+        AddEdgeAndIsolatedNode(host);
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var instance = await host
@@ -145,8 +137,9 @@ public sealed class ProviderPreparedSuspensionTests
 
         if (scenario == "invalid-before")
         {
-            var removed =
-                await host.Database.ExecuteSqlRawAsync("DELETE FROM \"PreparedAdjacencyMultiArc\"", cancellationToken);
+            var removed = await host.Database.ExecuteSqlRawAsync(
+                "DELETE FROM \"PreparedAdjacencyMultiArc\"",
+                cancellationToken);
 
             if (removed != 1)
             {
@@ -216,6 +209,48 @@ public sealed class ProviderPreparedSuspensionTests
                 : 1,
             revision);
 
+        AssertScenarioOutcome(
+            scenario,
+            callbacks,
+            failure,
+            marker,
+            saved,
+            report.IsValid,
+            reachable);
+    }
+
+    private static PreparedContext CreateProbedHost(
+        ProviderDatabase database,
+        SourceScanProbe probe
+    ) => database.CreateContext<PreparedContext>(options => new PreparedContext(
+        new DbContextOptionsBuilder<PreparedContext>(options).AddInterceptors(probe)
+            .Options));
+
+    /// <summary>Adds the edge 1 to 2 and the isolated node 3 to the already saved instance.</summary>
+    private static void AddEdgeAndIsolatedNode(
+        PreparedContext host
+    )
+    {
+        host.AddRange(new Node { Id = 1 }, new Node { Id = 2 }, new Node { Id = 3 });
+        host.Add(
+            new Edge
+            {
+                Id = 11,
+                Source = 1,
+                Target = 2,
+            });
+    }
+
+    private static void AssertScenarioOutcome(
+        string scenario,
+        int callbacks,
+        Exception? failure,
+        InvalidOperationException marker,
+        int saved,
+        bool valid,
+        bool reachable
+    )
+    {
         if (scenario == "invalid-before")
         {
             Assert.Equal(0, callbacks);
@@ -224,13 +259,13 @@ public sealed class ProviderPreparedSuspensionTests
                 Assert.IsType<GraphMutationRejectedException>(failure)
                     .Reason);
 
-            Assert.False(report.IsValid);
+            Assert.False(valid);
         }
         else if (scenario == "callback-failure")
         {
             Assert.Equal(1, callbacks);
             Assert.Same(marker, failure);
-            Assert.True(report.IsValid);
+            Assert.True(valid);
             Assert.True(reachable);
         }
         else
@@ -238,7 +273,7 @@ public sealed class ProviderPreparedSuspensionTests
             Assert.Equal(1, callbacks);
             Assert.Null(failure);
             Assert.Equal(1, saved);
-            Assert.True(report.IsValid);
+            Assert.True(valid);
             Assert.True(reachable);
         }
     }
@@ -253,8 +288,7 @@ public sealed class ProviderPreparedSuspensionTests
     {
         public PreparedContext(
             DbContextOptions<PreparedContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model
@@ -321,13 +355,12 @@ public sealed class ProviderPreparedSuspensionTests
         internal bool Enabled { get; set; }
         internal int FullNodePages { get; private set; }
 
-        public override ValueTask<InterceptionResult<DbDataReader>>
-            ReaderExecutingAsync(
-                DbCommand command,
-                CommandEventData data,
-                InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken = default
-            )
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData data,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
         {
             // WHY: This scoped fixture fits one native page. The full source query includes
             // only the graph domain; addressed physical/logical images also compare the node Id.

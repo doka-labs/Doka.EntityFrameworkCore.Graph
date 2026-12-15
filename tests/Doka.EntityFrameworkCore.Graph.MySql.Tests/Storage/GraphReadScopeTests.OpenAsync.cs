@@ -56,13 +56,13 @@ public sealed partial class GraphReadScopeTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphReadScope.OpenAsync(rejectedBinding, secondExecution, true, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await MySqlGraphReadScope.OpenAsync(rejectedBinding, secondExecution, true, cancellationToken));
 
         var rejectedCommands = database.Probe.Commands;
         var originalLeaseError = Record.Exception(() => held.Validate(cancellationToken));
-        var secondError = await Record.ExceptionAsync(async () =>
-            await MySqlGraphReadScope.OpenAsync(rejectedBinding, secondExecution, true, cancellationToken));
+        var secondError = await Record.ExceptionAsync(async ()
+            => await MySqlGraphReadScope.OpenAsync(rejectedBinding, secondExecution, true, cancellationToken));
 
         var repeatedCommands = database.Probe.Commands;
         await held.DisposeAsync();
@@ -76,16 +76,8 @@ public sealed partial class GraphReadScopeTests
             .ContainsNodeAsync(1, cancellationToken);
 
         // Assert
-        Assert.Equal(
-            GraphQueryFailureReason.OverlappingOperation,
-            Assert.IsType<GraphQueryException>(error)
-                .Reason);
-
-        Assert.Equal(
-            GraphQueryFailureReason.OverlappingOperation,
-            Assert.IsType<GraphQueryException>(secondError)
-                .Reason);
-
+        AssertOverlappingOperation(error);
+        AssertOverlappingOperation(secondError);
         Assert.Empty(rejectedCommands);
         Assert.Empty(repeatedCommands);
         Assert.Null(originalLeaseError);
@@ -93,9 +85,7 @@ public sealed partial class GraphReadScopeTests
         Assert.True(freshAnswer);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "SELECT VERSION()",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("SELECT VERSION()", StringComparison.Ordinal));
 
         Assert.Same(first.Database.GetDbConnection(), rejectedContext.Database.GetDbConnection());
         Assert.Equal(sharedConnection, !ReferenceEquals(first, rejectedContext));
@@ -107,4 +97,11 @@ public sealed partial class GraphReadScopeTests
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }
+
+    private static void AssertOverlappingOperation(
+        Exception? error
+    ) => Assert.Equal(
+        GraphQueryFailureReason.OverlappingOperation,
+        Assert.IsType<GraphQueryException>(error)
+            .Reason);
 }

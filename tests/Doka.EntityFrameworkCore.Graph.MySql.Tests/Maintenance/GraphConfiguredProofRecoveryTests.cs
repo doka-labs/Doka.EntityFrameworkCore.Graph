@@ -46,6 +46,8 @@ public sealed class GraphConfiguredProofRecoveryTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Observes missing, orphan and multiply claimed private owners while accepting nullable mapped values.
     /// </summary>
@@ -143,6 +145,21 @@ public sealed class GraphConfiguredProofRecoveryTests
                 new GraphValidationOptions { Areas = GraphValidationAreas.VersionProofs },
                 cancellationToken);
 
+        var unversionedNodes = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `RecoveryNodes` WHERE `Revision` IS NULL OR `Revision`=0",
+            cancellationToken);
+
+        var instanceProofRows = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `RecoveryInstanceProofs`",
+            cancellationToken);
+
+        var edgeProofRows = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `RecoveryEdgeProofs`",
+            cancellationToken);
+
         // Assert
         Assert.Equal(GraphValidationAreas.VersionProofs, report.ValidatedAreas);
         Assert.Equal(
@@ -154,31 +171,21 @@ public sealed class GraphConfiguredProofRecoveryTests
         Assert.All(report.Findings, finding => Assert.Equal(GraphValidationCode.VersionProof, finding.Code));
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                s_expectedStringRecoveryNodesRecoveryEdgesRecoveryInstanceProofsRecoveryEdgeProof.Any(table =>
-                    command.Sql.StartsWith($$"""INSERT INTO `{{table}}`""", StringComparison.Ordinal)
-                    || command.Sql.StartsWith($$"""UPDATE `{{table}}`""", StringComparison.Ordinal)
-                    || command.Sql.StartsWith($$"""DELETE FROM `{{table}}`""", StringComparison.Ordinal)));
+            command => s_expectedStringRecoveryNodesRecoveryEdgesRecoveryInstanceProofsRecoveryEdgeProof.Any(table
+                => command.Sql.StartsWith($$"""INSERT INTO `{{table}}`""", StringComparison.Ordinal)
+                || command.Sql.StartsWith($$"""UPDATE `{{table}}`""", StringComparison.Ordinal)
+                || command.Sql.StartsWith($$"""DELETE FROM `{{table}}`""", StringComparison.Ordinal)));
 
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
-        Assert.Equal(
-            2L,
-            await MaintenanceFixture.ScalarAsync(
-                context,
-                "SELECT COUNT(*) FROM `RecoveryNodes` WHERE `Revision` IS NULL OR `Revision`=0",
-                cancellationToken));
-
+        Assert.Equal(2L, unversionedNodes);
         Assert.Equal(
             scenario is "missing-instance"
                 ? 0L
                 : 1L,
-            await MaintenanceFixture.ScalarAsync(
-                context,
-                "SELECT COUNT(*) FROM `RecoveryInstanceProofs`",
-                cancellationToken));
+            instanceProofRows);
 
         Assert.Equal(
             scenario switch
@@ -187,10 +194,7 @@ public sealed class GraphConfiguredProofRecoveryTests
                 "orphan" or "duplicate" => 2L,
                 _ => 1L,
             },
-            await MaintenanceFixture.ScalarAsync(
-                context,
-                "SELECT COUNT(*) FROM `RecoveryEdgeProofs`",
-                cancellationToken));
+            edgeProofRows);
     }
 
     private static async Task InsertProofAsync(
@@ -214,10 +218,11 @@ public sealed class GraphConfiguredProofRecoveryTests
                 origin switch
                 {
                     GraphPrivateProofSchema.GraphOrigin => 7L,
-                    GraphPrivateProofSchema.EndpointOrigin endpoint =>
-                        ReferenceEquals(endpoint.Key, binding.Owner!.SourceKey)
-                            ? from
-                            : to,
+                    GraphPrivateProofSchema.EndpointOrigin endpoint => ReferenceEquals(
+                        endpoint.Key,
+                        binding.Owner!.SourceKey)
+                        ? from
+                        : to,
                     GraphPrivateProofSchema.LiteralOrigin literal => literal.Literal.Value,
                     _ => throw new InvalidOperationException("The direct fixture lost its declared address origin."),
                 });

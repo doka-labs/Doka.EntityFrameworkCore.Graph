@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterProtectionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Separates compatible barriers and exclusive contention while retaining an old RR view.</summary>
     [Theory]
     [MemberData(nameof(BooleanCases))]
@@ -25,8 +27,7 @@ public sealed partial class GraphWriterProtectionTests
             .Sentinels
             .Where(row => row.Id == 1)
             .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Value, "host-barrier-pending"),
+                update => update.SetProperty(row => row.Value, "host-barrier-pending"),
                 cancellationToken);
 
         await holder.CreateSavepointAsync("graph_barrier", cancellationToken);
@@ -147,11 +148,7 @@ public sealed partial class GraphWriterProtectionTests
 
         if (exclusive)
         {
-            AssertPhysicalWait(
-                Assert.IsType<WriterLockWaitObservation>(wait),
-                before,
-                writerFacts,
-                "WriterSentinels");
+            AssertPhysicalWait(Assert.IsType<WriterLockWaitObservation>(wait), before, writerFacts, "WriterSentinels");
         }
         else
         {

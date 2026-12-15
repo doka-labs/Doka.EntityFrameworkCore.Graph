@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Constant exclusive output keeps existing-row and absent-scope barriers while disjoint scope writes proceed.
     /// </summary>
@@ -104,6 +106,18 @@ public sealed partial class GraphGuardCoverageTests
 
         Assert.Null(disjoint);
         Assert.Null(released);
+        AssertDrainProjection(projection, table, wideReference);
+        Assert.Equal(0L, retained);
+        Assert.False(boundary.EffectsMayHaveDispatched);
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static void AssertDrainProjection(
+        DrainProjection projection,
+        MySqlGraphMutationTable table,
+        bool wideReference
+    )
+    {
         Assert.Equal(
             wideReference
                 ? table.Properties.Length
@@ -122,8 +136,5 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(4, projection.RowsRead);
         Assert.Contains(" FORCE INDEX (", projection.Sql, StringComparison.Ordinal);
         Assert.EndsWith(" FOR UPDATE", projection.Sql, StringComparison.Ordinal);
-        Assert.Equal(0L, retained);
-        Assert.False(boundary.EffectsMayHaveDispatched);
-        Assert.Equal(0, database.Probe.OpenReaders);
     }
 }

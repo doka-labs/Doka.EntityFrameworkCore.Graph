@@ -25,6 +25,65 @@ public sealed partial class GraphGuardCoverageTests
             .IsRequired()
             .ValueGeneratedNever();
 
+        var nodes = ConfigureSourceControlNodes(model, physicalPointIdentity);
+        var edges = model
+            .Entity<SourceControlEdge>()
+            .ToTable("SourceControlEdges")
+            .UseStorageEngine("InnoDB");
+
+        edges.HasKey(row => new
+        {
+            row.Tenant,
+            row.Id,
+        });
+
+        edges
+            .Property(row => row.Tenant)
+            .HasMaxLength(32)
+            .IsRequired();
+
+        edges
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        if (includeAuxiliary)
+        {
+            var windows = ConfigureSourceControlWindows(model);
+
+            // WHY: The window converter must capture the codec in the same closure as the other scope converters;
+            // native qualification compares the converter expressions of all canonical coordinates.
+            if (codec is not null)
+            {
+                windows
+                    .Property(row => row.Tenant)
+                    .HasConversion(new ValueConverter<string, string>(value => codec.Encode(value), value => value));
+            }
+        }
+
+        if (codec is not null)
+        {
+            var converter = new ValueConverter<string, string>(value => codec.Encode(value), value => value);
+            instances
+                .Property(row => row.Id)
+                .HasConversion(converter);
+
+            nodes
+                .Property(row => row.Tenant)
+                .HasConversion(converter);
+
+            edges
+                .Property(row => row.Tenant)
+                .HasConversion(converter);
+        }
+
+        model.HasGraph<SourceControlGraph>(graph => ConfigureSourceControlGraph(graph, includeAuxiliary));
+    }
+
+    private static EntityTypeBuilder<SourceControlNode> ConfigureSourceControlNodes(
+        ModelBuilder model,
+        bool physicalPointIdentity
+    )
+    {
         var nodes = model
             .Entity<SourceControlNode>()
             .ToTable("SourceControlNodes")
@@ -57,104 +116,68 @@ public sealed partial class GraphGuardCoverageTests
                 .IsRequired();
         }
 
-        var edges = model
-            .Entity<SourceControlEdge>()
-            .ToTable("SourceControlEdges")
+        return nodes;
+    }
+
+    private static EntityTypeBuilder<SourceControlWindow> ConfigureSourceControlWindows(
+        ModelBuilder model
+    )
+    {
+        var windows = model
+            .Entity<SourceControlWindow>()
+            .ToTable("SourceControlWindows")
             .UseStorageEngine("InnoDB");
 
-        edges.HasKey(row => new
+        windows.HasKey(row => new
         {
             row.Tenant,
-            row.Id,
+            row.StorageId,
         });
 
-        edges
+        windows
             .Property(row => row.Tenant)
             .HasMaxLength(32)
             .IsRequired();
 
-        edges
-            .Property(row => row.Id)
+        windows
+            .Property(row => row.StorageId)
             .ValueGeneratedNever();
 
-        if (includeAuxiliary)
+        return windows;
+    }
+
+    private static void ConfigureSourceControlGraph(
+        GraphModelBuilder<SourceControlGraph> graph,
+        bool includeAuxiliary
+    )
+    {
+        graph
+            .IsDirected()
+            .IsMultigraph();
+
+        graph.Instances<SourceControlInstance>(source => source.HasGraphKey(row => row.Id));
+        graph.Nodes<SourceControlNode>(source => source
+            .HasGraphKey(row => row.Tenant)
+            .HasNodeKey(row => row.Id)
+            .WhereSource(row => row.Enabled));
+
+        graph.Edges<SourceControlEdge>(source =>
         {
-            var windows = model
-                .Entity<SourceControlWindow>()
-                .ToTable("SourceControlWindows")
-                .UseStorageEngine("InnoDB");
-
-            windows.HasKey(row => new
-            {
-                row.Tenant,
-                row.StorageId,
-            });
-
-            windows
-                .Property(row => row.Tenant)
-                .HasMaxLength(32)
-                .IsRequired();
-
-            windows
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            if (codec is not null)
-            {
-                windows
-                    .Property(row => row.Tenant)
-                    .HasConversion(
-                        new ValueConverter<string, string>(value => codec.Encode(value), value => value));
-            }
-        }
-
-        if (codec is not null)
-        {
-            var converter = new ValueConverter<string, string>(value => codec.Encode(value), value => value);
-            instances
-                .Property(row => row.Id)
-                .HasConversion(converter);
-
-            nodes
-                .Property(row => row.Tenant)
-                .HasConversion(converter);
-
-            edges
-                .Property(row => row.Tenant)
-                .HasConversion(converter);
-        }
-
-        model.HasGraph<SourceControlGraph>(graph =>
-        {
-            graph
-                .IsDirected()
-                .IsMultigraph();
-
-            graph.Instances<SourceControlInstance>(source => source.HasGraphKey(row => row.Id));
-            graph.Nodes<SourceControlNode>(source => source
+            source
                 .HasGraphKey(row => row.Tenant)
-                .HasNodeKey(row => row.Id)
-                .WhereSource(row => row.Enabled));
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .HasEdgeKey(row => row.Id);
 
-            graph.Edges<SourceControlEdge>(source =>
+            if (includeAuxiliary)
             {
-                source
-                    .HasGraphKey(row => row.Tenant)
-                    .HasSource(row => row.From)
-                    .HasTarget(row => row.To)
-                    .HasEdgeKey(row => row.Id);
-
-                if (includeAuxiliary)
-                {
-                    source.Validity(validity => validity
-                        .MultipleIntervals()
-                        .Intervals<SourceControlWindow>(window =>
-                            window
-                                .HasGraphKey(row => row.Tenant)
-                                .HasEdgeKey(row => row.Edge)
-                                .HasWindow(row => row.Start, row => row.End)));
-                }
-            });
+                source.Validity(validity => validity
+                    .MultipleIntervals()
+                    .Intervals<SourceControlWindow>(window => window
+                        .HasGraphKey(row => row.Tenant)
+                        .HasEdgeKey(row => row.Edge)
+                        .HasWindow(row => row.Start, row => row.End)));
+            }
         });
     }
 
@@ -176,9 +199,7 @@ public sealed partial class GraphGuardCoverageTests
 
         return MySqlGraphSourceQuery.Select<int[]>(
             root,
-            Expression.Lambda(
-                Expression.NewArrayInit(typeof(int), from.Claims, to.Claims),
-                row));
+            Expression.Lambda(Expression.NewArrayInit(typeof(int), from.Claims, to.Claims), row));
     }
 
     private static async Task<(bool Valid, GraphValidationAreas Areas, GraphValidationCode[] Codes)>
@@ -280,6 +301,29 @@ public sealed partial class GraphGuardCoverageTests
         string mode
     )
     {
+        ConfigureFootprintTables(model);
+
+        if (mode is "clock")
+        {
+            model
+                .Entity<FootprintNode>()
+                .HasQueryFilter(row => DateTime.UtcNow > DateTime.UnixEpoch);
+        }
+
+        if (mode is "dependency-clock")
+        {
+            model
+                .Entity<FootprintRule>()
+                .HasQueryFilter(row => DateTime.UtcNow > DateTime.UnixEpoch);
+        }
+
+        model.HasGraph<FootprintGraph>(graph => ConfigureFootprintGraph(graph, mode));
+    }
+
+    private static void ConfigureFootprintTables(
+        ModelBuilder model
+    )
+    {
         model
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
@@ -360,85 +404,72 @@ public sealed partial class GraphGuardCoverageTests
                         row.TagId,
                     });
                 });
+    }
 
-        if (mode is "clock")
+    private static void ConfigureFootprintGraph(
+        GraphModelBuilder<FootprintGraph> graph,
+        string mode
+    )
+    {
+        graph.IsDirected();
+        graph.Instances<GraphHostDomainProtectionTests.Owner>(source => source
+            .HasGraphKey(row => row.Id)
+            .HasVersion(row => row.Revision)
+            .HasIncarnation(row => row.Incarnation));
+
+        graph.HostNodes<FootprintNode>(source =>
         {
-            model
-                .Entity<FootprintNode>()
-                .HasQueryFilter(row => DateTime.UtcNow > DateTime.UnixEpoch);
-        }
+            source
+                .HasGraphKey(row => row.DomainId)
+                .HasNodeKey(row => row.Id);
 
-        if (mode is "dependency-clock")
-        {
-            model
-                .Entity<FootprintRule>()
-                .HasQueryFilter(row => DateTime.UtcNow > DateTime.UnixEpoch);
-        }
-
-        model.HasGraph<FootprintGraph>(graph =>
-        {
-            graph.IsDirected();
-            graph.Instances<GraphHostDomainProtectionTests.Owner>(source => source
-                .HasGraphKey(row => row.Id)
-                .HasVersion(row => row.Revision)
-                .HasIncarnation(row => row.Incarnation));
-
-            graph.HostNodes<FootprintNode>(source =>
+            if (mode is "covered-skip" or "missing-skip-join")
             {
-                source
-                    .HasGraphKey(row => row.DomainId)
-                    .HasNodeKey(row => row.Id);
+                source.WhereSource(row => row.Tags.Any(tag => tag.Enabled));
+            }
+            else if (mode is "union")
+            {
+                source.WhereSource(row => row.Rules.Any(rule => rule.Enabled) && row.Tags.Any(tag => tag.Enabled));
+            }
+            else
+            {
+                source.WhereSource(row => row.Rules.Any(rule => rule.Enabled));
+            }
+        });
+
+        graph.HasHostReadProof<long>(
+            "source-footprint",
+            proof =>
+            {
+                proof
+                    .FromInstance<GraphHostDomainProtectionTests.Owner>()
+                    .HostNodes<FootprintNode>();
+
+                if (mode is "covered-nav" or "clock" or "dependency-clock" or "union")
+                {
+                    proof.Dependency<FootprintRule>(row => row.DomainId);
+                }
 
                 if (mode is "covered-skip" or "missing-skip-join")
                 {
-                    source.WhereSource(row => row.Tags.Any(tag => tag.Enabled));
+                    proof.Dependency<FootprintTag>(row => row.DomainId);
                 }
-                else if (mode is "union")
+
+                if (mode is "covered-skip")
                 {
-                    source.WhereSource(row => row.Rules.Any(rule => rule.Enabled)
-                        && row.Tags.Any(tag => tag.Enabled));
-                }
-                else
-                {
-                    source.WhereSource(row => row.Rules.Any(rule => rule.Enabled));
+                    proof.Dependency<FootprintLink>(row => row.DomainId);
                 }
             });
 
+        if (mode is "union")
+        {
             graph.HasHostReadProof<long>(
-                "source-footprint",
-                proof =>
-                {
-                    proof
-                        .FromInstance<GraphHostDomainProtectionTests.Owner>()
-                        .HostNodes<FootprintNode>();
-
-                    if (mode is "covered-nav" or "clock" or "dependency-clock" or "union")
-                    {
-                        proof.Dependency<FootprintRule>(row => row.DomainId);
-                    }
-
-                    if (mode is "covered-skip" or "missing-skip-join")
-                    {
-                        proof.Dependency<FootprintTag>(row => row.DomainId);
-                    }
-
-                    if (mode is "covered-skip")
-                    {
-                        proof.Dependency<FootprintLink>(row => row.DomainId);
-                    }
-                });
-
-            if (mode is "union")
-            {
-                graph.HasHostReadProof<long>(
-                    "second-source-footprint",
-                    proof =>
-                        proof
-                            .FromInstance<GraphHostDomainProtectionTests.Owner>()
-                            .HostNodes<FootprintNode>()
-                            .Dependency<FootprintTag>(row => row.DomainId)
-                            .Dependency<FootprintLink>(row => row.DomainId));
-            }
-        });
+                "second-source-footprint",
+                proof => proof
+                    .FromInstance<GraphHostDomainProtectionTests.Owner>()
+                    .HostNodes<FootprintNode>()
+                    .Dependency<FootprintTag>(row => row.DomainId)
+                    .Dependency<FootprintLink>(row => row.DomainId));
+        }
     }
 }

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWorksetModelTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(WorksetProfiles))]
     public async Task
@@ -25,13 +27,7 @@ public sealed partial class GraphWorksetModelTests
         await using var ordinary = database.CreateContext();
         await using var services = DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
-        var options = new CompiledModelCodeGenerationOptions
-        {
-            ContextType = typeof(NativeContext),
-            ModelNamespace = "Doka.Graph.NativeAcceptance.Generated",
-            Language = "C#",
-            UseNullableReferenceTypes = true,
-        };
+        var options = CompiledModelOptions();
 
         var scopeKey = new NativeScopeKey(1, 7);
         var sourceKey = new NativeNodeKey(2, "a");
@@ -86,9 +82,8 @@ public sealed partial class GraphWorksetModelTests
             .Single(type => typeof(IModel).IsAssignableFrom(type)
                 && type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
-        var compiledModel = (IModel)generatedType
-            .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-            .GetValue(null)!;
+        var compiledModel =
+            (IModel)generatedType.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
         await using var compiled = database.CreateContext(model: compiledModel);
         var ordinaryDescriptor = GraphModelMapping.Get(runtime, typeof(NativeCompositeGraph));
@@ -136,10 +131,7 @@ public sealed partial class GraphWorksetModelTests
 
         _output.WriteLine(string.Join(Environment.NewLine, nativeFacts));
         _output.WriteLine(
-            "Snapshot compiler exit="
-            + snapshotResult.ExitCode
-            + "; compiled model exit="
-            + compilation.ExitCode);
+            "Snapshot compiler exit=" + snapshotResult.ExitCode + "; compiled model exit=" + compilation.ExitCode);
 
         // Assert
         Assert.Equal(0, snapshotResult.ExitCode);
@@ -169,37 +161,37 @@ public sealed partial class GraphWorksetModelTests
         Assert.Contains("T|CompositeNodes|InnoDB", nativeFacts);
         Assert.Contains("T|CompositeEdges|InnoDB", nativeFacts);
         Assert.DoesNotContain(nativeFacts, fact => fact.Contains("Doka.Graph.Workset.", StringComparison.Ordinal));
+        AssertWorksetHelpers(runtime, design, nativeFacts, installed);
+    }
+
+    private static CompiledModelCodeGenerationOptions CompiledModelOptions()
+    {
+        return new CompiledModelCodeGenerationOptions
+        {
+            ContextType = typeof(NativeContext),
+            ModelNamespace = "Doka.Graph.NativeAcceptance.Generated",
+            Language = "C#",
+            UseNullableReferenceTypes = true,
+        };
+    }
+
+    private static void AssertWorksetHelpers(
+        IModel runtime,
+        IModel design,
+        string[] nativeFacts,
+        bool installed
+    )
+    {
         var helpers = runtime
             .GetEntityTypes()
-            .Where(entity => entity.Name.StartsWith(
-                "Doka.Graph.Workset.",
-                StringComparison.Ordinal))
+            .Where(entity => entity.Name.StartsWith("Doka.Graph.Workset.", StringComparison.Ordinal))
             .ToArray();
 
         var header = Assert.Single(helpers, entity => entity.Name.EndsWith(":Header", StringComparison.Ordinal));
-        Assert.Null(header.FindPrimaryKey());
-        Assert.Empty(header.GetKeys());
-        Assert.Null(header.GetTableName());
-        Assert.Null(header.GetViewName());
-        Assert.Equal(
-            s_expectedStringEndpointIntegrityValidGraphExistsReachableSourceExistsTargetExist,
-            header
-                .GetProperties()
-                .Select(property => property.Name)
-                .Order(StringComparer.Ordinal));
-
+        AssertUnstoredHelper(header, s_expectedStringEndpointIntegrityValidGraphExistsReachableSourceExistsTargetExist);
         Assert.All(header.GetProperties(), property => Assert.Equal(typeof(bool), property.ClrType));
         var node = Assert.Single(helpers, entity => entity.Name.EndsWith(":Node", StringComparison.Ordinal));
-        Assert.Null(node.FindPrimaryKey());
-        Assert.Empty(node.GetKeys());
-        Assert.Null(node.GetTableName());
-        Assert.Null(node.GetViewName());
-        Assert.Equal(
-            s_expectedStringG0G1K0K1OperationIdSequence,
-            node
-                .GetProperties()
-                .Select(property => property.Name)
-                .Order(StringComparer.Ordinal));
+        AssertUnstoredHelper(node, s_expectedStringG0G1K0K1OperationIdSequence);
 
         if (installed)
         {
@@ -211,5 +203,22 @@ public sealed partial class GraphWorksetModelTests
             Assert.DoesNotContain(helpers, entity => entity.Name.EndsWith(":Owner", StringComparison.Ordinal));
             Assert.DoesNotContain(nativeFacts, fact => fact.Contains("NativeWork", StringComparison.Ordinal));
         }
+    }
+
+    private static void AssertUnstoredHelper(
+        IEntityType helper,
+        string[] expectedProperties
+    )
+    {
+        Assert.Null(helper.FindPrimaryKey());
+        Assert.Empty(helper.GetKeys());
+        Assert.Null(helper.GetTableName());
+        Assert.Null(helper.GetViewName());
+        Assert.Equal(
+            expectedProperties,
+            helper
+                .GetProperties()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal));
     }
 }

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Exposes the independent old rule view while the physically unchanged node is locked.</summary>
     [Theory]
     [MemberData(nameof(RuleDependencies))]
@@ -97,10 +99,9 @@ public sealed partial class GraphWriterReadBasisTests
         WriterReadRow? admitted = null;
         using var observation = fixture.Probe.Observe();
 
-        var error = await Record.ExceptionAsync(async () =>
-            admitted = await WriterReadBasisFixture
-                .ProjectNodes(current)
-                .SingleOrDefaultAsync(cancellationToken));
+        var error = await Record.ExceptionAsync(async () => admitted = await WriterReadBasisFixture
+            .ProjectNodes(current)
+            .SingleOrDefaultAsync(cancellationToken));
 
         var afterFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var ownSentinel = error is null
@@ -145,18 +146,7 @@ public sealed partial class GraphWriterReadBasisTests
             + "; qualification=unqualified: node locking does not prove dependency visibility/protection");
 
         // Assert
-        var expectedNode = enabledAfter
-            ? new WriterReadRow(
-                102,
-                7,
-                WriterReadBasisFixture.SecondaryNodeId,
-                1,
-                true,
-                false,
-                1,
-                "second-before")
-            : BeforeRow();
-
+        var expectedNode = ExpectedRuleNode(enabledAfter);
         Assert.Equal(1, changed);
         Assert.Equal(expectedNode, before);
         Assert.Equal(expectedNode, oracle);
@@ -183,15 +173,15 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(0, fixture.Probe.HostMaterializations);
         var candidate = Assert.Single(
             commands,
-            command => command.Sql.Contains(
-                "`WriterNodes`",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("`WriterNodes`", StringComparison.Ordinal));
 
         Assert.Contains("`WriterRules`", candidate.Sql, StringComparison.Ordinal);
         Assert.Contains("EXISTS", candidate.Sql, StringComparison.Ordinal);
         Assert.Contains("LOCK IN SHARE MODE", candidate.Sql, StringComparison.Ordinal);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>The native control locks the dependency's own query block without copying EF filters.</summary>
     [Theory]
     [MemberData(nameof(NativeRuleDirections))]
@@ -259,23 +249,7 @@ public sealed partial class GraphWriterReadBasisTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.Transaction = transaction.GetDbTransaction();
-        command.CommandText = $$"""
-            {{WriterReadBasisFixture.NodeSql(host, WriterReadLock.None)}} AND EXISTS (SELECT 1
-            FROM `WriterRules` AS r
-            WHERE r.`GraphId` = n.`GraphId` AND r.`NodeStorageId` = n.`StorageId` AND r.`TenantId` = @tenant AND
-            r.`Enabled` AND NOT r.`Deleted` LOCK IN SHARE MODE) LOCK IN SHARE MODE
-            """;
-
-        foreach (var parameter in WriterReadBasisFixture.NodeParameters(host, 7, node))
-        {
-            command.Parameters.Add(parameter);
-        }
-
-        var tenantMapping = host.Model.FindEntityType(typeof(WriterReadRule))!.FindProperty("TenantId")!
-            .GetRelationalTypeMapping();
-
-        command.Parameters.Add(tenantMapping.CreateParameter(command, "tenant", 1L, false));
+        PrepareNativeRuleCommand(command, host, transaction, node);
         host.RecordNative(command, "scalar");
         var error = await Record.ExceptionAsync(async () =>
         {
@@ -356,10 +330,48 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(0, fixture.Probe.HostMaterializations);
         var native = Assert.Single(
             nativeCommands,
-            item => item.Sql.Contains(
-                "`WriterRules`",
-                StringComparison.Ordinal));
+            item => item.Sql.Contains("`WriterRules`", StringComparison.Ordinal));
 
         Assert.Equal(2, Regex.Count(native.Sql, "LOCK IN SHARE MODE", RegexOptions.CultureInvariant));
+    }
+
+    private static WriterReadRow ExpectedRuleNode(
+        bool enabledAfter
+    ) => enabledAfter
+        ? new WriterReadRow(
+            102,
+            7,
+            WriterReadBasisFixture.SecondaryNodeId,
+            1,
+            true,
+            false,
+            1,
+            "second-before")
+        : BeforeRow();
+
+    private static void PrepareNativeRuleCommand(
+        DbCommand command,
+        WriterReadBasisContext host,
+        IDbContextTransaction transaction,
+        Guid node
+    )
+    {
+        command.Transaction = transaction.GetDbTransaction();
+        command.CommandText = $$"""
+            {{WriterReadBasisFixture.NodeSql(host, WriterReadLock.None)}} AND EXISTS (SELECT 1
+            FROM `WriterRules` AS r
+            WHERE r.`GraphId` = n.`GraphId` AND r.`NodeStorageId` = n.`StorageId` AND r.`TenantId` = @tenant AND
+            r.`Enabled` AND NOT r.`Deleted` LOCK IN SHARE MODE) LOCK IN SHARE MODE
+            """;
+
+        foreach (var parameter in WriterReadBasisFixture.NodeParameters(host, 7, node))
+        {
+            command.Parameters.Add(parameter);
+        }
+
+        var tenantMapping = host.Model.FindEntityType(typeof(WriterReadRule))!.FindProperty("TenantId")!
+            .GetRelationalTypeMapping();
+
+        command.Parameters.Add(tenantMapping.CreateParameter(command, "tenant", 1L, false));
     }
 }

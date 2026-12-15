@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Visits noncovered predicate values on the exact bounded physical identity.</summary>
     [Theory]
     [MemberData(nameof(PredicateChanges))]
@@ -26,69 +28,13 @@ public sealed partial class GraphWriterReadBasisTests
             cancellationToken);
 
         await WriteHostSentinelAsync(host, cancellationToken);
-        var expectedBefore = admittedAfter
-            ? property switch
-            {
-                "Enabled" => new WriterReadRow(
-                    103,
-                    7,
-                    WriterReadBasisFixture.DisabledNodeId,
-                    1,
-                    false,
-                    false,
-                    1,
-                    "disabled-before"),
-                "Deleted" => new WriterReadRow(
-                    104,
-                    7,
-                    WriterReadBasisFixture.DeletedNodeId,
-                    1,
-                    true,
-                    true,
-                    1,
-                    "deleted-before"),
-                "Tenant" => new WriterReadRow(
-                    105,
-                    7,
-                    WriterReadBasisFixture.OtherTenantNodeId,
-                    2,
-                    true,
-                    false,
-                    1,
-                    "tenant-two-before"),
-                _ => throw new ArgumentOutOfRangeException(nameof(property)),
-            }
-            : BeforeRow();
-
-        var expectedAfter = expectedBefore with
-        {
-            Enabled = property == "Enabled"
-                ? admittedAfter
-                : expectedBefore.Enabled,
-            Deleted = property == "Deleted"
-                ? !admittedAfter
-                : expectedBefore.Deleted,
-            TenantId = property switch
-            {
-                "Tenant" => admittedAfter switch
-                {
-                    true => 1,
-                    _ => 2,
-                },
-                _ => expectedBefore.TenantId,
-            },
-            Version = 2,
-            Payload = "predicate-after",
-        };
-
+        var expectedBefore = ExpectedPredicateBefore(property, admittedAfter);
+        var expectedAfter = ExpectedPredicateAfter(expectedBefore, property, admittedAfter);
         var beforeFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var oldAdmission = await WriterReadBasisFixture
             .ProjectNodes(
                 WriterReadBasisFixture
-                    .OrdinaryRoot(
-                        host,
-                        7,
-                        expectedBefore.PublicId)
+                    .OrdinaryRoot(host, 7, expectedBefore.PublicId)
                     .Where(row => row.Enabled))
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -204,4 +150,66 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(0, fixture.Probe.HostMaterializations);
         Assert.Single(commands, command => command.Sql.Contains("`WriterNodes`", StringComparison.Ordinal));
     }
+
+    private static WriterReadRow ExpectedPredicateBefore(
+        string property,
+        bool admittedAfter
+    ) => admittedAfter
+        ? property switch
+        {
+            "Enabled" => new WriterReadRow(
+                103,
+                7,
+                WriterReadBasisFixture.DisabledNodeId,
+                1,
+                false,
+                false,
+                1,
+                "disabled-before"),
+            "Deleted" => new WriterReadRow(
+                104,
+                7,
+                WriterReadBasisFixture.DeletedNodeId,
+                1,
+                true,
+                true,
+                1,
+                "deleted-before"),
+            "Tenant" => new WriterReadRow(
+                105,
+                7,
+                WriterReadBasisFixture.OtherTenantNodeId,
+                2,
+                true,
+                false,
+                1,
+                "tenant-two-before"),
+            _ => throw new ArgumentOutOfRangeException(nameof(property)),
+        }
+        : BeforeRow();
+
+    private static WriterReadRow ExpectedPredicateAfter(
+        WriterReadRow expectedBefore,
+        string property,
+        bool admittedAfter
+    ) => expectedBefore with
+    {
+        Enabled = property == "Enabled"
+            ? admittedAfter
+            : expectedBefore.Enabled,
+        Deleted = property == "Deleted"
+            ? !admittedAfter
+            : expectedBefore.Deleted,
+        TenantId = property switch
+        {
+            "Tenant" => admittedAfter switch
+            {
+                true => 1,
+                _ => 2,
+            },
+            _ => expectedBefore.TenantId,
+        },
+        Version = 2,
+        Payload = "predicate-after",
+    };
 }

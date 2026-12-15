@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Compares real captured nodes and originals while preserving independent reader cleanup.</summary>
     [Theory]
     [MemberData(nameof(EndpointReaderFailures))]
@@ -18,8 +20,9 @@ public sealed partial class GraphGuardCoverageTests
             : await MaintenanceFixture.CreateAsync(_servers, target, "both", true, cancellationToken);
 
         var localCancellationToken = new CancellationToken(canceled: true);
-        var primary =
-            new OperationCanceledException("Actual protected endpoint comparison failed.", localCancellationToken);
+        var primary = new OperationCanceledException(
+            "Actual protected endpoint comparison failed.",
+            localCancellationToken);
 
         var cleanup = new IOException("Actual protected endpoint reader cleanup failed.");
         var fault = new AcquisitionReaderFault(

@@ -13,10 +13,10 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
     ) => MySqlGraphOperationQualification.Inspect(request);
 
     /// <inheritdoc />
-    protected override IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>
-        CreateSource<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
-        ) => new MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>(request);
+    protected override IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> CreateSource<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
+    ) => new MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>(request);
 
     /// <inheritdoc />
     protected override async Task<bool> ReachabilityCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -34,16 +34,14 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
         var result = await RunReachabilityAsync(request, cancellationToken)
             .ConfigureAwait(false);
 
-        return result.IsReachable
-            ?? throw new InvalidOperationException("An exact graph terminal returned no proof.");
+        return result.IsReachable ?? throw new InvalidOperationException("An exact graph terminal returned no proof.");
     }
 
     /// <inheritdoc />
-    protected override Task<GraphReachabilityExploration>
-        ExploreReachabilityCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) => RunReachabilityAsync(request, cancellationToken);
+    protected override Task<GraphReachabilityExploration> ExploreReachabilityCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunReachabilityAsync(request, cancellationToken);
 
     /// <summary>Runs the core direct reference through the same source qualification and final cleanup.</summary>
     internal Task<bool> ReferenceReachabilityAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -68,14 +66,13 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
         return RunAsync(
             CreateSource(request),
             request,
-            static (source, operation, callbackCancellationToken) =>
-                new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
-                    .CanReachAsync(
-                        operation.Source,
-                        operation.Target,
-                        operation.Direction,
-                        operation.Binding.Options,
-                        callbackCancellationToken),
+            static (source, operation, callbackCancellationToken)
+                => new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source).CanReachAsync(
+                    operation.Source,
+                    operation.Target,
+                    operation.Direction,
+                    operation.Binding.Options,
+                    callbackCancellationToken),
             cancellationToken);
     }
 
@@ -93,6 +90,16 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
             ? MySqlGraphOperationQualification.SelectRecursive(request)
             : null;
 
+    /// <summary>Opens the execution scope that also records the requested structural observations.</summary>
+    private static GraphExecutionScope StructuralExecution(
+        GraphQueryOptions options,
+        CancellationToken cancellationToken
+    ) => new(
+        options,
+        observations: options.Algorithms?.StructuralObservations,
+        timeProvider: null,
+        cancellationToken: cancellationToken);
+
     private static async Task<GraphReachabilityExploration> RunReachabilityAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         CancellationToken cancellationToken
@@ -102,12 +109,7 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
         where TEdgeKey : notnull
     {
         var source = new MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>(request);
-        var execution = new GraphExecutionScope(
-            request.Binding.Options,
-            observations: request.Binding.Options.Algorithms?.StructuralObservations,
-            timeProvider: null,
-            cancellationToken: cancellationToken);
-
+        var execution = StructuralExecution(request.Binding.Options, cancellationToken);
         GraphReachabilityExploration? result = null;
         Exception? failure = null;
 
@@ -116,12 +118,7 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
             if (RecursivePlan(request) is { } recursive)
             {
                 result = await MySqlGraphRecursiveQuery
-                    .ExecuteAsync(
-                        request,
-                        source,
-                        recursive,
-                        execution,
-                        cancellationToken)
+                    .ExecuteAsync(request, source, recursive, execution, cancellationToken)
                     .ConfigureAwait(false);
             }
             else
@@ -162,13 +159,7 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
                     request.Direction);
 
                 result = await GraphRelationalReachability
-                    .RunAsync(
-                        request,
-                        source,
-                        execution,
-                        Create,
-                        Open,
-                        cancellationToken)
+                    .RunAsync(request, source, execution, Create, Open, cancellationToken)
                     .ConfigureAwait(false);
             }
         }

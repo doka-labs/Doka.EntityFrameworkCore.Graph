@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Compiled migration integration">
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.csproj" />
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Graph.Migrations.Tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests.csproj" />
+
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" IncludeAssets="all" />
+  </ItemGroup>
+
+</Project>

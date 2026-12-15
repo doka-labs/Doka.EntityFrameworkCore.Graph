@@ -35,10 +35,7 @@ public sealed class ProviderDatabaseBeforeImageTests
         await host
             .Prefixes
             .Where(row => row.Id == 1)
-            .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Value, "outer-prefix"),
-                cancellationToken);
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Value, "outer-prefix"), cancellationToken);
 
         var writer = host
             .Graph<ImageGraph>()
@@ -145,11 +142,8 @@ public sealed class ProviderDatabaseBeforeImageTests
                         : 0;
                 }
 
-                // WHY: The awaited mutation group completes this cancellation callback before the token source is
-                // disposed.
                 // WHY: Inject cancellation inline at this controlled callback phase before the boundary or pending
                 // read resumes.
-                // ReSharper disable once AccessToDisposedClosure
                 // ReSharper disable once MethodHasAsyncOverload
                 canceled.Cancel();
                 callbackCancellationToken.ThrowIfCancellationRequested();
@@ -326,8 +320,7 @@ public sealed class ProviderDatabaseBeforeImageTests
     {
         public ImageContext(
             DbContextOptions<ImageContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<ImageNode> Nodes => Set<ImageNode>();
         internal DbSet<ImageEdge> Edges => Set<ImageEdge>();

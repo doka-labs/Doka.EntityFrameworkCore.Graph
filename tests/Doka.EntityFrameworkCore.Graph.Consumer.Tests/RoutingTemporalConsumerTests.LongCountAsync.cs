@@ -17,16 +17,15 @@ public sealed partial class RoutingTemporalConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await RoutingConsumerSeed
             .Writer(host)
             .Edge(11)
             .Availability
-            .ReplaceAsync(
-                RoutingConsumerSeed.Windows(epoch.AddTicks(19), epoch.AddTicks(39)),
-                cancellationToken);
+            .ReplaceAsync(RoutingConsumerSeed.Windows(epoch.AddTicks(19), epoch.AddTicks(39)), cancellationToken);
 
         var scope = RoutingConsumerSeed.Scope(host);
         var localInput = DateTime.SpecifyKind(
@@ -94,6 +93,8 @@ public sealed partial class RoutingTemporalConsumerTests
         Assert.Empty(host.ChangeTracker.Entries());
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Rule-local exceptions cut only their own contribution and replacement applies explicit clear actions.
     /// </summary>
@@ -109,8 +110,9 @@ public sealed partial class RoutingTemporalConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await RoutingConsumerSeed
             .Writer(host)
@@ -118,6 +120,96 @@ public sealed partial class RoutingTemporalConsumerTests
             .Availability
             .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
+        AddLocalExceptionRules(host, epoch);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        host.ChangeTracker.Clear();
+        var scope = RoutingConsumerSeed.Scope(host);
+
+        // Act
+        var cut = await scope
+            .AsOf(epoch.AddMinutes(12))
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var sibling = await scope
+            .AsOf(epoch.AddMinutes(20))
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var next = await scope
+            .AsOf(
+                epoch
+                    .AddDays(1)
+                    .AddMinutes(20))
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var calendar = await scope
+            .AsOf(
+                epoch
+                    .AddHours(2)
+                    .AddMinutes(5))
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var calendarCut = await scope
+            .AsOf(
+                epoch
+                    .AddHours(2)
+                    .AddMinutes(15))
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        await RoutingConsumerSeed
+            .Writer(host)
+            .Edge(11)
+            .Availability
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
+
+        var storedCalendar = await host
+            .CalendarRules
+            .AsNoTracking()
+            .SingleAsync(cancellationToken);
+
+        var remainingUtcRules = await host
+            .UtcRules
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        var remainingUtcExceptions = await host
+            .UtcExceptions
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        var remainingCalendarExceptions = await host
+            .CalendarExceptions
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        var remainingLinks = await host
+            .Links
+            .AsNoTracking()
+            .CountAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(0L, cut);
+        Assert.Equal(1L, sibling);
+        Assert.Equal(1L, next);
+        Assert.Equal(1L, calendar);
+        Assert.Equal(0L, calendarCut);
+        Assert.Empty(remainingUtcRules);
+        Assert.Empty(remainingUtcExceptions);
+        Assert.Empty(remainingCalendarExceptions);
+        Assert.False(storedCalendar.Enabled);
+        Assert.Equal("UTC", storedCalendar.ZoneId);
+        Assert.Equal(1, remainingLinks);
+    }
+
+    private static void AddLocalExceptionRules(
+        RoutingGraphContext host,
+        DateTime epoch
+    )
+    {
         host.UtcRules.AddRange(
             new RoutingUtcRule
             {
@@ -170,88 +262,5 @@ public sealed partial class RoutingTemporalConsumerTests
                     .AddHours(2)
                     .AddMinutes(20),
             });
-
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
-        host.ChangeTracker.Clear();
-        var scope = RoutingConsumerSeed.Scope(host);
-
-        // Act
-        var cut = await scope
-            .AsOf(epoch.AddMinutes(12))
-            .Edges
-            .LongCountAsync(cancellationToken);
-
-        var sibling = await scope
-            .AsOf(epoch.AddMinutes(20))
-            .Edges
-            .LongCountAsync(cancellationToken);
-
-        var next = await scope
-            .AsOf(
-                epoch
-                    .AddDays(1)
-                    .AddMinutes(20))
-            .Edges
-            .LongCountAsync(cancellationToken);
-
-        var calendar = await scope
-            .AsOf(
-                epoch
-                    .AddHours(2)
-                    .AddMinutes(5))
-            .Edges
-            .LongCountAsync(cancellationToken);
-
-        var calendarCut = await scope
-            .AsOf(
-                epoch
-                    .AddHours(2)
-                    .AddMinutes(15))
-            .Edges
-            .LongCountAsync(cancellationToken);
-
-        await RoutingConsumerSeed
-            .Writer(host)
-            .Edge(11)
-            .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
-
-        var storedCalendar = await host
-            .CalendarRules
-            .AsNoTracking()
-            .SingleAsync(cancellationToken);
-
-        // Assert
-        Assert.Equal(0L, cut);
-        Assert.Equal(1L, sibling);
-        Assert.Equal(1L, next);
-        Assert.Equal(1L, calendar);
-        Assert.Equal(0L, calendarCut);
-        Assert.Empty(
-            await host
-                .UtcRules
-                .AsNoTracking()
-                .ToListAsync(cancellationToken));
-
-        Assert.Empty(
-            await host
-                .UtcExceptions
-                .AsNoTracking()
-                .ToListAsync(cancellationToken));
-
-        Assert.Empty(
-            await host
-                .CalendarExceptions
-                .AsNoTracking()
-                .ToListAsync(cancellationToken));
-
-        Assert.False(storedCalendar.Enabled);
-        Assert.Equal("UTC", storedCalendar.ZoneId);
-        Assert.Equal(
-            1,
-            await host
-                .Links
-                .AsNoTracking()
-                .CountAsync(cancellationToken));
     }
 }

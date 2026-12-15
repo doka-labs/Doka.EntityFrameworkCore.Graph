@@ -80,37 +80,7 @@ public sealed partial class GraphNativeQualificationGapTests
     )
     {
         await context.Database.EnsureCreatedAsync(cancellationToken);
-        context.AddRange(new GapInstance { Id = 7 }, new GapInstance { Id = 8 });
-        context.AddRange(
-            new JoinedPrincipal
-            {
-                StorageId = 101,
-                GraphId = 7,
-                PublicId = s_start,
-                Participates = true,
-            },
-            new JoinedPrincipal
-            {
-                StorageId = 202,
-                GraphId = 7,
-                PublicId = s_goal,
-                Participates = true,
-            });
-
-        if (failure is not PrincipalFailure.Missing)
-        {
-            context.Add(
-                new JoinedPrincipal
-                {
-                    StorageId = 909,
-                    GraphId = failure is PrincipalFailure.WrongScope
-                        ? 8
-                        : 7,
-                    PublicId = s_excluded,
-                    Participates = failure is not PrincipalFailure.NonParticipating,
-                });
-        }
-
+        AddPrincipals(context, failure);
         await context.SaveChangesAsync(cancellationToken);
         await context.Database.OpenConnectionAsync(cancellationToken);
 
@@ -171,11 +141,44 @@ public sealed partial class GraphNativeQualificationGapTests
             await command.ExecuteScalarAsync(cancellationToken),
             CultureInfo.InvariantCulture);
 
-        return new PrincipalFacts(
-            physical is not null,
-            physical?.GraphId,
-            physical?.Participates,
-            nativeForeignKeys);
+        return new PrincipalFacts(physical is not null, physical?.GraphId, physical?.Participates, nativeForeignKeys);
+    }
+
+    private static void AddPrincipals(
+        QualificationContext context,
+        PrincipalFailure failure
+    )
+    {
+        context.AddRange(new GapInstance { Id = 7 }, new GapInstance { Id = 8 });
+        context.AddRange(
+            new JoinedPrincipal
+            {
+                StorageId = 101,
+                GraphId = 7,
+                PublicId = s_start,
+                Participates = true,
+            },
+            new JoinedPrincipal
+            {
+                StorageId = 202,
+                GraphId = 7,
+                PublicId = s_goal,
+                Participates = true,
+            });
+
+        if (failure is not PrincipalFailure.Missing)
+        {
+            context.Add(
+                new JoinedPrincipal
+                {
+                    StorageId = 909,
+                    GraphId = failure is PrincipalFailure.WrongScope
+                        ? 8
+                        : 7,
+                    PublicId = s_excluded,
+                    Participates = failure is not PrincipalFailure.NonParticipating,
+                });
+        }
     }
 
     private static void AddLongParameter(

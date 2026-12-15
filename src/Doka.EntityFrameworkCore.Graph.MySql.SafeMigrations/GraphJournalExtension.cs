@@ -2,9 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations;
 
 /// <summary>Shares a stateless journal handler across context rentals and generated migrations.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class GraphJournalExtension :
-    ISafeMigrationExtension,
-    IMySqlGraphJournalOperationFactory
+internal sealed class GraphJournalExtension : ISafeMigrationExtension, IMySqlGraphJournalOperationFactory
 {
     /// <summary>Creates the immutable handler resolved by the Graph provider.</summary>
     public GraphJournalExtension()
@@ -14,18 +12,6 @@ internal sealed class GraphJournalExtension :
 
     /// <inheritdoc />
     public DbContextOptionsExtensionInfo Info { get; }
-
-    /// <inheritdoc />
-    public Type OperationType => typeof(GraphJournalOperation);
-
-    /// <inheritdoc />
-    public string ProviderName => MySqlGraphOperationQualification.ProviderName;
-
-    /// <inheritdoc />
-    public string ContractId => "Doka.Graph.MySqlJournal";
-
-    /// <inheritdoc />
-    public int Version => 1;
 
     /// <inheritdoc />
     public void ApplyServices(
@@ -48,7 +34,9 @@ internal sealed class GraphJournalExtension :
 
         foreach (var extension in options.Extensions)
         {
-            if (extension.GetType().Assembly != adapter)
+            if (extension.GetType()
+                    .Assembly
+                != adapter)
             {
                 continue;
             }
@@ -68,10 +56,7 @@ internal sealed class GraphJournalExtension :
     /// <inheritdoc />
     public void Validate(
         IDbContextOptions options
-    )
-    {
-        ArgumentNullException.ThrowIfNull(options);
-    }
+    ) => ArgumentNullException.ThrowIfNull(options);
 
     /// <inheritdoc />
     public MigrationOperation Create(
@@ -79,6 +64,18 @@ internal sealed class GraphJournalExtension :
         string owner,
         bool remove
     ) => new GraphJournalOperation(mapping.Serialize(), owner, remove);
+
+    /// <inheritdoc />
+    public Type OperationType => typeof(GraphJournalOperation);
+
+    /// <inheritdoc />
+    public string ProviderName => MySqlGraphOperationQualification.ProviderName;
+
+    /// <inheritdoc />
+    public string ContractId => "Doka.Graph.MySqlJournal";
+
+    /// <inheritdoc />
+    public int Version => 1;
 
     /// <inheritdoc />
     public string GetObjectKey(
@@ -95,7 +92,8 @@ internal sealed class GraphJournalExtension :
     /// <inheritdoc />
     public bool IsRemoval(
         MigrationOperation operation
-    ) => RequireJournal(operation).Remove;
+    ) => RequireJournal(operation)
+        .Remove;
 
     /// <inheritdoc />
     public string GenerateCode(
@@ -105,7 +103,9 @@ internal sealed class GraphJournalExtension :
     {
         var journal = RequireJournal(operation);
         var owner = Convert.ToBase64String(Encoding.UTF8.GetBytes(journal.Owner));
-        var remove = journal.Remove ? "true" : "false";
+        var remove = journal.Remove
+            ? "true"
+            : "false";
 
         // WHY: The owner may contain quotes or non-ASCII text. Embed only its base64 representation.
         // The serialized mapping contains exclusively validated identifiers and fixed delimiters.
@@ -128,7 +128,11 @@ internal sealed class GraphJournalExtension :
         // WHY: The guarded executor checks the host prerequisites before issuing the first command.
         return journal.Remove
             ? journal.Schema.Remove
-            : journal.Schema.Install.Skip(1).ToArray();
+            : journal
+                .Schema
+                .Install
+                .Skip(1)
+                .ToArray();
     }
 
     /// <inheritdoc />

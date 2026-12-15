@@ -15,8 +15,8 @@ public sealed class GraphSafeJournalMigrationTests
     }
 
     /// <summary>Gets both registration orders for each selected MariaDB or MySQL server.</summary>
-    public static IEnumerable<TheoryDataRow<string, bool>> Targets => GraphSafeMigrationLifecycleTests.Targets
-        .Where(row => GraphMigrationTargets.IsMySql(row.Data.Item1));
+    public static IEnumerable<TheoryDataRow<string, bool>> Targets
+        => GraphSafeMigrationLifecycleTests.Targets.Where(row => GraphMigrationTargets.IsMySql(row.Data.Item1));
 
     /// <summary>Rejects unguarded SQL while leaving the already applied SafeMigrations baseline intact.</summary>
     [Theory(SkipTestWithoutData = true)]
@@ -47,8 +47,6 @@ public sealed class GraphSafeJournalMigrationTests
         var catalogBefore = await database.ReadCatalogAsync(cancellationToken);
 
         // Act
-        // WHY: The assertion awaits scaffolding before the database leaves this test's scope.
-        // ReSharper disable once AccessToDisposedClosure
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => database.ScaffoldAsync(
             target.StartsWith("mariadb", StringComparison.Ordinal)
                 ? GraphMigrationStage.Journal
@@ -57,10 +55,14 @@ public sealed class GraphSafeJournalMigrationTests
             baseline,
             cancellationToken));
 
+        var dataAfterRejection = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterRejection = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterRejection = await database.ReadHistoryAsync(cancellationToken);
+
         // Assert
         Assert.Contains(nameof(SqlOperation), error.Message, StringComparison.Ordinal);
-        Assert.Equal(dataBefore, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalogBefore, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(baseline.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(dataBefore, dataAfterRejection);
+        Assert.Equal(catalogBefore, catalogAfterRejection);
+        Assert.Equal(baseline.MigrationIds, historyAfterRejection);
     }
 }

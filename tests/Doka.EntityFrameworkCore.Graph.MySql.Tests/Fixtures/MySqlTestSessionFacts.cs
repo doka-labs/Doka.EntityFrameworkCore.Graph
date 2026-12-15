@@ -117,8 +117,6 @@ internal static class MySqlTestSessionFacts
         WHERE trx_mysql_thread_id = @thread AND trx_state = 'LOCK WAIT'
         """;
 
-        // WHY: ReadLockObservationAsync awaits this command read before the command owner can be disposed.
-        // ReSharper disable once AccessToDisposedClosure
         Func<CancellationToken, Task<object?>> read = command.ExecuteScalarAsync;
 
         return await ReadLockObservationAsync(gate, read, cancellationToken) is not null and not DBNull;

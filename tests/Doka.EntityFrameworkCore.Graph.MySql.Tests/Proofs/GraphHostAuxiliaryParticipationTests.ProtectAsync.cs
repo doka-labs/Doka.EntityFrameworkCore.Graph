@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostAuxiliaryParticipationTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Uses one authentic source read whose child and parent each retain their own explicit proof.</summary>
     [Theory]
     [MemberData(nameof(HeaderUnionCases))]

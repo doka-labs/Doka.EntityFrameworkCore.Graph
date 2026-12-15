@@ -3,6 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 /// <summary>Checks actual auxiliary owner images without fabricating principal populations.</summary>
 public sealed partial class GraphAdmittedSourceLayoutTests
 {
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     /// <summary>Declares actual simple-edge auxiliary chains with opaque and complete owner controls.</summary>
     internal static void Configure(
         ModelBuilder model,
@@ -10,68 +12,12 @@ public sealed partial class GraphAdmittedSourceLayoutTests
         bool complete
     )
     {
-        model
-            .Entity<ImageNode>()
-            .ToTable("ImageNodes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<ImageNode>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<ImageEdge>()
-            .ToTable("ImageEdges")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<ImageEdge>()
-            .Property(row => row.StorageId)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<ImageEdge>()
-            .Property(row => row.Kind)
-            .HasConversion<byte>();
-
-        model
-            .Entity<ImageWindow>()
-            .ToTable("ImageWindows")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<ImageRule>()
-            .ToTable("ImageRules")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<ImageExclusion>()
-            .ToTable("ImageExceptions")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<ImageDuration>()
-            .ToTable("ImageDurations")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<ImageDuration>()
-            .Property(row => row.Kind)
-            .HasConversion<byte>();
+        ConfigureImageTables(model);
 
         model
             .Entity<ImageDuration>()
             .Property(row => row.Duration)
-            .HasConversion(
-                value => value.Ticks,
-                value => TimeSpan.FromTicks(value));
+            .HasConversion(value => value.Ticks, value => TimeSpan.FromTicks(value));
 
         foreach (var type in new[] { typeof(ImageWindow), typeof(ImageRule), typeof(ImageDuration) })
         {
@@ -208,6 +154,67 @@ public sealed partial class GraphAdmittedSourceLayoutTests
                 graph.UseInstalledWorksets("ImageIW");
             }
         });
+    }
+
+    private static void ConfigureImageTables(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<ImageNode>()
+            .ToTable("ImageNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<ImageNode>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<ImageEdge>()
+            .ToTable("ImageEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<ImageEdge>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<ImageEdge>()
+            .Property(row => row.Kind)
+            .HasConversion<byte>();
+
+        model
+            .Entity<ImageWindow>()
+            .ToTable("ImageWindows")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<ImageRule>()
+            .ToTable("ImageRules")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<ImageExclusion>()
+            .ToTable("ImageExceptions")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<ImageDuration>()
+            .ToTable("ImageDurations")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<ImageDuration>()
+            .Property(row => row.Kind)
+            .HasConversion<byte>();
     }
 
     /// <summary>Provides an opaque whole-key encoder; metadata never invokes it to invent inverse components.</summary>

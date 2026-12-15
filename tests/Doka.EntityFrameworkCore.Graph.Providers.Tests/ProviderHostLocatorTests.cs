@@ -28,9 +28,6 @@ public sealed class ProviderHostLocatorTests
             options => new PairTemporaryContext(
                 new DbContextOptionsBuilder<PairTemporaryContext>(options).AddInterceptors(capture)
                     .Options,
-
-                // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
-                // ReSharper disable once AccessToDisposedClosure
                 new PairProbe(database.Target, installed: false)),
             sharedConnection: native.Connection);
 
@@ -39,28 +36,7 @@ public sealed class ProviderHostLocatorTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        host.AddRange(new PairInstance { Id = 1 }, new PairInstance { Id = 2 });
-        host.AddRange(
-            new PairNode
-            {
-                Graph = 1,
-                StorageId = 1,
-                Key = "one",
-            },
-            new PairNode
-            {
-                Graph = 2,
-                StorageId = 1,
-                Key = "two",
-            },
-            new PairEdge
-            {
-                Graph = 2,
-                Id = 1,
-                From = "two",
-                To = "two",
-            });
-
+        AddSharedPrefixRows(host);
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var writer = host
@@ -79,18 +55,7 @@ public sealed class ProviderHostLocatorTests
             .ExecuteAsync(
                 async (_, callbackCancellationToken) =>
                 {
-                    for (var index = 1; index <= 150; index++)
-                    {
-                        host.Add(
-                            new PairEdge
-                            {
-                                Graph = 1,
-                                Id = index,
-                                From = "one",
-                                To = "one",
-                            });
-                    }
-
+                    AddSelfLoops(host, 150);
                     saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
                 },
                 async (effects, callbackCancellationToken) =>
@@ -122,6 +87,52 @@ public sealed class ProviderHostLocatorTests
         }
     }
 
+    /// <summary>Adds graphs 1 and 2 sharing node storage id 1, and one self-loop only in graph 2.</summary>
+    private static void AddSharedPrefixRows(
+        PairTemporaryContext host
+    )
+    {
+        host.AddRange(new PairInstance { Id = 1 }, new PairInstance { Id = 2 });
+        host.AddRange(
+            new PairNode
+            {
+                Graph = 1,
+                StorageId = 1,
+                Key = "one",
+            },
+            new PairNode
+            {
+                Graph = 2,
+                StorageId = 1,
+                Key = "two",
+            },
+            new PairEdge
+            {
+                Graph = 2,
+                Id = 1,
+                From = "two",
+                To = "two",
+            });
+    }
+
+    private static void AddSelfLoops(
+        PairTemporaryContext host,
+        int count
+    )
+    {
+        for (var index = 1; index <= count; index++)
+        {
+            host.Add(
+                new PairEdge
+                {
+                    Graph = 1,
+                    Id = index,
+                    From = "one",
+                    To = "one",
+                });
+        }
+    }
+
     /// <summary>One changed claim in a later comparison page rejects and rolls back the full group.</summary>
     [Theory]
     [MemberData(
@@ -134,11 +145,8 @@ public sealed class ProviderHostLocatorTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = database.CreateContext<PairTemporaryContext>(options =>
-
-            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
-            // ReSharper disable once AccessToDisposedClosure
-            new PairTemporaryContext(options, new PairProbe(database.Target, installed: false)));
+        await using var host = database.CreateContext<PairTemporaryContext>(options
+            => new PairTemporaryContext(options, new PairProbe(database.Target, installed: false)));
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
@@ -186,9 +194,6 @@ public sealed class ProviderHostLocatorTests
                 {
                     for (var index = 1; index <= 40; index++)
                     {
-                        // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                        // disposed.
-                        // ReSharper disable once AccessToDisposedClosure
                         host.Add(
                             new PairEdge
                             {
@@ -199,12 +204,7 @@ public sealed class ProviderHostLocatorTests
                             });
                     }
 
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed. The call captures the context twice: as receiver and as save delegate.
-                    // ReSharper disable AccessToDisposedClosure
                     await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
-
-                    // ReSharper restore AccessToDisposedClosure
                 },
                 (_, _) => Task.CompletedTask,
                 cancellationToken));

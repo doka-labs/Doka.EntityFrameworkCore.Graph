@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostProofInheritanceApplicabilityTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A disjoint filtered sibling does not require the existence of its graph owner.</summary>
     [Theory]
     [MemberData(nameof(MissingSiblingOwners))]
@@ -31,8 +33,9 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
                 cancellationToken);
         }
 
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var owner = await context
             .Set<OwnerA>()
@@ -75,9 +78,6 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             {
                 calls++;
 
-                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
@@ -110,9 +110,7 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             ?? throw new InvalidOperationException("The actual selected A type is missing.");
 
         // Assert
-        Assert.DoesNotContain(
-            actualType.GetForeignKeys(),
-            key => key.PrincipalEntityType.ClrType == typeof(OwnerB));
+        Assert.DoesNotContain(actualType.GetForeignKeys(), key => key.PrincipalEntityType.ClrType == typeof(OwnerB));
 
         Assert.True(failure is null, failure?.ToString());
         Assert.Equal(1, calls);
@@ -136,6 +134,8 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Uses the actual generated discriminator instead of frozen or temporary attempted values.</summary>
     [Theory]
     [MemberData(nameof(Generated))]
@@ -162,8 +162,9 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             """,
             cancellationToken);
 
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var row = await context
             .Set<SourceA>()
@@ -200,9 +201,6 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             {
                 calls++;
 
-                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
@@ -250,6 +248,8 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Real generated output can remain outside an absent sibling but cannot enter it without proof.</summary>
     [Theory]
     [MemberData(nameof(GeneratedMissingOwners))]
@@ -295,8 +295,9 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
                 cancellationToken);
         }
 
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var row = await context
             .Set<SourceA>()
@@ -317,9 +318,6 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             {
                 calls++;
 
-                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;

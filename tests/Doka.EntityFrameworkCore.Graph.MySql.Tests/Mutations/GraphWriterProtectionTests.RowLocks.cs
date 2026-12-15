@@ -99,8 +99,7 @@ public sealed partial class GraphWriterProtectionTests
             .Nodes
             .Where(row => row.StorageId == 105)
             .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Payload, "observer-failure-control"),
+                update => update.SetProperty(row => row.Payload, "observer-failure-control"),
                 cancellationToken);
     }
 
@@ -308,7 +307,7 @@ public sealed partial class GraphWriterProtectionTests
         long waitingThread,
         long holdingThread,
         CancellationToken cancellationToken,
-        Func<CancellationToken, Task<WriterLockWaitObservation?>>? readWait = null
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task<WriterLockWaitObservation?>>? readWait = null
     )
     {
         while (true)

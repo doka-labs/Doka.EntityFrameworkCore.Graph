@@ -25,7 +25,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
     internal override Task<int> ExecuteAsync(
         DbContext context,
         GraphExecutionScope execution,
-        Func<CancellationToken, Task<int>> saveChanges,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task<int>> saveChanges,
         CancellationToken cancellationToken
     )
     {
@@ -91,8 +91,13 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                         active.GraphKey,
                         plan.Execution,
                         plan,
-                        (store, currentCancellationToken) =>
-                            PersistAsync(plan, store, null, null, saveChanges, currentCancellationToken),
+                        (store, currentCancellationToken) => PersistAsync(
+                            plan,
+                            store,
+                            null,
+                            null,
+                            saveChanges,
+                            currentCancellationToken),
                         cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -132,14 +137,10 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                         plan,
                         async (store, currentCancellationToken) =>
                         {
-                            // WHY: Both Host-save paths await this callback before releasing the outer targets.
-                            // ReSharper disable once AccessToDisposedClosure
                             await store
                                 .BindHostDefinitionsAsync(targets.Targets, currentCancellationToken)
                                 .ConfigureAwait(false);
 
-                            // WHY: This work owner is disposed before its callback and the outer targets scope end.
-                            // ReSharper disable once AccessToDisposedClosure
                             var owner = new GraphRelationalHostSaveWork(plan, targets, store, Executor());
                             await using var ownerDisposal = owner.ConfigureAwait(false);
                             await owner
@@ -150,10 +151,6 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                             using var indexes = plan.Index.Definitions.Any(GraphNodeIndexImpact.HasSynchronous)
                                 ? GraphNodeIndexHostSave.Create(
                                     plan,
-
-                                    // WHY: The synchronous index callback reads targets.Binding before the targets are
-                                    // released.
-                                    // ReSharper disable once AccessToDisposedClosure
                                     targets.Binding,
                                     (change, _, _) => ValueTask.FromResult<IReadOnlyList<GraphInstanceKey>>(
 
@@ -206,8 +203,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
     {
         var state = plan.Rental.Context.GetService<GraphHostProofScopeState>();
         var native = store as GraphRelationalDbMutationStore
-            ?? throw GraphHostProofSavePlan.Invalid(
-                "The Host save requires its actual native row store.");
+            ?? throw GraphHostProofSavePlan.Invalid("The Host save requires its actual native row store.");
 
         var persistence = new SaveOwner(native);
         using var attempt = new GraphHostProofSaveAttempt(plan.CreateSavePlan(), persistence, plan.Execution);
@@ -315,8 +311,9 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
 
         internal override void BeginEfChild()
         {
-            var observer = _store.Binding.Context.GetService<IRelationalCommandDiagnosticsLogger>()
-                    as GraphRelationalHostCommandDiagnostics
+            var observer =
+                _store.Binding.Context.GetService<IRelationalCommandDiagnosticsLogger>() as
+                    GraphRelationalHostCommandDiagnostics
                 ?? throw GraphHostProofSavePlan.Invalid("The actual native Host command observer was replaced.");
 
             _loan = observer.Observe(_store);

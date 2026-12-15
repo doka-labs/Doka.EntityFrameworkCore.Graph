@@ -74,20 +74,7 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
                 cancellationToken);
 
             var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken);
-            Assert.Equal(
-                1170,
-                Assert.IsType<MySqlException>(rejected)
-                    .Number);
-
-            Assert.Equal(
-                new long[] { 1, 2 },
-                caseRows.Select(row =>
-                    Convert.ToInt64(row[0], CultureInfo.InvariantCulture)));
-
-            Assert.Equal(
-                new long[] { 3, 4 },
-                expansionRows.Select(row =>
-                    Convert.ToInt64(row[0], CultureInfo.InvariantCulture)));
+            AssertCandidateRejected(rejected, caseRows, expansionRows);
 
             Assert.True(active);
             _output.WriteLine(
@@ -121,6 +108,26 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
         }
     }
 
+    private static void AssertCandidateRejected(
+        Exception? rejected,
+        IReadOnlyList<object?[]> caseRows,
+        IReadOnlyList<object?[]> expansionRows
+    )
+    {
+        Assert.Equal(
+            1170,
+            Assert.IsType<MySqlException>(rejected)
+                .Number);
+
+        Assert.Equal(
+            new long[] { 1, 2 },
+            caseRows.Select(row => Convert.ToInt64(row[0], CultureInfo.InvariantCulture)));
+
+        Assert.Equal(
+            new long[] { 3, 4 },
+            expansionRows.Select(row => Convert.ToInt64(row[0], CultureInfo.InvariantCulture)));
+    }
+
     private static MySqlParameter Parameter(
         string name,
         object? value
@@ -142,8 +149,8 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
     )
     {
         var parameters = inputs
-            .SelectMany((input, index) =>
-                new[] { Parameter("s" + index, input.Sequence), Parameter("v" + index, input.Value) })
+            .SelectMany((input, index)
+                => new[] { Parameter("s" + index, input.Sequence), Parameter("v" + index, input.Value) })
             .ToArray();
 
         var sql = $$"""

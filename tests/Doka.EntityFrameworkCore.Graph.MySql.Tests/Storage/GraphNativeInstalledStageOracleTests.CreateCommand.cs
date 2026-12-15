@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeInstalledStageOracleTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Tests changed represented values despite unchanged domain facts and native affected counts.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -133,9 +135,7 @@ public sealed partial class GraphNativeInstalledStageOracleTests
         Assert.Equal(before, after);
         Assert.InRange(visibleTriggers, 0L, 1L);
         Assert.DoesNotContain(grants, grant => grant.Privilege == "TRIGGER");
-        Assert.Contains(
-            grants,
-            grant => grant is { Table: "OriginalSource", Column: "Value", Privilege: "SELECT" });
+        Assert.Contains(grants, grant => grant is { Table: "OriginalSource", Column: "Value", Privilege: "SELECT" });
 
         Assert.Equal(1, inserted);
         Assert.Same(connection, transaction.Connection);

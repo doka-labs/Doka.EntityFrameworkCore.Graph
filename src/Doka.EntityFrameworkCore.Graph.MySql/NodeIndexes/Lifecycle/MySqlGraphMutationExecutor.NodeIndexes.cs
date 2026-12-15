@@ -6,6 +6,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphNodeIndexLifecy
     public Task<TResult> RunNodeIndexAsync<TGraphKey, TResult>(
         GraphMutationBinding<TGraphKey> binding,
         GraphNodeIndexDescriptor index,
+        [InstantHandle(RequireAwait = true)]
         Func<GraphRelationalReadSession, GraphRelationalMutationBoundary, CancellationToken, ValueTask<TResult>> action,
         CancellationToken cancellationToken
     )
@@ -26,8 +27,8 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphNodeIndexLifecy
         internal NodeIndexUnit(
             GraphMutationBinding<TGraphKey> binding,
             GraphNodeIndexDescriptor index,
-            Func<GraphRelationalReadSession, GraphRelationalMutationBoundary, CancellationToken,
-                ValueTask<TResult>> action,
+            Func<GraphRelationalReadSession, GraphRelationalMutationBoundary, CancellationToken, ValueTask<TResult>>
+                action,
             CancellationToken cancellationToken
         ) : base(binding, cancellationToken)
         {
@@ -65,10 +66,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphNodeIndexLifecy
 
             SealSourceBefore();
             var session = await MySqlGraphNodeIndexReadSession
-                .BorrowAsync(
-                    scope,
-                    Binding,
-                    cancellationToken)
+                .BorrowAsync(scope, Binding, cancellationToken)
                 .ConfigureAwait(false);
 
             await using var sessionDisposal = session.ConfigureAwait(false);

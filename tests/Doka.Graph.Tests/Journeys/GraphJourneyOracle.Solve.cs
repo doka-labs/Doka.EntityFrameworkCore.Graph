@@ -77,77 +77,121 @@ internal static partial class GraphJourneyOracle
                 continue;
             }
 
-            var node = graph.Node(state.Node);
-
-            // WHY: Visit the indexed oracle edges in order while expanding only admitted outgoing alternatives.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var edgeIndex = 0; edgeIndex < graph.Edges.Count; edgeIndex++)
-            {
-                var edge = graph.Edges[edgeIndex];
-
-                if (!edge.IsAdmitted
-                    || !Orient(graph, edge, state.Node, direction, out var to, out var reversed))
-                {
-                    continue;
-                }
-
-                var neighbor = graph.Node(to);
-
-                if (!neighbor.IsAdmitted)
-                {
-                    continue;
-                }
-
-                // WHY: Scan indexed availability windows and enumerate their literal departure ticks independently.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var windowIndex = 0; windowIndex < edge.Availability.Count; windowIndex++)
-                {
-                    var window = edge.Availability[windowIndex];
-                    var first = BigInteger.Max(BigInteger.Max(window.StartInclusive, state.Arrival), 0);
-                    var last = BigInteger.Min(window.EndExclusive, (BigInteger)DateTime.MaxValue.Ticks + 1);
-
-                    for (var departure = first; departure < last; departure++)
-                    {
-                        if (!AllowedVisit(node, state, departure, request, out var waiting))
-                        {
-                            continue;
-                        }
-
-                        var duration = Duration(edge, departure);
-                        var arrival = departure + duration;
-
-                        if ((request.LatestArrivalUtc is { } arrivalLimit && arrival > arrivalLimit.Ticks)
-                            || !Present(neighbor.Availability, arrival)
-                            || ((edge.AvailabilityRule ?? request.EdgeAvailabilityRule)
-                                is GraphEdgeAvailabilityRule.Throughout
-                                && !Covered(edge.Availability, departure, arrival)))
-                        {
-                            continue;
-                        }
-
-                        var firstDeparture = state.FirstDeparture ?? (long)departure;
-                        var next = new State(neighbor.Key, arrival, firstDeparture, waiting);
-                        var nextHops = checked(candidate.Steps.Length + 1);
-
-                        if (hops.TryGetValue(next, out var previousHops)
-                            && previousHops <= nextHops)
-                        {
-                            continue;
-                        }
-
-                        // WHY: Tiny oracle paths are copied deliberately, independently of the production arena.
-                        var steps = new JourneyOracleStep[nextHops];
-                        Array.Copy(candidate.Steps, steps, candidate.Steps.Length);
-                        steps[^1] = new JourneyOracleStep(edge.Key, reversed);
-
-                        hops[next] = nextHops;
-                        pending.Enqueue(new Candidate(next, steps));
-                    }
-                }
-            }
+            ExpandAdmittedEdges(
+                graph,
+                state,
+                candidate,
+                request,
+                direction,
+                hops,
+                pending);
         }
 
         return winner;
+    }
+
+    /// <summary>Queues every admitted departure over the indexed oracle edges leaving the candidate's node.</summary>
+    private static void ExpandAdmittedEdges(
+        JourneyOracleGraph graph,
+        State state,
+        Candidate candidate,
+        GraphJourneyRequest request,
+        GraphTraversalDirection direction,
+        Dictionary<State, int> hops,
+        Queue<Candidate> pending
+    )
+    {
+        var node = graph.Node(state.Node);
+
+        // WHY: Visit the indexed oracle edges in order while expanding only admitted outgoing alternatives.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var edgeIndex = 0; edgeIndex < graph.Edges.Count; edgeIndex++)
+        {
+            var edge = graph.Edges[edgeIndex];
+
+            if (!edge.IsAdmitted
+                || !Orient(graph, edge, state.Node, direction, out var to, out var reversed))
+            {
+                continue;
+            }
+
+            var neighbor = graph.Node(to);
+
+            if (!neighbor.IsAdmitted)
+            {
+                continue;
+            }
+
+            EnqueueDepartures(
+                edge,
+                node,
+                neighbor,
+                reversed,
+                candidate,
+                request,
+                hops,
+                pending);
+        }
+    }
+
+    private static void EnqueueDepartures(
+        JourneyOracleEdge edge,
+        JourneyOracleNode node,
+        JourneyOracleNode neighbor,
+        bool reversed,
+        Candidate candidate,
+        GraphJourneyRequest request,
+        Dictionary<State, int> hops,
+        Queue<Candidate> pending
+    )
+    {
+        var state = candidate.State;
+
+        // WHY: Scan indexed availability windows and enumerate their literal departure ticks independently.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var windowIndex = 0; windowIndex < edge.Availability.Count; windowIndex++)
+        {
+            var window = edge.Availability[windowIndex];
+            var first = BigInteger.Max(BigInteger.Max(window.StartInclusive, state.Arrival), 0);
+            var last = BigInteger.Min(window.EndExclusive, (BigInteger)DateTime.MaxValue.Ticks + 1);
+
+            for (var departure = first; departure < last; departure++)
+            {
+                if (!AllowedVisit(node, state, departure, request, out var waiting))
+                {
+                    continue;
+                }
+
+                var duration = Duration(edge, departure);
+                var arrival = departure + duration;
+
+                if ((request.LatestArrivalUtc is { } arrivalLimit && arrival > arrivalLimit.Ticks)
+                    || !Present(neighbor.Availability, arrival)
+                    || ((edge.AvailabilityRule ?? request.EdgeAvailabilityRule) is GraphEdgeAvailabilityRule.Throughout
+                        && !Covered(edge.Availability, departure, arrival)))
+                {
+                    continue;
+                }
+
+                var firstDeparture = state.FirstDeparture ?? (long)departure;
+                var next = new State(neighbor.Key, arrival, firstDeparture, waiting);
+                var nextHops = checked(candidate.Steps.Length + 1);
+
+                if (hops.TryGetValue(next, out var previousHops)
+                    && previousHops <= nextHops)
+                {
+                    continue;
+                }
+
+                // WHY: Tiny oracle paths are copied deliberately, independently of the production arena.
+                var steps = new JourneyOracleStep[nextHops];
+                Array.Copy(candidate.Steps, steps, candidate.Steps.Length);
+                steps[^1] = new JourneyOracleStep(edge.Key, reversed);
+
+                hops[next] = nextHops;
+                pending.Enqueue(new Candidate(next, steps));
+            }
+        }
     }
 
     /// <summary>Adapts literal declarations to actual A sources without using them for expected semantics.</summary>

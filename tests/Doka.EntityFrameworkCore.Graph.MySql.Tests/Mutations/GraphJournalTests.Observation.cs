@@ -8,42 +8,48 @@ public sealed partial class GraphJournalTests
         string target
     )
     {
-        await VerifyObservationAsync(
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var observed = await ObservationCase.CreateAsync(
+            this,
             target,
             "TABLE_NAME IN (@instanceTable, @nodeTable, @edgeTable)",
-            TestContext.Current.CancellationToken);
+            cancellationToken);
+
+        // Act
+        await Capture(observed.Host)
+            .AddEdgeAsync("b", "a", observed.Result.ReadAsync, cancellationToken);
+
+        // Assert
+        AssertObservationRejected(observed.Interceptor);
     }
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(MariaDbTargets))]
     public async Task ExecuteAsync_ProjectionCount_ReservesObservationThroughReaderDisposal(
         string target
-    ) => await VerifyObservationAsync(target, "SELECT dg_rows, dg_kind;", TestContext.Current.CancellationToken);
-
-    private async Task VerifyObservationAsync(
-        string target,
-        string fragment,
-        CancellationToken cancellationToken
     )
     {
         // Arrange
-        await using var database = await CreateAsync(target, cancellationToken);
-        var interceptor = new ReceiptObserver(fragment);
-        await using var host = database.CreateContext(interceptor: interceptor);
-        await InstallAsync(host, cancellationToken);
-        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        interceptor.Binding = host
-            .Graph<Membership>()
-            .InGraph("graph")
-            .Binding;
-
-        var result = new Result();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var observed = await ObservationCase.CreateAsync(
+            this,
+            target,
+            "SELECT dg_rows, dg_kind;",
+            cancellationToken);
 
         // Act
-        await Capture(host)
-            .AddEdgeAsync("b", "a", result.ReadAsync, cancellationToken);
+        await Capture(observed.Host)
+            .AddEdgeAsync("b", "a", observed.Result.ReadAsync, cancellationToken);
 
         // Assert
+        AssertObservationRejected(observed.Interceptor);
+    }
+
+    private static void AssertObservationRejected(
+        ReceiptObserver interceptor
+    )
+    {
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
             Assert.IsType<GraphMutationRejectedException>(interceptor.AtRead)
@@ -53,6 +59,59 @@ public sealed partial class GraphJournalTests
             GraphMutationRejectionReason.StateInvariantViolation,
             Assert.IsType<GraphMutationRejectedException>(interceptor.AtDisposal)
                 .Reason);
+    }
+
+    /// <summary>
+    /// Owns the database, the observed Host context and its open transaction of one observation case.
+    /// </summary>
+    private sealed class ObservationCase : IAsyncDisposable
+    {
+        private readonly NativeDatabase _database;
+        private readonly IDbContextTransaction _transaction;
+
+        private ObservationCase(
+            NativeDatabase database,
+            NativeContext host,
+            IDbContextTransaction transaction,
+            ReceiptObserver interceptor
+        )
+        {
+            _database = database;
+            Host = host;
+            _transaction = transaction;
+            Interceptor = interceptor;
+        }
+
+        internal NativeContext Host { get; }
+        internal ReceiptObserver Interceptor { get; }
+        internal Result Result { get; } = new();
+
+        public async ValueTask DisposeAsync()
+        {
+            await _transaction.DisposeAsync();
+            await Host.DisposeAsync();
+            await _database.DisposeAsync();
+        }
+
+        internal static async Task<ObservationCase> CreateAsync(
+            GraphJournalTests tests,
+            string target,
+            string fragment,
+            CancellationToken cancellationToken
+        )
+        {
+            var database = await tests.CreateAsync(target, cancellationToken);
+            var interceptor = new ReceiptObserver(fragment);
+            var host = database.CreateContext(interceptor: interceptor);
+            await InstallAsync(host, cancellationToken);
+            var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
+            interceptor.Binding = host
+                .Graph<Membership>()
+                .InGraph("graph")
+                .Binding;
+
+            return new ObservationCase(database, host, transaction, interceptor);
+        }
     }
 
     private sealed class ReceiptObserver : DbCommandInterceptor

@@ -60,13 +60,13 @@ public sealed partial class GraphTemporalMutationTests
         // Act
         await RemoveOwnerAsync(context, operation, cancellationToken);
 
+        var rowsAfterRemoval = (await CountAsync(context, "TemporalMutationEdges", cancellationToken),
+            await CountAsync(context, "TemporalMutationWindows", cancellationToken),
+            await CountAsync(context, "TemporalMutationSections", cancellationToken));
+
         // Assert
         Assert.True(before is { Item1: > 0, Item2: > 0 });
-        Assert.Equal(
-            (0L, 0L, 0L),
-            (await CountAsync(context, "TemporalMutationEdges", cancellationToken),
-                await CountAsync(context, "TemporalMutationWindows", cancellationToken),
-                await CountAsync(context, "TemporalMutationSections", cancellationToken)));
+        Assert.Equal((0L, 0L, 0L), rowsAfterRemoval);
     }
 
     /// <summary>
@@ -109,6 +109,9 @@ public sealed partial class GraphTemporalMutationTests
         // Act
         var failure = await Record.ExceptionAsync(() => RemoveOwnerAsync(context, operation, cancellationToken));
 
+        var featureCount = await CountFeaturesAsync(context, cancellationToken);
+        var edgeRows = await CountAsync(context, "TemporalMutationEdges", cancellationToken);
+
         // Assert
         var rejected = Assert.IsType<GraphMutationRejectedException>(failure);
         Assert.Equal(GraphMutationRejectionReason.HostLifecycleRequired, rejected.Reason);
@@ -116,8 +119,8 @@ public sealed partial class GraphTemporalMutationTests
             "Removing the owner requires explicit coordination of its Host-owned feature rows.",
             rejected.Message);
 
-        Assert.Equal(before, await CountFeaturesAsync(context, cancellationToken));
-        Assert.Equal(1L, await CountAsync(context, "TemporalMutationEdges", cancellationToken));
+        Assert.Equal(before, featureCount);
+        Assert.Equal(1L, edgeRows);
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 

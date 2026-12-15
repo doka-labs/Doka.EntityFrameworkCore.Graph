@@ -35,10 +35,9 @@ public sealed partial class ProviderScimConsumerTests
         await writer
             .WithReachabilityDelta(delta)
             .ExecuteAsync(
-                async (group, writeCancellationToken) =>
-                    await group
-                        .Edge(Group("A"), Group("C"))
-                        .RemoveAsync(writeCancellationToken),
+                async (group, writeCancellationToken) => await group
+                    .Edge(Group("A"), Group("C"))
+                    .RemoveAsync(writeCancellationToken),
                 async (effects, readCancellationToken) =>
                 {
                     added = await effects.Reachability!.Added.ToListAsync(readCancellationToken);
@@ -226,14 +225,7 @@ public sealed partial class ProviderScimConsumerTests
             Guid.NewGuid(),
             async callbackCancellationToken =>
             {
-                // WHY: ChangeAsync awaits this save hook and the mutation group before the captured Host is disposed.
-                // ReSharper disable once AccessToDisposedClosure
-                await host.SaveGraphHostChangesAsync(
-
-                    // WHY: ChangeAsync awaits this save callback before the captured Host is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    host.SaveChangesAsync,
-                    callbackCancellationToken);
+                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
 
                 throw expected;
             },

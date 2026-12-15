@@ -6,10 +6,18 @@ public sealed partial class ProviderHostNodeTransitionTests
     {
         public MoveContext(
             DbContextOptions<MoveContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
+            ModelBuilder model
+        )
+        {
+            ConfigureNodeRows(model);
+            ConfigureEdges(model);
+            ConfigureGraph(model);
+        }
+
+        private static void ConfigureNodeRows(
             ModelBuilder model
         )
         {
@@ -70,7 +78,12 @@ public sealed partial class ProviderHostNodeTransitionTests
             writers
                 .Navigation(row => row.Graph)
                 .IsRequired();
+        }
 
+        private static void ConfigureEdges(
+            ModelBuilder model
+        )
+        {
             var edges = model.Entity<Edge>();
             edges
                 .ToTable("MoveEdges")
@@ -95,7 +108,12 @@ public sealed partial class ProviderHostNodeTransitionTests
                 .WithMany()
                 .HasForeignKey(row => row.TargetId)
                 .OnDelete(DeleteBehavior.Restrict);
+        }
 
+        private static void ConfigureGraph(
+            ModelBuilder model
+        )
+        {
             model.HasGraph<MoveGraph>(graph =>
             {
                 graph

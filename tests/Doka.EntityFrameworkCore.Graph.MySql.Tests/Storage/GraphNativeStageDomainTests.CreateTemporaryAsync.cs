@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeStageDomainTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Observes every actual field and full index before returning a current copied-domain witness.</summary>
     [Theory]
     [MemberData(nameof(SourceProfiles))]
@@ -106,8 +108,7 @@ public sealed partial class GraphNativeStageDomainTests
         var stage = Assert.IsType<MySqlGraphNativeColumnFacts.StageDomains>(domains);
         Assert.Single(
             database.Probe.Commands,
-            command => command.Sql
-                == $$"""SHOW FULL COLUMNS FROM {{stage.Table.Address}}""");
+            command => command.Sql == $$"""SHOW FULL COLUMNS FROM {{stage.Table.Address}}""");
 
         var maria = MariaDbTarget
             .Selected()
@@ -120,9 +121,7 @@ public sealed partial class GraphNativeStageDomainTests
             // WHY: MySQL observes finite members through a second, genuinely created CTAS table.
             var finite = Assert.Single(
                 database.Probe.Commands,
-                command => command.Sql.StartsWith(
-                        "CREATE TEMPORARY TABLE ",
-                        StringComparison.Ordinal)
+                command => command.Sql.StartsWith("CREATE TEMPORARY TABLE ", StringComparison.Ordinal)
                     && command.Sql.Contains(" AS SELECT ", StringComparison.Ordinal));
 
             Assert.Contains($$"""FROM {{stage.Table.Address}} LIMIT 0""", finite.Sql, StringComparison.Ordinal);
@@ -136,16 +135,12 @@ public sealed partial class GraphNativeStageDomainTests
         {
             Assert.Single(
                 database.Probe.Commands,
-                command => command.Sql.StartsWith(
-                    "SHOW FULL COLUMNS FROM ",
-                    StringComparison.Ordinal));
+                command => command.Sql.StartsWith("SHOW FULL COLUMNS FROM ", StringComparison.Ordinal));
         }
 
         Assert.Single(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "SHOW INDEX FROM ",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("SHOW INDEX FROM ", StringComparison.Ordinal));
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -240,6 +235,20 @@ public sealed partial class GraphNativeStageDomainTests
 
         // Assert
         Assert.True(fault.Entered);
+        AssertStageOutcome(mode, failure, domains, cleanup);
+
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Same(host, context.Database.CurrentTransaction);
+    }
+
+    private static void AssertStageOutcome(
+        string mode,
+        Exception? failure,
+        MySqlGraphNativeColumnFacts.StageDomains? domains,
+        InvalidOperationException cleanup
+    )
+    {
         if (mode is "wrapped")
         {
             Assert.Null(failure);
@@ -262,10 +271,6 @@ public sealed partial class GraphNativeStageDomainTests
                 Assert.IsType<ObjectDisposedException>(failure);
             }
         }
-
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Equal(0L, execution.RetainedRecords);
-        Assert.Same(host, context.Database.CurrentTransaction);
     }
 
     /// <summary>Requires the stage profile budget before CREATE without dispatching scratch effects.</summary>
@@ -356,9 +361,7 @@ public sealed partial class GraphNativeStageDomainTests
         Assert.Null(domains);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "CREATE ",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("CREATE ", StringComparison.Ordinal));
 
         Assert.False(boundary.EffectsMayHaveDispatched);
         Assert.Equal(0L, execution.RetainedRecords);

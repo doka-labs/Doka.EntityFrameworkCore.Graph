@@ -44,13 +44,15 @@ internal static class GraphJournalEvidence
             END
             """;
 
-        var result = await ExecuteAsync(context, sql, cancellationToken).ConfigureAwait(false);
+        var result = await ExecuteAsync(context, sql, cancellationToken)
+            .ConfigureAwait(false);
 
         return Convert.ToInt32(result, CultureInfo.InvariantCulture) switch
         {
             1 => new SafeMigrationExtensionEvidence(SafeMigrationExtensionState.Absent),
             2 => new SafeMigrationExtensionEvidence(SafeMigrationExtensionState.Present),
-            3 => await DiagnoseAsync(context, names, cancellationToken).ConfigureAwait(false),
+            3 => await DiagnoseAsync(context, names, cancellationToken)
+                .ConfigureAwait(false),
             _ => new SafeMigrationExtensionEvidence(SafeMigrationExtensionState.Unknown),
         };
     }
@@ -62,7 +64,9 @@ internal static class GraphJournalEvidence
         CancellationToken cancellationToken
     )
     {
-        var state = await InspectAsync(operation, context, cancellationToken).ConfigureAwait(false);
+        var state = await InspectAsync(operation, context, cancellationToken)
+            .ConfigureAwait(false);
+
         var expected = operation.Remove
             ? SafeMigrationExtensionState.Present
             : SafeMigrationExtensionState.Absent;
@@ -79,10 +83,12 @@ internal static class GraphJournalEvidence
 
         // WHY: The host tables may have been created earlier in this migration. Validate the
         // final column domains, FK actions and existing references only after that DDL has run.
-        await ExecuteAsync(context, operation.Schema.Install[0], cancellationToken).ConfigureAwait(false);
+        await ExecuteAsync(context, operation.Schema.Install[0], cancellationToken)
+            .ConfigureAwait(false);
 
         var reverse = MySqlGraphJournalCatalog.ReverseIndexSql(operation.Mapping);
-        if (await ExecuteAsync(context, reverse, cancellationToken).ConfigureAwait(false) is null or DBNull)
+        if (await ExecuteAsync(context, reverse, cancellationToken)
+                .ConfigureAwait(false) is null or DBNull)
         {
             throw new InvalidOperationException("The graph journal requires its reverse endpoint index.");
         }
@@ -99,16 +105,18 @@ internal static class GraphJournalEvidence
         string[] expected = ["doka_graph_capture", "doka_graph_changes", .. triggers];
         var checks = expected.Select((name, index) => index < 2
             ? $"""
-              EXISTS (SELECT 1 FROM information_schema.TABLES
-                  WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_NAME = '{name}')
-              """
+            EXISTS (SELECT 1 FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_NAME = '{name}')
+            """
             : $"""
-              EXISTS (SELECT 1 FROM information_schema.TRIGGERS
-                  WHERE TRIGGER_SCHEMA = DATABASE() AND BINARY TRIGGER_NAME = '{name}')
-              """);
+            EXISTS (SELECT 1 FROM information_schema.TRIGGERS
+                WHERE TRIGGER_SCHEMA = DATABASE() AND BINARY TRIGGER_NAME = '{name}')
+            """);
 
         var sql = $$"""SELECT CONVERT(CONCAT({{string.Join(", ", checks)}}) USING ascii)""";
-        var value = await ExecuteAsync(context, sql, cancellationToken).ConfigureAwait(false);
+        var value = await ExecuteAsync(context, sql, cancellationToken)
+            .ConfigureAwait(false);
+
         var bits = Convert.ToString(value, CultureInfo.InvariantCulture);
         if (bits?.Length != expected.Length)
         {
@@ -155,12 +163,16 @@ internal static class GraphJournalEvidence
 
         if (open)
         {
-            await context.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await context
+                .Database
+                .OpenConnectionAsync(cancellationToken)
+                .ConfigureAwait(false);
         }
 
         try
         {
-            await using var command = connection.CreateCommand();
+            var command = connection.CreateCommand();
+            await using var commandScope = command.ConfigureAwait(false);
             command.CommandText = sql;
             command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
 
@@ -169,13 +181,18 @@ internal static class GraphJournalEvidence
                 command.CommandTimeout = timeout;
             }
 
-            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            return await command
+                .ExecuteScalarAsync(cancellationToken)
+                .ConfigureAwait(false);
         }
         finally
         {
             if (open)
             {
-                await context.Database.CloseConnectionAsync().ConfigureAwait(false);
+                await context
+                    .Database
+                    .CloseConnectionAsync()
+                    .ConfigureAwait(false);
             }
         }
     }

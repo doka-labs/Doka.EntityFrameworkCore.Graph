@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphSetCandidateComparisonTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(Cases))]
     public async Task MeasureAsync_NativeSetReferenceAndCandidates_ReportCompleteOperationCosts(
@@ -21,76 +23,14 @@ public sealed partial class GraphSetCandidateComparisonTests
             cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        host.Add(new NativeGraphInstance { Id = 7 });
-
-        for (var key = 1; key <= 16; key++)
-        {
-            host.Add(
-                new NativeNode
-                {
-                    GraphId = 7,
-                    Id = key,
-                    Enabled = true,
-                    Payload = "payload-" + key,
-                });
-        }
-
-        if (shape == "cycle")
-        {
-            for (var key = 1; key <= 16; key++)
-            {
-                host.Add(
-                    new NativeEdge
-                    {
-                        GraphId = 7,
-                        FromId = key,
-                        ToId = key == 16
-                            ? 1
-                            : key + 1,
-                        Enabled = true,
-                    });
-            }
-        }
-        else
-        {
-            for (var key = 1; key <= 12; key++)
-            {
-                for (var destination = 14; destination <= 16; destination++)
-                {
-                    host.Add(
-                        new NativeEdge
-                        {
-                            GraphId = 7,
-                            FromId = key,
-                            ToId = destination,
-                            Enabled = true,
-                        });
-                }
-            }
-        }
-
+        AddFixtureRows(host, shape);
         await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
-        var options = new GraphQueryOptions
-        {
-            MaxRetainedSearchStates = 1_000_000,
-            MaxExaminedTransitions = 1_000_000,
-            Algorithms = new GraphAlgorithmOptions
-            {
-                ExistentialStrategy = candidate
-                    ? GraphExistentialStrategy.CommonReverse
-                    : GraphExistentialStrategy.PairRelation,
-                ResultBasisStrategy = indexed switch
-                {
-                    true => GraphResultBasisStrategy.SharedIndexed,
-                    _ when candidate => GraphResultBasisStrategy.Shared,
-                    _ => GraphResultBasisStrategy.Direct,
-                },
-            },
-        };
+        var options = OptionsFor(candidate, indexed);
 
         var scope = host
             .Graph<NativeDirectedGraph>()
@@ -114,11 +54,7 @@ public sealed partial class GraphSetCandidateComparisonTests
 
         var privatePage = scope
             .Nodes
-            .Where(node => node.Key != 3
-                && node.Key != 6
-                && node.Key != 9
-                && node.Key != 12
-                && node.Key != 15)
+            .Where(node => node.Key != 3 && node.Key != 6 && node.Key != 9 && node.Key != 12 && node.Key != 15)
             .Select(node => node.Key);
 
         var hostPage = scope
@@ -158,8 +94,9 @@ public sealed partial class GraphSetCandidateComparisonTests
             host,
             database,
             measurements,
-            operationCancellationToken =>
-                privatePage.ToPageAsync(new GraphPageRequest.Offset(0, 4, true), operationCancellationToken),
+            operationCancellationToken => privatePage.ToPageAsync(
+                new GraphPageRequest.Offset(0, 4, true),
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         var composed = await NativeOperationComparison.MeasureAsync(
@@ -167,8 +104,9 @@ public sealed partial class GraphSetCandidateComparisonTests
             host,
             database,
             measurements,
-            operationCancellationToken =>
-                hostPage.ToPageAsync(new GraphPageRequest.Offset(0, 4, true), operationCancellationToken),
+            operationCancellationToken => hostPage.ToPageAsync(
+                new GraphPageRequest.Offset(0, 4, true),
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         var next = await NativeOperationComparison.MeasureAsync(
@@ -177,11 +115,7 @@ public sealed partial class GraphSetCandidateComparisonTests
             database,
             measurements,
             operationCancellationToken => privatePage.ToPageAsync(
-                new GraphPageRequest.Seek(
-                    owned.After,
-                    SeekDirection.Forward,
-                    4,
-                    true),
+                new GraphPageRequest.Seek(owned.After, SeekDirection.Forward, 4, true),
                 operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
@@ -191,11 +125,7 @@ public sealed partial class GraphSetCandidateComparisonTests
             database,
             measurements,
             operationCancellationToken => privatePage.ToPageAsync(
-                new GraphPageRequest.Seek(
-                    next.Before,
-                    SeekDirection.Backward,
-                    4,
-                    true),
+                new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 4, true),
                 operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
@@ -204,8 +134,9 @@ public sealed partial class GraphSetCandidateComparisonTests
             host,
             database,
             measurements,
-            operationCancellationToken =>
-                privatePage.ToPageAsync(new GraphPageRequest.Offset(1000, 4, true), operationCancellationToken),
+            operationCancellationToken => privatePage.ToPageAsync(
+                new GraphPageRequest.Offset(1000, 4, true),
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         var firstOwners = await ReadListAsync(origins, cancellationToken);
@@ -279,5 +210,83 @@ public sealed partial class GraphSetCandidateComparisonTests
         Assert.Equal(0, hostOwners.RetainedAfterCleanup);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    private static GraphQueryOptions OptionsFor(
+        bool candidate,
+        bool indexed
+    )
+    {
+        return new GraphQueryOptions
+        {
+            MaxRetainedSearchStates = 1_000_000,
+            MaxExaminedTransitions = 1_000_000,
+            Algorithms = new GraphAlgorithmOptions
+            {
+                ExistentialStrategy = candidate
+                    ? GraphExistentialStrategy.CommonReverse
+                    : GraphExistentialStrategy.PairRelation,
+                ResultBasisStrategy = indexed switch
+                {
+                    true => GraphResultBasisStrategy.SharedIndexed,
+                    _ when candidate => GraphResultBasisStrategy.Shared,
+                    _ => GraphResultBasisStrategy.Direct,
+                },
+            },
+        };
+    }
+
+    private static void AddFixtureRows(
+        NativeContext host,
+        string shape
+    )
+    {
+        host.Add(new NativeGraphInstance { Id = 7 });
+
+        for (var key = 1; key <= 16; key++)
+        {
+            host.Add(
+                new NativeNode
+                {
+                    GraphId = 7,
+                    Id = key,
+                    Enabled = true,
+                    Payload = "payload-" + key,
+                });
+        }
+
+        if (shape == "cycle")
+        {
+            for (var key = 1; key <= 16; key++)
+            {
+                host.Add(
+                    new NativeEdge
+                    {
+                        GraphId = 7,
+                        FromId = key,
+                        ToId = key == 16
+                            ? 1
+                            : key + 1,
+                        Enabled = true,
+                    });
+            }
+        }
+        else
+        {
+            for (var key = 1; key <= 12; key++)
+            {
+                for (var destination = 14; destination <= 16; destination++)
+                {
+                    host.Add(
+                        new NativeEdge
+                        {
+                            GraphId = 7,
+                            FromId = key,
+                            ToId = destination,
+                            Enabled = true,
+                        });
+                }
+            }
+        }
     }
 }

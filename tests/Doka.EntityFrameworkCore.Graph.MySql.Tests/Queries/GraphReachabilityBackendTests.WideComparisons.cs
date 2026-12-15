@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphReachabilityBackendTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Compares wide/deep discovery and asymmetric pair frontiers on actual native storage.</summary>
     [Theory]
     [MemberData(nameof(ComparisonCases))]
@@ -24,8 +26,9 @@ public sealed partial class GraphReachabilityBackendTests
 
         await SeedLargeAsync(database, installed, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         List<ComparisonObservation> reports = [];
         var hops = -1;
@@ -78,9 +81,7 @@ public sealed partial class GraphReachabilityBackendTests
             {
                 hops = (await graph
                     .WithQueryOptions(options)
-                    .PathsBetween(
-                        CompositeNode(1),
-                        CompositeNode(LastDeepNode))
+                    .PathsBetween(CompositeNode(1), CompositeNode(LastDeepNode))
                     .ShortestAsync(cancellationToken)).Path!.Count;
             }
         }
@@ -124,10 +125,9 @@ public sealed partial class GraphReachabilityBackendTests
             if (strategy == "bidirectional")
             {
                 hops = (await graph
-                        .WithQueryOptions(options)
-                        .PathsBetween(1L, LastDeepNode)
-                        .ShortestAsync(cancellationToken))
-                    .Path!.Count;
+                    .WithQueryOptions(options)
+                    .PathsBetween(1L, LastDeepNode)
+                    .ShortestAsync(cancellationToken)).Path!.Count;
             }
         }
 
@@ -157,8 +157,7 @@ public sealed partial class GraphReachabilityBackendTests
         {
             Assert.Contains(
                 reports,
-                report =>
-                    report.Candidate.Capacity(GraphObservationStorage.StructuralPrefetchRows)
+                report => report.Candidate.Capacity(GraphObservationStorage.StructuralPrefetchRows)
                         .Peak
                     > 0);
         }

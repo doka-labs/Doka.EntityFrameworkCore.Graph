@@ -51,7 +51,14 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
             && total is not 0)
         {
             var entries = request is GraphPageRequest.Seek { Position: { } position }
-                ? Seek(position)
+                ? SeekProcess(
+                    process,
+                    selection,
+                    key,
+                    position,
+                    reverse,
+                    execution,
+                    cancellationToken)
                 : ReadSelection();
 
             var remaining = request.Take;
@@ -92,47 +99,54 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                     execution,
                     cancellationToken)
                 : process.Enumerate(reverse, execution, cancellationToken);
+    }
 
-        IEnumerable<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> Seek(
-            GraphPagePosition position
+    /// <summary>Continues a page after an imported position, kept inside a filtered selection.</summary>
+    private IEnumerable<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> SeekProcess(
+        GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey> process,
+        Selection selection,
+        GraphKeyDescriptor key,
+        GraphPagePosition position,
+        bool reverse,
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    )
+    {
+        var reference = ProcessReference(key, position);
+
+        if (!process.TryGet(reference, out var anchor, cancellationToken))
+        {
+            throw new GraphQueryException(GraphQueryFailureReason.InvalidPosition, "Unknown index identity.");
+        }
+
+        var entries = process.Seek(anchor, reverse, execution, cancellationToken);
+
+        if (selection.Lower is not { } lower
+            || selection.Upper is not { } upper)
+        {
+            return entries;
+        }
+
+        var first = Compose(lower);
+        var last = Compose(upper);
+
+        // WHY: An imported position must never widen a filtered selection, even if its identity was forged.
+        if (!Inside(anchor.SortKey))
+        {
+            throw new GraphQueryException(GraphQueryFailureReason.InvalidPosition, "Anchor outside index range.");
+        }
+
+        return entries.TakeWhile(entry => Inside(entry.SortKey));
+
+        bool Inside(
+            TSortKey sort
         )
         {
-            var reference = ProcessReference(key, position);
+            var low = process.CompareKeys(sort, first, execution, cancellationToken);
+            var high = process.CompareKeys(sort, last, execution, cancellationToken);
 
-            if (!process.TryGet(reference, out var anchor, cancellationToken))
-            {
-                throw new GraphQueryException(GraphQueryFailureReason.InvalidPosition, "Unknown index identity.");
-            }
-
-            var entries = process.Seek(anchor, reverse, execution, cancellationToken);
-
-            if (selection.Lower is not { } lower
-                || selection.Upper is not { } upper)
-            {
-                return entries;
-            }
-
-            var first = Compose(lower);
-            var last = Compose(upper);
-
-            // WHY: An imported position must never widen a filtered selection, even if its identity was forged.
-            if (!Inside(anchor.SortKey))
-            {
-                throw new GraphQueryException(GraphQueryFailureReason.InvalidPosition, "Anchor outside index range.");
-            }
-
-            return entries.TakeWhile(entry => Inside(entry.SortKey));
-
-            bool Inside(
-                TSortKey sort
-            )
-            {
-                var low = process.CompareKeys(sort, first, execution, cancellationToken);
-                var high = process.CompareKeys(sort, last, execution, cancellationToken);
-
-                return (low > 0 || (low == 0 && selection.LowerInclusive))
-                    && (high < 0 || (high == 0 && selection.UpperInclusive));
-            }
+            return (low > 0 || (low == 0 && selection.LowerInclusive))
+                && (high < 0 || (high == 0 && selection.UpperInclusive));
         }
     }
 

@@ -89,6 +89,23 @@ public sealed partial class GraphNativeInstalledStageDomainTests
             cancellationToken);
 
         // Assert
+        AssertDuplicateOwnerRejected(domains, failure, cleanup);
+
+        Assert.Equal(1L, remaining);
+        Assert.DoesNotContain(
+            database.Probe.Commands,
+            command => command.Sql.StartsWith("DELETE FROM ", StringComparison.Ordinal));
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static void AssertDuplicateOwnerRejected(
+        MySqlGraphNativeColumnFacts.StageDomains? domains,
+        Exception? failure,
+        Exception? cleanup
+    )
+    {
         Assert.Null(domains);
         Assert.Equal(
             1062,
@@ -101,18 +118,10 @@ public sealed partial class GraphNativeInstalledStageDomainTests
             {
                 Reason: GraphQueryFailureReason.CleanupRequiresHostAbort,
             });
-
-        Assert.Equal(1L, remaining);
-        Assert.DoesNotContain(
-            database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "DELETE FROM ",
-                StringComparison.Ordinal));
-
-        Assert.Equal(0L, execution.RetainedRecords);
-        Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Retains genuine completion despite result forgery and never clears uncertain ownership.</summary>
     [Theory]
     [MemberData(nameof(Schedules))]

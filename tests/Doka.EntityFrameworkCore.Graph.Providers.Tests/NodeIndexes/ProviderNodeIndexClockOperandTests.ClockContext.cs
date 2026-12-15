@@ -15,6 +15,14 @@ public sealed partial class ProviderNodeIndexClockOperandTests
             ModelBuilder modelBuilder
         )
         {
+            ConfigureRows(modelBuilder);
+            ConfigureGraph(modelBuilder);
+        }
+
+        private static void ConfigureRows(
+            ModelBuilder modelBuilder
+        )
+        {
             modelBuilder
                 .Entity<Instance>()
                 .HasKey(row => row.Id);
@@ -48,7 +56,12 @@ public sealed partial class ProviderNodeIndexClockOperandTests
                 .Entity<Node>()
                 .Property(row => row.Duration)
                 .HasColumnType("interval");
+        }
 
+        private static void ConfigureGraph(
+            ModelBuilder modelBuilder
+        )
+        {
             modelBuilder.HasGraph<ClockGraph>(graph =>
             {
                 graph.IsDirected();

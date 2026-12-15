@@ -49,18 +49,15 @@ public sealed partial class GraphSetPopulationTests
             .Selected()
             .Single(item => item.Alias == target);
 
-        var options = new DbContextOptionsBuilder<NativeContext>()
-            .UseMySql(
-                "Server=127.0.0.1;Database=population_metadata;User ID=graph;Password=unused",
-                profile.NativeVersion,
-                provider => provider.UseGraphs());
+        var options = new DbContextOptionsBuilder<NativeContext>().UseMySql(
+            "Server=127.0.0.1;Database=population_metadata;User ID=graph;Password=unused",
+            profile.NativeVersion,
+            provider => provider.UseGraphs());
 
         using var services = NativeServiceProviderOwner.Build(
             options.Options,
-            static registrations =>
-                registrations.Replace(
-                    ServiceDescriptor
-                        .Singleton<IModelCacheKeyFactory, NativeModelCacheKeyFactory>()));
+            static registrations => registrations.Replace(
+                ServiceDescriptor.Singleton<IModelCacheKeyFactory, NativeModelCacheKeyFactory>()));
 
         options.UseInternalServiceProvider(services);
         using var host = new NativeContext(options.Options)
@@ -75,7 +72,40 @@ public sealed partial class GraphSetPopulationTests
             .Binding
             .Descriptor;
 
-        var facts = new
+        var facts = DescriptorFacts(target, descriptor, host);
+
+        // Act
+        var selected = GraphAdjacencySetPopulation.TryCreate(
+            descriptor,
+            host.GetService<ISqlGenerationHelper>(),
+            currentRead: true);
+
+        var ownerProof = selected?.ExactSql(GraphAdjacencyTableRole.MultiOwner, "@scope", "@generation");
+        var arcProof = selected?.ExactSql(GraphAdjacencyTableRole.MultiArc, "@scope", "@generation");
+        var diagnostic = JsonSerializer.Serialize(facts);
+        _output.WriteLine("GRAPH_POPULATION_QUALIFIER " + diagnostic);
+
+        // Assert
+        Assert.True(selected is not null, diagnostic);
+
+        foreach (var proof in new[] { Assert.IsType<string>(ownerProof), Assert.IsType<string>(arcProof) })
+        {
+            // WHY: The 100k PostgreSQL regression exposed anti-join materialization after a fresh
+            // bulk population. Keep the nonflattenable native-key proof and reverse coverage check.
+            Assert.Contains("WHERE (SELECT COUNT(*) FROM ", proof, StringComparison.Ordinal);
+            Assert.Contains(") <> 1", proof, StringComparison.Ordinal);
+            Assert.Contains(" OR EXISTS (SELECT 1 FROM ", proof, StringComparison.Ordinal);
+            Assert.Contains("`dg_expected`.`L0` = `dg_stored`.`L0`", proof, StringComparison.Ordinal);
+        }
+    }
+
+    private static object DescriptorFacts(
+        string target,
+        GraphModelDescriptor descriptor,
+        NativeContext host
+    )
+    {
+        return new
         {
             target,
             descriptor.Kind,
@@ -149,30 +179,6 @@ public sealed partial class GraphSetPopulationTests
                 })
                 .ToArray(),
         };
-
-        // Act
-        var selected = GraphAdjacencySetPopulation.TryCreate(
-            descriptor,
-            host.GetService<ISqlGenerationHelper>(),
-            currentRead: true);
-
-        var ownerProof = selected?.ExactSql(GraphAdjacencyTableRole.MultiOwner, "@scope", "@generation");
-        var arcProof = selected?.ExactSql(GraphAdjacencyTableRole.MultiArc, "@scope", "@generation");
-        var diagnostic = JsonSerializer.Serialize(facts);
-        _output.WriteLine("GRAPH_POPULATION_QUALIFIER " + diagnostic);
-
-        // Assert
-        Assert.True(selected is not null, diagnostic);
-
-        foreach (var proof in new[] { Assert.IsType<string>(ownerProof), Assert.IsType<string>(arcProof) })
-        {
-            // WHY: The 100k PostgreSQL regression exposed anti-join materialization after a fresh
-            // bulk population. Keep the nonflattenable native-key proof and reverse coverage check.
-            Assert.Contains("WHERE (SELECT COUNT(*) FROM ", proof, StringComparison.Ordinal);
-            Assert.Contains(") <> 1", proof, StringComparison.Ordinal);
-            Assert.Contains(" OR EXISTS (SELECT 1 FROM ", proof, StringComparison.Ordinal);
-            Assert.Contains("`dg_expected`.`L0` = `dg_stored`.`L0`", proof, StringComparison.Ordinal);
-        }
     }
 
     private static object? Key(
@@ -226,8 +232,9 @@ public sealed partial class GraphSetPopulationTests
 
         await using var host = database.CreateContext();
         await host.Database.OpenConnectionAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await GraphPopulationRegressionScenario.PrepareAsync(host, cancellationToken);
         await GraphPopulationRegressionScenario.CorruptAsync(host, missing, cancellationToken);
@@ -294,8 +301,9 @@ public sealed partial class GraphSetPopulationTests
 
         await using var host = database.CreateContext();
         await host.Database.OpenConnectionAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await GraphPopulationRegressionScenario.PrepareIncompleteRootAsync(host, cancellationToken);
         var graph = host

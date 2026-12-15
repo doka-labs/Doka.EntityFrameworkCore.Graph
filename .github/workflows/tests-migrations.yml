@@ -28,7 +28,7 @@ jobs:
             artifact: safemigrations
             suites: |
               Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests safemigrations true
-              integrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests journal true
+              Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests journal true
 
     steps:
       - name: Check out the repository

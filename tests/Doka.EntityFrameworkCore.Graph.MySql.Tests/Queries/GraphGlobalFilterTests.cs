@@ -56,6 +56,8 @@ public sealed class GraphGlobalFilterTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(TenantCases))]
     public async Task CanReachAsync_NamedHost_FiltersBindCurrentTenantAndFlagsWithoutLeakingTheFirstContext(
@@ -176,16 +178,15 @@ public sealed class GraphGlobalFilterTests
         Assert.Same(cachedModel, context.Model);
         Assert.Equal(
             s_expectedStringHostEnabledHostTenant,
-            context.Model
-                .FindEntityType(typeof(NativeNode))!
+            context.Model.FindEntityType(typeof(NativeNode))!
                 .GetDeclaredQueryFilters()
                 .Select(filter => filter.Key)
                 .Order(StringComparer.Ordinal));
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Parameters.Any(parameter =>
-                parameter.Name.Contains("TenantId", StringComparison.Ordinal)
+            command => command.Parameters.Any(parameter
+                => parameter.Name.Contains("TenantId", StringComparison.Ordinal)
                 && parameter.Value is long value
                 && value == tenant));
 
@@ -193,6 +194,8 @@ public sealed class GraphGlobalFilterTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(RuleEngines))]
     public async Task CanReachAsync_DbSetProperty_FilterDependenciesRequireActualTransactionalNativeTables(
@@ -274,8 +277,7 @@ public sealed class GraphGlobalFilterTests
             Assert.False(answer);
             Assert.DoesNotContain(
                 database.Probe.Commands,
-                command =>
-                    command.Sql.Contains("FROM `NativeNodes`", StringComparison.Ordinal));
+                command => command.Sql.Contains("FROM `NativeNodes`", StringComparison.Ordinal));
         }
         else
         {
@@ -283,14 +285,12 @@ public sealed class GraphGlobalFilterTests
             Assert.True(answer);
             Assert.Contains(
                 database.Probe.Commands,
-                command =>
-                    command.Sql.Contains("`NativeAccessRules`", StringComparison.Ordinal));
+                command => command.Sql.Contains("`NativeAccessRules`", StringComparison.Ordinal));
         }
 
         Assert.Contains(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("information_schema.TABLES", StringComparison.Ordinal)
+            command => command.Sql.Contains("information_schema.TABLES", StringComparison.Ordinal)
                 && command.Parameters.Any(parameter => Equals(parameter.Value, "NativeAccessRules")));
 
         Assert.Equal(0, database.Probe.OpenReaders);

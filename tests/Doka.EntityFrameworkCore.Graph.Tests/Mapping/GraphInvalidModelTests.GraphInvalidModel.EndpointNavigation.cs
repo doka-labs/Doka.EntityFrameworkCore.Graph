@@ -75,15 +75,9 @@ public sealed partial class GraphInvalidModelTests
         var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.UnmappedProperty, error.Reason);
-        Assert.Null(
-            host!.Model
-                .FindEntityType(typeof(ResourceRow))!
-                .FindProperty("ShadowKnd"));
+        Assert.Null(host!.Model.FindEntityType(typeof(ResourceRow))!.FindProperty("ShadowKnd"));
 
-        Assert.NotNull(
-            host.Model
-                .FindEntityType(typeof(ResourceRow))!
-                .FindProperty("ShadowKind"));
+        Assert.NotNull(host.Model.FindEntityType(typeof(ResourceRow))!.FindProperty("ShadowKind"));
     }
 
     [Theory]
@@ -114,8 +108,6 @@ public sealed partial class GraphInvalidModelTests
         });
 
         // Act
-        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
-        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(context.Graph<RouteGraph>);
 
         // Assert
@@ -123,9 +115,7 @@ public sealed partial class GraphInvalidModelTests
         {
             Assert.Null(error);
             var source = OfflineModelFixture.Source<EdgeWindow>(
-                GraphModelMapping.Get(
-                    context.Model,
-                    typeof(RouteGraph)));
+                GraphModelMapping.Get(context.Model, typeof(RouteGraph)));
 
             Assert.Contains(
                 source.CreationProperties,
@@ -178,8 +168,8 @@ public sealed partial class GraphInvalidModelTests
         using var context = fixture.Create(static model =>
         {
             MappingDefinitions.ConfigureBasic(model);
-            model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node
-                .WhereSource(row => row.IsActive && model.Model.FindEntityType(typeof(BasicNode)) != null)));
+            model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node
+                => node.WhereSource(row => row.IsActive && model.Model.FindEntityType(typeof(BasicNode)) != null)));
         });
 
         // Act
@@ -352,10 +342,7 @@ public sealed partial class GraphInvalidModelTests
         var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.UnmappedProperty, error.Reason);
-        Assert.Null(
-            host!.Model
-                .FindEntityType(typeof(BasicNode))!
-                .FindProperty("NdoeId"));
+        Assert.Null(host!.Model.FindEntityType(typeof(BasicNode))!.FindProperty("NdoeId"));
     }
 
     /// <summary>Reports the specific invalid component contract for each independently supplied shape.</summary>

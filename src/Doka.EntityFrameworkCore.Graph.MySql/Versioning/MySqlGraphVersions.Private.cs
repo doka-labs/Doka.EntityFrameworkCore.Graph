@@ -84,6 +84,7 @@ internal static partial class MySqlGraphVersions
     internal static async ValueTask<MySqlGraphWriteProtection.ProtectedRow?> WithPrivateChangeAsync(
         MySqlGraphWriteProtection protection,
         MySqlGraphWriteProtection.ProtectedRow before,
+        [InstantHandle(RequireAwait = true)]
         Func<CancellationToken, ValueTask<MySqlGraphWriteProtection.ProtectedRow?>> writeAndRead,
         CancellationToken cancellationToken
     )
@@ -187,16 +188,15 @@ internal static partial class MySqlGraphVersions
             await UsePrivateAsync(
                     protection,
                     owner,
-                    (binding, table, point, existing, operationCancellationToken) =>
-                        WritePrivateAsync(
-                            protection,
-                            binding,
-                            table,
-                            point,
-                            existing
-                            ?? throw Invalid("The actual instance source has no initialized private version owner."),
-                            initialize: false,
-                            operationCancellationToken),
+                    (binding, table, point, existing, operationCancellationToken) => WritePrivateAsync(
+                        protection,
+                        binding,
+                        table,
+                        point,
+                        existing
+                        ?? throw Invalid("The actual instance source has no initialized private version owner."),
+                        initialize: false,
+                        operationCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -206,16 +206,14 @@ internal static partial class MySqlGraphVersions
             await UsePrivateAsync(
                     protection,
                     null,
-                    (binding, table, point, existing, operationCancellationToken) =>
-                        WritePrivateAsync(
-                            protection,
-                            binding,
-                            table,
-                            point,
-                            existing
-                            ?? throw Invalid("Initialize the existing instance proofs before ordinary writes."),
-                            initialize: false,
-                            operationCancellationToken),
+                    (binding, table, point, existing, operationCancellationToken) => WritePrivateAsync(
+                        protection,
+                        binding,
+                        table,
+                        point,
+                        existing ?? throw Invalid("Initialize the existing instance proofs before ordinary writes."),
+                        initialize: false,
+                        operationCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
         }

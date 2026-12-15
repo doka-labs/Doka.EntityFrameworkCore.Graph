@@ -104,7 +104,7 @@ public sealed partial class GraphMigrationDatabase
             var catalog = await ReadCatalogAsync(CancellationToken.None);
             await File.WriteAllLinesAsync(Path.Combine(directory, "Catalog.txt"), catalog, CancellationToken.None);
         }
-        catch (Exception)
+        catch
         {
             // WHY: A secondary catalog or artifact failure never replaces the original migration exception.
         }
@@ -157,7 +157,7 @@ public sealed partial class GraphMigrationDatabase
                     Path.Combine(directoryPath, "diagnostic-generation-error.txt"),
                     diagnostic.ToString());
             }
-            catch (Exception)
+            catch
             {
                 // WHY: Capturing diagnostic IO or SQL-generation failure must never replace the migration failure.
             }

@@ -42,7 +42,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphInstanceKey graphKey,
         GraphExecutionScope execution,
         GraphHostMutationPlan plan,
-        Func<GraphRelationalMutationStore, CancellationToken, Task<int>> work,
+        [InstantHandle(RequireAwait = true)] Func<GraphRelationalMutationStore, CancellationToken, Task<int>> work,
         CancellationToken cancellationToken,
         Exception? preparationFailure = null
     )
@@ -72,13 +72,13 @@ internal abstract partial class GraphRelationalMutationExecutor
             allowChildren: false,
             requireInstance: false);
 
-        return GraphRelationalMutationBoundaryRunner.RunAsync<Unit<int>, GraphRelationalMutationStore,
-            GraphRelationalMutationStoreWitness, int>(
-            unit,
-            _factory.CreateBoundary(),
-            new ScopeFactory(_factory, graphKey),
-            cancellationToken,
-            preparationFailure);
+        return GraphRelationalMutationBoundaryRunner
+            .RunAsync<Unit<int>, GraphRelationalMutationStore, GraphRelationalMutationStoreWitness, int>(
+                unit,
+                _factory.CreateBoundary(),
+                new ScopeFactory(_factory, graphKey),
+                cancellationToken,
+                preparationFailure);
     }
 
     private static void ValidatePlan(

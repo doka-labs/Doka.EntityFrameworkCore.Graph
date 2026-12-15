@@ -1,7 +1,7 @@
 ---
 id: D-080
 status: implemented
-date: 2026-12-13
+date: 2026-12-14
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -9,7 +9,7 @@ scope: "Optional transactional change capture for local structural mutations"
 supersedes: []
 superseded-by: []
 amends: []
-amended-by: []
+amended-by: ["D-082"]
 madr-version: "4.0.0"
 doka-profile-version: "1.0"
 ---
@@ -87,10 +87,9 @@ serialize writers to the same graph.
 
 ### Guarded migration integration
 
-The [optional companion](../../integrations/README.md) binds typed journal
-operations to the published SafeMigrations extension contract. Ship it in
-Graph.MySql behind a conditional NuGet buildTransitive import. A direct
-reference from the provider would impose SafeMigrations on ordinary EF hosts.
+The [optional companion](../guides/migrations.md#guarded-journal-integration) binds typed journal
+operations to the published SafeMigrations extension contract.
+[D-082](D-082-bundled-safemigrations-journal-companion.md) decides how it ships.
 Resolve one known handler type once per loaded provider assembly. Cache
 only the stateless handler or its absence. Select operations from the
 current context options and services, even with a shared service provider.
@@ -184,6 +183,7 @@ providers, budgets or changes to the lock protocol.
 - 2026-12-13: Decision recorded with status proposed.
 - 2026-12-13: Status changed from proposed to accepted.
 - 2026-12-13: Status changed from accepted to implemented.
+- 2026-12-14: Amended by D-082, which delivers the guarded migration integration as a bundled companion.
 
 ### Implementation References
 

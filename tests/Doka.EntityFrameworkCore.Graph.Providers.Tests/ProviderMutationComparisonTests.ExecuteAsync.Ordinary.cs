@@ -33,10 +33,9 @@ public sealed partial class ProviderMutationComparisonTests
             var query = host
                 .Inputs
                 .OrderBy(row => row.Id)
-                .Select(row =>
-                    new GraphDataInput<EdgeInput<long>, ProviderEdgeData>(
-                        new EdgeInput<long>(row.Source, row.Target),
-                        GraphValue.Specified(new ProviderEdgeData(row.Correlation))));
+                .Select(row => new GraphDataInput<EdgeInput<long>, ProviderEdgeData>(
+                    new EdgeInput<long>(row.Source, row.Target),
+                    GraphValue.Specified(new ProviderEdgeData(row.Correlation))));
 
             var rows = await query.ToListAsync(cancellationToken);
             var dataWriter = writer.WithData(ProviderGraph.EdgeData);
@@ -85,6 +84,8 @@ public sealed partial class ProviderMutationComparisonTests
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
+        WriteInputComparison(target, source, databaseStaging, typedData, receipt, inputTables);
+
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(2), receipt);
         Assert.Equal(2, stored.Count);
@@ -99,20 +100,6 @@ public sealed partial class ProviderMutationComparisonTests
 
         Assert.Equal(databaseStaging || source == 2, inputTables > 0);
         Assert.Same(transaction, host.Database.CurrentTransaction);
-        _output.WriteLine(
-            "MUTATION_INPUT_COMPARISON "
-            + JsonSerializer.Serialize(
-                new
-                {
-                    comparison = "V12",
-                    target,
-                    source,
-                    databaseStaging,
-                    typedData,
-                    rows = receipt!.Created,
-                    inputTables,
-                    includesCatalogProbeAndOuterDirectGroup = true,
-                }));
     }
 
     /// <summary>Never writes a complete prefix when the finite source fails at its final disposal.</summary>
@@ -180,22 +167,9 @@ public sealed partial class ProviderMutationComparisonTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        var options = new GraphQueryOptions
-        {
-            Algorithms = new GraphAlgorithmOptions
-            {
-                MutationComparison = new GraphMutationComparisonOptions
-                {
-                    DeltaCapture = reconstruct
-                        ? GraphDeltaCaptureStrategy.ReconstructOldView
-                        : GraphDeltaCaptureStrategy.InitialPairs,
-                },
-            },
-        };
-
         var writer = ProviderSeed
             .Scope(host)
-            .WithQueryOptions(options)
+            .WithQueryOptions(DeltaOptions(reconstruct))
             .Mutations();
 
         var selected = writer
@@ -243,27 +217,14 @@ public sealed partial class ProviderMutationComparisonTests
             .Select(node => node.Key)
             .ToListAsync(cancellationToken);
 
+        WriteDeltaComparison(target, reconstruct, added.Count, removed.Count);
+
         // Assert
         Assert.Equal(new long[] { 5 }, added.Order());
         Assert.Equal(new long[] { 3, 4 }, removed.Order());
         Assert.Equal(new long[] { 2, 5 }, reached.Order());
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
-        _output.WriteLine(
-            "MUTATION_DELTA_COMPARISON "
-            + JsonSerializer.Serialize(
-                new
-                {
-                    comparison = "V14",
-                    target,
-                    reconstruct,
-                    initialNodes = 6,
-                    initialOriginals = 6,
-                    initialNonselfPairs = 12,
-                    outputOrigin = 1,
-                    added = added.Count,
-                    removed = removed.Count,
-                }));
     }
 
     /// <summary>Excludes reflexive pairs after an actual origin is removed in either delta representation.</summary>
@@ -283,22 +244,9 @@ public sealed partial class ProviderMutationComparisonTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        var options = new GraphQueryOptions
-        {
-            Algorithms = new GraphAlgorithmOptions
-            {
-                MutationComparison = new GraphMutationComparisonOptions
-                {
-                    DeltaCapture = reconstruct
-                        ? GraphDeltaCaptureStrategy.ReconstructOldView
-                        : GraphDeltaCaptureStrategy.InitialPairs,
-                },
-            },
-        };
-
         var writer = ProviderSeed
             .Scope(host)
-            .WithQueryOptions(options)
+            .WithQueryOptions(DeltaOptions(reconstruct))
             .Mutations();
 
         List<GraphReachabilityChange<long, long>> removed = [];
@@ -325,4 +273,62 @@ public sealed partial class ProviderMutationComparisonTests
         Assert.Equal(2L, lost.Target.Key);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
+
+    private static GraphQueryOptions DeltaOptions(
+        bool reconstruct
+    ) => new()
+    {
+        Algorithms = new GraphAlgorithmOptions
+        {
+            MutationComparison = new GraphMutationComparisonOptions
+            {
+                DeltaCapture = reconstruct
+                    ? GraphDeltaCaptureStrategy.ReconstructOldView
+                    : GraphDeltaCaptureStrategy.InitialPairs,
+            },
+        },
+    };
+
+    private void WriteInputComparison(
+        string target,
+        int source,
+        bool databaseStaging,
+        bool typedData,
+        GraphCreateBatchReceipt? receipt,
+        long inputTables
+    ) => _output.WriteLine(
+        "MUTATION_INPUT_COMPARISON "
+        + JsonSerializer.Serialize(
+            new
+            {
+                comparison = "V12",
+                target,
+                source,
+                databaseStaging,
+                typedData,
+                rows = receipt?.Created,
+                inputTables,
+                includesCatalogProbeAndOuterDirectGroup = true,
+            }));
+
+    private void WriteDeltaComparison(
+        string target,
+        bool reconstruct,
+        int added,
+        int removed
+    ) => _output.WriteLine(
+        "MUTATION_DELTA_COMPARISON "
+        + JsonSerializer.Serialize(
+            new
+            {
+                comparison = "V14",
+                target,
+                reconstruct,
+                initialNodes = 6,
+                initialOriginals = 6,
+                initialNonselfPairs = 12,
+                outputOrigin = 1,
+                added,
+                removed,
+            }));
 }

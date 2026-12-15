@@ -37,13 +37,18 @@ public sealed partial class GraphTemporalMutationTests
             },
             cancellationToken);
 
+        var edgeRows = await CountAsync(context, "TemporalMutationEdges", cancellationToken);
+        var independentWindowRows = await CountAsync(context, "TemporalMutationIndependentWindows", cancellationToken);
+        var windowRows = await CountAsync(context, "TemporalMutationWindows", cancellationToken);
+        var sectionRows = await CountAsync(context, "TemporalMutationSections", cancellationToken);
+
         // Assert
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
         Assert.Equal(1, calls);
-        Assert.Equal(0L, await CountAsync(context, "TemporalMutationEdges", cancellationToken));
-        Assert.Equal(0L, await CountAsync(context, "TemporalMutationIndependentWindows", cancellationToken));
-        Assert.Equal(0L, await CountAsync(context, "TemporalMutationWindows", cancellationToken));
-        Assert.Equal(0L, await CountAsync(context, "TemporalMutationSections", cancellationToken));
+        Assert.Equal(0L, edgeRows);
+        Assert.Equal(0L, independentWindowRows);
+        Assert.Equal(0L, windowRows);
+        Assert.Equal(0L, sectionRows);
     }
 
     [Theory]
@@ -73,31 +78,27 @@ public sealed partial class GraphTemporalMutationTests
         var error = await Record.ExceptionAsync(() => edge.RemoveUsingHostAsync(
             async callbackCancellationToken =>
             {
-                // WHY: The awaited removal completes this callback before context disposal.
-                // ReSharper disable once AccessToDisposedClosure
                 await context.Database.ExecuteSqlRawAsync(
                     "DELETE FROM TemporalMutationIndependentWindows WHERE EdgeId = 101",
                     callbackCancellationToken);
 
-                // WHY: The awaited removal completes this callback before context disposal.
-                // ReSharper disable once AccessToDisposedClosure
                 await context.Database.ExecuteSqlRawAsync(
                     "UPDATE TemporalMutationEdges SET Payload = 'changed' WHERE Id = 101",
                     callbackCancellationToken);
             },
             cancellationToken));
 
+        var featureCount = await CountFeaturesAsync(context, cancellationToken);
+        var storedEdge = await context
+            .Set<Edge>()
+            .AsNoTracking()
+            .SingleAsync(cancellationToken);
+
         // Assert
         var rejected = Assert.IsType<GraphMutationRejectedException>(error);
         Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, rejected.Reason);
-        Assert.Equal(before, await CountFeaturesAsync(context, cancellationToken));
-        Assert.Equal(
-            "retained",
-            (await context
-                .Set<Edge>()
-                .AsNoTracking()
-                .SingleAsync(cancellationToken)).Payload);
-
+        Assert.Equal(before, featureCount);
+        Assert.Equal("retained", storedEdge.Payload);
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
@@ -135,19 +136,19 @@ public sealed partial class GraphTemporalMutationTests
 
         // Act
         var error = await Record.ExceptionAsync(() => edge.RemoveUsingHostAsync(
-
-            // WHY: Removal awaits the returned database task before context disposal.
-            // ReSharper disable once AccessToDisposedClosure
             callbackCancellationToken => context.Database.ExecuteSqlRawAsync(
                 "DELETE FROM TemporalMutationEdges WHERE Id = 102",
                 callbackCancellationToken),
             cancellationToken));
 
+        var featureCount = await CountFeaturesAsync(context, cancellationToken);
+        var edgeRows = await CountAsync(context, "TemporalMutationEdges", cancellationToken);
+
         // Assert
         var rejected = Assert.IsType<GraphMutationRejectedException>(error);
         Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, rejected.Reason);
-        Assert.Equal(before, await CountFeaturesAsync(context, cancellationToken));
-        Assert.Equal(2L, await CountAsync(context, "TemporalMutationEdges", cancellationToken));
+        Assert.Equal(before, featureCount);
+        Assert.Equal(2L, edgeRows);
     }
 
     [Theory]
@@ -178,11 +179,14 @@ public sealed partial class GraphTemporalMutationTests
             static _ => Task.CompletedTask,
             cancellationToken));
 
+        var featureCount = await CountFeaturesAsync(context, cancellationToken);
+        var edgeRows = await CountAsync(context, "TemporalMutationEdges", cancellationToken);
+
         // Assert
         var rejected = Assert.IsType<GraphMutationRejectedException>(error);
         Assert.Equal(GraphMutationRejectionReason.HostLifecycleRequired, rejected.Reason);
-        Assert.Equal(before, await CountFeaturesAsync(context, cancellationToken));
-        Assert.Equal(1L, await CountAsync(context, "TemporalMutationEdges", cancellationToken));
+        Assert.Equal(before, featureCount);
+        Assert.Equal(1L, edgeRows);
     }
 
     [Theory]

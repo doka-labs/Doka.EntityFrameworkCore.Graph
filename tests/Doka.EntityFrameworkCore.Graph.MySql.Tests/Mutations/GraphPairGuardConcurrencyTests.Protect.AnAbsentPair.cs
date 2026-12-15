@@ -33,40 +33,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
                     && EF.Property<byte>(row, "Orientation") == 0,
                 cancellationToken);
 
-        if (candidate.ContainsKey("FromNode"))
-        {
-            candidate["FromNode"] = candidate["ToNode"];
-        }
-        else
-        {
-            var key = descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode)
-                .Key!;
-
-            var indexedComponents = key.Components;
-
-            // WHY: Copy endpoint coordinates in the declared canonical component order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
-            {
-                var component = indexedComponents[componentIndex];
-                var suffix = component.Index.ToString(CultureInfo.InvariantCulture);
-                candidate["F" + suffix] = candidate["T" + suffix];
-            }
-
-            var toWitness = adjacency.Endpoints.Single(endpoint => endpoint.Side is GraphAdjacencyEndpointSide.To);
-            var fromWitness = adjacency.Endpoints.Single(endpoint => endpoint.Side is GraphAdjacencyEndpointSide.From);
-
-            for (var index = 0; index < fromWitness.PrincipalTuple.Count; index++)
-            {
-                var source = toWitness
-                    .PrincipalTuple
-                    .Select((property, position) => (property, position))
-                    .Single(pair => pair.property.Metadata == fromWitness.PrincipalTuple[index].Metadata)
-                    .position;
-
-                candidate[fromWitness.WitnessTuple[index].Name] = candidate[toWitness.WitnessTuple[source].Name];
-            }
-        }
+        RetargetToSelfPair(candidate, descriptor);
 
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
@@ -130,6 +97,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.Equal(0, audit.NativeOpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(AbsentOwnerGenerations))]
     public async Task Protect_AnAbsentOwnerGap_IsIndependentOfItsRealCompactParentAndOriginalLocks(
@@ -148,47 +117,12 @@ public sealed partial class GraphPairGuardConcurrencyTests
         var descriptor = operation.Binding.Descriptor;
         var adjacency = descriptor.Adjacency!;
         var table = adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.MultiOwner);
-        var map = adjacency
-            .Tables
-            .Single(adjacencyTable => adjacencyTable.Role is GraphAdjacencyTableRole.CompactOriginal);
+        var map = adjacency.Tables.Single(adjacencyTable
+            => adjacencyTable.Role is GraphAdjacencyTableRole.CompactOriginal);
 
         var source = descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(GuardOriginalB));
         var original = adjacency.Originals.Single(original => original.SourcePaths.Contains(source.Path));
-        var candidate = ScopeValues(descriptor);
-        candidate.Add("Generation", generation);
-        candidate.Add("Kind", (byte)EdgeKind.Undirected);
-        var parent = ScopeValues(descriptor);
-        parent.Add("Generation", generation);
-
-        var indexedComponents = source.Key!.Components;
-
-        // WHY: Build the native parent locator in the declared key component order.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
-        {
-            var component = indexedComponents[componentIndex];
-            var name = "L" + component.Index.ToString(CultureInfo.InvariantCulture);
-            var value = component.Path[^1] is nameof(GuardEdgeKey.Kind)
-                ? (object)(byte)9
-                : "e" + (char)0x0301 + "dge ";
-
-            parent.Add(name, value);
-            candidate.Add(name, value);
-        }
-
-        parent.Add("Source", original.Slot);
-
-        for (var index = 0; index < original.ScopedPrincipalTuple.Count; index++)
-        {
-            parent[original.WitnessTuple[index].Name] = original.ScopedPrincipalTuple[index].Name switch
-            {
-                nameof(GuardOriginalB.Graph) => 7L,
-                nameof(GuardOriginalB.Tenant) => 1L,
-                nameof(GuardOriginalB.StorageId) => s_originalId,
-                nameof(GuardOriginalB.Name) => "e" + (char)0x0301 + "dge ",
-                _ => throw new InvalidOperationException("The adversarial parent omitted a physical coordinate."),
-            };
-        }
+        var (candidate, parent) = AbsentOwnerRows(descriptor, source, original, generation);
 
         await using (var seed = database.CreateContext())
         {
@@ -354,5 +288,94 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.False(secondFacts.EffectsMayHaveDispatched);
         Assert.Empty(firstFacts.CleanupFailures);
         Assert.Empty(secondFacts.CleanupFailures);
+    }
+
+    private static void RetargetToSelfPair(
+        Dictionary<string, object> candidate,
+        GraphModelDescriptor descriptor
+    )
+    {
+        var adjacency = descriptor.Adjacency!;
+
+        if (candidate.ContainsKey("FromNode"))
+        {
+            candidate["FromNode"] = candidate["ToNode"];
+        }
+        else
+        {
+            var key = descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode)
+                .Key!;
+
+            var indexedComponents = key.Components;
+
+            // WHY: Copy endpoint coordinates in the declared canonical component order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
+            {
+                var component = indexedComponents[componentIndex];
+                var suffix = component.Index.ToString(CultureInfo.InvariantCulture);
+                candidate["F" + suffix] = candidate["T" + suffix];
+            }
+
+            var toWitness = adjacency.Endpoints.Single(endpoint => endpoint.Side is GraphAdjacencyEndpointSide.To);
+            var fromWitness = adjacency.Endpoints.Single(endpoint => endpoint.Side is GraphAdjacencyEndpointSide.From);
+
+            for (var index = 0; index < fromWitness.PrincipalTuple.Count; index++)
+            {
+                var source = toWitness
+                    .PrincipalTuple
+                    .Select((property, position) => (property, position))
+                    .Single(pair => pair.property.Metadata == fromWitness.PrincipalTuple[index].Metadata)
+                    .position;
+
+                candidate[fromWitness.WitnessTuple[index].Name] = candidate[toWitness.WitnessTuple[source].Name];
+            }
+        }
+    }
+
+    private static (Dictionary<string, object> Candidate, Dictionary<string, object> Parent) AbsentOwnerRows(
+        GraphModelDescriptor descriptor,
+        GraphSourceDescriptor source,
+        GraphAdjacencyOriginalDescriptor original,
+        ulong generation
+    )
+    {
+        var candidate = ScopeValues(descriptor);
+        candidate.Add("Generation", generation);
+        candidate.Add("Kind", (byte)EdgeKind.Undirected);
+        var parent = ScopeValues(descriptor);
+        parent.Add("Generation", generation);
+
+        var indexedComponents = source.Key!.Components;
+
+        // WHY: Build the native parent locator in the declared key component order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
+        {
+            var component = indexedComponents[componentIndex];
+            var name = "L" + component.Index.ToString(CultureInfo.InvariantCulture);
+            var value = component.Path[^1] is nameof(GuardEdgeKey.Kind)
+                ? (object)(byte)9
+                : "e" + (char)0x0301 + "dge ";
+
+            parent.Add(name, value);
+            candidate.Add(name, value);
+        }
+
+        parent.Add("Source", original.Slot);
+
+        for (var index = 0; index < original.ScopedPrincipalTuple.Count; index++)
+        {
+            parent[original.WitnessTuple[index].Name] = original.ScopedPrincipalTuple[index].Name switch
+            {
+                nameof(GuardOriginalB.Graph) => 7L,
+                nameof(GuardOriginalB.Tenant) => 1L,
+                nameof(GuardOriginalB.StorageId) => s_originalId,
+                nameof(GuardOriginalB.Name) => "e" + (char)0x0301 + "dge ",
+                _ => throw new InvalidOperationException("The adversarial parent omitted a physical coordinate."),
+            };
+        }
+
+        return (candidate, parent);
     }
 }

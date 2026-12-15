@@ -37,8 +37,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
         var healthSql = GraphNativeTransactionOracle.HealthSql(frame.Lease);
 
         var sourceOrEffectCommands = commandsBeforeCompensation
-            .Where(command =>
-                command.Sql != healthSql)
+            .Where(command => command.Sql != healthSql)
             .ToArray();
 
         await frame.CompensateAsync(failure!, cancellationToken);
@@ -103,9 +102,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
         var originalCommands = database
             .Probe
             .Commands
-            .Where(command => command.Sql.Contains(
-                "GuardOriginal",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.Contains("GuardOriginal", StringComparison.Ordinal))
             .ToArray();
 
         await frame.CompleteAsync(cancellationToken);
@@ -126,8 +123,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
 
         Assert.Contains(
             originalCommands.SelectMany(command => command.Parameters),
-            parameter =>
-                Equals(parameter.Value, s_firstNode.ToString("D", CultureInfo.InvariantCulture)));
+            parameter => Equals(parameter.Value, s_firstNode.ToString("D", CultureInfo.InvariantCulture)));
 
         Assert.False(facts.EffectsMayHaveDispatched);
         Assert.True(facts.CompletionValidated);
@@ -135,6 +131,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task Protect_LocalRollback_KeepsNativeAbsenceLocksAndTheHostSentinelUntilExplicitAbort(

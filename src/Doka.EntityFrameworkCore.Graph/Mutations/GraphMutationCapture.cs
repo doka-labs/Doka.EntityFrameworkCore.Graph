@@ -48,7 +48,9 @@ public sealed class GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>
     /// <param name="cancellationToken">Cancels forward work.</param>
     /// <returns>The completed group receipt.</returns>
     public Task<GraphGroupReceipt> ExecuteAsync(
+        [InstantHandle(RequireAwait = true)]
         Func<GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> work,
+        [InstantHandle(RequireAwait = true)]
         Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> consume,
         CancellationToken cancellationToken
     )
@@ -59,18 +61,17 @@ public sealed class GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.Group,
             _writer.Binding.Descriptor.ProviderName,
             (Writer: _writer, Work: work, Consume: consume, Delta: _delta, Direct: _direct),
-            static (state, operationCancellationToken) =>
-                state
-                    .Writer
-                    .Binding
-                    .ResolveExecutor()
-                    .ExecuteGroupAsync(
-                        state.Writer,
-                        state.Work,
-                        state.Consume,
-                        state.Delta,
-                        state.Direct,
-                        operationCancellationToken),
+            static (state, operationCancellationToken) => state
+                .Writer
+                .Binding
+                .ResolveExecutor()
+                .ExecuteGroupAsync(
+                    state.Writer,
+                    state.Work,
+                    state.Consume,
+                    state.Delta,
+                    state.Direct,
+                    operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -79,7 +80,5 @@ public sealed class GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>Native and common prerequisites.</returns>
     public GraphSupport InspectSupport() => _writer.Binding.FindExecutor() is { } executor
         ? executor.InspectGroup<TGraphKey, TNodeKey, TEdgeKey>(_writer.Binding, _delta, _direct)
-        : new GraphSupport(
-            GraphSupportStatus.Unsupported,
-            [new GraphSupportRequirement("MutationExecutorRequired")]);
+        : new GraphSupport(GraphSupportStatus.Unsupported, [new GraphSupportRequirement("MutationExecutorRequired")]);
 }

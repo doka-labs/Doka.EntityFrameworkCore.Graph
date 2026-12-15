@@ -14,17 +14,7 @@ public sealed partial class GraphJourneyContinuationTests
         // Arrange
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var clock = new RebuildClock(operation);
-        var execution = new GraphExecutionScope(
-            new GraphQueryOptions
-            {
-                MaxRetainedSearchStates = 128,
-                MaxElapsedTime = mode == 2
-                    ? TimeSpan.FromDays(1)
-                    : null,
-            },
-            clock,
-            observations: null,
-            cancellationToken: operation.Token);
+        var execution = RebuildExecution(mode, clock, operation.Token);
 
         using var state = new GraphJourneyStateStore<string, int>(
             execution,
@@ -97,6 +87,50 @@ public sealed partial class GraphJourneyContinuationTests
         state.Dispose();
 
         // Assert
+        AssertFloorFailure(
+            mode,
+            error,
+            failedMinimum,
+            failedActivePriority,
+            before,
+            failedRetained,
+            operation.Token);
+
+        if (mode != 2)
+        {
+            AssertRebuiltOrder(rebuiltActivePriority, [boundaryFast, fast, slow, boundarySlow], observedOrder);
+        }
+
+        Assert.Equal(0, execution.RetainedRecords);
+        AssertDisposedOnce([active, slow, fast, boundarySlow, boundaryFast]);
+    }
+
+    private static GraphExecutionScope RebuildExecution(
+        int mode,
+        RebuildClock clock,
+        CancellationToken cancellationToken
+    ) => new(
+        new GraphQueryOptions
+        {
+            MaxRetainedSearchStates = 128,
+            MaxElapsedTime = mode == 2
+                ? TimeSpan.FromDays(1)
+                : null,
+        },
+        clock,
+        observations: null,
+        cancellationToken: cancellationToken);
+
+    private static void AssertFloorFailure(
+        int mode,
+        Exception? error,
+        GraphJourneyPriority? failedMinimum,
+        GraphJourneyPriority failedActivePriority,
+        long? before,
+        long? failedRetained,
+        CancellationToken operationToken
+    )
+    {
         if (mode == 0)
         {
             Assert.Null(error);
@@ -114,36 +148,35 @@ public sealed partial class GraphJourneyContinuationTests
             else
             {
                 Assert.Equal(
-                    operation.Token,
+                    operationToken,
                     Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                         .CancellationToken);
             }
         }
+    }
 
-        if (mode != 2)
+    private static void AssertRebuiltOrder(
+        GraphJourneyPriority rebuiltActivePriority,
+        AgendaProbeWork[] expectedOrder,
+        (GraphJourneyWork<string, int>? Work, BigInteger Primary)[] observedOrder
+    )
+    {
+        Assert.Equal(new GraphJourneyPriority(10, 0), rebuiltActivePriority);
+
+        // WHY: Pair the captured pops and priorities with their independently declared expected ordinal.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < expectedOrder.Length; index++)
         {
-            Assert.Equal(new GraphJourneyPriority(10, 0), rebuiltActivePriority);
-            AgendaProbeWork[] expectedOrder = [boundaryFast, fast, slow, boundarySlow];
-
-            // WHY: Pair the captured pops and priorities with their independently declared expected ordinal.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < expectedOrder.Length; index++)
-            {
-                Assert.Same(expectedOrder[index], observedOrder[index].Work);
-                Assert.Equal(10, observedOrder[index].Primary);
-            }
+            Assert.Same(expectedOrder[index], observedOrder[index].Work);
+            Assert.Equal(10, observedOrder[index].Primary);
         }
+    }
 
-        Assert.Equal(0, execution.RetainedRecords);
-
-        foreach (var work in new[]
-            {
-                active,
-                slow,
-                fast,
-                boundarySlow,
-                boundaryFast,
-            })
+    private static void AssertDisposedOnce(
+        AgendaProbeWork[] works
+    )
+    {
+        foreach (var work in works)
         {
             Assert.Equal(1, work.DisposalCount);
         }

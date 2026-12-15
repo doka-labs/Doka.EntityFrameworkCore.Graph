@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphInstalledWorksetTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task DisposeAsync_ExternallyDeletedClaimedOwner_RequiresHostAbortWithoutCommittingTheHostSentinel(
@@ -85,10 +87,7 @@ public sealed partial class GraphInstalledWorksetTests
         var sentinelCommitted = await observer
             .Set<NativeCompositeNode>()
             .AnyAsync(
-                row => row.Tenant == 1
-                    && row.Graph == 7
-                    && row.Kind == 55
-                    && row.Local == "host-sentinel",
+                row => row.Tenant == 1 && row.Graph == 7 && row.Kind == 55 && row.Local == "host-sentinel",
                 cancellationToken);
 
         await transaction.RollbackAsync(cancellationToken);

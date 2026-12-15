@@ -101,6 +101,8 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves independent caller addresses beneath the actual complete source-scope receipt.</summary>
     [Theory]
     [MemberData(nameof(RepeatedScopePoints))]
@@ -137,23 +139,7 @@ public sealed partial class GraphGuardCoverageTests
             .GetDbConnection()
             .CreateCommand();
 
-        oracle.Transaction = transaction.GetDbTransaction();
-        oracle.CommandText = """
-        SELECT COUNT(*)
-        FROM `SourceControlNodes`
-        WHERE `Tenant` = 'ALPHA' AND `Tenant` = @address AND `Id` = @id AND `Enabled` = 1
-        """;
-
-        var nativeAddress = oracle.CreateParameter();
-        nativeAddress.ParameterName = "address";
-        nativeAddress.DbType = DbType.String;
-        nativeAddress.Value = addressScope;
-        oracle.Parameters.Add(nativeAddress);
-        var nativeId = oracle.CreateParameter();
-        nativeId.ParameterName = "id";
-        nativeId.DbType = DbType.Int64;
-        nativeId.Value = id;
-        oracle.Parameters.Add(nativeId);
+        BindScopeOracle(oracle, transaction.GetDbTransaction(), addressScope, id);
         var nativeCount = Convert.ToInt64(
             await oracle.ExecuteScalarAsync(cancellationToken),
             CultureInfo.InvariantCulture);
@@ -319,5 +305,31 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.False(boundary.EffectsMayHaveDispatched);
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static void BindScopeOracle(
+        DbCommand oracle,
+        DbTransaction transaction,
+        string addressScope,
+        long id
+    )
+    {
+        oracle.Transaction = transaction;
+        oracle.CommandText = """
+        SELECT COUNT(*)
+        FROM `SourceControlNodes`
+        WHERE `Tenant` = 'ALPHA' AND `Tenant` = @address AND `Id` = @id AND `Enabled` = 1
+        """;
+
+        var nativeAddress = oracle.CreateParameter();
+        nativeAddress.ParameterName = "address";
+        nativeAddress.DbType = DbType.String;
+        nativeAddress.Value = addressScope;
+        oracle.Parameters.Add(nativeAddress);
+        var nativeId = oracle.CreateParameter();
+        nativeId.ParameterName = "id";
+        nativeId.DbType = DbType.Int64;
+        nativeId.Value = id;
+        oracle.Parameters.Add(nativeId);
     }
 }

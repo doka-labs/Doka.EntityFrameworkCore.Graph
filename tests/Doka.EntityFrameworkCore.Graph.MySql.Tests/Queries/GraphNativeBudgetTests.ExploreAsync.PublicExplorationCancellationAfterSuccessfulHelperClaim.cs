@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeBudgetTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ProofCases))]
     public async Task ExploreAsync_PublicExplorationCancellationAfterSuccessfulHelperClaim_CleansOnlyOwnedState(
@@ -75,11 +77,10 @@ public sealed partial class GraphNativeBudgetTests
                     .Groups["table"].Value;
 
                 missingTables.Add(
-                    await Record.ExceptionAsync(async () =>
-                        await GraphTemporaryWorksetTests.ScalarAsync(
-                            context,
-                            $$"""SELECT COUNT(*) FROM {{table}}""",
-                            cancellationToken)));
+                    await Record.ExceptionAsync(async () => await GraphTemporaryWorksetTests.ScalarAsync(
+                        context,
+                        $$"""SELECT COUNT(*) FROM {{table}}""",
+                        cancellationToken)));
             }
         }
 
@@ -100,9 +101,7 @@ public sealed partial class GraphNativeBudgetTests
             Assert.Equal(1, interceptor.AffectedRows);
             Assert.Single(
                 commands,
-                command => command.Sql.StartsWith(
-                    "INSERT INTO `BudgetWorkOwner` ",
-                    StringComparison.Ordinal));
+                command => command.Sql.StartsWith("INSERT INTO `BudgetWorkOwner` ", StringComparison.Ordinal));
 
             foreach (var role in new[] { "Current", "Next", "Visited", "Owner" })
             {
@@ -124,9 +123,7 @@ public sealed partial class GraphNativeBudgetTests
 
             var created = Assert.Single(
                 commands,
-                command => command.Sql.StartsWith(
-                    "CREATE TEMPORARY TABLE ",
-                    StringComparison.Ordinal));
+                command => command.Sql.StartsWith("CREATE TEMPORARY TABLE ", StringComparison.Ordinal));
 
             var table = GraphNativeSqlPatterns
                 .TemporaryTable()
@@ -159,6 +156,8 @@ public sealed partial class GraphNativeBudgetTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ProofCases))]
     public async Task ExploreAsync_PublicReadOnlyExploration_PreservesNativePrimaryAndUncertainCleanup(
@@ -233,11 +232,10 @@ public sealed partial class GraphNativeBudgetTests
                     .Groups["table"].Value;
 
                 missingTables.Add(
-                    await Record.ExceptionAsync(async () =>
-                        await GraphTemporaryWorksetTests.ScalarAsync(
-                            context,
-                            $$"""SELECT COUNT(*) FROM {{table}}""",
-                            cancellationToken)));
+                    await Record.ExceptionAsync(async () => await GraphTemporaryWorksetTests.ScalarAsync(
+                        context,
+                        $$"""SELECT COUNT(*) FROM {{table}}""",
+                        cancellationToken)));
             }
         }
 
@@ -245,8 +243,8 @@ public sealed partial class GraphNativeBudgetTests
         sentinel.Transaction = nativeTransaction;
         sentinel.CommandText = "INSERT INTO `NativeGraphs` (`Id`) VALUES (@id)";
         sentinel.Parameters.Add(new MySqlParameter("id", MySqlDbType.Int64) { Value = 1234567L });
-        var stillReadOnly = await Record.ExceptionAsync(async () =>
-            await sentinel.ExecuteNonQueryAsync(cancellationToken));
+        var stillReadOnly =
+            await Record.ExceptionAsync(async () => await sentinel.ExecuteNonQueryAsync(cancellationToken));
 
         _output.WriteLine(error?.ToString() ?? "Read-only exploration returned without a native failure.");
 
@@ -278,9 +276,7 @@ public sealed partial class GraphNativeBudgetTests
         {
             Assert.Single(
                 commands,
-                command => command.Sql.StartsWith(
-                    "INSERT INTO `BudgetWorkOwner` ",
-                    StringComparison.Ordinal));
+                command => command.Sql.StartsWith("INSERT INTO `BudgetWorkOwner` ", StringComparison.Ordinal));
 
             Assert.Empty(missingTables);
         }

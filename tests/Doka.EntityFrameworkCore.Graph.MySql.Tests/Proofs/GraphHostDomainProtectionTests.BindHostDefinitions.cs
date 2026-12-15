@@ -44,6 +44,8 @@ public sealed partial class GraphHostDomainProtectionTests
         Assert.True(facts.MarkerReleased);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects widening, equivalent replacements, foreign contexts and capture after effects.</summary>
     [Theory]
     [MemberData(nameof(EnvelopeCases))]

@@ -38,15 +38,11 @@ public sealed class GraphOwnerKindIntegrityTests
         await using var context = database.CreateContext();
 
         // Act
-        var obligations = GraphBinding
-            .Create(context, typeof(KindGraph))
-            .Descriptor
-            .IntegrityObligations;
+        var obligations = GraphBinding.Create(context, typeof(KindGraph))
+            .Descriptor.IntegrityObligations;
 
         // Assert
-        Assert.Equal(
-            !sameDomain,
-            obligations.Contains(GraphSchemaIntegrityObligation.OwnerKindIntegrity));
+        Assert.Equal(!sameDomain, obligations.Contains(GraphSchemaIntegrityObligation.OwnerKindIntegrity));
     }
 
     public static TheoryData<string, GraphKind> GraphKinds()
@@ -126,6 +122,11 @@ public sealed class GraphOwnerKindIntegrityTests
 
         await context.Database.ExecuteSqlRawAsync(seed, cancellationToken);
 
+        var windowRows = await context
+            .Database
+            .SqlQueryRaw<long>("SELECT COUNT(*) AS `Value` FROM `KindWindows`")
+            .SingleAsync(cancellationToken);
+
         // Assert
         Assert.Contains(
             kind is GraphKind.Mixed
@@ -151,12 +152,7 @@ public sealed class GraphOwnerKindIntegrityTests
                 s_checkViolations);
         }
 
-        Assert.Equal(
-            1L,
-            await context
-                .Database
-                .SqlQueryRaw<long>("SELECT COUNT(*) AS `Value` FROM `KindWindows`")
-                .SingleAsync(cancellationToken));
+        Assert.Equal(1L, windowRows);
     }
 
     public static TheoryData<string, bool> KindCases()
@@ -181,6 +177,59 @@ public sealed class GraphOwnerKindIntegrityTests
         ModelBuilder model,
         bool sameDomain,
         GraphKind kind
+    )
+    {
+        ConfigureKindRows(model, sameDomain);
+
+        var edgeKey = GraphKey.Components(
+            (SimpleEdgeKey<long> key) => new
+            {
+                key.First,
+                key.Second,
+                key.Kind,
+            },
+            parts => new SimpleEdgeKey<long>(parts.First, parts.Second, parts.Kind));
+
+        model.HasGraph<KindGraph>(graph =>
+        {
+            graph.HasIdentity("owner.kind.integrity");
+            _ = kind switch
+            {
+                GraphKind.Directed => graph.IsDirected(),
+                GraphKind.Undirected => graph.IsUndirected(),
+                _ => graph.IsMixed(),
+            };
+
+            graph.Instances<KindScope>(source => source.HasGraphKey(row => row.Id));
+            graph.Nodes<KindNode>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id));
+
+            graph.Edges<KindEdge>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .HasKind(row => row.Direction)
+                .Validity(validity => validity
+                    .MultipleIntervals()
+                    .Intervals<KindWindow>(window => window
+                        .GraphOwnedRows()
+                        .HasGraphKey(row => row.GraphId)
+                        .HasEdgeKey(
+                            edgeKey,
+                            row => new
+                            {
+                                First = row.From,
+                                Second = row.To,
+                                Kind = row.Direction,
+                            })
+                        .HasWindow(row => row.Start, row => row.End))));
+        });
+    }
+
+    private static void ConfigureKindRows(
+        ModelBuilder model,
+        bool sameDomain
     )
     {
         model
@@ -235,51 +284,6 @@ public sealed class GraphOwnerKindIntegrityTests
                 .Property(row => row.Direction)
                 .HasConversion<short>();
         }
-
-        var edgeKey = GraphKey.Components(
-            (SimpleEdgeKey<long> key) => new
-            {
-                key.First,
-                key.Second,
-                key.Kind,
-            },
-            parts => new SimpleEdgeKey<long>(parts.First, parts.Second, parts.Kind));
-
-        model.HasGraph<KindGraph>(graph =>
-        {
-            graph.HasIdentity("owner.kind.integrity");
-            _ = kind switch
-            {
-                GraphKind.Directed => graph.IsDirected(),
-                GraphKind.Undirected => graph.IsUndirected(),
-                _ => graph.IsMixed(),
-            };
-
-            graph.Instances<KindScope>(source => source.HasGraphKey(row => row.Id));
-            graph.Nodes<KindNode>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasNodeKey(row => row.Id));
-
-            graph.Edges<KindEdge>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasSource(row => row.From)
-                .HasTarget(row => row.To)
-                .HasKind(row => row.Direction)
-                .Validity(validity => validity
-                    .MultipleIntervals()
-                    .Intervals<KindWindow>(window => window
-                        .GraphOwnedRows()
-                        .HasGraphKey(row => row.GraphId)
-                        .HasEdgeKey(
-                            edgeKey,
-                            row => new
-                            {
-                                First = row.From,
-                                Second = row.To,
-                                Kind = row.Direction,
-                            })
-                        .HasWindow(row => row.Start, row => row.End))));
-        });
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

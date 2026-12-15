@@ -128,19 +128,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
             },
             isDeterministic: false);
 
-        var sampled = host
-            .Inputs
-            .OrderBy(row => row.Id)
-            .Select(row => new
-            {
-                row.Id,
-                Sample = CancellationSample(),
-            });
-
-        var inputs = sampled.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, VolatilePayload>(
-            new NamedEdgeInput<long, long>(row.Id, new EdgeInput<long>(1, 2)),
-            GraphValue.Specified(new VolatilePayload(row.Sample, row.Sample))));
-
+        var inputs = CancellationSampleInputs(host);
         var writer = host
             .Graph<VolatileGraph>()
             .InGraph(1L)
@@ -197,16 +185,43 @@ public sealed partial class ProviderVolatileProjectedInputTests
         Assert.True(calls > 0);
         Assert.Equal(canceled.Token, effectiveCancellationToken);
         Assert.Same(childFailure, failure);
-        var originalCancellation = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
-        var driverCancellation = Assert.IsType<OperationCanceledException>(nativeCancellation, exactMatch: false);
-        Assert.Equal(driverCancellation.GetType(), originalCancellation.GetType());
-        Assert.Equal(driverCancellation.CancellationToken, originalCancellation.CancellationToken);
+        AssertSameCancellationAsDriver(failure, nativeCancellation);
         Assert.Equal(0L, edges);
         Assert.Equal(0L, privateTables);
         Assert.NotNull(info);
         Assert.Empty(info.CleanupFailures);
         Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, info.Disposition);
         Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    /// <summary>Projects every input through the native scalar that requests cancellation while it is copied.</summary>
+    private static IQueryable<GraphDataInput<NamedEdgeInput<long, long>, VolatilePayload>> CancellationSampleInputs(
+        VolatileContext host
+    )
+    {
+        var sampled = host
+            .Inputs
+            .OrderBy(row => row.Id)
+            .Select(row => new
+            {
+                row.Id,
+                Sample = CancellationSample(),
+            });
+
+        return sampled.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, VolatilePayload>(
+            new NamedEdgeInput<long, long>(row.Id, new EdgeInput<long>(1, 2)),
+            GraphValue.Specified(new VolatilePayload(row.Sample, row.Sample))));
+    }
+
+    private static void AssertSameCancellationAsDriver(
+        Exception? failure,
+        Exception? nativeCancellation
+    )
+    {
+        var originalCancellation = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
+        var driverCancellation = Assert.IsType<OperationCanceledException>(nativeCancellation, exactMatch: false);
+        Assert.Equal(driverCancellation.GetType(), originalCancellation.GetType());
+        Assert.Equal(driverCancellation.CancellationToken, originalCancellation.CancellationToken);
     }
 
     private static IQueryable<GraphDataInput<NamedEdgeInput<long, long>, VolatilePayload>> VolatileInputs(
@@ -292,14 +307,10 @@ public sealed partial class ProviderVolatileProjectedInputTests
         // token than the caller supplied. Compare the actual native contract and exception identity;
         // changing the Graph exception to manufacture the caller token would hide its origin.
 
-        return await Record.ExceptionAsync(async () =>
-        {
-            _ = await reader.ReadAsync(effectiveCancellationToken);
-        });
+        return await Record.ExceptionAsync(async () => { _ = await reader.ReadAsync(effectiveCancellationToken); });
     }
 
-    private sealed class CancelCompilation
-        : IQueryExpressionInterceptor
+    private sealed class CancelCompilation : IQueryExpressionInterceptor
     {
         private readonly CancellationTokenSource _cancellation;
         private readonly string _tag;

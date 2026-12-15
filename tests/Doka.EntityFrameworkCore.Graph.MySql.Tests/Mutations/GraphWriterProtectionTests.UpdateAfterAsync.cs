@@ -49,10 +49,6 @@ public sealed partial class GraphWriterProtectionTests
                     await finishRead.Task.WaitAsync(callbackCancellationToken);
 
                     return await WriterReadBasisFixture.ReadLockWaitAsync(
-
-                        // WHY: The finally block releases and joins the observation task before this observer context
-                        // is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
                         observer,
                         writing.ConnectionId,
                         holding.ConnectionId,

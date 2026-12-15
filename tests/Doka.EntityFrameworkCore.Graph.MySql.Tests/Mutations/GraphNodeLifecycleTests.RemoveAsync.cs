@@ -22,8 +22,9 @@ public sealed partial class GraphNodeLifecycleTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await SeedEdgesAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()
@@ -69,6 +70,10 @@ public sealed partial class GraphNodeLifecycleTests
                 cancellationToken)
             : 0;
 
+        var instanceCount = await host
+            .Set<NativeGraphInstance>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(
             GraphMutationRejectionReason.NodeHasEdges,
@@ -82,15 +87,12 @@ public sealed partial class GraphNodeLifecycleTests
         Assert.Equal(2L, remaining.FromId);
         Assert.Equal(3L, remaining.ToId);
         Assert.Equal(0, maps);
-        Assert.Equal(
-            1,
-            await host
-                .Set<NativeGraphInstance>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(1, instanceCount);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Runs actual Host persistence and rejects a successful callback that leaves the wrong state.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
@@ -110,8 +112,9 @@ public sealed partial class GraphNodeLifecycleTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()
@@ -135,10 +138,7 @@ public sealed partial class GraphNodeLifecycleTests
 
         var falseSuccess = await Record.ExceptionAsync(() => writer
             .Node(1L)
-            .RemoveUsingHostAsync(
-                _ =>
-                    Task.CompletedTask,
-                cancellationToken));
+            .RemoveUsingHostAsync(_ => Task.CompletedTask, cancellationToken));
 
         var added = await writer
             .Node(4L)
@@ -155,9 +155,7 @@ public sealed partial class GraphNodeLifecycleTests
                             Enabled = true,
                         });
 
-                    saved = await host.SaveGraphHostChangesAsync(
-                        host.SaveChangesAsync,
-                        signalCancellationToken);
+                    saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, signalCancellationToken);
                 },
                 cancellationToken);
 
@@ -172,11 +170,13 @@ public sealed partial class GraphNodeLifecycleTests
                 {
                     calls++;
                     host.Remove(entity);
-                    await host.SaveGraphHostChangesAsync(
-                        host.SaveChangesAsync,
-                        signalCancellationToken);
+                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, signalCancellationToken);
                 },
                 cancellationToken);
+
+        var nodeCount = await host
+            .Set<NativeNode>()
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -194,12 +194,7 @@ public sealed partial class GraphNodeLifecycleTests
         Assert.Equal(2, calls);
         Assert.Equal(cancellationToken, observedCancellationToken);
         Assert.Equal(1, saved);
-        Assert.Equal(
-            3,
-            await host
-                .Set<NativeNode>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(3, nodeCount);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 }

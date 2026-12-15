@@ -61,13 +61,16 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(current, cancellationToken, baseline.MigrationIds[0]);
+        var dataAfterDown = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterDown = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterDown = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1L, reached);
         Assert.Contains(derived, row => row.Count > 0);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(baseline.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(data, dataAfterDown);
+        Assert.Equal(catalog, catalogAfterDown);
+        Assert.Equal(baseline.MigrationIds, historyAfterDown);
     }
 
     /// <summary>Reapplies the same actual chain after a complete Down and restores usable derived storage.</summary>
@@ -97,15 +100,18 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
         await database.MigrateAsync(current, cancellationToken);
         var reappliedReached = await database.RebuildGraphAndReadAsync(current, cancellationToken);
         var reappliedDerived = await database.ReadDerivedCountsAsync(current, cancellationToken);
+        var reappliedData = await database.ReadDataAsync(cancellationToken);
+        var reappliedCatalog = await database.ReadCatalogAsync(cancellationToken);
+        var reappliedHistory = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1L, reached);
         Assert.Equal(1L, reappliedReached);
         Assert.Contains(derived, row => row.Count > 0);
         Assert.Equal(derived, reappliedDerived);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(current.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(data, reappliedData);
+        Assert.Equal(catalog, reappliedCatalog);
+        Assert.Equal(current.MigrationIds, reappliedHistory);
     }
 
     /// <summary>Retires populated Graph tables while retaining the host-owned prepared principal keys.</summary>
@@ -138,16 +144,20 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(retired, cancellationToken);
+        var dataAfterRetirement = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterRetirement = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterRetirement = await database.ReadHistoryAsync(cancellationToken);
+        await using var context = database.CreateContext(retired.Stage, retired.Assembly);
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
         Assert.Equal(1L, reached);
         Assert.Contains(derived, row => row.Count > 0);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(retired.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        await using var context = database.CreateContext(retired.Stage, retired.Assembly);
+        Assert.Equal(data, dataAfterRetirement);
+        Assert.Equal(catalog, catalogAfterRetirement);
+        Assert.Equal(retired.MigrationIds, historyAfterRetirement);
         AssertPreparedHostKeys(context);
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.False(hasPendingModelChanges);
     }
 
     /// <summary>Reverses only Graph while keeping the explicit host principal keys and their data intact.</summary>
@@ -175,16 +185,20 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(current, cancellationToken, parents.MigrationIds[^1]);
+        var dataAfterGraphDown = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterGraphDown = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterGraphDown = await database.ReadHistoryAsync(cancellationToken);
+        await using var context = database.CreateContext(parents.Stage, parents.Assembly);
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
         Assert.Equal(1L, reached);
         Assert.Contains(derived, row => row.Count > 0);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(parents.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        await using var context = database.CreateContext(parents.Stage, parents.Assembly);
+        Assert.Equal(data, dataAfterGraphDown);
+        Assert.Equal(catalog, catalogAfterGraphDown);
+        Assert.Equal(parents.MigrationIds, historyAfterGraphDown);
         AssertPreparedHostKeys(context);
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.False(hasPendingModelChanges);
     }
 
     /// <summary>Removes host keys after actual populated Graph retirement removes their dependents.</summary>
@@ -223,15 +237,19 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(unprepared, cancellationToken);
+        var dataAfterUnprepare = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterUnprepare = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterUnprepare = await database.ReadHistoryAsync(cancellationToken);
+        await using var context = database.CreateContext(unprepared.Stage, unprepared.Assembly);
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
         Assert.Equal(1L, reached);
         Assert.Contains(derived, row => row.Count > 0);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(unprepared.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        await using var context = database.CreateContext(unprepared.Stage, unprepared.Assembly);
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.Equal(data, dataAfterUnprepare);
+        Assert.Equal(catalog, catalogAfterUnprepare);
+        Assert.Equal(unprepared.MigrationIds, historyAfterUnprepare);
+        Assert.False(hasPendingModelChanges);
     }
 
     private Task<GraphMigrationDatabase> CreateAsync(

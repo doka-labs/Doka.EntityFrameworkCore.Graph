@@ -8,7 +8,7 @@ internal static class NativeOperationComparison
         NativeContext context,
         NativeDatabase database,
         List<NativeOperationMeasurement> measurements,
-        Func<CancellationToken, Task<T>> operation,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task<T>> operation,
         CancellationToken operationCancellationToken
     )
     {

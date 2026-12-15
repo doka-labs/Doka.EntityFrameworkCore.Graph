@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Qualifies the same current parent-read footprint with direct native commands and no Graph operation.
     /// </summary>
@@ -45,11 +47,7 @@ public sealed partial class GraphGuardCoverageTests
         List<(string Tenant, long Id)[]> batches = [];
 
         // Act
-        await ExecuteNativeAsync(
-            other,
-            null,
-            "SET SESSION innodb_lock_wait_timeout = 1",
-            operationCancellationToken: cancellationToken);
+        await ExecuteNativeAsync(other, null, "SET SESSION innodb_lock_wait_timeout = 1", cancellationToken);
 
         var isolation = await ScalarNativeAsync(
             connection,
@@ -57,11 +55,13 @@ public sealed partial class GraphGuardCoverageTests
             database.Target.IsMariaDb
                 ? "SELECT @@tx_isolation"
                 : "SELECT @@transaction_isolation",
-            operationCancellationToken: cancellationToken);
+            cancellationToken);
 
         var guardRows = 0;
 
         await using (var command = ParentCommand(
+            connection,
+            transaction,
             $$"""SELECT 1 FROM `SourceControlEdges`{{hint}} WHERE `Tenant` = @guard0 FOR UPDATE"""))
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
@@ -71,20 +71,79 @@ public sealed partial class GraphGuardCoverageTests
             }
         }
 
-        var first = await MaximumAsync(null, operationCancellationToken: cancellationToken);
-        batches.Add(await BoundedAsync(null, first[0], 1, operationCancellationToken: cancellationToken));
-        await InsertNativeAsync(20, operationCancellationToken: cancellationToken);
-        var second = await MaximumAsync(first[0], operationCancellationToken: cancellationToken);
-        batches.Add(await BoundedAsync(first[0], second[0], 1, operationCancellationToken: cancellationToken));
-        _ = await MaximumAsync(second[0], operationCancellationToken: cancellationToken);
-        await InsertNativeAsync(30, operationCancellationToken: cancellationToken);
-        var fresh = await MaximumAsync(null, operationCancellationToken: cancellationToken);
-        batches.Add(await BoundedAsync(null, fresh[0], 64, operationCancellationToken: cancellationToken));
+        var first = await MaximumAsync(
+            connection,
+            transaction,
+            source,
+            null,
+            maxima,
+            advances,
+            cancellationToken);
+
+        batches.Add(
+            await BoundedAsync(
+                connection,
+                transaction,
+                source,
+                null,
+                first[0],
+                1,
+                cancellationToken));
+
+        await InsertNativeAsync(connection, transaction, 20, cancellationToken);
+        var second = await MaximumAsync(
+            connection,
+            transaction,
+            source,
+            first[0],
+            maxima,
+            advances,
+            cancellationToken);
+
+        batches.Add(
+            await BoundedAsync(
+                connection,
+                transaction,
+                source,
+                first[0],
+                second[0],
+                1,
+                cancellationToken));
+
+        _ = await MaximumAsync(
+            connection,
+            transaction,
+            source,
+            second[0],
+            maxima,
+            advances,
+            cancellationToken);
+
+        await InsertNativeAsync(connection, transaction, 30, cancellationToken);
+        var fresh = await MaximumAsync(
+            connection,
+            transaction,
+            source,
+            null,
+            maxima,
+            advances,
+            cancellationToken);
+
+        batches.Add(
+            await BoundedAsync(
+                connection,
+                transaction,
+                source,
+                null,
+                fresh[0],
+                64,
+                cancellationToken));
+
         var outsideOwnRows = await ScalarNativeAsync(
             other,
             null,
             "SELECT COUNT(*) FROM `SourceControlEdges` WHERE `Tenant` = 'ALPHA' AND `Id` IN (20,30)",
-            operationCancellationToken: cancellationToken);
+            cancellationToken);
 
         const string windowUpdate = """
             UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND)
@@ -96,27 +155,32 @@ public sealed partial class GraphGuardCoverageTests
             WHERE `Tenant` = 'BETA' AND `Id` = 10
             """;
 
-        var windowAttempt = await ObserveNativeUpdateAsync(windowUpdate, operationCancellationToken: cancellationToken);
-        var parentAttempt = await ObserveNativeUpdateAsync(parentUpdate, operationCancellationToken: cancellationToken);
-        await ExecuteNativeAsync(
+        var windowAttempt = await ObserveNativeUpdateAsync(
+            observer,
+            other,
             connection,
-            transaction,
-            "SAVEPOINT `native_parent_control_alive`",
-            operationCancellationToken: cancellationToken);
+            windowUpdate,
+            cancellationToken);
+
+        var parentAttempt = await ObserveNativeUpdateAsync(
+            observer,
+            other,
+            connection,
+            parentUpdate,
+            cancellationToken);
+
+        await ExecuteNativeAsync(connection, transaction, "SAVEPOINT `native_parent_control_alive`", cancellationToken);
 
         await ExecuteNativeAsync(
             connection,
             transaction,
             "RELEASE SAVEPOINT `native_parent_control_alive`",
-            operationCancellationToken: cancellationToken);
+            cancellationToken);
 
         var activeConnection = transaction.Connection;
         await transaction.RollbackAsync(cancellationToken);
-        var windowAfter =
-            await ExecuteNativeAsync(other, null, windowUpdate, operationCancellationToken: cancellationToken);
-
-        var parentAfter =
-            await ExecuteNativeAsync(other, null, parentUpdate, operationCancellationToken: cancellationToken);
+        var windowAfter = await ExecuteNativeAsync(other, null, windowUpdate, cancellationToken);
+        var parentAfter = await ExecuteNativeAsync(other, null, parentUpdate, cancellationToken);
 
         _output.WriteLine(
             "Plain native parent control: "
@@ -201,211 +265,216 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Empty(competitor.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
 
-        async Task<(int? Affected, Exception? Failure, WriterLockWaitObservation? Wait)>
-            ObserveNativeUpdateAsync(
-                string sql,
-                CancellationToken operationCancellationToken
-            )
+    private static async Task<(int? Affected, Exception? Failure, WriterLockWaitObservation? Wait)>
+        ObserveNativeUpdateAsync(
+            WriterReadBasisContext observer,
+            MySqlConnection other,
+            MySqlConnection connection,
+            string sql,
+            CancellationToken cancellationToken
+        )
+    {
+        await using var command = other.CreateCommand();
+        command.CommandText = sql;
+        var pending = command.ExecuteNonQueryAsync(cancellationToken);
+        WriterLockWaitObservation? wait = null;
+        int? affected = null;
+
+        while (!pending.IsCompleted)
         {
-            await using var command = other.CreateCommand();
-            command.CommandText = sql;
-            var pending = command.ExecuteNonQueryAsync(operationCancellationToken);
-            WriterLockWaitObservation? wait = null;
-            int? affected = null;
+            wait = await WriterReadBasisFixture.ReadLockWaitAsync(
+                observer,
+                other.ServerThread,
+                connection.ServerThread,
+                cancellationToken);
 
-            while (!pending.IsCompleted)
+            if (wait is not null)
             {
-                wait = await WriterReadBasisFixture.ReadLockWaitAsync(
+                break;
+            }
+        }
 
-                    // WHY: Every call to this local observer is awaited before its captured native resources are
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    observer,
-                    other.ServerThread,
-                    connection.ServerThread,
-                    operationCancellationToken);
+        var failure = await Record.ExceptionAsync(async () => { affected = await pending; });
 
-                if (wait is not null)
+        return (affected, failure, wait);
+    }
+
+    private static Task<int> InsertNativeAsync(
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        long id,
+        CancellationToken cancellationToken
+    ) => ExecuteNativeAsync(
+        connection,
+        transaction,
+        $$"""
+        INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`)
+        VALUES ('ALPHA',{{id.ToString(CultureInfo.InvariantCulture)}},1,2)
+        """,
+        cancellationToken);
+
+    private static async Task<int> ExecuteNativeAsync(
+        MySqlConnection owner,
+        MySqlTransaction? unit,
+        string sql,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = owner.CreateCommand();
+        command.Transaction = unit;
+        command.CommandText = sql;
+
+        return await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task<object?> ScalarNativeAsync(
+        MySqlConnection owner,
+        MySqlTransaction? unit,
+        string sql,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = owner.CreateCommand();
+        command.Transaction = unit;
+        command.CommandText = sql;
+
+        return await command.ExecuteScalarAsync(cancellationToken);
+    }
+
+    private static MySqlCommand ParentCommand(
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        string sql,
+        (string Tenant, long Id)? after = null,
+        (string Tenant, long Id)? upper = null
+    )
+    {
+        var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        command.Parameters.Add(new MySqlParameter("@guard0", MySqlDbType.VarChar) { Value = "ALPHA" });
+
+        if (after is { } previous)
+        {
+            command.Parameters.Add(new MySqlParameter("@after1", MySqlDbType.VarChar) { Value = previous.Tenant });
+            command.Parameters.Add(new MySqlParameter("@after2", MySqlDbType.Int64) { Value = previous.Id });
+        }
+
+        if (upper is { } last)
+        {
+            var start = after is null
+                ? "1"
+                : "3";
+
+            var end = after is null
+                ? "2"
+                : "4";
+
+            command.Parameters.Add(
+                new MySqlParameter($$"""@upper{{start}}""", MySqlDbType.VarChar)
                 {
-                    break;
-                }
-            }
+                    Value = last.Tenant,
+                });
 
-            var failure = await Record.ExceptionAsync(async () =>
-            {
-                affected = await pending;
-            });
-
-            return (affected, failure, wait);
+            command.Parameters.Add(
+                new MySqlParameter(
+                    $$"""
+                    @upper{{end}}
+                    """,
+                    MySqlDbType.Int64) { Value = last.Id });
         }
 
-        Task<int> InsertNativeAsync(
-            long id,
-            CancellationToken operationCancellationToken
-        ) => ExecuteNativeAsync(
-            connection,
-            transaction,
-            $$"""
-            INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`)
-            VALUES ('ALPHA',{{id.ToString(CultureInfo.InvariantCulture)}},1,2)
-            """,
-            operationCancellationToken: operationCancellationToken);
+        return command;
+    }
 
-        async Task<int> ExecuteNativeAsync(
-            MySqlConnection owner,
-            MySqlTransaction? unit,
-            string sql,
-            CancellationToken operationCancellationToken
-        )
+    private static async Task<(string Tenant, long Id)[]> MaximumAsync(
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        string source,
+        (string Tenant, long Id)? after,
+        List<(string Tenant, long Id)[]> maxima,
+        List<bool> advances,
+        CancellationToken cancellationToken
+    )
+    {
+        var advance = after is null
+            ? "TRUE"
+            : """((`maximum`.`Tenant` > @after1) OR (`maximum`.`Tenant` = @after1 AND `maximum`.`Id` > @after2))""";
+
+        var sql = $$"""
+            SELECT `maximum`.*, (CASE WHEN {{advance}} THEN TRUE ELSE FALSE END) AS __doka_advance
+            FROM ({{source}}
+            ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE) AS `maximum`
+            """;
+
+        await using var command = ParentCommand(connection, transaction, sql, after);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        List<(string Tenant, long Id)> rows = [];
+
+        while (await reader.ReadAsync(cancellationToken))
         {
-            await using var command = owner.CreateCommand();
-            command.Transaction = unit;
-            command.CommandText = sql;
-
-            return await command.ExecuteNonQueryAsync(operationCancellationToken);
+            rows.Add((reader.GetString(0), reader.GetInt64(1)));
+            advances.Add(reader.GetBoolean(4));
         }
 
-        async Task<object?> ScalarNativeAsync(
-            MySqlConnection owner,
-            MySqlTransaction? unit,
-            string sql,
-            CancellationToken operationCancellationToken
-        )
+        // WHY: Keep this eager materialization explicit instead of using a spread.
+        // ReSharper disable once UseCollectionExpression
+        var result = rows.ToArray();
+        maxima.Add(result);
+
+        return result;
+    }
+
+    private static async Task<(string Tenant, long Id)[]> BoundedAsync(
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        string source,
+        (string Tenant, long Id)? after,
+        (string Tenant, long Id) upper,
+        int maximum,
+        CancellationToken cancellationToken
+    )
+    {
+        var selected = $$"""
+            {{source}}{{(after is null
+                ? string.Empty
+                : """ AND ((`p`.`Tenant` > @after1) OR (`p`.`Tenant` = @after1 AND `p`.`Id` > @after2))""")}}
+            """;
+
+        var tenant = after is null
+            ? "@upper1"
+            : "@upper3";
+
+        var id = after is null
+            ? "@upper2"
+            : "@upper4";
+
+        var limit = maximum.ToString(CultureInfo.InvariantCulture);
+        var strict = $$"""
+            {{selected}} AND ((`p`.`Tenant` < {{tenant}}) OR (`p`.`Tenant` = {{tenant}} AND `p`.`Id` <
+            {{id}}))
+            ORDER BY `p`.`Tenant`, `p`.`Id` LIMIT {{limit}} FOR UPDATE
+            """;
+
+        var point = $$"""{{selected}} AND (`p`.`Tenant` = {{tenant}} AND `p`.`Id` = {{id}}) FOR UPDATE""";
+        var sql = $$"""
+            SELECT `bounded`.*
+            FROM (({{strict}})
+            UNION ALL ({{point}})) AS `bounded`
+            ORDER BY `bounded`.`Tenant`, `bounded`.`Id` LIMIT {{limit}}
+            """;
+
+        await using var command = ParentCommand(connection, transaction, sql, after, upper);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        List<(string Tenant, long Id)> rows = [];
+
+        while (await reader.ReadAsync(cancellationToken))
         {
-            await using var command = owner.CreateCommand();
-            command.Transaction = unit;
-            command.CommandText = sql;
-
-            return await command.ExecuteScalarAsync(operationCancellationToken);
+            rows.Add((reader.GetString(0), reader.GetInt64(1)));
         }
 
-        MySqlCommand ParentCommand(
-            string sql,
-            (string Tenant, long Id)? after = null,
-            (string Tenant, long Id)? upper = null
-        )
-        {
-            var command = connection.CreateCommand();
-
-            // WHY: The local command factory is consumed by awaited reads before the native transaction ends.
-            // ReSharper disable once AccessToDisposedClosure
-            command.Transaction = transaction;
-            command.CommandText = sql;
-            command.Parameters.Add(new MySqlParameter("@guard0", MySqlDbType.VarChar) { Value = "ALPHA" });
-
-            if (after is { } previous)
-            {
-                command.Parameters.Add(new MySqlParameter("@after1", MySqlDbType.VarChar) { Value = previous.Tenant });
-                command.Parameters.Add(new MySqlParameter("@after2", MySqlDbType.Int64) { Value = previous.Id });
-            }
-
-            if (upper is { } last)
-            {
-                var start = after is null
-                    ? "1"
-                    : "3";
-
-                var end = after is null
-                    ? "2"
-                    : "4";
-
-                command.Parameters.Add(
-                    new MySqlParameter($$"""@upper{{start}}""", MySqlDbType.VarChar)
-                    {
-                        Value = last.Tenant,
-                    });
-
-                command.Parameters.Add(
-                    new MySqlParameter(
-                        $$"""
-                        @upper{{end}}
-                        """,
-                        MySqlDbType.Int64) { Value = last.Id });
-            }
-
-            return command;
-        }
-
-        async Task<(string Tenant, long Id)[]> MaximumAsync(
-            (string Tenant, long Id)? after,
-            CancellationToken operationCancellationToken
-        )
-        {
-            var advance = after is null
-                ? "TRUE"
-                : """((`maximum`.`Tenant` > @after1) OR (`maximum`.`Tenant` = @after1 AND `maximum`.`Id` > @after2))""";
-
-            var sql = $$"""
-                SELECT `maximum`.*, (CASE WHEN {{advance}} THEN TRUE ELSE FALSE END) AS __doka_advance
-                FROM ({{source}}
-                ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE) AS `maximum`
-                """;
-
-            await using var command = ParentCommand(sql, after);
-            await using var reader = await command.ExecuteReaderAsync(operationCancellationToken);
-            List<(string Tenant, long Id)> rows = [];
-
-            while (await reader.ReadAsync(operationCancellationToken))
-            {
-                rows.Add((reader.GetString(0), reader.GetInt64(1)));
-                advances.Add(reader.GetBoolean(4));
-            }
-
-            // WHY: Keep this eager materialization explicit instead of using a spread.
-            // ReSharper disable once UseCollectionExpression
-            var result = rows.ToArray();
-            maxima.Add(result);
-
-            return result;
-        }
-
-        async Task<(string Tenant, long Id)[]> BoundedAsync(
-            (string Tenant, long Id)? after,
-            (string Tenant, long Id) upper,
-            int maximum,
-            CancellationToken operationCancellationToken
-        )
-        {
-            var selected = $$"""
-                {{source}}{{(after is null
-                    ? string.Empty
-                    : """ AND ((`p`.`Tenant` > @after1) OR (`p`.`Tenant` = @after1 AND `p`.`Id` > @after2))""")}}
-                """;
-
-            var tenant = after is null
-                ? "@upper1"
-                : "@upper3";
-
-            var id = after is null
-                ? "@upper2"
-                : "@upper4";
-
-            var limit = maximum.ToString(CultureInfo.InvariantCulture);
-            var strict = $$"""
-                {{selected}} AND ((`p`.`Tenant` < {{tenant}}) OR (`p`.`Tenant` = {{tenant}} AND `p`.`Id` <
-                {{id}}))
-                ORDER BY `p`.`Tenant`, `p`.`Id` LIMIT {{limit}} FOR UPDATE
-                """;
-
-            var point = $$"""{{selected}} AND (`p`.`Tenant` = {{tenant}} AND `p`.`Id` = {{id}}) FOR UPDATE""";
-            var sql = $$"""
-                SELECT `bounded`.*
-                FROM (({{strict}})
-                UNION ALL ({{point}})) AS `bounded`
-                ORDER BY `bounded`.`Tenant`, `bounded`.`Id` LIMIT {{limit}}
-                """;
-
-            await using var command = ParentCommand(sql, after, upper);
-            await using var reader = await command.ExecuteReaderAsync(operationCancellationToken);
-            List<(string Tenant, long Id)> rows = [];
-
-            while (await reader.ReadAsync(operationCancellationToken))
-            {
-                rows.Add((reader.GetString(0), reader.GetInt64(1)));
-            }
-
-            return rows.ToArray();
-        }
+        return rows.ToArray();
     }
 }

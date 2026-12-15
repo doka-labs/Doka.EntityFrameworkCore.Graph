@@ -89,15 +89,11 @@ public sealed class GraphModelParityTests
         Assert.Equal(Facts(runtimeGraph), Facts(designGraph));
         Assert.All(
             runtimeGraph.Sources,
-            source => Assert.Same(
-                runtime.FindEntityType(source.Metadata.Name),
-                source.Metadata));
+            source => Assert.Same(runtime.FindEntityType(source.Metadata.Name), source.Metadata));
 
         Assert.All(
             designGraph.Sources,
-            source => Assert.Same(
-                design.FindEntityType(source.Metadata.Name),
-                source.Metadata));
+            source => Assert.Same(design.FindEntityType(source.Metadata.Name), source.Metadata));
 
         Assert.Null(runtime.FindAnnotation("Doka:Graph:Declarations"));
         Assert.Null(design.FindAnnotation("Doka:Graph:Declarations"));
@@ -173,8 +169,7 @@ public sealed class GraphModelParityTests
         var services = new ServiceCollection();
         services.AddEntityFrameworkDesignTimeServices();
         services.AddDbContextDesignTimeServices(context);
-        new MySqlDesignTimeServices()
-            .ConfigureDesignTimeServices(services);
+        new MySqlDesignTimeServices().ConfigureDesignTimeServices(services);
 
         return services.BuildServiceProvider();
     }
@@ -184,145 +179,159 @@ public sealed class GraphModelParityTests
     ) => descriptor
         .Sources
         .OrderBy(source => source.Path, StringComparer.Ordinal)
-        .SelectMany(source => new[]
-        {
-            "source:" + source.Path + ":" + source.Kind + ":" + source.GraphOwned + ":" + source.OwnerPath,
-            "graph:"
-            + source.GraphKey?.CanonicalType
-            + ":"
-            + string.Join(",", source.GraphKey?.Properties.Select(property => property.Name) ?? []),
-            "key:"
-            + source.Key?.CanonicalType
-            + ":"
-            + string.Join(",", source.Key?.Properties.Select(property => property.Name) ?? []),
-            "from:" + string.Join(",", source.SourceKey?.Properties.Select(property => property.Name) ?? []),
-            "to:" + string.Join(",", source.TargetKey?.Properties.Select(property => property.Name) ?? []),
-            "from-binding:"
-            + source.SourceKey?.BindingKind
-            + ":"
-            + string.Join(",", source.SourceKey?.DependentForeignKey.Select(property => property.Name) ?? [])
-            + ":"
-            + string.Join(",", source.SourceKey?.PrincipalKey.Select(property => property.Name) ?? [])
-            + ":"
-            + string.Join(",", source.SourceKey?.CanonicalPrincipalKey.Select(property => property.Name) ?? []),
-            "to-binding:"
-            + source.TargetKey?.BindingKind
-            + ":"
-            + string.Join(",", source.TargetKey?.DependentForeignKey.Select(property => property.Name) ?? [])
-            + ":"
-            + string.Join(",", source.TargetKey?.PrincipalKey.Select(property => property.Name) ?? [])
-            + ":"
-            + string.Join(",", source.TargetKey?.CanonicalPrincipalKey.Select(property => property.Name) ?? []),
-        }.Concat(
-            source.Roles.Select(role => "role:"
-                + role.Kind
-                + ":"
-                + role.Name
-                + ":"
-                + role.ValueType
-                + ":"
-                + role.Flags
-                + ":"
-                + string.Join(",", role.Properties.Select(property => property.Name))
-                + ":"
-                + role.RelatedSource
-                + ":"
-                + role.Constant?.ValueType
-                + ":"
-                + role.Constant?.Value)))
-        .Concat(
-            descriptor.Sources.SelectMany(source =>
-                new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey }
-                    .OfType<GraphKeyDescriptor>()
-                    .SelectMany(key => key.Components.Select(component =>
-                        "component:"
-                        + source.Path
-                        + ":"
-                        + component.Index
-                        + ":"
-                        + string.Join(".", component.Path)
-                        + ":"
-                        + component.ClrType
-                        + ":"
-                        + component.Property?.EntityName
-                        + ":"
-                        + component.Property?.Name
-                        + ":"
-                        + component.Literal?.ValueType
-                        + ":"
-                        + component.Literal?.Value))))
-        .Concat(
-            descriptor.Adjacency?.Tables.Select(table => "adjacency:"
-                + table.Role
-                + ":"
-                + table.Schema
-                + ":"
-                + table.TableName
-                + ":"
-                + table.EntityName)
-            ?? [])
-        .Append(
-            "shape:"
-            + descriptor.StorageShape?.Format
-            + ":"
-            + descriptor.StorageShape?.DigestHex
-            + ":"
-            + descriptor.StorageShape?.Document)
-        .Prepend(
-            "definition:"
-            + descriptor.Identity
-            + ":"
-            + descriptor.Kind
-            + ":"
-            + descriptor.IsMultigraph
-            + ":"
-            + descriptor.AllowSelfEdges
-            + ":"
-            + descriptor.GraphKeyType
-            + ":"
-            + descriptor.NodeKeyType
-            + ":"
-            + descriptor.EdgeKeyType)
+        .SelectMany(SourceFacts)
+        .Concat(descriptor.Sources.SelectMany(ComponentFacts))
+        .Concat(AdjacencyFacts(descriptor))
+        .Append(ShapeFact(descriptor))
+        .Prepend(DefinitionFact(descriptor))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
 
+    private static IEnumerable<string> SourceFacts(
+        GraphSourceDescriptor source
+    ) => new[]
+    {
+        "source:" + source.Path + ":" + source.Kind + ":" + source.GraphOwned + ":" + source.OwnerPath,
+        "graph:"
+        + source.GraphKey?.CanonicalType
+        + ":"
+        + string.Join(",", source.GraphKey?.Properties.Select(property => property.Name) ?? []),
+        "key:"
+        + source.Key?.CanonicalType
+        + ":"
+        + string.Join(",", source.Key?.Properties.Select(property => property.Name) ?? []),
+        "from:" + string.Join(",", source.SourceKey?.Properties.Select(property => property.Name) ?? []),
+        "to:" + string.Join(",", source.TargetKey?.Properties.Select(property => property.Name) ?? []),
+        "from-binding:"
+        + source.SourceKey?.BindingKind
+        + ":"
+        + string.Join(",", source.SourceKey?.DependentForeignKey.Select(property => property.Name) ?? [])
+        + ":"
+        + string.Join(",", source.SourceKey?.PrincipalKey.Select(property => property.Name) ?? [])
+        + ":"
+        + string.Join(",", source.SourceKey?.CanonicalPrincipalKey.Select(property => property.Name) ?? []),
+        "to-binding:"
+        + source.TargetKey?.BindingKind
+        + ":"
+        + string.Join(",", source.TargetKey?.DependentForeignKey.Select(property => property.Name) ?? [])
+        + ":"
+        + string.Join(",", source.TargetKey?.PrincipalKey.Select(property => property.Name) ?? [])
+        + ":"
+        + string.Join(",", source.TargetKey?.CanonicalPrincipalKey.Select(property => property.Name) ?? []),
+    }.Concat(
+        source.Roles.Select(role => "role:"
+            + role.Kind
+            + ":"
+            + role.Name
+            + ":"
+            + role.ValueType
+            + ":"
+            + role.Flags
+            + ":"
+            + string.Join(",", role.Properties.Select(property => property.Name))
+            + ":"
+            + role.RelatedSource
+            + ":"
+            + role.Constant?.ValueType
+            + ":"
+            + role.Constant?.Value));
+
+    private static IEnumerable<string> ComponentFacts(
+        GraphSourceDescriptor source
+    ) => new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey }
+        .OfType<GraphKeyDescriptor>()
+        .SelectMany(key => key.Components.Select(component
+            => "component:"
+            + source.Path
+            + ":"
+            + component.Index
+            + ":"
+            + string.Join(".", component.Path)
+            + ":"
+            + component.ClrType
+            + ":"
+            + component.Property?.EntityName
+            + ":"
+            + component.Property?.Name
+            + ":"
+            + component.Literal?.ValueType
+            + ":"
+            + component.Literal?.Value));
+
+    private static IEnumerable<string> AdjacencyFacts(
+        GraphModelDescriptor descriptor
+    ) => descriptor.Adjacency?.Tables.Select(table => "adjacency:"
+            + table.Role
+            + ":"
+            + table.Schema
+            + ":"
+            + table.TableName
+            + ":"
+            + table.EntityName)
+        ?? [];
+
+    private static string ShapeFact(
+        GraphModelDescriptor descriptor
+    ) => "shape:"
+        + descriptor.StorageShape?.Format
+        + ":"
+        + descriptor.StorageShape?.DigestHex
+        + ":"
+        + descriptor.StorageShape?.Document;
+
+    private static string DefinitionFact(
+        GraphModelDescriptor descriptor
+    ) => "definition:"
+        + descriptor.Identity
+        + ":"
+        + descriptor.Kind
+        + ":"
+        + descriptor.IsMultigraph
+        + ":"
+        + descriptor.AllowSelfEdges
+        + ":"
+        + descriptor.GraphKeyType
+        + ":"
+        + descriptor.NodeKeyType
+        + ":"
+        + descriptor.EdgeKeyType;
+
     private static string[] NativeFacets(
         IModel model
     ) => model
         .GetEntityTypes()
-        .SelectMany(entity =>
-            entity
-                .GetAnnotations()
-                .Where(annotation => annotation.Name.StartsWith("Doka:MySql:", StringComparison.Ordinal))
-                .Select(annotation => entity.Name + ":" + annotation.Name + ":" + NativeValue(annotation.Value))
-                .Concat(
-                    entity
-                        .GetProperties()
-                        .SelectMany(property => property
-                            .GetAnnotations()
-                            .Where(annotation => annotation.Name.StartsWith("Doka:MySql:", StringComparison.Ordinal))
-                            .Select(annotation => entity.Name
-                                + ":"
-                                + property.Name
-                                + ":"
-                                + annotation.Name
-                                + ":"
-                                + NativeValue(annotation.Value))))
-                .Concat(
-                    entity
-                        .GetIndexes()
-                        .SelectMany(index => index
-                            .GetAnnotations()
-                            .Where(annotation => annotation.Name.StartsWith("Doka:MySql:", StringComparison.Ordinal))
-                            .Select(annotation => entity.Name
-                                + ":"
-                                + index.GetDatabaseName()
-                                + ":"
-                                + annotation.Name
-                                + ":"
-                                + NativeValue(annotation.Value)))))
+        .SelectMany(entity => entity
+            .GetAnnotations()
+            .Where(annotation => annotation.Name.StartsWith("Doka:MySql:", StringComparison.Ordinal))
+            .Select(annotation => entity.Name + ":" + annotation.Name + ":" + NativeValue(annotation.Value))
+            .Concat(
+                entity
+                    .GetProperties()
+                    .SelectMany(property => property
+                        .GetAnnotations()
+                        .Where(annotation => annotation.Name.StartsWith("Doka:MySql:", StringComparison.Ordinal))
+                        .Select(annotation => entity.Name
+                            + ":"
+                            + property.Name
+                            + ":"
+                            + annotation.Name
+                            + ":"
+                            + NativeValue(annotation.Value))))
+            .Concat(
+                entity
+                    .GetIndexes()
+                    .SelectMany(index => index
+                        .GetAnnotations()
+                        .Where(annotation => annotation.Name.StartsWith("Doka:MySql:", StringComparison.Ordinal))
+                        .Select(annotation => entity.Name
+                            + ":"
+                            + index.GetDatabaseName()
+                            + ":"
+                            + annotation.Name
+                            + ":"
+                            + NativeValue(annotation.Value)))))
         .Order(StringComparer.Ordinal)
 
         // WHY: Keep this eager materialization explicit instead of using a spread.

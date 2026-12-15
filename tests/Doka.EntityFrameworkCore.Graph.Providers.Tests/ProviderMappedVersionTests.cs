@@ -3,6 +3,8 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Checks mapped Host stamp successors independently of private Graph-generated tokens.</summary>
 public sealed partial class ProviderMappedVersionTests
 {
+    private static readonly Guid s_replacementIncarnation = Guid.Parse("cccccccc-1111-2222-3333-444444444444");
+
     private readonly ProviderDatabaseFixture _fixture;
 
     public ProviderMappedVersionTests(
@@ -29,8 +31,8 @@ public sealed partial class ProviderMappedVersionTests
         var graph = Quote(target, "GraphId");
         var revision = Quote(target, "Revision");
         var epoch = Quote(target, "Epoch");
-        var instanceEpoch = host.Model.FindEntityType(typeof(VersionInstance))!
-            .FindProperty(nameof(VersionInstance.Epoch))!;
+        var instanceEpoch =
+            host.Model.FindEntityType(typeof(VersionInstance))!.FindProperty(nameof(VersionInstance.Epoch))!;
 
         var edgeEpoch = host.Model.FindEntityType(typeof(VersionEdge))!.FindProperty(nameof(VersionEdge.Epoch))!;
         var parameterName = host
@@ -49,15 +51,13 @@ public sealed partial class ProviderMappedVersionTests
                 """,
                 instanceEpoch,
                 Guid.Parse("aaaaaaaa-1111-2222-3333-444444444444"),
-                cancellationToken
-            );
+                cancellationToken);
 
             await ExecuteAsync(
                 $$"""INSERT INTO {{nodes}} ({{id}}, {{graph}}) VALUES (1, 1), (2, 1)""",
                 null,
                 null,
-                cancellationToken
-            );
+                cancellationToken);
 
             await ExecuteAsync(
                 $$"""
@@ -68,8 +68,7 @@ public sealed partial class ProviderMappedVersionTests
                 """,
                 edgeEpoch,
                 Guid.Parse("bbbbbbbb-1111-2222-3333-444444444444"),
-                cancellationToken
-            );
+                cancellationToken);
         }
         finally
         {
@@ -118,98 +117,11 @@ public sealed partial class ProviderMappedVersionTests
         bool changeOwnerIncarnation = false
     )
     {
-        var replacement = Guid.Parse("cccccccc-1111-2222-3333-444444444444");
-        string sql;
-
-        if (target.IsSqlite)
-        {
-            var owner = advanceOwner
-                ? $$"""
-                UPDATE "VersionEdges"
-                SET "Revision" = OLD."Revision" + 1{{
-                    (changeOwnerIncarnation
-                        ? $$""", "Epoch" = '{{replacement:D}}'"""
-                        : "")
-                }}
-                WHERE "Id" = NEW."Id";
-
-                """
-                : string.Empty;
-
-            sql = $$"""
-                CREATE TRIGGER "AdvanceGraphStamp" AFTER UPDATE OF "Label" ON "VersionEdges" BEGIN
-                {{owner}}UPDATE "VersionInstances"
-                SET "Revision" = "Revision" + 1{{
-                    (changeIncarnation
-                        ? $$"""
-                        , "Epoch" = '{{
-                            replacement
-                                .ToString("D")
-                                .ToUpperInvariant()
-                        }}'
-                        """
-                        : "")
-                }}
-                WHERE "Id" = NEW."GraphId"; END
-                """;
-        }
-        else if (target.IsPostgres)
-        {
-            var owner = advanceOwner
-                ? $$"""
-                UPDATE "VersionEdges"
-                SET "Revision" = OLD."Revision" + 1{{
-                    (changeOwnerIncarnation
-                        ? $$""", "Epoch" = '{{replacement:D}}'"""
-                        : "")
-                }}
-                WHERE "Id" = NEW."Id";
-
-                """
-                : string.Empty;
-
-            sql = $$"""
-                CREATE FUNCTION "AdvanceGraphStamp"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
-                {{owner}}UPDATE "VersionInstances"
-                SET "Revision" = "Revision" + 1{{
-                    (changeIncarnation
-                        ? $$""", "Epoch" = '{{replacement:D}}'::uuid"""
-                        : "")
-                }}
-                WHERE "Id" = NEW."GraphId"; RETURN NULL; END $$; CREATE TRIGGER "AdvanceGraphStamp"
-                AFTER UPDATE OF "Label" ON "VersionEdges" FOR EACH ROW EXECUTE FUNCTION
-                "AdvanceGraphStamp"()
-                """;
-        }
-        else
-        {
-            var owner = advanceOwner
-                ? $$"""
-                UPDATE e
-                SET [Revision] = d.[Revision] + 1{{
-                    (changeOwnerIncarnation
-                        ? $$""", [Epoch] = '{{replacement:D}}'"""
-                        : "")
-                }}
-                FROM [VersionEdges] e
-                JOIN inserted i ON i.[Id] = e.[Id]
-                JOIN deleted d ON d.[Id] = e.[Id];
-
-                """
-                : string.Empty;
-
-            sql = $$"""
-                CREATE TRIGGER [AdvanceGraphStamp] ON [VersionEdges] AFTER UPDATE AS BEGIN
-                SET NOCOUNT ON; IF UPDATE([Label]) BEGIN {{owner}}UPDATE g
-                SET [Revision] = g.[Revision] + 1{{
-                    (changeIncarnation
-                        ? $$""", [Epoch] = '{{replacement:D}}'"""
-                        : "")
-                }}
-                FROM [VersionInstances] g
-                JOIN inserted i ON i.[GraphId] = g.[Id]; END END
-                """;
-        }
+        var sql = target.IsSqlite
+            ? SqliteTriggerSql(advanceOwner, changeIncarnation, changeOwnerIncarnation)
+            : target.IsPostgres
+                ? PostgresTriggerSql(advanceOwner, changeIncarnation, changeOwnerIncarnation)
+                : SqlServerTriggerSql(advanceOwner, changeIncarnation, changeOwnerIncarnation);
 
         // WHY: Trigger bodies are trusted fixture DDL with native identifiers and literals, not interpolated data.
         await host.Database.OpenConnectionAsync(cancellationToken);
@@ -228,6 +140,110 @@ public sealed partial class ProviderMappedVersionTests
         {
             await host.Database.CloseConnectionAsync();
         }
+    }
+
+    private static string SqliteTriggerSql(
+        bool advanceOwner,
+        bool changeIncarnation,
+        bool changeOwnerIncarnation
+    )
+    {
+        var owner = advanceOwner
+            ? $$"""
+            UPDATE "VersionEdges"
+            SET "Revision" = OLD."Revision" + 1{{
+                (changeOwnerIncarnation
+                    ? $$""", "Epoch" = '{{s_replacementIncarnation:D}}'"""
+                    : "")
+            }}
+            WHERE "Id" = NEW."Id";
+
+            """
+            : string.Empty;
+
+        return $$"""
+            CREATE TRIGGER "AdvanceGraphStamp" AFTER UPDATE OF "Label" ON "VersionEdges" BEGIN
+            {{owner}}UPDATE "VersionInstances"
+            SET "Revision" = "Revision" + 1{{
+                (changeIncarnation
+                    ? $$"""
+                    , "Epoch" = '{{
+                        s_replacementIncarnation
+                            .ToString("D")
+                            .ToUpperInvariant()
+                    }}'
+                    """
+                    : "")
+            }}
+            WHERE "Id" = NEW."GraphId"; END
+            """;
+    }
+
+    private static string PostgresTriggerSql(
+        bool advanceOwner,
+        bool changeIncarnation,
+        bool changeOwnerIncarnation
+    )
+    {
+        var owner = advanceOwner
+            ? $$"""
+            UPDATE "VersionEdges"
+            SET "Revision" = OLD."Revision" + 1{{
+                (changeOwnerIncarnation
+                    ? $$""", "Epoch" = '{{s_replacementIncarnation:D}}'"""
+                    : "")
+            }}
+            WHERE "Id" = NEW."Id";
+
+            """
+            : string.Empty;
+
+        return $$"""
+            CREATE FUNCTION "AdvanceGraphStamp"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+            {{owner}}UPDATE "VersionInstances"
+            SET "Revision" = "Revision" + 1{{
+                (changeIncarnation
+                    ? $$""", "Epoch" = '{{s_replacementIncarnation:D}}'::uuid"""
+                    : "")
+            }}
+            WHERE "Id" = NEW."GraphId"; RETURN NULL; END $$; CREATE TRIGGER "AdvanceGraphStamp"
+            AFTER UPDATE OF "Label" ON "VersionEdges" FOR EACH ROW EXECUTE FUNCTION
+            "AdvanceGraphStamp"()
+            """;
+    }
+
+    private static string SqlServerTriggerSql(
+        bool advanceOwner,
+        bool changeIncarnation,
+        bool changeOwnerIncarnation
+    )
+    {
+        var owner = advanceOwner
+            ? $$"""
+            UPDATE e
+            SET [Revision] = d.[Revision] + 1{{
+                (changeOwnerIncarnation
+                    ? $$""", [Epoch] = '{{s_replacementIncarnation:D}}'"""
+                    : "")
+            }}
+            FROM [VersionEdges] e
+            JOIN inserted i ON i.[Id] = e.[Id]
+            JOIN deleted d ON d.[Id] = e.[Id];
+
+            """
+            : string.Empty;
+
+        return $$"""
+            CREATE TRIGGER [AdvanceGraphStamp] ON [VersionEdges] AFTER UPDATE AS BEGIN
+            SET NOCOUNT ON; IF UPDATE([Label]) BEGIN {{owner}}UPDATE g
+            SET [Revision] = g.[Revision] + 1{{
+                (changeIncarnation
+                    ? $$""", [Epoch] = '{{s_replacementIncarnation:D}}'"""
+                    : "")
+            }}
+            FROM [VersionInstances] g
+            JOIN inserted i ON i.[GraphId] = g.[Id]; END END
+            """;
     }
 
     private static string Quote(

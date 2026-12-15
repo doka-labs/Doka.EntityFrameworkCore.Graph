@@ -42,6 +42,8 @@ public sealed class ProviderJourneyComparisonTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks full native-source owners and the cost/hop result without machine-dependent gates.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -57,29 +59,8 @@ public sealed class ProviderJourneyComparisonTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var native = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
         var commands = new ProviderStructuralComparisonTests.CandidateCommands();
-        await using var host = database.CreateContext<ProviderContext>(
-            options =>
-                new ProviderContext(
-                    new DbContextOptionsBuilder<ProviderContext>(options)
-                        .AddInterceptors(commands)
-                        .Options),
-            sharedConnection: native.Connection);
-
-        var firstEdge = ProviderSeed.Edge(11, 1, 2);
-        var secondEdge = ProviderSeed.Edge(12, 2, 4);
-        var directEdge = ProviderSeed.Edge(13, 1, 4);
-        var cycleEdge = ProviderSeed.Edge(14, 2, 2);
-        firstEdge.Duration = TimeSpan.FromTicks(20);
-        secondEdge.Duration = TimeSpan.FromTicks(20);
-        directEdge.Duration = TimeSpan.FromTicks(10);
-        cycleEdge.Duration = TimeSpan.Zero;
-        await ProviderSeed.InitializeAsync(
-            host,
-            cancellationToken,
-            firstEdge,
-            secondEdge,
-            directEdge,
-            cycleEdge);
+        await using var host = CreateHost(database, native, commands);
+        await ProviderSeed.InitializeAsync(host, cancellationToken, JourneyEdges());
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
@@ -96,20 +77,12 @@ public sealed class ProviderJourneyComparisonTests
             await writer
                 .Edge(12)
                 .Availability
-                .ReplaceAsync(
-                    ProviderSeed.Windows(
-                        epoch.AddTicks(50),
-                        epoch.AddTicks(1000)),
-                    cancellationToken);
+                .ReplaceAsync(ProviderSeed.Windows(epoch.AddTicks(50), epoch.AddTicks(1000)), cancellationToken);
 
             await writer
                 .Edge(13)
                 .Availability
-                .ReplaceAsync(
-                    ProviderSeed.Windows(
-                        epoch.AddTicks(100),
-                        epoch.AddTicks(1000)),
-                    cancellationToken);
+                .ReplaceAsync(ProviderSeed.Windows(epoch.AddTicks(100), epoch.AddTicks(1000)), cancellationToken);
         }
         else if (scenario is "affine" or "nonfifo")
         {
@@ -137,19 +110,7 @@ public sealed class ProviderJourneyComparisonTests
             await writer
                 .Edge(11)
                 .WithDurations(durations)
-                .ReplaceProfileAsync(
-                    GraphDurationProfile.Create(
-                    [
-                        new GraphDurationSection.Affine(
-                            new GraphTimeWindow(epoch, end),
-                            TimeSpan.FromTicks(100),
-                            epoch,
-                            scenario == "nonfifo"
-                                ? -2
-                                : 1,
-                            1),
-                    ]),
-                    cancellationToken);
+                .ReplaceProfileAsync(AffineProfile(epoch, end, scenario), cancellationToken);
 
             await writer
                 .Edge(12)
@@ -159,42 +120,14 @@ public sealed class ProviderJourneyComparisonTests
             await writer
                 .Edge(12)
                 .WithDurations(durations)
-                .ReplaceProfileAsync(
-                    GraphDurationProfile.Create(
-                    [
-                        new GraphDurationSection.Constant(
-                            new GraphTimeWindow(epoch, epoch.AddTicks(400)),
-                            TimeSpan.Zero),
-                    ]),
-                    cancellationToken);
+                .ReplaceProfileAsync(ZeroDurationProfile(epoch), cancellationToken);
         }
 
         var reference = new GraphJourneyDiagnostics { Observations = new GraphExecutionObservations() };
         var candidate = new GraphJourneyDiagnostics { Observations = new GraphExecutionObservations() };
-        var baseline = Build(GraphJourneyReduction.None, reference);
-        var reduced = Build(GraphJourneyReduction.All, candidate);
+        var baseline = JourneyQuery(host, durations, waiting, GraphJourneyReduction.None, reference);
+        var reduced = JourneyQuery(host, durations, waiting, GraphJourneyReduction.All, candidate);
         commands.Enabled = true;
-
-        GraphJourneyQuery<long, long, long> Build(
-            GraphJourneyReduction rules,
-            GraphJourneyDiagnostics diagnostics
-        ) => ProviderSeed
-            .Scope(host)
-            .WithQueryOptions(
-                new GraphQueryOptions
-                {
-                    MaxExaminedTransitions = 100000,
-                    MaxRetainedSearchStates = 100000,
-                    Algorithms = new GraphAlgorithmOptions
-                    {
-                        JourneyReductions = rules,
-                        JourneyDiagnostics = diagnostics,
-                    },
-                })
-            .JourneysBetween(1, 4, durations, GraphEdgeAvailabilityRule.AtDeparture, waiting)
-            .DepartNoEarlierThan(epoch)
-            .FirstDepartureNoLaterThan(epoch.AddTicks(40))
-            .ArrivalNoLaterThan(epoch.AddTicks(400));
 
         // Act
         var referenceNativeStart = native.Capture();
@@ -218,6 +151,15 @@ public sealed class ProviderJourneyComparisonTests
 
         var candidateCommands = commands.Drain();
         commands.Enabled = false;
+        WriteComparison(
+            target,
+            scenario,
+            fastest,
+            Report(reference, referenceCommands.Length),
+            referenceNative,
+            Report(candidate, candidateCommands.Length),
+            candidateNative,
+            first);
 
         // Assert
         Assert.Equal(first.Outcome, second.Outcome);
@@ -236,33 +178,120 @@ public sealed class ProviderJourneyComparisonTests
         Assert.Equal(0, candidate.Snapshot.ObservedRetained);
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
-        _output.WriteLine(
-            JsonSerializer.Serialize(
-                new
-                {
-                    Comparison = "V15",
-                    Target = target,
-                    Scenario = scenario,
-                    Fastest = fastest,
-                    Reference = new
-                    {
-                        State = Report(reference, referenceCommands.Length),
-                        Native = referenceNative,
-                    },
-                    Candidate = new
-                    {
-                        State = Report(candidate, candidateCommands.Length),
-                        Native = candidateNative,
-                    },
-                    Result = new
-                    {
-                        Outcome = first.Outcome.ToString(),
-                        Hops = first.Journey?.Count,
-                        DurationTicks = first.Journey?.Duration.Ticks,
-                        ArrivalTicks = first.Journey?.ArrivalUtc.Ticks,
-                    },
-                }));
     }
+
+    private static ProviderContext CreateHost(
+        ProviderDatabase database,
+        ProviderNativeCommandProbe native,
+        ProviderStructuralComparisonTests.CandidateCommands commands
+    ) => database.CreateContext<ProviderContext>(
+        options => new ProviderContext(
+            new DbContextOptionsBuilder<ProviderContext>(options).AddInterceptors(commands)
+                .Options),
+        sharedConnection: native.Connection);
+
+    /// <summary>Builds two two-hop routes, a slower direct edge and a zero-duration cycle at the middle node.</summary>
+    private static ProviderEdge[] JourneyEdges()
+    {
+        var firstEdge = ProviderSeed.Edge(11, 1, 2);
+        var secondEdge = ProviderSeed.Edge(12, 2, 4);
+        var directEdge = ProviderSeed.Edge(13, 1, 4);
+        var cycleEdge = ProviderSeed.Edge(14, 2, 2);
+        firstEdge.Duration = TimeSpan.FromTicks(20);
+        secondEdge.Duration = TimeSpan.FromTicks(20);
+        directEdge.Duration = TimeSpan.FromTicks(10);
+        cycleEdge.Duration = TimeSpan.Zero;
+
+        return [firstEdge, secondEdge, directEdge, cycleEdge];
+    }
+
+    private static GraphDurationProfile AffineProfile(
+        DateTime epoch,
+        DateTime end,
+        string scenario
+    ) => GraphDurationProfile.Create(
+    [
+        new GraphDurationSection.Affine(
+            new GraphTimeWindow(epoch, end),
+            TimeSpan.FromTicks(100),
+            epoch,
+            scenario == "nonfifo"
+                ? -2
+                : 1,
+            1),
+    ]);
+
+    private static GraphDurationProfile ZeroDurationProfile(
+        DateTime epoch
+    ) => GraphDurationProfile.Create(
+    [
+        new GraphDurationSection.Constant(new GraphTimeWindow(epoch, epoch.AddTicks(400)), TimeSpan.Zero),
+    ]);
+
+    private static GraphJourneyQuery<long, long, long> JourneyQuery(
+        ProviderContext host,
+        GraphDurations durations,
+        JourneyWaiting waiting,
+        GraphJourneyReduction rules,
+        GraphJourneyDiagnostics diagnostics
+    )
+    {
+        var epoch = ProviderSeed.Epoch;
+
+        return ProviderSeed
+            .Scope(host)
+            .WithQueryOptions(
+                new GraphQueryOptions
+                {
+                    MaxExaminedTransitions = 100000,
+                    MaxRetainedSearchStates = 100000,
+                    Algorithms = new GraphAlgorithmOptions
+                    {
+                        JourneyReductions = rules,
+                        JourneyDiagnostics = diagnostics,
+                    },
+                })
+            .JourneysBetween(1, 4, durations, GraphEdgeAvailabilityRule.AtDeparture, waiting)
+            .DepartNoEarlierThan(epoch)
+            .FirstDepartureNoLaterThan(epoch.AddTicks(40))
+            .ArrivalNoLaterThan(epoch.AddTicks(400));
+    }
+
+    private void WriteComparison(
+        string target,
+        string scenario,
+        bool fastest,
+        object referenceState,
+        ProviderNativeCommandProbe.Sample referenceNative,
+        object candidateState,
+        ProviderNativeCommandProbe.Sample candidateNative,
+        GraphJourneyResult<long, long, long> first
+    ) => _output.WriteLine(
+        JsonSerializer.Serialize(
+            new
+            {
+                Comparison = "V15",
+                Target = target,
+                Scenario = scenario,
+                Fastest = fastest,
+                Reference = new
+                {
+                    State = referenceState,
+                    Native = referenceNative,
+                },
+                Candidate = new
+                {
+                    State = candidateState,
+                    Native = candidateNative,
+                },
+                Result = new
+                {
+                    Outcome = first.Outcome.ToString(),
+                    Hops = first.Journey?.Count,
+                    DurationTicks = first.Journey?.Duration.Ticks,
+                    ArrivalTicks = first.Journey?.ArrivalUtc.Ticks,
+                },
+            }));
 
     private static object Report(
         GraphJourneyDiagnostics diagnostics,

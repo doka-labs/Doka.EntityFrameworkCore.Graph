@@ -20,8 +20,9 @@ public sealed partial class GraphPublicVersionTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<VersionGraph>()
@@ -71,17 +72,16 @@ public sealed partial class GraphPublicVersionTests
 
         var restored = await writer.ReadVersionAsync(cancellationToken);
 
+        var edgeCount = await host
+            .Set<VersionEdge>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(2, receipt.CompletedOperationCount);
         Assert.True(receipt.HasDirectChanges);
         Assert.IsType<GraphMutationRejectedException>(failure);
         Assert.Equal(current.Export(), restored.Export());
-        Assert.Equal(
-            2,
-            await host
-                .Set<VersionEdge>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(2, edgeCount);
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);

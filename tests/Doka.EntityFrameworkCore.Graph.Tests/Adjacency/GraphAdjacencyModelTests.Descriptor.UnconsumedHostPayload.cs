@@ -19,53 +19,7 @@ public sealed partial class GraphAdjacencyModelTests
             model.HasGraph<BasicGraph>(graph => graph.Adjacency(storage => storage.ToTables("StableAdj")));
         });
 
-        using var changed = fixture.Create(model =>
-        {
-            MappingDefinitions.ConfigureBasic(model);
-            model.HasGraph<BasicGraph>(graph => graph.Adjacency(storage => storage.ToTables("StableAdj")));
-
-            if (variant == "index")
-            {
-                model
-                    .Entity<BasicEdge>()
-                    .HasIndex(row => row.Note, "HostPayload");
-            }
-            else if (variant == "column")
-            {
-                model
-                    .Entity<BasicEdge>()
-                    .Property(row => row.Note)
-                    .HasColumnName("HostCaption");
-            }
-            else if (variant == "check")
-            {
-                model
-                    .Entity<BasicEdge>()
-                    .ToTable(
-                        "BasicEdges",
-                        table =>
-                            table.HasCheckConstraint("HostPayloadOnly", "Note IS NULL OR CHAR_LENGTH(Note) <= 200"));
-            }
-            else
-            {
-                model
-                    .Entity<PayloadOwner>()
-                    .ToTable("HostPayloadOwners")
-                    .UseStorageEngine("InnoDB")
-                    .HasKey(row => row.Id);
-
-                model
-                    .Entity<BasicEdge>()
-                    .Property<long?>("HostPayloadOwnerId");
-
-                model
-                    .Entity<BasicEdge>()
-                    .HasOne<PayloadOwner>()
-                    .WithMany()
-                    .HasForeignKey("HostPayloadOwnerId")
-                    .OnDelete(DeleteBehavior.Restrict);
-            }
-        });
+        using var changed = fixture.Create(model => ConfigureUnconsumedPayload(model, variant));
 
         // Act
         var first = OfflineModelFixture.Descriptor<BasicGraph>(baseline)
@@ -103,10 +57,59 @@ public sealed partial class GraphAdjacencyModelTests
             variant == "relationship",
             host
                 .GetForeignKeys()
-                .Any(key =>
-                    key.PrincipalEntityType.ClrType == typeof(PayloadOwner)));
+                .Any(key => key.PrincipalEntityType.ClrType == typeof(PayloadOwner)));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void ConfigureUnconsumedPayload(
+        ModelBuilder model,
+        string variant
+    )
+    {
+        MappingDefinitions.ConfigureBasic(model);
+        model.HasGraph<BasicGraph>(graph => graph.Adjacency(storage => storage.ToTables("StableAdj")));
+
+        if (variant == "index")
+        {
+            model
+                .Entity<BasicEdge>()
+                .HasIndex(row => row.Note, "HostPayload");
+        }
+        else if (variant == "column")
+        {
+            model
+                .Entity<BasicEdge>()
+                .Property(row => row.Note)
+                .HasColumnName("HostCaption");
+        }
+        else if (variant == "check")
+        {
+            model
+                .Entity<BasicEdge>()
+                .ToTable(
+                    "BasicEdges",
+                    table => table.HasCheckConstraint("HostPayloadOnly", "Note IS NULL OR CHAR_LENGTH(Note) <= 200"));
+        }
+        else
+        {
+            model
+                .Entity<PayloadOwner>()
+                .ToTable("HostPayloadOwners")
+                .UseStorageEngine("InnoDB")
+                .HasKey(row => row.Id);
+
+            model
+                .Entity<BasicEdge>()
+                .Property<long?>("HostPayloadOwnerId");
+
+            model
+                .Entity<BasicEdge>()
+                .HasOne<PayloadOwner>()
+                .WithMany()
+                .HasForeignKey("HostPayloadOwnerId")
+                .OnDelete(DeleteBehavior.Restrict);
+        }
     }
 
     [Fact]
@@ -290,8 +293,7 @@ public sealed partial class GraphAdjacencyModelTests
         Assert.Equal(3, adjacency.Tables.Count);
         Assert.DoesNotContain(
             adjacency.Tables,
-            table => table.Role is GraphAdjacencyTableRole.CompactNode
-                or GraphAdjacencyTableRole.CompactOriginal);
+            table => table.Role is GraphAdjacencyTableRole.CompactNode or GraphAdjacencyTableRole.CompactOriginal);
 
         Assert.All(
             adjacency.Endpoints,
@@ -331,8 +333,7 @@ public sealed partial class GraphAdjacencyModelTests
         Assert.Equal(compactNodes, adjacency.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactNode));
         Assert.Equal(
             compactOriginals,
-            adjacency.Tables.Any(table =>
-                table.Role is GraphAdjacencyTableRole.CompactOriginal));
+            adjacency.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactOriginal));
 
         Assert.Equal(s_indices1And2, adjacency.Originals.Select(original => original.Slot));
         Assert.Equal(
@@ -368,17 +369,11 @@ public sealed partial class GraphAdjacencyModelTests
                     .Sql));
 
         Assert.Equal(64, shape.DigestHex.Length);
-        Assert.Equal(
-            Convert.ToHexString(
-                SHA256.HashData(
-                    Encoding.UTF8.GetBytes(shape.Document))),
-            shape.DigestHex);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(shape.Document))), shape.DigestHex);
 
         Assert.All(
             adjacency.Tables,
-            table => Assert.Contains(
-                native.Properties,
-                property => property.EntityName == table.EntityName));
+            table => Assert.Contains(native.Properties, property => property.EntityName == table.EntityName));
 
         Assert.DoesNotContain(
             context

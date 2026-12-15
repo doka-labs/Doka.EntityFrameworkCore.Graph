@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphSetLookupTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks exact native index tuples, EXPLAIN eligibility and full-value fallback storage.</summary>
     /// <param name="target">The native database target.</param>
     /// <param name="domain">The complete mapped coordinate domain.</param>
@@ -26,10 +28,7 @@ public sealed partial class GraphSetLookupTests
 
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                Configure(model, domain, installed);
-            },
+            model => { Configure(model, domain, installed); },
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -40,8 +39,9 @@ public sealed partial class GraphSetLookupTests
             cancellationToken);
 
         var binding = GraphBinding.Create(context, graph);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 10000 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 10000 },
+            cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         GraphInstanceKey graphKey = domain == "composite"
@@ -121,9 +121,7 @@ public sealed partial class GraphSetLookupTests
         var creates = database
             .Probe
             .Commands
-            .Where(command => command.Sql.StartsWith(
-                "CREATE TEMPORARY TABLE",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal))
             .Select(command => command.Sql)
             .ToArray();
 
@@ -176,11 +174,10 @@ public sealed partial class GraphSetLookupTests
         {
             var lookup = lookups
                 .GroupBy(row => (string)row["Key_name"]!)
-                .Single(group =>
-                    group
-                        .OrderBy(row => Convert.ToInt32(row["Seq_in_index"], CultureInfo.InvariantCulture))
-                        .Select(row => (string)row["Column_name"]!)
-                        .SequenceEqual(tuple));
+                .Single(group => group
+                    .OrderBy(row => Convert.ToInt32(row["Seq_in_index"], CultureInfo.InvariantCulture))
+                    .Select(row => (string)row["Column_name"]!)
+                    .SequenceEqual(tuple));
 
             Assert.All(
                 lookup,
@@ -195,14 +192,10 @@ public sealed partial class GraphSetLookupTests
                 plan,
                 row => Convert
                     .ToString(row["possible_keys"], CultureInfo.InvariantCulture)
-                    ?
-                    .Split(',')
+                    ?.Split(',')
                     .Contains(lookup.Key, StringComparer.Ordinal) is true);
 
-            Assert.Contains(
-                plan,
-                row => Equals(row["key"], lookup.Key)
-                    && row["type"] is "ref" or "eq_ref" or "const");
+            Assert.Contains(plan, row => Equals(row["key"], lookup.Key) && row["type"] is "ref" or "eq_ref" or "const");
 
             if (installed)
             {
@@ -243,8 +236,7 @@ public sealed partial class GraphSetLookupTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("ALTER TABLE", StringComparison.Ordinal)
+            command => command.Sql.StartsWith("ALTER TABLE", StringComparison.Ordinal)
                 || command.Sql.StartsWith("CREATE INDEX", StringComparison.Ordinal));
 
         Assert.Equal(0, execution.RetainedRecords);

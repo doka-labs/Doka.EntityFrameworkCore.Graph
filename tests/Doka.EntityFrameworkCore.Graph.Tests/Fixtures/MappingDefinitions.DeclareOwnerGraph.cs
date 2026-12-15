@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public static partial class MappingDefinitions
 {
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     private static void DeclareOwnerGraph<TGraph>(
         ModelBuilder model,
         GraphKind kind,
@@ -91,14 +93,13 @@ public static partial class MappingDefinitions
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "The fixture graph kind is unsupported.");
             }
 
-            graph.Instances<SourceScope>(row => row
-                .HasGraphKey(
-                    scope,
-                    value => new
-                    {
-                        value.TenantId,
-                        value.SourceId,
-                    }));
+            graph.Instances<SourceScope>(row => row.HasGraphKey(
+                scope,
+                value => new
+                {
+                    value.TenantId,
+                    value.SourceId,
+                }));
 
             graph.Nodes<OwnerNode>(row => row
                 .HasGraphKey(
@@ -176,7 +177,147 @@ public static partial class MappingDefinitions
         });
     }
 
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     public static void ConfigureJoinedEndpoints(
+        ModelBuilder model
+    )
+    {
+        ConfigureJoinedEndpointTables(model);
+
+        var scope = GraphKey.Components(
+            (ScopeKey key) => new
+            {
+                key.TenantId,
+                key.SourceId,
+            },
+            parts => new ScopeKey(parts.TenantId, parts.SourceId));
+
+        var edgeKey = GraphKey.Components(
+            (SimpleEdgeKey<Guid> key) => new
+            {
+                key.First,
+                key.Second,
+                key.Kind,
+            },
+            parts => new SimpleEdgeKey<Guid>(parts.First, parts.Second, parts.Kind));
+
+        model.HasGraph<JoinedSimpleGraph>(graph =>
+        {
+            graph.IsDirected();
+            graph.Instances<SourceScope>(instance => instance.HasGraphKey(
+                scope,
+                row => new
+                {
+                    row.TenantId,
+                    row.SourceId,
+                }));
+
+            graph.Nodes<JoinedNode>(node => node
+                .HasGraphKey(
+                    scope,
+                    row => new
+                    {
+                        row.TenantId,
+                        row.SourceId,
+                    })
+                .HasNodeKey(row => row.PublicId));
+
+            graph.Edges<JoinedEdge>(edge => edge
+                .HasGraphKey(
+                    scope,
+                    row => new
+                    {
+                        row.TenantId,
+                        row.SourceId,
+                    })
+                .HasSourceReference(row => row.Source)
+                .HasTargetReference(row => row.Target)
+                .Validity(validity => validity
+                    .MultipleIntervals()
+                    .Intervals<JoinedWindow>(window => window
+                        .GraphOwnedRows()
+                        .HasGraphKey(
+                            scope,
+                            row => new
+                            {
+                                row.TenantId,
+                                row.SourceId,
+                            })
+                        .HasEdgeKey(
+                            edgeKey,
+                            row => new
+                            {
+                                row.First,
+                                row.Second,
+                                row.Kind,
+                            })
+                        .HasWindow(row => row.FromUtc, row => row.UntilUtc)))
+                .Durations(
+                    new GraphDurations("joined-profile"),
+                    duration => duration.Segments<JoinedDuration>(section => section
+                        .GraphOwnedRows()
+                        .HasGraphKey(
+                            scope,
+                            row => new
+                            {
+                                row.TenantId,
+                                row.SourceId,
+                            })
+                        .HasEdgeKey(
+                            edgeKey,
+                            row => new
+                            {
+                                row.First,
+                                row.Second,
+                                row.Kind,
+                            })
+                        .HasWindow(row => row.FromUtc, row => row.UntilUtc)
+                        .HasKind(row => row.SectionKind)
+                        .HasBaseDuration(row => row.BaseDuration)
+                        .HasLinearOrigin(row => row.OriginUtc)
+                        .HasLinearRate(row => row.ChangeTicks, row => row.ElapsedTicks))));
+        });
+
+        model.HasGraph<JoinedMultiGraph>(graph =>
+        {
+            graph
+                .IsDirected()
+                .IsMultigraph();
+
+            graph.Instances<SourceScope>(instance => instance.HasGraphKey(
+                scope,
+                row => new
+                {
+                    row.TenantId,
+                    row.SourceId,
+                }));
+
+            graph.Nodes<JoinedNode>(node => node
+                .HasGraphKey(
+                    scope,
+                    row => new
+                    {
+                        row.TenantId,
+                        row.SourceId,
+                    })
+                .HasNodeKey(row => row.PublicId));
+
+            graph.Edges<JoinedEdge>(edge => edge
+                .HasGraphKey(
+                    scope,
+                    row => new
+                    {
+                        row.TenantId,
+                        row.SourceId,
+                    })
+                .HasEdgeKey(row => row.PublicId)
+                .HasSourceReference(row => row.Source)
+                .HasTargetReference(row => row.Target));
+        });
+    }
+
+    private static void ConfigureJoinedEndpointTables(
         ModelBuilder model
     )
     {
@@ -252,140 +393,5 @@ public static partial class MappingDefinitions
             .Entity<JoinedDuration>()
             .Property(row => row.SectionKind)
             .HasConversion<byte>();
-
-        var scope = GraphKey.Components(
-            (ScopeKey key) => new
-            {
-                key.TenantId,
-                key.SourceId,
-            },
-            parts => new ScopeKey(parts.TenantId, parts.SourceId));
-
-        var edgeKey = GraphKey.Components(
-            (SimpleEdgeKey<Guid> key) => new
-            {
-                key.First,
-                key.Second,
-                key.Kind,
-            },
-            parts => new SimpleEdgeKey<Guid>(parts.First, parts.Second, parts.Kind));
-
-        model.HasGraph<JoinedSimpleGraph>(graph =>
-        {
-            graph.IsDirected();
-            graph.Instances<SourceScope>(instance => instance
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.SourceId,
-                    }));
-
-            graph.Nodes<JoinedNode>(node => node
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.SourceId,
-                    })
-                .HasNodeKey(row => row.PublicId));
-
-            graph.Edges<JoinedEdge>(edge => edge
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.SourceId,
-                    })
-                .HasSourceReference(row => row.Source)
-                .HasTargetReference(row => row.Target)
-                .Validity(validity => validity
-                    .MultipleIntervals()
-                    .Intervals<JoinedWindow>(window => window
-                        .GraphOwnedRows()
-                        .HasGraphKey(
-                            scope,
-                            row => new
-                            {
-                                row.TenantId,
-                                row.SourceId,
-                            })
-                        .HasEdgeKey(
-                            edgeKey,
-                            row => new
-                            {
-                                row.First,
-                                row.Second,
-                                row.Kind,
-                            })
-                        .HasWindow(row => row.FromUtc, row => row.UntilUtc)))
-                .Durations(
-                    new GraphDurations("joined-profile"),
-                    duration => duration
-                        .Segments<JoinedDuration>(section =>
-                            section
-                                .GraphOwnedRows()
-                                .HasGraphKey(
-                                    scope,
-                                    row => new
-                                    {
-                                        row.TenantId,
-                                        row.SourceId,
-                                    })
-                                .HasEdgeKey(
-                                    edgeKey,
-                                    row => new
-                                    {
-                                        row.First,
-                                        row.Second,
-                                        row.Kind,
-                                    })
-                                .HasWindow(row => row.FromUtc, row => row.UntilUtc)
-                                .HasKind(row => row.SectionKind)
-                                .HasBaseDuration(row => row.BaseDuration)
-                                .HasLinearOrigin(row => row.OriginUtc)
-                                .HasLinearRate(row => row.ChangeTicks, row => row.ElapsedTicks))));
-        });
-
-        model.HasGraph<JoinedMultiGraph>(graph =>
-        {
-            graph
-                .IsDirected()
-                .IsMultigraph();
-
-            graph.Instances<SourceScope>(instance => instance
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.SourceId,
-                    }));
-
-            graph.Nodes<JoinedNode>(node => node
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.SourceId,
-                    })
-                .HasNodeKey(row => row.PublicId));
-
-            graph.Edges<JoinedEdge>(edge => edge
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.SourceId,
-                    })
-                .HasEdgeKey(row => row.PublicId)
-                .HasSourceReference(row => row.Source)
-                .HasTargetReference(row => row.Target));
-        });
     }
 }

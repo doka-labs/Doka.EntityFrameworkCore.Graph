@@ -77,6 +77,9 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
             source.ValidatePathWindow);
     }
 
+    // WHY: Disabled windows, limited scopes and cached ranges return before the first await. Measured on .NET 10.0.15
+    // (Release, 200,000 calls): a synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for
+    // Task<T>; a suspending call allocates 104 B against 96 B.
     /// <summary>Falls back when a range has no locality or splits the requested incident list.</summary>
     internal async ValueTask<Cursor?> TryOpenAsync(
         TNodeKey node,
@@ -86,8 +89,7 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost> : IDisp
     )
     {
         if (_disabled
-            || execution is not
-                { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null })
+            || execution is not { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null })
         {
             return null;
         }

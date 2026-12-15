@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphObservedRelationTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves actual Host admission, page splits and 0/1/many while borrowing one native owner.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -15,43 +17,7 @@ public sealed partial class GraphObservedRelationTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                GraphPrivateProofSharedCoordinateTests.ConfigureObservedFixture(model, scenario == "aliases");
-                model
-                    .Entity<GraphPrivateProofSharedCoordinateTests.SharedProofNode>()
-                    .Property<int>("Sequence")
-                    .HasDefaultValue(-17);
-
-                model.HasGraph<GraphPrivateProofSharedCoordinateTests.SharedProofGraph>(graph =>
-                    graph.Nodes<GraphPrivateProofSharedCoordinateTests.SharedProofNode>(node =>
-                        node.HasVersion<int>("Sequence")));
-
-                if (installed)
-                {
-                    model.HasGraph<GraphPrivateProofSharedCoordinateTests.SharedProofGraph>(graph =>
-                        graph.UseInstalledWorksets("ObservedWork"));
-                }
-
-                if (scenario is "host-filtered")
-                {
-                    model
-                        .Entity<GraphPrivateProofSharedCoordinateTests.SharedProofNode>()
-                        .HasQueryFilter(row => row.Id != 2);
-                }
-                else if (scenario is "empty")
-                {
-                    model
-                        .Entity<GraphPrivateProofSharedCoordinateTests.SharedProofNode>()
-                        .HasQueryFilter(row => row.Id < 0);
-                }
-                else if (scenario is "graph-filtered")
-                {
-                    model.HasGraph<GraphPrivateProofSharedCoordinateTests.SharedProofGraph>(graph =>
-                        graph.Nodes<GraphPrivateProofSharedCoordinateTests.SharedProofNode>(node =>
-                            node.WhereSource(row => row.Id != 2)));
-                }
-            },
+            model => ConfigurePublishedPopulation(model, scenario, installed),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -199,8 +165,7 @@ public sealed partial class GraphObservedRelationTests
                         {
                             _ when ReferenceEquals(endpoint, edge.SourceKey) => relation,
                             _ when ReferenceEquals(endpoint, edge.TargetKey) => targetRelation,
-                            _ => throw new InvalidOperationException(
-                                "The observed address selected another endpoint."),
+                            _ => throw new InvalidOperationException("The observed address selected another endpoint."),
                         };
                     });
 
@@ -212,9 +177,7 @@ public sealed partial class GraphObservedRelationTests
                 {
                     Assert.True(await BranchAsync(agreement.Forward, operationCancellationToken: cancellationToken));
                     Assert.False(
-                        await BranchAsync(
-                            agreement.Reverse!.Value,
-                            operationCancellationToken: cancellationToken));
+                        await BranchAsync(agreement.Reverse!.Value, operationCancellationToken: cancellationToken));
 
                     async ValueTask<bool> BranchAsync(
                         int branch,
@@ -256,8 +219,7 @@ public sealed partial class GraphObservedRelationTests
                         if (!context.Database.IsMariaDb())
                         {
                             _output.WriteLine(
-                                "Observed agreement branch "
-                                + branch.ToString(CultureInfo.InvariantCulture));
+                                "Observed agreement branch " + branch.ToString(CultureInfo.InvariantCulture));
 
                             _output.WriteLine(query.ToQueryString());
                         }
@@ -292,22 +254,7 @@ public sealed partial class GraphObservedRelationTests
                     }
                 }
 
-                var sourceCoordinate = privateBinding
-                    .Origins
-                    .Select((item, index) => (item, index))
-                    .Single(item => item
-                        .item
-                        .Uses
-                        .OfType<GraphPrivateProofSchema.ForeignKeyOrigin>()
-                        .Any(use => ReferenceEquals(use.Key, edge.SourceKey)));
-
-                var sourceUse = sourceCoordinate
-                    .item
-                    .Uses
-                    .Select((item, index) => (item, index))
-                    .Single(item => item.item is GraphPrivateProofSchema.ForeignKeyOrigin foreign
-                        && ReferenceEquals(foreign.Key, edge.SourceKey))
-                    .index;
+                var (sourceOrigin, sourceUse) = SourceForeignKeyUse(privateBinding, edge);
 
                 using (var principalRead = await MySqlGraphPrivateProofPrincipalRead.OpenObservedAsync(
                     scope,
@@ -315,7 +262,7 @@ public sealed partial class GraphObservedRelationTests
                     privateBinding,
                     owner,
                     0,
-                    sourceCoordinate.index,
+                    sourceOrigin,
                     sourceUse,
                     true,
                     (dependent, endpoint) =>
@@ -493,17 +440,6 @@ public sealed partial class GraphObservedRelationTests
                     Assert.Throws<ObjectDisposedException>(() => detached.RequireCurrent(frame));
                 }
 
-                var carrier = (IEntityType)relation.Layout.Fields[0].Carrier.DeclaringType;
-                var filteredRow = Expression.Parameter(carrier.ClrType, "observedEvenSequence");
-                var operationalSequence =
-                    GraphRelationalProjection.Property(filteredRow, carrier.FindProperty("Sequence")!);
-
-                var even = Expression.Equal(
-                    Expression.Modulo(
-                        operationalSequence,
-                        GraphRelationalProjection.Parameter(2L, typeof(long))),
-                    Expression.Constant(0L));
-
                 using (var gapInputs = MySqlGraphObservedRelation.ObservedQueryInputs.FromRelation(relation))
                 using (var gaps = MySqlGraphObservedCursor.Open(
                     relation,
@@ -513,7 +449,7 @@ public sealed partial class GraphObservedRelationTests
                         .Fields
                         .Select(item => item.Origin)
                         .ToArray(),
-                    Expression.Lambda(even, filteredRow)))
+                    EvenSequenceFilter(relation)))
                 {
                     var gapCount = 0L;
 
@@ -550,14 +486,14 @@ public sealed partial class GraphObservedRelationTests
                             .ToArray());
 
                     using var guardedPage = await guarded.ReadAsync(1, cancellationToken);
-                    var wrongOwner = Assert.Throws<GraphMutationRejectedException>(() =>
-                        guardedPage!.NativePage.RequireObservedOwner(targetRelation));
+                    var wrongOwner = Assert.Throws<GraphMutationRejectedException>(()
+                        => guardedPage!.NativePage.RequireObservedOwner(targetRelation));
 
                     Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, wrongOwner.Reason);
                 }
 
-                scratchCreates = database.Probe.Commands.Count(command =>
-                    command.Sql.StartsWith("CREATE TEMPORARY TABLE ", StringComparison.Ordinal));
+                scratchCreates = database.Probe.Commands.Count(command
+                    => command.Sql.StartsWith("CREATE TEMPORARY TABLE ", StringComparison.Ordinal));
 
                 await populations.ObserveAllAsync(cancellationToken);
                 await relation.DisposeAsync();
@@ -604,9 +540,90 @@ public sealed partial class GraphObservedRelationTests
         Assert.Equal(0, database.Probe.HostMaterializations);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("UPDATE `SharedProof", StringComparison.Ordinal)
+            command => command.Sql.StartsWith("UPDATE `SharedProof", StringComparison.Ordinal)
                 || command.Sql.StartsWith("DELETE FROM `SharedProof", StringComparison.Ordinal)
                 || command.Sql.StartsWith("INSERT INTO `SharedProof", StringComparison.Ordinal));
+    }
+
+    private static void ConfigurePublishedPopulation(
+        ModelBuilder model,
+        string scenario,
+        bool installed
+    )
+    {
+        GraphPrivateProofSharedCoordinateTests.ConfigureObservedFixture(model, scenario == "aliases");
+        model
+            .Entity<GraphPrivateProofSharedCoordinateTests.SharedProofNode>()
+            .Property<int>("Sequence")
+            .HasDefaultValue(-17);
+
+        model.HasGraph<GraphPrivateProofSharedCoordinateTests.SharedProofGraph>(graph
+            => graph.Nodes<GraphPrivateProofSharedCoordinateTests.SharedProofNode>(node
+                => node.HasVersion<int>("Sequence")));
+
+        if (installed)
+        {
+            model.HasGraph<GraphPrivateProofSharedCoordinateTests.SharedProofGraph>(graph
+                => graph.UseInstalledWorksets("ObservedWork"));
+        }
+
+        if (scenario is "host-filtered")
+        {
+            model
+                .Entity<GraphPrivateProofSharedCoordinateTests.SharedProofNode>()
+                .HasQueryFilter(row => row.Id != 2);
+        }
+        else if (scenario is "empty")
+        {
+            model
+                .Entity<GraphPrivateProofSharedCoordinateTests.SharedProofNode>()
+                .HasQueryFilter(row => row.Id < 0);
+        }
+        else if (scenario is "graph-filtered")
+        {
+            model.HasGraph<GraphPrivateProofSharedCoordinateTests.SharedProofGraph>(graph
+                => graph.Nodes<GraphPrivateProofSharedCoordinateTests.SharedProofNode>(node
+                    => node.WhereSource(row => row.Id != 2)));
+        }
+    }
+
+    private static (int Origin, int Use) SourceForeignKeyUse(
+        GraphPrivateProofSchema.Binding privateBinding,
+        GraphSourceDescriptor edge
+    )
+    {
+        var sourceCoordinate = privateBinding
+            .Origins
+            .Select((item, index) => (item, index))
+            .Single(item => item
+                .item
+                .Uses
+                .OfType<GraphPrivateProofSchema.ForeignKeyOrigin>()
+                .Any(use => ReferenceEquals(use.Key, edge.SourceKey)));
+
+        var sourceUse = sourceCoordinate
+            .item
+            .Uses
+            .Select((item, index) => (item, index))
+            .Single(item => item.item is GraphPrivateProofSchema.ForeignKeyOrigin foreign
+                && ReferenceEquals(foreign.Key, edge.SourceKey))
+            .index;
+
+        return (sourceCoordinate.index, sourceUse);
+    }
+
+    private static LambdaExpression EvenSequenceFilter(
+        MySqlGraphObservedRelation relation
+    )
+    {
+        var carrier = (IEntityType)relation.Layout.Fields[0].Carrier.DeclaringType;
+        var filteredRow = Expression.Parameter(carrier.ClrType, "observedEvenSequence");
+        var operationalSequence = GraphRelationalProjection.Property(filteredRow, carrier.FindProperty("Sequence")!);
+
+        var even = Expression.Equal(
+            Expression.Modulo(operationalSequence, GraphRelationalProjection.Parameter(2L, typeof(long))),
+            Expression.Constant(0L));
+
+        return Expression.Lambda(even, filteredRow);
     }
 }

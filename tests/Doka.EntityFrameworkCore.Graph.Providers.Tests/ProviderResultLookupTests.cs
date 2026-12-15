@@ -88,16 +88,15 @@ public sealed partial class ProviderResultLookupTests
     )
         where TKey : notnull
     {
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
 
         var probe = new ResultLookupProbe(database.Target, indexedComponents, installed);
         var host = resources.Own(
             installed
-                ? database.CreateContext<InstalledResultLookupContext<TKey>>(options =>
-                    new InstalledResultLookupContext<TKey>(options, probe))
-                : database.CreateContext<ResultLookupContext<TKey>>(options =>
-                    new ResultLookupContext<TKey>(options, probe)));
+                ? database.CreateContext<InstalledResultLookupContext<TKey>>(options
+                    => new InstalledResultLookupContext<TKey>(options, probe))
+                : database.CreateContext<ResultLookupContext<TKey>>(options
+                    => new ResultLookupContext<TKey>(options, probe)));
 
         var sourceDrift = drift?.StartsWith("source-", StringComparison.Ordinal) == true;
 
@@ -115,11 +114,46 @@ public sealed partial class ProviderResultLookupTests
             await AlterPostgresSourceAsync(host, drift!, cancellationToken);
         }
 
-        resources.Own(
-            await host.Database.BeginTransactionAsync(
-                ProviderTarget.MutationIsolation,
-                cancellationToken));
+        resources.Own(await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken));
 
+        AddTriangle(host, key);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        host.ChangeTracker.Clear();
+
+        if (drift is not null)
+        {
+            if (!sourceDrift)
+            {
+                await AlterLookupAsync(host, database.Target, drift, cancellationToken);
+            }
+
+            // WHY: A lowercase spelling of the actual collation is an equivalent index that must produce results.
+            // Temporary result storage has no installed table that a rejection trigger could guard.
+            if (drift != "lowercase" && installed)
+            {
+                await RejectResultInsertsAsync(host, database.Target, cancellationToken);
+            }
+        }
+
+        probe.Enabled = true;
+
+        return new Lookup<TKey>(
+            host,
+            probe,
+            key,
+            indexedComponents,
+            host
+                .Graph<ResultLookupGraph<TKey>>()
+                .InGraph(1L));
+    }
+
+    /// <summary>Adds three keyed nodes connected as the directed cycle 1, 2, 3, 1.</summary>
+    private static void AddTriangle<TKey>(
+        DbContext host,
+        Func<int, TKey> key
+    )
+        where TKey : notnull
+    {
         host.AddRange(
             Enumerable
                 .Range(1, 3)
@@ -150,35 +184,6 @@ public sealed partial class ProviderResultLookupTests
                 FromId = 3,
                 ToId = 1,
             });
-
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
-        host.ChangeTracker.Clear();
-
-        if (drift is not null)
-        {
-            if (!sourceDrift)
-            {
-                await AlterLookupAsync(host, database.Target, drift, cancellationToken);
-            }
-
-            // WHY: A lowercase spelling of the actual collation is an equivalent index that must produce results.
-            // Temporary result storage has no installed table that a rejection trigger could guard.
-            if (drift != "lowercase" && installed)
-            {
-                await RejectResultInsertsAsync(host, database.Target, cancellationToken);
-            }
-        }
-
-        probe.Enabled = true;
-
-        return new Lookup<TKey>(
-            host,
-            probe,
-            key,
-            indexedComponents,
-            host
-                .Graph<ResultLookupGraph<TKey>>()
-                .InGraph(1L));
     }
 
     private static void AssertReached<TKey>(
@@ -217,9 +222,7 @@ public sealed partial class ProviderResultLookupTests
         where TKey : notnull
     {
         var rejection = Assert.IsType<GraphQueryException>(failure);
-        Assert.Equal(
-            GraphQueryFailureReason.UnsupportedCombination,
-            rejection.Reason);
+        Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, rejection.Reason);
 
         Assert.Contains("lookup index inventory", rejection.Message, StringComparison.Ordinal);
         Assert.False(lookup.Probe.ObservedResult);

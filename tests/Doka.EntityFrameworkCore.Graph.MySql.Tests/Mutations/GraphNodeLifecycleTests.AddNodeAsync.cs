@@ -21,8 +21,9 @@ public sealed partial class GraphNodeLifecycleTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()
@@ -116,8 +117,9 @@ public sealed partial class GraphNodeLifecycleTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = host
             .Graph<NodeOnlyGraph>()
@@ -135,15 +137,15 @@ public sealed partial class GraphNodeLifecycleTests
             .Set<NativeNode>()
             .CountAsync(cancellationToken);
 
+        var instanceCount = await host
+            .Set<NativeGraphInstance>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
         Assert.Equal(0L, cleared.Removed);
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
         Assert.Equal(3, nodes);
-        Assert.Equal(
-            1,
-            await host
-                .Set<NativeGraphInstance>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(1, instanceCount);
     }
 }

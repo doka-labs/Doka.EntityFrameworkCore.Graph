@@ -79,6 +79,97 @@ public sealed partial class GraphHostProofModelIndexTests
         string variant = "branches"
     )
     {
+        ConfigureSplitTables(model, variant);
+
+        var key = GraphKey.Components(
+            (SplitScopeKey value) => new
+            {
+                value.Kind,
+                value.Id,
+            },
+            parts => new SplitScopeKey(parts.Kind, parts.Id));
+
+        model.HasGraph<SplitGraph>(graph =>
+        {
+            graph.IsDirected();
+
+            void A() => graph.Instances<SplitScopeA>(source => source
+                .HasGraphKey(
+                    key,
+                    row => new
+                    {
+                        Kind = (byte)0,
+                        row.Id,
+                    })
+                .PrivateProofs(proof => proof
+                    .Version()
+                    .ToTable("SplitSourceAProofs")));
+
+            void B() => graph.Instances<SplitScopeB>(source => source.HasGraphKey(
+                key,
+                row => new
+                {
+                    Kind = (byte)1,
+                    row.Id,
+                }));
+
+            if (reverse)
+            {
+                B();
+                A();
+            }
+            else
+            {
+                A();
+                B();
+            }
+
+            graph.Nodes<SplitNode>(source => source
+                .HasGraphKey(
+                    key,
+                    row => new
+                    {
+                        row.Kind,
+                        Id = row.GraphId,
+                    })
+                .HasNodeKey(row => row.Id));
+
+            if (variant is "duplicate")
+            {
+                graph.Instances<SplitDuplicate>(source => source.HasGraphKey(
+                    key,
+                    row => new
+                    {
+                        Kind = (byte)0,
+                        row.Id,
+                    }));
+            }
+
+            if (variant is "allmapped")
+            {
+                graph.Instances<SplitMapped>(source => source.HasGraphKey(
+                    key,
+                    row => new
+                    {
+                        row.Kind,
+                        row.Id,
+                    }));
+            }
+
+            if (globalProof)
+            {
+                graph.PrivateInstanceProofs(proof => proof
+                    .Version()
+                    .ToTable("SplitInstanceProofs"));
+            }
+        });
+    }
+
+    private static void ConfigureSplitTables(
+        ModelBuilder model,
+        string variant
+    )
+    {
         model
             .Entity<SplitScopeA>()
             .ToTable("SplitScopesA")
@@ -133,91 +224,6 @@ public sealed partial class GraphHostProofModelIndexTests
                     row.Id,
                 });
         }
-
-        var key = GraphKey.Components(
-            (SplitScopeKey value) => new
-            {
-                value.Kind,
-                value.Id,
-            },
-            parts => new SplitScopeKey(parts.Kind, parts.Id));
-
-        model.HasGraph<SplitGraph>(graph =>
-        {
-            graph.IsDirected();
-
-            void A() => graph.Instances<SplitScopeA>(source => source
-                .HasGraphKey(
-                    key,
-                    row => new
-                    {
-                        Kind = (byte)0,
-                        row.Id,
-                    })
-                .PrivateProofs(proof => proof
-                    .Version()
-                    .ToTable("SplitSourceAProofs")));
-
-            void B() => graph.Instances<SplitScopeB>(source => source
-                .HasGraphKey(
-                    key,
-                    row => new
-                    {
-                        Kind = (byte)1,
-                        row.Id,
-                    }));
-
-            if (reverse)
-            {
-                B();
-                A();
-            }
-            else
-            {
-                A();
-                B();
-            }
-
-            graph.Nodes<SplitNode>(source => source
-                .HasGraphKey(
-                    key,
-                    row => new
-                    {
-                        row.Kind,
-                        Id = row.GraphId,
-                    })
-                .HasNodeKey(row => row.Id));
-
-            if (variant is "duplicate")
-            {
-                graph.Instances<SplitDuplicate>(source => source
-                    .HasGraphKey(
-                        key,
-                        row => new
-                        {
-                            Kind = (byte)0,
-                            row.Id,
-                        }));
-            }
-
-            if (variant is "allmapped")
-            {
-                graph.Instances<SplitMapped>(source => source.HasGraphKey(
-                    key,
-                    row => new
-                    {
-                        row.Kind,
-                        row.Id,
-                    }));
-            }
-
-            if (globalProof)
-            {
-                graph.PrivateInstanceProofs(proof => proof
-                    .Version()
-                    .ToTable("SplitInstanceProofs"));
-            }
-        });
     }
 
     private static void ConfigureFamilyVariant(
@@ -242,31 +248,7 @@ public sealed partial class GraphHostProofModelIndexTests
         bool mixed
     )
     {
-        model
-            .Entity<CorrelatedA>()
-            .ToTable("CorrelatedA")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Flavor,
-                row.Id,
-            });
-
-        model
-            .Entity<CorrelatedB>()
-            .ToTable("CorrelatedB")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Kind,
-                row.Id,
-            });
-
-        model
-            .Entity<CorrelatedNode>()
-            .ToTable("CorrelatedNodes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
+        ConfigureCorrelatedTables(model);
 
         var key = GraphKey.Components(
             (CorrelatedKey value) => new
@@ -359,5 +341,36 @@ public sealed partial class GraphHostProofModelIndexTests
                 .Version()
                 .ToTable("SplitInstanceProofs"));
         });
+    }
+
+    private static void ConfigureCorrelatedTables(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<CorrelatedA>()
+            .ToTable("CorrelatedA")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Flavor,
+                row.Id,
+            });
+
+        model
+            .Entity<CorrelatedB>()
+            .ToTable("CorrelatedB")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Kind,
+                row.Id,
+            });
+
+        model
+            .Entity<CorrelatedNode>()
+            .ToTable("CorrelatedNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
     }
 }

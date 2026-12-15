@@ -7,24 +7,18 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
     /// <param name="cancellationToken">Cancels forward work.</param>
     /// <returns>The completed group receipt.</returns>
     public Task<GraphGroupReceipt> ExecuteAsync(
+        [InstantHandle(RequireAwait = true)]
         Func<GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> work,
         CancellationToken cancellationToken
     ) => GraphOperationDiagnostics.RunAsync(
         GraphTelemetryOperation.Group,
         Binding.Descriptor.ProviderName,
         (Writer: this, Work: work),
-        static (state, operationCancellationToken) =>
-            state
-                .Writer
-                .Binding
-                .ResolveExecutor()
-                .ExecuteGroupAsync(
-                    state.Writer,
-                    state.Work,
-                    null,
-                    null,
-                    false,
-                    operationCancellationToken),
+        static (state, operationCancellationToken) => state
+            .Writer
+            .Binding
+            .ResolveExecutor()
+            .ExecuteGroupAsync(state.Writer, state.Work, null, null, false, operationCancellationToken),
         null,
         cancellationToken);
 

@@ -19,9 +19,7 @@ internal static class MySqlGraphTemporalWriter
                 null,
                 null,
                 explicitTemporalOperation: true),
-            MySqlGraphEdgeWriter.Inspect(
-                binding,
-                !node));
+            MySqlGraphEdgeWriter.Inspect(binding, !node));
 
         var sources = binding.Descriptor.Sources.Where(source => node
             ? source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
@@ -45,8 +43,7 @@ internal static class MySqlGraphTemporalWriter
         string message
     ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
-    internal sealed class Unit<TGraphKey, TNodeKey, TEdgeKey>
-        : MySqlGraphLifecycleUnit<TGraphKey, GraphChangeReceipt>
+    internal sealed class Unit<TGraphKey, TNodeKey, TEdgeKey> : MySqlGraphLifecycleUnit<TGraphKey, GraphChangeReceipt>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -176,12 +173,7 @@ internal static class MySqlGraphTemporalWriter
                 && Binding.Descriptor.Adjacency is not null)
             {
                 await MySqlGraphAdjacencyStore
-                    .RemoveOriginalAsync(
-                        protection,
-                        owner.Source,
-                        owner.Root,
-                        owner.Values,
-                        cancellationToken)
+                    .RemoveOriginalAsync(protection, owner.Source, owner.Root, owner.Values, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -191,8 +183,6 @@ internal static class MySqlGraphTemporalWriter
                     owner,
                     async operationCancellationToken =>
                     {
-                        // WHY: WithPrivateChangeAsync awaits this callback before the outer scope disposes plan.
-                        // ReSharper disable once AccessToDisposedClosure
                         await plan
                             .ApplyAsync(operationCancellationToken)
                             .ConfigureAwait(false);

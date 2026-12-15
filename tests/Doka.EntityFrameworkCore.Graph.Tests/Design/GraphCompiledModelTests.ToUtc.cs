@@ -11,8 +11,8 @@ public sealed partial class GraphCompiledModelTests
         await using var ordinary = fixture.Create(model =>
         {
             MappingDefinitions.ConfigureBasic(model);
-            model.HasGraph<BasicGraph>(graph => graph.Time(time => time.UseInputConverter(value =>
-                DateTime.SpecifyKind(value - offset, DateTimeKind.Utc))));
+            model.HasGraph<BasicGraph>(graph => graph.Time(time
+                => time.UseInputConverter(value => DateTime.SpecifyKind(value - offset, DateTimeKind.Utc))));
         });
 
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(ordinary);
@@ -57,14 +57,11 @@ public sealed partial class GraphCompiledModelTests
             .Single(type => typeof(IModel).IsAssignableFrom(type)
                 && type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
-        var model = (IModel)generatedModel
-            .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-            .GetValue(null)!;
+        var model =
+            (IModel)generatedModel.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
         await using var compiled = fixture.Create(model: model);
 
-        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
-        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(compiled.Graph<BasicGraph>);
 
         // Assert

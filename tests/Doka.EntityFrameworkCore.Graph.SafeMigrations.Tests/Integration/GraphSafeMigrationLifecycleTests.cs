@@ -79,6 +79,11 @@ public sealed class GraphSafeMigrationLifecycleTests
         var reappliedData = await database.ReadDataAsync(cancellationToken);
         var reappliedHistory = await database.ReadHistoryAsync(cancellationToken);
         var reappliedCatalog = await database.ReadCatalogAsync(cancellationToken);
+        await using var context = database.CreateContext(GraphMigrationStage.Current, upgrade.Assembly);
+        var upgradeOperations = upgrade.GetMigration(context, 1)
+            .UpOperations;
+
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
         Assert.Equal(1L, reached);
@@ -95,12 +100,7 @@ public sealed class GraphSafeMigrationLifecycleTests
         Assert.Equal(baselineCatalog, downgradedCatalog);
         Assert.Equal(upgradedCatalog, reappliedCatalog);
         Assert.NotEqual(baselineCatalog, upgradedCatalog);
-        await using var context = database.CreateContext(GraphMigrationStage.Current, upgrade.Assembly);
-        Assert.Contains(
-            upgrade.GetMigration(context, 1)
-                .UpOperations,
-            operation => operation is SafeMigrationOperation);
-
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.Contains(upgradeOperations, operation => operation is SafeMigrationOperation);
+        Assert.False(hasPendingModelChanges);
     }
 }

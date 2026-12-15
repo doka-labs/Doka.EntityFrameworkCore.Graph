@@ -144,47 +144,7 @@ public sealed partial class GraphLiteralNodeIdentityTests
         bool installed
     )
     {
-        model
-            .Entity<NativeGraphInstance>()
-            .ToTable("ByteScopes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<NativeGraphInstance>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<ByteUser>()
-            .ToTable("ByteUsers")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.GraphId,
-                row.Id,
-            });
-
-        model
-            .Entity<ByteGroup>()
-            .ToTable("ByteGroups")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.GraphId,
-                row.Id,
-            });
-
-        model
-            .Entity<ByteEdge>()
-            .ToTable("ByteEdges")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.GraphId,
-                row.FromId,
-                row.ToId,
-            });
+        ConfigurePermutationRows(model);
 
         var user = GraphKey.Components(
             (ByteKey key) => new
@@ -251,6 +211,53 @@ public sealed partial class GraphLiteralNodeIdentityTests
                 graph.UseInstalledWorksets("PermWork");
             }
         });
+    }
+
+    private static void ConfigurePermutationRows(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<NativeGraphInstance>()
+            .ToTable("ByteScopes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<NativeGraphInstance>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<ByteUser>()
+            .ToTable("ByteUsers")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+
+        model
+            .Entity<ByteGroup>()
+            .ToTable("ByteGroups")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+
+        model
+            .Entity<ByteEdge>()
+            .ToTable("ByteEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.FromId,
+                row.ToId,
+            });
     }
 
     private static Task<int> InsertWitnessArc(

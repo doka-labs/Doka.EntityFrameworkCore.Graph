@@ -4,14 +4,22 @@ internal sealed class SingleRoutingContext : DbContext
 {
     public SingleRoutingContext(
         DbContextOptions<SingleRoutingContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     internal DbSet<SingleRoutingStop> Stops => Set<SingleRoutingStop>();
     internal DbSet<SingleRoutingLink> Links => Set<SingleRoutingLink>();
     internal DbSet<RoutingDurationSection> Sections => Set<RoutingDurationSection>();
 
     protected override void OnModelCreating(
+        ModelBuilder model
+    )
+    {
+        ConfigureHostRows(model);
+        UseMicrosecondDateTimes(model);
+        ConfigureGraph(model);
+    }
+
+    private static void ConfigureHostRows(
         ModelBuilder model
     )
     {
@@ -54,7 +62,12 @@ internal sealed class SingleRoutingContext : DbContext
             .Property(row => row.BaseDuration)
             .HasConversion<long>()
             .HasColumnType("bigint");
+    }
 
+    private static void UseMicrosecondDateTimes(
+        ModelBuilder model
+    )
+    {
         foreach (var entity in model.Model.GetEntityTypes())
         {
             foreach (var property in entity.GetProperties())
@@ -66,7 +79,12 @@ internal sealed class SingleRoutingContext : DbContext
                 }
             }
         }
+    }
 
+    private static void ConfigureGraph(
+        ModelBuilder model
+    )
+    {
         model.HasGraph<SingleRoutingGraph>(graph =>
         {
             graph

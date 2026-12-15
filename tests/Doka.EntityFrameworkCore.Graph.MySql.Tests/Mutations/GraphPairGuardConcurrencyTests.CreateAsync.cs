@@ -32,111 +32,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
         try
         {
             await using var seed = database.CreateContext();
-            List<object> rows = [];
-
-            foreach (var graph in new[] { 7L, 8L })
-            {
-                rows.Add(
-                    new GuardScope
-                    {
-                        Graph = graph,
-                        Tenant = 1,
-                        Sentinel = 1,
-                    });
-
-                rows.Add(
-                    new GuardNode
-                    {
-                        Graph = graph,
-                        Tenant = 1,
-                        StorageId = s_firstNode,
-                        Name = FirstName,
-                        Enabled = true,
-                        Payload = "first",
-                    });
-
-                rows.Add(
-                    new GuardNode
-                    {
-                        Graph = graph,
-                        Tenant = 1,
-                        StorageId = s_secondNode,
-                        Name = SecondName,
-                        Enabled = true,
-                        Payload = "second",
-                    });
-
-                if (family is not "same")
-                {
-                    rows.Add(
-                        new GuardOtherNode
-                        {
-                            Graph = graph,
-                            Tenant = 1,
-                            StorageId = s_firstNode,
-                            Name = FirstName,
-                            Enabled = true,
-                        });
-
-                    rows.Add(
-                        new GuardOtherNode
-                        {
-                            Graph = graph,
-                            Tenant = 1,
-                            StorageId = s_secondNode,
-                            Name = SecondName,
-                            Enabled = true,
-                        });
-                }
-
-                rows.Add(
-                    new GuardOriginalB
-                    {
-                        Graph = graph,
-                        Tenant = 1,
-                        StorageId = s_firstNode,
-                        Name = "0",
-                        From = "0",
-                        To = "0",
-                        FromStorageId = s_firstNode,
-                        ToStorageId = s_secondNode,
-                        Enabled = false,
-                        Payload = "lower-fence",
-                    });
-
-                rows.Add(
-                    new GuardOriginalB
-                    {
-                        Graph = graph,
-                        Tenant = 1,
-                        StorageId = s_secondNode,
-                        Name = "zzzz",
-                        From = "zzzz",
-                        To = "zzzz",
-                        FromStorageId = s_firstNode,
-                        ToStorageId = s_secondNode,
-                        Enabled = false,
-                        Payload = "upper-fence",
-                    });
-            }
-
-            if (present)
-            {
-                rows.Add(
-                    new GuardOriginalB
-                    {
-                        Graph = 7,
-                        Tenant = 1,
-                        StorageId = s_originalId,
-                        Name = "e" + (char)0x0301 + "dge ",
-                        From = SecondName,
-                        To = FirstName,
-                        FromStorageId = s_secondNode,
-                        ToStorageId = s_firstNode,
-                        Enabled = true,
-                        Payload = "protected-original",
-                    });
-            }
+            var rows = KnownFixtureRows(family, present);
 
             if (layout is "none")
             {
@@ -167,6 +63,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Builds an explicit zero/one-original fixture relation independently of the production rebuild.
     /// </summary>
@@ -194,12 +92,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
 
         foreach (var number in new[] { 1UL, 2UL })
         {
-            var generation = ScopeValues(descriptor);
-            generation.Add("Generation", number);
-            generation.Add("ShapeFormat", shape.Format);
-            generation.Add("ShapeDigest", Convert.FromHexString(shape.DigestHex));
-            generation.Add("ShapeDocument", Encoding.UTF8.GetBytes(shape.Document));
-            generation.Add("CoverageValidated", (byte)0);
+            var generation = KnownGenerationRow(descriptor, shape, number);
             await NativeDatabase.InsertMappedFixtureRowAsync(
                 context,
                 generationRole.EntityName,
@@ -221,37 +114,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
             {
                 foreach (var pair in new[] { (s_firstNode, FirstName), (s_secondNode, SecondName) })
                 {
-                    var node = ScopeValues(descriptor);
-                    node.Add("Generation", number);
-                    var key = descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode)
-                        .Key!;
-
-                    var indexedComponents = key.Components;
-
-                    // WHY: Populate native node coordinates in the declared canonical component order.
-                    // ReSharper disable once ForCanBeConvertedToForeach
-                    for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
-                    {
-                        var component = indexedComponents[componentIndex];
-                        node.Add(
-                            "N" + component.Index.ToString(CultureInfo.InvariantCulture),
-                            component.Path[^1] is nameof(GuardNodeKey.Kind)
-                                ? (byte)7
-                                : pair.Item2);
-                    }
-
-                    for (var index = 0; index < witness.PrincipalTuple.Count; index++)
-                    {
-                        node[witness.WitnessTuple[index].Name] = witness.PrincipalTuple[index].Name switch
-                        {
-                            nameof(GuardNode.Graph) => 7L,
-                            nameof(GuardNode.Tenant) => 1L,
-                            nameof(GuardNode.Name) => pair.Item2,
-                            nameof(GuardNode.StorageId) => pair.Item1,
-                            _ => throw new InvalidOperationException("The fixture omitted a real endpoint witness."),
-                        };
-                    }
-
+                    var node = KnownCompactNodeRow(descriptor, witness, number, pair.Item1, pair.Item2);
                     await NativeDatabase.InsertMappedFixtureRowAsync(
                         context,
                         compact.EntityName,
@@ -287,18 +150,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
 
         var arcCount = await CountRoleAsync(context, descriptor, arcRole, cancellationToken);
 
-        if (firstCount != 0
-            || secondCount
-            != (present
-                ? 1
-                : 0)
-            || arcCount
-            != (present
-                ? 4
-                : 0))
-        {
-            throw new InvalidOperationException("The explicit fixture relation differs from its complete population.");
-        }
+        EnsureCompleteFixtureRelation(firstCount, secondCount, arcCount, present);
 
         // WHY: Coverage participates in the generation's native referenced key. Update the
         // verified database state directly while Active is still NULL; EF cannot mutate a tracked key.
@@ -318,6 +170,232 @@ public sealed partial class GraphPairGuardConcurrencyTests
             throw new InvalidOperationException("The fixture did not validate its exact complete generation set.");
         }
 
+        var (parameters, predicates) = ScopeActivationPredicates(context, headerRole, header, shape);
+
+        var activated = await ExecuteSetupAsync(
+            context,
+            $$"""
+            UPDATE {{Table(context, descriptor, GraphAdjacencyTableRole.Scope)}}
+            SET `ActiveGeneration` = 2, `ActiveShape` = @shape, `ActiveProof` = 1
+            WHERE {{string.Join(" AND ", predicates)}} AND `ActiveGeneration` IS NULL
+            """,
+            parameters,
+            cancellationToken);
+
+        if (activated != 1)
+        {
+            throw new InvalidOperationException("The fixture did not activate its one validated scope tuple.");
+        }
+    }
+
+    private static List<object> KnownFixtureRows(
+        string family,
+        bool present
+    )
+    {
+        List<object> rows = [];
+
+        foreach (var graph in new[] { 7L, 8L })
+        {
+            rows.AddRange(ScopeFixtureRows(graph, family));
+        }
+
+        if (present)
+        {
+            rows.Add(
+                new GuardOriginalB
+                {
+                    Graph = 7,
+                    Tenant = 1,
+                    StorageId = s_originalId,
+                    Name = "e" + (char)0x0301 + "dge ",
+                    From = SecondName,
+                    To = FirstName,
+                    FromStorageId = s_secondNode,
+                    ToStorageId = s_firstNode,
+                    Enabled = true,
+                    Payload = "protected-original",
+                });
+        }
+
+        return rows;
+    }
+
+    private static List<object> ScopeFixtureRows(
+        long graph,
+        string family
+    )
+    {
+        List<object> rows =
+        [
+            new GuardScope
+            {
+                Graph = graph,
+                Tenant = 1,
+                Sentinel = 1,
+            },
+            new GuardNode
+            {
+                Graph = graph,
+                Tenant = 1,
+                StorageId = s_firstNode,
+                Name = FirstName,
+                Enabled = true,
+                Payload = "first",
+            },
+            new GuardNode
+            {
+                Graph = graph,
+                Tenant = 1,
+                StorageId = s_secondNode,
+                Name = SecondName,
+                Enabled = true,
+                Payload = "second",
+            },
+        ];
+
+        if (family is not "same")
+        {
+            rows.Add(
+                new GuardOtherNode
+                {
+                    Graph = graph,
+                    Tenant = 1,
+                    StorageId = s_firstNode,
+                    Name = FirstName,
+                    Enabled = true,
+                });
+
+            rows.Add(
+                new GuardOtherNode
+                {
+                    Graph = graph,
+                    Tenant = 1,
+                    StorageId = s_secondNode,
+                    Name = SecondName,
+                    Enabled = true,
+                });
+        }
+
+        rows.Add(
+            new GuardOriginalB
+            {
+                Graph = graph,
+                Tenant = 1,
+                StorageId = s_firstNode,
+                Name = "0",
+                From = "0",
+                To = "0",
+                FromStorageId = s_firstNode,
+                ToStorageId = s_secondNode,
+                Enabled = false,
+                Payload = "lower-fence",
+            });
+
+        rows.Add(
+            new GuardOriginalB
+            {
+                Graph = graph,
+                Tenant = 1,
+                StorageId = s_secondNode,
+                Name = "zzzz",
+                From = "zzzz",
+                To = "zzzz",
+                FromStorageId = s_firstNode,
+                ToStorageId = s_secondNode,
+                Enabled = false,
+                Payload = "upper-fence",
+            });
+
+        return rows;
+    }
+
+    private static Dictionary<string, object> KnownGenerationRow(
+        GraphModelDescriptor descriptor,
+        GraphStorageShape shape,
+        ulong number
+    )
+    {
+        var generation = ScopeValues(descriptor);
+        generation.Add("Generation", number);
+        generation.Add("ShapeFormat", shape.Format);
+        generation.Add("ShapeDigest", Convert.FromHexString(shape.DigestHex));
+        generation.Add("ShapeDocument", Encoding.UTF8.GetBytes(shape.Document));
+        generation.Add("CoverageValidated", (byte)0);
+
+        return generation;
+    }
+
+    private static Dictionary<string, object> KnownCompactNodeRow(
+        GraphModelDescriptor descriptor,
+        GraphAdjacencyEndpointWitnessDescriptor witness,
+        ulong number,
+        Guid principal,
+        string name
+    )
+    {
+        var node = ScopeValues(descriptor);
+        node.Add("Generation", number);
+        var key = descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode)
+            .Key!;
+
+        var indexedComponents = key.Components;
+
+        // WHY: Populate native node coordinates in the declared canonical component order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
+        {
+            var component = indexedComponents[componentIndex];
+            node.Add(
+                "N" + component.Index.ToString(CultureInfo.InvariantCulture),
+                component.Path[^1] is nameof(GuardNodeKey.Kind)
+                    ? (byte)7
+                    : name);
+        }
+
+        for (var index = 0; index < witness.PrincipalTuple.Count; index++)
+        {
+            node[witness.WitnessTuple[index].Name] = witness.PrincipalTuple[index].Name switch
+            {
+                nameof(GuardNode.Graph) => 7L,
+                nameof(GuardNode.Tenant) => 1L,
+                nameof(GuardNode.Name) => name,
+                nameof(GuardNode.StorageId) => principal,
+                _ => throw new InvalidOperationException("The fixture omitted a real endpoint witness."),
+            };
+        }
+
+        return node;
+    }
+
+    private static void EnsureCompleteFixtureRelation(
+        int firstCount,
+        int secondCount,
+        long arcCount,
+        bool present
+    )
+    {
+        if (firstCount != 0
+            || secondCount
+            != (present
+                ? 1
+                : 0)
+            || arcCount
+            != (present
+                ? 4
+                : 0))
+        {
+            throw new InvalidOperationException("The explicit fixture relation differs from its complete population.");
+        }
+    }
+
+    private static (List<MySqlGraphParameter> Parameters, List<string> Predicates) ScopeActivationPredicates(
+        NativeContext context,
+        GraphAdjacencyTableDescriptor headerRole,
+        Dictionary<string, object> header,
+        GraphStorageShape shape
+    )
+    {
         var headerMetadata = context.Model.FindEntityType(headerRole.EntityName)!;
         List<MySqlGraphParameter> parameters =
         [
@@ -341,28 +419,11 @@ public sealed partial class GraphPairGuardConcurrencyTests
             var property = keyProperties[propertyIndex];
             var name = "scope" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             parameters.Add(
-                new MySqlGraphParameter(
-                    name,
-                    property.GetRelationalTypeMapping(),
-                    header[property.Name],
-                    false));
+                new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), header[property.Name], false));
 
             predicates.Add($$"""{{helper.DelimitIdentifier(property.GetColumnName(store)!)}} = @{{name}}""");
         }
 
-        var activated = await ExecuteSetupAsync(
-            context,
-            $$"""
-            UPDATE {{Table(context, descriptor, GraphAdjacencyTableRole.Scope)}}
-            SET `ActiveGeneration` = 2, `ActiveShape` = @shape, `ActiveProof` = 1
-            WHERE {{string.Join(" AND ", predicates)}} AND `ActiveGeneration` IS NULL
-            """,
-            parameters,
-            cancellationToken);
-
-        if (activated != 1)
-        {
-            throw new InvalidOperationException("The fixture did not activate its one validated scope tuple.");
-        }
+        return (parameters, predicates);
     }
 }

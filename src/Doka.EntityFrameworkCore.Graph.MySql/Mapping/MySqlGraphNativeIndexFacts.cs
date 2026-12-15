@@ -39,15 +39,7 @@ internal static class MySqlGraphNativeIndexFacts
     {
         owner.Validate(cancellationToken);
 
-        if (!ReferenceEquals(metadata.Model, owner.Context.Model))
-        {
-            throw Unqualified("The native index inventory belongs to another actual mapped model.");
-        }
-
-        var table = StoreObjectIdentifier.Create(metadata, StoreObjectType.Table)
-            ?? throw Unqualified("A native index inventory requires its actual physical table.");
-
-        owner.RequireTransaction();
+        var table = RequireIndexTable(owner, metadata);
 
         // WHY: Initial access path selection precedes the real table read. A concurrent schema
         // change can still alter uniqueness until that read holds the table metadata lock.
@@ -56,25 +48,8 @@ internal static class MySqlGraphNativeIndexFacts
             ? facts
             : null;
 
-        // WHY: Within one forward scope the held metadata locks keep the index inventory of a consumed table fixed,
-        // so a repeated qualification replays the observed rows instead of one catalog read per Host row.
-        if (cache is not null
-            && cache.TryGetIndexes(owner, table, cancellationToken, out var cached))
+        if (TryReplayIndexes(owner, table, cache, consume, complete, cancellationToken))
         {
-            // WHY: Keep ordered index access to replay the catalog rows in their observed order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < cached.Length; index++)
-            {
-                owner.Validate(cancellationToken);
-
-                // WHY: Retain mutation inventory accounting; read qualification examines no graph transition.
-                owner.Scope!.Execution.AcquireTransition();
-                consume(cached[index]);
-            }
-
-            complete?.Invoke();
-            owner.Validate(cancellationToken);
-
             return;
         }
 
@@ -86,36 +61,14 @@ internal static class MySqlGraphNativeIndexFacts
             .RuntimeFactsAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var visibility = runtime.IsMariaDb
-            ? "IGNORED"
-            : "IS_VISIBLE";
-
-        var mapping = owner
-                .Context
-                .GetService<IRelationalTypeMappingSource>()
-                .FindMapping(typeof(string))
-            ?? throw Unqualified("Native index metadata requires the actual native text parameter mapping.");
-
-        var parameters = new[]
-        {
-            new MySqlGraphParameter("schema", mapping, table.Schema, true),
-            new MySqlGraphParameter("table", mapping, table.Name, false),
-        };
-
+        var parameters = IndexInventoryParameters(owner, table);
         RelationalDataReader? reader = null;
         Exception? failure = null;
 
         try
         {
             var dispatched = await owner
-                .ReadAsync(
-                    $$"""
-                    SELECT INDEX_NAME,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,NON_UNIQUE,INDEX_TYPE,COLLATION,
-                    {{visibility}} FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=COALESCE(@schema,
-                    DATABASE()) AND TABLE_NAME=@table ORDER BY INDEX_NAME,SEQ_IN_INDEX
-                    """,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(IndexInventorySql(runtime.IsMariaDb), parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;
@@ -169,6 +122,93 @@ internal static class MySqlGraphNativeIndexFacts
         {
             cache!.StoreIndexes(owner, table, observed.ToArray(), cancellationToken);
         }
+    }
+
+    private static StoreObjectIdentifier RequireIndexTable(
+        MySqlGraphNativeMetadataReader owner,
+        IEntityType metadata
+    )
+    {
+        if (!ReferenceEquals(metadata.Model, owner.Context.Model))
+        {
+            throw Unqualified("The native index inventory belongs to another actual mapped model.");
+        }
+
+        var table = StoreObjectIdentifier.Create(metadata, StoreObjectType.Table)
+            ?? throw Unqualified("A native index inventory requires its actual physical table.");
+
+        owner.RequireTransaction();
+
+        return table;
+    }
+
+    /// <summary>Replays the index rows a forward scope already observed for the table.</summary>
+    /// <returns><see langword="false" /> when the rows must be read from the catalog.</returns>
+    private static bool TryReplayIndexes(
+        MySqlGraphNativeMetadataReader owner,
+        StoreObjectIdentifier table,
+        MySqlGraphNativeTableFacts.Cache? cache,
+        Action<Row> consume,
+        Action? complete,
+        CancellationToken cancellationToken
+    )
+    {
+        // WHY: Within one forward scope the held metadata locks keep the index inventory of a consumed table fixed,
+        // so a repeated qualification replays the observed rows instead of one catalog read per Host row.
+        if (cache is null
+            || !cache.TryGetIndexes(owner, table, cancellationToken, out var cached))
+        {
+            return false;
+        }
+
+        // WHY: Keep ordered index access to replay the catalog rows in their observed order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < cached.Length; index++)
+        {
+            owner.Validate(cancellationToken);
+
+            // WHY: Retain mutation inventory accounting; read qualification examines no graph transition.
+            owner.Scope!.Execution.AcquireTransition();
+            consume(cached[index]);
+        }
+
+        complete?.Invoke();
+        owner.Validate(cancellationToken);
+
+        return true;
+    }
+
+    private static string IndexInventorySql(
+        bool isMariaDb
+    )
+    {
+        var visibility = isMariaDb
+            ? "IGNORED"
+            : "IS_VISIBLE";
+
+        return $$"""
+            SELECT INDEX_NAME,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,NON_UNIQUE,INDEX_TYPE,COLLATION,
+            {{visibility}} FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=COALESCE(@schema,
+            DATABASE()) AND TABLE_NAME=@table ORDER BY INDEX_NAME,SEQ_IN_INDEX
+            """;
+    }
+
+    private static MySqlGraphParameter[] IndexInventoryParameters(
+        MySqlGraphNativeMetadataReader owner,
+        StoreObjectIdentifier table
+    )
+    {
+        var mapping = owner
+                .Context
+                .GetService<IRelationalTypeMappingSource>()
+                .FindMapping(typeof(string))
+            ?? throw Unqualified("Native index metadata requires the actual native text parameter mapping.");
+
+        return
+        [
+            new MySqlGraphParameter("schema", mapping, table.Schema, true),
+            new MySqlGraphParameter("table", mapping, table.Name, false),
+        ];
     }
 
     internal static Row IndexRow(

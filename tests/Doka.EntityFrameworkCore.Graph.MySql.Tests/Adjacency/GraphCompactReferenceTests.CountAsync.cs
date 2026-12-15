@@ -7,10 +7,7 @@ public sealed partial class GraphCompactReferenceTests
         GraphModelDescriptor descriptor,
         GraphAdjacencyTableRole role,
         CancellationToken cancellationToken
-    ) => ScalarAsync(
-        context,
-        $$"""SELECT COUNT(*) FROM {{Table(context, descriptor, role)}}""",
-        cancellationToken);
+    ) => ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{Table(context, descriptor, role)}}""", cancellationToken);
 
     private static async Task<long> ScalarAsync(
         NativeContext host,
@@ -29,6 +26,8 @@ public sealed partial class GraphCompactReferenceTests
         return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
     }
 
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     private static void Configure(
         ModelBuilder model,
         string layout,
@@ -37,49 +36,7 @@ public sealed partial class GraphCompactReferenceTests
         bool families = false
     )
     {
-        model
-            .Entity<InstanceRow>()
-            .ToTable("MapInstances")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Graph,
-                row.Tenant,
-            });
-
-        var node = model
-            .Entity<NodeRow>()
-            .ToTable("MapNodes")
-            .UseStorageEngine("InnoDB");
-
-        node.HasKey(row => new
-        {
-            row.Graph,
-            row.Tenant,
-            row.Physical,
-        });
-
-        node
-            .Property(row => row.Physical)
-            .HasConversion<string>()
-            .HasColumnType("char(36)")
-            .UseCollation("utf8mb4_bin")
-            .ValueGeneratedNever();
-
-        node
-            .Property(row => row.Name)
-            .HasMaxLength(80)
-            .UseCollation("utf8mb4_unicode_ci");
-
-        node.HasAlternateKey(row => new
-        {
-            row.Graph,
-            row.Tenant,
-            row.Name,
-        });
-
-        OriginalMapping<OriginalA>(model, "MapOriginalA");
-        OriginalMapping<OriginalB>(model, "MapOriginalB");
+        ConfigureMapEntities(model);
         var scope = GraphKey.Components(
             (ScopeKey value) => new
             {
@@ -114,6 +71,8 @@ public sealed partial class GraphCompactReferenceTests
             model.HasGraph<SimpleMapGraph>(Definition);
         }
 
+        // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+        // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
         void Definition<TGraph>(
             GraphModelBuilder<TGraph> graph
         )
@@ -360,6 +319,55 @@ public sealed partial class GraphCompactReferenceTests
                 .CompactNodeReferences()
                 .CompactOriginalReferences());
         });
+    }
+
+    private static void ConfigureMapEntities(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<InstanceRow>()
+            .ToTable("MapInstances")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Graph,
+                row.Tenant,
+            });
+
+        var node = model
+            .Entity<NodeRow>()
+            .ToTable("MapNodes")
+            .UseStorageEngine("InnoDB");
+
+        node.HasKey(row => new
+        {
+            row.Graph,
+            row.Tenant,
+            row.Physical,
+        });
+
+        node
+            .Property(row => row.Physical)
+            .HasConversion<string>()
+            .HasColumnType("char(36)")
+            .UseCollation("utf8mb4_bin")
+            .ValueGeneratedNever();
+
+        node
+            .Property(row => row.Name)
+            .HasMaxLength(80)
+            .UseCollation("utf8mb4_unicode_ci");
+
+        node.HasAlternateKey(row => new
+        {
+            row.Graph,
+            row.Tenant,
+            row.Name,
+        });
+
+        OriginalMapping<OriginalA>(model, "MapOriginalA");
+        OriginalMapping<OriginalB>(model, "MapOriginalB");
     }
 
     private static void OriginalMapping<TEntity>(

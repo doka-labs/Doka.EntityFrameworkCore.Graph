@@ -335,22 +335,8 @@ public sealed partial class GraphNativePhysicalSourceTests
         }
 
         // Assert
-        Assert.Null(failure);
-        Assert.Equal(10L, decoded);
-        Assert.Equal("one", actual);
-        Assert.True(matched);
-        Assert.Equal(0, codec.Encoded);
-        Assert.Equal(2, codec.Decoded);
-        var point = Assert.Single(
-            database.Probe.Commands,
-            command => command.Sql.Contains("__doka_matches", StringComparison.Ordinal));
-
-        Assert.Contains(
-            point.Parameters,
-            parameter => parameter.Name.StartsWith("@point", StringComparison.Ordinal)
-                && parameter.Value is 101L);
-
-        Assert.DoesNotContain("LIMIT", point.Sql, StringComparison.Ordinal);
+        AssertRawPointDecoded(failure, decoded, actual, matched, codec);
+        AssertProviderPointCommand(database.Probe.Commands);
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -360,5 +346,36 @@ public sealed partial class GraphNativePhysicalSourceTests
         Assert.Empty(boundary.CleanupFailures);
         Assert.Same(host, context.Database.CurrentTransaction);
         Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    private static void AssertRawPointDecoded(
+        Exception? failure,
+        long? decoded,
+        string? actual,
+        bool matched,
+        ConvertedKeyCodec codec
+    )
+    {
+        Assert.Null(failure);
+        Assert.Equal(10L, decoded);
+        Assert.Equal("one", actual);
+        Assert.True(matched);
+        Assert.Equal(0, codec.Encoded);
+        Assert.Equal(2, codec.Decoded);
+    }
+
+    private static void AssertProviderPointCommand(
+        IReadOnlyList<NativeCommandObservation> commands
+    )
+    {
+        var point = Assert.Single(
+            commands,
+            command => command.Sql.Contains("__doka_matches", StringComparison.Ordinal));
+
+        Assert.Contains(
+            point.Parameters,
+            parameter => parameter.Name.StartsWith("@point", StringComparison.Ordinal) && parameter.Value is 101L);
+
+        Assert.DoesNotContain("LIMIT", point.Sql, StringComparison.Ordinal);
     }
 }

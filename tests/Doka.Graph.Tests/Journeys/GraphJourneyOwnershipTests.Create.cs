@@ -6,54 +6,8 @@ public sealed partial class GraphJourneyOwnershipTests
     public void Create_PartialTimedOutputInterruption_RestoresLiveHistoryBeforeCleanup()
     {
         // Arrange
-        GraphExecutionScope? observedExecution = null;
-        long? observedBaseline = null;
-        long? retainedAtInterruption = null;
-        var armed = false;
-        var expired = false;
-        var sawPreReservationBaseline = false;
-        var fillCheckpoints = 0;
-        var clock = new ManualClock
-        {
-            Observe = () =>
-            {
-                if (expired)
-                {
-                    return 10;
-                }
-
-                // WHY: This deterministic probe intentionally observes live state changes during execution.
-                // ReSharper disable once AccessToModifiedClosure
-                if (!armed
-
-                    // WHY: This deterministic probe intentionally observes live state changes during execution.
-                    // ReSharper disable once AccessToModifiedClosure
-                    || observedBaseline is not { } baseline
-
-                    // WHY: This deterministic probe intentionally observes live state changes during execution.
-                    // ReSharper disable once AccessToModifiedClosure
-                    || observedExecution?.RetainedRecords is not { } retained)
-                {
-                    return 0;
-                }
-
-                sawPreReservationBaseline |= retained == baseline;
-
-                if (retained == baseline + 3
-                    && ++fillCheckpoints == 2)
-                {
-                    // WHY: Length counting and Retain's checkpoint still see baseline. The first
-                    // reserved fill checkpoint returned0, so one actual step filled before this stop.
-                    expired = true;
-                    retainedAtInterruption = retained;
-
-                    return 10;
-                }
-
-                return 0;
-            },
-        };
-
+        var probe = new InterruptionProbe();
+        var clock = new ManualClock { Observe = probe.Observe };
         var execution = new GraphExecutionScope(
             new GraphQueryOptions
             {
@@ -64,7 +18,7 @@ public sealed partial class GraphJourneyOwnershipTests
             observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        observedExecution = execution;
+        probe.Execution = execution;
         using var state = new GraphJourneyStateStore<string, int>(
             execution,
             StringComparer.Ordinal,
@@ -78,8 +32,8 @@ public sealed partial class GraphJourneyOwnershipTests
         // Act
         var history = RetainedReconstructionHistory(state);
         var baseline = execution.RetainedRecords;
-        observedBaseline = baseline;
-        armed = true;
+        probe.Baseline = baseline;
+        probe.Armed = true;
         var error = Record.Exception(() => unpublished = GraphJourneyReconstruction.Create(
             new GraphReference<string>("fixture"),
 
@@ -113,11 +67,11 @@ public sealed partial class GraphJourneyOwnershipTests
         Assert.Equal(GraphBudgetKind.ElapsedTime, budget.Budget);
         Assert.True(execution.IsOwnedBudgetFailure(budget));
         Assert.False(budget.HasCleanupOrigin);
-        Assert.True(sawPreReservationBaseline);
-        Assert.True(expired);
-        Assert.Equal(2, fillCheckpoints);
+        Assert.True(probe.SawPreReservationBaseline);
+        Assert.True(probe.Expired);
+        Assert.Equal(2, probe.FillCheckpoints);
         Assert.Equal(8, baseline);
-        Assert.Equal(11, retainedAtInterruption);
+        Assert.Equal(11, probe.RetainedAtInterruption);
         Assert.Equal(11, peak);
         Assert.Null(unpublished);
         Assert.Equal(baseline, restored);
@@ -189,5 +143,53 @@ public sealed partial class GraphJourneyOwnershipTests
         Assert.Null(cleanup);
         Assert.False(state.CleanupFailed);
         Assert.Equal(0, final);
+    }
+
+    /// <summary>Stops elapsed-time checks after the second reserved timed-output fill checkpoint.</summary>
+    private sealed class InterruptionProbe
+    {
+        internal GraphExecutionScope? Execution { get; set; }
+
+        internal long? Baseline { get; set; }
+
+        internal bool Armed { get; set; }
+
+        internal bool Expired { get; private set; }
+
+        internal bool SawPreReservationBaseline { get; private set; }
+
+        internal int FillCheckpoints { get; private set; }
+
+        internal long? RetainedAtInterruption { get; private set; }
+
+        internal long Observe()
+        {
+            if (Expired)
+            {
+                return 10;
+            }
+
+            if (!Armed
+                || Baseline is not { } baseline
+                || Execution?.RetainedRecords is not { } retained)
+            {
+                return 0;
+            }
+
+            SawPreReservationBaseline |= retained == baseline;
+
+            if (retained == baseline + 3
+                && ++FillCheckpoints == 2)
+            {
+                // WHY: Length counting and Retain's checkpoint still see baseline. The first
+                // reserved fill checkpoint returned0, so one actual step filled before this stop.
+                Expired = true;
+                RetainedAtInterruption = retained;
+
+                return 10;
+            }
+
+            return 0;
+        }
     }
 }

@@ -39,8 +39,8 @@ internal sealed partial class MySqlGraphJournalLease
 
         var model = binding.Descriptor;
         var instance = model.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Instance);
-        var node = model.Sources.FirstOrDefault(source =>
-            source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
+        var node = model.Sources.FirstOrDefault(source
+            => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
 
         var edge = model.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Edge);
 
@@ -72,7 +72,7 @@ internal sealed partial class MySqlGraphJournalLease
                 """;
 
             if (await lease
-                    .ReadScalarAsync(presence, static row => row.GetInt64(0), cancellationToken)
+                    .ReadScalarAsync(presence, static row => row.GetInt64(0), null, 1, cancellationToken)
                     .ConfigureAwait(false)
                 != 2)
             {
@@ -86,6 +86,8 @@ internal sealed partial class MySqlGraphJournalLease
                 static row => row.IsDBNull(0)
                     ? null
                     : row.GetString(0),
+                null,
+                1,
                 cancellationToken)
             .ConfigureAwait(false);
 

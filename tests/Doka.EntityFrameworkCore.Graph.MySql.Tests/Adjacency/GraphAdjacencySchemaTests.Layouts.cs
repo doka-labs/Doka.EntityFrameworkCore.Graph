@@ -239,12 +239,7 @@ public sealed partial class GraphAdjacencySchemaTests
         NativeContext host,
         GraphModelDescriptor descriptor,
         CancellationToken cancellationToken
-    ) => ChangeArcEndpointAsync(
-        host,
-        descriptor,
-        GraphAdjacencyEndpointSide.To,
-        1,
-        cancellationToken);
+    ) => ChangeArcEndpointAsync(host, descriptor, GraphAdjacencyEndpointSide.To, 1, cancellationToken);
 
     private static async Task ChangeArcEndpointAsync(
         NativeContext host,
@@ -286,37 +281,15 @@ public sealed partial class GraphAdjacencySchemaTests
         }
 
         var endpoint = descriptor.Adjacency.Endpoints.Single(item => item.Side == side);
-        var values = new Dictionary<IProperty, object?>();
-
-        for (var index = 0; index < endpoint.PrincipalTuple.Count; index++)
-        {
-            values[endpoint.WitnessTuple[index].Metadata] = endpoint.PrincipalTuple[index].Name switch
-            {
-                nameof(NodeRow.Graph) => 7L,
-                nameof(NodeRow.Tenant) => 11L,
-                nameof(NodeRow.Physical) => s_isolate,
-                nameof(NodeRow.Name) => "isolate",
-                _ => throw new InvalidOperationException("The fixture omitted an actual native principal field."),
-            };
-        }
-
         var mapping = host.Model.FindEntityType(
                 descriptor.Adjacency.Tables.Single(item => item.Role == role)
                     .EntityName)
             ?? throw new InvalidOperationException("The native arc fixture lost its actual metadata.");
 
-        var kind = mapping.FindProperty(prefix + "0")
-            ?? throw new InvalidOperationException("The literal endpoint coordinate is absent.");
-
-        var identity = mapping.FindProperty(prefix + "1")
-            ?? throw new InvalidOperationException("The mapped endpoint coordinate is absent.");
-
-        values[kind] = (byte)3;
-        values[identity] = "isolate";
+        var values = IsolatedEndpointValues(endpoint, mapping, prefix);
         var sql = host.GetService<ISqlGenerationHelper>();
         var store = StoreObjectIdentifier.Table(
-            mapping.GetTableName()
-            ?? throw new InvalidOperationException("The native fixture lost its actual table."),
+            mapping.GetTableName() ?? throw new InvalidOperationException("The native fixture lost its actual table."),
             mapping.GetSchema());
 
         await using var command = host
@@ -337,11 +310,7 @@ public sealed partial class GraphAdjacencySchemaTests
             command.Parameters.Add(
                 property
                     .GetRelationalTypeMapping()
-                    .CreateParameter(
-                        command,
-                        name,
-                        value,
-                        property.IsNullable));
+                    .CreateParameter(command, name, value, property.IsNullable));
         }
 
         command.CommandText = $$"""
@@ -352,11 +321,42 @@ public sealed partial class GraphAdjacencySchemaTests
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    private static Dictionary<IProperty, object?> IsolatedEndpointValues(
+        GraphAdjacencyEndpointWitnessDescriptor endpoint,
+        IEntityType mapping,
+        string prefix
+    )
+    {
+        var values = new Dictionary<IProperty, object?>();
+
+        for (var index = 0; index < endpoint.PrincipalTuple.Count; index++)
+        {
+            values[endpoint.WitnessTuple[index].Metadata] = endpoint.PrincipalTuple[index].Name switch
+            {
+                nameof(NodeRow.Graph) => 7L,
+                nameof(NodeRow.Tenant) => 11L,
+                nameof(NodeRow.Physical) => s_isolate,
+                nameof(NodeRow.Name) => "isolate",
+                _ => throw new InvalidOperationException("The fixture omitted an actual native principal field."),
+            };
+        }
+
+        var kind = mapping.FindProperty(prefix + "0")
+            ?? throw new InvalidOperationException("The literal endpoint coordinate is absent.");
+
+        var identity = mapping.FindProperty(prefix + "1")
+            ?? throw new InvalidOperationException("The mapped endpoint coordinate is absent.");
+
+        values[kind] = (byte)3;
+        values[identity] = "isolate";
+
+        return values;
+    }
+
     /// <summary>Requires a real fixture input batch before the subject operation begins.</summary>
     private static MySqlGraphRows<object?[]> FixtureBatch(
         MySqlGraphRows<object?[]>? rows
-    ) => rows
-        ?? throw new InvalidOperationException("The fixture requires a scalar input batch.");
+    ) => rows ?? throw new InvalidOperationException("The fixture requires a scalar input batch.");
 
     /// <summary>Requires one known fixture input without asserting the subject operation's behavior.</summary>
     private static T FixtureSingle<T>(

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphLiteralNodeIdentityTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(PermutationCases))]
     public async Task ShortestAsync_SameScalarTypePermutations_KeepCanonicalKindIdentityInNativeTerminals(
@@ -95,13 +97,11 @@ public sealed partial class GraphLiteralNodeIdentityTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("ByteUsers", StringComparison.Ordinal));
+            command => command.Sql.Contains("ByteUsers", StringComparison.Ordinal));
 
         Assert.Contains(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("ByteGroups", StringComparison.Ordinal));
+            command => command.Sql.Contains("ByteGroups", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, context.Database.CurrentTransaction);
@@ -201,8 +201,7 @@ public sealed partial class GraphLiteralNodeIdentityTests
 
         Assert.All(
             descriptor.Sources.Where(source => source.Kind is GraphSourceKind.Edge),
-            source =>
-                Assert.Equal(GraphEndpointBindingKind.PrincipalJoin, source.SourceKey!.BindingKind));
+            source => Assert.Equal(GraphEndpointBindingKind.PrincipalJoin, source.SourceKey!.BindingKind));
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.HostMaterializations);
@@ -251,8 +250,7 @@ public sealed partial class GraphLiteralNodeIdentityTests
 
         // Assert
         Assert.Single(
-            Assert.IsType<GraphPath<LiteralScopeKey, LiteralNodeKey, SimpleEdgeKey<LiteralNodeKey>>>(
-                baseline.Path));
+            Assert.IsType<GraphPath<LiteralScopeKey, LiteralNodeKey, SimpleEdgeKey<LiteralNodeKey>>>(baseline.Path));
 
         Assert.Equal(GraphPathOutcome.NoRoute, rejected.Outcome);
         Assert.Same(transaction, context.Database.CurrentTransaction);
@@ -310,8 +308,8 @@ public sealed partial class GraphLiteralNodeIdentityTests
 
         if (hops >= 0)
         {
-            var actual = Assert.IsType<GraphPath<LiteralScopeKey, LiteralNodeKey, SimpleEdgeKey<LiteralNodeKey>>>(
-                path.Path);
+            var actual =
+                Assert.IsType<GraphPath<LiteralScopeKey, LiteralNodeKey, SimpleEdgeKey<LiteralNodeKey>>>(path.Path);
 
             Assert.Equal(hops, actual.Count);
             Assert.Equal(from, actual[0].From.Key);

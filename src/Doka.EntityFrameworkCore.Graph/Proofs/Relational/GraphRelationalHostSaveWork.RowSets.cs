@@ -119,33 +119,7 @@ internal sealed partial class GraphRelationalHostSaveWork
             new Dictionary<(GraphRelationalMutationStore Store, GraphSourceDescriptor Source), List<SourceEffect>>();
 
         var owners = new Dictionary<SourceEffect, Effect>(ReferenceEqualityComparer.Instance);
-
-        // WHY: Keep ordered index access so every set keeps the capture order of its effects.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < _effects.Count; index++)
-        {
-            var effect = _effects[index];
-            var entry = effect.Entry;
-            var store = effect.View.Store;
-
-            if (entry.State is EntityState.Deleted)
-            {
-                Add(deleted, (store, entry.EntityType, new PropertySet(entry.Properties)), effect);
-
-                continue;
-            }
-
-            Add(physical, (store, entry.EntityType, new PropertySet(entry.Properties)), effect);
-
-            // WHY: Keep ordered index access so every set keeps the capture order of its effects.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var sourceIndex = 0; sourceIndex < effect.Sources.Count; sourceIndex++)
-            {
-                var source = effect.Sources[sourceIndex];
-                Add(logical, (store, source.Source), source);
-                owners.Add(source, effect);
-            }
-        }
+        GroupAfterSets(physical, deleted, logical, owners);
 
         foreach (var ((store, type, properties), effects) in deleted)
         {
@@ -162,17 +136,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     properties.Properties)
                 .ConfigureAwait(false);
 
-            var present = false;
-
-            // WHY: Keep ordered index access to release every remaining row before the rejection.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < remaining.Length; index++)
-            {
-                present |= remaining[index] is not null;
-                Release(remaining[index]);
-            }
-
-            if (present)
+            if (ReleaseRemaining(remaining))
             {
                 throw Invalid("The selected Host deletion left its actual physical owner present.");
             }
@@ -227,6 +191,63 @@ internal sealed partial class GraphRelationalHostSaveWork
                 sources[index].AfterRead = true;
             }
         }
+    }
+
+    /// <summary>Groups the effects into deleted owners, physical after-images and logical after-images.</summary>
+    private void GroupAfterSets(
+        Dictionary<(GraphRelationalMutationStore Store, IEntityType Type, PropertySet Properties), List<Effect>>
+            physical,
+        Dictionary<(GraphRelationalMutationStore Store, IEntityType Type, PropertySet Properties), List<Effect>>
+            deleted,
+        Dictionary<(GraphRelationalMutationStore Store, GraphSourceDescriptor Source), List<SourceEffect>> logical,
+        Dictionary<SourceEffect, Effect> owners
+    )
+    {
+        // WHY: Keep ordered index access so every set keeps the capture order of its effects.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < _effects.Count; index++)
+        {
+            var effect = _effects[index];
+            var entry = effect.Entry;
+            var store = effect.View.Store;
+
+            if (entry.State is EntityState.Deleted)
+            {
+                Add(deleted, (store, entry.EntityType, new PropertySet(entry.Properties)), effect);
+
+                continue;
+            }
+
+            Add(physical, (store, entry.EntityType, new PropertySet(entry.Properties)), effect);
+
+            // WHY: Keep ordered index access so every set keeps the capture order of its effects.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < effect.Sources.Count; sourceIndex++)
+            {
+                var source = effect.Sources[sourceIndex];
+                Add(logical, (store, source.Source), source);
+                owners.Add(source, effect);
+            }
+        }
+    }
+
+    /// <summary>Releases the rows still found for deleted owners.</summary>
+    /// <returns><see langword="true" /> when at least one deleted owner is still present.</returns>
+    private bool ReleaseRemaining(
+        GraphRelationalMutationRow?[] remaining
+    )
+    {
+        var present = false;
+
+        // WHY: Keep ordered index access to release every remaining row before the rejection.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < remaining.Length; index++)
+        {
+            present |= remaining[index] is not null;
+            Release(remaining[index]);
+        }
+
+        return present;
     }
 
     // WHY: The sets only group effects that the work already retains for one read and end with it, so they

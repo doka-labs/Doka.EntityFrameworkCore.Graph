@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphCanonicalPrincipalProofTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Retains actual canonical observations until their real child has completed or failed.</summary>
     [Theory]
     [MemberData(nameof(CanonicalTransferCases))]
@@ -56,8 +58,8 @@ public sealed partial class GraphCanonicalPrincipalProofTests
 
         // Act
         child.AttachCanonicalParent(parent);
-        var independentAdvance = await Record.ExceptionAsync(async () =>
-            _ = await parent.ReadAsync(1, cancellationToken));
+        var independentAdvance =
+            await Record.ExceptionAsync(async () => _ = await parent.ReadAsync(1, cancellationToken));
 
         var independentDispose = Record.Exception(parent.Dispose);
 
@@ -66,12 +68,11 @@ public sealed partial class GraphCanonicalPrincipalProofTests
             await canceled.CancelAsync();
         }
 
-        var failure = await Record.ExceptionAsync(async () =>
-            childPage = await child.ReadAsync(
-                1,
-                schedule is "fault"
-                    ? canceled.Token
-                    : cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => childPage = await child.ReadAsync(
+            1,
+            schedule is "fault"
+                ? canceled.Token
+                : cancellationToken));
 
         var childCount = childPage?.Count;
         childPage?.Dispose();
@@ -81,8 +82,7 @@ public sealed partial class GraphCanonicalPrincipalProofTests
         // owner if the Act phase throws.
         // ReSharper disable once DisposeOnUsingVariable
         child.Dispose();
-        var parentExpired = await Record.ExceptionAsync(async () =>
-            _ = await parent.ReadAsync(1, cancellationToken));
+        var parentExpired = await Record.ExceptionAsync(async () => _ = await parent.ReadAsync(1, cancellationToken));
 
         var parentPageReleased = parentPage?.IsDisposed ?? true;
 
@@ -157,6 +157,8 @@ public sealed partial class GraphCanonicalPrincipalProofTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Rejects ownership mistakes without stealing an unowned observation or creating a cleanup cycle.
     /// </summary>
@@ -307,8 +309,7 @@ public sealed partial class GraphCanonicalPrincipalProofTests
 
         if (schedule is "duplicate" or "cycle")
         {
-            parentExpired = await Record.ExceptionAsync(async () =>
-                _ = await parent.ReadAsync(1, cancellationToken));
+            parentExpired = await Record.ExceptionAsync(async () => _ = await parent.ReadAsync(1, cancellationToken));
         }
         else if (parentPage is not null)
         {

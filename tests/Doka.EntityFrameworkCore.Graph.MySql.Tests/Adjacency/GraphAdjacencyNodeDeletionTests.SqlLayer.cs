@@ -35,12 +35,16 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
 
         // Act
         await DeleteNodeAsync(host, "raw-sql", 2, cancellationToken);
+        var remainingNodes = await CountAsync(host, "DeletionNodes", cancellationToken);
+        var remainingEdges = await CountAsync(host, "DeletionEdges", cancellationToken);
+        var remainingOwners = await CountAsync(host, "CascadeAdjacencyMultiOwner", cancellationToken);
+        var remainingArcs = await CountAsync(host, "CascadeAdjacencyMultiArc", cancellationToken);
 
         // Assert
-        Assert.Equal(2L, await CountAsync(host, "DeletionNodes", cancellationToken));
-        Assert.Equal(0L, await CountAsync(host, "DeletionEdges", cancellationToken));
-        Assert.Equal(0L, await CountAsync(host, "CascadeAdjacencyMultiOwner", cancellationToken));
-        Assert.Equal(0L, await CountAsync(host, "CascadeAdjacencyMultiArc", cancellationToken));
+        Assert.Equal(2L, remainingNodes);
+        Assert.Equal(0L, remainingEdges);
+        Assert.Equal(0L, remainingOwners);
+        Assert.Equal(0L, remainingArcs);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -58,16 +62,18 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
 
         // Act
         await host.Database.ExecuteSqlRawAsync("DELETE FROM DeletionEdges WHERE Id=1", cancellationToken);
-
-        // Assert
-        Assert.Equal(1L, await CountAsync(host, "DeletionEdges", cancellationToken));
-        Assert.Equal(1L, await CountAsync(host, "CascadeAdjacencyMultiOwner", cancellationToken));
-        Assert.Equal(1L, await CountAsync(host, "CascadeAdjacencyMultiArc", cancellationToken));
+        var remainingEdges = await CountAsync(host, "DeletionEdges", cancellationToken);
+        var remainingOwners = await CountAsync(host, "CascadeAdjacencyMultiOwner", cancellationToken);
+        var remainingArcs = await CountAsync(host, "CascadeAdjacencyMultiArc", cancellationToken);
         var reached = await Scope<CascadeGraph>(host)
             .ReachableFrom(2L)
             .Select(node => node.Key)
             .ToListAsync(cancellationToken);
 
+        // Assert
+        Assert.Equal(1L, remainingEdges);
+        Assert.Equal(1L, remainingOwners);
+        Assert.Equal(1L, remainingArcs);
         Assert.Equal(new long[] { 3 }, reached);
     }
 
@@ -100,11 +106,12 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => host.RebuildAsync(cancellationToken));
+        var retainedOwners = await CountAsync(host, "CascadeAdjacencyMultiOwner", cancellationToken);
 
         // Assert
         var rejected = Assert.IsType<GraphQueryException>(failure);
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, rejected.Reason);
-        Assert.Equal(2L, await CountAsync(host, "CascadeAdjacencyMultiOwner", cancellationToken));
+        Assert.Equal(2L, retainedOwners);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -124,11 +131,12 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => host.RebuildAsync(cancellationToken));
+        var retainedOwners = await CountAsync(host, "CascadeAdjacencyMultiOwner", cancellationToken);
 
         // Assert
         var rejected = Assert.IsType<GraphQueryException>(failure);
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, rejected.Reason);
-        Assert.Equal(2L, await CountAsync(host, "CascadeAdjacencyMultiOwner", cancellationToken));
+        Assert.Equal(2L, retainedOwners);
     }
 
     private static async Task RebindAsync(
@@ -200,11 +208,14 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
 
         // Act
         await DeleteNodeAsync(host, "host-save", 1, cancellationToken);
+        var remainingEdges = await CountAsync(host, "DeletionEdges", cancellationToken);
+        var remainingOwners = await CountAsync(host, "SingleAdjacencyMultiOwner", cancellationToken);
+        var remainingArcs = await CountAsync(host, "SingleAdjacencyMultiArc", cancellationToken);
 
         // Assert
-        Assert.Equal(1L, await CountAsync(host, "DeletionEdges", cancellationToken));
-        Assert.Equal(1L, await CountAsync(host, "SingleAdjacencyMultiOwner", cancellationToken));
-        Assert.Equal(1L, await CountAsync(host, "SingleAdjacencyMultiArc", cancellationToken));
+        Assert.Equal(1L, remainingEdges);
+        Assert.Equal(1L, remainingOwners);
+        Assert.Equal(1L, remainingArcs);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -222,11 +233,12 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
 
         // Act
         await ApplyMigrationAsync(legacy, guarded, cancellationToken);
-
-        // Assert
         await SeedAsync(guarded, cancellationToken);
         await using var transaction = await guarded.Database.BeginTransactionAsync(cancellationToken);
-        Assert.Equal(2L, await CountAsync(guarded, "CascadeAdjacencyMultiOwner", cancellationToken));
+        var seededOwners = await CountAsync(guarded, "CascadeAdjacencyMultiOwner", cancellationToken);
+
+        // Assert
+        Assert.Equal(2L, seededOwners);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -244,8 +256,6 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
 
         // Act
         await ApplyMigrationAsync(guarded, legacy, cancellationToken);
-
-        // Assert
         await using var transaction = await legacy.Database.BeginTransactionAsync(cancellationToken);
         await using var command = legacy
             .Database
@@ -254,9 +264,12 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
 
         command.Transaction = transaction.GetDbTransaction();
         command.CommandText = "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()";
-        var remaining = await command.ExecuteScalarAsync(cancellationToken);
-        Assert.Equal(0L, Convert.ToInt64(remaining, CultureInfo.InvariantCulture));
-        var error = await Assert.ThrowsAsync<GraphQueryException>(() => legacy.RebuildAsync(cancellationToken));
+        var remainingTriggers = await command.ExecuteScalarAsync(cancellationToken);
+        var rebuildFailure = await Record.ExceptionAsync(() => legacy.RebuildAsync(cancellationToken));
+
+        // Assert
+        Assert.Equal(0L, Convert.ToInt64(remainingTriggers, CultureInfo.InvariantCulture));
+        var error = Assert.IsType<GraphQueryException>(rebuildFailure);
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, error.Reason);
     }
 

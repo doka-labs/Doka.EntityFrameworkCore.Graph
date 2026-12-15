@@ -25,8 +25,8 @@ public sealed partial class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        await using var ordinary = fixture.Create(model =>
-            GraphHostReadProofMappingTests.ConfigureCreation(model, "literal"));
+        await using var ordinary =
+            fixture.Create(model => GraphHostReadProofMappingTests.ConfigureCreation(model, "literal"));
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
@@ -47,6 +47,47 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         var item = creation.Single(record => record![0]![1]!.GetValue<string>()
             == nameof(GraphHostReadProofMappingTests.CreationNode.Text))!;
 
+        TamperNativeCreation(variant, definition, creation, item);
+
+        var helper = services.GetRequiredService<ICSharpHelper>();
+        var originalLiteral = helper.Literal(manifest);
+        var changedLiteral = helper.Literal(root.ToJsonString());
+        var altered = files.ToDictionary(
+            pair => pair.Key,
+            pair => pair.Value.Replace(originalLiteral, changedLiteral, StringComparison.Ordinal));
+
+        // Act
+        var result = await compiler.CompileAsync(
+            altered,
+            additionalReferences: null,
+            assemblyName: null,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        await using var invalid = fixture.Create(model: ReadModel(result.Load()));
+        var failure = Record.Exception(() => GraphModelMapping.Get(
+
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            invalid.Model,
+            typeof(GraphHostReadProofMappingTests.CreationGraph)));
+
+        // Assert
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.Equal(
+            GraphMappingFailureReason.InvalidManifest,
+            Assert.IsType<GraphMappingException>(failure)
+                .Reason);
+
+        Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void TamperNativeCreation(
+        string variant,
+        JsonNode definition,
+        JsonArray creation,
+        JsonNode item
+    )
+    {
         switch (variant)
         {
             case "missing-facts":
@@ -107,37 +148,6 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                 definition[17]![0] = 1;
                 break;
         }
-
-        var helper = services.GetRequiredService<ICSharpHelper>();
-        var originalLiteral = helper.Literal(manifest);
-        var changedLiteral = helper.Literal(root.ToJsonString());
-        var altered = files.ToDictionary(
-            pair => pair.Key,
-            pair => pair.Value.Replace(originalLiteral, changedLiteral, StringComparison.Ordinal));
-
-        // Act
-        var result = await compiler.CompileAsync(
-            altered,
-            additionalReferences: null,
-            assemblyName: null,
-            cancellationToken: TestContext.Current.CancellationToken);
-
-        await using var invalid = fixture.Create(model: ReadModel(result.Load()));
-        var failure = Record.Exception(() => GraphModelMapping.Get(
-
-            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
-            // ReSharper disable once AccessToDisposedClosure
-            invalid.Model,
-            typeof(GraphHostReadProofMappingTests.CreationGraph)));
-
-        // Assert
-        Assert.True(result.ExitCode == 0, result.Output);
-        Assert.Equal(
-            GraphMappingFailureReason.InvalidManifest,
-            Assert.IsType<GraphMappingException>(failure)
-                .Reason);
-
-        Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
     /// <summary>Selects creation transport across definitions without coupling it to read-proof selection.</summary>
@@ -192,8 +202,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         Assert.Null(trivial.StorageShape);
         Assert.All(
             trivial.Sources.SelectMany(source => source.CreationProperties),
-            property =>
-                Assert.NotNull(property.NativeCreation));
+            property => Assert.NotNull(property.NativeCreation));
 
         Assert.Equal(
             proofs
@@ -215,8 +224,9 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         await using var ordinary = fixture.Create(model =>
         {
             MappingDefinitions.ConfigureBasic(model);
-            model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge
-                .HasData(new GraphData<EdgeKind>("kind-data"), data => data.Value(row => row.Kind))));
+            model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge.HasData(
+                new GraphData<EdgeKind>("kind-data"),
+                data => data.Value(row => row.Kind))));
         });
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
@@ -245,8 +255,8 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         // WHY: EF binds runtime model dependencies before its selected type mappings are read;
         // mutate the initialized model before Graph creates or caches any typed binding.
         var changedModel = changed.Model;
-        var property = (RuntimeProperty)changedModel.FindEntityType(typeof(BasicEdge))!
-            .FindProperty(nameof(BasicEdge.Kind))!;
+        var property =
+            (RuntimeProperty)changedModel.FindEntityType(typeof(BasicEdge))!.FindProperty(nameof(BasicEdge.Kind))!;
 
         var originalMapping = property.GetRelationalTypeMapping();
         property.TypeMapping = originalMapping.WithComposedConverter(shift);

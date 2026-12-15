@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphTypedPointReaderOwnershipTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Reads genuine values while retaining Host cleanup and the first failure's exact identity.</summary>
     [Theory]
     [MemberData(nameof(OwnershipSchedules))]
@@ -44,8 +46,9 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
             ?? throw new InvalidOperationException("The genuine typed-reader source page is missing.");
 
         var row = Expression.Parameter(source.Metadata.ClrType, "typedOwnership");
-        var identity =
-            GraphRelationalProjection.Property(row, source.Metadata.FindProperty(nameof(TypedReaderEdge.Id))!);
+        var identity = GraphRelationalProjection.Property(
+            row,
+            source.Metadata.FindProperty(nameof(TypedReaderEdge.Id))!);
 
         Expression[] reads = [identity];
 
@@ -201,6 +204,8 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A rejected in-place binary mutation cannot become a later genuine point template.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
@@ -247,8 +252,7 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
         catch (Exception premise)
         {
             throw new InvalidOperationException(
-                "The genuine binary page premise failed. Original native header: "
-                + fault.NativeHeader,
+                "The genuine binary page premise failed. Original native header: " + fault.NativeHeader,
                 premise);
         }
 
@@ -268,12 +272,8 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
 
         var original = page
             .NativePage
-            .ProviderOperand(
-                0,
-                source.Metadata.FindProperty(nameof(TypedReaderEdge.Storage))!)
-            .Parameter(
-                source.Metadata.FindProperty(nameof(TypedReaderEdge.Storage))!,
-                "original");
+            .ProviderOperand(0, source.Metadata.FindProperty(nameof(TypedReaderEdge.Storage))!)
+            .Parameter(source.Metadata.FindProperty(nameof(TypedReaderEdge.Storage))!, "original");
 
         Assert.True(boundary.HasQualifiedRollbackMarker);
         using var observation = database.Probe.Observe();
@@ -320,6 +320,10 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
         // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
+        await using var command = new MySqlCommand();
+        var originalParameterValue = MySqlGraphCommand.BindNativeParameter(command, original)
+            .Value;
+
         // Assert
         Assert.Equal(1, fault.ExecutingCount);
         Assert.Equal(1, fault.MutationCount);
@@ -333,14 +337,7 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
 
         Assert.Null(replayFailure);
         Assert.Equal(11L, observed);
-        await using var command = new MySqlCommand();
-        Assert.Equal(
-            new byte[] { 1 },
-            Assert.IsType<byte[]>(
-                MySqlGraphCommand.BindNativeParameter(
-                        command,
-                        original)
-                    .Value));
+        Assert.Equal(new byte[] { 1 }, Assert.IsType<byte[]>(originalParameterValue));
 
         Assert.True(boundary.GatesReleased);
         Assert.False(boundary.EffectsMayHaveDispatched);

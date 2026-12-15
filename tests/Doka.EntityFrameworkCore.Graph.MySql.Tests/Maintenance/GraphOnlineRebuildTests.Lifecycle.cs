@@ -92,6 +92,8 @@ public sealed partial class GraphOnlineRebuildTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private static async Task<LifecycleResult> LifecycleAsync<TEdgeKey>(
         NativeDatabase database,
         Func<NativeContext, long, GraphScope<long, string, TEdgeKey>> scope,
@@ -106,9 +108,8 @@ public sealed partial class GraphOnlineRebuildTests
             .Maintenance()
             .Binding
             .Descriptor
-            .Adjacency!.Tables
-            .Count(table => table.Role is GraphAdjacencyTableRole.CompactNode
-                or GraphAdjacencyTableRole.CompactOriginal);
+            .Adjacency!.Tables.Count(table
+                => table.Role is GraphAdjacencyTableRole.CompactNode or GraphAdjacencyTableRole.CompactOriginal);
 
         List<OnlineHeader> headers = [await ReadOnlineHeaderAsync(caller, cancellationToken)];
         List<bool> valid = [await ValidateLifecycleAsync(database, scope, cancellationToken)];
@@ -161,24 +162,16 @@ public sealed partial class GraphOnlineRebuildTests
                 .SingleAsync(row => row.StorageId == s_changedOriginal, cancellationToken);
 
             changed.To = "lonely";
-            writer.Add(
-                new MaintenanceFixture.Original
-                {
-                    StorageId = s_addedOriginal,
-                    GraphId = 7,
-                    From = "first",
-                    To = "isolate",
-                    Kind = "D",
-                    Enabled = true,
-                });
+            writer.Add(AddedIsolateOriginal());
 
             saved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
         await using (var host = database.CreateContext())
-        await using (var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken))
+        await using (var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken))
         {
             await scope(host, 7L)
                 .Maintenance()
@@ -225,8 +218,9 @@ public sealed partial class GraphOnlineRebuildTests
         headers.Add(await ReadOnlineHeaderAsync(caller, cancellationToken));
         valid.Add(await ValidateLifecycleAsync(database, scope, cancellationToken));
         await using var inspection = database.CreateContext();
-        await using var read =
-            await inspection.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var read = await inspection.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var final = scope(inspection, 7L);
         var oldPair = await final.CanReachAsync("first", "second", cancellationToken);
@@ -271,8 +265,9 @@ public sealed partial class GraphOnlineRebuildTests
         where TEdgeKey : notnull
     {
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var report = await scope(host, 7L)
             .Maintenance()

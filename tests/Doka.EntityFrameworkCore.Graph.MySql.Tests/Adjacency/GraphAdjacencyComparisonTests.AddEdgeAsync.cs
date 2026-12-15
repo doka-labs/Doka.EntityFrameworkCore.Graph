@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencyComparisonTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Records actual native blocking of an unrelated original without asserting a speed threshold.</summary>
     [Theory]
     [MemberData(nameof(LockCases))]
@@ -43,10 +45,8 @@ public sealed partial class GraphAdjacencyComparisonTests
             options,
             pooling: false,
             reset: true,
-            configureServices: static services =>
-                services.Replace(
-                    ServiceDescriptor.Singleton<
-                        IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
+            configureServices: static services => services.Replace(
+                ServiceDescriptor.Singleton<IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
 
         await using var audit = new WriterReadBasisContext(options.Options, WriterReadFilterProfile.Flat)
         {

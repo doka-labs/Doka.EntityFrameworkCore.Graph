@@ -39,8 +39,8 @@ public sealed partial class GraphAdjacencySchemaTests
 
                 return new PlannedOperation(
                     binding.HostBinding,
-                    (frame, cancellationToken) =>
-                        MySqlGraphWriteProtection.LocalAsync(frame, request, cancellationToken));
+                    (frame, cancellationToken)
+                        => MySqlGraphWriteProtection.LocalAsync(frame, request, cancellationToken));
             }
 
             var add = new GraphEdgeAddRequest<ScopeKey, NodeKey, OriginalKey>(binding, key, structure, default);
@@ -168,19 +168,7 @@ public sealed partial class GraphAdjacencySchemaTests
                 .CreateCommand();
 
             command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
-            command.CommandText = $$"""
-                UPDATE {{generationTable}} SET `CoverageValidated` = 1
-                WHERE `S0` = 2 AND `S1` = 11 AND `S2` = @graph AND `Generation` = @generation
-                """;
-
-            var value = command.CreateParameter();
-            value.ParameterName = "generation";
-            value.Value = generation;
-            command.Parameters.Add(value);
-            var graphValue = command.CreateParameter();
-            graphValue.ParameterName = "graph";
-            graphValue.Value = graph.Graph;
-            command.Parameters.Add(graphValue);
+            PrepareCoverageCommand(command, generationTable, generation, graph.Graph);
             await command.ExecuteNonQueryAsync(cancellationToken);
             command.CommandText = $$"""
                 UPDATE {{header}}
@@ -190,6 +178,28 @@ public sealed partial class GraphAdjacencySchemaTests
 
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
+    }
+
+    private static void PrepareCoverageCommand(
+        DbCommand command,
+        string generationTable,
+        ulong generation,
+        long graph
+    )
+    {
+        command.CommandText = $$"""
+            UPDATE {{generationTable}} SET `CoverageValidated` = 1
+            WHERE `S0` = 2 AND `S1` = 11 AND `S2` = @graph AND `Generation` = @generation
+            """;
+
+        var value = command.CreateParameter();
+        value.ParameterName = "generation";
+        value.Value = generation;
+        command.Parameters.Add(value);
+        var graphValue = command.CreateParameter();
+        graphValue.ParameterName = "graph";
+        graphValue.Value = graph;
+        command.Parameters.Add(graphValue);
     }
 
     private static async Task InsertOriginalAsync(
@@ -255,17 +265,7 @@ public sealed partial class GraphAdjacencySchemaTests
     {
         var database = await _servers.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                if (mode is "fixed")
-                {
-                    ConfigureFixed(model);
-                }
-                else
-                {
-                    Configure(model, layout, named, mode);
-                }
-            },
+            model => ConfigureLayout(model, layout, named, mode),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -276,86 +276,9 @@ public sealed partial class GraphAdjacencySchemaTests
 
             foreach (var graph in new[] { 7L, 8L })
             {
-                if (mode is not "fixed")
+                foreach (var row in SchemaFixtureRows(graph, self, originalPresent, mode, directed))
                 {
-                    await NativeDatabase.InsertMappedFixtureRowAsync(
-                        seed,
-                        new InstanceRow
-                        {
-                            Graph = graph,
-                            Tenant = 11,
-                        },
-                        cancellationToken);
-                }
-
-                await NativeDatabase.InsertMappedFixtureRowAsync(
-                    seed,
-                    new NodeRow
-                    {
-                        Graph = graph,
-                        Tenant = 11,
-                        Physical = s_first,
-                        Name = FirstName,
-                        Enabled = true,
-                    },
-                    cancellationToken);
-
-                await NativeDatabase.InsertMappedFixtureRowAsync(
-                    seed,
-                    new NodeRow
-                    {
-                        Graph = graph,
-                        Tenant = 11,
-                        Physical = s_second,
-                        Name = SecondName,
-                        Enabled = true,
-                    },
-                    cancellationToken);
-
-                await NativeDatabase.InsertMappedFixtureRowAsync(
-                    seed,
-                    new NodeRow
-                    {
-                        Graph = graph,
-                        Tenant = 11,
-                        Physical = s_isolate,
-                        Name = "isolate",
-                        Enabled = true,
-                    },
-                    cancellationToken);
-
-                if (originalPresent)
-                {
-                    await NativeDatabase.InsertMappedFixtureRowAsync(
-                        seed,
-                        new OriginalB
-                        {
-                            Graph = graph,
-                            Tenant = 11,
-                            Physical = s_original,
-                            Name = s_originalName,
-                            From = mode is "joined"
-                                ? "unused-from"
-                                : "RESUME",
-                            To = true switch
-                            {
-                                _ when mode is "joined" => "unused-to",
-                                _ when self => FirstName,
-                                _ => SecondName,
-                            },
-                            FromStorageId = s_first,
-                            ToStorageId = self
-                                ? s_first
-                                : s_second,
-                            KindText = directed
-                                ? "d "
-                                : "u ",
-                            KindNumber = directed
-                                ? 10
-                                : 20,
-                            Enabled = true,
-                        },
-                        cancellationToken);
+                    await NativeDatabase.InsertMappedFixtureRowAsync(seed, row, cancellationToken);
                 }
             }
 
@@ -368,6 +291,108 @@ public sealed partial class GraphAdjacencySchemaTests
 
             throw;
         }
+    }
+
+    private static void ConfigureLayout(
+        ModelBuilder model,
+        string layout,
+        bool named,
+        string mode
+    )
+    {
+        if (mode is "fixed")
+        {
+            ConfigureFixed(model);
+        }
+        else
+        {
+            Configure(model, layout, named, mode);
+        }
+    }
+
+    private static List<object> SchemaFixtureRows(
+        long graph,
+        bool self,
+        bool originalPresent,
+        string mode,
+        bool directed
+    )
+    {
+        List<object> rows = [];
+
+        if (mode is not "fixed")
+        {
+            rows.Add(
+                new InstanceRow
+                {
+                    Graph = graph,
+                    Tenant = 11,
+                });
+        }
+
+        rows.Add(
+            new NodeRow
+            {
+                Graph = graph,
+                Tenant = 11,
+                Physical = s_first,
+                Name = FirstName,
+                Enabled = true,
+            });
+
+        rows.Add(
+            new NodeRow
+            {
+                Graph = graph,
+                Tenant = 11,
+                Physical = s_second,
+                Name = SecondName,
+                Enabled = true,
+            });
+
+        rows.Add(
+            new NodeRow
+            {
+                Graph = graph,
+                Tenant = 11,
+                Physical = s_isolate,
+                Name = "isolate",
+                Enabled = true,
+            });
+
+        if (originalPresent)
+        {
+            rows.Add(
+                new OriginalB
+                {
+                    Graph = graph,
+                    Tenant = 11,
+                    Physical = s_original,
+                    Name = s_originalName,
+                    From = mode is "joined"
+                        ? "unused-from"
+                        : "RESUME",
+                    To = true switch
+                    {
+                        _ when mode is "joined" => "unused-to",
+                        _ when self => FirstName,
+                        _ => SecondName,
+                    },
+                    FromStorageId = s_first,
+                    ToStorageId = self
+                        ? s_first
+                        : s_second,
+                    KindText = directed
+                        ? "d "
+                        : "u ",
+                    KindNumber = directed
+                        ? 10
+                        : 20,
+                    Enabled = true,
+                });
+        }
+
+        return rows;
     }
 
     private static async ValueTask SeedTargetNodesAsync(

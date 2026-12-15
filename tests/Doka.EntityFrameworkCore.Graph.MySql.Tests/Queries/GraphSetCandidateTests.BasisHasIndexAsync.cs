@@ -19,8 +19,9 @@ public sealed partial class GraphSetCandidateTests
 
         await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var direct = Scope(host, false)
             .Nodes
@@ -36,8 +37,10 @@ public sealed partial class GraphSetCandidateTests
             .WithQueryOptions(
                 new GraphQueryOptions
                 {
-                    Algorithms =
-                        new GraphAlgorithmOptions { ResultBasisStrategy = GraphResultBasisStrategy.SharedIndexed },
+                    Algorithms = new GraphAlgorithmOptions
+                    {
+                        ResultBasisStrategy = GraphResultBasisStrategy.SharedIndexed,
+                    },
                 })
             .Nodes
             .OrderBy(node => node.Key == 2
@@ -50,26 +53,15 @@ public sealed partial class GraphSetCandidateTests
         var expected = await direct.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var first = await indexed.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var next = await indexed.ToPageAsync(
-            new GraphPageRequest.Seek(
-                first.After,
-                SeekDirection.Forward,
-                2,
-                true),
+            new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         var previous = await indexed.ToPageAsync(
-            new GraphPageRequest.Seek(
-                next.Before,
-                SeekDirection.Backward,
-                2),
+            new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 2),
             cancellationToken);
 
         var directNext = await direct.ToPageAsync(
-            new GraphPageRequest.Seek(
-                first.After,
-                SeekDirection.Forward,
-                2,
-                true),
+            new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 2, true),
             cancellationToken);
 
         // Assert

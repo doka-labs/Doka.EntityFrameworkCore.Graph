@@ -2,6 +2,8 @@ namespace Doka.Graph.Tests;
 
 public sealed partial class GraphJourneyOwnershipTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [InlineData(4, false)]
     [InlineData(5, false)]
@@ -37,17 +39,7 @@ public sealed partial class GraphJourneyOwnershipTests
 
         var root = state.Initial(Node("S"));
         var target = new JourneyLiteralAvailability([new GraphJourneyTemporalRange(0, (BigInteger)maximum + 11)]);
-        var edge = new GraphJourneyEdgeFacts<string, int>(
-            new GraphArc<string, int>(
-                "T",
-                11,
-                EdgeKind.Directed,
-                false,
-                true,
-                true,
-                false),
-            GraphJourneyReadSourceFixture<string>.Node("T", target),
-            TimeSpan.FromTicks(1));
+        var edge = WideTargetEdge(target);
 
         var boundaries = new GraphJourneyRangeObligations(execution);
         var producer = new GraphJourneyDepartureCursor<string, int>(
@@ -132,7 +124,20 @@ public sealed partial class GraphJourneyOwnershipTests
         Assert.Null(boundaries.Minimum);
         Assert.Equal(0, execution.RetainedRecords);
         Assert.False(state.CleanupFailed);
+        AssertHandoffOutcome(published, handoff, cleanup, execution);
+    }
 
+    private static GraphJourneyEdgeFacts<string, int> WideTargetEdge(
+        JourneyLiteralAvailability target
+    ) => new(DirectedTargetArc(), GraphJourneyReadSourceFixture<string>.Node("T", target), TimeSpan.FromTicks(1));
+
+    private static void AssertHandoffOutcome(
+        bool published,
+        Exception? handoff,
+        Exception? cleanup,
+        GraphExecutionScope execution
+    )
+    {
         if (published)
         {
             Assert.Null(handoff);
@@ -224,9 +229,7 @@ public sealed partial class GraphJourneyOwnershipTests
             ],
             progress);
 
-        Assert.Equal(
-            [1, 1, 1, 2, 2],
-            examined);
+        Assert.Equal([1, 1, 1, 2, 2], examined);
 
         Assert.Equal(s_expectedReadCounts, reads);
         Assert.Equal(0, target.LiveCursors);

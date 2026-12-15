@@ -31,8 +31,9 @@ public sealed partial class GraphDirectHostBatchTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken, adjacency);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await PrepareAsync(host, count, cancellationToken, adjacency);
         host.Add(new Member { Id = "NewGroup" });
@@ -76,8 +77,8 @@ public sealed partial class GraphDirectHostBatchTests
                         },
                         writeCancellationToken);
                 },
-                async (effects, readCancellationToken) =>
-                    changes = await effects.DirectEdges!.ToListAsync(readCancellationToken),
+                async (effects, readCancellationToken)
+                    => changes = await effects.DirectEdges!.ToListAsync(readCancellationToken),
                 cancellationToken);
 
         // Assert
@@ -95,16 +96,16 @@ public sealed partial class GraphDirectHostBatchTests
                 .Select(change => change.Edge.Target)
                 .Order(StringComparer.Ordinal));
 
-        var reads = database.Probe.Commands.Count(command =>
-            command.Sql.StartsWith("SELECT", StringComparison.Ordinal));
+        var reads = database.Probe.Commands.Count(command => command.Sql.StartsWith(
+            "SELECT",
+            StringComparison.Ordinal));
 
         Assert.True(reads < count);
         Assert.Equal(
             adjacency
                 ? 2
                 : 3,
-            database.Probe.Commands.Count(command =>
-                command.Sql.StartsWith("SELECT q.i,", StringComparison.Ordinal)));
+            database.Probe.Commands.Count(command => command.Sql.StartsWith("SELECT q.i,", StringComparison.Ordinal)));
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }
@@ -126,8 +127,9 @@ public sealed partial class GraphDirectHostBatchTests
             """,
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await PrepareAsync(host, 129, cancellationToken);
         host.Add(new Member { Id = "NewGroup" });
@@ -180,8 +182,9 @@ public sealed partial class GraphDirectHostBatchTests
             """,
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await PrepareAsync(host, 129, cancellationToken);
         host.Add(new Member { Id = "NewGroup" });
@@ -207,17 +210,11 @@ public sealed partial class GraphDirectHostBatchTests
             .ExecuteAsync(
                 async (_, writeCancellationToken) =>
                 {
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await host.SaveGraphHostChangesAsync(
                         currentCancellationToken =>
                         {
                             saves++;
 
-                            // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                            // disposed.
-                            // ReSharper disable once AccessToDisposedClosure
                             return host.SaveChangesAsync(currentCancellationToken);
                         },
                         writeCancellationToken);

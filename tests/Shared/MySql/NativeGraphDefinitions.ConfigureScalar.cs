@@ -74,45 +74,7 @@ internal static partial class NativeGraphDefinitions
         ModelBuilder model
     )
     {
-        model
-            .Entity<NativeCompositeInstance>()
-            .ToTable("CompositeGraphs")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Tenant,
-                row.Graph,
-            });
-
-        model
-            .Entity<NativeCompositeNode>()
-            .ToTable("CompositeNodes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<NativeCompositeNode>()
-            .Property(row => row.Local)
-            .HasMaxLength(64)
-            .UseCollation("utf8mb4_bin");
-
-        model
-            .Entity<NativeCompositeEdge>()
-            .ToTable("CompositeEdges")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<NativeCompositeEdge>()
-            .Property(row => row.FromLocal)
-            .HasMaxLength(64)
-            .UseCollation("utf8mb4_bin");
-
-        model
-            .Entity<NativeCompositeEdge>()
-            .Property(row => row.ToLocal)
-            .HasMaxLength(64)
-            .UseCollation("utf8mb4_bin");
+        ConfigureCompositeTables(model);
 
         var scope = GraphKey.Components(
             (NativeScopeKey key) => new
@@ -136,14 +98,13 @@ internal static partial class NativeGraphDefinitions
                 .HasIdentity("native.composite")
                 .IsDirected();
 
-            graph.Instances<NativeCompositeInstance>(instance => instance
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.Tenant,
-                        row.Graph,
-                    }));
+            graph.Instances<NativeCompositeInstance>(instance => instance.HasGraphKey(
+                scope,
+                row => new
+                {
+                    row.Tenant,
+                    row.Graph,
+                }));
 
             graph.Nodes<NativeCompositeNode>(node => node
                 .HasGraphKey(
@@ -184,6 +145,51 @@ internal static partial class NativeGraphDefinitions
                         Local = row.ToLocal,
                     }));
         });
+    }
+
+    private static void ConfigureCompositeTables(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<NativeCompositeInstance>()
+            .ToTable("CompositeGraphs")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Tenant,
+                row.Graph,
+            });
+
+        model
+            .Entity<NativeCompositeNode>()
+            .ToTable("CompositeNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<NativeCompositeNode>()
+            .Property(row => row.Local)
+            .HasMaxLength(64)
+            .UseCollation("utf8mb4_bin");
+
+        model
+            .Entity<NativeCompositeEdge>()
+            .ToTable("CompositeEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<NativeCompositeEdge>()
+            .Property(row => row.FromLocal)
+            .HasMaxLength(64)
+            .UseCollation("utf8mb4_bin");
+
+        model
+            .Entity<NativeCompositeEdge>()
+            .Property(row => row.ToLocal)
+            .HasMaxLength(64)
+            .UseCollation("utf8mb4_bin");
     }
 
     internal static void ConfigureInstalledComposite(

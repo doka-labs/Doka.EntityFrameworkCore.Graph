@@ -161,6 +161,60 @@ public sealed partial class GraphHostReadProofIndexTests
         bool reverse
     )
     {
+        ConfigureCompositeTables(model, reverse);
+
+        var shape = GraphKey.Components(
+            (Domain key) => new
+            {
+                key.TenantId,
+                key.ScopeId,
+            },
+            parts => new Domain(parts.TenantId, parts.ScopeId));
+
+        model.HasGraph<CompositeGraph>(graph =>
+        {
+            graph.IsDirected();
+            graph.Instances<CompositeScope>(source => source
+                .HasGraphKey(
+                    shape,
+                    row => new
+                    {
+                        row.TenantId,
+                        row.ScopeId,
+                    })
+                .HasVersion(row => row.Revision)
+                .HasIncarnation(row => row.Incarnation));
+
+            graph.HostNodes<CompositeNode>(node => node
+                .HasGraphKey(
+                    shape,
+                    row => new
+                    {
+                        row.TenantId,
+                        row.ScopeId,
+                    })
+                .HasNodeKey(row => row.Id));
+
+            graph.HasHostReadProof<Domain>(
+                "all-writes",
+                proof => proof
+                    .FromInstance<CompositeScope>()
+                    .HostNodes<CompositeNode>()
+                    .DependencyComponents(
+                        shape,
+                        (CompositeRule row) => new
+                        {
+                            row.TenantId,
+                            row.ScopeId,
+                        }));
+        });
+    }
+
+    private static void ConfigureCompositeTables(
+        ModelBuilder model,
+        bool reverse
+    )
+    {
         model
             .Entity<CompositeScope>()
             .ToTable("IndexCompositeScopes")
@@ -217,52 +271,6 @@ public sealed partial class GraphHostReadProofIndexTests
                 })
                 .HasDatabaseName("HostCompositeDomain");
         }
-
-        var shape = GraphKey.Components(
-            (Domain key) => new
-            {
-                key.TenantId,
-                key.ScopeId,
-            },
-            parts => new Domain(parts.TenantId, parts.ScopeId));
-
-        model.HasGraph<CompositeGraph>(graph =>
-        {
-            graph.IsDirected();
-            graph.Instances<CompositeScope>(source => source
-                .HasGraphKey(
-                    shape,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.ScopeId,
-                    })
-                .HasVersion(row => row.Revision)
-                .HasIncarnation(row => row.Incarnation));
-
-            graph.HostNodes<CompositeNode>(node => node
-                .HasGraphKey(
-                    shape,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.ScopeId,
-                    })
-                .HasNodeKey(row => row.Id));
-
-            graph.HasHostReadProof<Domain>(
-                "all-writes",
-                proof => proof
-                    .FromInstance<CompositeScope>()
-                    .HostNodes<CompositeNode>()
-                    .DependencyComponents(
-                        shape,
-                        (CompositeRule row) => new
-                        {
-                            row.TenantId,
-                            row.ScopeId,
-                        }));
-        });
     }
 
     /// <summary>Identifies the first independently bound finite proof graph.</summary>

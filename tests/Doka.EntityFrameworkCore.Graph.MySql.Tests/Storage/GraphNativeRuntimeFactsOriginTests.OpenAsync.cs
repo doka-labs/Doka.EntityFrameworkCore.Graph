@@ -93,6 +93,16 @@ public sealed partial class GraphNativeRuntimeFactsOriginTests
         Assert.Equal(1L, active);
         Assert.Equal(0, database.Probe.OpenReaders);
 
+        AssertOriginOutcome(mode, failure, completed, callback);
+    }
+
+    private static void AssertOriginOutcome(
+        string mode,
+        Exception? failure,
+        bool completed,
+        Substitution callback
+    )
+    {
         if (mode == "wrap")
         {
             Assert.Null(failure);

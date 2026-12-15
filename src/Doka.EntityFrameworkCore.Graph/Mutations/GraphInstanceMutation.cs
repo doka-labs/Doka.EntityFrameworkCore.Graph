@@ -28,8 +28,8 @@ public sealed partial class GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>
         GraphTelemetryOperation.InstanceLifecycle,
         Binding.Descriptor.ProviderName,
         (Executor: Executor(cancellationToken), Request: Request(GraphInstanceMutationOperation.ClearEdges)),
-        static (state, operationCancellationToken) =>
-            state.Executor.ClearEdgesAsync(state.Request, operationCancellationToken),
+        static (state, operationCancellationToken)
+            => state.Executor.ClearEdgesAsync(state.Request, operationCancellationToken),
         null,
         cancellationToken);
 
@@ -45,7 +45,7 @@ public sealed partial class GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>
     /// <param name="cancellationToken">The original Host cancellation signal.</param>
     /// <returns>The actual ended instance identity.</returns>
     public Task<GraphInstanceEndReceipt<TGraphKey>> EndUsingHostAsync(
-        Func<CancellationToken, Task> hostChange,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task> hostChange,
         CancellationToken cancellationToken
     )
     {
@@ -77,8 +77,8 @@ public sealed partial class GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.InstanceLifecycle,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.EndInstanceAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.EndInstanceAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }

@@ -29,14 +29,12 @@ public static class JournalMigrationEvidence
         long captures = 0;
 
         // WHY: A correct delta alone cannot distinguish the complete fallback from journal admission.
-        // ExecuteAsync awaits the callback before the transaction and context leave this scope.
         await writer
             .WithReachabilityDelta(delta)
             .WithDirectChanges()
             .ExecuteAsync(
                 async (_, innerCancellationToken) =>
                 {
-                    // ReSharper disable once AccessToDisposedClosure
                     captures = await context
                         .Database
                         .SqlQueryRaw<long>(

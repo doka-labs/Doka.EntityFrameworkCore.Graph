@@ -83,15 +83,12 @@ public sealed partial class GraphNativePhysicalSourceTests
         Assert.DoesNotContain("LIMIT", physical[0].Sql, StringComparison.Ordinal);
         Assert.All(
             physical.Skip(1),
-            command => Assert.Contains(
-                "LIMIT 1 FOR UPDATE",
-                command.Sql,
-                StringComparison.Ordinal));
+            command => Assert.Contains("LIMIT 1 FOR UPDATE", command.Sql, StringComparison.Ordinal));
 
         Assert.Contains(
             physical.Skip(2),
-            command => command.Parameters.Count(parameter =>
-                    parameter.Name.StartsWith("@after", StringComparison.Ordinal))
+            command => command.Parameters.Count(parameter
+                    => parameter.Name.StartsWith("@after", StringComparison.Ordinal))
                 == 4);
 
         Assert.All(commands, command => Assert.Equal(0, command.OpenReadersAtStart));
@@ -325,12 +322,20 @@ public sealed partial class GraphNativePhysicalSourceTests
         // Assert
         Assert.Equal("actual leaf", actual);
         Assert.True(ended);
-        var physical = database
-            .Probe
-            .Commands
-            .Where(command => command.Sql.Contains(
-                "FROM `PhysicalLeaves`",
-                StringComparison.Ordinal))
+        AssertLeafPageCommands(database.Probe.Commands);
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Equal(0, database.Probe.HostMaterializations);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    private static void AssertLeafPageCommands(
+        IReadOnlyList<NativeCommandObservation> commands
+    )
+    {
+        var physical = commands
+            .Where(command => command.Sql.Contains("FROM `PhysicalLeaves`", StringComparison.Ordinal))
             .ToArray();
 
         Assert.DoesNotContain("`Kind`", physical[0].Sql, StringComparison.Ordinal);
@@ -361,10 +366,5 @@ public sealed partial class GraphNativePhysicalSourceTests
                 Assert.Contains("`p`.`Required`", command.Sql, StringComparison.Ordinal);
                 Assert.Contains(command.Parameters, parameter => parameter.Value is "S");
             });
-
-        Assert.Equal(0L, execution.RetainedRecords);
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Equal(0, database.Probe.HostMaterializations);
-        Assert.Empty(context.ChangeTracker.Entries());
     }
 }

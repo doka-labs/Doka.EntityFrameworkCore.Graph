@@ -32,27 +32,7 @@ public sealed partial class ProviderNodeIndexClockOperandTests
             0,
             DateTimeKind.Utc);
 
-        context.Add(new Instance { Id = 1 });
-
-        // WHY: Stored points are exact microseconds; only the caller's boundary contains one extra CLR tick.
-        for (var index = 0; index < 3; index++)
-        {
-            context.Add(
-                new Node
-                {
-                    GraphId = 1,
-                    Id = index + 1,
-                    Clock = origin.AddTicks(index * 10),
-                    Time = new TimeOnly(12, 0).Add(TimeSpan.FromTicks(index * 10)),
-                    Duration = TimeSpan
-                        .FromSeconds(
-                            beforeEpoch
-                                ? -1
-                                : 1)
-                        .Add(TimeSpan.FromTicks(index * 10)),
-                });
-        }
-
+        AddFineUtcNodes(context, origin, beforeEpoch);
         await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
         var stored = await context
@@ -248,11 +228,11 @@ public sealed partial class ProviderNodeIndexClockOperandTests
             TimeSpan.FromHours(1));
 
         // Act
-        var processFailure = await Record.ExceptionAsync(async () =>
-            await process.LowerBoundAsync(boundary, cancellationToken));
+        var processFailure =
+            await Record.ExceptionAsync(async () => await process.LowerBoundAsync(boundary, cancellationToken));
 
-        var nativeFailure = await Record.ExceptionAsync(async () =>
-            await native.LowerBoundAsync(boundary, cancellationToken));
+        var nativeFailure =
+            await Record.ExceptionAsync(async () => await native.LowerBoundAsync(boundary, cancellationToken));
 
         // Assert
         Assert.Equal(
@@ -264,5 +244,34 @@ public sealed partial class ProviderNodeIndexClockOperandTests
             GraphQueryFailureReason.InvalidRequest,
             Assert.IsType<GraphQueryException>(nativeFailure)
                 .Reason);
+    }
+
+    /// <summary>Adds three nodes whose clock, time and duration values step by exact microseconds.</summary>
+    private static void AddFineUtcNodes(
+        ClockContext context,
+        DateTime origin,
+        bool beforeEpoch
+    )
+    {
+        context.Add(new Instance { Id = 1 });
+
+        // WHY: Stored points are exact microseconds; only the caller's boundary contains one extra CLR tick.
+        for (var index = 0; index < 3; index++)
+        {
+            context.Add(
+                new Node
+                {
+                    GraphId = 1,
+                    Id = index + 1,
+                    Clock = origin.AddTicks(index * 10),
+                    Time = new TimeOnly(12, 0).Add(TimeSpan.FromTicks(index * 10)),
+                    Duration = TimeSpan
+                        .FromSeconds(
+                            beforeEpoch
+                                ? -1
+                                : 1)
+                        .Add(TimeSpan.FromTicks(index * 10)),
+                });
+        }
     }
 }

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostOwnerAbsenceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Never borrows absence across another binding, a later acquisition or disposed state.</summary>
     [Theory]
     [MemberData(nameof(LifetimeCases))]
@@ -21,8 +23,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
 
         await using var context = database.CreateContext();
         await SeedAsync(context, false, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
         var execution = new GraphExecutionScope(
@@ -30,8 +33,11 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
         var request = Request(binding);

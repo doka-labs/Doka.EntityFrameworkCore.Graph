@@ -105,16 +105,7 @@ public sealed class GraphNativeFiniteDomainStorageTests
                     var column = columns.RequireSource(frame, binding.Descriptor, source, property);
                     Assert.Equal(s_expectedStringAu00E9Z, column.FiniteMembers);
                     nativeHex = Assert.IsType<IReadOnlyList<string>>(column.NativeFiniteMemberHex, exactMatch: false);
-                    Assert.Equal(
-                        new[]
-                        {
-                            "61",
-                            charset is "latin1"
-                                ? "E9"
-                                : "C3A9",
-                            "7A",
-                        },
-                        nativeHex);
+                    Assert.Equal(ExpectedNativeHex(charset), nativeHex);
 
                     Assert.Equal(charset, column.CharacterSet);
                     Assert.Equal(before + 6, execution.RetainedRecords);
@@ -138,19 +129,7 @@ public sealed class GraphNativeFiniteDomainStorageTests
         }
 
         // Assert
-        if (mode is "budget")
-        {
-            Assert.IsType<GraphBudgetExceededException>(failure);
-            Assert.Null(nativeHex);
-            Assert.DoesNotContain(database.Probe.Commands, command => IsFiniteObservation(command.Sql));
-        }
-        else
-        {
-            Assert.Null(failure);
-            Assert.NotNull(nativeHex);
-            Assert.Throws<ObjectDisposedException>(() => _ = nativeHex[0]);
-            Assert.Single(database.Probe.Commands, command => IsFiniteObservation(command.Sql));
-        }
+        AssertFiniteObservation(mode, failure, nativeHex, database.Probe.Commands);
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Equal(0L, execution.RetainedRecords);
@@ -161,11 +140,42 @@ public sealed class GraphNativeFiniteDomainStorageTests
         Assert.Empty(context.ChangeTracker.Entries());
     }
 
+    private static string[] ExpectedNativeHex(
+        string charset
+    ) =>
+    [
+        "61",
+        charset is "latin1"
+            ? "E9"
+            : "C3A9",
+        "7A",
+    ];
+
+    private static void AssertFiniteObservation(
+        string mode,
+        Exception? failure,
+        IReadOnlyList<string>? nativeHex,
+        IReadOnlyList<NativeCommandObservation> commands
+    )
+    {
+        if (mode is "budget")
+        {
+            Assert.IsType<GraphBudgetExceededException>(failure);
+            Assert.Null(nativeHex);
+            Assert.DoesNotContain(commands, command => IsFiniteObservation(command.Sql));
+        }
+        else
+        {
+            Assert.Null(failure);
+            Assert.NotNull(nativeHex);
+            Assert.Throws<ObjectDisposedException>(() => _ = nativeHex[0]);
+            Assert.Single(commands, command => IsFiniteObservation(command.Sql));
+        }
+    }
+
     private static bool IsFiniteObservation(
         string sql
-    ) => sql.StartsWith(
-            "BEGIN NOT ATOMIC DECLARE v TYPE OF ",
-            StringComparison.Ordinal)
+    ) => sql.StartsWith("BEGIN NOT ATOMIC DECLARE v TYPE OF ", StringComparison.Ordinal)
         || sql.StartsWith("SELECT `n`,CAST(`v` ^ 0 AS UNSIGNED),", StringComparison.Ordinal);
 
     private static void Configure(

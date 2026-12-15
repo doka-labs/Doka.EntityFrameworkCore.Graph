@@ -34,37 +34,7 @@ public sealed partial class GraphHostReadProofMappingTests
             candidate[0] ^= byte.MaxValue;
         }
 
-        var key = new GraphKeyDescriptor(
-            typeof(byte[]),
-            [],
-            Expression.Lambda(Expression.Constant(candidate), dependency.DomainKey.Read!.Parameters),
-            null,
-            null,
-            canonicalPaths: dependency.DomainKey.CanonicalPaths,
-            components:
-            [
-                new GraphKeyComponentDescriptor(
-                    0,
-                    [],
-                    typeof(byte[]),
-                    null,
-                    new GraphConstantValue(typeof(byte[]), candidate),
-                    dependency.DomainKey.Components[0].NativeValue),
-            ]);
-
-        var candidateDependency = new GraphHostReadDependencyDescriptor(
-            dependency.Metadata,
-            key,
-            dependency.PhysicalLocator,
-            dependency.WriteProperties);
-
-        var candidateProof = new GraphHostReadProofDescriptor(
-            proof.Name,
-            proof.DomainKeyType,
-            proof.OwnerPath,
-            proof.PrivateOwner,
-            proof.SourcePaths,
-            [candidateDependency]);
+        var candidateProof = CandidateProof(proof, dependency, candidate);
 
         GraphModelDescriptor? admitted = null;
 
@@ -113,5 +83,44 @@ public sealed partial class GraphHostReadProofMappingTests
         }
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static GraphHostReadProofDescriptor CandidateProof(
+        GraphHostReadProofDescriptor proof,
+        GraphHostReadDependencyDescriptor dependency,
+        byte[] candidate
+    )
+    {
+        var key = new GraphKeyDescriptor(
+            typeof(byte[]),
+            [],
+            Expression.Lambda(Expression.Constant(candidate), dependency.DomainKey.Read!.Parameters),
+            null,
+            null,
+            canonicalPaths: dependency.DomainKey.CanonicalPaths,
+            components:
+            [
+                new GraphKeyComponentDescriptor(
+                    0,
+                    [],
+                    typeof(byte[]),
+                    null,
+                    new GraphConstantValue(typeof(byte[]), candidate),
+                    dependency.DomainKey.Components[0].NativeValue),
+            ]);
+
+        var candidateDependency = new GraphHostReadDependencyDescriptor(
+            dependency.Metadata,
+            key,
+            dependency.PhysicalLocator,
+            dependency.WriteProperties);
+
+        return new GraphHostReadProofDescriptor(
+            proof.Name,
+            proof.DomainKeyType,
+            proof.OwnerPath,
+            proof.PrivateOwner,
+            proof.SourcePaths,
+            [candidateDependency]);
     }
 }

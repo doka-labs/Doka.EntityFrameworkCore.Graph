@@ -7,22 +7,22 @@ of the repository holds an image reference. The MariaDB, MySQL and PostgreSQL
 services use the multi-platform index digest, and SQL Server keeps its
 amd64-only manifests.
 
-| Service | Image | Used by |
+| Service | Engine line | Used by |
 | --- | --- | --- |
-| `mariadb1011` | `mariadb:10.11.20` | MySQL, consumer, coexistence and migration tests |
-| `mariadb114` | `mariadb:11.4.14` | the same |
-| `mariadb118` | `mariadb:11.8.10` | the same |
-| `mariadb123` | `mariadb:12.3.4` | the same, samples |
-| `mysql84` | `mysql:8.4.13` | MySQL, consumer, coexistence and migration tests |
-| `mysql97` | `mysql:9.7.4` | the same |
-| `postgres15` | `postgres:15.20-bookworm` | provider and migration tests |
-| `postgres16` | `postgres:16.16-bookworm` | the same |
-| `postgres17` | `postgres:17.12-bookworm` | the same |
-| `postgres18` | `postgres:18.7-bookworm` | the same |
-| `postgres19` | `postgres:19.0-bookworm` | the same |
-| `sqlserver2019` | `mcr.microsoft.com/mssql/server:2019-CU32-GDR14-ubuntu-20.04` | provider and migration tests on an x64 host |
-| `sqlserver2022` | `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04` | the same |
-| `sqlserver2025` | `mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04` | the same |
+| `mariadb1011` | MariaDB 10.11 | MySQL, consumer, coexistence and migration tests |
+| `mariadb114` | MariaDB 11.4 | the same |
+| `mariadb118` | MariaDB 11.8 | the same |
+| `mariadb123` | MariaDB 12.3 | the same, samples |
+| `mysql84` | MySQL 8.4 | MySQL, consumer, coexistence and migration tests |
+| `mysql97` | MySQL 9.7 | the same |
+| `postgres15` | PostgreSQL 15 | provider and migration tests |
+| `postgres16` | PostgreSQL 16 | the same |
+| `postgres17` | PostgreSQL 17 | the same |
+| `postgres18` | PostgreSQL 18 | the same |
+| `postgres19` | PostgreSQL 19 | the same |
+| `sqlserver2019` | SQL Server 2019 | provider and migration tests on an x64 host |
+| `sqlserver2022` | SQL Server 2022 | the same |
+| `sqlserver2025` | SQL Server 2025 | the same |
 
 ## How tests use the images
 
@@ -37,10 +37,11 @@ so no server outlives a run.
 
 Change the tag and the digest of the service in the same commit as the test
 changes the new version needs; Dependabot proposes new digests within an engine
-line monthly. The current index digest of a tag:
+line monthly. The current index digest of a tag, with `<image>:<tag>` taken
+from the `image:` line of the service up to the `@`:
 
 ```sh
-docker buildx imagetools inspect mariadb:12.3.4 --format '{{json .Manifest.Digest}}'
+docker buildx imagetools inspect <image>:<tag> --format '{{json .Manifest.Digest}}'
 ```
 
 Expected: the digest of the multi-platform index in quotes, `"sha256:..."`;

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphPrivateProofSharedCoordinateTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Executes every coalesced use through the genuine sealed owner-page scalar projection.</summary>
     [Theory]
     [MemberData(nameof(AgreementCases))]
@@ -227,21 +229,20 @@ public sealed partial class GraphPrivateProofSharedCoordinateTests
                 var commands = database.Probe.Commands.Count;
                 using var canceled = new CancellationTokenSource();
                 await canceled.CancelAsync();
-                await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                    MySqlGraphPrivateProofPrincipalRead
-                        .OpenObservedAsync(
-                            scope,
-                            features,
-                            binding,
-                            page,
-                            0,
-                            claim.Coordinate,
-                            claim.Use,
-                            true,
-                            (_, _) => throw new InvalidOperationException(
-                                "A canceled principal read consulted a principal query."),
-                            canceled.Token)
-                        .AsTask());
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => MySqlGraphPrivateProofPrincipalRead
+                    .OpenObservedAsync(
+                        scope,
+                        features,
+                        binding,
+                        page,
+                        0,
+                        claim.Coordinate,
+                        claim.Use,
+                        true,
+                        (_, _) => throw new InvalidOperationException(
+                            "A canceled principal read consulted a principal query."),
+                        canceled.Token)
+                    .AsTask());
 
                 Assert.Equal(retained, execution.RetainedRecords);
                 Assert.Equal(commands, database.Probe.Commands.Count);
@@ -308,6 +309,15 @@ public sealed partial class GraphPrivateProofSharedCoordinateTests
         }
 
         await frame.CompleteAsync(cancellationToken);
+        var storedNodes = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `SharedProofNodes`",
+            cancellationToken);
+
+        var storedProofs = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `SharedProofStorage`",
+            cancellationToken);
 
         // Assert
         Assert.True(forward);
@@ -324,25 +334,13 @@ public sealed partial class GraphPrivateProofSharedCoordinateTests
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                s_expectedStringSharedProofNodesSharedProofEdgesSharedProofStorage.Any(table =>
-                    command.Sql.StartsWith($$"""INSERT INTO `{{table}}`""", StringComparison.Ordinal)
-                    || command.Sql.StartsWith($$"""UPDATE `{{table}}`""", StringComparison.Ordinal)
-                    || command.Sql.StartsWith($$"""DELETE FROM `{{table}}`""", StringComparison.Ordinal)));
+            command => s_expectedStringSharedProofNodesSharedProofEdgesSharedProofStorage.Any(table
+                => command.Sql.StartsWith($$"""INSERT INTO `{{table}}`""", StringComparison.Ordinal)
+                || command.Sql.StartsWith($$"""UPDATE `{{table}}`""", StringComparison.Ordinal)
+                || command.Sql.StartsWith($$"""DELETE FROM `{{table}}`""", StringComparison.Ordinal)));
 
-        Assert.Equal(
-            3L,
-            await MaintenanceFixture.ScalarAsync(
-                context,
-                "SELECT COUNT(*) FROM `SharedProofNodes`",
-                cancellationToken));
-
-        Assert.Equal(
-            2L,
-            await MaintenanceFixture.ScalarAsync(
-                context,
-                "SELECT COUNT(*) FROM `SharedProofStorage`",
-                cancellationToken));
+        Assert.Equal(3L, storedNodes);
+        Assert.Equal(2L, storedProofs);
 
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);

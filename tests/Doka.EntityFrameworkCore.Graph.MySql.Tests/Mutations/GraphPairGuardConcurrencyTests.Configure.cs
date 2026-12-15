@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphPairGuardConcurrencyTests
 {
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     private static void Configure(
         ModelBuilder model,
         string layout,
@@ -13,206 +15,13 @@ public sealed partial class GraphPairGuardConcurrencyTests
         bool ambiguousNode = false
     )
     {
-        model
-            .Entity<GuardScope>()
-            .ToTable("GuardScopes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Graph,
-                row.Tenant,
-            });
-
-        var node = model.Entity<GuardNode>();
-        node
-            .ToTable("GuardNodes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Graph,
-                row.Tenant,
-                row.StorageId,
-            });
-
-        node
-            .Property(row => row.StorageId)
-            .HasConversion<string>()
-            .HasColumnType("char(36)")
-            .UseCollation("utf8mb4_bin")
-            .ValueGeneratedNever();
-
-        node
-            .Property(row => row.Name)
-            .HasMaxLength(80)
-            .UseCollation("utf8mb4_unicode_ci");
-
-        node
-            .Property(row => row.Payload)
-            .HasMaxLength(512);
-
-        node.HasAlternateKey(row => new
-        {
-            row.Graph,
-            row.Tenant,
-            row.Name,
-        });
-
-        node.HasQueryFilter(row => !row.Deleted);
-        if (family is not "same")
-        {
-            var other = model
-                .Entity<GuardOtherNode>()
-                .ToTable("GuardOtherNodes")
-                .UseStorageEngine("InnoDB");
-
-            other.HasKey(row => new
-            {
-                row.Graph,
-                row.Tenant,
-                row.StorageId,
-            });
-
-            other
-                .Property(row => row.StorageId)
-                .HasConversion<string>()
-                .HasColumnType("char(36)")
-                .UseCollation("utf8mb4_bin")
-                .ValueGeneratedNever();
-
-            other
-                .Property(row => row.Name)
-                .HasMaxLength(80)
-                .UseCollation("utf8mb4_unicode_ci");
-
-            other.HasAlternateKey(row => new
-            {
-                row.Graph,
-                row.Tenant,
-                row.Name,
-            });
-        }
-        else
-        {
-            model.Ignore<GuardOtherNode>();
-        }
+        ConfigureGuardNodes(model, family);
 
         Physical<GuardOriginalA>(model, "GuardOriginalA", joined, family);
         Physical<GuardOriginalB>(model, "GuardOriginalB", joined, family);
 
-        if (nested)
-        {
-            var rule = model
-                .Entity<GuardRule>()
-                .ToTable("GuardRules")
-                .UseStorageEngine("InnoDB");
-
-            rule.HasKey(row => row.Id);
-            rule.Property<long>("GuardNodeGraph");
-            rule.Property<long>("GuardNodeTenant");
-
-            // WHY: The actual principal uses a converted char(36) GUID with binary UTF8 comparison.
-            // Explicitly copy that FK representation rather than inheriting the table's unicode_ci default.
-            rule
-                .Property<Guid>("GuardNodeStorageId")
-                .HasConversion<string>()
-                .HasColumnType("char(36)")
-                .UseCollation("utf8mb4_bin");
-
-            rule
-                .HasOne<GuardNode>()
-                .WithMany(row => row.Rules)
-                .HasForeignKey("GuardNodeGraph", "GuardNodeTenant", "GuardNodeStorageId");
-        }
-        else
-        {
-            node.Ignore(row => row.Rules);
-            model.Ignore<GuardRule>();
-        }
-
-        if (joined)
-        {
-            if (family is "same")
-            {
-                model
-                    .Entity<GuardOriginalA>()
-                    .HasOne(row => row.FromNode)
-                    .WithMany()
-                    .HasForeignKey(row => new
-                    {
-                        row.Graph,
-                        row.Tenant,
-                        row.FromStorageId,
-                    })
-                    .OnDelete(DeleteBehavior.Restrict);
-            }
-            else
-            {
-                model
-                    .Entity<GuardOriginalA>()
-                    .HasOne(row => row.OtherFromNode)
-                    .WithMany()
-                    .HasForeignKey(row => new
-                    {
-                        row.Graph,
-                        row.Tenant,
-                        row.FromStorageId,
-                    })
-                    .OnDelete(DeleteBehavior.Restrict);
-            }
-
-            if (family is "disjoint")
-            {
-                model
-                    .Entity<GuardOriginalA>()
-                    .HasOne(row => row.OtherToNode)
-                    .WithMany()
-                    .HasForeignKey(row => new
-                    {
-                        row.Graph,
-                        row.Tenant,
-                        row.ToStorageId,
-                    })
-                    .OnDelete(DeleteBehavior.Restrict);
-            }
-            else
-            {
-                model
-                    .Entity<GuardOriginalA>()
-                    .HasOne(row => row.ToNode)
-                    .WithMany()
-                    .HasForeignKey(row => new
-                    {
-                        row.Graph,
-                        row.Tenant,
-                        row.ToStorageId,
-                    })
-                    .OnDelete(DeleteBehavior.Restrict);
-            }
-
-            model
-                .Entity<GuardOriginalB>()
-                .HasOne(row => row.FromNode)
-                .WithMany()
-                .HasForeignKey(row => new
-                {
-                    row.Graph,
-                    row.Tenant,
-                    row.FromStorageId,
-                })
-                .OnDelete(DeleteBehavior.Restrict);
-
-            model
-                .Entity<GuardOriginalB>()
-                .HasOne(row => row.ToNode)
-                .WithMany()
-                .HasForeignKey(row => new
-                {
-                    row.Graph,
-                    row.Tenant,
-                    row.ToStorageId,
-                })
-                .OnDelete(DeleteBehavior.Restrict);
-        }
+        ConfigureGuardRules(model, nested);
+        ConfigureGuardOriginalJoins(model, joined, family);
 
         model
             .Entity<GuardOriginalA>()
@@ -261,6 +70,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
             model.HasGraph<GuardOtherGraph>(Definition);
         }
 
+        // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+        // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
         void Definition<TGraph>(
             GraphModelBuilder<TGraph> graph
         )
@@ -533,6 +344,226 @@ public sealed partial class GraphPairGuardConcurrencyTests
                     }
                 });
             }
+        }
+    }
+
+    private static void ConfigureGuardNodes(
+        ModelBuilder model,
+        string family
+    )
+    {
+        model
+            .Entity<GuardScope>()
+            .ToTable("GuardScopes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Graph,
+                row.Tenant,
+            });
+
+        var node = model.Entity<GuardNode>();
+        node
+            .ToTable("GuardNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Graph,
+                row.Tenant,
+                row.StorageId,
+            });
+
+        node
+            .Property(row => row.StorageId)
+            .HasConversion<string>()
+            .HasColumnType("char(36)")
+            .UseCollation("utf8mb4_bin")
+            .ValueGeneratedNever();
+
+        node
+            .Property(row => row.Name)
+            .HasMaxLength(80)
+            .UseCollation("utf8mb4_unicode_ci");
+
+        node
+            .Property(row => row.Payload)
+            .HasMaxLength(512);
+
+        node.HasAlternateKey(row => new
+        {
+            row.Graph,
+            row.Tenant,
+            row.Name,
+        });
+
+        node.HasQueryFilter(row => !row.Deleted);
+        if (family is not "same")
+        {
+            var other = model
+                .Entity<GuardOtherNode>()
+                .ToTable("GuardOtherNodes")
+                .UseStorageEngine("InnoDB");
+
+            other.HasKey(row => new
+            {
+                row.Graph,
+                row.Tenant,
+                row.StorageId,
+            });
+
+            other
+                .Property(row => row.StorageId)
+                .HasConversion<string>()
+                .HasColumnType("char(36)")
+                .UseCollation("utf8mb4_bin")
+                .ValueGeneratedNever();
+
+            other
+                .Property(row => row.Name)
+                .HasMaxLength(80)
+                .UseCollation("utf8mb4_unicode_ci");
+
+            other.HasAlternateKey(row => new
+            {
+                row.Graph,
+                row.Tenant,
+                row.Name,
+            });
+        }
+        else
+        {
+            model.Ignore<GuardOtherNode>();
+        }
+    }
+
+    private static void ConfigureGuardRules(
+        ModelBuilder model,
+        bool nested
+    )
+    {
+        if (nested)
+        {
+            var rule = model
+                .Entity<GuardRule>()
+                .ToTable("GuardRules")
+                .UseStorageEngine("InnoDB");
+
+            rule.HasKey(row => row.Id);
+            rule.Property<long>("GuardNodeGraph");
+            rule.Property<long>("GuardNodeTenant");
+
+            // WHY: The actual principal uses a converted char(36) GUID with binary UTF8 comparison.
+            // Explicitly copy that FK representation rather than inheriting the table's unicode_ci default.
+            rule
+                .Property<Guid>("GuardNodeStorageId")
+                .HasConversion<string>()
+                .HasColumnType("char(36)")
+                .UseCollation("utf8mb4_bin");
+
+            rule
+                .HasOne<GuardNode>()
+                .WithMany(row => row.Rules)
+                .HasForeignKey("GuardNodeGraph", "GuardNodeTenant", "GuardNodeStorageId");
+        }
+        else
+        {
+            model
+                .Entity<GuardNode>()
+                .Ignore(row => row.Rules);
+
+            model.Ignore<GuardRule>();
+        }
+    }
+
+    private static void ConfigureGuardOriginalJoins(
+        ModelBuilder model,
+        bool joined,
+        string family
+    )
+    {
+        if (joined)
+        {
+            if (family is "same")
+            {
+                model
+                    .Entity<GuardOriginalA>()
+                    .HasOne(row => row.FromNode)
+                    .WithMany()
+                    .HasForeignKey(row => new
+                    {
+                        row.Graph,
+                        row.Tenant,
+                        row.FromStorageId,
+                    })
+                    .OnDelete(DeleteBehavior.Restrict);
+            }
+            else
+            {
+                model
+                    .Entity<GuardOriginalA>()
+                    .HasOne(row => row.OtherFromNode)
+                    .WithMany()
+                    .HasForeignKey(row => new
+                    {
+                        row.Graph,
+                        row.Tenant,
+                        row.FromStorageId,
+                    })
+                    .OnDelete(DeleteBehavior.Restrict);
+            }
+
+            if (family is "disjoint")
+            {
+                model
+                    .Entity<GuardOriginalA>()
+                    .HasOne(row => row.OtherToNode)
+                    .WithMany()
+                    .HasForeignKey(row => new
+                    {
+                        row.Graph,
+                        row.Tenant,
+                        row.ToStorageId,
+                    })
+                    .OnDelete(DeleteBehavior.Restrict);
+            }
+            else
+            {
+                model
+                    .Entity<GuardOriginalA>()
+                    .HasOne(row => row.ToNode)
+                    .WithMany()
+                    .HasForeignKey(row => new
+                    {
+                        row.Graph,
+                        row.Tenant,
+                        row.ToStorageId,
+                    })
+                    .OnDelete(DeleteBehavior.Restrict);
+            }
+
+            model
+                .Entity<GuardOriginalB>()
+                .HasOne(row => row.FromNode)
+                .WithMany()
+                .HasForeignKey(row => new
+                {
+                    row.Graph,
+                    row.Tenant,
+                    row.FromStorageId,
+                })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            model
+                .Entity<GuardOriginalB>()
+                .HasOne(row => row.ToNode)
+                .WithMany()
+                .HasForeignKey(row => new
+                {
+                    row.Graph,
+                    row.Tenant,
+                    row.ToStorageId,
+                })
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

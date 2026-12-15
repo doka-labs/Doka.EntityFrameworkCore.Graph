@@ -43,12 +43,7 @@ internal static partial class GraphJourneyFootprintFixtures
 
             target = GraphJourneyReadSourceFixture<string>.Node(
                 "T",
-                Availability(
-                    recorder,
-                    SourceKind.NodeAvailability,
-                    0,
-                    new JourneyLiteralAvailability(windows),
-                    "T"));
+                Availability(recorder, SourceKind.NodeAvailability, 0, new JourneyLiteralAvailability(windows), "T"));
         }
 
         return new Scene(
@@ -161,10 +156,7 @@ internal static partial class GraphJourneyFootprintFixtures
                     90000,
                     "S",
                     "T",
-                    DurationSource: Durations(
-                        recorder,
-                        90000,
-                        new GraphRecurringDurationSource(template, rule, cuts)),
+                    DurationSource: Durations(recorder, 90000, new GraphRecurringDurationSource(template, rule, cuts)),
                     Availability: Availability(
                         recorder,
                         SourceKind.EdgeAvailability,
@@ -262,13 +254,7 @@ internal static partial class GraphJourneyFootprintFixtures
             timeProvider: null,
             cancellationToken: cancellationToken);
 
-        var state = new GraphJourneyStateStore<string, int>(
-            execution,
-            StringComparer.Ordinal,
-            scene.Request,
-            Reduction(mode),
-            false,
-            diagnostics);
+        var state = CreateDiamondState(scene, mode, execution, diagnostics);
 
         var agenda = new GraphJourneyAgenda<string, int>(execution, diagnostics: diagnostics);
         var parent = -1;
@@ -331,18 +317,7 @@ internal static partial class GraphJourneyFootprintFixtures
         failure = await GraphReadCleanup.CaptureAsync(agenda, failure);
         failure = GraphReadCleanup.Capture(state, failure);
 
-        if (journey is not null)
-        {
-            if (failure is not null)
-            {
-                journey.Discard();
-                execution.Observations?.RecordWork(GraphObservationMetric.OutputStepsCleared, journey.Count);
-            }
-
-            // WHY: These are the real reconstructed steps; successful handoff ends ownership without clearing them.
-            failure = GraphReadCleanup.Release(execution, journey.Count, failure, GraphRetainedRole.TimedOutputStep);
-        }
-
+        failure = ReleaseJourney(execution, journey, failure);
         diagnostics.Snapshot = diagnostics.Observations?.Capture();
         GraphReadCleanup.Throw(failure);
 
@@ -356,4 +331,32 @@ internal static partial class GraphJourneyFootprintFixtures
             diagnostics,
             execution.RetainedRecords);
     }
+
+    private static Exception? ReleaseJourney(
+        GraphExecutionScope execution,
+        GraphJourney<string, string, int>? journey,
+        Exception? failure
+    )
+    {
+        if (journey is null)
+        {
+            return failure;
+        }
+
+        if (failure is not null)
+        {
+            journey.Discard();
+            execution.Observations?.RecordWork(GraphObservationMetric.OutputStepsCleared, journey.Count);
+        }
+
+        // WHY: These are the real reconstructed steps; successful handoff ends ownership without clearing them.
+        return GraphReadCleanup.Release(execution, journey.Count, failure, GraphRetainedRole.TimedOutputStep);
+    }
+
+    private static GraphJourneyStateStore<string, int> CreateDiamondState(
+        Scene scene,
+        Mode mode,
+        GraphExecutionScope execution,
+        GraphJourneyDiagnostics diagnostics
+    ) => new(execution, StringComparer.Ordinal, scene.Request, Reduction(mode), false, diagnostics);
 }

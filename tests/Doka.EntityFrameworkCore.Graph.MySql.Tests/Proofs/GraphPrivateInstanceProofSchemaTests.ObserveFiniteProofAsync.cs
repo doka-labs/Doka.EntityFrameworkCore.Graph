@@ -121,6 +121,14 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         string variant
     )
     {
+        ConfigureFamilyTables(model);
+        ConfigureFamilyGraph(model, variant);
+    }
+
+    private static void ConfigureFamilyTables(
+        ModelBuilder model
+    )
+    {
         model
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
@@ -153,7 +161,17 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             .ToTable("FamilyNodes")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.Id);
+    }
 
+    // WHY: Longer than the 100-line guide value. Every HasGraphKey(key, row => new { ... }) projection must produce
+    // the anonymous component type that GraphKey.Components inferred for key. That type cannot be named, so no
+    // helper can declare it in a signature; splitting would require a separate key shape or named parts type and
+    // would change the configured model.
+    private static void ConfigureFamilyGraph(
+        ModelBuilder model,
+        string variant
+    )
+    {
         var key = GraphKey.Components(
             (FamilyKey value) => new
             {
@@ -235,15 +253,14 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
             if (variant is "allmapped")
             {
-                graph.Instances<FamilyMapped>(source => source
-                    .HasGraphKey(
-                        key,
-                        row => new
-                        {
-                            row.Kind,
-                            row.Flavor,
-                            row.Id,
-                        }));
+                graph.Instances<FamilyMapped>(source => source.HasGraphKey(
+                    key,
+                    row => new
+                    {
+                        row.Kind,
+                        row.Flavor,
+                        row.Id,
+                    }));
             }
 
             graph.Nodes<FamilyNode>(source => source

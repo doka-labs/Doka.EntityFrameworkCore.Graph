@@ -14,26 +14,15 @@ public sealed partial class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        await using var ordinary = fixture.Create(model =>
-            GraphReferenceBindingTests.ConfigureSelectedTextComparison(model, profile));
+        await using var ordinary = fixture.Create(model
+            => GraphReferenceBindingTests.ConfigureSelectedTextComparison(model, profile));
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
-        var options = new CompiledModelCodeGenerationOptions
-        {
-            ContextType = typeof(MappingContext),
-            ModelNamespace = "GraphAcceptance.SelectedComparison",
-            Language = "C#",
-            UseNullableReferenceTypes = true,
-        };
-
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
 
-        var generated = services
-            .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
-            .Select(options)
-            .GenerateModel(design, options);
+        var generated = GenerateModelFiles(services, design, "GraphAcceptance.SelectedComparison");
 
         var converted = profile is "inherited-converted-provider";
         var sourceKey = converted
@@ -81,70 +70,78 @@ public sealed partial class GraphCompiledModelTests
         Assert.Equal(ordinaryKey, actual);
         Assert.All(
             comparisons,
-            component =>
-            {
-                var declaration = Assert.IsType<GraphKeyComparisonDescriptor>(component.Comparison);
-                var property = Assert.IsType<GraphPropertyDescriptor>(component.Property)
-                    .Metadata;
-
-                var comparer = declaration.ResolveComparer(property);
-                object sourceValue = converted
-                    ? Convert.FromHexString(sourceKey)
-                    : sourceKey;
-
-                object consumerValue = converted
-                    ? Convert.FromHexString(consumerKey)
-                    : consumerKey;
-
-                Assert.Equal(
-                    profile is "provider" or "inherited-provider" or "inherited-converted-provider"
-                        ? GraphKeyComparisonChannel.Provider
-                        : GraphKeyComparisonChannel.Model,
-                    declaration.Channel);
-
-                Assert.Equal(
-                    converted
-                        ? typeof(byte[])
-                        : typeof(string),
-                    comparer.Type);
-
-                Assert.True(comparer.Equals(sourceValue, consumerValue));
-                Assert.Equal(comparer.GetHashCode(sourceValue), comparer.GetHashCode(consumerValue));
-
-                if (profile is "inherited-model" or "inherited-provider" or "inherited-converted-provider")
-                {
-                    Assert.Equal(
-                        typeof(GraphReferenceBindingTests.TextReferenceInstance).FullName,
-                        declaration.Declaration.EntityName);
-                }
-
-                if (profile is "provider" or "inherited-provider" or "inherited-converted-provider")
-                {
-                    Assert.False(
-                        property
-                            .GetValueComparer()
-                            .Equals(sourceKey, consumerKey));
-                }
-
-                if (profile is "inherited-provider" or "inherited-converted-provider"
-                    && !ReferenceEquals(property, declaration.Declaration.Metadata))
-                {
-                    // WHY: These are actual public EF fallback observations, independently of the
-                    // Graph proof predicate. The retained Provider origin still supplies execution.
-                    var mapping = property.GetTypeMapping();
-                    Assert.Same(
-                        converted
-                            ? mapping.ProviderValueComparer
-                            : mapping.KeyComparer,
-                        property.GetProviderValueComparer());
-
-                    if (!converted)
-                    {
-                        Assert.Same(property.GetKeyValueComparer(), property.GetProviderValueComparer());
-                    }
-                }
-            });
+            component => AssertSelectedComparison(component, profile, converted, sourceKey, consumerKey));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void AssertSelectedComparison(
+        GraphKeyComponentDescriptor component,
+        string profile,
+        bool converted,
+        string sourceKey,
+        string consumerKey
+    )
+    {
+        var declaration = Assert.IsType<GraphKeyComparisonDescriptor>(component.Comparison);
+        var property = Assert.IsType<GraphPropertyDescriptor>(component.Property)
+            .Metadata;
+
+        var comparer = declaration.ResolveComparer(property);
+        object sourceValue = converted
+            ? Convert.FromHexString(sourceKey)
+            : sourceKey;
+
+        object consumerValue = converted
+            ? Convert.FromHexString(consumerKey)
+            : consumerKey;
+
+        Assert.Equal(
+            profile is "provider" or "inherited-provider" or "inherited-converted-provider"
+                ? GraphKeyComparisonChannel.Provider
+                : GraphKeyComparisonChannel.Model,
+            declaration.Channel);
+
+        Assert.Equal(
+            converted
+                ? typeof(byte[])
+                : typeof(string),
+            comparer.Type);
+
+        Assert.True(comparer.Equals(sourceValue, consumerValue));
+        Assert.Equal(comparer.GetHashCode(sourceValue), comparer.GetHashCode(consumerValue));
+
+        if (profile is "inherited-model" or "inherited-provider" or "inherited-converted-provider")
+        {
+            Assert.Equal(
+                typeof(GraphReferenceBindingTests.TextReferenceInstance).FullName,
+                declaration.Declaration.EntityName);
+        }
+
+        if (profile is "provider" or "inherited-provider" or "inherited-converted-provider")
+        {
+            Assert.False(
+                property
+                    .GetValueComparer()
+                    .Equals(sourceKey, consumerKey));
+        }
+
+        if (profile is "inherited-provider" or "inherited-converted-provider"
+            && !ReferenceEquals(property, declaration.Declaration.Metadata))
+        {
+            // WHY: These are actual public EF fallback observations, independently of the
+            // Graph proof predicate. The retained Provider origin still supplies execution.
+            var mapping = property.GetTypeMapping();
+            Assert.Same(
+                converted
+                    ? mapping.ProviderValueComparer
+                    : mapping.KeyComparer,
+                property.GetProviderValueComparer());
+
+            if (!converted)
+            {
+                Assert.Same(property.GetKeyValueComparer(), property.GetProviderValueComparer());
+            }
+        }
     }
 }

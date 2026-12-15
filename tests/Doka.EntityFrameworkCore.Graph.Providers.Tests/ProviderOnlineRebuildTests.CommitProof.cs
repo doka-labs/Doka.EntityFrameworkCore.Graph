@@ -26,9 +26,6 @@ public sealed partial class ProviderOnlineRebuildTests
 
                     if (phase.Kind is not GraphRebuildPhaseKind.Build)
                     {
-                        // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
-                        // resource is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
                         await ExecuteAsync(database, phase, callbackCancellationToken);
 
                         return;
@@ -39,9 +36,6 @@ public sealed partial class ProviderOnlineRebuildTests
                         throw new InvalidOperationException("A dependent build ran after an uncommitted batch.");
                     }
 
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await using var host = Context(database);
                     await using var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
@@ -102,17 +96,11 @@ public sealed partial class ProviderOnlineRebuildTests
 
                         if (phase.Kind is GraphRebuildPhaseKind.PrepareCapture)
                         {
-                            // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
-                            // resource is disposed.
-                            // ReSharper disable once AccessToDisposedClosure
                             await ExecuteAsync(database, phase, callbackCancellationToken);
 
                             return;
                         }
 
-                        // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
-                        // resource is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
                         heldHost = Context(database);
                         heldTransaction = await heldHost.Database.BeginTransactionAsync(
                             phase.RequiredIsolation,

@@ -86,9 +86,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         Assert.Equal(proof.Dependencies.Count, selection.DomainBindings.Count);
         Assert.All(
             proof.Dependencies,
-            item => Assert.Contains(
-                selection.DomainBindings,
-                binding => ReferenceEquals(binding.Dependency, item)));
+            item => Assert.Contains(selection.DomainBindings, binding => ReferenceEquals(binding.Dependency, item)));
 
         Assert.All(
             dependency.DomainKey.Properties,
@@ -118,33 +116,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        await using var ordinary = fixture.Create(model =>
-        {
-            GraphHostReadProofMappingTests.Configure(model);
-
-            if (variant is "whole-record")
-            {
-                model.HasGraph<SecondCoverageGraph>(graph =>
-                {
-                    graph.IsDirected();
-                    graph.Instances<GraphHostReadProofMappingTests.CoverageScope>(instance => instance
-                        .HasGraphKey(row => row.Id)
-                        .HasVersion(row => row.Revision)
-                        .HasIncarnation(row => row.Incarnation));
-
-                    graph.HostNodes<GraphHostReadProofMappingTests.CoverageNode>(node => node
-                        .HasGraphKey(row => row.ScopeId)
-                        .HasNodeKey(row => row.Id));
-
-                    graph.HasHostReadProof<long>(
-                        "secondary",
-                        proof => proof
-                            .FromInstance<GraphHostReadProofMappingTests.CoverageScope>()
-                            .HostNodes<GraphHostReadProofMappingTests.CoverageNode>()
-                            .Dependency<GraphHostReadProofMappingTests.CoverageRule>(row => row.ScopeId));
-                });
-            }
-        });
+        await using var ordinary = fixture.Create(model => ConfigureCoverageVariant(model, variant));
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
@@ -159,6 +131,74 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         var proof = coverage[1]![0]!;
         var dependency = proof[5]![0]!;
 
+        TamperCoverage(variant, root, definition, coverage, proof, dependency);
+
+        var helper = services.GetRequiredService<ICSharpHelper>();
+        var originalLiteral = helper.Literal(manifest);
+        var changedLiteral = helper.Literal(root.ToJsonString());
+        var altered = files.ToDictionary(
+            pair => pair.Key,
+            pair => pair.Value.Replace(originalLiteral, changedLiteral, StringComparison.Ordinal));
+
+        // Act
+        var result = await compiler.CompileAsync(
+            altered,
+            additionalReferences: null,
+            assemblyName: null,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        await using var invalid = fixture.Create(model: ReadModel(result.Load()));
+
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
+        var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(invalid.Model));
+
+        // Assert
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.IsType<GraphMappingException>(failure);
+        Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void ConfigureCoverageVariant(
+        ModelBuilder model,
+        string variant
+    )
+    {
+        GraphHostReadProofMappingTests.Configure(model);
+
+        if (variant is "whole-record")
+        {
+            model.HasGraph<SecondCoverageGraph>(graph =>
+            {
+                graph.IsDirected();
+                graph.Instances<GraphHostReadProofMappingTests.CoverageScope>(instance => instance
+                    .HasGraphKey(row => row.Id)
+                    .HasVersion(row => row.Revision)
+                    .HasIncarnation(row => row.Incarnation));
+
+                graph.HostNodes<GraphHostReadProofMappingTests.CoverageNode>(node => node
+                    .HasGraphKey(row => row.ScopeId)
+                    .HasNodeKey(row => row.Id));
+
+                graph.HasHostReadProof<long>(
+                    "secondary",
+                    proof => proof
+                        .FromInstance<GraphHostReadProofMappingTests.CoverageScope>()
+                        .HostNodes<GraphHostReadProofMappingTests.CoverageNode>()
+                        .Dependency<GraphHostReadProofMappingTests.CoverageRule>(row => row.ScopeId));
+            });
+        }
+    }
+
+    private static void TamperCoverage(
+        string variant,
+        JsonNode root,
+        JsonNode definition,
+        JsonNode coverage,
+        JsonNode proof,
+        JsonNode dependency
+    )
+    {
         switch (variant)
         {
             case "record-version":
@@ -222,31 +262,6 @@ public sealed partial class GraphHostReadProofCompiledModelTests
 
                 break;
         }
-
-        var helper = services.GetRequiredService<ICSharpHelper>();
-        var originalLiteral = helper.Literal(manifest);
-        var changedLiteral = helper.Literal(root.ToJsonString());
-        var altered = files.ToDictionary(
-            pair => pair.Key,
-            pair => pair.Value.Replace(originalLiteral, changedLiteral, StringComparison.Ordinal));
-
-        // Act
-        var result = await compiler.CompileAsync(
-            altered,
-            additionalReferences: null,
-            assemblyName: null,
-            cancellationToken: TestContext.Current.CancellationToken);
-
-        await using var invalid = fixture.Create(model: ReadModel(result.Load()));
-
-        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
-        // ReSharper disable once AccessToDisposedClosure
-        var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(invalid.Model));
-
-        // Assert
-        Assert.True(result.ExitCode == 0, result.Output);
-        Assert.IsType<GraphMappingException>(failure);
-        Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
     /// <summary>

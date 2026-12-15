@@ -54,7 +54,7 @@ public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
     /// <param name="cancellationToken">The original Host cancellation signal.</param>
     /// <returns>The removal receipt. An absent edge skips the callback and returns already absent.</returns>
     public Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> RemoveUsingHostAsync(
-        Func<CancellationToken, Task> hostChange,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task> hostChange,
         CancellationToken cancellationToken
     )
     {
@@ -101,8 +101,9 @@ public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
 
         var support = operation switch
         {
-            GraphEdgeMutationOperation.ReadVersion => GraphVersionOperations
-                .Inspect<TGraphKey, TNodeKey, TEdgeKey>(Binding, GraphVersionRole.Edge),
+            GraphEdgeMutationOperation.ReadVersion => GraphVersionOperations.Inspect<TGraphKey, TNodeKey, TEdgeKey>(
+                Binding,
+                GraphVersionRole.Edge),
             GraphEdgeMutationOperation.ReplaceWithNew => GraphMutationExecutor
                 .InspectGenerated<TGraphKey, TNodeKey, TEdgeKey>(Binding),
             _ => GraphMutationExecutor.Inspect<TGraphKey, TNodeKey, TEdgeKey>(Binding, operation),

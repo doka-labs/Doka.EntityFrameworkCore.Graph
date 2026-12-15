@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Companion assembly">
+    <!-- WHY: Graph.MySql packs this assembly under buildTransitive/optional instead of a separate package, so
+         ordinary EF hosts do not acquire a SafeMigrations dependency. -->
+    <IsPackable>false</IsPackable>
+
+    <!-- WHY: Symbol packages index only lib assemblies, so a separate PDB of this buildTransitive asset would not reach
+         a symbol server. The embedded PDB keeps Source Link and stack traces with the shipped assembly. -->
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup Label="Optional provider pair">
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
+
+    <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.MySql" />
+  </ItemGroup>
+
+</Project>

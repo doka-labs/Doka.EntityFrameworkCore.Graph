@@ -30,15 +30,21 @@ public sealed partial class GraphMigrationLifecycleTests
             cancellationToken,
             parents.MigrationIds[^1]));
 
+        ExpectFailureArtifacts(error);
+
+        var dataAfterRejection = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterRejection = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterRejection = await database.ReadHistoryAsync(cancellationToken);
+        var privateRowsAfterRejection = await database.ReadPrivateRowsAsync(current, cancellationToken);
+
         // Assert
         Assert.Equal(1L, reached);
         Assert.NotEmpty(privateRows);
-        var failure = AssertOrdinarySqliteRetirementFailure(error);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(history, await database.ReadHistoryAsync(cancellationToken));
-        Assert.Equal(privateRows, await database.ReadPrivateRowsAsync(current, cancellationToken));
-        DeleteExpectedFailureArtifacts(failure);
+        AssertOrdinarySqliteRetirementFailure(error);
+        Assert.Equal(data, dataAfterRejection);
+        Assert.Equal(catalog, catalogAfterRejection);
+        Assert.Equal(history, historyAfterRejection);
+        Assert.Equal(privateRows, privateRowsAfterRejection);
     }
 
     /// <summary>Characterizes ordinary EF's forward retirement rejection for the optional adjacency cycle.</summary>
@@ -70,19 +76,23 @@ public sealed partial class GraphMigrationLifecycleTests
 
         // Act
         var error = await Record.ExceptionAsync(() => database.MigrateAsync(retired, cancellationToken));
+        ExpectFailureArtifacts(error);
+        var dataAfterRejection = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterRejection = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterRejection = await database.ReadHistoryAsync(cancellationToken);
+        var privateRowsAfterRejection = await database.ReadPrivateRowsAsync(current, cancellationToken);
 
         // Assert
         Assert.Equal(1L, reached);
         Assert.NotEmpty(privateRows);
-        var failure = AssertOrdinarySqliteRetirementFailure(error);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(history, await database.ReadHistoryAsync(cancellationToken));
-        Assert.Equal(privateRows, await database.ReadPrivateRowsAsync(current, cancellationToken));
-        DeleteExpectedFailureArtifacts(failure);
+        AssertOrdinarySqliteRetirementFailure(error);
+        Assert.Equal(data, dataAfterRejection);
+        Assert.Equal(catalog, catalogAfterRejection);
+        Assert.Equal(history, historyAfterRejection);
+        Assert.Equal(privateRows, privateRowsAfterRejection);
     }
 
-    private static NotSupportedException AssertOrdinarySqliteRetirementFailure(
+    private static void AssertOrdinarySqliteRetirementFailure(
         Exception? error
     )
     {
@@ -93,7 +103,5 @@ public sealed partial class GraphMigrationLifecycleTests
             "SQLite does not support this migration operation ('DropForeignKeyOperation'). "
             + "See https://go.microsoft.com/fwlink/?LinkId=723262 for more information and examples.",
             failure.Message);
-
-        return failure;
     }
 }

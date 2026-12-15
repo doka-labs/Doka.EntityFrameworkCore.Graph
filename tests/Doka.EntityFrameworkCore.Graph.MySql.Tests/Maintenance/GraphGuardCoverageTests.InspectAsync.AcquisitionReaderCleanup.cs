@@ -55,11 +55,7 @@ public sealed partial class GraphGuardCoverageTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var acquisition = await MySqlGraphWriteProtection.InspectAsync(
-                frame,
-                binding,
-                7L,
-                cancellationToken);
+            using var acquisition = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, cancellationToken);
         });
 
         fault.Armed = false;
@@ -101,12 +97,7 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(0L, retained);
         Assert.Equal(1L, native);
         Assert.False(boundary.EffectsMayHaveDispatched);
-        Assert.DoesNotContain(
-            commands,
-            command => command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
-                || command.Sql.StartsWith("UPDATE ", StringComparison.Ordinal)
-                || command.Sql.StartsWith("DELETE ", StringComparison.Ordinal));
-
+        AssertNoDataModification(commands);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
@@ -164,11 +155,7 @@ public sealed partial class GraphGuardCoverageTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var acquisition = await MySqlGraphWriteProtection.InspectAsync(
-                frame,
-                binding,
-                7L,
-                cancellationToken);
+            using var acquisition = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, cancellationToken);
         });
 
         fault.Armed = false;
@@ -189,6 +176,8 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Requires a real complete locator certificate even when ordinary participation is empty.</summary>
     [Theory]
     [MemberData(nameof(CurrentPrimaryPopulations))]
@@ -268,11 +257,7 @@ public sealed partial class GraphGuardCoverageTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var maintenance = await MySqlGraphWriteProtection.InspectAsync(
-                frame,
-                binding,
-                7L,
-                cancellationToken);
+            using var maintenance = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, cancellationToken);
 
             using var current = maintenance.OpenSource(source);
             using var page = await current.ReadAsync(1, cancellationToken);
@@ -284,8 +269,7 @@ public sealed partial class GraphGuardCoverageTests
         });
 
         await frame.CompensateAsync(
-            failure
-            ?? new IOException("The changed current-source primary was falsely admitted."),
+            failure ?? new IOException("The changed current-source primary was falsely admitted."),
             CancellationToken.None);
 
         // Assert
@@ -303,4 +287,12 @@ public sealed partial class GraphGuardCoverageTests
         Assert.False(boundary.EffectsMayHaveDispatched);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
+
+    private static void AssertNoDataModification(
+        IEnumerable<NativeCommandObservation> commands
+    ) => Assert.DoesNotContain(
+        commands,
+        command => command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
+            || command.Sql.StartsWith("UPDATE ", StringComparison.Ordinal)
+            || command.Sql.StartsWith("DELETE ", StringComparison.Ordinal));
 }

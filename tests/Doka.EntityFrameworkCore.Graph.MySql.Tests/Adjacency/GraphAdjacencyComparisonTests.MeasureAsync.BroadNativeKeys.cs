@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencyComparisonTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Compares broad converted Unicode keys while retaining narrow existing Host locators.</summary>
     [Theory]
     [MemberData(nameof(LockCases))]
@@ -21,8 +23,8 @@ public sealed partial class GraphAdjacencyComparisonTests
 
                 if (layout is not "direct")
                 {
-                    model.HasGraph<NativeConvertedGraph>(graph => graph.Adjacency(adjacency =>
-                        ConfigureAdjacency(adjacency, layout)));
+                    model.HasGraph<NativeConvertedGraph>(graph
+                        => graph.Adjacency(adjacency => ConfigureAdjacency(adjacency, layout)));
                 }
             },
             hostFilters: false,
@@ -153,13 +155,9 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationCancellationToken =>
-
-                // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
-                // ReSharper disable once AccessToDisposedClosure
-                context.SaveGraphHostChangesAsync(
-                    context.SaveChangesAsync,
-                    operationCancellationToken),
+            operationCancellationToken => context.SaveGraphHostChangesAsync(
+                context.SaveChangesAsync,
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         var hostShortcut = await MeasureAsync(
@@ -176,13 +174,9 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationCancellationToken =>
-
-                // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
-                // ReSharper disable once AccessToDisposedClosure
-                context.SaveGraphHostChangesAsync(
-                    context.SaveChangesAsync,
-                    operationCancellationToken),
+            operationCancellationToken => context.SaveGraphHostChangesAsync(
+                context.SaveChangesAsync,
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         context.ChangeTracker.Clear();

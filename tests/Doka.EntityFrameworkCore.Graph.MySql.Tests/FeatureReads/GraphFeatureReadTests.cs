@@ -86,127 +86,9 @@ public sealed partial class GraphFeatureReadTests
                 0,
                 DateTimeKind.Utc);
 
-            context.AddRange(
-                new FeatureInstance
-                {
-                    Tenant = 1,
-                    Graph = 7,
-                },
-                new FeatureInstance
-                {
-                    Tenant = 1,
-                    Graph = 8,
-                });
-
-            context.AddRange(
-                new FeatureNode
-                {
-                    Tenant = 1,
-                    Graph = 7,
-                    Id = "Alpha",
-                },
-                new FeatureNode
-                {
-                    Tenant = 1,
-                    Graph = 7,
-                    Id = "Beta",
-                },
-                new FeatureNode
-                {
-                    Tenant = 1,
-                    Graph = 8,
-                    Id = "Alpha",
-                },
-                new FeatureNode
-                {
-                    Tenant = 1,
-                    Graph = 8,
-                    Id = "Beta",
-                });
-
-            context.Add(
-                new FeatureWindow
-                {
-                    Tenant = 1,
-                    Graph = 7,
-                    Owner = "BETA",
-                    FromUtc = start,
-                    UntilUtc = start.AddHours(1),
-                });
-
-            for (var index = 0; index < 24; index++)
-            {
-                var id = "edge-" + index.ToString("D2", CultureInfo.InvariantCulture);
-                context.Add(
-                    new FeatureEdge
-                    {
-                        Tenant = 1,
-                        Graph = 7,
-                        Id = id,
-                        From = "ALPHA",
-                        To = "beta",
-                    });
-
-                context.Add(
-                    new FeatureRule
-                    {
-                        Tenant = 1,
-                        Graph = 7,
-                        Owner = id.ToUpperInvariant(),
-                        Id = 100 + index,
-                        FromUtc = start,
-                        UntilUtc = start.AddHours(1),
-                    });
-
-                context.Add(
-                    new FeatureExclusion
-                    {
-                        Tenant = 1,
-                        Graph = 7,
-                        Rule = 100 + index,
-                        FromUtc = start.AddMinutes(10),
-                        UntilUtc = start.AddMinutes(20),
-                    });
-            }
-
-            context.Add(
-                new FeatureEdge
-                {
-                    Tenant = 1,
-                    Graph = 8,
-                    Id = scoped
-                        ? "edge-00"
-                        : "outside",
-                    From = "ALPHA",
-                    To = "beta",
-                });
-
-            context.Add(
-                new FeatureRule
-                {
-                    Tenant = 1,
-                    Graph = 8,
-                    Owner = scoped
-                        ? "EDGE-00"
-                        : "outside",
-                    Id = scoped
-                        ? 100
-                        : 500,
-                    FromUtc = start,
-                    UntilUtc = start.AddHours(1),
-                });
-
-            context.Add(
-                new FeatureExclusion
-                {
-                    Tenant = 1,
-                    Graph = 8,
-                    Rule = scoped
-                        ? 100
-                        : 500,
-                    FromUtc = start,
-                    UntilUtc = start.AddHours(1),
-                });
+            AddInstancesNodesAndWindow(context, start);
+            AddRuleEdges(context, start);
+            AddOtherInstanceRows(context, start, scoped);
 
             await context.SaveChangesAsync(cancellationToken);
 
@@ -218,5 +100,146 @@ public sealed partial class GraphFeatureReadTests
 
             throw;
         }
+    }
+
+    private static void AddInstancesNodesAndWindow(
+        NativeContext context,
+        DateTime start
+    )
+    {
+        context.AddRange(
+            new FeatureInstance
+            {
+                Tenant = 1,
+                Graph = 7,
+            },
+            new FeatureInstance
+            {
+                Tenant = 1,
+                Graph = 8,
+            });
+
+        context.AddRange(
+            new FeatureNode
+            {
+                Tenant = 1,
+                Graph = 7,
+                Id = "Alpha",
+            },
+            new FeatureNode
+            {
+                Tenant = 1,
+                Graph = 7,
+                Id = "Beta",
+            },
+            new FeatureNode
+            {
+                Tenant = 1,
+                Graph = 8,
+                Id = "Alpha",
+            },
+            new FeatureNode
+            {
+                Tenant = 1,
+                Graph = 8,
+                Id = "Beta",
+            });
+
+        context.Add(
+            new FeatureWindow
+            {
+                Tenant = 1,
+                Graph = 7,
+                Owner = "BETA",
+                FromUtc = start,
+                UntilUtc = start.AddHours(1),
+            });
+    }
+
+    private static void AddRuleEdges(
+        NativeContext context,
+        DateTime start
+    )
+    {
+        for (var index = 0; index < 24; index++)
+        {
+            var id = "edge-" + index.ToString("D2", CultureInfo.InvariantCulture);
+            context.Add(
+                new FeatureEdge
+                {
+                    Tenant = 1,
+                    Graph = 7,
+                    Id = id,
+                    From = "ALPHA",
+                    To = "beta",
+                });
+
+            context.Add(
+                new FeatureRule
+                {
+                    Tenant = 1,
+                    Graph = 7,
+                    Owner = id.ToUpperInvariant(),
+                    Id = 100 + index,
+                    FromUtc = start,
+                    UntilUtc = start.AddHours(1),
+                });
+
+            context.Add(
+                new FeatureExclusion
+                {
+                    Tenant = 1,
+                    Graph = 7,
+                    Rule = 100 + index,
+                    FromUtc = start.AddMinutes(10),
+                    UntilUtc = start.AddMinutes(20),
+                });
+        }
+    }
+
+    private static void AddOtherInstanceRows(
+        NativeContext context,
+        DateTime start,
+        bool scoped
+    )
+    {
+        context.Add(
+            new FeatureEdge
+            {
+                Tenant = 1,
+                Graph = 8,
+                Id = scoped
+                    ? "edge-00"
+                    : "outside",
+                From = "ALPHA",
+                To = "beta",
+            });
+
+        context.Add(
+            new FeatureRule
+            {
+                Tenant = 1,
+                Graph = 8,
+                Owner = scoped
+                    ? "EDGE-00"
+                    : "outside",
+                Id = scoped
+                    ? 100
+                    : 500,
+                FromUtc = start,
+                UntilUtc = start.AddHours(1),
+            });
+
+        context.Add(
+            new FeatureExclusion
+            {
+                Tenant = 1,
+                Graph = 8,
+                Rule = scoped
+                    ? 100
+                    : 500,
+                FromUtc = start,
+                UntilUtc = start.AddHours(1),
+            });
     }
 }

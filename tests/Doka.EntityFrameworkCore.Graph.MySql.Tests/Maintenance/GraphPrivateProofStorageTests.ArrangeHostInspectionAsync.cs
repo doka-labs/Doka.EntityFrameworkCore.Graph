@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphPrivateProofStorageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private async Task<HostInspection> ArrangeHostInspectionAsync(
         GraphTestResources resources,
         HostInspectionCase request,
@@ -67,51 +69,7 @@ public sealed partial class GraphPrivateProofStorageTests
 
                 modelStages.Add("same-entity:" + ReferenceEquals(reconciled, entity.Metadata));
 
-                if (producer is "default")
-                {
-                    entity
-                        .Property<string>("HostDefault")
-                        .HasMaxLength(64)
-                        .IsRequired()
-                        .HasDefaultValue("kept");
-                }
-                else if (producer is "computed")
-                {
-                    entity
-                        .Property<string>("HostComputed")
-                        .HasMaxLength(64)
-                        .IsRequired(false)
-                        .HasComputedColumnSql("'kept'", stored: true);
-                }
-                else if (producer is "check")
-                {
-                    entity
-                        .Property<long>("HostNumber")
-                        .HasDefaultValue(1L);
-
-                    if (keywordFields)
-                    {
-                        entity
-                            .Property<long>("TRUE")
-                            .HasDefaultValue(1L);
-
-                        entity
-                            .Property<long>("NULL")
-                            .HasDefaultValue(1L);
-                    }
-
-                    entity.ToTable(
-                        "NativePrivateStorage",
-                        table => table.HasCheckConstraint(
-                            "HostPositive",
-                            expectedCheck));
-                }
-                else
-                {
-                    entity
-                        .Property<long?>("HostNullable")
-                        .ValueGeneratedNever();
-                }
+                AddHostField(entity, producer, keywordFields, expectedCheck);
 
                 modelStages.Add(
                     "after-field:"
@@ -136,17 +94,7 @@ public sealed partial class GraphPrivateProofStorageTests
                 cancellationToken);
         }
 
-        var addition = producer switch
-        {
-            "default" => "`HostDefault` varchar(64) NOT NULL DEFAULT 'kept'",
-            "computed" => "`HostComputed` varchar(64) GENERATED ALWAYS AS ('kept') STORED",
-            "check" => $$"""
-                `HostNumber` bigint NOT NULL DEFAULT 1, {{(keywordFields
-                    ? "ADD `TRUE` bigint NOT NULL DEFAULT 1, ADD `NULL` bigint NOT NULL DEFAULT 1, "
-                    : "")}}ADD CONSTRAINT `HostPositive` CHECK ({{installedCheck}})
-                """,
-            _ => "`HostNullable` bigint NULL",
-        };
+        var addition = HostFieldAddition(producer, keywordFields, installedCheck);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
@@ -173,46 +121,16 @@ public sealed partial class GraphPrivateProofStorageTests
             .GetForeignKeys()
             .Count();
 
-        var expectedForeign = binding
-            .Source
-            .Metadata
-            .GetForeignKeys()
-            .Select(foreign => new
-            {
-                dependent = foreign
-                    .Properties
-                    .Select(property => property.Name)
-                    .ToArray(),
-                principal = foreign.PrincipalEntityType.Name,
-                key = foreign
-                    .PrincipalKey
-                    .Properties
-                    .Select(property => property.Name)
-                    .ToArray(),
-            })
-            .ToArray();
+        var expectedForeign = DescribeForeignKeys(binding.Source.Metadata);
 
-        var installedConstraints = await ConstraintInventoryAsync(
-            context,
-            binding.Source.Metadata,
-            cancellationToken);
+        var installedConstraints = await ConstraintInventoryAsync(context, binding.Source.Metadata, cancellationToken);
 
         var installedClause = producer is "check"
-            ? await ReadCheckClauseAsync(
-                context,
-                "NativePrivateStorage",
-                "HostPositive",
-                false,
-                cancellationToken)
+            ? await ReadCheckClauseAsync(context, "NativePrivateStorage", "HostPositive", false, cancellationToken)
             : null;
 
         var installedClauseHex = producer is "check"
-            ? await ReadCheckClauseAsync(
-                context,
-                "NativePrivateStorage",
-                "HostPositive",
-                true,
-                cancellationToken)
+            ? await ReadCheckClauseAsync(context, "NativePrivateStorage", "HostPositive", true, cancellationToken)
             : null;
 
         if (disableChecks)
@@ -232,11 +150,7 @@ public sealed partial class GraphPrivateProofStorageTests
         resources.Own(transaction);
         var execution = new GraphExecutionScope(definition.QueryOptions, cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
-        var frame = await MySqlGraphMutationScope.OpenAsync(
-            definition,
-            execution,
-            facts,
-            cancellationToken);
+        var frame = await MySqlGraphMutationScope.OpenAsync(definition, execution, facts, cancellationToken);
 
         resources.Own(frame);
         var range = resources.OwnSynchronous(
@@ -277,6 +191,97 @@ public sealed partial class GraphPrivateProofStorageTests
             evidence);
     }
 
+    private static void AddHostField(
+        EntityTypeBuilder<Dictionary<string, object>> entity,
+        string producer,
+        bool keywordFields,
+        string expectedCheck
+    )
+    {
+        if (producer is "default")
+        {
+            entity
+                .Property<string>("HostDefault")
+                .HasMaxLength(64)
+                .IsRequired()
+                .HasDefaultValue("kept");
+        }
+        else if (producer is "computed")
+        {
+            entity
+                .Property<string>("HostComputed")
+                .HasMaxLength(64)
+                .IsRequired(false)
+                .HasComputedColumnSql("'kept'", stored: true);
+        }
+        else if (producer is "check")
+        {
+            entity
+                .Property<long>("HostNumber")
+                .HasDefaultValue(1L);
+
+            if (keywordFields)
+            {
+                entity
+                    .Property<long>("TRUE")
+                    .HasDefaultValue(1L);
+
+                entity
+                    .Property<long>("NULL")
+                    .HasDefaultValue(1L);
+            }
+
+            entity.ToTable("NativePrivateStorage", table => table.HasCheckConstraint("HostPositive", expectedCheck));
+        }
+        else
+        {
+            entity
+                .Property<long?>("HostNullable")
+                .ValueGeneratedNever();
+        }
+    }
+
+    private static string HostFieldAddition(
+        string producer,
+        bool keywordFields,
+        string installedCheck
+    )
+    {
+        return producer switch
+        {
+            "default" => "`HostDefault` varchar(64) NOT NULL DEFAULT 'kept'",
+            "computed" => "`HostComputed` varchar(64) GENERATED ALWAYS AS ('kept') STORED",
+            "check" => $$"""
+                `HostNumber` bigint NOT NULL DEFAULT 1, {{(keywordFields
+                    ? "ADD `TRUE` bigint NOT NULL DEFAULT 1, ADD `NULL` bigint NOT NULL DEFAULT 1, "
+                    : "")}}ADD CONSTRAINT `HostPositive` CHECK ({{installedCheck}})
+                """,
+            _ => "`HostNullable` bigint NULL",
+        };
+    }
+
+    private static object[] DescribeForeignKeys(
+        IEntityType entity
+    )
+    {
+        return entity
+            .GetForeignKeys()
+            .Select(object (foreign) => new
+            {
+                dependent = foreign
+                    .Properties
+                    .Select(property => property.Name)
+                    .ToArray(),
+                principal = foreign.PrincipalEntityType.Name,
+                key = foreign
+                    .PrincipalKey
+                    .Properties
+                    .Select(property => property.Name)
+                    .ToArray(),
+            })
+            .ToArray();
+    }
+
     private static async Task<HostCheckEnforcement> ArrangeHostCheckEnforcementAsync(
         NativeContext context,
         GraphPrivateProofSchema.Binding binding,
@@ -287,11 +292,17 @@ public sealed partial class GraphPrivateProofStorageTests
         const string acceptedValue = "accepted";
         await InsertOwnerAsync(context, 1, acceptedValue, cancellationToken);
         await InsertOwnerAsync(context, 2, rejectedValue, cancellationToken);
-        var accepted = await Record.ExceptionAsync(() =>
-            InsertProofAsync(context, binding, acceptedValue, cancellationToken));
+        var accepted = await Record.ExceptionAsync(() => InsertProofAsync(
+            context,
+            binding,
+            acceptedValue,
+            cancellationToken));
 
-        var rejected = await Record.ExceptionAsync(() =>
-            InsertProofAsync(context, binding, rejectedValue, cancellationToken));
+        var rejected = await Record.ExceptionAsync(() => InsertProofAsync(
+            context,
+            binding,
+            rejectedValue,
+            cancellationToken));
 
         var storedCode = await ScalarTextAsync(
             context,
@@ -381,11 +392,7 @@ public sealed partial class GraphPrivateProofStorageTests
             command.Parameters.Add(
                 property
                     .GetRelationalTypeMapping()
-                    .CreateParameter(
-                        command,
-                        parameters[index],
-                        values[index],
-                        property.IsNullable));
+                    .CreateParameter(command, parameters[index], values[index], property.IsNullable));
         }
 
         command.CommandText = $$"""

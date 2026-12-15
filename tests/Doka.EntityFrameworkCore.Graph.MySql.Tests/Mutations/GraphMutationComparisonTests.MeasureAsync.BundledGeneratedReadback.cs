@@ -27,66 +27,14 @@ public sealed partial class GraphMutationComparisonTests
             """SET SESSION auto_increment_increment = 3; SET SESSION auto_increment_offset = 2""",
             cancellationToken);
 
-        var options = new GraphQueryOptions
-        {
-            Algorithms = new GraphAlgorithmOptions
-            {
-                MutationComparison = new GraphMutationComparisonOptions
-                {
-                    InputCapture = GraphInputCaptureStrategy.DatabaseStaging,
-                    GeneratedCapture = bundled
-                        ? GraphGeneratedCaptureStrategy.BundledReadback
-                        : GraphGeneratedCaptureStrategy.Rowwise,
-                },
-            },
-        };
-
+        var options = GeneratedCaptureOptions(bundled);
         var writer = host
             .Graph<CompoundComparisonGraph>()
             .InGraph(7L)
             .WithQueryOptions(options)
             .Mutations();
 
-        GraphCreatedEdgesOperation<long, long, BatchKey, string> operation;
-
-        if (typedData)
-        {
-            var rows = Enumerable
-                .Range(0, 17)
-                .Select(index =>
-                    new CorrelatedEdgeInput<GraphDataInput<EdgeInput<long>, BatchData>, string>(
-                        index == 16
-                            ? "last"
-                            : "same",
-                        new GraphDataInput<EdgeInput<long>, BatchData>(
-                            new EdgeInput<long>(
-                                1,
-                                index == 16
-                                    ? 3
-                                    : 2),
-                            GraphValue.Specified(new BatchData("same", 17)))));
-
-            operation = writer
-                .WithData(CompoundComparisonGraph.Data)
-                .CreateCorrelatedEdges(rows);
-        }
-        else
-        {
-            var rows = Enumerable
-                .Range(0, 17)
-                .Select(index => new CorrelatedEdgeInput<EdgeInput<long>, string>(
-                    index == 16
-                        ? "last"
-                        : "same",
-                    new EdgeInput<long>(
-                        1,
-                        index == 16
-                            ? 3
-                            : 2)));
-
-            operation = writer.CreateCorrelatedEdges(rows);
-        }
-
+        var operation = CorrelatedReadbackOperation(writer, typedData);
         List<GraphCreatedEdge<long, long, BatchKey, string>> created = [];
         using var observation = database.Probe.Observe();
         List<NativeOperationMeasurement> measurements = [];
@@ -121,38 +69,11 @@ public sealed partial class GraphMutationComparisonTests
                 .Distinct()
                 .Count());
 
-        Assert.All(
-            created,
-            row =>
-            {
-                var actual = stored[row.Edge.Key.Id];
-                Assert.Equal(actual.Token, row.Edge.Key.Token);
-                Assert.Equal("stored-token", row.Edge.Key.Token);
-                Assert.Equal(
-                    row.Correlation == "last"
-                        ? 3L
-                        : 2L,
-                    actual.Target);
-
-                Assert.Equal(
-                    typedData
-                        ? "same"
-                        : "default",
-                    actual.Payload);
-
-                Assert.Equal(
-                    typedData
-                        ? 17L
-                        : 0L,
-                    actual.Amount);
-            });
-
+        AssertCreatedReadback(created, stored, typedData);
         Assert.All(created, row => Assert.Equal(2L, row.Edge.Key.Id % 3));
         Assert.Equal(
             bundled,
-            commands.Any(command => command.Sql.Contains(
-                "doka-graph-generated-batch",
-                StringComparison.Ordinal)));
+            commands.Any(command => command.Sql.Contains("doka-graph-generated-batch", StringComparison.Ordinal)));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
@@ -195,19 +116,7 @@ public sealed partial class GraphMutationComparisonTests
         await using var host = database.CreateContext();
         await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        var options = new GraphQueryOptions
-        {
-            Algorithms = new GraphAlgorithmOptions
-            {
-                MutationComparison = new GraphMutationComparisonOptions
-                {
-                    InputCapture = databaseStaging
-                        ? GraphInputCaptureStrategy.DatabaseStaging
-                        : GraphInputCaptureStrategy.AdaptiveDirect,
-                },
-            },
-        };
-
+        var options = InputCaptureOptions(databaseStaging);
         var writer = host
             .Graph<ComparisonGraph>()
             .InGraph(7L)
@@ -268,9 +177,7 @@ public sealed partial class GraphMutationComparisonTests
 
         Assert.Contains(
             commands,
-            command => command.Sql.Contains(
-                    "CREATE TEMPORARY TABLE",
-                    StringComparison.OrdinalIgnoreCase)
+            command => command.Sql.Contains("CREATE TEMPORARY TABLE", StringComparison.OrdinalIgnoreCase)
                 && command.Sql.Contains("bulk", StringComparison.Ordinal));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
@@ -287,5 +194,95 @@ public sealed partial class GraphMutationComparisonTests
                     rows = receipt.Created,
                     operation = measurements[0],
                 }));
+    }
+
+    private static void AssertCreatedReadback(
+        List<GraphCreatedEdge<long, long, BatchKey, string>> created,
+        Dictionary<long, ComparisonEdge> stored,
+        bool typedData
+    )
+    {
+        Assert.All(
+            created,
+            row =>
+            {
+                var actual = stored[row.Edge.Key.Id];
+                Assert.Equal(actual.Token, row.Edge.Key.Token);
+                Assert.Equal("stored-token", row.Edge.Key.Token);
+                Assert.Equal(
+                    row.Correlation == "last"
+                        ? 3L
+                        : 2L,
+                    actual.Target);
+
+                Assert.Equal(
+                    typedData
+                        ? "same"
+                        : "default",
+                    actual.Payload);
+
+                Assert.Equal(
+                    typedData
+                        ? 17L
+                        : 0L,
+                    actual.Amount);
+            });
+    }
+
+    private static GraphQueryOptions GeneratedCaptureOptions(
+        bool bundled
+    ) => new()
+    {
+        Algorithms = new GraphAlgorithmOptions
+        {
+            MutationComparison = new GraphMutationComparisonOptions
+            {
+                InputCapture = GraphInputCaptureStrategy.DatabaseStaging,
+                GeneratedCapture = bundled
+                    ? GraphGeneratedCaptureStrategy.BundledReadback
+                    : GraphGeneratedCaptureStrategy.Rowwise,
+            },
+        },
+    };
+
+    private static GraphCreatedEdgesOperation<long, long, BatchKey, string> CorrelatedReadbackOperation(
+        GraphMutationWriter<long, long, BatchKey> writer,
+        bool typedData
+    )
+    {
+        if (typedData)
+        {
+            var rows = Enumerable
+                .Range(0, 17)
+                .Select(index => new CorrelatedEdgeInput<GraphDataInput<EdgeInput<long>, BatchData>, string>(
+                    index == 16
+                        ? "last"
+                        : "same",
+                    new GraphDataInput<EdgeInput<long>, BatchData>(
+                        new EdgeInput<long>(
+                            1,
+                            index == 16
+                                ? 3
+                                : 2),
+                        GraphValue.Specified(new BatchData("same", 17)))));
+
+            return writer
+                .WithData(CompoundComparisonGraph.Data)
+                .CreateCorrelatedEdges(rows);
+        }
+
+        var plainRows = Enumerable
+            .Range(0, 17)
+            .Select(index => new CorrelatedEdgeInput<EdgeInput<long>, string>(
+                index == 16
+                    ? "last"
+                    : "same",
+                new EdgeInput<long>(
+                    1,
+                    index == 16
+                        ? 3
+                        : 2)));
+
+        return writer.CreateCorrelatedEdges(plainRows);
     }
 }

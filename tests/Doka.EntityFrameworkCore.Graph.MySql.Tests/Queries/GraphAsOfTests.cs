@@ -38,6 +38,14 @@ public sealed partial class GraphAsOfTests
         ModelBuilder model
     )
     {
+        ConfigureEntities(model);
+        ConfigureGraph(model);
+    }
+
+    private static void ConfigureEntities(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<Population>()
             .ToTable("AsOfGraphs")
@@ -88,9 +96,7 @@ public sealed partial class GraphAsOfTests
         model
             .Entity<Periodic>()
             .Property(row => row.Period)
-            .HasConversion(
-                value => value.Ticks,
-                value => TimeSpan.FromTicks(value));
+            .HasConversion(value => value.Ticks, value => TimeSpan.FromTicks(value));
 
         model
             .Entity<Calendar>()
@@ -113,7 +119,12 @@ public sealed partial class GraphAsOfTests
             .ToTable("AsOfCalendarCuts")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.Id);
+    }
 
+    private static void ConfigureGraph(
+        ModelBuilder model
+    )
+    {
         model.HasGraph<TemporalGraph>(graph =>
         {
             graph
@@ -166,12 +177,8 @@ public sealed partial class GraphAsOfTests
                             new GraphCalendarPattern.Daily(1),
                             value.Zone,
                             value.Anchor,
-                            new GraphCalendarWindow.StartWithDuration(
-                                TimeSpan.FromHours(14),
-                                TimeSpan.FromHours(1)),
-                            new GraphClockResolution(
-                                GraphClockGap.Error,
-                                GraphClockFold.Earlier),
+                            new GraphCalendarWindow.StartWithDuration(TimeSpan.FromHours(14), TimeSpan.FromHours(1)),
+                            new GraphClockResolution(GraphClockGap.Error, GraphClockFold.Earlier),
                             GraphGeneratedWindowPolicy.Error,
                             new GraphRecurrenceBounds(value.Count, null, null)))
                         .Exceptions<CalendarCut>(cuts => cuts
@@ -189,6 +196,16 @@ public sealed partial class GraphAsOfTests
     {
         await using var context = database.CreateContext();
 
+        AddGraphRows(context);
+        AddTemporalRules(context);
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void AddGraphRows(
+        NativeContext context
+    )
+    {
         foreach (var graph in new long[] { 7, 8 })
         {
             context.Add(new Population { Id = graph });
@@ -234,7 +251,12 @@ public sealed partial class GraphAsOfTests
                     Target = 1,
                 });
         }
+    }
 
+    private static void AddTemporalRules(
+        NativeContext context
+    )
+    {
         context.Add(
             new Window
             {
@@ -297,8 +319,6 @@ public sealed partial class GraphAsOfTests
                     .AddHours(4)
                     .AddMinutes(30),
             });
-
-        await context.SaveChangesAsync(cancellationToken);
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

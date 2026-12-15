@@ -21,14 +21,12 @@ public sealed partial class GraphJourneyFootprintTests
     }
 
     private static async Task<(
-        GraphJourneyFootprintFixtures.TerminalRun Run,
-        GraphExecutionObservations.Snapshot? Gate,
-        bool Reached
-        )> RunCancellationAsync(
-        GraphJourneyFootprintFixtures.Scene scene,
-        GraphJourneyFootprintFixtures.Mode mode,
-        CancellationToken cancellationToken
-    )
+            GraphJourneyFootprintFixtures.TerminalRun Run, GraphExecutionObservations.Snapshot? Gate, bool Reached )>
+        RunCancellationAsync(
+            GraphJourneyFootprintFixtures.Scene scene,
+            GraphJourneyFootprintFixtures.Mode mode,
+            CancellationToken cancellationToken
+        )
     {
         var control = scene.Failure!;
         var pending = GraphJourneyFootprintFixtures.RunAsync(scene, mode, cancellationToken);
@@ -139,48 +137,8 @@ public sealed partial class GraphJourneyFootprintTests
         Report report
     )
     {
-        var calls = new object[report.Io.Calls.Length];
-
-        for (var index = 0; index < calls.Length; index++)
-        {
-            var call = report.Io.Calls[index];
-            calls[index] = new
-            {
-                source = call.Source.Kind.ToString(),
-                call.Source.Node,
-                call.Source.Edge,
-                call.Cursor,
-                stage = call.Stage.ToString(),
-                start = call.Demand?.StartInclusive,
-                end = call.Demand?.EndExclusive,
-                direction = call.Direction?.ToString(),
-                call.RequestedMaximum,
-                call.DelegatedMaximum,
-                call.ReturnedRows,
-                status = call.Status.ToString(),
-            };
-        }
-
-        var sources = new object[report.Io.Sources.Length];
-
-        for (var index = 0; index < sources.Length; index++)
-        {
-            var source = report.Io.Sources[index];
-            sources[index] = new
-            {
-                kind = source.Kind.ToString(),
-                source.Opens,
-                source.Reads,
-                source.Eofs,
-                source.Rows,
-                source.Cleanups,
-                source.LiveCursors,
-                source.OpenFailures,
-                source.ReadFailures,
-                source.CleanupFailures,
-            };
-        }
-
+        var calls = CallData(report);
+        var sources = SourceData(report);
         var diagnostics = report.Diagnostics;
         var observed = diagnostics.Observations is not null;
         output.WriteLine(
@@ -264,6 +222,62 @@ public sealed partial class GraphJourneyFootprintTests
                         "IO recorder and library source counters are separate views, never summed as extra calls. "
                         + "Capacity is active backing slots; numeric widths are signed encoding bytes, not heap bytes.",
                 }));
+    }
+
+    private static object[] CallData(
+        Report report
+    )
+    {
+        var calls = new object[report.Io.Calls.Length];
+
+        for (var index = 0; index < calls.Length; index++)
+        {
+            var call = report.Io.Calls[index];
+            calls[index] = new
+            {
+                source = call.Source.Kind.ToString(),
+                call.Source.Node,
+                call.Source.Edge,
+                call.Cursor,
+                stage = call.Stage.ToString(),
+                start = call.Demand?.StartInclusive,
+                end = call.Demand?.EndExclusive,
+                direction = call.Direction?.ToString(),
+                call.RequestedMaximum,
+                call.DelegatedMaximum,
+                call.ReturnedRows,
+                status = call.Status.ToString(),
+            };
+        }
+
+        return calls;
+    }
+
+    private static object[] SourceData(
+        Report report
+    )
+    {
+        var sources = new object[report.Io.Sources.Length];
+
+        for (var index = 0; index < sources.Length; index++)
+        {
+            var source = report.Io.Sources[index];
+            sources[index] = new
+            {
+                kind = source.Kind.ToString(),
+                source.Opens,
+                source.Reads,
+                source.Eofs,
+                source.Rows,
+                source.Cleanups,
+                source.LiveCursors,
+                source.OpenFailures,
+                source.ReadFailures,
+                source.CleanupFailures,
+            };
+        }
+
+        return sources;
     }
 
     private static object? SnapshotData(

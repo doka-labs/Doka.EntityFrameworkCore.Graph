@@ -90,19 +90,7 @@ internal sealed partial class GraphCompilerDriver : IDisposable
 
         Directory.CreateDirectory(caseDirectory);
         var output = Path.Combine(caseDirectory, name + ".dll");
-        List<string> arguments =
-        [
-            "-nologo",
-            "-target:library",
-            "-langversion:14.0",
-            "-nullable:enable",
-            "-deterministic+",
-            "-out:" + Quote(output),
-            .. _references
-                .Concat(additionalReferences ?? [])
-                .Distinct(StringComparer.Ordinal)
-                .Select(path => "-reference:" + Quote(path)),
-        ];
+        var arguments = CompilerArguments(output, additionalReferences);
 
         foreach (var source in sources)
         {
@@ -111,8 +99,7 @@ internal sealed partial class GraphCompilerDriver : IDisposable
                 path,
                 source.Value,
                 new UTF8Encoding(false),
-                cancellationToken: cancellationToken
-            );
+                cancellationToken: cancellationToken);
 
             arguments.Add(Quote(path));
         }
@@ -122,25 +109,9 @@ internal sealed partial class GraphCompilerDriver : IDisposable
             response,
             arguments,
             new UTF8Encoding(false),
-            cancellationToken: cancellationToken
-        );
+            cancellationToken: cancellationToken);
 
-        var executable = Path.Combine(
-            _dotnetRoot,
-            OperatingSystem.IsWindows()
-                ? "dotnet.exe"
-                : "dotnet");
-
-        var start = new ProcessStartInfo(executable)
-        {
-            WorkingDirectory = caseDirectory,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-
-        start.ArgumentList.Add(_compiler);
-        start.ArgumentList.Add("@" + response);
+        var start = CompilerStart(caseDirectory, response);
         using var process = Process.Start(start) ?? throw new InvalidOperationException("The compiler did not start.");
         var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
@@ -186,15 +157,66 @@ internal sealed partial class GraphCompilerDriver : IDisposable
         }
 
         var diagnostics = await stdout + await stderr;
-        var codes = DiagnosticCodes()
-            .Matches(diagnostics)
-            .Select(match => match.Groups[1].Value)
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        var codes = DistinctDiagnosticCodes(diagnostics);
 
         return new CompilationResult(process.ExitCode, codes, diagnostics, output);
     }
+
+    private List<string> CompilerArguments(
+        string output,
+        IEnumerable<string>? additionalReferences
+    )
+    {
+        List<string> arguments =
+        [
+            "-nologo",
+            "-target:library",
+            "-langversion:14.0",
+            "-nullable:enable",
+            "-deterministic+",
+            "-out:" + Quote(output),
+            .. _references
+                .Concat(additionalReferences ?? [])
+                .Distinct(StringComparer.Ordinal)
+                .Select(path => "-reference:" + Quote(path)),
+        ];
+
+        return arguments;
+    }
+
+    private ProcessStartInfo CompilerStart(
+        string caseDirectory,
+        string response
+    )
+    {
+        var executable = Path.Combine(
+            _dotnetRoot,
+            OperatingSystem.IsWindows()
+                ? "dotnet.exe"
+                : "dotnet");
+
+        var start = new ProcessStartInfo(executable)
+        {
+            WorkingDirectory = caseDirectory,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        start.ArgumentList.Add(_compiler);
+        start.ArgumentList.Add("@" + response);
+
+        return start;
+    }
+
+    private static string[] DistinctDiagnosticCodes(
+        string diagnostics
+    ) => DiagnosticCodes()
+        .Matches(diagnostics)
+        .Select(match => match.Groups[1].Value)
+        .Distinct(StringComparer.Ordinal)
+        .Order(StringComparer.Ordinal)
+        .ToArray();
 
     /// <summary>Reads a diagnostic fixture embedded by the consuming test assembly.</summary>
     internal static string CaseSource(
@@ -204,9 +226,7 @@ internal sealed partial class GraphCompilerDriver : IDisposable
         var assembly = typeof(GraphCompilerDriver).Assembly;
         var resource = assembly
             .GetManifestResourceNames()
-            .Single(name => name.EndsWith(
-                fileName,
-                StringComparison.Ordinal));
+            .Single(name => name.EndsWith(fileName, StringComparison.Ordinal));
 
         using var stream = assembly.GetManifestResourceStream(resource)!;
         using var reader = new StreamReader(stream);

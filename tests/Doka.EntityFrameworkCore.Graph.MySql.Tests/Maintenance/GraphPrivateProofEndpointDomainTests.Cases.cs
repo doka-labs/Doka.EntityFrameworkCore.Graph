@@ -89,9 +89,13 @@ public sealed partial class GraphPrivateProofEndpointDomainTests
             },
             cancellationToken);
 
-        var forwardValues = ProofValues(first, second);
+        var forwardValues = ProofValues(source, binding, storedFrom, storedTo, first, second);
         await InsertAsync(context, binding.Source.Metadata, forwardValues, cancellationToken);
-        await InsertAsync(context, binding.Source.Metadata, ProofValues(narrowedControl, first), cancellationToken);
+        await InsertAsync(
+            context,
+            binding.Source.Metadata,
+            ProofValues(source, binding, storedFrom, storedTo, narrowedControl, first),
+            cancellationToken);
 
         return new Endpoint(
             database,
@@ -106,46 +110,49 @@ public sealed partial class GraphPrivateProofEndpointDomainTests
             second,
             narrowedControl,
             forwardValues);
+    }
 
-        Dictionary<IProperty, object?> ProofValues(
-            object a,
-            object b
-        )
+    private static Dictionary<IProperty, object?> ProofValues(
+        GraphSourceDescriptor source,
+        GraphPrivateProofSchema.Binding binding,
+        IProperty storedFrom,
+        IProperty storedTo,
+        object a,
+        object b
+    )
+    {
+        var values = new Dictionary<IProperty, object?>
         {
-            var values = new Dictionary<IProperty, object?>
-            {
-                [binding.Source.GraphKey!.Components.Single()
-                    .Property!.Metadata] = 7L,
-                [storedFrom] = a,
-                [storedTo] = b,
-            };
+            [binding.Source.GraphKey!.Components.Single()
+                .Property!.Metadata] = 7L,
+            [storedFrom] = a,
+            [storedTo] = b,
+        };
 
-            if (source.Key is { } key)
+        if (source.Key is { } key)
+        {
+            foreach (var component in key.Components.Where(component => component.Literal is not null))
             {
-                foreach (var component in key.Components.Where(component => component.Literal is not null))
-                {
-                    values[binding.Source.Key!.Components[component.Index].Property!.Metadata] =
-                        component.Literal!.Value;
-                }
+                values[binding.Source.Key!.Components[component.Index].Property!.Metadata] = component.Literal!.Value;
             }
-
-            var indexedComponents = binding.Components;
-
-            // WHY: Fill each declared proof component without changing the binding tuple.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
-            {
-                var component = indexedComponents[componentIndex];
-                values[component] = Guid.Empty;
-            }
-
-            if (!binding.Address.All(values.ContainsKey))
-            {
-                throw new InvalidOperationException("The arranged proof row must fill every address column.");
-            }
-
-            return values;
         }
+
+        var indexedComponents = binding.Components;
+
+        // WHY: Fill each declared proof component without changing the binding tuple.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
+        {
+            var component = indexedComponents[componentIndex];
+            values[component] = Guid.Empty;
+        }
+
+        if (!binding.Address.All(values.ContainsKey))
+        {
+            throw new InvalidOperationException("The arranged proof row must fill every address column.");
+        }
+
+        return values;
     }
 
     private static void AssertEndpointCounts(
@@ -217,11 +224,7 @@ public sealed partial class GraphPrivateProofEndpointDomainTests
             command.Parameters.Add(
                 property
                     .GetRelationalTypeMapping()
-                    .CreateParameter(
-                        command,
-                        name,
-                        value,
-                        property.IsNullable));
+                    .CreateParameter(command, name, value, property.IsNullable));
         }
 
         command.CommandText = $$"""
@@ -289,11 +292,7 @@ public sealed partial class GraphPrivateProofEndpointDomainTests
             command.Parameters.Add(
                 origin
                     .GetRelationalTypeMapping()
-                    .CreateParameter(
-                        command,
-                        name,
-                        value,
-                        origin.IsNullable));
+                    .CreateParameter(command, name, value, origin.IsNullable));
 
             predicates.Add($$"""{{helper.DelimitIdentifier(property.GetColumnName(table)!)}}={{name}}""");
 

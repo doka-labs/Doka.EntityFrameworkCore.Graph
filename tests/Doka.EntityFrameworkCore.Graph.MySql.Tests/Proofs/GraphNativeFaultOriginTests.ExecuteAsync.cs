@@ -63,6 +63,8 @@ public sealed partial class GraphNativeFaultOriginTests
         Assert.True(boundary.GatesReleased);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Proves why ADO origin alone cannot establish server abort when driver callbacks execute Host code.
     /// </summary>
@@ -135,8 +137,8 @@ public sealed partial class GraphNativeFaultOriginTests
         var evidence = boundary.NativeCommandFailure;
         await scope.CompensateAsync(primary, CancellationToken.None);
         MySqlGraphMutationWitness? witness = null;
-        var witnessFailure = await Record.ExceptionAsync(async () =>
-            witness = await MySqlGraphMutationWitness.CaptureAsync(scope, CancellationToken.None));
+        var witnessFailure = await Record.ExceptionAsync(async ()
+            => witness = await MySqlGraphMutationWitness.CaptureAsync(scope, CancellationToken.None));
 
         // WHY: The Act phase deliberately closes scope before var active = await
         // MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken); and the subsequent

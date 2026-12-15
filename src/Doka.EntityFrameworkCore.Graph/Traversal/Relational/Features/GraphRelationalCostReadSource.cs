@@ -1,8 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Adapts selected native cost values to the existing exact Core traversal authority.</summary>
-internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
-    : IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>, IGraphEdgePrefetchSource<TNodeKey>
+internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost> :
+    IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>, IGraphEdgePrefetchSource<TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -16,8 +16,7 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
     internal GraphRelationalCostReadSource(
         GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request,
         GraphRelationalReadPlatform platform
-    )
-        : this(request, new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request.Read, platform)) { }
+    ) : this(request, new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request.Read, platform)) { }
 
     internal GraphRelationalCostReadSource(
         GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request,
@@ -138,41 +137,7 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
                     {
                         execution.Checkpoint(cancellationToken);
                         var row = owner.Page.Rows[index];
-                        var facts = row.EdgeFacts
-                            ?? throw new InvalidOperationException(
-                                "A complete edge-cost qualification requires native endpoint and admission facts.");
-
-                        if (!facts.SourceExists
-                            || !facts.TargetExists)
-                        {
-                            throw new GraphQueryException(
-                                GraphQueryFailureReason.EndpointIntegrityViolation,
-                                "A stored edge has no required scoped participating endpoint.");
-                        }
-
-                        if (facts.SourceClaims != 1
-                            || facts.TargetClaims != 1)
-                        {
-                            throw new GraphQueryException(
-                                GraphQueryFailureReason.SourceIdentityConflict,
-                                "A stored endpoint resolves to multiple original graph node claims.");
-                        }
-
-                        if (facts is { EdgeAdmitted: true, SourceAdmitted: true, TargetAdmitted: true })
-                        {
-                            var hasCost = TryCost(
-                                row.Values.Length == 0
-                                    ? null
-                                    : row.Values[0],
-                                out var cost);
-
-                            if (!hasCost)
-                            {
-                                throw new GraphCostContractException(GraphCostFailureReason.MissingValue);
-                            }
-
-                            GraphCostConstant.Validate(cost, false);
-                        }
+                        ValidateCostRow(row);
                     }
 
                     var completed = owner.Page;
@@ -204,6 +169,48 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
             await GraphReadCleanup
                 .CaptureAsync(_source, failure)
                 .ConfigureAwait(false));
+    }
+
+    /// <summary>Applies the stored-edge integrity checks and the cost contract to one qualification row.</summary>
+    private static void ValidateCostRow(
+        GraphRelationalFeatureRow<TNodeKey> row
+    )
+    {
+        var facts = row.EdgeFacts
+            ?? throw new InvalidOperationException(
+                "A complete edge-cost qualification requires native endpoint and admission facts.");
+
+        if (!facts.SourceExists
+            || !facts.TargetExists)
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.EndpointIntegrityViolation,
+                "A stored edge has no required scoped participating endpoint.");
+        }
+
+        if (facts.SourceClaims != 1
+            || facts.TargetClaims != 1)
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.SourceIdentityConflict,
+                "A stored endpoint resolves to multiple original graph node claims.");
+        }
+
+        if (facts is { EdgeAdmitted: true, SourceAdmitted: true, TargetAdmitted: true })
+        {
+            var hasCost = TryCost(
+                row.Values.Length == 0
+                    ? null
+                    : row.Values[0],
+                out var cost);
+
+            if (!hasCost)
+            {
+                throw new GraphCostContractException(GraphCostFailureReason.MissingValue);
+            }
+
+            GraphCostConstant.Validate(cost, false);
+        }
     }
 
     private IReadOnlyList<GraphRoleDescriptor> Roles(

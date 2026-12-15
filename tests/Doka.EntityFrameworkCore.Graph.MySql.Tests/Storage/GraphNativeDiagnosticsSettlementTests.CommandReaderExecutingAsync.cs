@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeDiagnosticsSettlementTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejected suppressed readers drain cleanup after cancellation without losing either error.</summary>
     [Theory]
     [MemberData(nameof(CleanupCases))]
@@ -17,11 +19,13 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
         var reader = new CleanupReader(cleanup);
         var callback = new SettlementCallback("pending", "rewrite") { Reader = reader };
         await using var context = database.CreateContext(interceptor: callback);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
         var binding = context
@@ -29,8 +33,11 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
             .InGraph(702L)
             .Binding;
 
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         using var demand = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using var producer = frame.Lease.BeginNativeMetadataRead(ExpectedSql, []);
@@ -53,37 +60,36 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
 
         // Act
         var pending = Record
-            .ExceptionAsync(async () =>
-                await diagnostics.CommandReaderExecutingAsync(
+            .ExceptionAsync(async () => await diagnostics.CommandReaderExecutingAsync(
 
-                    // WHY: The suspended callback is released and joined before these captured command owners are
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    frame.Lease.Connection,
+                // WHY: The suspended callback is released and joined before these captured command owners are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                frame.Lease.Connection,
 
-                    // WHY: The suspended callback is released and joined before these captured command owners are
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    command,
-                    ExpectedSql,
+                // WHY: The suspended callback is released and joined before these captured command owners are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                command,
+                ExpectedSql,
 
-                    // WHY: The suspended callback is released and joined before these captured command owners are
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    context,
-                    Guid.NewGuid(),
+                // WHY: The suspended callback is released and joined before these captured command owners are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                context,
+                Guid.NewGuid(),
 
-                    // WHY: The suspended callback is released and joined before these captured command owners are
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    frame.Lease.Connection.ConnectionId,
-                    DateTimeOffset.UtcNow,
-                    CommandSource.Unknown,
+                // WHY: The suspended callback is released and joined before these captured command owners are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                frame.Lease.Connection.ConnectionId,
+                DateTimeOffset.UtcNow,
+                CommandSource.Unknown,
 
-                    // WHY: The suspended callback is released and joined before these captured command owners are
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    demand.Token))
+                // WHY: The suspended callback is released and joined before these captured command owners are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                demand.Token))
             .AsTask();
 
         await callback.Entered.Task.WaitAsync(cancellationToken);

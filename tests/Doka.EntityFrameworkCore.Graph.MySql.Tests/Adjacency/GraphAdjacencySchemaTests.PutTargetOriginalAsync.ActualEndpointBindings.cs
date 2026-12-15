@@ -183,53 +183,16 @@ public sealed partial class GraphAdjacencySchemaTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                NativeGraphDefinitions.ConfigureScalar(model);
-                model.HasGraph<NativeDirectedGraph>(graph => graph.Adjacency(storage => storage
-                    .ToTables("StoreNarrow_")
-                    .CompactNodeReferences()
-                    .CompactOriginalReferences()));
-            },
+            model => ConfigureNarrowAdjacency(model, "StoreNarrow_"),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await NativeDatabase.InsertMappedFixtureRowAsync(host, new NativeGraphInstance { Id = 7 }, cancellationToken);
-        await NativeDatabase.InsertMappedFixtureRowAsync(
-            host,
-            new NativeNode
-            {
-                StorageId = 11,
-                GraphId = 7,
-                Id = 21,
-                Enabled = true,
-            },
-            cancellationToken);
-
-        await NativeDatabase.InsertMappedFixtureRowAsync(
-            host,
-            new NativeNode
-            {
-                StorageId = 12,
-                GraphId = 7,
-                Id = 22,
-                Enabled = true,
-            },
-            cancellationToken);
-
-        await NativeDatabase.InsertMappedFixtureRowAsync(
-            host,
-            new NativeEdge
-            {
-                StorageId = 31,
-                GraphId = 7,
-                FromId = 21,
-                ToId = 22,
-                Enabled = true,
-            },
-            cancellationToken);
+        foreach (var fixtureRow in NarrowEndpointRows())
+        {
+            await NativeDatabase.InsertMappedFixtureRowAsync(host, fixtureRow, cancellationToken);
+        }
 
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -277,8 +240,7 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.Equal(1, count);
         Assert.DoesNotContain(
             binding.Descriptor.Adjacency!.Tables,
-            table =>
-                table.Role is GraphAdjacencyTableRole.CompactNode or GraphAdjacencyTableRole.CompactOriginal);
+            table => table.Role is GraphAdjacencyTableRole.CompactNode or GraphAdjacencyTableRole.CompactOriginal);
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }
@@ -345,4 +307,31 @@ public sealed partial class GraphAdjacencySchemaTests
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }
+
+    private static object[] NarrowEndpointRows() =>
+    [
+        new NativeGraphInstance { Id = 7 },
+        new NativeNode
+        {
+            StorageId = 11,
+            GraphId = 7,
+            Id = 21,
+            Enabled = true,
+        },
+        new NativeNode
+        {
+            StorageId = 12,
+            GraphId = 7,
+            Id = 22,
+            Enabled = true,
+        },
+        new NativeEdge
+        {
+            StorageId = 31,
+            GraphId = 7,
+            FromId = 21,
+            ToId = 22,
+            Enabled = true,
+        },
+    ];
 }

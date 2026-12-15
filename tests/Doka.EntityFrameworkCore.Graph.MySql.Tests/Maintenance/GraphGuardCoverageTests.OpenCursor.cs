@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Preserves bounded current reads and EOF while qualifying native foreign-parent lock footprints.
     /// </summary>
@@ -35,14 +37,14 @@ public sealed partial class GraphGuardCoverageTests
 
         if (scenario is "short" or "batches" or "delete")
         {
-            await InsertAsync(20, operationCancellationToken: cancellationToken);
+            await InsertScopedEdgeAsync(host, 20, cancellationToken);
         }
 
         if (scenario is "batches")
         {
-            await InsertAsync(30, operationCancellationToken: cancellationToken);
-            await InsertAsync(40, operationCancellationToken: cancellationToken);
-            await InsertAsync(50, operationCancellationToken: cancellationToken);
+            await InsertScopedEdgeAsync(host, 30, cancellationToken);
+            await InsertScopedEdgeAsync(host, 40, cancellationToken);
+            await InsertScopedEdgeAsync(host, 50, cancellationToken);
         }
 
         await using var observer = GraphWriteReadBasisTests.Observer(database);
@@ -80,6 +82,7 @@ public sealed partial class GraphGuardCoverageTests
 
         var holderId = ((MySqlConnection)host.Database.GetDbConnection()).ServerThread;
         var waiterId = ((MySqlConnection)competitor.Database.GetDbConnection()).ServerThread;
+        var foreignUpdates = new ForeignUpdateObservation(competitor, observer, waiterId, holderId, target, scenario);
 
         // Act
         using (var cursor = range.OpenCursor(locator))
@@ -87,7 +90,7 @@ public sealed partial class GraphGuardCoverageTests
             switch (scenario)
             {
                 case "empty":
-                    await ReadAsync(cursor, 2, null, operationCancellationToken: cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 2, null, cancellationToken);
                     var absent = await Record.ExceptionAsync(() => competitor.Database.ExecuteSqlRawAsync(
                         "INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`) VALUES ('ALPHA',90,1,2)",
                         cancellationToken));
@@ -97,26 +100,26 @@ public sealed partial class GraphGuardCoverageTests
                         Assert.IsType<MySqlException>(absent)
                             .Number);
 
-                    await InsertAsync(10, operationCancellationToken: cancellationToken);
-                    await ReadAsync(cursor, 2, null, operationCancellationToken: cancellationToken);
+                    await InsertScopedEdgeAsync(host, 10, cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 2, null, cancellationToken);
                     break;
                 case "batches":
-                    await ReadAsync(cursor, 2, [10, 20], operationCancellationToken: cancellationToken);
-                    await ReadAsync(cursor, 2, [30, 40], operationCancellationToken: cancellationToken);
-                    await ReadAsync(cursor, 2, [50], operationCancellationToken: cancellationToken);
-                    await ReadAsync(cursor, 2, null, operationCancellationToken: cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 2, [10, 20], cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 2, [30, 40], cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 2, [50], cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 2, null, cancellationToken);
                     break;
                 case "short":
-                    await ReadAsync(cursor, 64, [10, 20], operationCancellationToken: cancellationToken);
-                    await ReadAsync(cursor, 64, null, operationCancellationToken: cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 64, [10, 20], cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 64, null, cancellationToken);
                     break;
                 default:
-                    await ReadAsync(cursor, 1, [10], operationCancellationToken: cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 1, [10], cancellationToken);
 
                     if (scenario is "insert")
                     {
-                        await InsertAsync(20, operationCancellationToken: cancellationToken);
-                        await ReadAsync(cursor, 1, [20], operationCancellationToken: cancellationToken);
+                        await InsertScopedEdgeAsync(host, 20, cancellationToken);
+                        await ReadScopedPageAsync(cursor, id, 1, [20], cancellationToken);
                     }
                     else if (scenario is "delete")
                     {
@@ -126,15 +129,15 @@ public sealed partial class GraphGuardCoverageTests
                             cancellationToken);
                     }
 
-                    await ReadAsync(cursor, 1, null, operationCancellationToken: cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 1, null, cancellationToken);
 
                     if (scenario is "insert")
                     {
-                        await InsertAsync(30, operationCancellationToken: cancellationToken);
+                        await InsertScopedEdgeAsync(host, 30, cancellationToken);
                     }
 
                     var beforeTerminal = database.Probe.Commands.Count;
-                    await ReadAsync(cursor, 1, null, operationCancellationToken: cancellationToken);
+                    await ReadScopedPageAsync(cursor, id, 1, null, cancellationToken);
                     Assert.Equal(beforeTerminal, database.Probe.Commands.Count);
                     break;
             }
@@ -142,8 +145,9 @@ public sealed partial class GraphGuardCoverageTests
 
         using (var fresh = range.OpenCursor(locator))
         {
-            await ReadAsync(
+            await ReadScopedPageAsync(
                 fresh,
+                id,
                 64,
                 scenario switch
                 {
@@ -152,14 +156,14 @@ public sealed partial class GraphGuardCoverageTests
                     "insert" => [10, 20, 30],
                     _ => [10],
                 },
-                operationCancellationToken: cancellationToken);
+                cancellationToken);
         }
 
-        var maximumReads = database.Probe.Commands.Count(command =>
-            command.Sql.StartsWith("SELECT `maximum`.*", StringComparison.Ordinal));
+        var maximumReads = database.Probe.Commands.Count(command
+            => command.Sql.StartsWith("SELECT `maximum`.*", StringComparison.Ordinal));
 
-        var payloadReads = database.Probe.Commands.Count(command =>
-            command.Sql.StartsWith("SELECT `bounded`.*", StringComparison.Ordinal));
+        var payloadReads = database.Probe.Commands.Count(command
+            => command.Sql.StartsWith("SELECT `bounded`.*", StringComparison.Ordinal));
 
         var expectedMaximum = scenario switch
         {
@@ -187,11 +191,8 @@ public sealed partial class GraphGuardCoverageTests
             WHERE `Tenant` = 'BETA' AND `Id` = 10
             """;
 
-        var windowAttempt =
-            await ObserveForeignUpdateAsync(windowUpdate, operationCancellationToken: cancellationToken);
-
-        var parentAttempt =
-            await ObserveForeignUpdateAsync(parentUpdate, operationCancellationToken: cancellationToken);
+        var windowAttempt = await ObserveForeignUpdateAsync(foreignUpdates, database, windowUpdate, cancellationToken);
+        var parentAttempt = await ObserveForeignUpdateAsync(foreignUpdates, database, parentUpdate, cancellationToken);
 
         var nativeInsertFootprint = !database.Target.IsMariaDb && scenario is "insert";
         int? windowAfter = null;
@@ -267,106 +268,105 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.False(boundary.EffectsMayHaveDispatched);
+    }
 
-        Task InsertAsync(
-            long value,
-            CancellationToken operationCancellationToken
-        ) => MaintenanceFixture.ExecuteAsync(
-            host,
-            $$"""
-            INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`)
-            VALUES ('ALPHA',{{value.ToString(CultureInfo.InvariantCulture)}},1,2)
-            """,
-            operationCancellationToken);
+    private static Task InsertScopedEdgeAsync(
+        NativeContext host,
+        long value,
+        CancellationToken cancellationToken
+    ) => MaintenanceFixture.ExecuteAsync(
+        host,
+        $$"""
+        INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`)
+        VALUES ('ALPHA',{{value.ToString(CultureInfo.InvariantCulture)}},1,2)
+        """,
+        cancellationToken);
 
-        async Task ReadAsync(
-            MySqlGraphPhysicalSource.Cursor cursor,
-            int maximum,
-            IReadOnlyList<long>? expected,
-            CancellationToken operationCancellationToken
-        )
+    private static async Task ReadScopedPageAsync(
+        MySqlGraphPhysicalSource.Cursor cursor,
+        IProperty id,
+        int maximum,
+        IReadOnlyList<long>? expected,
+        CancellationToken cancellationToken
+    )
+    {
+        using var page = await cursor.ReadAsync(maximum, cancellationToken);
+
+        if (expected is null)
         {
-            using var page = await cursor.ReadAsync(maximum, operationCancellationToken);
-
-            if (expected is null)
-            {
-                Assert.Null(page);
-            }
-            else
-            {
-                Assert.NotNull(page);
-                Assert.Equal(
-                    expected,
-                    Enumerable
-                        .Range(0, page.Count)
-                        .Select(ordinal => Assert.IsType<long>(page.Value(ordinal, id))));
-            }
+            Assert.Null(page);
         }
-
-        async Task<(int? Affected, Exception? Failure, WriterLockWaitObservation? Wait)>
-            ObserveForeignUpdateAsync(
-                string sql,
-                CancellationToken operationCancellationToken
-            )
+        else
         {
-            // WHY: Every call to this local observer is awaited before its captured native resources are disposed.
-            // ReSharper disable once AccessToDisposedClosure
-            var pending = competitor.Database.ExecuteSqlRawAsync(sql, operationCancellationToken);
-            WriterLockWaitObservation? wait = null;
-            int? affected = null;
-
-            while (!pending.IsCompleted)
-            {
-                // WHY: Every call to this local observer is awaited before its captured native resources are
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
-                wait = await WriterReadBasisFixture.ReadLockWaitAsync(
-                    observer,
-                    waiterId,
-                    holderId,
-                    operationCancellationToken);
-
-                if (wait is not null)
-                {
-                    break;
-                }
-            }
-
-            var failure = await Record.ExceptionAsync(async () =>
-            {
-                affected = await pending;
-            });
-
-            _output.WriteLine(
-                "Scoped physical foreign update: "
-                + JsonSerializer.Serialize(
-                    new
-                    {
-                        Target = target,
-                        Scenario = scenario,
-                        Sql = sql,
-                        Wait = wait,
-                        Error = (failure as MySqlException)?.Number,
-                        Affected = affected,
-                    }));
-
-            if (failure is not null)
-            {
-                // WHY: Every call to this local observer is awaited before its captured native resources are
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
-                foreach (var command in database.Probe.Commands.Where(command => command.Kind == "reader"
-                    && command.Sql.Contains("SourceControl", StringComparison.Ordinal)
-                    && command.Sql.Contains("FOR UPDATE", StringComparison.Ordinal)))
-                {
-                    _output.WriteLine("Held scoped physical: " + command.Sql);
-                    _output.WriteLine(
-                        "Native arguments: "
-                        + JsonSerializer.Serialize(command.Parameters));
-                }
-            }
-
-            return (affected, failure, wait);
+            Assert.NotNull(page);
+            Assert.Equal(
+                expected,
+                Enumerable
+                    .Range(0, page.Count)
+                    .Select(ordinal => Assert.IsType<long>(page.Value(ordinal, id))));
         }
     }
+
+    private async Task<(int? Affected, Exception? Failure, WriterLockWaitObservation? Wait)> ObserveForeignUpdateAsync(
+        ForeignUpdateObservation foreign,
+        NativeDatabase database,
+        string sql,
+        CancellationToken cancellationToken
+    )
+    {
+        var pending = foreign.Competitor.Database.ExecuteSqlRawAsync(sql, cancellationToken);
+        WriterLockWaitObservation? wait = null;
+        int? affected = null;
+
+        while (!pending.IsCompleted)
+        {
+            wait = await WriterReadBasisFixture.ReadLockWaitAsync(
+                foreign.Observer,
+                foreign.WaiterId,
+                foreign.HolderId,
+                cancellationToken);
+
+            if (wait is not null)
+            {
+                break;
+            }
+        }
+
+        var failure = await Record.ExceptionAsync(async () => { affected = await pending; });
+
+        _output.WriteLine(
+            "Scoped physical foreign update: "
+            + JsonSerializer.Serialize(
+                new
+                {
+                    foreign.Target,
+                    foreign.Scenario,
+                    Sql = sql,
+                    Wait = wait,
+                    Error = (failure as MySqlException)?.Number,
+                    Affected = affected,
+                }));
+
+        if (failure is not null)
+        {
+            foreach (var command in database.Probe.Commands.Where(command => command.Kind == "reader"
+                && command.Sql.Contains("SourceControl", StringComparison.Ordinal)
+                && command.Sql.Contains("FOR UPDATE", StringComparison.Ordinal)))
+            {
+                _output.WriteLine("Held scoped physical: " + command.Sql);
+                _output.WriteLine("Native arguments: " + JsonSerializer.Serialize(command.Parameters));
+            }
+        }
+
+        return (affected, failure, wait);
+    }
+
+    private sealed record ForeignUpdateObservation(
+        NativeContext Competitor,
+        WriterReadBasisContext Observer,
+        long WaiterId,
+        long HolderId,
+        string Target,
+        string Scenario
+    );
 }

@@ -242,7 +242,7 @@ and SQL Server retain exact comparison. Use the same writer and effect
 consumer in either case. Inspect `writer.HasMappedChangeJournal` to check
 the model choice. This does not certify deployment or runtime admission.
 The triggers affect all writers. With SafeMigrations.MySql 10.8.0, the
-[guarded journal adapter](integrations/README.md) activates automatically
+[guarded journal adapter](docs/guides/migrations.md#guarded-journal-integration) activates automatically
 for contexts configured with `UseMySqlSafeMigrations()` and `UseGraphs()` in either order.
 
 [Errors and failure information](docs/guides/errors.md) describes how to

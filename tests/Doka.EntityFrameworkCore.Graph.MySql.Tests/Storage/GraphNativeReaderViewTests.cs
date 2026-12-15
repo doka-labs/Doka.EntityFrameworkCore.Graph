@@ -24,6 +24,8 @@ public sealed partial class GraphNativeReaderViewTests
         _fixture = fixture;
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Values, metadata and navigation come from the native row; the forged owner is only disposed.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -69,15 +71,8 @@ public sealed partial class GraphNativeReaderViewTests
         var count = view.GetValues(values);
         var providerCount = view.GetProviderSpecificValues(providerValues);
         var schema = view.GetSchemaTable();
-        var shape = (
-            view.FieldCount,
-            view.VisibleFieldCount,
-            view.Depth,
-            view.HasRows,
-            view.GetName(1),
-            view.GetOrdinal("Amount"),
-            view.GetDataTypeName(0),
-            view.GetFieldType(1),
+        var shape = (view.FieldCount, view.VisibleFieldCount, view.Depth, view.HasRows, view.GetName(1),
+            view.GetOrdinal("Amount"), view.GetDataTypeName(0), view.GetFieldType(1),
             view.GetProviderSpecificFieldType(3));
 
         var indexed = (view[0], view["Text"], view.GetValue(0), view.GetProviderSpecificValue(3));
@@ -138,9 +133,8 @@ public sealed partial class GraphNativeReaderViewTests
 
         Assert.Equal(
             (8, 8, 0, true, "Text", 3, target.StartsWith("mariadb", StringComparison.Ordinal)
-                    ? "INT"
-                    : "BIGINT",
-                typeof(string), typeof(decimal)),
+                ? "INT"
+                : "BIGINT", typeof(string), typeof(decimal)),
             shape);
 
         Assert.Equal(7L, Convert.ToInt64(indexed.Item1, CultureInfo.InvariantCulture));

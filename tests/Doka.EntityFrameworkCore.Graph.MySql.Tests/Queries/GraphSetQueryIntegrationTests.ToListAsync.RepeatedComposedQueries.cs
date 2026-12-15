@@ -43,21 +43,16 @@ public sealed partial class GraphSetQueryIntegrationTests
         Assert.Equal(0, database.Probe.QueryCompilations);
         Assert.Equal(
             firstCommands
-                .Where(command => command.Sql.Contains(
-                    GraphQueryRelation.NativeOutputTag,
-                    StringComparison.Ordinal))
+                .Where(command => command.Sql.Contains(GraphQueryRelation.NativeOutputTag, StringComparison.Ordinal))
                 .Select(command => command.Sql),
             secondCommands
-                .Where(command =>
-                    command.Sql.Contains(GraphQueryRelation.NativeOutputTag, StringComparison.Ordinal))
+                .Where(command => command.Sql.Contains(GraphQueryRelation.NativeOutputTag, StringComparison.Ordinal))
                 .Select(command => command.Sql));
 
         if (!installed)
         {
             var firstTables = firstCommands
-                .Where(command => command.Sql.StartsWith(
-                    "CREATE TEMPORARY TABLE",
-                    StringComparison.Ordinal))
+                .Where(command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal))
                 .Select(command => command.Sql)
                 .ToArray();
 
@@ -71,9 +66,7 @@ public sealed partial class GraphSetQueryIntegrationTests
             Assert.Equal(
                 firstTables,
                 secondCommands
-                    .Where(command => command.Sql.StartsWith(
-                        "CREATE TEMPORARY TABLE",
-                        StringComparison.Ordinal))
+                    .Where(command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal))
                     .Select(command => command.Sql));
         }
 
@@ -81,6 +74,8 @@ public sealed partial class GraphSetQueryIntegrationTests
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(SelectedTargets))]
     public async Task ToListAsync_MultiOrigin_SeekKeepsRepeatedPhysicalEdgesAcrossBoundedFrontierPages(
@@ -175,13 +170,11 @@ public sealed partial class GraphSetQueryIntegrationTests
 
         Assert.All(
             pairs.GroupBy(pair => pair.Source.Key),
-            origin =>
-                Assert.Equal(new long[] { 141, 142, 143 }, origin.Select(pair => pair.Target.Key)));
+            origin => Assert.Equal(new long[] { 141, 142, 143 }, origin.Select(pair => pair.Target.Key)));
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("OFFSET", StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("OFFSET", StringComparison.OrdinalIgnoreCase));
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Equal(0, database.Probe.OpenReaders);

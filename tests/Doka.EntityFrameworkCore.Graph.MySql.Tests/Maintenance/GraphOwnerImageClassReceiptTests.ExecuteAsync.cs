@@ -2,6 +2,12 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphOwnerImageClassReceiptTests
 {
+    private static readonly long[] s_expectedClasses = [1, 1, 3, 3, 5, 6, 7, 7, 9, 10, 9, 12, 12, 14, 14];
+    private static readonly long[] s_expectedDistinctClasses = [1, 3, 5, 6, 7, 9, 10, 12, 14];
+    private static readonly long[] s_expectedAssociatedParents = [1, 2, 3, 4, 7, 8];
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Returns inserted and existing class identities while retaining every parent association.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -59,44 +65,7 @@ public sealed partial class GraphOwnerImageClassReceiptTests
         var boundary = Convert.ToInt32(runtime[3], CultureInfo.InvariantCulture);
         Assert.True(boundary > 0);
         var longPrefix = new string('q', checked(boundary + 32));
-        var values = new[]
-        {
-            "Alpha",
-            "alpha",
-            "Beta",
-            "beta",
-            null,
-            null,
-            "ss",
-            "\u00df",
-            longPrefix + "A",
-            longPrefix + "B",
-            longPrefix + "A",
-            "pad",
-            "pad ",
-            "nul\0tail",
-            "nul\0tail",
-        };
-
-        long[] expectedClasses =
-        [
-            1,
-            1,
-            3,
-            3,
-            5,
-            6,
-            7,
-            7,
-            9,
-            10,
-            9,
-            12,
-            12,
-            14,
-            14,
-        ];
-
+        var values = ClassInputs(longPrefix);
         List<object> receipts = [];
         List<string> created = [];
 
@@ -157,7 +126,7 @@ public sealed partial class GraphOwnerImageClassReceiptTests
                 var warnings = await RowsAsync(connection, transaction, "SHOW WARNINGS", [], cancellationToken);
                 Assert.Empty(warnings);
                 var sequence = Convert.ToInt64(receipt[0], CultureInfo.InvariantCulture);
-                Assert.Equal(expectedClasses[ordinal], sequence);
+                Assert.Equal(s_expectedClasses[ordinal], sequence);
                 Assert.Equal(attempt, Convert.ToInt64(receipt[1], CultureInfo.InvariantCulture));
                 Assert.Equal(1L, Convert.ToInt64(receipt[2], CultureInfo.InvariantCulture));
                 Assert.Equal(
@@ -223,20 +192,8 @@ public sealed partial class GraphOwnerImageClassReceiptTests
                 cancellationToken);
 
             Assert.Equal(
-                new long[]
-                {
-                    1,
-                    3,
-                    5,
-                    6,
-                    7,
-                    9,
-                    10,
-                    12,
-                    14,
-                },
-                classes.Select(row =>
-                    Convert.ToInt64(row[0], CultureInfo.InvariantCulture)));
+                s_expectedDistinctClasses,
+                classes.Select(row => Convert.ToInt64(row[0], CultureInfo.InvariantCulture)));
 
             Assert.Equal(2, classes.Count(row => Convert.ToInt32(row[1], CultureInfo.InvariantCulture) == 1));
             var associationRows = await RowsAsync(
@@ -248,9 +205,8 @@ public sealed partial class GraphOwnerImageClassReceiptTests
 
             Assert.Equal(values.Length, associationRows.Count);
             Assert.Equal(
-                expectedClasses,
-                associationRows.Select(row =>
-                    Convert.ToInt64(row[2], CultureInfo.InvariantCulture)));
+                s_expectedClasses,
+                associationRows.Select(row => Convert.ToInt64(row[2], CultureInfo.InvariantCulture)));
 
             var children = await RowsAsync(
                 connection,
@@ -266,8 +222,7 @@ public sealed partial class GraphOwnerImageClassReceiptTests
 
             Assert.Equal(
                 new long[] { 1, 2, 3 },
-                children.Select(row =>
-                    Convert.ToInt64(row[1], CultureInfo.InvariantCulture)));
+                children.Select(row => Convert.ToInt64(row[1], CultureInfo.InvariantCulture)));
 
             var associations = await RowsAsync(
                 connection,
@@ -283,17 +238,8 @@ public sealed partial class GraphOwnerImageClassReceiptTests
                 cancellationToken);
 
             Assert.Equal(
-                new long[]
-                {
-                    1,
-                    2,
-                    3,
-                    4,
-                    7,
-                    8,
-                },
-                associations.Select(row =>
-                    Convert.ToInt64(row[0], CultureInfo.InvariantCulture)));
+                s_expectedAssociatedParents,
+                associations.Select(row => Convert.ToInt64(row[0], CultureInfo.InvariantCulture)));
 
             var after = Assert.Single(
                 await RowsAsync(
@@ -341,4 +287,25 @@ public sealed partial class GraphOwnerImageClassReceiptTests
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Same(host, context.Database.CurrentTransaction);
     }
+
+    private static string?[] ClassInputs(
+        string longPrefix
+    ) =>
+    [
+        "Alpha",
+        "alpha",
+        "Beta",
+        "beta",
+        null,
+        null,
+        "ss",
+        "\u00df",
+        longPrefix + "A",
+        longPrefix + "B",
+        longPrefix + "A",
+        "pad",
+        "pad ",
+        "nul\0tail",
+        "nul\0tail",
+    ];
 }

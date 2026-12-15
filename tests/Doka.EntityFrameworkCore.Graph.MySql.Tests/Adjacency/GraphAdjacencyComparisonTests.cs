@@ -73,8 +73,8 @@ public sealed partial class GraphAdjacencyComparisonTests
             return;
         }
 
-        model.HasGraph<GraphLocalEdgeMutationTests.LocalGraph>(graph => graph.Adjacency(adjacency =>
-            ConfigureAdjacency(adjacency, layout)));
+        model.HasGraph<GraphLocalEdgeMutationTests.LocalGraph>(graph
+            => graph.Adjacency(adjacency => ConfigureAdjacency(adjacency, layout)));
     }
 
     private static void ConfigureAdjacency(
@@ -97,10 +97,7 @@ public sealed partial class GraphAdjacencyComparisonTests
 
     private static NativeCode WideKey(
         int index
-    ) => new(
-        "subject-\u00E9-"
-        + new string('x', 40)
-        + index.ToString("D4", CultureInfo.InvariantCulture));
+    ) => new("subject-\u00E9-" + new string('x', 40) + index.ToString("D4", CultureInfo.InvariantCulture));
 
     private static (int From, int To)[] Edges(
         string shape
@@ -178,7 +175,7 @@ public sealed partial class GraphAdjacencyComparisonTests
         NativeContext context,
         NativeDatabase database,
         List<NativeOperationMeasurement> measurements,
-        Func<CancellationToken, Task<T>> operation,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task<T>> operation,
         CancellationToken operationCancellationToken
     ) => NativeOperationComparison.MeasureAsync(
         name,

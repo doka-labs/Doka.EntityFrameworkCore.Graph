@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterProtectionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Proves MariaDB error 1020 or MySQL error 1213 destroys the complete Host unit and its
     /// savepoint.</summary>
     [Theory]
@@ -28,8 +30,7 @@ public sealed partial class GraphWriterProtectionTests
             .Sentinels
             .Where(row => row.Id == 1)
             .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Value, "host-before-savepoint"),
+                update => update.SetProperty(row => row.Value, "host-before-savepoint"),
                 cancellationToken);
 
         await transaction.CreateSavepointAsync("graph_protection", cancellationToken);
@@ -75,8 +76,8 @@ public sealed partial class GraphWriterProtectionTests
 
         var after = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var committedSentinel = await fixture.ReadFreshSentinelAsync(1, cancellationToken);
-        var savepointCleanup = await Record.ExceptionAsync(() =>
-            transaction.RollbackToSavepointAsync("graph_protection", cancellationToken));
+        var savepointCleanup = await Record.ExceptionAsync(()
+            => transaction.RollbackToSavepointAsync("graph_protection", cancellationToken));
 
         var afterSavepointAttempt = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var hostCleanup = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));

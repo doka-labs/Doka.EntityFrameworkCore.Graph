@@ -2,6 +2,8 @@ namespace Doka.Graph.Consumer.Tests;
 
 public sealed partial class RoutingJourneyConsumerTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Exercises all exact and exploratory objectives while separating fastest travel from earliest arrival.
     /// </summary>
@@ -23,23 +25,20 @@ public sealed partial class RoutingJourneyConsumerTests
             RoutingConsumerSeed.Link(12, 2, 4, seconds: 2),
             RoutingConsumerSeed.Link(13, 1, 4, seconds: 1));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = RoutingConsumerSeed.Writer(host);
         await writer
             .Edge(12)
             .Availability
-            .ReplaceAsync(
-                RoutingConsumerSeed.Windows(epoch.AddSeconds(5), epoch.AddSeconds(100)),
-                cancellationToken);
+            .ReplaceAsync(RoutingConsumerSeed.Windows(epoch.AddSeconds(5), epoch.AddSeconds(100)), cancellationToken);
 
         await writer
             .Edge(13)
             .Availability
-            .ReplaceAsync(
-                RoutingConsumerSeed.Windows(epoch.AddSeconds(10), epoch.AddSeconds(100)),
-                cancellationToken);
+            .ReplaceAsync(RoutingConsumerSeed.Windows(epoch.AddSeconds(10), epoch.AddSeconds(100)), cancellationToken);
 
         var query = RoutingConsumerSeed
             .Journey(host, waiting: JourneyWaiting.Allow(null, null))

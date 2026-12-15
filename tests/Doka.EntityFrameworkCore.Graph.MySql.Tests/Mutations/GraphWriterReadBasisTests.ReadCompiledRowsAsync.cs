@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Uses one real EF compiled delegate with shared metadata and different runtime tenants.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
@@ -36,21 +38,7 @@ public sealed partial class GraphWriterReadBasisTests
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        var compiled = EF.CompileAsyncQuery((WriterReadBasisContext executing, long graph, Guid node, long minimum) =>
-            executing
-                .Nodes
-                .AsNoTracking()
-                .Where(row => row.GraphId == graph && row.PublicId == node && row.Enabled && row.Version >= minimum)
-                .Select(row => new WriterReadRow(
-                    row.StorageId,
-                    row.GraphId,
-                    row.PublicId,
-                    row.TenantId,
-                    row.Enabled,
-                    row.Deleted,
-                    row.Version,
-                    row.Payload)));
-
+        var compiled = CompileEnabledNodeQuery();
         var beforeFacts = await WriterReadBasisFixture.ReadSessionAsync(first, cancellationToken);
         using var observation = fixture.Probe.Observe();
 
@@ -119,18 +107,7 @@ public sealed partial class GraphWriterReadBasisTests
         // Assert
         Assert.Equal(BeforeRow(), Assert.Single(firstRows));
         Assert.Empty(otherExcluded);
-        Assert.Equal(
-            new WriterReadRow(
-                105,
-                7,
-                WriterReadBasisFixture.OtherTenantNodeId,
-                2,
-                true,
-                false,
-                1,
-                "tenant-two-before"),
-            Assert.Single(otherIncluded));
-
+        Assert.Equal(OtherTenantRow(), Assert.Single(otherIncluded));
         Assert.Empty(firstChanged);
         Assert.Empty(argumentChanged);
         Assert.Equal(BeforeRow(), Assert.Single(otherChanged));
@@ -147,4 +124,30 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(0, fixture.Probe.HostMaterializations);
         Assert.Equal(6, commands.Count(command => command.Sql.Contains("`WriterNodes`", StringComparison.Ordinal)));
     }
+
+    private static Func<WriterReadBasisContext, long, Guid, long, IAsyncEnumerable<WriterReadRow>>
+        CompileEnabledNodeQuery()
+        => EF.CompileAsyncQuery((WriterReadBasisContext executing, long graph, Guid node, long minimum) => executing
+            .Nodes
+            .AsNoTracking()
+            .Where(row => row.GraphId == graph && row.PublicId == node && row.Enabled && row.Version >= minimum)
+            .Select(row => new WriterReadRow(
+                row.StorageId,
+                row.GraphId,
+                row.PublicId,
+                row.TenantId,
+                row.Enabled,
+                row.Deleted,
+                row.Version,
+                row.Payload)));
+
+    private static WriterReadRow OtherTenantRow() => new(
+        105,
+        7,
+        WriterReadBasisFixture.OtherTenantNodeId,
+        2,
+        true,
+        false,
+        1,
+        "tenant-two-before");
 }

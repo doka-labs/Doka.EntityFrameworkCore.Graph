@@ -71,22 +71,11 @@ public sealed partial class ProviderHostIncrementalTests
                 sharedConnection: probe.Connection);
 
             await host.Database.EnsureCreatedAsync(cancellationToken);
-            var transaction =
-                await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
+            var transaction = await host.Database.BeginTransactionAsync(
+                ProviderTarget.MutationIsolation,
+                cancellationToken);
 
-            for (var index = 1; index <= nodes; index++)
-            {
-                host.Add(new Node { Id = index });
-            }
-
-            host.Add(
-                new Edge
-                {
-                    Id = 11,
-                    Source = 1,
-                    Target = 2,
-                });
-
+            AddNodesAndFirstEdge(host, nodes);
             await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
             host.ChangeTracker.Clear();
 
@@ -154,6 +143,26 @@ public sealed partial class ProviderHostIncrementalTests
 
             throw;
         }
+    }
+
+    /// <summary>Adds the given number of nodes and the single edge 11 from node 1 to node 2.</summary>
+    private static void AddNodesAndFirstEdge(
+        IncrementalContext host,
+        int nodes
+    )
+    {
+        for (var index = 1; index <= nodes; index++)
+        {
+            host.Add(new Node { Id = index });
+        }
+
+        host.Add(
+            new Edge
+            {
+                Id = 11,
+                Source = 1,
+                Target = 2,
+            });
     }
 
     private static GraphScope<long, long, long> Scope(

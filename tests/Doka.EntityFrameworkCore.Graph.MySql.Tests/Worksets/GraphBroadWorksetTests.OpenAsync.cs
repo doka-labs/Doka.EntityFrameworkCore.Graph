@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphBroadWorksetTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves complete native identities, first sequences and operation-local cleanup.</summary>
     /// <param name="target">The native database target.</param>
     /// <param name="installed">Whether worksets use explicitly installed tables.</param>
@@ -36,8 +38,9 @@ public sealed partial class GraphBroadWorksetTests
                 ? typeof(BroadScopeGraph)
                 : typeof(BroadNodeGraph));
 
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
+            cancellationToken);
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         GraphInstanceKey graph = broadScope
@@ -135,10 +138,7 @@ public sealed partial class GraphBroadWorksetTests
         // ReSharper disable once DisposeOnUsingVariable
         await workset.DisposeAsync();
         var afterOne = installed
-            ? await ScalarAsync(
-                context,
-                "SELECT COUNT(*) AS `Value` FROM `BroadVisited`",
-                cancellationToken)
+            ? await ScalarAsync(context, "SELECT COUNT(*) AS `Value` FROM `BroadVisited`", cancellationToken)
             : 0;
 
         var foreignScope = installed && broadScope
@@ -181,27 +181,22 @@ public sealed partial class GraphBroadWorksetTests
         Assert.Equal(0, cycle);
         Assert.False(complete);
         Assert.Equal(
-            new[] { values.Start, values.Middle, values.End }.Select(value =>
-                Convert.ToHexString(Encoding.UTF8.GetBytes(value))),
+            new[] { values.Start, values.Middle, values.End }.Select(value
+                => Convert.ToHexString(Encoding.UTF8.GetBytes(value))),
             stored.Select(row => (string)row["Key"]!));
 
         Assert.Equal(
             new long[] { 1, 3, 5 },
-            stored.Select(row =>
-                Convert.ToInt64(row["Sequence"], CultureInfo.InvariantCulture)));
+            stored.Select(row => Convert.ToInt64(row["Sequence"], CultureInfo.InvariantCulture)));
 
         Assert.Contains(
             commands,
-            command => command.Sql.StartsWith(
-                    "SELECT EXISTS (SELECT 1 FROM",
-                    StringComparison.Ordinal)
+            command => command.Sql.StartsWith("SELECT EXISTS (SELECT 1 FROM", StringComparison.Ordinal)
                 && command.Sql.Contains(") OR EXISTS (SELECT 1 FROM", StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             commands,
-            command => command.Sql.Contains(
-                "ON DUPLICATE KEY UPDATE",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("ON DUPLICATE KEY UPDATE", StringComparison.Ordinal));
 
         if (installed)
         {
@@ -215,23 +210,17 @@ public sealed partial class GraphBroadWorksetTests
             Assert.Equal(0, remaining);
             Assert.DoesNotContain(
                 commands,
-                command => command.Sql.StartsWith(
-                    "CREATE TEMPORARY TABLE",
-                    StringComparison.Ordinal));
+                command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal));
         }
         else
         {
             Assert.Equal(
                 3,
-                commands.Count(command => command.Sql.StartsWith(
-                    "CREATE TEMPORARY TABLE",
-                    StringComparison.Ordinal)));
+                commands.Count(command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal)));
 
             Assert.Equal(
                 3,
-                commands.Count(command => command.Sql.StartsWith(
-                    "DROP TEMPORARY TABLE",
-                    StringComparison.Ordinal)));
+                commands.Count(command => command.Sql.StartsWith("DROP TEMPORARY TABLE", StringComparison.Ordinal)));
         }
 
         if (broadScope)

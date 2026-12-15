@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphOnlineCleanupRegressionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves strict active coverage while retired FK dependants are withdrawn or recovered.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -34,9 +36,6 @@ public sealed partial class GraphOnlineCleanupRegressionTests
                         cleanups++;
                     }
 
-                    // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
-                    // scope.
-                    // ReSharper disable once AccessToDisposedClosure
                     await using (var host = database.CreateContext())
                     await using (var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
@@ -62,18 +61,11 @@ public sealed partial class GraphOnlineCleanupRegressionTests
                     }
 
                     source = await SelectRetiredSourceAsync(
-
-                        // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
-                        // scope.
-                        // ReSharper disable once AccessToDisposedClosure
                         caller,
                         scenario is "host-delete-zero-owner",
                         scenario is "graph-detach-remaining",
                         callbackCancellationToken);
 
-                    // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
-                    // scope.
-                    // ReSharper disable once AccessToDisposedClosure
                     control = await ReadControlAsync(caller, source, callbackCancellationToken);
                     _output.WriteLine(
                         "ONLINE_CLEANUP_RETIRED_CONTROL "
@@ -98,9 +90,6 @@ public sealed partial class GraphOnlineCleanupRegressionTests
                             "The native control did not establish its retired FK case.");
                     }
 
-                    // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
-                    // scope.
-                    // ReSharper disable once AccessToDisposedClosure
                     await using var writer = database.CreateContext();
                     await using var write = await writer.Database.BeginTransactionAsync(
                         IsolationLevel.RepeatableRead,
@@ -117,10 +106,7 @@ public sealed partial class GraphOnlineCleanupRegressionTests
                     {
                         var original = await writer
                             .Set<MaintenanceFixture.Original>()
-                            .SingleAsync(
-                                row =>
-                                    row.GraphId == 7 && row.From == source,
-                                callbackCancellationToken);
+                            .SingleAsync(row => row.GraphId == 7 && row.From == source, callbackCancellationToken);
 
                         writer.Remove(original);
                         await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, callbackCancellationToken);
@@ -147,9 +133,6 @@ public sealed partial class GraphOnlineCleanupRegressionTests
 
                     if (scenario is "cancel-cleanup")
                     {
-                        // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
-                        // scope.
-                        // ReSharper disable once AccessToDisposedClosure
                         await forward.CancelAsync();
                     }
                 },
@@ -183,8 +166,9 @@ public sealed partial class GraphOnlineCleanupRegressionTests
                 cancellationToken);
 
         var remaining = await ReadControlAsync(caller, source, cancellationToken);
-        await using var inspection =
-            await caller.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var inspection = await caller.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var validation = await Scope(caller)
             .Maintenance()

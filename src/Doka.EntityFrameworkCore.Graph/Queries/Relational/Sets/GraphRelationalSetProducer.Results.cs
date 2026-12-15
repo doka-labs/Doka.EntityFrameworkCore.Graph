@@ -30,8 +30,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
             var graphKey = GraphKey;
             var graphColumns = graphKey?.Components.Select((_, index) => "G"
-                    + index
-                        .ToString(CultureInfo.InvariantCulture))
+                    + index.ToString(CultureInfo.InvariantCulture))
                 ?? [];
 
             var keys = Columns("K")
@@ -40,23 +39,21 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
             var fields = RowMetadata
                 .GetProperties()
-                .Select(property =>
-                    true switch
-                    {
-                        _ when keys.Contains(property.Name) => Tables.Quote(property.Name),
-                        _ when property.Name == "Sequence" =>
-                            $$"""MIN({{Tables.Quote("Sequence")}}) AS {{Tables.Quote("Sequence")}}""",
-                        _ when property.Name == "Direct" =>
-                            $$"""MAX({{Tables.Quote("Direct")}}) AS {{Tables.Quote("Direct")}}""",
-                        _ => $$"""
-                            {{(property.IsNullable ? "NULL" : "0")}} AS {{Tables.Quote(property.Name)}}
-                            """,
-                    });
+                .Select(property => true switch
+                {
+                    _ when keys.Contains(property.Name) => Tables.Quote(property.Name),
+                    _ when property.Name == "Sequence" =>
+                        $$"""MIN({{Tables.Quote("Sequence")}}) AS {{Tables.Quote("Sequence")}}""",
+                    _ when property.Name == "Direct" =>
+                        $$"""MAX({{Tables.Quote("Direct")}}) AS {{Tables.Quote("Direct")}}""",
+                    _ => $$"""
+                        {{(property.IsNullable ? "NULL" : "0")}} AS {{Tables.Quote(property.Name)}}
+                        """,
+                });
 
             var self = string.Join(
                 " AND ",
-                NodeKey.Components.Select((_, index) =>
-                    $$"""
+                NodeKey.Components.Select((_, index) => $$"""
                     {{Tables.Quote("O" + index.ToString(CultureInfo.InvariantCulture))}} = {{
                         Tables.Quote("K" + index.ToString(CultureInfo.InvariantCulture))
                     }}
@@ -97,8 +94,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 Expression.Lambda(Field(row, column), row),
                 IdentityDescending(column),
                 AscendingNullsFirst,
-                PositionConverter:
-                RowMetadata.FindProperty(column)!.GetRelationalTypeMapping()
+                PositionConverter: RowMetadata.FindProperty(column)!.GetRelationalTypeMapping()
                     .Converter))
             .ToArray();
 
@@ -125,11 +121,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var row = Expression.Parameter(typeof(Dictionary<string, object>), "result");
         var key = BuildKey("K", row);
         var origin = BuildKey("O", row);
-        var graph = BuildGraphReference(
-            Request.Binding.Graph,
-            row,
-            RowMetadata,
-            GraphKey);
+        var graph = BuildGraphReference(Request.Binding.Graph, row, RowMetadata, GraphKey);
 
         var node = Node(graph, key);
         Expression output;

@@ -75,7 +75,7 @@ internal sealed class ProviderDatabase : IAsyncDisposable
     ) => CreateContext<ProviderContext>(options => new ProviderContext(options), graphOptions, sharedConnection);
 
     internal TContext CreateContext<TContext>(
-        Func<DbContextOptions<TContext>, TContext> factory,
+        [InstantHandle] Func<DbContextOptions<TContext>, TContext> factory,
         Action<GraphOptionsBuilder>? graphOptions = null,
         DbConnection? sharedConnection = null
     )

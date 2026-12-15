@@ -101,6 +101,18 @@ public sealed class WriterReadBasisContext : DbContext
         ModelBuilder modelBuilder
     )
     {
+        var node = ConfigureNodes(modelBuilder);
+        ConfigureNamedNodes(modelBuilder);
+        ConfigureRules(modelBuilder);
+        ConfigureEdges(modelBuilder);
+        ConfigureSentinels(modelBuilder);
+        ConfigureRuleEligibility(node);
+    }
+
+    private EntityTypeBuilder<WriterReadNode> ConfigureNodes(
+        ModelBuilder modelBuilder
+    )
+    {
         var node = modelBuilder.Entity<WriterReadNode>();
         node
             .ToTable("WriterNodes")
@@ -136,6 +148,13 @@ public sealed class WriterReadBasisContext : DbContext
         node.HasQueryFilter("Tenant", row => row.TenantId == TenantId);
         node.HasQueryFilter("SoftDelete", row => !row.Deleted);
 
+        return node;
+    }
+
+    private void ConfigureNamedNodes(
+        ModelBuilder modelBuilder
+    )
+    {
         var named = modelBuilder.SharedTypeEntity<WriterReadNamedNode>(NamedNodeEntityName);
         named
             .ToTable("WriterNamedNodes")
@@ -164,7 +183,12 @@ public sealed class WriterReadBasisContext : DbContext
 
         named.HasQueryFilter("Tenant", row => row.TenantId == TenantId);
         named.HasQueryFilter("SoftDelete", row => !row.Deleted);
+    }
 
+    private void ConfigureRules(
+        ModelBuilder modelBuilder
+    )
+    {
         var rule = modelBuilder.Entity<WriterReadRule>();
         rule
             .ToTable("WriterRules")
@@ -202,7 +226,12 @@ public sealed class WriterReadBasisContext : DbContext
 
         rule.HasQueryFilter("Tenant", row => row.TenantId == TenantId);
         rule.HasQueryFilter("SoftDelete", row => !row.Deleted);
+    }
 
+    private void ConfigureEdges(
+        ModelBuilder modelBuilder
+    )
+    {
         var edge = modelBuilder.Entity<WriterReadEdge>();
         edge
             .ToTable("WriterEdges")
@@ -261,7 +290,12 @@ public sealed class WriterReadBasisContext : DbContext
 
         edge.HasQueryFilter("Tenant", row => row.TenantId == TenantId);
         edge.HasQueryFilter("SoftDelete", row => !row.Deleted);
+    }
 
+    private static void ConfigureSentinels(
+        ModelBuilder modelBuilder
+    )
+    {
         var sentinel = modelBuilder.Entity<WriterReadSentinel>();
         sentinel
             .ToTable("WriterSentinels")
@@ -275,7 +309,12 @@ public sealed class WriterReadBasisContext : DbContext
         sentinel
             .Property(row => row.Value)
             .HasMaxLength(256);
+    }
 
+    private void ConfigureRuleEligibility(
+        EntityTypeBuilder<WriterReadNode> node
+    )
+    {
         // WHY: Only immutable topology changes the model. EF extracts TenantId from the executing context itself.
         if (FilterProfile is WriterReadFilterProfile.GlobalRules)
         {

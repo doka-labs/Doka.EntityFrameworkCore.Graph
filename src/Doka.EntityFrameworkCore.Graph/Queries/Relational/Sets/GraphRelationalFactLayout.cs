@@ -24,14 +24,14 @@ internal static class GraphRelationalFactLayout
             table = $"{tables.Quote(schema)}.{table}";
         }
 
-        var columns = node.Key!.Components.Select((component, index) =>
-            $$"""{{tables.Quote(component.Property!.NativeFacts[0].ColumnName!)}} AS {{
+        var columns = node.Key!.Components.Select((component, index)
+            => $$"""{{tables.Quote(component.Property!.NativeFacts[0].ColumnName!)}} AS {{
                 tables.Quote("K" + index.ToString(CultureInfo.InvariantCulture))}}""");
 
         var conditions = tables
             .GraphValues()
-            .Select((value, index) =>
-                $"{tables.Quote(node.GraphKey!.Components[index].Property!.NativeFacts[0].ColumnName!)} = {value}");
+            .Select((value, index)
+                => $"{tables.Quote(node.GraphKey!.Components[index].Property!.NativeFacts[0].ColumnName!)} = {value}");
 
         var where = node.GraphKey is null
             ? string.Empty
@@ -120,8 +120,8 @@ internal static class GraphRelationalFactLayout
 
     private static bool PlainKey(
         GraphKeyDescriptor key
-    ) => key.Components.All(component =>
-        component.Property is
+    ) => key.Components.All(component
+        => component.Property is
             { IsNullable: false, NativeFacts: [{ ColumnName: not null }], ClrType.IsEnum: false } property
         && Type.GetTypeCode(property.ClrType) is TypeCode.String or TypeCode.Int32 or TypeCode.Int64
         && property.Metadata.GetRelationalTypeMapping()
@@ -244,81 +244,20 @@ internal static class GraphRelationalFactLayout
         string principalJoin = "JOIN"
     )
     {
-        var graph = tables
-            .GraphValues()
-            .ToArray();
-
         var forward = direction is GraphTraversalDirection.Forward;
         var nodes = Table(node);
-        var key = node.Key!;
-        List<string> columns = [];
         List<string> from = [];
         List<string> to = [];
-        List<string> scope = [];
-
-        for (var index = 0; index < graph.Length; index++)
-        {
-            var graphColumn = Column(node.GraphKey!, index);
-            var inventory = Column(edge.GraphKey!, index);
-            scope.Add($"e.{inventory} = {graph[index]}");
-            from.Add($"s.{graphColumn} = e.{inventory}");
-            to.Add($"t.{graphColumn} = e.{inventory}");
-        }
-
-        for (var index = 0; index < key.Components.Count; index++)
-        {
-            var column = Column(key, index);
-            var suffix = index.ToString(CultureInfo.InvariantCulture);
-            from.Add($"e.{Column(edge.SourceKey!, index)} = s.{column}");
-            to.Add($"e.{Column(edge.TargetKey!, index)} = t.{column}");
-
-            if (oriented)
-            {
-                columns.Add($"""s.{column} AS {tables.Quote("S" + suffix)}""");
-                columns.Add($"""t.{column} AS {tables.Quote("T" + suffix)}""");
-            }
-
-            // WHY: A join from a known principal can seek the edge directly on its foreign key.
-            // That raw key is only a comparison operand. The caller must publish the principal spelling.
-            var origin = comparisonOnly || frontierIndexHint is not null
-                ? $"e.{Column(forward ? edge.SourceKey! : edge.TargetKey!, index)}"
-                : $"{(forward ? "s" : "t")}.{column}";
-
-            var target = comparisonOnly
-                ? $"e.{Column(forward ? edge.TargetKey! : edge.SourceKey!, index)}"
-                : $"{(forward ? "t" : "s")}.{column}";
-
-            if (checkedPair)
-            {
-                // WHY: A missing join cannot use a shared sentinel. Each physical key must survive
-                // until the ordered integrity check, including several missing targets of one source.
-                var sourceKey = Column(
-                    forward
-                        ? edge.SourceKey!
-                        : edge.TargetKey!,
-                    index);
-
-                var targetKey = Column(
-                    forward
-                        ? edge.TargetKey!
-                        : edge.SourceKey!,
-                    index);
-
-                columns.Add($"COALESCE({origin}, e.{sourceKey})");
-                columns.Add($"COALESCE({target}, e.{targetKey})");
-                columns.Add($"{origin} IS NULL OR {target} IS NULL");
-
-                continue;
-            }
-
-            columns.Add($"""{origin} AS {tables.Quote("O" + suffix)}""");
-            columns.Add($"""{target} AS {tables.Quote("K" + suffix)}""");
-        }
-
-        if (oriented)
-        {
-            columns.Add($"""{(int)EdgeKind.Directed} AS {tables.Quote("Kind")}""");
-        }
+        var scope = AddJoinConditions(tables, node, edge, from, to);
+        var columns = ProjectedColumns(
+            tables,
+            node.Key!,
+            edge,
+            forward,
+            oriented,
+            comparisonOnly,
+            frontierIndexHint is not null,
+            checkedPair);
 
         var join = exposeMissing
             ? "LEFT JOIN"
@@ -376,10 +315,117 @@ internal static class GraphRelationalFactLayout
                 ? $"{tables.Quote(schema)}.{tables.Quote(source.Metadata.GetTableName()!)}"
                 : tables.Quote(source.Metadata.GetTableName()!);
         }
-
-        string Column(
-            GraphKeyDescriptor descriptor,
-            int index
-        ) => tables.Quote(descriptor.Components[index].Property!.NativeFacts[0].ColumnName!);
     }
+
+    /// <summary>Adds the endpoint join conditions and returns the bound scope conditions on the edge.</summary>
+    private static List<string> AddJoinConditions(
+        GraphRelationalSetStorage tables,
+        GraphSourceDescriptor node,
+        GraphSourceDescriptor edge,
+        List<string> from,
+        List<string> to
+    )
+    {
+        var graph = tables
+            .GraphValues()
+            .ToArray();
+
+        var key = node.Key!;
+        List<string> scope = [];
+
+        for (var index = 0; index < graph.Length; index++)
+        {
+            var graphColumn = Column(tables, node.GraphKey!, index);
+            var inventory = Column(tables, edge.GraphKey!, index);
+            scope.Add($"e.{inventory} = {graph[index]}");
+            from.Add($"s.{graphColumn} = e.{inventory}");
+            to.Add($"t.{graphColumn} = e.{inventory}");
+        }
+
+        for (var index = 0; index < key.Components.Count; index++)
+        {
+            var column = Column(tables, key, index);
+            from.Add($"e.{Column(tables, edge.SourceKey!, index)} = s.{column}");
+            to.Add($"e.{Column(tables, edge.TargetKey!, index)} = t.{column}");
+        }
+
+        return scope;
+    }
+
+    private static List<string> ProjectedColumns(
+        GraphRelationalSetStorage tables,
+        GraphKeyDescriptor key,
+        GraphSourceDescriptor edge,
+        bool forward,
+        bool oriented,
+        bool comparisonOnly,
+        bool seekOrigin,
+        bool checkedPair
+    )
+    {
+        List<string> columns = [];
+
+        for (var index = 0; index < key.Components.Count; index++)
+        {
+            var column = Column(tables, key, index);
+            var suffix = index.ToString(CultureInfo.InvariantCulture);
+
+            if (oriented)
+            {
+                columns.Add($"""s.{column} AS {tables.Quote("S" + suffix)}""");
+                columns.Add($"""t.{column} AS {tables.Quote("T" + suffix)}""");
+            }
+
+            // WHY: A join from a known principal can seek the edge directly on its foreign key.
+            // That raw key is only a comparison operand. The caller must publish the principal spelling.
+            var origin = comparisonOnly || seekOrigin
+                ? $"e.{Column(tables, forward ? edge.SourceKey! : edge.TargetKey!, index)}"
+                : $"{(forward ? "s" : "t")}.{column}";
+
+            var target = comparisonOnly
+                ? $"e.{Column(tables, forward ? edge.TargetKey! : edge.SourceKey!, index)}"
+                : $"{(forward ? "t" : "s")}.{column}";
+
+            if (checkedPair)
+            {
+                // WHY: A missing join cannot use a shared sentinel. Each physical key must survive
+                // until the ordered integrity check, including several missing targets of one source.
+                var sourceKey = Column(
+                    tables,
+                    forward
+                        ? edge.SourceKey!
+                        : edge.TargetKey!,
+                    index);
+
+                var targetKey = Column(
+                    tables,
+                    forward
+                        ? edge.TargetKey!
+                        : edge.SourceKey!,
+                    index);
+
+                columns.Add($"COALESCE({origin}, e.{sourceKey})");
+                columns.Add($"COALESCE({target}, e.{targetKey})");
+                columns.Add($"{origin} IS NULL OR {target} IS NULL");
+
+                continue;
+            }
+
+            columns.Add($"""{origin} AS {tables.Quote("O" + suffix)}""");
+            columns.Add($"""{target} AS {tables.Quote("K" + suffix)}""");
+        }
+
+        if (oriented)
+        {
+            columns.Add($"""{(int)EdgeKind.Directed} AS {tables.Quote("Kind")}""");
+        }
+
+        return columns;
+    }
+
+    private static string Column(
+        GraphRelationalSetStorage tables,
+        GraphKeyDescriptor descriptor,
+        int index
+    ) => tables.Quote(descriptor.Components[index].Property!.NativeFacts[0].ColumnName!);
 }

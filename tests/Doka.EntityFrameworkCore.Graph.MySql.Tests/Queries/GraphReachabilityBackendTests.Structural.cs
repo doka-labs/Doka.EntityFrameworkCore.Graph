@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphReachabilityBackendTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Observes qualified workset execution for each actual narrow-recursion exclusion.</summary>
     /// <param name="target">The selected MariaDB target.</param>
     /// <param name="profile">The one mapping or request condition under inspection.</param>
@@ -114,8 +116,7 @@ public sealed partial class GraphReachabilityBackendTests
         {
             Assert.Contains(
                 result.Positive.Commands,
-                command =>
-                    command.Sql.Contains("Enabled", StringComparison.Ordinal)
+                command => command.Sql.Contains("Enabled", StringComparison.Ordinal)
                     && command.Sql.Contains("TenantId", StringComparison.Ordinal));
         }
     }

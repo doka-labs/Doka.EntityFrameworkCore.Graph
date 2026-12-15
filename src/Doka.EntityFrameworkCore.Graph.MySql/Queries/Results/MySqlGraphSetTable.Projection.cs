@@ -183,10 +183,7 @@ internal sealed partial class MySqlGraphSetTable
         // WHY: Both closure algorithms consume these rows as an unordered relation. Keeping only
         // native endpoints avoids sorting by ROW_NUMBER and duplicating both keys on every edge.
         var table = await _workspace
-            .CreateRoleAsync(
-                _producerRole + "_0",
-                string.Join(", ", fields),
-                cancellationToken)
+            .CreateRoleAsync(_producerRole + "_0", string.Join(", ", fields), cancellationToken)
             .ConfigureAwait(false);
 
         var role = new Role
@@ -199,13 +196,7 @@ internal sealed partial class MySqlGraphSetTable
 
         _roles.Add(table.Address, role);
         var sql = $"INSERT INTO {table.Address} ({inserted}) {projection} LOCK IN SHARE MODE";
-        return await ValidateInitialAsync(
-                role,
-                table.Address,
-                sql,
-                invalid,
-                forbidden,
-                cancellationToken)
+        return await ValidateInitialAsync(role, table.Address, sql, invalid, forbidden, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -249,9 +240,10 @@ internal sealed partial class MySqlGraphSetTable
                     frame,
                     statement,
                     static row => (Count: row.GetInt64(0), Valid: row.GetBoolean(1)),
-                    cancellationToken,
                     ScopeParameters(),
-                    expectedColumns: 2)
+                    2,
+                    false,
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             _context.Validate(cancellationToken);

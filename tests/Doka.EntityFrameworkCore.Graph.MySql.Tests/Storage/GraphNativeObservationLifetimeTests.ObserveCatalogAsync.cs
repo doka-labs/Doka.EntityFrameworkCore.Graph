@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeObservationLifetimeTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Finishes an already-started reader cleanup after its forward demand is canceled.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -46,10 +48,6 @@ public sealed partial class GraphNativeObservationLifetimeTests
 
         // Act
         var pending = Record
-
-            // WHY: The competing lifecycle actor and pending observation are both awaited before final resource
-            // teardown.
-            // ReSharper disable once AccessToDisposedClosure
             .ExceptionAsync(() => ObserveCatalogAsync(
 
                 // WHY: The pending catalog task is joined before this frame is disposed.
@@ -124,6 +122,8 @@ public sealed partial class GraphNativeObservationLifetimeTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Holds the same native range loan through real catalog callbacks and EF reader cleanup.</summary>
     [Theory]
     [MemberData(nameof(CatalogCases))]
@@ -163,10 +163,6 @@ public sealed partial class GraphNativeObservationLifetimeTests
 
         // Act
         var pending = Record
-
-            // WHY: The competing lifecycle actor and pending observation are both awaited before final resource
-            // teardown.
-            // ReSharper disable once AccessToDisposedClosure
             .ExceptionAsync(() => ObserveCatalogAsync(
 
                 // WHY: The pending catalog task is joined before this frame is disposed.

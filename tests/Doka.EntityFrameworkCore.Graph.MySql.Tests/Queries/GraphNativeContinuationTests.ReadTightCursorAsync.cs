@@ -100,6 +100,8 @@ public sealed partial class GraphNativeContinuationTests
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Counts workspace rows, the live Current portion and both positions independently.</summary>
     [Theory]
     [MemberData(nameof(TightCaps))]

@@ -3,61 +3,132 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphAdjacencyHostSaveTests
 {
     /// <summary>Exercises a physical edge identity independent of its text or binary scope.</summary>
-    public static TheoryData<string, string, string> ScopeCoordinates()
+    public static TheoryData<string, string> ScopeDomains()
     {
-        var cases = new TheoryData<string, string, string>();
+        var cases = new TheoryData<string, string>();
 
         foreach (var target in GraphDirectReadTests.SelectedTargets)
         {
-            foreach (var domain in new[] { "text", "binary" })
-            {
-                cases.Add(target, domain, "move");
-                cases.Add(target, domain, "unchanged");
-                cases.Add(target, domain, "immutable");
-            }
+            cases.Add(target, "text");
+            cases.Add(target, "binary");
         }
 
         return cases;
     }
 
-    /// <summary>Protects both domains when the Host relocates an original or changes only its endpoint.</summary>
+    /// <summary>Protects both domains when the Host relocates an original into the other scope.</summary>
     [Theory]
-    [MemberData(nameof(ScopeCoordinates))]
-    public Task SaveGraphHostChangesAsync_ScopeCoordinate_PreservesBothPublishedGraphs(
+    [MemberData(nameof(ScopeDomains))]
+    public async Task SaveGraphHostChangesAsync_ScopeCoordinateMove_PublishesThePairInTheNewScope(
+        string target,
+        string domain
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var scenario = await ArrangeScopeAsync(target, domain, cancellationToken);
+
+        // Act
+        await scenario.MoveAsync(cancellationToken);
+        var state = await scenario.ReadStateAsync(cancellationToken);
+
+        // Assert
+        Assert.False(state.OriginalPair);
+        Assert.True(state.DestinationPair);
+        Assert.False(state.ChangedEndpoint);
+        AssertScopesIntact(state);
+    }
+
+    /// <summary>Protects both domains when the Host changes only the endpoint inside the same scope.</summary>
+    [Theory]
+    [MemberData(nameof(ScopeDomains))]
+    public async Task SaveGraphHostChangesAsync_EqualScopeCoordinate_KeepsTheEdgeInItsScope(
+        string target,
+        string domain
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var scenario = await ArrangeScopeAsync(target, domain, cancellationToken);
+
+        // Act
+        await scenario.ChangeEndpointAsync(cancellationToken);
+        var state = await scenario.ReadStateAsync(cancellationToken);
+
+        // Assert
+        Assert.False(state.OriginalPair);
+        Assert.False(state.DestinationPair);
+        Assert.True(state.ChangedEndpoint);
+        AssertScopesIntact(state);
+    }
+
+    /// <summary>Rejects reassigning a scope coordinate that is part of the edge key and keeps both graphs.</summary>
+    [Theory]
+    [MemberData(nameof(ScopeDomains))]
+    public async Task SaveGraphHostChangesAsync_ReassignedKeyScope_RejectsAndKeepsBothGraphs(
+        string target,
+        string domain
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var scenario = await ArrangeScopeAsync(target, domain, cancellationToken);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => scenario.ReassignKeyScopeAsync(cancellationToken));
+        var state = await scenario.ReadStateAsync(cancellationToken);
+
+        // Assert
+        Assert.Contains(
+            "part of a key",
+            Assert.IsType<InvalidOperationException>(failure)
+                .Message,
+            StringComparison.Ordinal);
+
+        Assert.True(state.OriginalPair);
+        Assert.False(state.DestinationPair);
+        Assert.False(state.ChangedEndpoint);
+        AssertScopesIntact(state);
+    }
+
+    private static void AssertScopesIntact(
+        ScopeState state
+    )
+    {
+        Assert.True(state.OriginalValid);
+        Assert.True(state.DestinationValid);
+        Assert.Equal(1, state.Arcs);
+        Assert.True(state.KeepsHostTransaction);
+    }
+
+    private Task<IScopeScenario> ArrangeScopeAsync(
         string target,
         string domain,
-        string scenario
+        CancellationToken cancellationToken
     ) => domain switch
     {
-        "text" => InspectScopeAsync(target, scenario, "alpha", "beta", TestContext.Current.CancellationToken),
-        "binary" => InspectScopeAsync<byte[]>(
-            target,
-            scenario,
-            [1, 0],
-            [1, 0, 0],
-            TestContext.Current.CancellationToken),
+        "text" => ArrangeScopeAsync(target, "alpha", "beta", cancellationToken),
+        "binary" => ArrangeScopeAsync<byte[]>(target, [1, 0], [1, 0, 0], cancellationToken),
         _ => throw new ArgumentOutOfRangeException(nameof(domain)),
     };
 
-    private async Task InspectScopeAsync<TKey>(
+    private async Task<IScopeScenario> ArrangeScopeAsync<TKey>(
         string target,
-        string scenario,
         TKey first,
         TKey second,
         CancellationToken cancellationToken
     )
         where TKey : notnull
     {
-        // Arrange
-        await using var database = await _fixture.CreateDatabaseAsync(
+        var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureScope<TKey>,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
-        await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(
+        var context = database.CreateContext();
+        var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
@@ -79,84 +150,15 @@ public sealed partial class GraphAdjacencyHostSaveTests
             .Set<ScopedEdge<TKey>>()
             .SingleAsync(cancellationToken);
 
-        // Act
-        var failure = await Record.ExceptionAsync(() =>
-            ChangeScopeAsync(context, edge, first, second, scenario, cancellationToken));
-
-        context.ChangeTracker.Clear();
-        var oldPair = await original.CanReachAsync(1, 2, cancellationToken);
-        var newPair = await destination.CanReachAsync(1, 2, cancellationToken);
-        var changed = await original.CanReachAsync(1, 3, cancellationToken);
-        var validation = new GraphValidationOptions { Areas = GraphValidationAreas.ConfiguredDerivedStructures };
-        var firstReport = await original
-            .Maintenance()
-            .ValidateAsync(validation, cancellationToken);
-
-        var secondReport = await destination
-            .Maintenance()
-            .ValidateAsync(validation, cancellationToken);
-
-        var arcs = await MaintenanceFixture.ScalarAsync(
+        return new ScopeScenario<TKey>(
+            database,
             context,
-            "SELECT COUNT(*) FROM `Move_SimpleArc`",
-            cancellationToken);
-
-        // Assert
-        if (scenario is "immutable")
-        {
-            Assert.Contains(
-                "part of a key",
-                Assert.IsType<InvalidOperationException>(failure)
-                    .Message,
-                StringComparison.Ordinal);
-        }
-        else
-        {
-            Assert.Null(failure);
-        }
-
-        Assert.Equal(scenario is "immutable", oldPair);
-        Assert.Equal(scenario is "move", newPair);
-        Assert.Equal(scenario is "unchanged", changed);
-        Assert.True(firstReport.IsValid);
-        Assert.True(secondReport.IsValid);
-        Assert.Equal(1, arcs);
-        Assert.Same(transaction, context.Database.CurrentTransaction);
-    }
-
-    private static async Task ChangeScopeAsync<TKey>(
-        NativeContext context,
-        ScopedEdge<TKey> edge,
-        TKey first,
-        TKey second,
-        string scenario,
-        CancellationToken cancellationToken
-    )
-        where TKey : notnull
-    {
-        switch (scenario)
-        {
-            case "move":
-                // WHY: Adjacency adds a scoped alternate witness key even when the primary key is global.
-                // EF requires delete and insert in the same Host transaction to change this key.
-                context.Remove(edge);
-                await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
-                edge.GraphId = second;
-                context.Add(edge);
-                break;
-            case "immutable":
-                edge.GraphId = second;
-                break;
-            case "unchanged":
-                // WHY: The query materialized a different CLR instance. Equal contents denote the same domain.
-                edge.GraphId = first;
-                edge.Destination = 3;
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(scenario));
-        }
-
-        await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
+            transaction,
+            original,
+            destination,
+            edge,
+            first,
+            second);
     }
 
     private static async Task SeedScopesAsync<TKey>(
@@ -250,6 +252,141 @@ public sealed partial class GraphAdjacencyHostSaveTests
                 .HasSource(row => row.Origin)
                 .HasTarget(row => row.Destination));
         });
+    }
+
+    /// <summary>Changes the scope coordinate of one stored edge and reads both published graphs.</summary>
+    private interface IScopeScenario : IAsyncDisposable
+    {
+        Task MoveAsync(
+            CancellationToken cancellationToken
+        );
+
+        Task ChangeEndpointAsync(
+            CancellationToken cancellationToken
+        );
+
+        Task ReassignKeyScopeAsync(
+            CancellationToken cancellationToken
+        );
+
+        Task<ScopeState> ReadStateAsync(
+            CancellationToken cancellationToken
+        );
+    }
+
+    private sealed record ScopeState(
+        bool OriginalPair,
+        bool DestinationPair,
+        bool ChangedEndpoint,
+        bool OriginalValid,
+        bool DestinationValid,
+        long Arcs,
+        bool KeepsHostTransaction
+    );
+
+    /// <summary>Owns the database, context and transaction of one scope case until the test ends.</summary>
+    private sealed class ScopeScenario<TKey> : IScopeScenario
+        where TKey : notnull
+    {
+        private readonly NativeContext _context;
+        private readonly NativeDatabase _database;
+        private readonly GraphScope<TKey, int, SimpleEdgeKey<int>> _destination;
+        private readonly ScopedEdge<TKey> _edge;
+        private readonly TKey _first;
+        private readonly GraphScope<TKey, int, SimpleEdgeKey<int>> _original;
+        private readonly TKey _second;
+        private readonly IDbContextTransaction _transaction;
+
+        internal ScopeScenario(
+            NativeDatabase database,
+            NativeContext context,
+            IDbContextTransaction transaction,
+            GraphScope<TKey, int, SimpleEdgeKey<int>> original,
+            GraphScope<TKey, int, SimpleEdgeKey<int>> destination,
+            ScopedEdge<TKey> edge,
+            TKey first,
+            TKey second
+        )
+        {
+            _database = database;
+            _context = context;
+            _transaction = transaction;
+            _original = original;
+            _destination = destination;
+            _edge = edge;
+            _first = first;
+            _second = second;
+        }
+
+        public async Task MoveAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            // WHY: Adjacency adds a scoped alternate witness key even when the primary key is global.
+            // EF requires delete and insert in the same Host transaction to change this key.
+            _context.Remove(_edge);
+            await _context.SaveGraphHostChangesAsync(_context.SaveChangesAsync, cancellationToken);
+            _edge.GraphId = _second;
+            _context.Add(_edge);
+            await _context.SaveGraphHostChangesAsync(_context.SaveChangesAsync, cancellationToken);
+        }
+
+        public async Task ChangeEndpointAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            // WHY: The query materialized a different CLR instance. Equal contents denote the same domain.
+            _edge.GraphId = _first;
+            _edge.Destination = 3;
+            await _context.SaveGraphHostChangesAsync(_context.SaveChangesAsync, cancellationToken);
+        }
+
+        public async Task ReassignKeyScopeAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            _edge.GraphId = _second;
+            await _context.SaveGraphHostChangesAsync(_context.SaveChangesAsync, cancellationToken);
+        }
+
+        public async Task<ScopeState> ReadStateAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            _context.ChangeTracker.Clear();
+            var originalPair = await _original.CanReachAsync(1, 2, cancellationToken);
+            var destinationPair = await _destination.CanReachAsync(1, 2, cancellationToken);
+            var changedEndpoint = await _original.CanReachAsync(1, 3, cancellationToken);
+            var validation = new GraphValidationOptions { Areas = GraphValidationAreas.ConfiguredDerivedStructures };
+            var originalReport = await _original
+                .Maintenance()
+                .ValidateAsync(validation, cancellationToken);
+
+            var destinationReport = await _destination
+                .Maintenance()
+                .ValidateAsync(validation, cancellationToken);
+
+            var arcs = await MaintenanceFixture.ScalarAsync(
+                _context,
+                "SELECT COUNT(*) FROM `Move_SimpleArc`",
+                cancellationToken);
+
+            return new ScopeState(
+                originalPair,
+                destinationPair,
+                changedEndpoint,
+                originalReport.IsValid,
+                destinationReport.IsValid,
+                arcs,
+                ReferenceEquals(_transaction, _context.Database.CurrentTransaction));
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _transaction.DisposeAsync();
+            await _context.DisposeAsync();
+            await _database.DisposeAsync();
+        }
     }
 
     /// <summary>Identifies independent adjacency generations by text or binary scope.</summary>

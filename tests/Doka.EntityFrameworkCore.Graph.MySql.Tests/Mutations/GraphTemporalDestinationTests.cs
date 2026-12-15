@@ -53,9 +53,11 @@ public sealed class GraphTemporalDestinationTests
             GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
             cancellationToken);
 
+        var windowCount = await WindowCountAsync(context, cancellationToken);
+
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, result.Outcome);
-        Assert.Equal(1L, await WindowCountAsync(context, cancellationToken));
+        Assert.Equal(1L, windowCount);
     }
 
     /// <summary>
@@ -85,12 +87,14 @@ public sealed class GraphTemporalDestinationTests
             GraphWindowSet.Create([new GraphTimeWindow(s_start.AddHours(3), s_start.AddHours(4))]),
             cancellationToken));
 
+        var windowCount = await WindowCountAsync(context, cancellationToken);
+
         // Assert
         var query = Assert.IsType<GraphQueryException>(failure);
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, query.Reason);
         Assert.Equal("One graph-owned window destination is required for the new coverage.", query.Message);
         Assert.Same(transaction, context.Database.CurrentTransaction);
-        Assert.Equal(1L, await WindowCountAsync(context, cancellationToken));
+        Assert.Equal(1L, windowCount);
     }
 
     /// <summary>
@@ -156,22 +160,22 @@ public sealed class GraphTemporalDestinationTests
             GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddMinutes(30))]),
             cancellationToken));
 
+        var storedEnabled = await context
+            .Set<Rule>()
+            .Select(row => row.Enabled)
+            .SingleAsync(cancellationToken);
+
+        var cutCount = await context
+            .Set<Cut>()
+            .LongCountAsync(cancellationToken);
+
         // Assert
         var query = Assert.IsType<GraphQueryException>(failure);
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, query.Reason);
         Assert.Equal("Recurrence withdrawal requires one graph-owned exception destination.", query.Message);
         Assert.Same(transaction, context.Database.CurrentTransaction);
-        Assert.True(
-            await context
-                .Set<Rule>()
-                .Select(row => row.Enabled)
-                .SingleAsync(cancellationToken));
-
-        Assert.Equal(
-            0L,
-            await context
-                .Set<Cut>()
-                .LongCountAsync(cancellationToken));
+        Assert.True(storedEnabled);
+        Assert.Equal(0L, cutCount);
     }
 
     /// <summary>A per-edge duration with an explicit write destination is replaced in that column.</summary>
@@ -192,16 +196,16 @@ public sealed class GraphTemporalDestinationTests
         var changed = await duration.ReplaceAsync(TimeSpan.FromMinutes(7), cancellationToken);
         var unchanged = await duration.ReplaceAsync(TimeSpan.FromMinutes(7), cancellationToken);
 
+        var storedDuration = await context
+            .Set<Edge>()
+            .Where(row => row.Id == 101)
+            .Select(row => row.Duration)
+            .SingleAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
         Assert.Equal(GraphChangeOutcome.Unchanged, unchanged.Outcome);
-        Assert.Equal(
-            TimeSpan.FromMinutes(7),
-            await context
-                .Set<Edge>()
-                .Where(row => row.Id == 101)
-                .Select(row => row.Duration)
-                .SingleAsync(cancellationToken));
+        Assert.Equal(TimeSpan.FromMinutes(7), storedDuration);
     }
 
     /// <summary>
@@ -226,17 +230,17 @@ public sealed class GraphTemporalDestinationTests
             TimeSpan.FromMinutes(9),
             cancellationToken));
 
+        var storedFrozen = await context
+            .Set<Edge>()
+            .Where(row => row.Id == 101)
+            .Select(row => row.Frozen)
+            .SingleAsync(cancellationToken);
+
         // Assert
         var query = Assert.IsType<GraphQueryException>(failure);
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, query.Reason);
         Assert.Equal("A temporal update cannot change an identity or a nonwritable destination.", query.Message);
-        Assert.Equal(
-            TimeSpan.FromMinutes(1),
-            await context
-                .Set<Edge>()
-                .Where(row => row.Id == 101)
-                .Select(row => row.Frozen)
-                .SingleAsync(cancellationToken));
+        Assert.Equal(TimeSpan.FromMinutes(1), storedFrozen);
     }
 
     /// <summary>A per-edge scalar duration has no sections, so a piecewise profile cannot replace it.</summary>
@@ -408,6 +412,14 @@ public sealed class GraphTemporalDestinationTests
         ModelBuilder model
     )
     {
+        ConfigureTables(model);
+        model.HasGraph<DestinationGraph>(ConfigureGraph);
+    }
+
+    private static void ConfigureTables(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<Population>()
             .ToTable("DestinationGraphs")
@@ -482,70 +494,72 @@ public sealed class GraphTemporalDestinationTests
             .ToTable("DestinationSections")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.Id);
+    }
 
-        model.HasGraph<DestinationGraph>(graph =>
-        {
-            graph
-                .HasIdentity("native.temporal.destinations")
-                .IsDirected()
-                .IsMultigraph();
+    private static void ConfigureGraph(
+        GraphModelBuilder<DestinationGraph> graph
+    )
+    {
+        graph
+            .HasIdentity("native.temporal.destinations")
+            .IsDirected()
+            .IsMultigraph();
 
-            graph.Instances<Population>(source => source.HasGraphKey(row => row.Id));
-            graph.Nodes<Node>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasNodeKey(row => row.Id)
-                .Validity(validity => validity.SingleInterval(row => row.Start, row => row.End)));
+        graph.Instances<Population>(source => source.HasGraphKey(row => row.Id));
+        graph.Nodes<Node>(source => source
+            .HasGraphKey(row => row.GraphId)
+            .HasNodeKey(row => row.Id)
+            .Validity(validity => validity.SingleInterval(row => row.Start, row => row.End)));
 
-            graph.Nodes<PlainNode>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasNodeKey(row => row.Id));
+        graph.Nodes<PlainNode>(source => source
+            .HasGraphKey(row => row.GraphId)
+            .HasNodeKey(row => row.Id));
 
-            graph.Edges<Edge>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasEdgeKey(row => row.Id)
-                .HasSource(row => row.Source)
-                .HasTarget(row => row.Target)
-                .Validity(validity => validity
-                    .MultipleIntervals()
-                    .Intervals<IndependentWindow>(window => window
+        graph.Edges<Edge>(source => source
+            .HasGraphKey(row => row.GraphId)
+            .HasEdgeKey(row => row.Id)
+            .HasSource(row => row.Source)
+            .HasTarget(row => row.Target)
+            .Validity(validity => validity
+                .MultipleIntervals()
+                .Intervals<IndependentWindow>(window => window
+                    .HasGraphKey(row => row.GraphId)
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasWindow(row => row.Start, row => row.End))
+                .Recurring<Rule>(rule => rule
+                    .HasGraphKey(row => row.GraphId)
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasRuleKey(row => row.Id)
+                    .WhereSource(row => row.Enabled)
+                    .OnClearSet(row => row.Enabled, false)
+                    .Read(row => new GraphRecurrence.UtcPeriodic(
+                        new GraphTimeWindow(row.Start, row.End),
+                        TimeSpan.FromDays(1),
+                        new GraphRecurrenceBounds(row.Count, null, null)))
+                    .Exceptions<Cut>(cut => cut
                         .HasGraphKey(row => row.GraphId)
-                        .HasEdgeKey(row => row.EdgeId)
-                        .HasWindow(row => row.Start, row => row.End))
-                    .Recurring<Rule>(rule => rule
-                        .HasGraphKey(row => row.GraphId)
-                        .HasEdgeKey(row => row.EdgeId)
-                        .HasRuleKey(row => row.Id)
-                        .WhereSource(row => row.Enabled)
-                        .OnClearSet(row => row.Enabled, false)
-                        .Read(row => new GraphRecurrence.UtcPeriodic(
-                            new GraphTimeWindow(row.Start, row.End),
-                            TimeSpan.FromDays(1),
-                            new GraphRecurrenceBounds(row.Count, null, null)))
-                        .Exceptions<Cut>(cut => cut
-                            .HasGraphKey(row => row.GraphId)
-                            .HasRuleKey(row => row.RuleId)
-                            .HasWindow(row => row.Start, row => row.End))))
-                .Durations(
-                    s_fixed,
-                    duration => duration
-                        .Read(row => row.Duration)
-                        .WriteTo(row => row.Duration))
-                .Durations(
-                    s_frozen,
-                    duration => duration
-                        .Read(row => row.Frozen)
-                        .WriteTo(row => row.Frozen))
-                .Durations(
-                    s_independent,
-                    duration => duration.Segments<IndependentSection>(section => section
-                        .HasGraphKey(row => row.GraphId)
-                        .HasEdgeKey(row => row.EdgeId)
-                        .HasWindow(row => row.Start, row => row.End)
-                        .HasKind(row => row.Kind)
-                        .HasBaseDuration(row => row.Duration)
-                        .HasLinearOrigin(row => row.Origin)
-                        .HasLinearRate(row => row.Change, row => row.Elapsed))));
-        });
+                        .HasRuleKey(row => row.RuleId)
+                        .HasWindow(row => row.Start, row => row.End))))
+            .Durations(
+                s_fixed,
+                duration => duration
+                    .Read(row => row.Duration)
+                    .WriteTo(row => row.Duration))
+            .Durations(
+                s_frozen,
+                duration => duration
+                    .Read(row => row.Frozen)
+                    .WriteTo(row => row.Frozen))
+            .Durations(
+                s_independent,
+                duration => duration.Segments<IndependentSection>(section => section
+                    .HasGraphKey(row => row.GraphId)
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasWindow(row => row.Start, row => row.End)
+                    .HasKind(row => row.Kind)
+                    .HasBaseDuration(row => row.Duration)
+                    .HasLinearOrigin(row => row.Origin)
+                    .HasLinearRate(row => row.Change, row => row.Elapsed))));
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

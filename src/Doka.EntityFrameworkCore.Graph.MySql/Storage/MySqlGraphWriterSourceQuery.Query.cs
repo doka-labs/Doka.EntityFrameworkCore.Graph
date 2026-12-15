@@ -126,8 +126,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             var actual = _pointPrefix ?? _scopePrefix;
 
             if ((_address.Length != 0 && _pointPrefix is null && (_scopePrefix is null || !_scopeAddressPrepared))
-                || (actual is null
-                    && _source.GraphKey?.Properties.Count > 0))
+                || (actual is null && _source.GraphKey?.Properties.Count > 0))
             {
                 throw Invariant("The current source has no exact native scoped or addressed acquisition.");
             }
@@ -157,17 +156,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                 AppendScopedAddress(sql, parameters, indexed);
             }
 
-            if (_inputs is { } inputs)
-            {
-                inputs.RequireCurrent(_frame, _definition);
-                var uses = _inputUses ?? throw Invariant("The current input row lost its captured native uses.");
-                sql
-                    .Append(" AND ")
-                    .Append(
-                        indexed
-                            ? MySqlGraphSourceQuery.NativeInputSqlRootPredicate(_table, "p", inputs, uses, parameters)
-                            : MySqlGraphSourceQuery.NativeInputPredicate(_table, "p", inputs, uses, parameters));
-            }
+            AppendNativeInputs(sql, parameters, indexed);
 
             var intrinsic = indexed
                 ? MySqlGraphSourceQuery.IntrinsicPresenceSqlRoot(_table, "p")
@@ -216,6 +205,28 @@ internal static partial class MySqlGraphWriterSourceQuery
             ) => _table.LocatorColumn(property, "p");
         }
 
+        /// <summary>Restricts the range to the current input row when the query has one.</summary>
+        private void AppendNativeInputs(
+            StringBuilder sql,
+            List<MySqlGraphParameter> parameters,
+            bool indexed
+        )
+        {
+            if (_inputs is not { } inputs)
+            {
+                return;
+            }
+
+            inputs.RequireCurrent(_frame, _definition);
+            var uses = _inputUses ?? throw Invariant("The current input row lost its captured native uses.");
+            sql
+                .Append(" AND ")
+                .Append(
+                    indexed
+                        ? MySqlGraphSourceQuery.NativeInputSqlRootPredicate(_table, "p", inputs, uses, parameters)
+                        : MySqlGraphSourceQuery.NativeInputPredicate(_table, "p", inputs, uses, parameters));
+        }
+
         /// <summary>Renders existing prepared address coordinates without changing native parameter order.</summary>
         private void AppendScopedAddress(
             StringBuilder sql,
@@ -243,11 +254,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                     var ordinal = parameters.Count.ToString(CultureInfo.InvariantCulture);
                     var name = "guard" + ordinal;
                     parameters.Add(
-                        new MySqlGraphParameter(
-                            name,
-                            property.GetRelationalTypeMapping(),
-                            _values[index],
-                            false));
+                        new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), _values[index], false));
 
                     sql
                         .Append(" = ")

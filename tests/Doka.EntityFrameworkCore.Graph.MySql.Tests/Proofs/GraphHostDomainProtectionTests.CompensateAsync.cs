@@ -46,6 +46,8 @@ public sealed partial class GraphHostDomainProtectionTests
         Assert.Empty(facts.CleanupFailures);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Reconciles actual existing locks after marker rollback without reviving forward witnesses.</summary>
     [Theory]
     [MemberData(nameof(RollbackParticipantCases))]
@@ -114,8 +116,6 @@ public sealed partial class GraphHostDomainProtectionTests
 
         var result = await protection.ReconcileRollbackAsync(scope, boundary, witness, cancellationToken);
 
-        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
-        // ReSharper disable once AccessToDisposedClosure
         var forward = Record.Exception(protection.Validate);
         var scalar = Record.Exception(() => _ = forwardWitness.CurrentVersion);
         var held = !boundary.GatesReleased;

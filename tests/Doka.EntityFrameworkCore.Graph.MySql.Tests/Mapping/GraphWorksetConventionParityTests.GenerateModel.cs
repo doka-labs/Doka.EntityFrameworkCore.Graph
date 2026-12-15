@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWorksetConventionParityTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Executes public recursive answers and the bounded native frontier through real UseModel.</summary>
     /// <param name="target">The selected MariaDB profile.</param>
     [Theory]
@@ -56,9 +58,8 @@ public sealed partial class GraphWorksetConventionParityTests
             .Single(type => typeof(IModel).IsAssignableFrom(type)
                 && type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
-        var compiledModel = (IModel)generatedType
-            .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-            .GetValue(null)!;
+        var compiledModel =
+            (IModel)generatedType.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
         await using var compiled = GraphWorksetConventionTests.CreateContext(database, compiledModel);
         await using var transaction = await compiled.Database.BeginTransactionAsync(
@@ -138,21 +139,15 @@ public sealed partial class GraphWorksetConventionParityTests
         Assert.Equal(0, frontier.RetainedRecords);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "WITH RECURSIVE",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("WITH RECURSIVE", StringComparison.OrdinalIgnoreCase));
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "CREATE TEMPORARY TABLE",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("CREATE TEMPORARY TABLE", StringComparison.OrdinalIgnoreCase));
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "DROP TEMPORARY TABLE",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("DROP TEMPORARY TABLE", StringComparison.OrdinalIgnoreCase));
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Same(transaction, compiled.Database.CurrentTransaction);

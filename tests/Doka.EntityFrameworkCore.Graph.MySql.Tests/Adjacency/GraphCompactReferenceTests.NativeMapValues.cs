@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphCompactReferenceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(AllocationModes))]
     public async Task NativeMapValues_NativeNullAndOmittedProductAllocation_WorkUnderNoautovalueonzero(
@@ -130,13 +132,11 @@ public sealed partial class GraphCompactReferenceTests
             nativeNull
                 ? 0
                 : 1,
-            commands.Count(command =>
-                command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal)));
+            commands.Count(command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal)));
 
         Assert.DoesNotContain(
             commands,
-            command =>
-                command.Sql.Contains("sql_mode", StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("sql_mode", StringComparison.OrdinalIgnoreCase));
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }

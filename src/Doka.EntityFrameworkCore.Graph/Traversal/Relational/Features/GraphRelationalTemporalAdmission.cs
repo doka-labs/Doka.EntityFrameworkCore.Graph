@@ -52,8 +52,8 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
         foreach (var owner in source.Identity.Nodes.Concat(source.EdgeSources))
         {
             if (owner.Roles.Any(role => role.Kind is GraphRoleKind.ValidityStart or GraphRoleKind.ValidityPresence)
-                || request.Binding.Descriptor.Sources.Any(child =>
-                    StringComparer.Ordinal.Equals(child.OwnerPath, owner.Path)
+                || request.Binding.Descriptor.Sources.Any(child
+                    => StringComparer.Ordinal.Equals(child.OwnerPath, owner.Path)
                     && child.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence))
             {
                 _restricted.Add(owner);
@@ -66,6 +66,8 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
 
     public ValueTask DisposeAsync() => _tables.DisposeAsync();
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     internal static async ValueTask<GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>> OpenAsync(
         GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> source,
@@ -88,18 +90,7 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
             // ReSharper disable once PossibleMultipleEnumeration
             foreach (var owner in owners)
             {
-                // WHY: Validate every present interval before inlining. A failed proof must replay the
-                // original projection to report its precise domain error, even for an unreachable owner.
-                var singleSource = owner.Kind is GraphSourceKind.Edge
-                    ? source.EdgeSources.Count == 1
-                    : source.Identity.Nodes.Count == 1;
-
-                if (singleSource
-                    && admission._restricted.Contains(owner)
-                    && GraphRelationalIntervalPredicate.TryCreate(
-                        request.Binding.Descriptor,
-                        owner,
-                        request.AsOfUtc!.Value) is { } interval
+                if (admission.InlineCandidate(request, source, owner) is { } interval
                     && await features
                         .IsValidAsync(owner, interval, cancellationToken)
                         .ConfigureAwait(false))
@@ -193,6 +184,24 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
 
             throw;
         }
+    }
+
+    /// <summary>Creates the interval predicate a restricted single-source owner can inline once it is valid.</summary>
+    private GraphRelationalIntervalPredicate? InlineCandidate(
+        GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> source,
+        GraphSourceDescriptor owner
+    )
+    {
+        // WHY: Validate every present interval before inlining. A failed proof must replay the
+        // original projection to report its precise domain error, even for an unreachable owner.
+        var singleSource = owner.Kind is GraphSourceKind.Edge
+            ? source.EdgeSources.Count == 1
+            : source.Identity.Nodes.Count == 1;
+
+        return singleSource && _restricted.Contains(owner)
+            ? GraphRelationalIntervalPredicate.TryCreate(request.Binding.Descriptor, owner, request.AsOfUtc!.Value)
+            : null;
     }
 
     // WHY: Key components carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as object.
@@ -289,9 +298,7 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
                 GraphRelationalProjection.Equal(kind, Field(admitted, "Kind")),
                 Expression.OrElse(
                     forward,
-                    Expression.AndAlso(
-                        Expression.Equal(kind, Expression.Constant(EdgeKind.Undirected)),
-                        reverse)));
+                    Expression.AndAlso(Expression.Equal(kind, Expression.Constant(EdgeKind.Undirected)), reverse)));
         }
 
         return GraphRelationalSourceQuery.Any(root, Expression.Lambda(predicate, admitted));
@@ -314,11 +321,7 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
                 equal,
                 GraphRelationalProjection.Equal(
                     GraphRelationalProjection.Component(component, row),
-                    Field(
-                        admitted,
-                        prefix
-                        + index
-                            .ToString(CultureInfo.InvariantCulture))));
+                    Field(admitted, prefix + index.ToString(CultureInfo.InvariantCulture))));
         }
 
         return equal;
@@ -354,8 +357,7 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
         string prefix
     ) => key
         .Components
-        .Select((_, index) =>
-            prefix + index.ToString(CultureInfo.InvariantCulture))
+        .Select((_, index) => prefix + index.ToString(CultureInfo.InvariantCulture))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression

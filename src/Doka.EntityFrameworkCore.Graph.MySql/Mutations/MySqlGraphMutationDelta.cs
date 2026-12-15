@@ -146,8 +146,8 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
                         snapshotPairs: GraphPairSnapshot.Initial)
                     .ConfigureAwait(false);
             }
-            else if (binding.Options.Algorithms?.MutationComparison?.DeltaCapture
-                    is GraphDeltaCaptureStrategy.ReconstructOldView
+            else if (binding.Options.Algorithms?.MutationComparison?.DeltaCapture is GraphDeltaCaptureStrategy
+                    .ReconstructOldView
                 && GraphMutationOldView.CanReconstruct(request, capture._selection))
             {
                 capture._oldNodes = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
@@ -186,6 +186,8 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     internal async ValueTask<GraphReachabilityDelta<TGraphKey, TNodeKey>> FinishAsync(
         Action<CancellationToken> validate,
         GraphEffectLifetime lifetime,
@@ -247,12 +249,7 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
                 && _finalSteps is { } current)
             {
                 _final = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-                    .FromSnapshotAsync(
-                        _selection,
-                        _scope,
-                        original,
-                        current,
-                        cancellationToken)
+                    .FromSnapshotAsync(_selection, _scope, original, current, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -274,12 +271,7 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
             && _oldSteps is { } steps)
         {
             _initial = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-                .FromSnapshotAsync(
-                    _selection,
-                    _scope,
-                    nodes,
-                    steps,
-                    cancellationToken)
+                .FromSnapshotAsync(_selection, _scope, nodes, steps, cancellationToken)
                 .ConfigureAwait(false);
 
             _oldNodes = null;
@@ -315,6 +307,17 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
             final = _final;
         }
 
+        return CreateDelta(initial, final, validate, lifetime);
+    }
+
+    /// <summary>Exposes the added and removed pairs between the two captured relations.</summary>
+    private GraphReachabilityDelta<TGraphKey, TNodeKey> CreateDelta(
+        MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> initial,
+        MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> final,
+        Action<CancellationToken> validate,
+        GraphEffectLifetime lifetime
+    )
+    {
         var validateQuery = _queryExecution is null
             ? validate
             : currentCancellationToken =>

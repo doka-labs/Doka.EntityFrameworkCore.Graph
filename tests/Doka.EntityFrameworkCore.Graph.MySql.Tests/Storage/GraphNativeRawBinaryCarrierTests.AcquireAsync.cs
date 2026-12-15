@@ -91,6 +91,29 @@ public sealed partial class GraphNativeRawBinaryCarrierTests
         Assert.True(physicalNullable);
         Assert.False(property.IsNullable);
         Assert.True(MySqlGraphNativeBinaryCarrier.IsCandidate(property));
+        AssertCarrierRows(kind, rows, count, nulls, actual);
+        Assert.Single(
+            database.Probe.Commands,
+            command => command.Sql.Contains("INNER JOIN information_schema.COLUMNS AS c", StringComparison.Ordinal));
+
+        Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Equal(0, database.Probe.HostConstructions);
+        Assert.Equal(0, database.Probe.HostMaterializations);
+        Assert.False(boundary.EffectsMayHaveDispatched);
+        Assert.Empty(boundary.CleanupFailures);
+        Assert.Same(host, context.Database.CurrentTransaction);
+    }
+
+    private static void AssertCarrierRows(
+        string kind,
+        string rows,
+        int count,
+        int nulls,
+        byte[]? actual
+    )
+    {
         Assert.Equal(
             rows is "empty"
                 ? 0
@@ -104,22 +127,10 @@ public sealed partial class GraphNativeRawBinaryCarrierTests
             nulls);
 
         Assert.Equal(Expected(kind, rows), actual);
-        Assert.Single(
-            database.Probe.Commands,
-            command => command.Sql.Contains(
-                "INNER JOIN information_schema.COLUMNS AS c",
-                StringComparison.Ordinal));
-
-        Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
-        Assert.Equal(0L, execution.RetainedRecords);
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Equal(0, database.Probe.HostConstructions);
-        Assert.Equal(0, database.Probe.HostMaterializations);
-        Assert.False(boundary.EffectsMayHaveDispatched);
-        Assert.Empty(boundary.CleanupFailures);
-        Assert.Same(host, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects a catalog witness with another source, frame, released owner or native field kind.</summary>
     [Theory]
     [MemberData(nameof(WitnessCases))]
@@ -348,8 +359,7 @@ public sealed partial class GraphNativeRawBinaryCarrierTests
             var schema = Assert.IsType<MySqlDbColumn>(
                 Assert.Single(await native.GetColumnSchemaAsync(cancellationToken)));
 
-            providerGuid = native.GetFieldType(0) == typeof(Guid)
-                && schema.ProviderType == MySqlDbType.Guid;
+            providerGuid = native.GetFieldType(0) == typeof(Guid) && schema.ProviderType == MySqlDbType.Guid;
 
             Assert.Equal(36, schema.ColumnSize);
             failure = Record.Exception(() => MySqlGraphNativeBinaryCarrier.RequireLayout(

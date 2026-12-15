@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Does not credit a successful physical key lock as refreshing the ordinary outer read.</summary>
     [Theory]
     [MemberData(nameof(KeyReadControls))]
@@ -27,11 +29,7 @@ public sealed partial class GraphWriterReadBasisTests
         await WriteHostSentinelAsync(host, cancellationToken);
         var beforeFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var before = await WriterReadBasisFixture
-            .ProjectNodes(
-                WriterReadBasisFixture.OrdinaryRoot(
-                    host,
-                    7,
-                    WriterReadBasisFixture.PrimaryNodeId))
+            .ProjectNodes(WriterReadBasisFixture.OrdinaryRoot(host, 7, WriterReadBasisFixture.PrimaryNodeId))
             .SingleAsync(cancellationToken);
 
         // Act
@@ -51,11 +49,7 @@ public sealed partial class GraphWriterReadBasisTests
             if (semijoin)
             {
                 var keys = WriterReadBasisFixture
-                    .CurrentRoot(
-                        host,
-                        7,
-                        WriterReadBasisFixture.PrimaryNodeId,
-                        WriterReadLock.Share)
+                    .CurrentRoot(host, 7, WriterReadBasisFixture.PrimaryNodeId, WriterReadLock.Share)
                     .Select(row => row.StorageId);
 
                 outer = outer.Where(row => keys.Contains(row.StorageId));
@@ -158,14 +152,20 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(0, host.NativeOpenReaders);
         Assert.Equal(0, fixture.Probe.OpenReaders);
         Assert.Equal(0, fixture.Probe.HostMaterializations);
+        AssertKeyLockCommands(commands, nativeCommands, semijoin);
+    }
 
+    private static void AssertKeyLockCommands(
+        IReadOnlyList<NativeCommandObservation> commands,
+        NativeCommandObservation[] nativeCommands,
+        bool semijoin
+    )
+    {
         if (semijoin)
         {
             Assert.DoesNotContain(
                 nativeCommands,
-                command => command.Sql.Contains(
-                    "`WriterNodes`",
-                    StringComparison.Ordinal));
+                command => command.Sql.Contains("`WriterNodes`", StringComparison.Ordinal));
 
             Assert.Single(commands, command => command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal));
         }
@@ -173,9 +173,7 @@ public sealed partial class GraphWriterReadBasisTests
         {
             var physicalKey = Assert.Single(
                 nativeCommands,
-                command => command.Sql.Contains(
-                    "`WriterNodes`",
-                    StringComparison.Ordinal));
+                command => command.Sql.Contains("`WriterNodes`", StringComparison.Ordinal));
 
             Assert.StartsWith("SELECT n.`StorageId` FROM ", physicalKey.Sql, StringComparison.Ordinal);
             Assert.DoesNotContain("Payload", physicalKey.Sql, StringComparison.Ordinal);

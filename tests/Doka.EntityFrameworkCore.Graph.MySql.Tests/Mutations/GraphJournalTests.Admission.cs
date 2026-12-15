@@ -46,8 +46,21 @@ public sealed partial class GraphJournalTests
     [MemberData(nameof(MariaDbTargets))]
     public async Task ExecuteAsync_CombinedRangeAdmission_BlocksReentryThroughReaderDisposal(
         string target
-    ) => await VerifyObservationAsync(
-        target,
-        "SELECT @@in_transaction, DATABASE();",
-        TestContext.Current.CancellationToken);
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var observed = await ObservationCase.CreateAsync(
+            this,
+            target,
+            "SELECT @@in_transaction, DATABASE();",
+            cancellationToken);
+
+        // Act
+        await Capture(observed.Host)
+            .AddEdgeAsync("b", "a", observed.Result.ReadAsync, cancellationToken);
+
+        // Assert
+        AssertObservationRejected(observed.Interceptor);
+    }
 }

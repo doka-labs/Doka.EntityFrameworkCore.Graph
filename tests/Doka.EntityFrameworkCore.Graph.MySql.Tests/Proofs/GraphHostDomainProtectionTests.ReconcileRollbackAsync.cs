@@ -40,8 +40,6 @@ public sealed partial class GraphHostDomainProtectionTests
         // Act
         var result = await protection.ReconcileRollbackAsync(scope, boundary, witness, cancellationToken);
 
-        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
-        // ReSharper disable once AccessToDisposedClosure
         var forward = Record.Exception(protection.Validate);
         var scalar = Record.Exception(() => _ = forwardWitness.CurrentVersion);
         var rolledBack = boundary.MarkerRolledBack;

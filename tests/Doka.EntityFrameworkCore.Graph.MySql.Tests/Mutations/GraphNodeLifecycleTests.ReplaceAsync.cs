@@ -22,8 +22,9 @@ public sealed partial class GraphNodeLifecycleTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await SeedEdgesAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()
@@ -46,47 +47,41 @@ public sealed partial class GraphNodeLifecycleTests
 
         var cleared = await node
             .WithData(s_patch)
-            .ReplaceAsync(
-                new NodePatch(GraphValue.Specified<string?>(null)),
-                cancellationToken);
+            .ReplaceAsync(new NodePatch(GraphValue.Specified<string?>(null)), cancellationToken);
 
-        var actualNull = await host
-            .Set<NativeNode>()
-            .Where(row => row.Id == 1)
-            .Select(row => row.Payload)
+        var actualNull = await FirstNodePayloads(host)
             .SingleAsync(cancellationToken);
 
         var optional = await node
             .WithData(s_patch)
             .UpdateAsync(
-                change => change.Set(
-                    value => value.Payload,
-                    GraphValue.Specified<string?>("optional")),
+                change => change.Set(value => value.Payload, GraphValue.Specified<string?>("optional")),
                 cancellationToken);
 
         var omittedUpdate = await node
             .WithData(s_patch)
             .UpdateAsync(
-                change => change.Set(
-                    value => value.Payload,
-                    GraphValue.Omitted<string?>()),
+                change => change.Set(value => value.Payload, GraphValue.Omitted<string?>()),
                 cancellationToken);
 
         var changed = await node
             .WithData(s_data)
-            .UpdateAsync(
-                change => change.Set(value => value.Payload, "updated"),
-                cancellationToken);
+            .UpdateAsync(change => change.Set(value => value.Payload, "updated"), cancellationToken);
 
         var repeated = await node
             .WithData(s_data)
             .ReplaceAsync(new NodeValues("updated"), cancellationToken);
 
-        var actual = await host
-            .Set<NativeNode>()
-            .Where(row => row.Id == 1)
-            .Select(row => row.Payload)
+        var actual = await FirstNodePayloads(host)
             .SingleAsync(cancellationToken);
+
+        var edgeCount = await host
+            .Set<NativeEdge>()
+            .CountAsync(cancellationToken);
+
+        var nodeCount = await host
+            .Set<NativeNode>()
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, omitted.Outcome);
@@ -97,18 +92,8 @@ public sealed partial class GraphNodeLifecycleTests
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
         Assert.Equal(GraphChangeOutcome.Unchanged, repeated.Outcome);
         Assert.Equal("updated", actual);
-        Assert.Equal(
-            3,
-            await host
-                .Set<NativeEdge>()
-                .CountAsync(cancellationToken));
-
-        Assert.Equal(
-            3,
-            await host
-                .Set<NativeNode>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(3, edgeCount);
+        Assert.Equal(3, nodeCount);
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
@@ -133,8 +118,9 @@ public sealed partial class GraphNodeLifecycleTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await SeedEdgesAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()
@@ -174,4 +160,11 @@ public sealed partial class GraphNodeLifecycleTests
         Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(failure)!.Disposition);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
+
+    private static IQueryable<string?> FirstNodePayloads(
+        DbContext host
+    ) => host
+        .Set<NativeNode>()
+        .Where(row => row.Id == 1)
+        .Select(row => row.Payload);
 }

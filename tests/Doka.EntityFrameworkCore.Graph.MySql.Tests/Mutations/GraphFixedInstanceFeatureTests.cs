@@ -37,16 +37,14 @@ public sealed class GraphFixedInstanceFeatureTests
         // Act
         var result = await Edge(context, 101L)
             .Availability
-            .ExtendAsync(
-                GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
-                cancellationToken);
+            .ExtendAsync(GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]), cancellationToken);
 
-        // Assert
-        Assert.Equal(GraphChangeOutcome.Changed, result.Outcome);
         var window = await context
             .Set<FixedWindow>()
             .SingleAsync(cancellationToken);
 
+        // Assert
+        Assert.Equal(GraphChangeOutcome.Changed, result.Outcome);
         Assert.Equal((101L, s_start, s_start.AddHours(1)), (window.EdgeId, window.Start, window.End));
     }
 
@@ -70,13 +68,13 @@ public sealed class GraphFixedInstanceFeatureTests
                 GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
                 cancellationToken));
 
+        var windowCount = await context
+            .Set<FixedWindow>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.IsType<GraphReferenceException>(failure);
-        Assert.Equal(
-            0,
-            await context
-                .Set<FixedWindow>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(0, windowCount);
     }
 
     private static GraphEdgeMutation<long, long, long> Edge(

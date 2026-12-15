@@ -2,6 +2,10 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphObservedRelationTests
 {
+    private static readonly long[] s_expectedCodecCounts = [2, 2, 0, 0, 1, 1, 0];
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Counts native CI aliases separately and transports the original converted fields unchanged.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -13,75 +17,7 @@ public sealed partial class GraphObservedRelationTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                model
-                    .HasCharSet("utf8mb4")
-                    .UseCollation("utf8mb4_unicode_ci");
-
-                var nodes = model
-                    .Entity<ObservedCodecNode>()
-                    .ToTable("ObservedCodecNodes")
-                    .UseStorageEngine("InnoDB");
-
-                nodes.HasKey(row => row.Physical);
-                nodes
-                    .Property(row => row.Physical)
-                    .HasMaxLength(32)
-                    .UseCollation("utf8mb4_bin");
-
-                nodes
-                    .Property(row => row.Canonical)
-                    .HasConversion(
-                        value => "native:" + value.Value,
-                        value => new NativeCode(value.Substring(7)))
-                    .HasMaxLength(64)
-                    .UseCollation("utf8mb4_unicode_ci");
-
-                nodes.HasAlternateKey(row => row.AltA);
-                nodes.HasAlternateKey(row => row.AltB);
-                var edges = model
-                    .Entity<ObservedCodecEdge>()
-                    .ToTable("ObservedCodecEdges")
-                    .UseStorageEngine("InnoDB");
-
-                edges.HasKey(row => row.Id);
-                edges
-                    .Property(row => row.Id)
-                    .ValueGeneratedNever();
-
-                edges
-                    .HasOne(row => row.From)
-                    .WithMany()
-                    .HasPrincipalKey(row => row.AltA)
-                    .HasForeignKey(row => row.Endpoint)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                edges
-                    .HasOne(row => row.To)
-                    .WithMany()
-                    .HasPrincipalKey(row => row.AltB)
-                    .HasForeignKey(row => row.Endpoint)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                model.HasGraph<ObservedCodecGraph>(graph =>
-                {
-                    graph
-                        .IsUndirected()
-                        .FixedInstance(7L);
-
-                    graph.HostNodes<ObservedCodecNode>(node => node
-                        .HasNodeKey(row => row.Canonical)
-                        .WhereSource(row => row.Physical == "first"));
-
-                    graph.Edges<ObservedCodecEdge>(edge => edge
-                        .HasSourceReference(row => row.From)
-                        .HasTargetReference(row => row.To)
-                        .PrivateProofs(proof => proof
-                            .Version()
-                            .ToTable("ObservedCodecProofs")));
-                });
-            },
+            ConfigureObservedCodec,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -177,16 +113,7 @@ public sealed partial class GraphObservedRelationTests
             ];
 
             var actualOwners = features.PageQuery(owner);
-            var actualOwner = Expression.Parameter(actualOwners.ElementType, "observedCodecOwner");
-            var sameCanonical = Expression.Equal(
-                GraphRelationalProjection.Property(row, canonical.Carrier),
-                GraphRelationalProjection.Parameter(new NativeCode("alpha"), typeof(NativeCode)));
-
-            var participation = Expression.Lambda(
-                MySqlGraphSourceQuery.Any(
-                    actualOwners,
-                    Expression.Lambda(sameCanonical, actualOwner)),
-                row);
+            var participation = CanonicalParticipation(actualOwners, row, canonical);
 
             using (var cursor = MySqlGraphObservedCursor.Open(
                 relation,
@@ -297,18 +224,7 @@ public sealed partial class GraphObservedRelationTests
         }
 
         // Assert
-        Assert.Equal(
-            new long[]
-            {
-                2,
-                2,
-                0,
-                0,
-                1,
-                1,
-                0,
-            },
-            counts);
+        Assert.Equal(s_expectedCodecCounts, counts);
 
         Assert.Equal(GraphSourceKind.HostNode, observedKind);
         Assert.Equal(1, admittedCount);
@@ -335,5 +251,91 @@ public sealed partial class GraphObservedRelationTests
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
+    }
+
+    private static void ConfigureObservedCodec(
+        ModelBuilder model
+    )
+    {
+        model
+            .HasCharSet("utf8mb4")
+            .UseCollation("utf8mb4_unicode_ci");
+
+        var nodes = model
+            .Entity<ObservedCodecNode>()
+            .ToTable("ObservedCodecNodes")
+            .UseStorageEngine("InnoDB");
+
+        nodes.HasKey(row => row.Physical);
+        nodes
+            .Property(row => row.Physical)
+            .HasMaxLength(32)
+            .UseCollation("utf8mb4_bin");
+
+        nodes
+            .Property(row => row.Canonical)
+            .HasConversion(value => "native:" + value.Value, value => new NativeCode(value.Substring(7)))
+            .HasMaxLength(64)
+            .UseCollation("utf8mb4_unicode_ci");
+
+        nodes.HasAlternateKey(row => row.AltA);
+        nodes.HasAlternateKey(row => row.AltB);
+        var edges = model
+            .Entity<ObservedCodecEdge>()
+            .ToTable("ObservedCodecEdges")
+            .UseStorageEngine("InnoDB");
+
+        edges.HasKey(row => row.Id);
+        edges
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        edges
+            .HasOne(row => row.From)
+            .WithMany()
+            .HasPrincipalKey(row => row.AltA)
+            .HasForeignKey(row => row.Endpoint)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        edges
+            .HasOne(row => row.To)
+            .WithMany()
+            .HasPrincipalKey(row => row.AltB)
+            .HasForeignKey(row => row.Endpoint)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.HasGraph<ObservedCodecGraph>(graph =>
+        {
+            graph
+                .IsUndirected()
+                .FixedInstance(7L);
+
+            graph.HostNodes<ObservedCodecNode>(node => node
+                .HasNodeKey(row => row.Canonical)
+                .WhereSource(row => row.Physical == "first"));
+
+            graph.Edges<ObservedCodecEdge>(edge => edge
+                .HasSourceReference(row => row.From)
+                .HasTargetReference(row => row.To)
+                .PrivateProofs(proof => proof
+                    .Version()
+                    .ToTable("ObservedCodecProofs")));
+        });
+    }
+
+    private static LambdaExpression CanonicalParticipation(
+        IQueryable actualOwners,
+        ParameterExpression row,
+        GraphWorksetDescriptor.AddressField canonical
+    )
+    {
+        var actualOwner = Expression.Parameter(actualOwners.ElementType, "observedCodecOwner");
+        var sameCanonical = Expression.Equal(
+            GraphRelationalProjection.Property(row, canonical.Carrier),
+            GraphRelationalProjection.Parameter(new NativeCode("alpha"), typeof(NativeCode)));
+
+        return Expression.Lambda(
+            MySqlGraphSourceQuery.Any(actualOwners, Expression.Lambda(sameCanonical, actualOwner)),
+            row);
     }
 }

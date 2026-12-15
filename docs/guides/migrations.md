@@ -200,9 +200,15 @@ model definitions. Only one mapping may reserve the journal in a database.
 
 ### Guarded journal integration
 
-Graph.MySql includes the [optional adapter](../../integrations/README.md).
-With SafeMigrations.MySql 10.8.0, keep both normal registrations in the
-options shared by the application and EF tools. Either order works.
+Graph.MySql ships an optional companion assembly for the published
+[SafeMigrations MySQL adapter 10.8.0](https://www.nuget.org/packages/Doka.EntityFrameworkCore.SafeMigrations.MySql/10.8.0)
+inside its existing NuGet package. No extra Graph package, project reference or
+registration is required. PostgreSQL, SQLite and SQL Server use
+transaction-local images for eligible operations and do not install the MySQL
+trigger group.
+
+Use the same options in the application and the EF tooling project. With
+SafeMigrations.MySql 10.8.0, keep both normal registrations; either order works.
 
 ```csharp
 options.UseMySql(connectionString, serverVersion, static mysql => mysql.UseGraphs());
@@ -212,16 +218,52 @@ options.UseMySqlSafeMigrations();
 A context without the SafeMigrations registration continues to use ordinary
 EF migrations, even when the same application also hosts guarded contexts.
 
-Keep `PreferChangeJournal()` on the graph mapping. The companion emits one
-typed operation per installation or removal. It checks the owner, tables,
-indexes and trigger definitions before accepting an existing installation.
-Use the runtime migrator under exclusive schema maintenance. Remove a plain
-EF installation through its original owner before changing migration engines.
+NuGet selects the assembly through Graph.MySql's buildTransitive import
+when the resolved compile assets include a stable SafeMigrations.MySql
+version from 10.8.0 up to, but excluding, 11.0.0. The tested version is
+10.8.0. Keep the import and the provider's design-time assets enabled in
+the migration and startup projects. Generated guarded migrations also
+require the adapter at runtime.
+
+Graph resolves a single known type by reflection once per loaded provider
+assembly. It caches the stateless handler or its absence. A context uses
+typed operations only when its options include the MySQL SafeMigrations
+registration. A shared service provider alone cannot enable them. Missing
+runner services for a guarded context cause an error. Recheck the options
+assembly and runner contract when upgrading SafeMigrations.
+
+Ordinary EF hosts do not acquire a SafeMigrations dependency. The .NET 10
+package tests cover separate startup and migration projects and untrimmed
+single-file publishing on macOS Arm64. Trimming and Native AOT are not qualified.
+
+The graph definition still selects `PreferChangeJournal()` once.
+`UseMariaDbChangeJournal()` still requires MariaDB. Only the engine-specific
+journal revision can run against its corresponding server.
+
+The adapter produces a typed operation per complete installation or removal.
+Generated migrations preserve the versioned coordinates and graph owner.
+SafeMigrations binds the handler version and command fingerprint. No custom
+SQL operation is accepted. A database may have only one journal owner.
+
+Run migrations under exclusive schema maintenance with full visibility of
+tables, indexes, constraints and triggers. Commands may commit independently.
+The planner checks prerequisites after preceding host DDL. It compares all
+nine trigger bodies, the private table owner digests, the domain and index
+definitions and the host reference checks. A partial, modified or foreign
+installation blocks the transition. Inspect the catalog and restore a known
+complete state under maintenance before retrying. Never edit migration history
+to claim successful deployment.
+
+The ownership marker is present only on tables created through this adapter.
+An installation previously managed by plain EF is intentionally rejected.
+Retire it through its original owner before switching migration mechanisms.
+Use the runtime migrator for guarded operations. A plain SQL script cannot
+perform the required client-side catalog inspection.
 
 Without the companion, SafeMigrations rejects journal `SqlOperation` during
 scaffolding in either registration order. Never remove the rejected operations
 from a migration. See the [guard tests](../../tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests/Integration/GraphSafeJournalMigrationTests.cs)
-and [typed migration tests](../../tests/integrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests).
+and [typed migration tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests).
 
 ## Optional SafeMigrations composition
 

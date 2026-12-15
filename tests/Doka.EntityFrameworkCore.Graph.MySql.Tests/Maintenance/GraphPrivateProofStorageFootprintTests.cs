@@ -59,43 +59,15 @@ public sealed class GraphPrivateProofStorageFootprintTests
         var binding = GraphPrivateProofSchema.Bind(definition.Descriptor, null);
         Assert.Empty(binding.Source.Metadata.GetForeignKeys());
         Assert.Empty(
-            definition.Descriptor.StorageChecks.Single(check =>
-                    check.EntityName == binding.Source.Metadata.Name)
+            definition.Descriptor.StorageChecks.Single(check => check.EntityName == binding.Source.Metadata.Name)
                 .Sql);
 
-        var store = StoreObjectIdentifier.Table(
-            binding.Source.Metadata.GetTableName()!,
-            binding.Source.Metadata.GetSchema());
-
-        var helper = context.GetService<ISqlGenerationHelper>();
-        var table = helper.DelimitIdentifier(store.Name, store.Schema);
         var graph = binding.Address.Single();
-        var column = helper.DelimitIdentifier(graph.GetColumnName(store)!);
+        var alteration = UnexpectedShapeSql(shape, binding, context.GetService<ISqlGenerationHelper>());
 
-        if (shape is "unexpected-check")
+        if (alteration is not null)
         {
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                $$"""ALTER TABLE {{table}} ADD CONSTRAINT `UnexpectedPrivateCheck` CHECK ({{column}}>=0)""",
-                cancellationToken);
-        }
-        else if (shape is "unexpected-fk")
-        {
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                $$"""
-                ALTER TABLE {{table}} ADD CONSTRAINT `UnexpectedPrivateOwner` FOREIGN KEY ({{column}})
-                REFERENCES `EmptyScopeOwners` (`Id`)
-                """,
-                cancellationToken);
-        }
-        else if (shape is "missing-column")
-        {
-            var version = binding.Components.Single(property => property.Name == "PrivateVersion");
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                $$"""ALTER TABLE {{table}} DROP COLUMN {{helper.DelimitIdentifier(version.GetColumnName(store)!)}}""",
-                cancellationToken);
+            await MaintenanceFixture.ExecuteAsync(context, alteration, cancellationToken);
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(
@@ -138,35 +110,7 @@ public sealed class GraphPrivateProofStorageFootprintTests
         if (shape is "empty")
         {
             Assert.Null(failure);
-            Assert.Single(
-                database.Probe.Commands,
-                command => command.Sql.Contains(
-                    "information_schema.TABLE_CONSTRAINTS",
-                    StringComparison.Ordinal));
-
-            Assert.DoesNotContain(
-                database.Probe.Commands,
-                command => command.Sql.Contains(
-                    "information_schema.REFERENTIAL_CONSTRAINTS",
-                    StringComparison.Ordinal));
-
-            Assert.DoesNotContain(
-                database.Probe.Commands,
-                command => command.Sql.Contains(
-                    "information_schema.CHECK_CONSTRAINTS",
-                    StringComparison.Ordinal));
-
-            Assert.DoesNotContain(
-                database.Probe.Commands,
-                command => command.Sql.StartsWith(
-                    "SELECT COLUMN_NAME FROM information_schema.COLUMNS",
-                    StringComparison.Ordinal));
-
-            Assert.Contains(
-                database.Probe.Commands,
-                command => command.Sql.StartsWith(
-                    "SELECT r.positionId, c.COLUMN_TYPE",
-                    StringComparison.Ordinal));
+            AssertCompleteInventoryCommands(database.Probe.Commands);
         }
         else
         {
@@ -179,8 +123,7 @@ public sealed class GraphPrivateProofStorageFootprintTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
+            command => command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
                 || command.Sql.StartsWith("UPDATE ", StringComparison.Ordinal)
                 || command.Sql.StartsWith("DELETE ", StringComparison.Ordinal));
 
@@ -188,6 +131,70 @@ public sealed class GraphPrivateProofStorageFootprintTests
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
+    }
+
+    private static string? UnexpectedShapeSql(
+        string shape,
+        GraphPrivateProofSchema.Binding binding,
+        ISqlGenerationHelper helper
+    )
+    {
+        var store = StoreObjectIdentifier.Table(
+            binding.Source.Metadata.GetTableName()!,
+            binding.Source.Metadata.GetSchema());
+
+        var table = helper.DelimitIdentifier(store.Name, store.Schema);
+        var column = helper.DelimitIdentifier(
+            binding
+                .Address
+                .Single()
+                .GetColumnName(store)!);
+
+        if (shape is "missing-column")
+        {
+            var version = binding.Components.Single(property => property.Name == "PrivateVersion");
+            var versionColumn = helper.DelimitIdentifier(version.GetColumnName(store)!);
+
+            return $$"""ALTER TABLE {{table}} DROP COLUMN {{versionColumn}}""";
+        }
+
+        return shape switch
+        {
+            "unexpected-check" =>
+                $$"""ALTER TABLE {{table}} ADD CONSTRAINT `UnexpectedPrivateCheck` CHECK ({{column}}>=0)""",
+            "unexpected-fk" => $$"""
+                ALTER TABLE {{table}} ADD CONSTRAINT `UnexpectedPrivateOwner` FOREIGN KEY ({{column}})
+                REFERENCES `EmptyScopeOwners` (`Id`)
+                """,
+            _ => null,
+        };
+    }
+
+    private static void AssertCompleteInventoryCommands(
+        IReadOnlyList<NativeCommandObservation> commands
+    )
+    {
+        Assert.Single(
+            commands,
+            command => command.Sql.Contains("information_schema.TABLE_CONSTRAINTS", StringComparison.Ordinal));
+
+        Assert.DoesNotContain(
+            commands,
+            command => command.Sql.Contains("information_schema.REFERENTIAL_CONSTRAINTS", StringComparison.Ordinal));
+
+        Assert.DoesNotContain(
+            commands,
+            command => command.Sql.Contains("information_schema.CHECK_CONSTRAINTS", StringComparison.Ordinal));
+
+        Assert.DoesNotContain(
+            commands,
+            command => command.Sql.StartsWith(
+                "SELECT COLUMN_NAME FROM information_schema.COLUMNS",
+                StringComparison.Ordinal));
+
+        Assert.Contains(
+            commands,
+            command => command.Sql.StartsWith("SELECT r.positionId, c.COLUMN_TYPE", StringComparison.Ordinal));
     }
 
     private static void Configure(

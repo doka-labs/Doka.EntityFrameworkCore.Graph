@@ -80,8 +80,7 @@ public sealed class GraphFeatureOwnerIndexTests
                 exception,
                 duration,
             },
-            entity =>
-                Assert.DoesNotContain(entity.GetProperties(), property => property.IsShadowProperty()));
+            entity => Assert.DoesNotContain(entity.GetProperties(), property => property.IsShadowProperty()));
 
         if (scoped)
         {
@@ -95,32 +94,41 @@ public sealed class GraphFeatureOwnerIndexTests
         }
         else
         {
-            Assert.Contains(
-                GraphSchemaIntegrityObligation.NativeRelationshipIntegrity,
-                descriptor.IntegrityObligations);
-
-            Assert.All(
-                new[] { rule, window, exception, duration },
-                entity =>
-                {
-                    Assert.Null(entity.FindProperty("Graph"));
-                    Assert.Null(entity.FindProperty("Tenant"));
-                    Assert.Empty(entity.GetForeignKeys());
-                });
-
-            Assert.DoesNotContain(
-                rule.GetKeys(),
-                key => Names(key.Properties)
-                    .SequenceEqual(s_namesId));
-
-            Assert.DoesNotContain(
-                rule.GetIndexes(),
-                index => index.IsUnique
-                    && Names(index.Properties)
-                        .SequenceEqual(s_namesId));
+            AssertUnscopedOwners(descriptor, rule, window, exception, duration);
         }
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void AssertUnscopedOwners(
+        GraphModelDescriptor descriptor,
+        IEntityType rule,
+        IEntityType window,
+        IEntityType exception,
+        IEntityType duration
+    )
+    {
+        Assert.Contains(GraphSchemaIntegrityObligation.NativeRelationshipIntegrity, descriptor.IntegrityObligations);
+
+        Assert.All(
+            new[] { rule, window, exception, duration },
+            entity =>
+            {
+                Assert.Null(entity.FindProperty("Graph"));
+                Assert.Null(entity.FindProperty("Tenant"));
+                Assert.Empty(entity.GetForeignKeys());
+            });
+
+        Assert.DoesNotContain(
+            rule.GetKeys(),
+            key => Names(key.Properties)
+                .SequenceEqual(s_namesId));
+
+        Assert.DoesNotContain(
+            rule.GetIndexes(),
+            index => index.IsUnique
+                && Names(index.Properties)
+                    .SequenceEqual(s_namesId));
     }
 
     /// <summary>Uses actual principal and storage endpoint paths for a joined simple owner.</summary>
@@ -155,8 +163,7 @@ public sealed class GraphFeatureOwnerIndexTests
         Assert.False(edge.FindProperty("PublicId")!.IsShadowProperty());
         Assert.DoesNotContain(
             edge.GetProperties(),
-            property =>
-                property.Name is "GraphId" || property.IsShadowProperty());
+            property => property.Name is "GraphId" || property.IsShadowProperty());
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

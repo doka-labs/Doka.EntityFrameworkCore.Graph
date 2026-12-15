@@ -24,8 +24,9 @@ public sealed class PublicGraphKindConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = database.CreateContext<KindContext>(options => new KindContext(options));
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<UndirectedGraph>()
@@ -40,8 +41,10 @@ public sealed class PublicGraphKindConsumerTests
             new EdgeInput<long>(1, 2, EdgeKind.Undirected),
             cancellationToken);
 
-        var reversed =
-            await writer.AddNamedEdgeAsync(11L, new EdgeInput<long>(2, 1, EdgeKind.Undirected), cancellationToken);
+        var reversed = await writer.AddNamedEdgeAsync(
+            11L,
+            new EdgeInput<long>(2, 1, EdgeKind.Undirected),
+            cancellationToken);
 
         var conflict = await Record.ExceptionAsync(() => writer.AddNamedEdgeAsync(
             11L,
@@ -93,8 +96,9 @@ public sealed class PublicGraphKindConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = database.CreateContext<KindContext>(options => new KindContext(options));
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<MixedGraph>()
@@ -105,14 +109,7 @@ public sealed class PublicGraphKindConsumerTests
 
         // Act
         var batch = await writer
-            .AddNamedEdges(
-                new[]
-                {
-                    new NamedEdgeInput<long, long>(11, new EdgeInput<long>(1, 2, EdgeKind.Directed)),
-                    new NamedEdgeInput<long, long>(12, new EdgeInput<long>(2, 1, EdgeKind.Directed)),
-                    new NamedEdgeInput<long, long>(13, new EdgeInput<long>(1, 2, EdgeKind.Undirected)),
-                    new NamedEdgeInput<long, long>(14, new EdgeInput<long>(1, 2, EdgeKind.Directed)),
-                })
+            .AddNamedEdges(MixedParallelInputs())
             .ExecuteAsync(cancellationToken);
 
         var before = await graph.Edges.ToListAsync(cancellationToken);
@@ -188,6 +185,14 @@ public sealed class PublicGraphKindConsumerTests
         Assert.Empty(host.ChangeTracker.Entries());
     }
 
+    private static NamedEdgeInput<long, long>[] MixedParallelInputs() =>
+    [
+        new(11, new EdgeInput<long>(1, 2, EdgeKind.Directed)),
+        new(12, new EdgeInput<long>(2, 1, EdgeKind.Directed)),
+        new(13, new EdgeInput<long>(1, 2, EdgeKind.Undirected)),
+        new(14, new EdgeInput<long>(1, 2, EdgeKind.Directed)),
+    ];
+
     private static async Task SeedAsync(
         KindContext host,
         CancellationToken cancellationToken
@@ -212,8 +217,7 @@ public sealed class PublicGraphKindConsumerTests
     {
         public KindContext(
             DbContextOptions<KindContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         /// <summary>Gets the shared authoritative node population.</summary>
         public DbSet<KindNode> Nodes => Set<KindNode>();

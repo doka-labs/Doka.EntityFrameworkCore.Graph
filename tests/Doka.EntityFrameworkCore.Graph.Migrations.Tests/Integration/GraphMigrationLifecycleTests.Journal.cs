@@ -27,19 +27,20 @@ public sealed partial class GraphMigrationLifecycleTests
         var before = await database.ReadCatalogAsync(cancellationToken);
 
         // Act
-        // WHY: The assertion awaits scaffolding before the database leaves this test's scope.
-        // ReSharper disable once AccessToDisposedClosure
         var error = await Assert.ThrowsAsync<GraphMappingException>(() => database.ScaffoldAsync(
             GraphMigrationStage.Journal,
             "UnsupportedJournal",
             null,
             cancellationToken));
 
+        var catalogAfterRejection = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterRejection = await database.ReadHistoryAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphMappingFailureReason.NativeFacetUnsupported, error.Reason);
         Assert.Contains("MariaDB", error.Message, StringComparison.Ordinal);
-        Assert.Equal(before, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Empty(await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(before, catalogAfterRejection);
+        Assert.Empty(historyAfterRejection);
     }
 
     /// <summary>Runs the same host transaction, edge deletion, delta and rollback on each adapter.</summary>
@@ -99,6 +100,8 @@ public sealed partial class GraphMigrationLifecycleTests
             await transaction.RollbackAsync(CancellationToken.None);
         }
 
+        var dataAfterRollback = await database.ReadDataAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphMigrationTargets.IsMySql(target), writer.HasMappedChangeJournal);
         Assert.Equal(1, directCount);
@@ -107,7 +110,7 @@ public sealed partial class GraphMigrationLifecycleTests
 
         Assert.Equal(10L, change.Source.Key);
         Assert.Equal(20L, change.Target.Key);
-        Assert.Equal(before, await database.ReadDataAsync(cancellationToken));
+        Assert.Equal(before, dataAfterRollback);
     }
 
     /// <summary>Proves the preferred path actually enters capture on a qualified MySQL server.</summary>
@@ -132,10 +135,13 @@ public sealed partial class GraphMigrationLifecycleTests
         // Act
         var captured = await JournalMigrationEvidence.CaptureCountAsync(database, chain, cancellationToken);
         await database.MigrateAsync(chain, cancellationToken, "0");
+        var remainingJournalObjects = await JournalMigrationEvidence.JournalObjectCountAsync(
+            database,
+            cancellationToken);
 
         // Assert
         Assert.Equal(1, captured);
-        Assert.Equal(0, await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken));
+        Assert.Equal(0, remainingJournalObjects);
     }
 
     /// <summary>Installs the journal after its host tables and proves runtime activation inside the callback.</summary>
@@ -161,11 +167,12 @@ public sealed partial class GraphMigrationLifecycleTests
         var captured = await JournalMigrationEvidence.CaptureCountAsync(database, chain, cancellationToken);
         await database.MigrateAsync(chain, cancellationToken, Migration.InitialDatabase);
         var retired = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
+        var historyAfterRollback = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, captured);
         Assert.Equal(0, retired);
-        Assert.Empty(await database.ReadHistoryAsync(cancellationToken));
+        Assert.Empty(historyAfterRollback);
     }
 
     /// <summary>Keeps an installed journal stable when a subsequent scaffold has no model changes.</summary>
@@ -195,12 +202,17 @@ public sealed partial class GraphMigrationLifecycleTests
 
         await using var context = database.CreateContext(unchanged.Stage, unchanged.Assembly);
         var empty = unchanged.GetMigration(context, 1);
+        var installedJournalObjects = await JournalMigrationEvidence.JournalObjectCountAsync(
+            database,
+            cancellationToken);
+
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
-        Assert.Equal(11, await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken));
+        Assert.Equal(11, installedJournalObjects);
         Assert.Empty(empty.UpOperations);
         Assert.Empty(empty.DownOperations);
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.False(hasPendingModelChanges);
     }
 
     /// <summary>Preserves host rows when only the journal switch changes in a populated graph.</summary>
@@ -244,14 +256,16 @@ public sealed partial class GraphMigrationLifecycleTests
         var restored = await JournalMigrationEvidence.CaptureCountAsync(database, enabled, cancellationToken);
         await database.MigrateAsync(enabled, cancellationToken, baseline.MigrationIds[^1]);
         var original = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
+        var dataAfterRollback = await database.ReadDataAsync(cancellationToken);
+        var historyAfterRollback = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
         Assert.Equal(11, installed);
         Assert.Equal(0, retired);
         Assert.Equal(1, restored);
         Assert.Equal(0, original);
-        Assert.Equal(before, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(baseline.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(before, dataAfterRollback);
+        Assert.Equal(baseline.MigrationIds, historyAfterRollback);
     }
 
     /// <summary>Rebinds the triggers to physical columns on both sides of a column rename.</summary>
@@ -285,11 +299,12 @@ public sealed partial class GraphMigrationLifecycleTests
         var upgraded = await JournalMigrationEvidence.CaptureCountAsync(database, renamed, cancellationToken);
         await database.MigrateAsync(renamed, cancellationToken, baseline.MigrationIds[^1]);
         var downgraded = await JournalMigrationEvidence.CaptureCountAsync(database, baseline, cancellationToken);
+        var dataAfterDowngrade = await database.ReadDataAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, upgraded);
         Assert.Equal(1, downgraded);
-        Assert.Equal(before, await database.ReadDataAsync(cancellationToken));
+        Assert.Equal(before, dataAfterDowngrade);
     }
 
     /// <summary>Replaces triggers at stable coordinates and restores the original bodies on Down.</summary>
@@ -325,6 +340,7 @@ public sealed partial class GraphMigrationLifecycleTests
         var captured = await JournalMigrationEvidence.CaptureCountAsync(database, current, cancellationToken);
         await database.MigrateAsync(current, cancellationToken, baseline.MigrationIds[^1]);
         var restored = await TriggerBodiesAsync(database, cancellationToken);
+        var dataAfterRestore = await database.ReadDataAsync(cancellationToken);
 
         // Assert
         Assert.Equal(9, original.Count);
@@ -332,7 +348,7 @@ public sealed partial class GraphMigrationLifecycleTests
         Assert.NotEqual(original, upgraded);
         Assert.Equal(1, captured);
         Assert.Equal(original, restored);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
+        Assert.Equal(data, dataAfterRestore);
     }
 
     private static async Task<List<string>> TriggerBodiesAsync(

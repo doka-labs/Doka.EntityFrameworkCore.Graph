@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencyHostSaveTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A concurrent Host update respects a local removal under compatible shared header locks.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -19,10 +21,8 @@ public sealed partial class GraphAdjacencyHostSaveTests
             options,
             pooling: false,
             reset: true,
-            configureServices: static services =>
-                services.Replace(
-                    ServiceDescriptor.Singleton<
-                        IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
+            configureServices: static services => services.Replace(
+                ServiceDescriptor.Singleton<IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
 
         await using var audit = new WriterReadBasisContext(options.Options, WriterReadFilterProfile.Flat)
         {
@@ -64,11 +64,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
                 .Edge(1L, 2L)
                 .RemoveAsync(cancellationToken);
 
-            // WHY: The awaited mutation or Host-save operation finishes its callback before this context is disposed.
-            // ReSharper disable once AccessToDisposedClosure
-            pending = host.SaveGraphHostChangesAsync(
-                host.SaveChangesAsync,
-                watchdog.Token);
+            pending = host.SaveGraphHostChangesAsync(host.SaveChangesAsync, watchdog.Token);
 
             blocked = await WriterReadBasisFixture.WaitForLockAsync(audit, pending, waiter, holder, watchdog.Token);
             await writerTransaction.CommitAsync(cancellationToken);
@@ -86,8 +82,10 @@ public sealed partial class GraphAdjacencyHostSaveTests
 
         await using var oracle = database.CreateContext();
         await oracle.Database.OpenConnectionAsync(cancellationToken);
-        var originals =
-            await MaintenanceFixture.ScalarAsync(oracle, "SELECT COUNT(*) FROM `NativeEdges`", cancellationToken);
+        var originals = await MaintenanceFixture.ScalarAsync(
+            oracle,
+            "SELECT COUNT(*) FROM `NativeEdges`",
+            cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(
             oracle,

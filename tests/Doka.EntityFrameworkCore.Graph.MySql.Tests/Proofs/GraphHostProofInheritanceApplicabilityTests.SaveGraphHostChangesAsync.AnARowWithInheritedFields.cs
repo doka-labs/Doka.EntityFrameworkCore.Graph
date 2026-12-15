@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostProofInheritanceApplicabilityTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// An A-only update must not require the independent B stamp merely because fields are inherited.
     /// </summary>
@@ -22,8 +24,9 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
 
         await using var context = database.CreateContext();
         await SeedTphAsync(context, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var row = await context
             .Set<SourceA>()
@@ -56,9 +59,6 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             {
                 calls++;
 
-                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
@@ -133,6 +133,8 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A deliberately writable discriminator must account for both original and proposed subtypes.</summary>
     [Theory]
     [MemberData(nameof(Transitions))]
@@ -152,8 +154,9 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
 
         await using var context = database.CreateContext();
         await SeedTphAsync(context, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var row = await context
             .Set<SourceA>()
@@ -200,9 +203,6 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             {
                 calls++;
 
-                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
@@ -279,6 +279,8 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Known A insertion/deletion must not advance the independent disjoint B population.</summary>
     [Theory]
     [MemberData(nameof(Changes))]
@@ -298,8 +300,9 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
 
         await using var context = database.CreateContext();
         await SeedTphAsync(context, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var owner = await context
             .Set<OwnerA>()
@@ -337,9 +340,6 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             {
                 calls++;
 
-                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;

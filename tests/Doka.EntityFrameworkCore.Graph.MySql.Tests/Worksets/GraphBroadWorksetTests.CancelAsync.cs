@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphBroadWorksetTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves native duplicate proofs and cleanup at budget or cancellation boundaries.</summary>
     /// <param name="target">The native database target.</param>
     /// <param name="installed">Whether worksets use explicitly installed tables.</param>
@@ -74,8 +76,8 @@ public sealed partial class GraphBroadWorksetTests
         else
         {
             duplicate = await workset.AddNextBatchAsync(new[] { values.StartAlias }, cancellationToken);
-            failure = await Record.ExceptionAsync(async () =>
-                await workset.AddNextBatchAsync(new[] { values.Middle }, cancellationToken));
+            failure = await Record.ExceptionAsync(async ()
+                => await workset.AddNextBatchAsync(new[] { values.Middle }, cancellationToken));
         }
 
         var beforeCleanup = database.Probe.Commands;
@@ -109,10 +111,7 @@ public sealed partial class GraphBroadWorksetTests
             beforeCleanup,
 
             // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"^\s*(INSERT|UPDATE|DELETE)\b",
-                RegexOptions.IgnoreCase));
+            command => Regex.IsMatch(command.Sql, @"^\s*(INSERT|UPDATE|DELETE)\b", RegexOptions.IgnoreCase));
 
         Assert.Equal(0, remaining);
         Assert.Equal(0, execution.RetainedRecords);

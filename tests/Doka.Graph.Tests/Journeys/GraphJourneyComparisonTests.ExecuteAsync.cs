@@ -11,6 +11,9 @@ public sealed partial class GraphJourneyComparisonTests
     [InlineData(1, (int)GraphJourneyReduction.All)]
     [InlineData(2, (int)GraphJourneyReduction.All)]
     [InlineData(3, (int)GraphJourneyReduction.All)]
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     public async Task ExecuteAsync_ActualReferenceAndReducedOwners_MatchTheOracleWithoutAUniversalWinnerThreshold(
         int control,
         int reductionValue
@@ -19,20 +22,7 @@ public sealed partial class GraphJourneyComparisonTests
         // Arrange
         var reduction = (GraphJourneyReduction)reductionValue;
         var graph = Fixture(control);
-        var request = new GraphJourneyRequest(
-            Utc(0),
-            GraphJourneyStartMode.AtOrAfter,
-            control == 3
-                ? GraphJourneyWaitMode.Forbidden
-                : GraphJourneyWaitMode.Allowed,
-            control is 0 or 3
-                ? GraphJourneyObjective.Fastest
-                : GraphJourneyObjective.EarliestArrival,
-            maximumTotalWait: control == 0
-                ? TimeSpan.FromTicks(4)
-                : null,
-            latestFirstDeparture: Utc(5));
-
+        var request = ComparisonRequest(control);
         var expected = GraphJourneyOracle.Solve(graph, "S", "T", request);
         var referenceIo = new GraphJourneyFootprintFixtures.Recorder();
         var reducedIo = new GraphJourneyFootprintFixtures.Recorder();
@@ -87,8 +77,6 @@ public sealed partial class GraphJourneyComparisonTests
         var referenceReport = referenceIo.Capture();
         var reducedReport = reducedIo.Capture();
         var plainReport = unobservedIo.Capture();
-
-        // Assert
         Write(
             "observed-reference-None",
             control,
@@ -96,12 +84,7 @@ public sealed partial class GraphJourneyComparisonTests
             referenceCounters,
             referenceReport,
             input,
-            new
-            {
-                outcome = first.Outcome.ToString(),
-                first.IsOptimal,
-                witness = GraphJourneyFootprintTests.WitnessData(first.Journey),
-            });
+            OutcomeData(first));
 
         Write(
             "observed-" + reduction,
@@ -110,12 +93,7 @@ public sealed partial class GraphJourneyComparisonTests
             reducedCounters,
             reducedReport,
             input,
-            new
-            {
-                outcome = second.Outcome.ToString(),
-                second.IsOptimal,
-                witness = GraphJourneyFootprintTests.WitnessData(second.Journey),
-            });
+            OutcomeData(second));
 
         Write(
             "unobserved-All",
@@ -124,13 +102,9 @@ public sealed partial class GraphJourneyComparisonTests
             unobservedCounters,
             plainReport,
             input,
-            new
-            {
-                outcome = plain.Outcome.ToString(),
-                plain.IsOptimal,
-                witness = GraphJourneyFootprintTests.WitnessData(plain.Journey),
-            });
+            OutcomeData(plain));
 
+        // Assert
         AssertObserved(reference, referenceCounters, referenceReport, GraphJourneyFootprintFixtures.Mode.ObservedNone);
         AssertObserved(reduced, reducedCounters, reducedReport, GraphJourneyFootprintFixtures.Mode.ObservedAll);
         AssertObserved(unobserved, unobservedCounters, plainReport, GraphJourneyFootprintFixtures.Mode.UnobservedAll);
@@ -159,4 +133,29 @@ public sealed partial class GraphJourneyComparisonTests
         Assert.Equal(second.Journey.Count, plain.Journey.Count);
         Assert.Null(unobservedCounters.Observations);
     }
+
+    private static GraphJourneyRequest ComparisonRequest(
+        int control
+    ) => new(
+        Utc(0),
+        GraphJourneyStartMode.AtOrAfter,
+        control == 3
+            ? GraphJourneyWaitMode.Forbidden
+            : GraphJourneyWaitMode.Allowed,
+        control is 0 or 3
+            ? GraphJourneyObjective.Fastest
+            : GraphJourneyObjective.EarliestArrival,
+        maximumTotalWait: control == 0
+            ? TimeSpan.FromTicks(4)
+            : null,
+        latestFirstDeparture: Utc(5));
+
+    private static object OutcomeData(
+        GraphJourneyResult<string, string, int> result
+    ) => new
+    {
+        outcome = result.Outcome.ToString(),
+        result.IsOptimal,
+        witness = GraphJourneyFootprintTests.WitnessData(result.Journey),
+    };
 }

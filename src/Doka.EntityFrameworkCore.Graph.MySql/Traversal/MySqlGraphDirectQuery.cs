@@ -254,9 +254,7 @@ internal sealed partial class MySqlGraphDirectQuery : IDisposable
         }
 
         return MySqlGraphSourceQuery
-            .Select<object?[]>(
-                root,
-                Expression.Lambda(Expression.NewArrayInit(typeof(object), reads), row))
+            .Select<object?[]>(root, Expression.Lambda(Expression.NewArrayInit(typeof(object), reads), row))
             .Take(ProbeLimit(maximum));
     }
 
@@ -322,51 +320,20 @@ internal sealed partial class MySqlGraphDirectQuery : IDisposable
             var layout = RawLayout.Create(source, fields, selected);
             var table = SingleTable(source);
             var metadata = (IEntityType)layout.Carriers[0].DeclaringType;
-            IQueryable raw;
-
             var covered = currentView?.CoversMembership() is true;
-
-            if (currentView is null)
-            {
-                var sql = Select(
-                    frame,
-                    table,
-                    fields
-                        .Select(field =>
-                            (field.Origin.GetColumnName(table)!, field.Carrier.Name))
-                        .Distinct());
-
-                raw = MySqlGraphSourceQuery.SqlRoot(frame.Lease.Context, metadata, sql, []);
-            }
-            else
-            {
-                List<MySqlGraphParameter> parameters = [];
-                var sql = currentView.CarrierSql(
-                    parameters,
-                    fields,
-                    covered
-                        ? ProbeLimit(maximum)
-                        : null);
-
-                raw = MySqlGraphSourceQuery.SqlRoot(
-                    frame.Lease.Context,
-                    metadata,
-                    sql,
-                    MySqlGraphSourceQuery.NativeParameters(frame.Lease, parameters));
-            }
+            var raw = CarrierRoot(
+                frame,
+                table,
+                metadata,
+                fields,
+                currentView,
+                covered,
+                maximum);
 
             var address = Expression.Parameter(raw.ElementType, "nativeAddress");
             if (!covered)
             {
-                var original = Expression.Parameter(ordinaryRoot.ElementType, "ordinarySource");
-                var match = Match(source, fields, original, address);
-                raw = MySqlGraphSourceQuery.Where(
-                    raw,
-                    Expression.Lambda(
-                        MySqlGraphSourceQuery.Any(
-                            ordinaryRoot,
-                            Expression.Lambda(match, original)),
-                        address));
+                raw = WithinOrdinaryRoot(raw, address, ordinaryRoot, source, fields);
             }
 
             var ordered = locator
@@ -399,6 +366,61 @@ internal sealed partial class MySqlGraphDirectQuery : IDisposable
 
             throw;
         }
+    }
+
+    /// <summary>Roots the native carrier rows in the plain table or in the bound current view.</summary>
+    private static IQueryable CarrierRoot(
+        MySqlGraphMutationScope frame,
+        StoreObjectIdentifier table,
+        IEntityType metadata,
+        GraphWorksetDescriptor.AddressField[] fields,
+        MySqlGraphWriterSourceQuery.BoundRoot.CurrentView? currentView,
+        bool covered,
+        int maximum
+    )
+    {
+        if (currentView is null)
+        {
+            var tableSql = Select(
+                frame,
+                table,
+                fields
+                    .Select(field => (field.Origin.GetColumnName(table)!, field.Carrier.Name))
+                    .Distinct());
+
+            return MySqlGraphSourceQuery.SqlRoot(frame.Lease.Context, metadata, tableSql, []);
+        }
+
+        List<MySqlGraphParameter> parameters = [];
+        var sql = currentView.CarrierSql(
+            parameters,
+            fields,
+            covered
+                ? ProbeLimit(maximum)
+                : null);
+
+        return MySqlGraphSourceQuery.SqlRoot(
+            frame.Lease.Context,
+            metadata,
+            sql,
+            MySqlGraphSourceQuery.NativeParameters(frame.Lease, parameters));
+    }
+
+    /// <summary>Keeps only native addresses that match a row of the ordinary source query.</summary>
+    private static IQueryable WithinOrdinaryRoot(
+        IQueryable raw,
+        ParameterExpression address,
+        IQueryable ordinaryRoot,
+        GraphSourceDescriptor source,
+        GraphWorksetDescriptor.AddressField[] fields
+    )
+    {
+        var original = Expression.Parameter(ordinaryRoot.ElementType, "ordinarySource");
+        var match = Match(source, fields, original, address);
+
+        return MySqlGraphSourceQuery.Where(
+            raw,
+            Expression.Lambda(MySqlGraphSourceQuery.Any(ordinaryRoot, Expression.Lambda(match, original)), address));
     }
 
     private static GraphQueryException Invalid(

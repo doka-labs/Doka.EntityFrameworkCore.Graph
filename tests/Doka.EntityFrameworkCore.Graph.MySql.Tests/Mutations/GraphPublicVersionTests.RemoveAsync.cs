@@ -26,8 +26,9 @@ public sealed partial class GraphPublicVersionTests
             cancellationToken);
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<VersionGraph>()
@@ -51,10 +52,9 @@ public sealed partial class GraphPublicVersionTests
 
         var afterEdgeChange = await writer.ReadVersionAsync(cancellationToken);
         await writer.Instance.EndUsingHostAsync(
-            async callbackCancellationToken =>
-                await host.Database.ExecuteSqlRawAsync(
-                    "UPDATE `VersionInstances` SET `Active` = 0 WHERE `Id` = 7",
-                    callbackCancellationToken),
+            async callbackCancellationToken => await host.Database.ExecuteSqlRawAsync(
+                "UPDATE `VersionInstances` SET `Active` = 0 WHERE `Id` = 7",
+                callbackCancellationToken),
             cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync(
@@ -74,6 +74,10 @@ public sealed partial class GraphPublicVersionTests
             .IfVersion(nodeBefore)
             .EnsureAsync(cancellationToken));
 
+        var nodeCount = await host
+            .Set<VersionNode>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(5L, initialized.InitializedOwners.Value);
         Assert.NotEqual(before.State.Version.Entity, before.State.Incarnation.Entity);
@@ -83,12 +87,7 @@ public sealed partial class GraphPublicVersionTests
         Assert.Equal(nodeBefore.State.Incarnation.Value, nodeAfter.State.Incarnation.Value);
         Assert.NotEqual(nodeBefore.State.InstanceIncarnation!.Value, nodeAfter.State.InstanceIncarnation!.Value);
         Assert.IsType<GraphMutationRejectedException>(stale);
-        Assert.Equal(
-            2,
-            await host
-                .Set<VersionNode>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(2, nodeCount);
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);

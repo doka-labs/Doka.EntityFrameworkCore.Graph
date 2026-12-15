@@ -43,37 +43,10 @@ public sealed partial class GraphCompactReferenceTests
             cancellationToken);
 
         var map = binding.Descriptor.Adjacency!.Tables.Single(table => table.Role == Role(original));
-        IReadOnlyList<GraphPropertyDescriptor> principal;
-        IReadOnlyList<GraphPropertyDescriptor> witness;
-
-        if (original)
-        {
-            var selected = binding.Descriptor.Adjacency.Originals.Single(candidate =>
-                candidate.SourcePaths.Contains(source.Path));
-
-            principal = selected.ScopedPrincipalTuple;
-            witness = selected.WitnessTuple;
-        }
-        else
-        {
-            var selected = binding.Descriptor.Adjacency.Endpoints.Single(candidate =>
-                candidate.Side is GraphAdjacencyEndpointSide.Node);
-
-            principal = selected.PrincipalTuple;
-            witness = selected.WitnessTuple;
-        }
-
-        var position = principal
-            .Select((property, index) => (property, index))
-            .Single(pair => pair.property.Name is nameof(NodeRow.Physical))
-            .index;
-
-        var property = witness[position].Metadata;
+        var property = PhysicalWitness(binding.Descriptor.Adjacency, source, original);
         var column = host
             .GetService<ISqlGenerationHelper>()
-            .DelimitIdentifier(
-                property.GetColumnName(
-                    StoreObjectIdentifier.Table(map.TableName, map.Schema))!);
+            .DelimitIdentifier(property.GetColumnName(StoreObjectIdentifier.Table(map.TableName, map.Schema))!);
 
         // Act
         var failure = await Record.ExceptionAsync(() => ExecuteAsync(
@@ -112,6 +85,38 @@ public sealed partial class GraphCompactReferenceTests
         Assert.Equal(id, native);
         Assert.True(facts.CompletionValidated);
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static IProperty PhysicalWitness(
+        GraphAdjacencyDescriptor adjacency,
+        GraphSourceDescriptor source,
+        bool original
+    )
+    {
+        IReadOnlyList<GraphPropertyDescriptor> principal;
+        IReadOnlyList<GraphPropertyDescriptor> witness;
+
+        if (original)
+        {
+            var selected = adjacency.Originals.Single(candidate => candidate.SourcePaths.Contains(source.Path));
+
+            principal = selected.ScopedPrincipalTuple;
+            witness = selected.WitnessTuple;
+        }
+        else
+        {
+            var selected = adjacency.Endpoints.Single(candidate => candidate.Side is GraphAdjacencyEndpointSide.Node);
+
+            principal = selected.PrincipalTuple;
+            witness = selected.WitnessTuple;
+        }
+
+        var position = principal
+            .Select((property, index) => (property, index))
+            .Single(pair => pair.property.Name is nameof(NodeRow.Physical))
+            .index;
+
+        return witness[position].Metadata;
     }
 
     [Theory]
@@ -155,11 +160,11 @@ public sealed partial class GraphCompactReferenceTests
             row,
             cancellationToken);
 
-        var other = binding.Descriptor.Adjacency!.Originals.Single(candidate =>
-            !candidate.SourcePaths.Contains(source.Path));
+        var other = binding.Descriptor.Adjacency!.Originals.Single(candidate
+            => !candidate.SourcePaths.Contains(source.Path));
 
-        var role = binding.Descriptor.Adjacency.Tables.Single(table =>
-            table.Role is GraphAdjacencyTableRole.CompactOriginal);
+        var role = binding.Descriptor.Adjacency.Tables.Single(table
+            => table.Role is GraphAdjacencyTableRole.CompactOriginal);
 
         var mapping = host.Model.FindEntityType(role.EntityName)!.FindProperty("Source")!.GetRelationalTypeMapping();
 

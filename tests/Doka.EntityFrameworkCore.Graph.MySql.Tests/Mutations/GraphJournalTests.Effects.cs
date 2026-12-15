@@ -42,17 +42,24 @@ public sealed partial class GraphJournalTests
                 },
                 cancellationToken);
 
+        var compositionCommands = database
+            .Probe
+            .Commands
+            .Skip(beforeComposition)
+            .ToList();
+
+        var expiredCountFailure = await Record.ExceptionAsync(() => effects!.LongCountAsync(cancellationToken));
+
         // Assert
         Assert.Equal(1, count);
         Assert.Equal(["A"], selected);
         Assert.Equal(["B"], projected);
         Assert.Single(
-            database.Probe.Commands.Skip(beforeComposition),
+            compositionCommands,
             command => command.Sql.Contains("CREATE TEMPORARY TABLE", StringComparison.Ordinal)
                 && command.Sql.Contains("EffectOperation", StringComparison.Ordinal));
 
-        var failure = await Assert.ThrowsAsync<GraphException>(() => effects!.LongCountAsync(cancellationToken));
-
+        var failure = Assert.IsType<GraphException>(expiredCountFailure);
         Assert.Equal(GraphErrorCode.LifetimeExpired, failure.Code);
     }
 

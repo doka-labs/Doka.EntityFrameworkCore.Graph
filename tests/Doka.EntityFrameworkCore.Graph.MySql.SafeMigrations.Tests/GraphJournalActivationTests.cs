@@ -15,7 +15,9 @@ public sealed class GraphJournalActivationTests
         bool?[] modes = [null, safeFirst, null, !safeFirst, null];
 
         // Act
-        var results = modes.Select(mode => Inspect(mode, services)).ToArray();
+        var results = modes
+            .Select(mode => Inspect(mode, services))
+            .ToArray();
 
         // Assert
         Assert.Equal([(0, 9), (1, 0), (0, 9), (1, 0), (0, 9)], results);
@@ -32,7 +34,9 @@ public sealed class GraphJournalActivationTests
         bool?[] modes = [safeFirst, null, !safeFirst, null, safeFirst];
 
         // Act
-        var results = modes.Select(mode => Inspect(mode, null)).ToArray();
+        var results = modes
+            .Select(mode => Inspect(mode, null))
+            .ToArray();
 
         // Assert
         Assert.Equal([(1, 0), (0, 9), (1, 0), (0, 9), (1, 0)], results);
@@ -49,8 +53,6 @@ public sealed class GraphJournalActivationTests
         using var services = CreateServices(null);
 
         // Act
-        // WHY: The synchronous assertion finishes before the service root is disposed.
-        // ReSharper disable once AccessToDisposedClosure
         var error = Assert.Throws<InvalidOperationException>(() => Inspect(safeFirst, services));
 
         // Assert
@@ -69,8 +71,15 @@ public sealed class GraphJournalActivationTests
         }
 
         using var context = new GraphMigrationContext(builder.Options, GraphMigrationStage.PreferredJournal);
-        var model = context.GetService<IDesignTimeModel>().Model.GetRelationalModel();
-        var operations = context.GetService<IMigrationsModelDiffer>().GetDifferences(null, model);
+        var model = context
+            .GetService<IDesignTimeModel>()
+            .Model
+            .GetRelationalModel();
+
+        var operations = context
+            .GetService<IMigrationsModelDiffer>()
+            .GetDifferences(null, model);
+
         var typed = 0;
         var triggers = 0;
 
@@ -97,7 +106,8 @@ public sealed class GraphJournalActivationTests
         var services = new ServiceCollection();
 
         // WHY: Applying the real extensions preserves their decorators and service lifetimes.
-        foreach (var extension in Configure(safeFirst).Options.Extensions)
+        foreach (var extension in Configure(safeFirst)
+            .Options.Extensions)
         {
             extension.ApplyServices(services);
         }
@@ -119,7 +129,9 @@ public sealed class GraphJournalActivationTests
         builder.UseMySql(
             "Server=localhost;Database=Probe;User ID=probe;Allow User Variables=true",
             MySqlServerVersion.MariaDb(new Version(12, 3, 4)),
-            static native => native.UseGraphs().UseGraphs());
+            static native => native
+                .UseGraphs()
+                .UseGraphs());
 
         if (safeFirst is false)
         {

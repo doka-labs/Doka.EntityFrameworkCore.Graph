@@ -8,8 +8,8 @@ trap 'rm -rf -- "$work"' EXIT
 
 # WHY: Exercise the actual NuGet imports outside the repository, without a cached Graph development build.
 cp global.json Directory.Packages.props "$work/"
-cp tests/integrations/PackageConsumer/Consumer.csproj.in "$work/Consumer.csproj"
-cp tests/integrations/PackageConsumer/Program.cs "$work/"
+cp eng/package-consumer/Consumer.csproj.in "$work/Consumer.csproj"
+cp eng/package-consumer/Program.cs "$work/"
 cd "$work"
 export NUGET_PACKAGES="$work/packages"
 cat > NuGet.config <<'XML'

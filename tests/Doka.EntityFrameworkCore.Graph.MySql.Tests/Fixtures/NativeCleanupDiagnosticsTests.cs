@@ -26,22 +26,21 @@ public sealed class NativeCleanupDiagnosticsTests
                 return Task.FromResult(("stdout " + password, "stderr " + password));
             });
 
+        var stdout = await File.ReadAllTextAsync(
+            Path.Combine(directory.Path, "stdout.log"),
+            TestContext.Current.CancellationToken);
+
+        var stderr = await File.ReadAllTextAsync(
+            Path.Combine(directory.Path, "stderr.log"),
+            TestContext.Current.CancellationToken);
+
         // Assert
         Assert.Equal(1, reads);
         Assert.Equal(new Exception[] { first, second }, failure.InnerExceptions);
         Assert.Equal(directory.Path, failure.Data[NativeCleanupDiagnostics.DirectoryKey]);
         Assert.Contains(directory.Path, failure.Message, StringComparison.Ordinal);
-        Assert.Equal(
-            "stdout [redacted]",
-            await File.ReadAllTextAsync(
-                Path.Combine(directory.Path, "stdout.log"),
-                TestContext.Current.CancellationToken));
-
-        Assert.Equal(
-            "stderr [redacted]",
-            await File.ReadAllTextAsync(
-                Path.Combine(directory.Path, "stderr.log"),
-                TestContext.Current.CancellationToken));
+        Assert.Equal("stdout [redacted]", stdout);
+        Assert.Equal("stderr [redacted]", stderr);
     }
 
     /// <summary>Failed Docker log reads remain secondary to the failure that requested the evidence.</summary>
@@ -60,11 +59,13 @@ public sealed class NativeCleanupDiagnosticsTests
             "fixture-secret",
             () => Task.FromException<(string, string)>(capture));
 
+        var retainedFiles = Directory.GetFiles(directory.Path);
+
         // Assert
         Assert.Equal(new Exception[] { primary, capture }, failure.InnerExceptions);
         Assert.Equal(directory.Path, failure.Data[NativeCleanupDiagnostics.DirectoryKey]);
         Assert.Contains("container log capture failed", failure.Message, StringComparison.Ordinal);
-        Assert.Empty(Directory.GetFiles(directory.Path));
+        Assert.Empty(retainedFiles);
     }
 
     /// <summary>Output failures remain visible and do not trigger another log-read attempt.</summary>
@@ -89,16 +90,16 @@ public sealed class NativeCleanupDiagnosticsTests
                 return Task.FromResult(("retained stdout", "stderr"));
             });
 
+        var stdout = await File.ReadAllTextAsync(
+            Path.Combine(directory.Path, "stdout.log"),
+            TestContext.Current.CancellationToken);
+
         // Assert
         Assert.Equal(1, reads);
         Assert.Equal(2, failure.InnerExceptions.Count);
         Assert.Same(primary, failure.InnerExceptions[0]);
         Assert.IsType<UnauthorizedAccessException>(failure.InnerExceptions[1], exactMatch: false);
-        Assert.Equal(
-            "retained stdout",
-            await File.ReadAllTextAsync(
-                Path.Combine(directory.Path, "stdout.log"),
-                TestContext.Current.CancellationToken));
+        Assert.Equal("retained stdout", stdout);
 
         Assert.Contains("container log capture failed", failure.Message, StringComparison.Ordinal);
     }

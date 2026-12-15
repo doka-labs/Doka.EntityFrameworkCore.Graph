@@ -50,9 +50,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
             command.CommandText = $$"""SELECT COUNT(*) FROM {{address}}""";
             Assert.Equal(
                 0L,
-                Convert.ToInt64(
-                    await command.ExecuteScalarAsync(cancellationToken),
-                    CultureInfo.InvariantCulture));
+                Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture));
         }
 
         var barrier = new OwnerClaimBarrier(ownerAddress);
@@ -81,9 +79,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
             await using var command = connection.CreateCommand();
             command.CommandText = $$"""SELECT COUNT(*) FROM {{address}}""";
             counts.Add(
-                Convert.ToInt64(
-                    await command.ExecuteScalarAsync(cancellationToken),
-                    CultureInfo.InvariantCulture));
+                Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture));
         }
 
         // Assert
@@ -93,6 +89,8 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private static async Task<Exception?> RunAsync(
         NativeDatabase database,
         OwnerClaimBarrier barrier,
@@ -193,8 +191,8 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
             if (primary is not null)
             {
                 using var cleanupClock = TestExecutionPolicy.CreateCleanupWatchdog();
-                var cleanup = await Record.ExceptionAsync(async () =>
-                    await frame.CompensateAsync(primary, cleanupClock.Token));
+                var cleanup =
+                    await Record.ExceptionAsync(async () => await frame.CompensateAsync(primary, cleanupClock.Token));
 
                 GraphReadCleanup.Throw(
                     cleanup is null

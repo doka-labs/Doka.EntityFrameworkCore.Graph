@@ -40,22 +40,7 @@ public sealed partial class GraphJournalTests
             cancellationToken);
 
         string[] targets = ["G", "H", "I", "J", "K", "L", "M", "N", "O"];
-
-        foreach (var member in targets)
-        {
-            if (twoSaves && member == "O")
-            {
-                continue;
-            }
-
-            host.Add(
-                new Link
-                {
-                    Source = "f",
-                    Target = member,
-                });
-        }
-
+        AddFanOutLinks(host, targets, twoSaves);
         GraphMutationSnapshot<string, string, SimpleEdgeKey<string>>? snapshot = null;
         using var observation = database.Probe.Observe();
 
@@ -163,6 +148,8 @@ public sealed partial class GraphJournalTests
                 },
                 cancellationToken);
 
+        var expiredReadFailure = await Record.ExceptionAsync(() => borrowed!.ReadAllAsync(cancellationToken));
+
         // Assert
         Assert.NotNull(snapshot);
         Assert.Null(snapshot.Added);
@@ -172,8 +159,29 @@ public sealed partial class GraphJournalTests
         Assert.Equal("B", edge.Edge.Source);
         Assert.Equal("A", edge.Edge.Target);
         Assert.NotNull(borrowed);
-        var error = await Assert.ThrowsAsync<GraphException>(() => borrowed.ReadAllAsync(cancellationToken));
-
+        var error = Assert.IsType<GraphException>(expiredReadFailure);
         Assert.Equal(GraphErrorCode.LifetimeExpired, error.Code);
+    }
+
+    private static void AddFanOutLinks(
+        DbContext host,
+        string[] targets,
+        bool twoSaves
+    )
+    {
+        foreach (var member in targets)
+        {
+            if (twoSaves && member == "O")
+            {
+                continue;
+            }
+
+            host.Add(
+                new Link
+                {
+                    Source = "f",
+                    Target = member,
+                });
+        }
     }
 }

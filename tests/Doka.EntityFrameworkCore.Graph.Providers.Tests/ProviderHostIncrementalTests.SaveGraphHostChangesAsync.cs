@@ -108,8 +108,6 @@ public sealed partial class ProviderHostIncrementalTests
             {
                 callbacks++;
 
-                // WHY: SaveGraphHostChangesAsync awaits this save callback before the captured Host scope is disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 return await state.Host.SaveChangesAsync(callbackCancellationToken);
             },
             cancellationToken));

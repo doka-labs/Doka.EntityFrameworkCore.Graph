@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects replay transport through another mapping before native dispatch.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
@@ -48,9 +50,7 @@ public sealed partial class GraphGuardCoverageTests
         var table = new MySqlGraphMutationTable(source.Metadata, host.GetService<ISqlGenerationHelper>());
         var scope = source.Metadata.FindProperty(nameof(SourceControlNode.Tenant))!;
         var mapping = scope.GetRelationalTypeMapping();
-        var clone = mapping.Clone(
-                mappingInfo: null,
-                providerValueComparer: mapping.ProviderValueComparer)
+        var clone = mapping.Clone(mappingInfo: null, providerValueComparer: mapping.ProviderValueComparer)
             ?? throw new InvalidOperationException("The replay control has no cloned native mapping.");
 
         var prefix = maintenance.Protection.TryRequireSourceScope(source)

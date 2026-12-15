@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks the bounded fresh maximum and strict suffix before changing physical-page generation.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
@@ -56,42 +58,7 @@ public sealed partial class GraphGuardCoverageTests
             .Match(frame, table, parameters, "p");
 
         var mariaDb = MySqlTestSessionFacts.IsMariaDb(host);
-        var maximumQuery = $$"""
-            SELECT `p`.`Id`
-            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
-            WHERE ({{prefix}})
-            ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE
-            """;
-
-        var maximum = mariaDb
-            ? "v_max"
-            : $$"""({{maximumQuery}})""";
-
-        var suffix = $$"""
-            SELECT q.`Tenant`, q.`Id`
-            FROM ((SELECT `p`.`Tenant`, `p`.`Id`
-            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
-            WHERE ({{prefix}}) AND (`p`.`Tenant` > @guard0 OR (`p`.`Tenant` = @guard0 AND `p`.`Id` > 10)) AND
-            (`p`.`Tenant` < @guard0 OR (`p`.`Tenant` = @guard0 AND `p`.`Id` < {{maximum}}))
-            ORDER BY `p`.`Tenant`, `p`.`Id` LIMIT 64 FOR UPDATE)
-            UNION ALL (SELECT `p`.`Tenant`, `p`.`Id`
-            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
-            WHERE ({{prefix}}) AND `p`.`Id` = {{maximum}} AND `p`.`Id` > 10 FOR UPDATE)) AS q
-            ORDER BY q.`Tenant`, q.`Id` LIMIT 64
-            """;
-
-        // WHY: MySQL has no anonymous BEGIN NOT ATOMIC block. Both actual SELECT results retain
-        // native locking/current reads; scalar subqueries keep the maximum native without user variables.
-        var statement = mariaDb
-            ? $$"""
-            BEGIN NOT ATOMIC DECLARE v_max BIGINT;
-            SELECT `p`.`Id` INTO v_max
-            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
-            WHERE ({{prefix}})
-            ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE;
-            SELECT v_max; {{suffix}}; END
-            """
-            : $$"""{{maximumQuery}}; {{suffix}}""";
+        var statement = ScopedMaximumStatement(prefix, mariaDb);
 
         // Act
         using (frame.BeginNativeScalarObservation(cancellationToken))
@@ -171,5 +138,48 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.False(boundary.EffectsMayHaveDispatched);
+    }
+
+    private static string ScopedMaximumStatement(
+        string prefix,
+        bool mariaDb
+    )
+    {
+        var maximumQuery = $$"""
+            SELECT `p`.`Id`
+            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
+            WHERE ({{prefix}})
+            ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE
+            """;
+
+        var maximum = mariaDb
+            ? "v_max"
+            : $$"""({{maximumQuery}})""";
+
+        var suffix = $$"""
+            SELECT q.`Tenant`, q.`Id`
+            FROM ((SELECT `p`.`Tenant`, `p`.`Id`
+            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
+            WHERE ({{prefix}}) AND (`p`.`Tenant` > @guard0 OR (`p`.`Tenant` = @guard0 AND `p`.`Id` > 10)) AND
+            (`p`.`Tenant` < @guard0 OR (`p`.`Tenant` = @guard0 AND `p`.`Id` < {{maximum}}))
+            ORDER BY `p`.`Tenant`, `p`.`Id` LIMIT 64 FOR UPDATE)
+            UNION ALL (SELECT `p`.`Tenant`, `p`.`Id`
+            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
+            WHERE ({{prefix}}) AND `p`.`Id` = {{maximum}} AND `p`.`Id` > 10 FOR UPDATE)) AS q
+            ORDER BY q.`Tenant`, q.`Id` LIMIT 64
+            """;
+
+        // WHY: MySQL has no anonymous BEGIN NOT ATOMIC block. Both actual SELECT results retain
+        // native locking/current reads; scalar subqueries keep the maximum native without user variables.
+        return mariaDb
+            ? $$"""
+            BEGIN NOT ATOMIC DECLARE v_max BIGINT;
+            SELECT `p`.`Id` INTO v_max
+            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
+            WHERE ({{prefix}})
+            ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE;
+            SELECT v_max; {{suffix}}; END
+            """
+            : $$"""{{maximumQuery}}; {{suffix}}""";
     }
 }

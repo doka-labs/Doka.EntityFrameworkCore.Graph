@@ -9,6 +9,8 @@ public sealed partial class GraphOwnerImageClassReceiptTests
         `Sequence`,@attempt,(`Input` <=> @input),HEX(`Input`),HEX(@input)
         """;
 
+    private static readonly long[] s_expectedReferenceClasses = [1, 1, 3, 4, 5, 5];
+
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 
@@ -93,17 +95,7 @@ public sealed partial class GraphOwnerImageClassReceiptTests
                 Assert.IsType<MySqlException>(rejected)
                     .Number);
 
-            Assert.Equal(
-                new long[]
-                {
-                    1,
-                    1,
-                    3,
-                    4,
-                    5,
-                    5,
-                },
-                actual);
+            Assert.Equal(s_expectedReferenceClasses, actual);
 
             Assert.True(active);
             _output.WriteLine(
@@ -132,9 +124,7 @@ public sealed partial class GraphOwnerImageClassReceiptTests
     private static MySqlGraphNativeParameter Capture(
         string? value
     ) => MySqlGraphNativeParameter.CaptureNative(
-        new MySqlParameter(
-            "@input",
-            MySqlDbType.VarChar)
+        new MySqlParameter("@input", MySqlDbType.VarChar)
         {
             Value = value is null
                 ? DBNull.Value

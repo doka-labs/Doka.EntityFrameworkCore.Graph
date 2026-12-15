@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterProtectionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Distinguishes an actual covering-secondary plan from a complete payload lock.</summary>
     [Theory]
     [MemberData(nameof(IsolationProfiles))]
@@ -30,15 +32,7 @@ public sealed partial class GraphWriterProtectionTests
             WriterReadLock.Share,
             cancellationToken);
 
-        var canonicalIndex = WriterReadBasisFixture
-            .NodeMetadata(host)
-            .GetIndexes()
-            .Single(index =>
-                index
-                    .Properties
-                    .Select(property => property.Name)
-                    .SequenceEqual(s_expectedStringGraphIdPublicId))
-            .GetDatabaseName()!;
+        var canonicalIndex = CanonicalIndexName(host);
 
         Task<int>? pending = null;
         WriterLockWaitObservation? wait;
@@ -58,8 +52,7 @@ public sealed partial class GraphWriterProtectionTests
                 .Nodes
                 .Where(row => row.StorageId == 105)
                 .ExecuteUpdateAsync(
-                    update => update
-                        .SetProperty(row => row.Payload, "covering-writer"),
+                    update => update.SetProperty(row => row.Payload, "covering-writer"),
                     watchdog.Token);
 
             wait = await ObserveCompletionOrWaitAsync(
@@ -124,6 +117,8 @@ public sealed partial class GraphWriterProtectionTests
         AssertReadersClosed(fixture, host, writer, observer);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Separates statement-local1062 from full rollback and observes retained row locks.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -147,8 +142,7 @@ public sealed partial class GraphWriterProtectionTests
             .Sentinels
             .Where(row => row.Id == 1)
             .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Value, "host-before-savepoint"),
+                update => update.SetProperty(row => row.Value, "host-before-savepoint"),
                 cancellationToken);
 
         await holder.CreateSavepointAsync("graph_local", cancellationToken);
@@ -177,8 +171,7 @@ public sealed partial class GraphWriterProtectionTests
                 .Sentinels
                 .Where(row => row.Id == 2)
                 .ExecuteUpdateAsync(
-                    update => update
-                        .SetProperty(row => row.Value, "after-savepoint"),
+                    update => update.SetProperty(row => row.Value, "after-savepoint"),
                     cancellationToken);
 
             locked = await ReadMappedAsync(
@@ -194,8 +187,8 @@ public sealed partial class GraphWriterProtectionTests
                 $"INSERT INTO `WriterSentinels` (`Id`,`Value`) VALUES ({1L},{"duplicate"})",
                 cancellationToken));
 
-            savepointError = await Record.ExceptionAsync(() =>
-                holder.RollbackToSavepointAsync("graph_local", cancellationToken));
+            savepointError =
+                await Record.ExceptionAsync(() => holder.RollbackToSavepointAsync("graph_local", cancellationToken));
 
             preserved = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
             ownFirst = await host
@@ -216,8 +209,7 @@ public sealed partial class GraphWriterProtectionTests
                 .Nodes
                 .Where(row => row.StorageId == 105)
                 .ExecuteUpdateAsync(
-                    update => update
-                        .SetProperty(row => row.Payload, "after-local-rollback"),
+                    update => update.SetProperty(row => row.Payload, "after-local-rollback"),
                     watchdog.Token);
 
             wait = await WriterReadBasisFixture.WaitForLockAsync(
@@ -322,8 +314,7 @@ public sealed partial class GraphWriterProtectionTests
                 .Rules
                 .Where(row => row.StorageId == 1001)
                 .ExecuteUpdateAsync(
-                    update => update
-                        .SetProperty(row => row.Payload, "serializable-after-release"),
+                    update => update.SetProperty(row => row.Payload, "serializable-after-release"),
                     watchdog.Token);
 
             wait = await WriterReadBasisFixture.WaitForLockAsync(
@@ -374,4 +365,15 @@ public sealed partial class GraphWriterProtectionTests
         AssertPhysicalWait(Assert.IsType<WriterLockWaitObservation>(wait), before, writerFacts, "WriterRules");
         AssertReadersClosed(fixture, host, writer, observer);
     }
+
+    private static string CanonicalIndexName(
+        WriterReadBasisContext host
+    ) => WriterReadBasisFixture
+        .NodeMetadata(host)
+        .GetIndexes()
+        .Single(index => index
+            .Properties
+            .Select(property => property.Name)
+            .SequenceEqual(s_expectedStringGraphIdPublicId))
+        .GetDatabaseName()!;
 }

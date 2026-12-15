@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeInstalledStageDomainTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Qualifies real installed fields before one genuine claim and deletes only that operation.</summary>
     [Theory]
     [MemberData(nameof(SourceProfiles))]
@@ -74,21 +76,11 @@ public sealed partial class GraphNativeInstalledStageDomainTests
             Assert.Same(pending, domains.Table.RequireInstalled(frame, binding));
             Assert.Equal(
                 1L,
-                await CountAsync(
-                    context,
-                    storage.Owner,
-                    storage.OwnerOperationId,
-                    operationId,
-                    cancellationToken));
+                await CountAsync(context, storage.Owner, storage.OwnerOperationId, operationId, cancellationToken));
 
             Assert.Equal(
                 0L,
-                await CountAsync(
-                    context,
-                    storage.Rows,
-                    storage.RowOperationId,
-                    operationId,
-                    cancellationToken));
+                await CountAsync(context, storage.Rows, storage.RowOperationId, operationId, cancellationToken));
 
             var layoutFields = layout.Fields;
 
@@ -141,16 +133,12 @@ public sealed partial class GraphNativeInstalledStageDomainTests
         Assert.Equal(0L, remaining);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "ALTER ",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("ALTER ", StringComparison.Ordinal));
 
         var creates = database
             .Probe
             .Commands
-            .Where(command => command.Sql.StartsWith(
-                "CREATE ",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.StartsWith("CREATE ", StringComparison.Ordinal))
             .ToArray();
 
         if (profile is "enum"
@@ -173,9 +161,7 @@ public sealed partial class GraphNativeInstalledStageDomainTests
 
             Assert.Single(
                 database.Probe.Commands,
-                command => command.Sql.StartsWith(
-                    "SHOW FULL COLUMNS FROM ",
-                    StringComparison.Ordinal));
+                command => command.Sql.StartsWith("SHOW FULL COLUMNS FROM ", StringComparison.Ordinal));
         }
         else
         {
@@ -196,6 +182,8 @@ public sealed partial class GraphNativeInstalledStageDomainTests
         Assert.Empty(context.ChangeTracker.Entries());
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects actual domain, producer, index and owner-FK drift before any claim is dispatched.</summary>
     [Theory]
     [MemberData(nameof(Drifts))]
@@ -348,6 +336,13 @@ public sealed partial class GraphNativeInstalledStageDomainTests
             failure ?? throw new InvalidOperationException("Actual schema drift qualified."),
             cancellationToken);
 
+        var ownerRows = await CountAsync(
+            context,
+            storage.Owner,
+            storage.OwnerOperationId,
+            operationId,
+            cancellationToken);
+
         // Assert
         Assert.Null(domains);
         Assert.Equal(
@@ -357,18 +352,9 @@ public sealed partial class GraphNativeInstalledStageDomainTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            item => item.Sql.StartsWith(
-                "INSERT INTO ",
-                StringComparison.Ordinal));
+            item => item.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
 
-        Assert.Equal(
-            0L,
-            await CountAsync(
-                context,
-                storage.Owner,
-                storage.OwnerOperationId,
-                operationId,
-                cancellationToken));
+        Assert.Equal(0L, ownerRows);
 
         Assert.False(boundary.EffectsMayHaveDispatched);
         Assert.Empty(boundary.CleanupFailures);

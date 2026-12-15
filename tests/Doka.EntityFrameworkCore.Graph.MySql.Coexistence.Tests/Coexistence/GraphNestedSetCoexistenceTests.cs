@@ -37,6 +37,8 @@ public sealed class GraphNestedSetCoexistenceTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(RegistrationOrders))]
     public async Task Create_BothRegistrationOrders_PreserveNativeTreeSavesAndGraphReads(
@@ -63,28 +65,7 @@ public sealed class GraphNestedSetCoexistenceTests
             var trees = writer.NestedSet<CoexistenceTreeNode>();
             await trees.InsertRootAsync(root, treeId, cancellationToken);
             await trees.InsertChildAsync(child, root.Id, cancellationToken);
-            writer.AddRange(
-                new NativeGraphInstance { Id = 7 },
-                new NativeNode
-                {
-                    GraphId = 7,
-                    Id = 11,
-                    Enabled = true,
-                },
-                new NativeNode
-                {
-                    GraphId = 7,
-                    Id = 22,
-                    Enabled = true,
-                },
-                new NativeEdge
-                {
-                    GraphId = 7,
-                    FromId = 11,
-                    ToId = 22,
-                    Enabled = true,
-                });
-
+            writer.AddRange(SingleEdgeGraphRows());
             await writer.SaveChangesAsync(cancellationToken);
         }
 
@@ -140,6 +121,68 @@ public sealed class GraphNestedSetCoexistenceTests
             .ExecuteAsync(cancellationToken);
 
         var commands = database.Probe.Commands;
+        WriteCoexistenceReport(database, nestedSetFirst, writerDatabaseType, readerDatabaseType, root, child);
+
+        // Assert
+        const string expectedDatabase = "Doka.EntityFrameworkCore.NestedSet.Execution.NestedSetRelationalDatabase";
+
+        Assert.Equal(expectedDatabase, writerDatabaseType.FullName);
+        Assert.Equal(expectedDatabase, readerDatabaseType.FullName);
+        Assert.Equal(typeof(NestedSet<>).Assembly, writerDatabaseType.Assembly);
+        Assert.Equal(typeof(NestedSet<>).Assembly, readerDatabaseType.Assembly);
+        Assert.True(root.Id > 0);
+        Assert.True(child.Id > 0);
+        Assert.NotEqual(root.Id, child.Id);
+        AssertPersistedTree(persistedTree, treeId, root, child);
+        Assert.Equal(new long[] { 11, 22 }, persistedNodes);
+        Assert.Equal(7, persistedEdge.GraphId);
+        Assert.Equal(11, persistedEdge.FromId);
+        Assert.Equal(22, persistedEdge.ToId);
+        Assert.True(sourcePresent);
+        Assert.True(targetPresent);
+        Assert.False(missingNode);
+        Assert.True(forward);
+        Assert.False(reverse);
+        Assert.Contains(commands, command => command.Sql.Contains("NativeEdges", StringComparison.Ordinal));
+        Assert.All(commands, command => Assert.Equal(0, command.OpenReadersAtStart));
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(reader.ChangeTracker.Entries());
+        Assert.Same(transaction, reader.Database.CurrentTransaction);
+    }
+
+    private static object[] SingleEdgeGraphRows() =>
+    [
+        new NativeGraphInstance { Id = 7 },
+        new NativeNode
+        {
+            GraphId = 7,
+            Id = 11,
+            Enabled = true,
+        },
+        new NativeNode
+        {
+            GraphId = 7,
+            Id = 22,
+            Enabled = true,
+        },
+        new NativeEdge
+        {
+            GraphId = 7,
+            FromId = 11,
+            ToId = 22,
+            Enabled = true,
+        },
+    ];
+
+    private void WriteCoexistenceReport(
+        NativeDatabase database,
+        bool nestedSetFirst,
+        Type writerDatabaseType,
+        Type readerDatabaseType,
+        CoexistenceTreeNode root,
+        CoexistenceTreeNode child
+    )
+    {
         _output.WriteLine(
             JsonSerializer.Serialize(
                 new
@@ -163,18 +206,15 @@ public sealed class GraphNestedSetCoexistenceTests
                     RootKey = root.Id,
                     ChildKey = child.Id,
                 }));
+    }
 
-        // Assert
-        const string expectedDatabase =
-            "Doka.EntityFrameworkCore.NestedSet.Execution.NestedSetRelationalDatabase";
-
-        Assert.Equal(expectedDatabase, writerDatabaseType.FullName);
-        Assert.Equal(expectedDatabase, readerDatabaseType.FullName);
-        Assert.Equal(typeof(NestedSet<>).Assembly, writerDatabaseType.Assembly);
-        Assert.Equal(typeof(NestedSet<>).Assembly, readerDatabaseType.Assembly);
-        Assert.True(root.Id > 0);
-        Assert.True(child.Id > 0);
-        Assert.NotEqual(root.Id, child.Id);
+    private static void AssertPersistedTree(
+        IReadOnlyList<CoexistenceTreeNode> persistedTree,
+        Guid treeId,
+        CoexistenceTreeNode root,
+        CoexistenceTreeNode child
+    )
+    {
         Assert.Collection(
             persistedTree,
             row =>
@@ -199,21 +239,6 @@ public sealed class GraphNestedSetCoexistenceTests
                 Assert.Equal(1, row.Depth);
                 Assert.Equal(0L, row.Position);
             });
-
-        Assert.Equal(new long[] { 11, 22 }, persistedNodes);
-        Assert.Equal(7, persistedEdge.GraphId);
-        Assert.Equal(11, persistedEdge.FromId);
-        Assert.Equal(22, persistedEdge.ToId);
-        Assert.True(sourcePresent);
-        Assert.True(targetPresent);
-        Assert.False(missingNode);
-        Assert.True(forward);
-        Assert.False(reverse);
-        Assert.Contains(commands, command => command.Sql.Contains("NativeEdges", StringComparison.Ordinal));
-        Assert.All(commands, command => Assert.Equal(0, command.OpenReadersAtStart));
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Empty(reader.ChangeTracker.Entries());
-        Assert.Same(transaction, reader.Database.CurrentTransaction);
     }
 
     /// <summary>Reports loaded identities separately from declared packages and server capabilities.</summary>
@@ -227,8 +252,7 @@ public sealed class GraphNestedSetCoexistenceTests
             .GetName()
             .Version
             ?.ToString(),
-        assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+        assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             ?.InformationalVersion,
     };
 }

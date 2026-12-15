@@ -3,6 +3,22 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Exercises the directed simple layout with an incomplete page and actual text witnesses.</summary>
 public sealed class ProviderSimplePagePopulationTests
 {
+    private const string ObservePageArcStatementsSql = """
+        CREATE TABLE page_operations (operation text NOT NULL);
+        CREATE FUNCTION observe_page() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            INSERT INTO page_operations SELECT TG_OP || COUNT(*) FROM affected;
+            RETURN NULL;
+        END;
+        $$;
+        CREATE TRIGGER observe_insert AFTER INSERT ON "PageAdjSimpleArc"
+            REFERENCING NEW TABLE AS affected
+            FOR EACH STATEMENT EXECUTE FUNCTION observe_page();
+        CREATE TRIGGER observe_delete AFTER DELETE ON "PageAdjSimpleArc"
+            REFERENCING OLD TABLE AS affected
+            FOR EACH STATEMENT EXECUTE FUNCTION observe_page();
+        """;
+
     private readonly ProviderDatabaseFixture _fixture;
 
     public ProviderSimplePagePopulationTests(
@@ -46,23 +62,7 @@ public sealed class ProviderSimplePagePopulationTests
         if (database.Target.IsPostgres)
         {
             // WHY: A native statement trigger counts actual DML, including direct ADO.NET commands outside EF.
-            await host.Database.ExecuteSqlRawAsync(
-                """
-                CREATE TABLE page_operations (operation text NOT NULL);
-                CREATE FUNCTION observe_page() RETURNS trigger LANGUAGE plpgsql AS $$
-                BEGIN
-                    INSERT INTO page_operations SELECT TG_OP || COUNT(*) FROM affected;
-                    RETURN NULL;
-                END;
-                $$;
-                CREATE TRIGGER observe_insert AFTER INSERT ON "PageAdjSimpleArc"
-                    REFERENCING NEW TABLE AS affected
-                    FOR EACH STATEMENT EXECUTE FUNCTION observe_page();
-                CREATE TRIGGER observe_delete AFTER DELETE ON "PageAdjSimpleArc"
-                    REFERENCING OLD TABLE AS affected
-                    FOR EACH STATEMENT EXECUTE FUNCTION observe_page();
-                """,
-                cancellationToken);
+            await host.Database.ExecuteSqlRawAsync(ObservePageArcStatementsSql, cancellationToken);
         }
 
         var retainedRows = database.Target.IsPostgres
@@ -101,22 +101,24 @@ public sealed class ProviderSimplePagePopulationTests
                 },
                 cancellationToken);
 
+        var edgesAfterRebuild = await host
+            .Set<PageEdge>()
+            .CountAsync(cancellationToken);
+
+        var operations = database.Target.IsPostgres
+            ? await host
+                .Database
+                .SqlQueryRaw<string>("SELECT operation FROM page_operations ORDER BY operation")
+                .ToArrayAsync(cancellationToken)
+            : [];
+
         // Assert
         Assert.Equal(GraphRebuildMode.Online, result.Mode);
         Assert.Equal(2, builds);
-        Assert.Equal(
-            65,
-            await host
-                .Set<PageEdge>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(65, edgesAfterRebuild);
 
         if (database.Target.IsPostgres)
         {
-            var operations = await host
-                .Database
-                .SqlQueryRaw<string>("SELECT operation FROM page_operations ORDER BY operation")
-                .ToArrayAsync(cancellationToken);
-
             // WHY: Initial publication and the paused rebuild each retain 65 arcs. In the second cleanup
             // phase one arc and its generation consume two of 64 slots, leaving 62 for the next generation.
             Assert.Equal([65L, 65L], retainedRows);
@@ -157,8 +159,7 @@ public sealed class ProviderSimplePagePopulationTests
     {
         public PageContext(
             DbContextOptions<PageContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

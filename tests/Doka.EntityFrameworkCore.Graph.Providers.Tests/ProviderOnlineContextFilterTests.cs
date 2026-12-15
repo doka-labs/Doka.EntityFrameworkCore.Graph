@@ -29,8 +29,9 @@ public sealed class ProviderOnlineContextFilterTests
 
         bool before;
 
-        await using (var read =
-            await origin.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken))
+        await using (var read = await origin.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken))
         {
             before = await Adjacency(origin)
                 .CanReachAsync(1, 2, cancellationToken);
@@ -51,9 +52,6 @@ public sealed class ProviderOnlineContextFilterTests
                 {
                     phases.Add(phase.Kind);
 
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await using var host = Context(database, 1);
                     await using var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
@@ -67,8 +65,9 @@ public sealed class ProviderOnlineContextFilterTests
         bool direct;
         bool derived;
 
-        await using (var read =
-            await origin.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken))
+        await using (var read = await origin.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken))
         {
             direct = await origin
                 .Graph<ReferenceGraph>()
@@ -153,8 +152,9 @@ public sealed class ProviderOnlineContextFilterTests
         var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var origin = Context(database, 0);
         await origin.Database.EnsureCreatedAsync(cancellationToken);
-        await using var seed =
-            await origin.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
+        await using var seed = await origin.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
 
         await Adjacency(origin)
             .Maintenance()
@@ -206,8 +206,7 @@ public sealed class ProviderOnlineContextFilterTests
     {
         public FilterContext(
             DbContextOptions<FilterContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal int Visibility { get; init; }
         internal DbSet<FilterNode> Nodes => Set<FilterNode>();

@@ -13,48 +13,18 @@ public sealed partial class GraphSetCandidateTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                NativeGraphDefinitions.ConfigureScalar(model);
-                model
-                    .Entity<VolatileOutputHost>()
-                    .ToTable("VolatileOutputHosts")
-                    .UseStorageEngine("InnoDB")
-                    .HasKey(row => row.Id);
-
-                model
-                    .Entity<VolatileOutputHost>()
-                    .Property(row => row.Id)
-                    .ValueGeneratedNever();
-
-                model
-                    .Entity<VolatileOutputHost>()
-                    .HasQueryFilter("OutputOnly", _ => EF.Functions.Random() >= 0);
-            },
+            ConfigureVolatileOutputModel,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        host.Add(new NativeGraphInstance { Id = 7 });
-
-        for (var index = 1; index <= 145; index++)
-        {
-            host.Add(
-                new NativeNode
-                {
-                    GraphId = 7,
-                    Id = index,
-                    Enabled = true,
-                });
-
-            host.Add(new VolatileOutputHost { Id = index });
-        }
-
+        AddVolatileFixtureRows(host);
         await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = Scope(host, true);
         var nodes = scope.Nodes.Join(
@@ -109,6 +79,47 @@ public sealed partial class GraphSetCandidateTests
 
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    private static void ConfigureVolatileOutputModel(
+        ModelBuilder model
+    )
+    {
+        NativeGraphDefinitions.ConfigureScalar(model);
+        model
+            .Entity<VolatileOutputHost>()
+            .ToTable("VolatileOutputHosts")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<VolatileOutputHost>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<VolatileOutputHost>()
+            .HasQueryFilter("OutputOnly", _ => EF.Functions.Random() >= 0);
+    }
+
+    private static void AddVolatileFixtureRows(
+        NativeContext host
+    )
+    {
+        host.Add(new NativeGraphInstance { Id = 7 });
+
+        for (var index = 1; index <= 145; index++)
+        {
+            host.Add(
+                new NativeNode
+                {
+                    GraphId = 7,
+                    Id = index,
+                    Enabled = true,
+                });
+
+            host.Add(new VolatileOutputHost { Id = index });
+        }
     }
 
     [Theory]
@@ -172,8 +183,9 @@ public sealed partial class GraphSetCandidateTests
 
         await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var query = Scope(host, true)
             .Nodes
@@ -275,8 +287,9 @@ public sealed partial class GraphSetCandidateTests
             """,
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var query = Scope(host, true)
             .Nodes
@@ -335,8 +348,9 @@ public sealed partial class GraphSetCandidateTests
             "UPDATE `NativeNodes` SET `Payload` = 'Alpha ' WHERE `GraphId` = 7 AND `Id` = 1",
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = Scope(host, true);
         var query = scope

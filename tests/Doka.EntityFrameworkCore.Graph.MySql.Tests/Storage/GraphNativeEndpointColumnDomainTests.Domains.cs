@@ -63,11 +63,7 @@ public sealed partial class GraphNativeEndpointColumnDomainTests
 
         var boundary = new MySqlGraphMutationBoundary();
         var frame = resources.Own(
-            await MySqlGraphMutationScope.OpenAsync(
-                definition,
-                execution,
-                boundary,
-                cancellationToken));
+            await MySqlGraphMutationScope.OpenAsync(definition, execution, boundary, cancellationToken));
 
         return new EndpointRelation(
             domain,
@@ -95,6 +91,8 @@ public sealed partial class GraphNativeEndpointColumnDomainTests
             narrowed);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Reads the forward, reversed and control points through one native endpoint relation.</summary>
     private static async Task<ReverseRelationObservation> ReadReverseRelationAsync(
         EndpointRelation relation,
@@ -277,9 +275,7 @@ public sealed partial class GraphNativeEndpointColumnDomainTests
         Assert.Equal(2, relation.Database.Probe.Commands.Count(command => IsColumns(command.Sql)));
         var point = Assert.Single(
             relation.Database.Probe.Commands,
-            command => command.Sql.Contains(
-                "__doka_matches",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("__doka_matches", StringComparison.Ordinal));
 
         Assert.Contains(point.Parameters, parameter => SameParameter(relation.OriginalTo, parameter));
         Assert.All(relation.Database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));

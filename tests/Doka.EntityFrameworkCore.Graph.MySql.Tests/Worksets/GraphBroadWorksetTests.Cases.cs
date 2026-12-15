@@ -221,91 +221,107 @@ public sealed partial class GraphBroadWorksetTests
 
         if (broadScope)
         {
-            model
-                .Entity<BroadInstance>()
-                .ToTable("BroadGraphs")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.StorageId);
-
-            model
-                .Entity<BroadInstance>()
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<BroadInstance>()
-                .Property(row => row.Scope)
-                .IsRequired()
-                .HasColumnType("longtext");
-
-            model.HasGraph<BroadScopeGraph>(graph =>
-            {
-                graph
-                    .HasIdentity("native.broad.scope")
-                    .IsDirected()
-                    .AllowSelfEdges();
-
-                graph.Instances<BroadInstance>(instance => instance
-                    .HasGraphKey(row => row.Scope)
-                    .WhereSource(row => row.StorageId > 0));
-
-                graph.Nodes<BroadNode>(node => node
-                    .HasGraphKey(row => row.Scope)
-                    .HasNodeKey(row => row.Id)
-                    .WhereSource(row => row.StorageId > 0)
-                    .DefaultOrder(order => order.Ascending(row => row.Id)));
-
-                graph.Edges<BroadEdge>(edge => edge
-                    .HasGraphKey(row => row.Scope)
-                    .HasSource(row => row.From)
-                    .HasTarget(row => row.To)
-                    .WhereSource(row => row.StorageId > 0));
-
-                if (installed)
-                {
-                    graph.UseInstalledWorksets("Broad");
-                }
-            });
+            ConfigureBroadScopeGraph(model, installed);
         }
         else
         {
-            model
-                .Entity<NativeGraphInstance>()
-                .ToTable("NativeGraphs")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.Id);
-
-            model
-                .Entity<NativeGraphInstance>()
-                .Property(row => row.Id)
-                .ValueGeneratedNever();
-
-            model.HasGraph<BroadNodeGraph>(graph =>
-            {
-                graph
-                    .HasIdentity("native.broad.nodes")
-                    .IsDirected()
-                    .AllowSelfEdges();
-
-                graph.Instances<NativeGraphInstance>(instance => instance.HasGraphKey(row => row.Id));
-                graph.Nodes<BroadNode>(node => node
-                    .HasGraphKey(row => row.GraphId)
-                    .HasNodeKey(row => row.Id)
-                    .WhereSource(row => row.StorageId > 0)
-                    .DefaultOrder(order => order.Ascending(row => row.Id)));
-
-                graph.Edges<BroadEdge>(edge => edge
-                    .HasGraphKey(row => row.GraphId)
-                    .HasSource(row => row.From)
-                    .HasTarget(row => row.To)
-                    .WhereSource(row => row.StorageId > 0));
-
-                if (installed)
-                {
-                    graph.UseInstalledWorksets("Broad");
-                }
-            });
+            ConfigureBroadNodeGraph(model, installed);
         }
+    }
+
+    private static void ConfigureBroadScopeGraph(
+        ModelBuilder model,
+        bool installed
+    )
+    {
+        model
+            .Entity<BroadInstance>()
+            .ToTable("BroadGraphs")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<BroadInstance>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<BroadInstance>()
+            .Property(row => row.Scope)
+            .IsRequired()
+            .HasColumnType("longtext");
+
+        model.HasGraph<BroadScopeGraph>(graph =>
+        {
+            graph
+                .HasIdentity("native.broad.scope")
+                .IsDirected()
+                .AllowSelfEdges();
+
+            graph.Instances<BroadInstance>(instance => instance
+                .HasGraphKey(row => row.Scope)
+                .WhereSource(row => row.StorageId > 0));
+
+            graph.Nodes<BroadNode>(node => node
+                .HasGraphKey(row => row.Scope)
+                .HasNodeKey(row => row.Id)
+                .WhereSource(row => row.StorageId > 0)
+                .DefaultOrder(order => order.Ascending(row => row.Id)));
+
+            graph.Edges<BroadEdge>(edge => edge
+                .HasGraphKey(row => row.Scope)
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .WhereSource(row => row.StorageId > 0));
+
+            if (installed)
+            {
+                graph.UseInstalledWorksets("Broad");
+            }
+        });
+    }
+
+    private static void ConfigureBroadNodeGraph(
+        ModelBuilder model,
+        bool installed
+    )
+    {
+        model
+            .Entity<NativeGraphInstance>()
+            .ToTable("NativeGraphs")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<NativeGraphInstance>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model.HasGraph<BroadNodeGraph>(graph =>
+        {
+            graph
+                .HasIdentity("native.broad.nodes")
+                .IsDirected()
+                .AllowSelfEdges();
+
+            graph.Instances<NativeGraphInstance>(instance => instance.HasGraphKey(row => row.Id));
+            graph.Nodes<BroadNode>(node => node
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id)
+                .WhereSource(row => row.StorageId > 0)
+                .DefaultOrder(order => order.Ascending(row => row.Id)));
+
+            graph.Edges<BroadEdge>(edge => edge
+                .HasGraphKey(row => row.GraphId)
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .WhereSource(row => row.StorageId > 0));
+
+            if (installed)
+            {
+                graph.UseInstalledWorksets("Broad");
+            }
+        });
     }
 
     private static ValueTask<GraphWorkset<string>> OpenAsync(

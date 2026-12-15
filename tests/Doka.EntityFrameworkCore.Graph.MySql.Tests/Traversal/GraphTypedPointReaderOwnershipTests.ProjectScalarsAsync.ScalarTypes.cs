@@ -151,15 +151,15 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
 
         // Assert
         Assert.Null(run.Values);
-        Assert.Equal(
-            "The native point projection requires its genuine empty EF command.",
-            run.Failure?.Message);
+        Assert.Equal("The native point projection requires its genuine empty EF command.", run.Failure?.Message);
 
         Assert.Null(run.Owner);
         Assert.Equal(0L, run.RetainedRecords);
         Assert.Equal(1, run.Live);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private async Task<ScalarRun> ProjectThroughHostReaderAsync(
         string target,
         string schedule,
@@ -199,8 +199,9 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
             ?? throw new InvalidOperationException("The genuine typed-reader source page is missing.");
 
         var row = Expression.Parameter(source.Metadata.ClrType, "typedScalars");
-        var identity =
-            GraphRelationalProjection.Property(row, source.Metadata.FindProperty(nameof(TypedReaderEdge.Id))!);
+        var identity = GraphRelationalProjection.Property(
+            row,
+            source.Metadata.FindProperty(nameof(TypedReaderEdge.Id))!);
 
         // WHY: The first read of a page also runs its sequence probe; an unarmed read keeps the armed read to the
         // single typed command whose readers the test observes.

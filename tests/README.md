@@ -155,11 +155,20 @@ After a SafeMigrations package change, run `dotnet build -c Release --no-increme
 before using `--no-build`. Deterministic package timestamps and equal file sizes
 can leave an older adapter in an existing incremental output directory.
 
-The [journal integration suite](../integrations/README.md) checks guarded
-installation, replay, drift and removal on MySQL and MariaDB. The separate
-raw SQL rejection test runs without the companion. Run the package check
-after packing all six projects to an absolute directory, using the version
-from the feed (the local default is shown here).
+The [journal integration suite](Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests)
+checks guarded installation, replay, drift and removal on MySQL and MariaDB. It
+selects the MariaDB and MySQL profiles only and uses the design-time
+registration supplied by the package. The separate raw SQL rejection test runs
+without the companion.
+
+```sh
+DOKA_GRAPH_MIGRATION_TARGET=all dotnet test \
+  --project tests/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests \
+  -c Release
+```
+
+Run the package check after packing all six packages to an absolute directory,
+using the version from the feed (the local default is shown here).
 
 ```sh
 bash eng/verify-journal-package.sh /path/to/packages 10.0.0-dev

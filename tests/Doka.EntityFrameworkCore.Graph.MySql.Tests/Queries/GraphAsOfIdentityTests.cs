@@ -13,6 +13,8 @@ public sealed class GraphAsOfIdentityTests
 
     public static TheoryData<string> SelectedTargets => GraphDirectReadTests.SelectedTargets;
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(SelectedTargets))]
     public async Task CanReachAsync_UndirectedTemporalIdentity_UsesNativeNodeComparisonAndOriginalOrientation(

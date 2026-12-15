@@ -7,6 +7,15 @@ public sealed partial class GraphConfiguredValueValidationTests
         string scenario
     )
     {
+        ConfigureValueTables(model);
+        ConfigureScenarioTables(model, scenario);
+        model.HasGraph<ValueGraph>(graph => ConfigureValueGraph(graph, scenario));
+    }
+
+    private static void ConfigureValueTables(
+        ModelBuilder model
+    )
+    {
         model
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
@@ -54,7 +63,13 @@ public sealed partial class GraphConfiguredValueValidationTests
             .Entity<ValueEdge>()
             .Property(row => row.DecimalCost)
             .HasPrecision(20, 5);
+    }
 
+    private static void ConfigureScenarioTables(
+        ModelBuilder model,
+        string scenario
+    )
+    {
         if (scenario is "window-owner-scope")
         {
             model
@@ -131,190 +146,211 @@ public sealed partial class GraphConfiguredValueValidationTests
 
             ConfigureWindow<ValueExclusion>(model, "ValueExceptions");
         }
+    }
 
-        model.HasGraph<ValueGraph>(graph =>
+    private static void ConfigureValueGraph(
+        GraphModelBuilder<ValueGraph> graph,
+        string scenario
+    )
+    {
+        graph
+            .IsDirected()
+            .IsMultigraph();
+
+        graph.Instances<ValueInstance>(source => source.HasGraphKey(row => row.Id));
+        graph.Nodes<ValueNode>(source => ConfigureValueNodes(source, scenario));
+        graph.Edges<ValueEdge>(source => ConfigureValueEdges(source, scenario));
+
+        if (scenario.StartsWith("window-converter", StringComparison.Ordinal))
         {
-            graph
-                .IsDirected()
-                .IsMultigraph();
+            // WHY: Stored UTC must bypass this input-only callback; reapplication changes the interval.
+            graph.Time(time => time.UseInputConverter(static _
+                => throw new InvalidOperationException("Stored UTC was interpreted as external input.")));
+        }
+    }
 
-            graph.Instances<ValueInstance>(source => source.HasGraphKey(row => row.Id));
-            graph.Nodes<ValueNode>(source =>
+    private static void ConfigureValueNodes(
+        NodeBuilder<ValueNode> source,
+        string scenario
+    )
+    {
+        source
+            .HasGraphKey(row => row.GraphId)
+            .HasNodeKey(row => row.Id);
+
+        if (scenario is "transfer-zero" or "transfer-negative")
+        {
+            source.TransferRules(
+                row => TimeSpan.FromTicks(
+                    row.TransferTicks
+                    - (scenario == "transfer-negative"
+                        ? 1
+                        : 0)),
+                row => null);
+        }
+
+        if (scenario is "wait-negative")
+        {
+            source.TransferRules(
+                row => TimeSpan.Zero,
+                row => row.Id == 1
+                    ? TimeSpan.FromTicks(-1)
+                    : null);
+        }
+    }
+
+    private static void ConfigureValueEdges(
+        EdgeBuilder<ValueEdge> source,
+        string scenario
+    )
+    {
+        source
+            .HasGraphKey(row => row.GraphId)
+            .HasEdgeKey(row => row.Id)
+            .HasSource(row => row.From)
+            .HasTarget(row => row.To)
+            .WhereSource(row => row.Enabled);
+
+        if (scenario.StartsWith("cost-", StringComparison.Ordinal))
+        {
+            Costs(source, scenario);
+        }
+
+        if (scenario.StartsWith("window-", StringComparison.Ordinal)
+            && scenario is not "window-owner-scope")
+        {
+            source.Validity(validity => validity
+                .SingleInterval(row => row.Start, row => row.End)
+                .HasPresence(row => row.Present));
+        }
+
+        if (scenario is "window-owner-scope")
+        {
+            source.Validity(validity => validity
+                .MultipleIntervals()
+                .Intervals<ValueWindow>(window => window
+                    .HasEdgeKey(row => row.Edge)
+                    .HasWindow(row => row.Start, row => row.End)));
+        }
+
+        if (scenario.StartsWith("duration-", StringComparison.Ordinal))
+        {
+            source.Durations(
+                new GraphDurations("duration"),
+                duration => duration.Read(row => TimeSpan.FromTicks(
+                    row.DurationTicks
+                    - (scenario == "duration-negative"
+                        ? 1
+                        : 0))));
+
+            source.Durations(new GraphDurations("shared-zero"), duration => duration.Constant(TimeSpan.Zero));
+        }
+
+        if (scenario is "mode-valid" or "mode-invalid")
+        {
+            source.JourneyAvailabilityRule(row => row.Mode);
+        }
+
+        if (scenario.StartsWith("profile-", StringComparison.Ordinal))
+        {
+            ConfigureProfileEdges(source, scenario);
+        }
+
+        if (scenario.StartsWith("recurrence-", StringComparison.Ordinal)
+            || scenario.StartsWith("calendar-", StringComparison.Ordinal)
+            || scenario is "rule-local-exceptions")
+        {
+            ConfigureRecurringEdges(source, scenario);
+        }
+    }
+
+    private static void ConfigureProfileEdges(
+        EdgeBuilder<ValueEdge> source,
+        string scenario
+    )
+    {
+        source.Validity(validity => validity
+            .MultipleIntervals()
+            .Intervals<ValueWindow>(window => window
+                .HasGraphKey(row => row.GraphId)
+                .HasEdgeKey(row => row.Edge)
+                .HasWindow(row => row.Start, row => row.End)));
+
+        source.Durations(
+            new GraphDurations("profile"),
+            duration =>
             {
-                source
-                    .HasGraphKey(row => row.GraphId)
-                    .HasNodeKey(row => row.Id);
+                duration.Segments<ValueSection>(Section);
 
-                if (scenario is "transfer-zero" or "transfer-negative")
+                if (scenario is not "profile-named-separation")
                 {
-                    source.TransferRules(
-                        row => TimeSpan.FromTicks(
-                            row.TransferTicks
-                            - (scenario == "transfer-negative"
-                                ? 1
+                    duration.Segments<ValueOtherSection>(Section);
+                }
+
+                if (scenario is "profile-nonfifo-required")
+                {
+                    duration.RequireFifo();
+                }
+            });
+
+        if (scenario is "profile-named-separation")
+        {
+            source.Durations(
+                new GraphDurations("profile:other"),
+                duration => duration.Segments<ValueOtherSection>(Section));
+        }
+    }
+
+    private static void ConfigureRecurringEdges(
+        EdgeBuilder<ValueEdge> source,
+        string scenario
+    )
+    {
+        source.Validity(validity => validity
+            .MultipleIntervals()
+            .Recurring<ValueRule>(rule =>
+            {
+                rule
+                    .HasGraphKey(row => row.GraphId)
+                    .HasEdgeKey(row => row.Edge)
+                    .HasRuleKey(row => row.Id);
+
+                if (scenario.StartsWith("calendar-", StringComparison.Ordinal))
+                {
+                    rule.Read(row => new GraphRecurrence.Calendar(
+                        new GraphCalendarPattern.Daily(
+                            row.Interval
+                            - (scenario == "calendar-pattern-invalid"
+                                ? 2
                                 : 0)),
-                        row => null);
+                        "UTC",
+                        row.Start!.Value,
+                        new GraphCalendarWindow.StartWithDuration(TimeSpan.Zero, TimeSpan.FromHours(1)),
+                        new GraphClockResolution(GraphClockGap.Error, GraphClockFold.Error),
+                        GraphGeneratedWindowPolicy.Error,
+                        default));
                 }
-
-                if (scenario is "wait-negative")
+                else
                 {
-                    source.TransferRules(
-                        row => TimeSpan.Zero,
-                        row => row.Id == 1
-                            ? TimeSpan.FromTicks(-1)
-                            : null);
+                    rule.Read(row => new GraphRecurrence.UtcPeriodic(
+                        new GraphTimeWindow(row.Start, row.End),
+                        TimeSpan.FromTicks(
+                            row.PeriodTicks
+                            - (scenario == "recurrence-period-invalid"
+                                ? 864000000001L
+                                : 0)),
+                        new GraphRecurrenceBounds(1, null, null)));
                 }
-            });
 
-            graph.Edges<ValueEdge>(source =>
-            {
-                source
+                rule.Exceptions<ValueExclusion>(window => window
                     .HasGraphKey(row => row.GraphId)
-                    .HasEdgeKey(row => row.Id)
-                    .HasSource(row => row.From)
-                    .HasTarget(row => row.To)
-                    .WhereSource(row => row.Enabled);
+                    .HasRuleKey(row => row.Rule)
+                    .HasWindow(row => row.Start, row => row.End));
+            }));
 
-                if (scenario.StartsWith("cost-", StringComparison.Ordinal))
-                {
-                    Costs(source, scenario);
-                }
-
-                if (scenario.StartsWith("window-", StringComparison.Ordinal)
-                    && scenario is not "window-owner-scope")
-                {
-                    source.Validity(validity => validity
-                        .SingleInterval(row => row.Start, row => row.End)
-                        .HasPresence(row => row.Present));
-                }
-
-                if (scenario is "window-owner-scope")
-                {
-                    source.Validity(validity => validity
-                        .MultipleIntervals()
-                        .Intervals<ValueWindow>(window =>
-                            window
-                                .HasEdgeKey(row => row.Edge)
-                                .HasWindow(row => row.Start, row => row.End)));
-                }
-
-                if (scenario.StartsWith("duration-", StringComparison.Ordinal))
-                {
-                    source.Durations(
-                        new GraphDurations("duration"),
-                        duration => duration.Read(row =>
-                            TimeSpan.FromTicks(
-                                row.DurationTicks
-                                - (scenario == "duration-negative"
-                                    ? 1
-                                    : 0))));
-
-                    source.Durations(new GraphDurations("shared-zero"), duration => duration.Constant(TimeSpan.Zero));
-                }
-
-                if (scenario is "mode-valid" or "mode-invalid")
-                {
-                    source.JourneyAvailabilityRule(row => row.Mode);
-                }
-
-                if (scenario.StartsWith("profile-", StringComparison.Ordinal))
-                {
-                    source.Validity(validity => validity
-                        .MultipleIntervals()
-                        .Intervals<ValueWindow>(window =>
-                            window
-                                .HasGraphKey(row => row.GraphId)
-                                .HasEdgeKey(row => row.Edge)
-                                .HasWindow(row => row.Start, row => row.End)));
-
-                    source.Durations(
-                        new GraphDurations("profile"),
-                        duration =>
-                        {
-                            duration.Segments<ValueSection>(Section);
-
-                            if (scenario is not "profile-named-separation")
-                            {
-                                duration.Segments<ValueOtherSection>(Section);
-                            }
-
-                            if (scenario is "profile-nonfifo-required")
-                            {
-                                duration.RequireFifo();
-                            }
-                        });
-
-                    if (scenario is "profile-named-separation")
-                    {
-                        source.Durations(
-                            new GraphDurations("profile:other"),
-                            duration =>
-                                duration.Segments<ValueOtherSection>(Section));
-                    }
-                }
-
-                if (scenario.StartsWith("recurrence-", StringComparison.Ordinal)
-                    || scenario.StartsWith("calendar-", StringComparison.Ordinal)
-                    || scenario is "rule-local-exceptions")
-                {
-                    source.Validity(validity => validity
-                        .MultipleIntervals()
-                        .Recurring<ValueRule>(rule =>
-                        {
-                            rule
-                                .HasGraphKey(row => row.GraphId)
-                                .HasEdgeKey(row => row.Edge)
-                                .HasRuleKey(row => row.Id);
-
-                            if (scenario.StartsWith("calendar-", StringComparison.Ordinal))
-                            {
-                                rule.Read(row => new GraphRecurrence.Calendar(
-                                    new GraphCalendarPattern.Daily(
-                                        row.Interval
-                                        - (scenario == "calendar-pattern-invalid"
-                                            ? 2
-                                            : 0)),
-                                    "UTC",
-                                    row.Start!.Value,
-                                    new GraphCalendarWindow.StartWithDuration(TimeSpan.Zero, TimeSpan.FromHours(1)),
-                                    new GraphClockResolution(GraphClockGap.Error, GraphClockFold.Error),
-                                    GraphGeneratedWindowPolicy.Error,
-                                    default));
-                            }
-                            else
-                            {
-                                rule.Read(row => new GraphRecurrence.UtcPeriodic(
-                                    new GraphTimeWindow(row.Start, row.End),
-                                    TimeSpan.FromTicks(
-                                        row.PeriodTicks
-                                        - (scenario == "recurrence-period-invalid"
-                                            ? 864000000001L
-                                            : 0)),
-                                    new GraphRecurrenceBounds(1, null, null)));
-                            }
-
-                            rule.Exceptions<ValueExclusion>(window => window
-                                .HasGraphKey(row => row.GraphId)
-                                .HasRuleKey(row => row.Rule)
-                                .HasWindow(row => row.Start, row => row.End));
-                        }));
-
-                    if (scenario is "rule-local-exceptions")
-                    {
-                        source.Durations(
-                            new GraphDurations("empty-profile"),
-                            duration =>
-                                duration.Segments<ValueSection>(Section));
-                    }
-                }
-            });
-
-            if (scenario.StartsWith("window-converter", StringComparison.Ordinal))
-            {
-                // WHY: Stored UTC must bypass this input-only callback; reapplication changes the interval.
-                graph.Time(time => time.UseInputConverter(static _ =>
-                    throw new InvalidOperationException("Stored UTC was interpreted as external input.")));
-            }
-        });
+        if (scenario is "rule-local-exceptions")
+        {
+            source.Durations(new GraphDurations("empty-profile"), duration => duration.Segments<ValueSection>(Section));
+        }
     }
 }

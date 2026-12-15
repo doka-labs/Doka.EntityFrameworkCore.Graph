@@ -81,20 +81,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                 var observed = await ReadFiniteAsync(owner, address, column, finiteStorage, cancellationToken)
                     .ConfigureAwait(false);
 
-                try
-                {
-                    columns[index] = column with
-                    {
-                        FiniteMembers = Array.AsReadOnly(observed.Members),
-                        NativeFiniteMemberHex = observed.NativeHex,
-                    };
-                }
-                catch (Exception primary)
-                {
-                    GraphReadCleanup.Throw(observed.NativeHex?.Release(primary) ?? primary);
-
-                    throw;
-                }
+                columns[index] = WithFiniteMembers(column, observed);
             }
 
             return columns;
@@ -102,6 +89,28 @@ internal static partial class MySqlGraphNativeColumnFacts
         catch (Exception primary)
         {
             GraphReadCleanup.Throw(ReleaseFiniteStorage(columns, primary));
+
+            throw;
+        }
+    }
+
+    /// <summary>Attaches the observed finite members; a failure releases their native storage.</summary>
+    private static Column WithFiniteMembers(
+        Column column,
+        (string[] Members, NativeFiniteHex? NativeHex) observed
+    )
+    {
+        try
+        {
+            return column with
+            {
+                FiniteMembers = Array.AsReadOnly(observed.Members),
+                NativeFiniteMemberHex = observed.NativeHex,
+            };
+        }
+        catch (Exception primary)
+        {
+            GraphReadCleanup.Throw(observed.NativeHex?.Release(primary) ?? primary);
 
             throw;
         }

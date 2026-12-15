@@ -12,7 +12,7 @@ internal abstract class GraphHostSaveCoordinator
     internal abstract Task<int> ExecuteAsync(
         DbContext context,
         GraphExecutionScope execution,
-        Func<CancellationToken, Task<int>> saveChanges,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task<int>> saveChanges,
         CancellationToken cancellationToken
     );
 }

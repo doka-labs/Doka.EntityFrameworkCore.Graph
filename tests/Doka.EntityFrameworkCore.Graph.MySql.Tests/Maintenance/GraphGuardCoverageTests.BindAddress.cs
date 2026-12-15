@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Required live text facts cannot be uncharged to publish a nonempty source result.</summary>
     [Theory]
     [MemberData(nameof(TextFactBudgetCases))]
@@ -96,18 +98,7 @@ public sealed partial class GraphGuardCoverageTests
 
             await origin.EnsureNativeRelationAsync(cancellationToken);
             var relation = origin.NativeRelation;
-            var row = Expression.Parameter(source.Metadata.ClrType, "dependent");
-            var parent = Expression.Parameter(source.Metadata.ClrType, "origin");
-            var equal = GraphRelationalProjection.Equal(
-                GraphRelationalProjection.Property(row, key),
-                GraphRelationalProjection.Property(parent, key));
-
-            var participation = Expression.Lambda(
-                MySqlGraphSourceQuery.Any(
-                    relation.Query,
-                    Expression.Lambda(equal, parent)),
-                row);
-
+            var participation = SameKeyParticipation(source, key, relation.Query);
             using var dependent = maintenance.OpenFeatureSource(
                 source,
                 MySqlGraphWriteProtection.MaintenanceScope.RequiredProperties(source),
@@ -119,8 +110,7 @@ public sealed partial class GraphGuardCoverageTests
         });
 
         await frame.CompensateAsync(
-            failure
-            ?? throw new InvalidOperationException("The explicit source budget was not exhausted."),
+            failure ?? throw new InvalidOperationException("The explicit source budget was not exhausted."),
             CancellationToken.None);
 
         // Assert
@@ -180,16 +170,7 @@ public sealed partial class GraphGuardCoverageTests
             boundary,
             cancellationToken);
 
-        var address = mode is "foreign"
-            ? new object?[] { 2L, 20L }
-            : new object?[]
-            {
-                1L,
-                mode is "missing"
-                    ? 999L
-                    : 10L,
-            };
-
+        var address = PhysicalPointAddress(mode);
         using var observation = database.Probe.Observe();
         int count;
 
@@ -225,8 +206,7 @@ public sealed partial class GraphGuardCoverageTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains(
+            command => command.Sql.Contains(
                     $$"""
                     FROM `SourceControlNodes` {{(database.Target.IsMariaDb
                         ? "FORCE INDEX"
@@ -242,4 +222,16 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.False(boundary.EffectsMayHaveDispatched);
     }
+
+    private static object?[] PhysicalPointAddress(
+        string mode
+    ) => mode is "foreign"
+        ? [2L, 20L]
+        :
+        [
+            1L,
+            mode is "missing"
+                ? 999L
+                : 10L,
+        ];
 }

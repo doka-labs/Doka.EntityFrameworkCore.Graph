@@ -293,30 +293,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     continue;
                 }
 
-                // WHY: Compare the original mapped parameters directly. Rowset type inference must
-                // never change payload equality, especially for NULLs and nonbinary collations.
-                checks
-                    ?.Append(" WHEN ")
-                    .Append(slot)
-                    .Append(" THEN ");
-
-                foreach (var property in _payload)
-                {
-                    var value = entry.FinalValue(property, attempt);
-                    var name = "p" + parameters.Count.ToString(CultureInfo.InvariantCulture);
-                    parameters.Add(
-                        new MySqlGraphParameter(
-                            name,
-                            property.GetRelationalTypeMapping(),
-                            value,
-                            value is null));
-
-                    checks?.Append(
-                        CultureInfo.InvariantCulture,
-                        $$"""({{_edges.Column(property, "e")}} <=> @{{name}}) AND """);
-                }
-
-                checks?.Append('1');
+                AppendPayloadCheck(entry, attempt, parameters, checks, slot);
             }
 
             if (template is not null)
@@ -324,6 +301,46 @@ internal sealed partial class MySqlGraphWriteProtection
                 return template;
             }
 
+            return PageSql(inputs, checks, reuse);
+        }
+
+        /// <summary>Binds the final payload of one edge and adds its equality check for the row slot.</summary>
+        private void AppendPayloadCheck(
+            GraphHostMutationPlan.EntrySnapshot entry,
+            GraphHostProofSaveAttempt attempt,
+            List<MySqlGraphParameter> parameters,
+            StringBuilder? checks,
+            string slot
+        )
+        {
+            // WHY: Compare the original mapped parameters directly. Rowset type inference must
+            // never change payload equality, especially for NULLs and nonbinary collations.
+            checks
+                ?.Append(" WHEN ")
+                .Append(slot)
+                .Append(" THEN ");
+
+            foreach (var property in _payload)
+            {
+                var value = entry.FinalValue(property, attempt);
+                var name = "p" + parameters.Count.ToString(CultureInfo.InvariantCulture);
+                parameters.Add(
+                    new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, value is null));
+
+                checks?.Append(
+                    CultureInfo.InvariantCulture,
+                    $$"""({{_edges.Column(property, "e")}} <=> @{{name}}) AND """);
+            }
+
+            checks?.Append('1');
+        }
+
+        private string PageSql(
+            StringBuilder? inputs,
+            StringBuilder? checks,
+            bool reuse
+        )
+        {
             var where = checks is { Length: 0 }
                 ? string.Empty
                 : $$"""WHERE CASE q.i {{checks}} END""";

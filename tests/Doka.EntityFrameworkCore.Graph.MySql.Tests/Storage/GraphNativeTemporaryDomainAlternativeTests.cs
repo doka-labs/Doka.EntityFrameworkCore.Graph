@@ -144,31 +144,10 @@ public sealed partial class GraphNativeTemporaryDomainAlternativeTests
 
         try
         {
-            var insert = new StringBuilder("INSERT INTO ")
-                .Append(copied)
-                .Append(" (`n`,`v`) VALUES ");
-
-            for (var index = 0; index < count; index++)
-            {
-                if (index != 0)
-                {
-                    insert.Append(',');
-                }
-
-                insert
-                    .Append('(')
-                    .Append((index + 1).ToString(CultureInfo.InvariantCulture))
-                    .Append(',')
-                    .Append(
-                        (set
-                            ? 1UL << index
-                            : (ulong)(index + 1)).ToString(CultureInfo.InvariantCulture))
-                    .Append(')');
-            }
-
+            var insert = ProjectedFiniteInsert(copied, count, set);
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = insert.ToString();
+            command.CommandText = insert;
             Assert.Equal(count, await command.ExecuteNonQueryAsync(cancellationToken));
             command.CommandText = $$"""
                 SELECT `n`,CAST(`v` ^ 0 AS UNSIGNED),HEX(CONVERT(`v` USING utf8mb4)),CHARSET(`v`),COLLATION(`v`)
@@ -201,10 +180,7 @@ public sealed partial class GraphNativeTemporaryDomainAlternativeTests
             }
 
             Assert.True(
-                await MySqlTestSessionFacts.ReadTransactionActiveAsync(
-                    connection,
-                    transaction,
-                    cancellationToken));
+                await MySqlTestSessionFacts.ReadTransactionActiveAsync(connection, transaction, cancellationToken));
 
             command.CommandText = "SELECT CONNECTION_ID()";
             await using var state = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
@@ -223,6 +199,37 @@ public sealed partial class GraphNativeTemporaryDomainAlternativeTests
                 CancellationToken.None,
                 transaction);
         }
+    }
+
+    private static string ProjectedFiniteInsert(
+        string copied,
+        int count,
+        bool set
+    )
+    {
+        var insert = new StringBuilder("INSERT INTO ")
+            .Append(copied)
+            .Append(" (`n`,`v`) VALUES ");
+
+        for (var index = 0; index < count; index++)
+        {
+            if (index != 0)
+            {
+                insert.Append(',');
+            }
+
+            insert
+                .Append('(')
+                .Append((index + 1).ToString(CultureInfo.InvariantCulture))
+                .Append(',')
+                .Append(
+                    (set
+                        ? 1UL << index
+                        : (ulong)(index + 1)).ToString(CultureInfo.InvariantCulture))
+                .Append(')');
+        }
+
+        return insert.ToString();
     }
 
     private static string HexLiteral(

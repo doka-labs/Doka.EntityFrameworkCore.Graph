@@ -127,18 +127,7 @@ public sealed partial class GraphRawSourceLineageTests
         bool braceIdentifiers = false
     )
     {
-        Action<ModelBuilder> configure = modelShape switch
-        {
-            "optional" => ConfigureOptionalModel,
-            "tph" => ConfigureTphModel,
-            _ => braceIdentifiers switch
-            {
-                true => ConfigureBraceIdentifiers,
-                _ when textLocator => ConfigureTextLocator,
-                _ when nullableModel => ConfigureNullableModel,
-                _ => Configure,
-            },
-        };
+        var configure = SelectModel(textLocator, nullableModel, modelShape, braceIdentifiers);
 
         var database = await _servers.CreateDatabaseAsync(
             target,
@@ -161,32 +150,7 @@ public sealed partial class GraphRawSourceLineageTests
                 """INSERT INTO `RawLineageNodes` (`Id`, `GraphId`) VALUES (1, 7), (2, 7), (3, 8), (4, 8)""",
                 cancellationToken);
 
-            var edgeTable = braceIdentifiers
-                ? "`Odd{0}`"
-                : "`RawLineageEdges`";
-
-            var storageColumn = braceIdentifiers
-                ? "`Storage{1}`"
-                : "`Storage`";
-
-            var graphColumn = braceIdentifiers
-                ? "`Graph{3}`"
-                : "`GraphId`";
-
-            var idColumn = braceIdentifiers
-                ? "`Id{2}`"
-                : "`Id`";
-
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                $$"""
-                INSERT INTO {{edgeTable}} ({{storageColumn}}, {{graphColumn}}, {{idColumn}}, `From`, `To`,
-                `Cost`, `Visible`, `Enabled`)
-                VALUES (100, 7, 90, 1, 2, 0, 0, 1), (101, 7, 11, 1, 2, 0, 1, 1), (102, 7, 12, 1, 2, 0, 1,
-                1), (103, 7, 13, 1, 2, 0, 1, 1), (104, 7, 91, 1, 2, 0, 1, 0), (105, 7, 92, 1, 2, 0, 0, 1),
-                (106, 8, 93, 3, 4, 0, 1, 1)
-                """,
-                cancellationToken);
+            await MaintenanceFixture.ExecuteAsync(context, EdgeInsertSql(braceIdentifiers), cancellationToken);
 
             if (modelShape is "optional")
             {
@@ -221,6 +185,53 @@ public sealed partial class GraphRawSourceLineageTests
         }
     }
 
+    private static Action<ModelBuilder> SelectModel(
+        bool textLocator,
+        bool nullableModel,
+        string? modelShape,
+        bool braceIdentifiers
+    ) => modelShape switch
+    {
+        "optional" => ConfigureOptionalModel,
+        "tph" => ConfigureTphModel,
+        _ => braceIdentifiers switch
+        {
+            true => ConfigureBraceIdentifiers,
+            _ when textLocator => ConfigureTextLocator,
+            _ when nullableModel => ConfigureNullableModel,
+            _ => Configure,
+        },
+    };
+
+    private static string EdgeInsertSql(
+        bool braceIdentifiers
+    )
+    {
+        var edgeTable = braceIdentifiers
+            ? "`Odd{0}`"
+            : "`RawLineageEdges`";
+
+        var storageColumn = braceIdentifiers
+            ? "`Storage{1}`"
+            : "`Storage`";
+
+        var graphColumn = braceIdentifiers
+            ? "`Graph{3}`"
+            : "`GraphId`";
+
+        var idColumn = braceIdentifiers
+            ? "`Id{2}`"
+            : "`Id`";
+
+        return $$"""
+            INSERT INTO {{edgeTable}} ({{storageColumn}}, {{graphColumn}}, {{idColumn}}, `From`, `To`,
+            `Cost`, `Visible`, `Enabled`)
+            VALUES (100, 7, 90, 1, 2, 0, 0, 1), (101, 7, 11, 1, 2, 0, 1, 1), (102, 7, 12, 1, 2, 0, 1,
+            1), (103, 7, 13, 1, 2, 0, 1, 1), (104, 7, 91, 1, 2, 0, 1, 0), (105, 7, 92, 1, 2, 0, 0, 1),
+            (106, 8, 93, 3, 4, 0, 1, 1)
+            """;
+    }
+
     private static void ConfigureTextLocator(
         ModelBuilder model
     )
@@ -232,9 +243,7 @@ public sealed partial class GraphRawSourceLineageTests
             .HasColumnType("varchar(16)")
             .HasMaxLength(16)
             .HasConversion(
-                new ValueConverter<long, string>(
-                    value => value.ToString(CultureInfo.InvariantCulture),
-                    value => 100L));
+                new ValueConverter<long, string>(value => value.ToString(CultureInfo.InvariantCulture), value => 100L));
     }
 
     private static void ConfigureBraceIdentifiers(

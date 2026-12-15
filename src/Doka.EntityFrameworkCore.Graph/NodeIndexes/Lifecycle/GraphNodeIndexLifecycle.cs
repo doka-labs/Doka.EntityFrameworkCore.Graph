@@ -7,6 +7,7 @@ internal static class GraphNodeIndexLifecycle
     internal static Task<TResult> RunAsync<TGraphKey, TResult>(
         GraphMutationBinding<TGraphKey> binding,
         GraphNodeIndexDescriptor index,
+        [InstantHandle(RequireAwait = true)]
         Func<GraphRelationalReadSession, GraphRelationalMutationBoundary, CancellationToken, ValueTask<TResult>> action,
         CancellationToken cancellationToken
     )

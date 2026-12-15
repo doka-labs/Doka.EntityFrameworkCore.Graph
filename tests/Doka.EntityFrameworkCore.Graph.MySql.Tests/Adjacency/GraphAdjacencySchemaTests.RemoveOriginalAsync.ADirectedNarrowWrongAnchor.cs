@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencySchemaTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Rejects a valid narrow endpoint FK that points at another physical principal than the captured original.
     /// </summary>
@@ -15,64 +17,16 @@ public sealed partial class GraphAdjacencySchemaTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                NativeGraphDefinitions.ConfigureScalar(model);
-                model.HasGraph<NativeDirectedGraph>(graph => graph.Adjacency(storage => storage
-                    .ToTables("WrongNarrow_")
-                    .CompactNodeReferences()
-                    .CompactOriginalReferences()));
-            },
+            model => ConfigureNarrowAdjacency(model, "WrongNarrow_"),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await NativeDatabase.InsertMappedFixtureRowAsync(host, new NativeGraphInstance { Id = 7 }, cancellationToken);
-        await NativeDatabase.InsertMappedFixtureRowAsync(
-            host,
-            new NativeNode
-            {
-                StorageId = 11,
-                GraphId = 7,
-                Id = 21,
-                Enabled = true,
-            },
-            cancellationToken);
-
-        await NativeDatabase.InsertMappedFixtureRowAsync(
-            host,
-            new NativeNode
-            {
-                StorageId = 12,
-                GraphId = 7,
-                Id = 22,
-                Enabled = true,
-            },
-            cancellationToken);
-
-        await NativeDatabase.InsertMappedFixtureRowAsync(
-            host,
-            new NativeNode
-            {
-                StorageId = 13,
-                GraphId = 7,
-                Id = 23,
-                Enabled = true,
-            },
-            cancellationToken);
-
-        await NativeDatabase.InsertMappedFixtureRowAsync(
-            host,
-            new NativeEdge
-            {
-                StorageId = 31,
-                GraphId = 7,
-                FromId = 21,
-                ToId = 22,
-                Enabled = true,
-            },
-            cancellationToken);
+        foreach (var fixtureRow in WrongAnchorRows())
+        {
+            await NativeDatabase.InsertMappedFixtureRowAsync(host, fixtureRow, cancellationToken);
+        }
 
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -164,8 +118,7 @@ public sealed partial class GraphAdjacencySchemaTests
         var commands = database.Probe.Commands.ToArray();
         var count = await CountAsync(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc, cancellationToken);
         await frame.CompensateAsync(
-            failure
-            ?? new InvalidOperationException("The unrelated narrow anchor was accepted."),
+            failure ?? new InvalidOperationException("The unrelated narrow anchor was accepted."),
             CancellationToken.None);
 
         // Assert
@@ -180,6 +133,8 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Removes the captured old relation through joined, aliased and sparse native witnesses after Host withdrawal.
     /// </summary>
@@ -232,11 +187,7 @@ public sealed partial class GraphAdjacencySchemaTests
             command.Parameters.Add(
                 physical
                     .GetRelationalTypeMapping()
-                    .CreateParameter(
-                        command,
-                        "physical",
-                        s_isolate,
-                        physical.IsNullable));
+                    .CreateParameter(command, "physical", s_isolate, physical.IsNullable));
 
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -311,17 +262,7 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.Equal(0, arcs);
         Assert.Equal(0, owners);
         Assert.Equal(0, maps);
-        Assert.Equal(
-            layout switch
-            {
-                "nodes" or "both" => mode switch
-                {
-                    "families" => 12,
-                    _ => 6,
-                },
-                _ => 0,
-            },
-            nodes);
+        Assert.Equal(ExpectedRetainedCompactNodes(layout, mode), nodes);
 
         Assert.Equal(1, originalSurvives);
         Assert.Equal(3, physicalNodesSurvive);
@@ -330,15 +271,11 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.Equal([1UL, 2UL], protection.GenerationState.Generations);
         Assert.Contains(
             commands,
-            command => command.Sql.StartsWith(
-                "SELECT `arc`.`Orientation`",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("SELECT `arc`.`Orientation`", StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             commands,
-            command => command.Sql.Contains(
-                "FROM `StoreNodes` AS p WHERE 1 = 1",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("FROM `StoreNodes` AS p WHERE 1 = 1", StringComparison.Ordinal));
 
         Assert.DoesNotContain(commands, command => command.Sql.Contains("`Enabled`", StringComparison.Ordinal));
         Assert.Empty(facts.CleanupFailures);
@@ -348,4 +285,66 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
     }
+
+    private static int ExpectedRetainedCompactNodes(
+        string layout,
+        string mode
+    )
+    {
+        return layout switch
+        {
+            "nodes" or "both" => mode switch
+            {
+                "families" => 12,
+                _ => 6,
+            },
+            _ => 0,
+        };
+    }
+
+    private static void ConfigureNarrowAdjacency(
+        ModelBuilder model,
+        string tablePrefix
+    )
+    {
+        NativeGraphDefinitions.ConfigureScalar(model);
+        model.HasGraph<NativeDirectedGraph>(graph => graph.Adjacency(storage => storage
+            .ToTables(tablePrefix)
+            .CompactNodeReferences()
+            .CompactOriginalReferences()));
+    }
+
+    private static object[] WrongAnchorRows() =>
+    [
+        new NativeGraphInstance { Id = 7 },
+        new NativeNode
+        {
+            StorageId = 11,
+            GraphId = 7,
+            Id = 21,
+            Enabled = true,
+        },
+        new NativeNode
+        {
+            StorageId = 12,
+            GraphId = 7,
+            Id = 22,
+            Enabled = true,
+        },
+        new NativeNode
+        {
+            StorageId = 13,
+            GraphId = 7,
+            Id = 23,
+            Enabled = true,
+        },
+        new NativeEdge
+        {
+            StorageId = 31,
+            GraphId = 7,
+            FromId = 21,
+            ToId = 22,
+            Enabled = true,
+        },
+    ];
 }

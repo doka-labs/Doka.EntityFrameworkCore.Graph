@@ -270,34 +270,7 @@ public sealed partial class SharedTableReadBasisTests
                 "INSERT INTO `SharedNodes` (`Id`,`GraphId`) VALUES (1,7),(2,7),(3,8),(4,8)",
                 cancellationToken);
 
-            if (nullablePresence)
-            {
-                await MaintenanceFixture.ExecuteAsync(
-                    context,
-                    """
-                    INSERT INTO `SharedRows`
-                    (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,
-                    `NullablePresence`,`SharedPayload`)
-                    VALUES ('ALPHA',101,7,11,1,2,1,1,1,NULL),('ALPHA',102,7,12,1,2,1,1,1,8),
-                    ('BETA',101,7,13,1,2,1,1,1,NULL),('ALPHA',104,7,91,1,2,1,0,1,NULL),
-                    ('ALPHA',105,7,92,1,2,0,1,1,NULL),('ALPHA',106,8,93,3,4,1,1,1,NULL)
-                    """,
-                    cancellationToken);
-            }
-            else
-            {
-                await MaintenanceFixture.ExecuteAsync(
-                    context,
-                    """
-                    INSERT INTO `SharedRows`
-                    (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,`Cost`,
-                    `PresenceMarker`,`SharedPayload`)
-                    VALUES ('ALPHA',101,7,11,1,2,1,1,0,1,NULL),('ALPHA',102,7,12,1,2,1,1,0,1,8),
-                    ('BETA',101,7,13,1,2,1,1,0,1,NULL),('ALPHA',104,7,91,1,2,1,0,0,1,NULL),
-                    ('ALPHA',105,7,92,1,2,0,1,0,1,NULL),('ALPHA',106,8,93,3,4,1,1,0,1,NULL)
-                    """,
-                    cancellationToken);
-            }
+            await MaintenanceFixture.ExecuteAsync(context, SharedRowsInsert(nullablePresence), cancellationToken);
 
             if (!required)
             {
@@ -331,4 +304,24 @@ public sealed partial class SharedTableReadBasisTests
             throw;
         }
     }
+
+    private static string SharedRowsInsert(
+        bool nullablePresence
+    ) => nullablePresence
+        ? """
+        INSERT INTO `SharedRows`
+        (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,
+        `NullablePresence`,`SharedPayload`)
+        VALUES ('ALPHA',101,7,11,1,2,1,1,1,NULL),('ALPHA',102,7,12,1,2,1,1,1,8),
+        ('BETA',101,7,13,1,2,1,1,1,NULL),('ALPHA',104,7,91,1,2,1,0,1,NULL),
+        ('ALPHA',105,7,92,1,2,0,1,1,NULL),('ALPHA',106,8,93,3,4,1,1,1,NULL)
+        """
+        : """
+        INSERT INTO `SharedRows`
+        (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,`Cost`,
+        `PresenceMarker`,`SharedPayload`)
+        VALUES ('ALPHA',101,7,11,1,2,1,1,0,1,NULL),('ALPHA',102,7,12,1,2,1,1,0,1,8),
+        ('BETA',101,7,13,1,2,1,1,0,1,NULL),('ALPHA',104,7,91,1,2,1,0,0,1,NULL),
+        ('ALPHA',105,7,92,1,2,0,1,0,1,NULL),('ALPHA',106,8,93,3,4,1,1,0,1,NULL)
+        """;
 }

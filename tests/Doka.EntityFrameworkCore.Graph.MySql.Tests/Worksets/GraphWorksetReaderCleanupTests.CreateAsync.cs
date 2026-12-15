@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWorksetReaderCleanupTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves ordered failures, closes the actual reader and rejects pre-qualification writes.</summary>
     [Theory]
     [MemberData(nameof(ObservationFailures))]
@@ -98,8 +100,8 @@ public sealed partial class GraphWorksetReaderCleanupTests
 
         var operationCommands = database.Probe.Commands.ToArray();
         var reuse = stage == "warnings"
-            ? await Record.ExceptionAsync(async () =>
-                await workset!.SeedAsync(new NativeNodeKey(2, "b"), cancellationToken))
+            ? await Record.ExceptionAsync(async ()
+                => await workset!.SeedAsync(new NativeNodeKey(2, "b"), cancellationToken))
             : null;
 
         var disposal = workset is null
@@ -125,8 +127,7 @@ public sealed partial class GraphWorksetReaderCleanupTests
             Assert.Null(workset);
             Assert.DoesNotContain(
                 operationCommands,
-                command =>
-                    command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal)
+                command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal)
                     || command.Sql.StartsWith("CREATE TEMPORARY TABLE ", StringComparison.Ordinal));
         }
 
@@ -139,8 +140,7 @@ public sealed partial class GraphWorksetReaderCleanupTests
 
             Assert.Single(
                 operationCommands,
-                command =>
-                    command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
+                command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
 
             var native = Assert.IsType<MySqlGraphWorkset<NativeNodeKey>>(workset, exactMatch: false);
             Assert.False(native.RequiresHostAbort);

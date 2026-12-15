@@ -63,8 +63,9 @@ public sealed partial class GraphJourneyNativeTests
 
         await SeedAsync(database, scenario, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var reference = new GraphJourneyDiagnostics { Observations = new GraphExecutionObservations() };
         var candidate = new GraphJourneyDiagnostics { Observations = new GraphExecutionObservations() };
@@ -76,44 +77,12 @@ public sealed partial class GraphJourneyNativeTests
             ? JourneyWaiting.Allow(null, null)
             : JourneyWaiting.Forbidden;
 
-        var baseline = Build(GraphJourneyReduction.None, reference);
-        var reduced = Build(GraphJourneyReduction.All, candidate);
+        var baseline = BuildJourney(host, scenario, durations, waiting, GraphJourneyReduction.None, reference);
+        var reduced = BuildJourney(host, scenario, durations, waiting, GraphJourneyReduction.All, candidate);
         GraphJourneyResult<long, int, int> first;
         GraphJourneyResult<long, int, int> second;
         int referenceCommands;
         int candidateCommands;
-
-        GraphJourneyQuery<long, int, int> Build(
-            GraphJourneyReduction rules,
-            GraphJourneyDiagnostics diagnostics
-        )
-        {
-            var graph = host
-                .Graph<JourneyGraph>()
-                .InGraph(7)
-                .WithQueryOptions(
-                    new GraphQueryOptions
-                    {
-                        MaxExaminedTransitions = 100000,
-                        MaxRetainedSearchStates = 100000,
-                        Algorithms = new GraphAlgorithmOptions
-                        {
-                            JourneyReductions = rules,
-                            JourneyDiagnostics = diagnostics,
-                        },
-                    });
-
-            var query = graph
-                .JourneysBetween(1, 3, durations, GraphEdgeAvailabilityRule.AtDeparture, waiting)
-                .DepartAt(s_epoch)
-                .ArrivalNoLaterThan(At(200));
-
-            return scenario is "affine" or "nonfifo"
-                ? query
-                    .DepartNoEarlierThan(s_epoch)
-                    .FirstDepartureNoLaterThan(At(20))
-                : query;
-        }
 
         // Act
 
@@ -174,6 +143,42 @@ public sealed partial class GraphJourneyNativeTests
                         ArrivalTicks = first.Journey?.ArrivalUtc.Ticks,
                     },
                 }));
+    }
+
+    private static GraphJourneyQuery<long, int, int> BuildJourney(
+        NativeContext host,
+        string scenario,
+        GraphDurations durations,
+        JourneyWaiting waiting,
+        GraphJourneyReduction rules,
+        GraphJourneyDiagnostics diagnostics
+    )
+    {
+        var graph = host
+            .Graph<JourneyGraph>()
+            .InGraph(7)
+            .WithQueryOptions(
+                new GraphQueryOptions
+                {
+                    MaxExaminedTransitions = 100000,
+                    MaxRetainedSearchStates = 100000,
+                    Algorithms = new GraphAlgorithmOptions
+                    {
+                        JourneyReductions = rules,
+                        JourneyDiagnostics = diagnostics,
+                    },
+                });
+
+        var query = graph
+            .JourneysBetween(1, 3, durations, GraphEdgeAvailabilityRule.AtDeparture, waiting)
+            .DepartAt(s_epoch)
+            .ArrivalNoLaterThan(At(200));
+
+        return scenario is "affine" or "nonfifo"
+            ? query
+                .DepartNoEarlierThan(s_epoch)
+                .FirstDepartureNoLaterThan(At(20))
+            : query;
     }
 
     private static object Report(

@@ -5,8 +5,7 @@ public sealed class PublicContractContext : DbContext
 {
     public PublicContractContext(
         DbContextOptions<PublicContractContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     /// <summary>Gets the explicitly mapped edge creation and update role.</summary>
     public static GraphData<ContractData> EdgeData { get; } = new("consumer.edge-data");
@@ -25,18 +24,33 @@ public sealed class PublicContractContext : DbContext
         ModelBuilder modelBuilder
     )
     {
-        modelBuilder
+        ConfigureNodes(modelBuilder);
+        ConfigureEdges(modelBuilder);
+        ConfigureInputs(modelBuilder);
+        ConfigureGraph(modelBuilder);
+    }
+
+    private static void ConfigureNodes(
+        ModelBuilder model
+    )
+    {
+        model
             .Entity<ContractNode>()
             .ToTable("ConsumerNodes")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.Id);
 
-        modelBuilder
+        model
             .Entity<ContractNode>()
             .Property(row => row.Id)
             .ValueGeneratedNever();
+    }
 
-        var edges = modelBuilder.Entity<ContractEdge>();
+    private static void ConfigureEdges(
+        ModelBuilder model
+    )
+    {
+        var edges = model.Entity<ContractEdge>();
         edges
             .ToTable("ConsumerEdges")
             .UseStorageEngine("InnoDB")
@@ -62,8 +76,13 @@ public sealed class PublicContractContext : DbContext
         edges
             .Property(row => row.Weight)
             .HasDefaultValue(0);
+    }
 
-        var inputs = modelBuilder.Entity<ContractInput>();
+    private void ConfigureInputs(
+        ModelBuilder model
+    )
+    {
+        var inputs = model.Entity<ContractInput>();
         inputs
             .ToTable("ConsumerInputs")
             .UseStorageEngine("InnoDB")
@@ -87,8 +106,13 @@ public sealed class PublicContractContext : DbContext
                 Database.IsMariaDb()
                     ? "utf8mb4_nopad_bin"
                     : "utf8mb4_0900_bin");
+    }
 
-        modelBuilder.HasGraph<PublicContractGraph>(graph =>
+    private static void ConfigureGraph(
+        ModelBuilder model
+    )
+    {
+        model.HasGraph<PublicContractGraph>(graph =>
         {
             graph
                 .HasIdentity("consumer.contract")

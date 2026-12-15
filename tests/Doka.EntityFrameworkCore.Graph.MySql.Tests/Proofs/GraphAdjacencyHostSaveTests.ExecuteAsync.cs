@@ -22,8 +22,9 @@ public sealed partial class GraphAdjacencyHostSaveTests
             .SingleAsync(cancellationToken);
 
         original.GraphId = 8;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var coordinator = context.GetService<GraphHostSaveCoordinator>();
         var commands = database.Probe.Commands.Count;
@@ -37,9 +38,6 @@ public sealed partial class GraphAdjacencyHostSaveTests
             {
                 calls++;
 
-                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 return context.SaveChangesAsync(saveCancellationToken);
             },
             cancellationToken));
@@ -47,10 +45,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
         var afterFailure = database.Probe.Commands.Count;
         original.GraphId = 7;
         context.ChangeTracker.DetectChanges();
-        var recovered =
-            await context.SaveGraphHostChangesAsync(
-                context.SaveChangesAsync,
-                cancellationToken);
+        var recovered = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var stored = await context
             .Set<NativeEdge>()
@@ -103,17 +98,11 @@ public sealed partial class GraphAdjacencyHostSaveTests
                 await children.AddEdgeAsync(1L, 3L, callbackCancellationToken);
                 original.GraphId = 8;
 
-                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 captured = await Record.ExceptionAsync(() => context.SaveGraphHostChangesAsync(
                     saveCancellationToken =>
                     {
                         calls++;
 
-                        // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                        // disposed.
-                        // ReSharper disable once AccessToDisposedClosure
                         return context.SaveChangesAsync(saveCancellationToken);
                     },
                     callbackCancellationToken));
@@ -135,9 +124,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
             Assert.Single(stored)
                 .GraphId);
 
-        Assert.Equal(
-            GraphRollbackDisposition.ScopeRolledBackHostUsable,
-            GraphFailures.Inspect(primary)!.Disposition);
+        Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(primary)!.Disposition);
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);

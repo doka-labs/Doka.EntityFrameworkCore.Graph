@@ -46,14 +46,6 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             && !borrow
             && snapshotPairs is not GraphPairSnapshot.None)
         {
-            var steps = GraphRelationalFactLayout.Projection(
-                Tables,
-                Identity.Nodes[0],
-                source,
-                Request.Direction,
-                oriented: false,
-                exposeMissing: true);
-
             if (await Tables
                     .TryCapturePairsAsync(
                         snapshotPairs,
@@ -61,7 +53,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                         source,
                         Request.Direction,
                         pairs,
-                        steps,
+                        EndpointStepsProjection(source),
                         cancellationToken)
                     .ConfigureAwait(false) is { } facts)
             {
@@ -72,80 +64,20 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             }
         }
 
-        var row = Expression.Parameter(source.Metadata.ClrType, "original");
-        var opposite = Request.Direction is GraphTraversalDirection.Forward
-            ? source.TargetKey!
-            : source.SourceKey!;
-
-        Expression invalid = Expression.Not(
-            Identity.Endpoint(opposite, row)
-                .Exists);
-
         var journal = borrow && Request.Binding.Descriptor.PreferImageJournal;
-        if (journal)
-        {
-            // WHY: Raw keys are valid comparison operands only if both joins would retain every
-            // row. A dangling origin would otherwise enter the journal but not the admitted facts.
-            var origin = Request.Direction is GraphTraversalDirection.Forward
-                ? source.SourceKey!
-                : source.TargetKey!;
 
-            invalid = Expression.OrElse(
-                invalid,
-                Expression.Not(
-                    Identity.Endpoint(origin, row)
-                        .Exists));
-        }
-
-        if (!Request.Binding.Descriptor.Rules.AllowSelfLoops)
-        {
-            invalid = Expression.OrElse(
-                invalid,
-                GraphRelationalCanonicalIdentity.Equal(source.SourceKey!, row, source.TargetKey!, row));
-        }
-
-        // WHY: An inner join would silently discard a dangling destination. On any suspect row let the
-        // normal ordered scan determine whether it is reachable and which integrity failure takes precedence.
-        var suspects = GraphRelationalSourceQuery.Where(Identity.Root(source), Expression.Lambda(invalid, row));
-        var probe = GraphRelationalSourceQuery.Select<int>(suspects, Expression.Lambda(Expression.Constant(1), row));
-
-        if (await probe
+        if (await SuspectFactsProbe(source, journal)
             .AnyAsync(cancellationToken)
             .ConfigureAwait(false))
         {
             return false;
         }
 
-        var projection = GraphRelationalFactLayout.Projection(
-            Tables,
-            Identity.Nodes[0],
-            source,
-            Request.Direction,
-            oriented && !borrow,
-            beforeSource: borrow
-                ? beforeSource
-                : null,
-            principalJoin: borrow
-                ? ((GraphRelationalSetTable)Tables).BorrowedPairJoin
-                : "JOIN");
+        var projection = FactsProjection(source, oriented, borrow, beforeSource);
 
         if (borrow)
         {
-            // WHY: The group already owns immutable rollback images. After its callback completes,
-            // the protected live rows supply the final side until both closures are materialized.
-            // Neither side publishes an edge identity or uses the original row sequence.
-            if (journal)
-            {
-                _journalPairs = GraphRelationalFactLayout.ComparisonProjection(
-                    Tables,
-                    Identity.Nodes[0],
-                    source,
-                    Request.Direction,
-                    beforeSource);
-            }
-
-            _visited = ((GraphRelationalSetTable)Tables).BorrowPairs(projection);
-            _privatePairs = true;
+            BorrowFacts(source, projection, journal, beforeSource);
 
             return true;
         }
@@ -187,5 +119,102 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .ConfigureAwait(false);
 
         return true;
+    }
+
+    /// <summary>Selects one marker per edge row whose projection a join would drop or misclassify.</summary>
+    private IQueryable<int> SuspectFactsProbe(
+        GraphSourceDescriptor source,
+        bool journal
+    )
+    {
+        var row = Expression.Parameter(source.Metadata.ClrType, "original");
+        var opposite = Request.Direction is GraphTraversalDirection.Forward
+            ? source.TargetKey!
+            : source.SourceKey!;
+
+        Expression invalid = Expression.Not(
+            Identity.Endpoint(opposite, row)
+                .Exists);
+
+        if (journal)
+        {
+            // WHY: Raw keys are valid comparison operands only if both joins would retain every
+            // row. A dangling origin would otherwise enter the journal but not the admitted facts.
+            var origin = Request.Direction is GraphTraversalDirection.Forward
+                ? source.SourceKey!
+                : source.TargetKey!;
+
+            invalid = Expression.OrElse(
+                invalid,
+                Expression.Not(
+                    Identity.Endpoint(origin, row)
+                        .Exists));
+        }
+
+        if (!Request.Binding.Descriptor.Rules.AllowSelfLoops)
+        {
+            invalid = Expression.OrElse(
+                invalid,
+                GraphRelationalCanonicalIdentity.Equal(source.SourceKey!, row, source.TargetKey!, row));
+        }
+
+        // WHY: An inner join would silently discard a dangling destination. On any suspect row let the
+        // normal ordered scan determine whether it is reachable and which integrity failure takes precedence.
+        var suspects = GraphRelationalSourceQuery.Where(Identity.Root(source), Expression.Lambda(invalid, row));
+
+        return GraphRelationalSourceQuery.Select<int>(suspects, Expression.Lambda(Expression.Constant(1), row));
+    }
+
+    /// <summary>Projects the endpoints of each original edge and exposes a missing endpoint.</summary>
+    private string EndpointStepsProjection(
+        GraphSourceDescriptor source
+    ) => GraphRelationalFactLayout.Projection(
+        Tables,
+        Identity.Nodes[0],
+        source,
+        Request.Direction,
+        oriented: false,
+        exposeMissing: true);
+
+    private string FactsProjection(
+        GraphSourceDescriptor source,
+        bool oriented,
+        bool borrow,
+        Func<GraphSourceDescriptor, string>? beforeSource
+    ) => GraphRelationalFactLayout.Projection(
+        Tables,
+        Identity.Nodes[0],
+        source,
+        Request.Direction,
+        oriented && !borrow,
+        beforeSource: borrow
+            ? beforeSource
+            : null,
+        principalJoin: borrow
+            ? ((GraphRelationalSetTable)Tables).BorrowedPairJoin
+            : "JOIN");
+
+    private void BorrowFacts(
+        GraphSourceDescriptor source,
+        string projection,
+        bool journal,
+        Func<GraphSourceDescriptor, string>? beforeSource
+    )
+    {
+        // WHY: The group already owns immutable rollback images. After its callback completes,
+        // the protected live rows supply the final side until both closures are materialized.
+        // Neither side publishes an edge identity or uses the original row sequence.
+        if (journal)
+        {
+            _journalPairs = GraphRelationalFactLayout.ComparisonProjection(
+                Tables,
+                Identity.Nodes[0],
+                source,
+                Request.Direction,
+                beforeSource);
+        }
+
+        _visited = ((GraphRelationalSetTable)Tables).BorrowPairs(projection);
+        _privatePairs = true;
     }
 }

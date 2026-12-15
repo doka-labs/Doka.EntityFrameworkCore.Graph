@@ -13,102 +13,117 @@ public sealed partial class GraphReachabilityBackendTests
 
         if (profile == "joined-endpoint")
         {
-            seed.AddRange(
-                new NativeJoinedNode
-                {
-                    StorageId = 101,
-                    GraphId = 7,
-                    PublicId = s_joinedFirst,
-                },
-                new NativeJoinedNode
-                {
-                    StorageId = 202,
-                    GraphId = 7,
-                    PublicId = s_joinedMiddle,
-                },
-                new NativeJoinedNode
-                {
-                    StorageId = 303,
-                    GraphId = 7,
-                    PublicId = s_joinedLast,
-                });
-
-            seed.AddRange(
-                new NativeJoinedEdge
-                {
-                    GraphId = 7,
-                    FromStorageId = 101,
-                    ToStorageId = 202,
-                },
-                new NativeJoinedEdge
-                {
-                    GraphId = 7,
-                    FromStorageId = 202,
-                    ToStorageId = 303,
-                });
+            AddJoinedEndpointRows(seed);
         }
         else
         {
-            for (var node = 1; node <= 6; node++)
-            {
-                if (profile == "inheritance")
-                {
-                    var value = node % 2 == 0
-                        ? new DerivedHierarchyNode()
-                        : new HierarchyNode();
+            AddLiteralRows(seed, profile);
+        }
 
-                    value.GraphId = 7;
-                    value.Id = node;
-                    seed.Add(value);
-                }
-                else if (profile == "shared-table")
-                {
-                    seed.Add(
-                        new SplitNode
-                        {
-                            GraphId = 7,
-                            Id = node,
-                            Detail = new SplitDetail { Payload = "Unmaterialized table-split host data" },
-                        });
-                }
-                else
-                {
-                    seed.Add(
-                        new NativeNode
-                        {
-                            GraphId = 7,
-                            Id = node,
-                            Enabled = true,
-                        });
-                }
+        await seed.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void AddJoinedEndpointRows(
+        NativeContext seed
+    )
+    {
+        seed.AddRange(
+            new NativeJoinedNode
+            {
+                StorageId = 101,
+                GraphId = 7,
+                PublicId = s_joinedFirst,
+            },
+            new NativeJoinedNode
+            {
+                StorageId = 202,
+                GraphId = 7,
+                PublicId = s_joinedMiddle,
+            },
+            new NativeJoinedNode
+            {
+                StorageId = 303,
+                GraphId = 7,
+                PublicId = s_joinedLast,
+            });
+
+        seed.AddRange(
+            new NativeJoinedEdge
+            {
+                GraphId = 7,
+                FromStorageId = 101,
+                ToStorageId = 202,
+            },
+            new NativeJoinedEdge
+            {
+                GraphId = 7,
+                FromStorageId = 202,
+                ToStorageId = 303,
+            });
+    }
+
+    private static void AddLiteralRows(
+        NativeContext seed,
+        string profile
+    )
+    {
+        for (var node = 1; node <= 6; node++)
+        {
+            if (profile == "inheritance")
+            {
+                var value = node % 2 == 0
+                    ? new DerivedHierarchyNode()
+                    : new HierarchyNode();
+
+                value.GraphId = 7;
+                value.Id = node;
+                seed.Add(value);
             }
-
-            var originals = GraphDirectReadTests.LiteralEdges;
-
-            // WHY: Apply the exclusion profile while seeding originals in their declared fixture order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < originals.Count; index++)
+            else if (profile == "shared-table")
             {
-                var original = originals[index];
-
-                if (profile == "self-rule"
-                    && original.From == original.To)
-                {
-                    continue;
-                }
-
                 seed.Add(
-                    new NativeEdge
+                    new SplitNode
                     {
                         GraphId = 7,
-                        FromId = original.From,
-                        ToId = original.To,
+                        Id = node,
+                        Detail = new SplitDetail { Payload = "Unmaterialized table-split host data" },
+                    });
+            }
+            else
+            {
+                seed.Add(
+                    new NativeNode
+                    {
+                        GraphId = 7,
+                        Id = node,
                         Enabled = true,
                     });
             }
         }
 
-        await seed.SaveChangesAsync(cancellationToken);
+        var originals = GraphDirectReadTests.LiteralEdges;
+
+        // WHY: Apply the exclusion profile while seeding originals in their declared fixture order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < originals.Count; index++)
+        {
+            var original = originals[index];
+
+            if (profile == "self-rule"
+                && original.From == original.To)
+            {
+                continue;
+            }
+
+            seed.Add(
+                new NativeEdge
+                {
+                    GraphId = 7,
+                    FromId = original.From,
+                    ToId = original.To,
+                    Enabled = true,
+                });
+        }
     }
 
     private sealed class OpaquePredicate

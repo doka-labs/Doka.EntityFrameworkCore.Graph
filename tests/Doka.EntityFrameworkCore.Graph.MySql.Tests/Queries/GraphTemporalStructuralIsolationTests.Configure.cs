@@ -7,6 +7,20 @@ public sealed partial class GraphTemporalStructuralIsolationTests
         bool calendar
     )
     {
+        ConfigureFixtureEntities(model);
+
+        if (calendar)
+        {
+            ConfigureCalendarEntities(model);
+        }
+
+        ConfigureGraph(model, calendar);
+    }
+
+    private static void ConfigureFixtureEntities(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<Population>()
             .ToTable("IsolationGraphs")
@@ -100,41 +114,49 @@ public sealed partial class GraphTemporalStructuralIsolationTests
             .ToTable("IsolationPeriodExceptions")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.StorageId);
+    }
 
-        if (calendar)
-        {
-            model
-                .Entity<CalendarRow>()
-                .ToTable("IsolationCalendars")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => new
-                {
-                    row.GraphId,
-                    row.Id,
-                });
+    private static void ConfigureCalendarEntities(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<CalendarRow>()
+            .ToTable("IsolationCalendars")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
 
-            model
-                .Entity<CalendarRow>()
-                .Property(row => row.Zone)
-                .HasMaxLength(100);
+        model
+            .Entity<CalendarRow>()
+            .Property(row => row.Zone)
+            .HasMaxLength(100);
 
-            model
-                .Entity<CalendarRow>()
-                .Property(row => row.LocalStart)
-                .HasConversion<DurationTicksConverter>();
+        model
+            .Entity<CalendarRow>()
+            .Property(row => row.LocalStart)
+            .HasConversion<DurationTicksConverter>();
 
-            model
-                .Entity<CalendarRow>()
-                .Property(row => row.LocalEnd)
-                .HasConversion<DurationTicksConverter>();
+        model
+            .Entity<CalendarRow>()
+            .Property(row => row.LocalEnd)
+            .HasConversion<DurationTicksConverter>();
 
-            model
-                .Entity<CalendarExclusion>()
-                .ToTable("IsolationCalendarExceptions")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.StorageId);
-        }
+        model
+            .Entity<CalendarExclusion>()
+            .ToTable("IsolationCalendarExceptions")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+    }
 
+    private static void ConfigureGraph(
+        ModelBuilder model,
+        bool calendar
+    )
+    {
         model.HasGraph<TemporalGraph>(graph =>
         {
             graph
@@ -179,61 +201,60 @@ public sealed partial class GraphTemporalStructuralIsolationTests
                                 .HasLinearOrigin(value => value.OriginUtc)
                                 .HasLinearRate(value => value.ChangeTicks, value => value.ElapsedTicks)));
 
-                row.Validity(validity =>
-                {
-                    validity
-                        .MultipleIntervals()
-                        .Intervals<Window>(window => window
-                            .GraphOwnedRows()
-                            .HasGraphKey(value => value.GraphId)
-                            .HasEdgeKey(value => value.EdgeId)
-                            .HasWindow(value => value.FromUtc, value => value.UntilUtc))
-                        .Recurring<PeriodicRow>(rule => rule
-                            .HasGraphKey(value => value.GraphId)
-                            .HasEdgeKey(value => value.EdgeId)
-                            .HasRuleKey(value => value.Id)
-                            .OnClearDeleteRow()
-                            .Read(value => new GraphRecurrence.UtcPeriodic(
-                                new GraphTimeWindow(value.FromUtc, value.UntilUtc),
-                                value.Period,
-                                new GraphRecurrenceBounds(value.Count, value.LastStartUtc, value.AvailabilityEndUtc)))
-                            .Exceptions<PeriodicExclusion>(exception => exception
-                                .GraphOwnedRows()
-                                .HasGraphKey(value => value.GraphId)
-                                .HasRuleKey(value => value.RuleId)
-                                .HasWindow(value => value.FromUtc, value => value.UntilUtc)));
-
-                    if (calendar)
-                    {
-                        validity.Recurring<CalendarRow>(rule => rule
-                            .HasGraphKey(value => value.GraphId)
-                            .HasEdgeKey(value => value.EdgeId)
-                            .HasRuleKey(value => value.Id)
-                            .OnClearDeleteRow()
-                            .Read(value => RejectCalendar(
-                                new GraphRecurrence.Calendar(
-                                    new GraphCalendarPattern.Monthly(
-                                        value.Step,
-                                        value.Day,
-                                        GraphMissingDay.Unspecified),
-                                    value.Zone,
-                                    value.AnchorUtc,
-                                    new GraphCalendarWindow.LocalBoundaries(value.LocalStart, value.LocalEnd, 0, null),
-                                    new GraphClockResolution(GraphClockGap.Unspecified, GraphClockFold.Unspecified),
-                                    GraphGeneratedWindowPolicy.Unspecified,
-                                    new GraphRecurrenceBounds(
-                                        value.Count,
-                                        value.LastStartUtc,
-                                        value.AvailabilityEndUtc))))
-                            .Exceptions<CalendarExclusion>(exception => exception
-                                .GraphOwnedRows()
-                                .HasGraphKey(value => value.GraphId)
-                                .HasRuleKey(value => value.RuleId)
-                                .HasWindow(value => value.FromUtc, value => value.UntilUtc)));
-                    }
-                });
+                row.Validity(validity => ConfigureEdgeValidity(validity, calendar));
             });
         });
+    }
+
+    private static void ConfigureEdgeValidity(
+        GraphValidityBuilder<Edge> validity,
+        bool calendar
+    )
+    {
+        validity
+            .MultipleIntervals()
+            .Intervals<Window>(window => window
+                .GraphOwnedRows()
+                .HasGraphKey(value => value.GraphId)
+                .HasEdgeKey(value => value.EdgeId)
+                .HasWindow(value => value.FromUtc, value => value.UntilUtc))
+            .Recurring<PeriodicRow>(rule => rule
+                .HasGraphKey(value => value.GraphId)
+                .HasEdgeKey(value => value.EdgeId)
+                .HasRuleKey(value => value.Id)
+                .OnClearDeleteRow()
+                .Read(value => new GraphRecurrence.UtcPeriodic(
+                    new GraphTimeWindow(value.FromUtc, value.UntilUtc),
+                    value.Period,
+                    new GraphRecurrenceBounds(value.Count, value.LastStartUtc, value.AvailabilityEndUtc)))
+                .Exceptions<PeriodicExclusion>(exception => exception
+                    .GraphOwnedRows()
+                    .HasGraphKey(value => value.GraphId)
+                    .HasRuleKey(value => value.RuleId)
+                    .HasWindow(value => value.FromUtc, value => value.UntilUtc)));
+
+        if (calendar)
+        {
+            validity.Recurring<CalendarRow>(rule => rule
+                .HasGraphKey(value => value.GraphId)
+                .HasEdgeKey(value => value.EdgeId)
+                .HasRuleKey(value => value.Id)
+                .OnClearDeleteRow()
+                .Read(value => RejectCalendar(
+                    new GraphRecurrence.Calendar(
+                        new GraphCalendarPattern.Monthly(value.Step, value.Day, GraphMissingDay.Unspecified),
+                        value.Zone,
+                        value.AnchorUtc,
+                        new GraphCalendarWindow.LocalBoundaries(value.LocalStart, value.LocalEnd, 0, null),
+                        new GraphClockResolution(GraphClockGap.Unspecified, GraphClockFold.Unspecified),
+                        GraphGeneratedWindowPolicy.Unspecified,
+                        new GraphRecurrenceBounds(value.Count, value.LastStartUtc, value.AvailabilityEndUtc))))
+                .Exceptions<CalendarExclusion>(exception => exception
+                    .GraphOwnedRows()
+                    .HasGraphKey(value => value.GraphId)
+                    .HasRuleKey(value => value.RuleId)
+                    .HasWindow(value => value.FromUtc, value => value.UntilUtc)));
+        }
     }
 
     private static async Task SeedAsync(
@@ -243,6 +264,15 @@ public sealed partial class GraphTemporalStructuralIsolationTests
     )
     {
         await using var seed = database.CreateContext();
+        AddFixtureRows(seed, calendar);
+        await seed.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void AddFixtureRows(
+        NativeContext seed,
+        bool calendar
+    )
+    {
         var early = new DateTime(
             2001,
             1,
@@ -281,96 +311,115 @@ public sealed partial class GraphTemporalStructuralIsolationTests
         for (var node = 1; node <= 2; node++)
         {
             var edge = 100 + node;
-            seed.Add(
-                new Edge
-                {
-                    GraphId = FixtureGraphId,
-                    Id = edge,
-                    FromId = node,
-                    ToId = node + 1,
-                    TemporalTravelDuration = TimeSpan.FromTicks(-100),
-                    TemporalJourneyRule = (GraphEdgeAvailabilityRule)255,
-                });
-
-            seed.Add(
-                new Window
-                {
-                    GraphId = FixtureGraphId,
-                    EdgeId = edge,
-                    FromUtc = late,
-                    UntilUtc = early,
-                });
-
-            seed.Add(
-                new DurationRow
-                {
-                    GraphId = FixtureGraphId,
-                    EdgeId = edge,
-                    FromUtc = late,
-                    UntilUtc = early,
-                    Kind = GraphDurationSectionKind.Linear,
-                    BaseDuration = TimeSpan.FromTicks(-100),
-                    OriginUtc = late,
-                    ChangeTicks = 1,
-                    ElapsedTicks = 0,
-                });
-
-            seed.Add(
-                new PeriodicRow
-                {
-                    GraphId = FixtureGraphId,
-                    Id = edge,
-                    EdgeId = edge,
-                    FromUtc = late,
-                    UntilUtc = early,
-                    Period = TimeSpan.Zero,
-                    Count = 0,
-                    LastStartUtc = early,
-                    AvailabilityEndUtc = early,
-                });
-
-            seed.Add(
-                new PeriodicExclusion
-                {
-                    GraphId = FixtureGraphId,
-                    RuleId = edge,
-                    FromUtc = late,
-                    UntilUtc = early,
-                });
+            AddEdgeRows(seed, node, edge, early, late);
 
             if (calendar)
             {
-                // WHY: Legal native values deliberately cannot prepare a usable calendar/profile.
-                // Structural presence must not activate validation, zone lookup, policies, count or bounds.
-                seed.Add(
-                    new CalendarRow
-                    {
-                        GraphId = FixtureGraphId,
-                        Id = edge,
-                        EdgeId = edge,
-                        Step = 0,
-                        Day = 31,
-                        Zone = "No-such-graph-calendar-zone",
-                        AnchorUtc = late,
-                        LocalStart = TimeSpan.FromHours(22),
-                        LocalEnd = TimeSpan.FromHours(1),
-                        Count = 0,
-                        LastStartUtc = early,
-                        AvailabilityEndUtc = early,
-                    });
-
-                seed.Add(
-                    new CalendarExclusion
-                    {
-                        GraphId = FixtureGraphId,
-                        RuleId = edge,
-                        FromUtc = late,
-                        UntilUtc = early,
-                    });
+                AddCalendarRows(seed, edge, early, late);
             }
         }
+    }
 
-        await seed.SaveChangesAsync(cancellationToken);
+    private static void AddEdgeRows(
+        NativeContext seed,
+        int node,
+        int edge,
+        DateTime early,
+        DateTime late
+    )
+    {
+        seed.Add(
+            new Edge
+            {
+                GraphId = FixtureGraphId,
+                Id = edge,
+                FromId = node,
+                ToId = node + 1,
+                TemporalTravelDuration = TimeSpan.FromTicks(-100),
+                TemporalJourneyRule = (GraphEdgeAvailabilityRule)255,
+            });
+
+        seed.Add(
+            new Window
+            {
+                GraphId = FixtureGraphId,
+                EdgeId = edge,
+                FromUtc = late,
+                UntilUtc = early,
+            });
+
+        seed.Add(
+            new DurationRow
+            {
+                GraphId = FixtureGraphId,
+                EdgeId = edge,
+                FromUtc = late,
+                UntilUtc = early,
+                Kind = GraphDurationSectionKind.Linear,
+                BaseDuration = TimeSpan.FromTicks(-100),
+                OriginUtc = late,
+                ChangeTicks = 1,
+                ElapsedTicks = 0,
+            });
+
+        seed.Add(
+            new PeriodicRow
+            {
+                GraphId = FixtureGraphId,
+                Id = edge,
+                EdgeId = edge,
+                FromUtc = late,
+                UntilUtc = early,
+                Period = TimeSpan.Zero,
+                Count = 0,
+                LastStartUtc = early,
+                AvailabilityEndUtc = early,
+            });
+
+        seed.Add(
+            new PeriodicExclusion
+            {
+                GraphId = FixtureGraphId,
+                RuleId = edge,
+                FromUtc = late,
+                UntilUtc = early,
+            });
+    }
+
+    private static void AddCalendarRows(
+        NativeContext seed,
+        int edge,
+        DateTime early,
+        DateTime late
+    )
+    {
+        // WHY: Legal native values deliberately cannot prepare a usable calendar/profile.
+        // Structural presence must not activate validation, zone lookup, policies, count or bounds.
+        seed.Add(
+            new CalendarRow
+            {
+                GraphId = FixtureGraphId,
+                Id = edge,
+                EdgeId = edge,
+                Step = 0,
+                Day = 31,
+                Zone = "No-such-graph-calendar-zone",
+                AnchorUtc = late,
+                LocalStart = TimeSpan.FromHours(22),
+                LocalEnd = TimeSpan.FromHours(1),
+                Count = 0,
+                LastStartUtc = early,
+                AvailabilityEndUtc = early,
+            });
+
+        seed.Add(
+            new CalendarExclusion
+            {
+                GraphId = FixtureGraphId,
+                RuleId = edge,
+                FromUtc = late,
+                UntilUtc = early,
+            });
     }
 
     private static DateTime RejectTimeInput(

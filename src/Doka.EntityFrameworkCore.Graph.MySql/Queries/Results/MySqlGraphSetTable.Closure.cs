@@ -33,53 +33,9 @@ internal sealed partial class MySqlGraphSetTable
             return false;
         }
 
-        // WHY: The whole graph key and the incident endpoint form a primary prefix when
-        // the opposite endpoint comes last. Without the hint MariaDB can scan the entire
-        // graph through a secondary index for each frontier row.
-        var opposite = direction is GraphTraversalDirection.Forward
-            ? edge.TargetKey!
-            : edge.SourceKey!;
-
-        var index = edge.Metadata.FindPrimaryKey()!.Properties[^1] == opposite.Properties[0].Metadata
-            ? Quote("PRIMARY")
-            : null;
-
-        var steps = GraphRelationalFactLayout.FrontierProjection(
-            this,
-            node,
-            edge,
-            direction,
-            MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex: true));
-
-        if (temporal)
+        if (ClosureSteps(node, edge, direction, temporal) is not { } steps)
         {
-            if (EdgeInterval?.PhysicalBounds() is not { } bounds
-                || !Session.Descriptor.Rules.AllowSelfLoops)
-            {
-                return false;
-            }
-
-            // WHY: The admission owner already checked every interval, including disconnected rows.
-            // Retain missing destinations even for inactive edges so the ordered integrity check wins.
-            var start = Quote(bounds.Start.NativeFacts[0].ColumnName!);
-            var end = Quote(bounds.End.NativeFacts[0].ColumnName!);
-            var destination = Quote(node.Key!.Components[0].Property!.NativeFacts[0].ColumnName!);
-            var alias = direction is GraphTraversalDirection.Forward
-                ? "t"
-                : "s";
-
-            var name = _parameterPrefix + "asof";
-            _closureInstant = new MySqlGraphParameter(
-                name,
-                bounds.Start.Metadata.GetRelationalTypeMapping(),
-                bounds.Instant,
-                false);
-
-            steps = $$"""
-                {{steps}} AND ({{alias}}.{{destination}} IS NULL
-                    OR ((e.{{start}} IS NULL OR e.{{start}} <= @{{name}})
-                        AND (e.{{end}} IS NULL OR e.{{end}} > @{{name}})))
-                """;
+            return false;
         }
 
         // WHY: For small seed sets, a short walk can prove completeness even when the
@@ -152,6 +108,67 @@ internal sealed partial class MySqlGraphSetTable
             .ConfigureAwait(false);
 
         return true;
+    }
+
+    /// <summary>Builds the frontier step relation, restricted to the requested instant for a temporal read.</summary>
+    /// <returns>The step SQL, or <see langword="null" /> when a temporal read cannot be closed natively.</returns>
+    private string? ClosureSteps(
+        GraphSourceDescriptor node,
+        GraphSourceDescriptor edge,
+        GraphTraversalDirection direction,
+        bool temporal
+    )
+    {
+        // WHY: The whole graph key and the incident endpoint form a primary prefix when
+        // the opposite endpoint comes last. Without the hint MariaDB can scan the entire
+        // graph through a secondary index for each frontier row.
+        var opposite = direction is GraphTraversalDirection.Forward
+            ? edge.TargetKey!
+            : edge.SourceKey!;
+
+        var index = edge.Metadata.FindPrimaryKey()!.Properties[^1] == opposite.Properties[0].Metadata
+            ? Quote("PRIMARY")
+            : null;
+
+        var steps = GraphRelationalFactLayout.FrontierProjection(
+            this,
+            node,
+            edge,
+            direction,
+            MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex: true));
+
+        if (temporal)
+        {
+            if (EdgeInterval?.PhysicalBounds() is not { } bounds
+                || !Session.Descriptor.Rules.AllowSelfLoops)
+            {
+                return null;
+            }
+
+            // WHY: The admission owner already checked every interval, including disconnected rows.
+            // Retain missing destinations even for inactive edges so the ordered integrity check wins.
+            var start = Quote(bounds.Start.NativeFacts[0].ColumnName!);
+            var end = Quote(bounds.End.NativeFacts[0].ColumnName!);
+            var destination = Quote(node.Key!.Components[0].Property!.NativeFacts[0].ColumnName!);
+            var alias = direction is GraphTraversalDirection.Forward
+                ? "t"
+                : "s";
+
+            var name = _parameterPrefix + "asof";
+            _closureInstant = new MySqlGraphParameter(
+                name,
+                bounds.Start.Metadata.GetRelationalTypeMapping(),
+                bounds.Instant,
+                false);
+
+            steps = $$"""
+                {{steps}} AND ({{alias}}.{{destination}} IS NULL
+                    OR ((e.{{start}} IS NULL OR e.{{start}} <= @{{name}})
+                        AND (e.{{end}} IS NULL OR e.{{end}} > @{{name}})))
+                """;
+        }
+
+        return steps;
     }
 
     /// <summary>Proves the first frontier is the entire result without materializing a wide star.</summary>

@@ -41,11 +41,10 @@ public sealed partial class GraphTemporalMutationTests
                 .Version()
                 .Incarnation()
                 .ToTable("TemporalMutationInstanceProofs"))
-            .Edges<Edge>(source => source
-                .PrivateProofs(proofs => proofs
-                    .Version()
-                    .Incarnation()
-                    .ToTable("TemporalMutationEdgeProofs"))));
+            .Edges<Edge>(source => source.PrivateProofs(proofs => proofs
+                .Version()
+                .Incarnation()
+                .ToTable("TemporalMutationEdgeProofs"))));
     }
 
     private async Task<NativeDatabase> CreateAsync(
@@ -104,6 +103,14 @@ public sealed partial class GraphTemporalMutationTests
         ModelBuilder model
     )
     {
+        ConfigureTables(model);
+        model.HasGraph<TemporalGraph>(ConfigureGraph);
+    }
+
+    private static void ConfigureTables(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<Population>()
             .ToTable("TemporalMutationGraphs")
@@ -150,9 +157,7 @@ public sealed partial class GraphTemporalMutationTests
         model
             .Entity<Section>()
             .Property(row => row.Duration)
-            .HasConversion(
-                value => value.Ticks,
-                value => TimeSpan.FromTicks(value));
+            .HasConversion(value => value.Ticks, value => TimeSpan.FromTicks(value));
 
         model
             .Entity<IndependentWindow>()
@@ -170,9 +175,7 @@ public sealed partial class GraphTemporalMutationTests
         model
             .Entity<IndependentSection>()
             .Property(row => row.Duration)
-            .HasConversion(
-                value => value.Ticks,
-                value => TimeSpan.FromTicks(value));
+            .HasConversion(value => value.Ticks, value => TimeSpan.FromTicks(value));
 
         model
             .Entity<Rule>()
@@ -189,75 +192,77 @@ public sealed partial class GraphTemporalMutationTests
             .ToTable("TemporalMutationCuts")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.Id);
+    }
 
-        model.HasGraph<TemporalGraph>(graph =>
-        {
-            graph
-                .HasIdentity("native.temporal.mutations")
-                .IsDirected()
-                .IsMultigraph();
+    private static void ConfigureGraph(
+        GraphModelBuilder<TemporalGraph> graph
+    )
+    {
+        graph
+            .HasIdentity("native.temporal.mutations")
+            .IsDirected()
+            .IsMultigraph();
 
-            graph.Instances<Population>(source => source.HasGraphKey(row => row.Id));
-            graph.Nodes<Node>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasNodeKey(row => row.Id)
-                .Validity(validity => validity
-                    .SingleInterval(row => row.Start, row => row.End)
-                    .HasPresence(row => row.Present)));
+        graph.Instances<Population>(source => source.HasGraphKey(row => row.Id));
+        graph.Nodes<Node>(source => source
+            .HasGraphKey(row => row.GraphId)
+            .HasNodeKey(row => row.Id)
+            .Validity(validity => validity
+                .SingleInterval(row => row.Start, row => row.End)
+                .HasPresence(row => row.Present)));
 
-            graph.Edges<Edge>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasEdgeKey(row => row.Id)
-                .HasSource(row => row.Source)
-                .HasTarget(row => row.Target)
-                .Validity(validity => validity
-                    .MultipleIntervals()
-                    .Intervals<Window>(window => window
+        graph.Edges<Edge>(source => source
+            .HasGraphKey(row => row.GraphId)
+            .HasEdgeKey(row => row.Id)
+            .HasSource(row => row.Source)
+            .HasTarget(row => row.Target)
+            .Validity(validity => validity
+                .MultipleIntervals()
+                .Intervals<Window>(window => window
+                    .GraphOwnedRows()
+                    .HasGraphKey(row => row.GraphId)
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasWindow(row => row.Start, row => row.End))
+                .Intervals<IndependentWindow>(window => window
+                    .HasGraphKey(row => row.GraphId)
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasWindow(row => row.Start, row => row.End))
+                .Recurring<Rule>(rule => rule
+                    .HasGraphKey(row => row.GraphId)
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasRuleKey(row => row.Id)
+                    .WhereSource(row => row.Enabled)
+                    .OnClearSet(row => row.Enabled, false)
+                    .Read(row => new GraphRecurrence.UtcPeriodic(
+                        new GraphTimeWindow(row.Start, row.End),
+                        TimeSpan.FromDays(1),
+                        new GraphRecurrenceBounds(row.Count, null, null)))
+                    .Exceptions<Cut>(cut => cut
+                        .GraphOwnedRows()
+                        .HasGraphKey(row => row.GraphId)
+                        .HasRuleKey(row => row.RuleId)
+                        .HasWindow(row => row.Start, row => row.End))))
+            .Durations(
+                s_profile,
+                duration => duration
+                    .RequireFifo()
+                    .Segments<Section>(section => section
                         .GraphOwnedRows()
                         .HasGraphKey(row => row.GraphId)
                         .HasEdgeKey(row => row.EdgeId)
-                        .HasWindow(row => row.Start, row => row.End))
-                    .Intervals<IndependentWindow>(window => window
+                        .HasWindow(row => row.Start, row => row.End)
+                        .HasKind(row => row.Kind)
+                        .HasBaseDuration(row => row.Duration)
+                        .HasLinearOrigin(row => row.Origin)
+                        .HasLinearRate(row => row.Change, row => row.Elapsed))
+                    .Segments<IndependentSection>(section => section
                         .HasGraphKey(row => row.GraphId)
                         .HasEdgeKey(row => row.EdgeId)
-                        .HasWindow(row => row.Start, row => row.End))
-                    .Recurring<Rule>(rule => rule
-                        .HasGraphKey(row => row.GraphId)
-                        .HasEdgeKey(row => row.EdgeId)
-                        .HasRuleKey(row => row.Id)
-                        .WhereSource(row => row.Enabled)
-                        .OnClearSet(row => row.Enabled, false)
-                        .Read(row => new GraphRecurrence.UtcPeriodic(
-                            new GraphTimeWindow(row.Start, row.End),
-                            TimeSpan.FromDays(1),
-                            new GraphRecurrenceBounds(row.Count, null, null)))
-                        .Exceptions<Cut>(cut => cut
-                            .GraphOwnedRows()
-                            .HasGraphKey(row => row.GraphId)
-                            .HasRuleKey(row => row.RuleId)
-                            .HasWindow(row => row.Start, row => row.End))))
-                .Durations(
-                    s_profile,
-                    duration => duration
-                        .RequireFifo()
-                        .Segments<Section>(section => section
-                            .GraphOwnedRows()
-                            .HasGraphKey(row => row.GraphId)
-                            .HasEdgeKey(row => row.EdgeId)
-                            .HasWindow(row => row.Start, row => row.End)
-                            .HasKind(row => row.Kind)
-                            .HasBaseDuration(row => row.Duration)
-                            .HasLinearOrigin(row => row.Origin)
-                            .HasLinearRate(row => row.Change, row => row.Elapsed))
-                        .Segments<IndependentSection>(section => section
-                            .HasGraphKey(row => row.GraphId)
-                            .HasEdgeKey(row => row.EdgeId)
-                            .HasWindow(row => row.Start, row => row.End)
-                            .HasKind(row => row.Kind)
-                            .HasBaseDuration(row => row.Duration)
-                            .HasLinearOrigin(row => row.Origin)
-                            .HasLinearRate(row => row.Change, row => row.Elapsed))));
-        });
+                        .HasWindow(row => row.Start, row => row.End)
+                        .HasKind(row => row.Kind)
+                        .HasBaseDuration(row => row.Duration)
+                        .HasLinearOrigin(row => row.Origin)
+                        .HasLinearRate(row => row.Change, row => row.Elapsed))));
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -117,25 +117,7 @@ public sealed partial class GraphAdjacencySchemaTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, layout, named, false, cancellationToken);
         await using var host = database.CreateContext();
-        await NativeDatabase.InsertMappedFixtureRowAsync(
-            host,
-            new OriginalA
-            {
-                Graph = 7,
-                Tenant = 11,
-                Physical = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"),
-                Name = "parallel",
-                From = FirstName,
-                To = named
-                    ? SecondName
-                    : "isolate",
-                Enabled = true,
-                FromStorageId = s_first,
-                ToStorageId = named
-                    ? s_second
-                    : s_isolate,
-            },
-            cancellationToken);
+        await NativeDatabase.InsertMappedFixtureRowAsync(host, ParallelOriginal(named), cancellationToken);
 
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -266,8 +248,7 @@ public sealed partial class GraphAdjacencySchemaTests
             cancellationToken);
 
         await frame.CompensateAsync(
-            failure
-            ?? throw new InvalidOperationException("The nonreciprocal relation was accepted."),
+            failure ?? throw new InvalidOperationException("The nonreciprocal relation was accepted."),
             CancellationToken.None);
 
         // Assert
@@ -364,4 +345,23 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.Null(GraphFailures.Inspect(primary));
         Assert.Equal(0, database.Probe.OpenReaders);
     }
+
+    private static OriginalA ParallelOriginal(
+        bool named
+    ) => new()
+    {
+        Graph = 7,
+        Tenant = 11,
+        Physical = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"),
+        Name = "parallel",
+        From = FirstName,
+        To = named
+            ? SecondName
+            : "isolate",
+        Enabled = true,
+        FromStorageId = s_first,
+        ToStorageId = named
+            ? s_second
+            : s_isolate,
+    };
 }

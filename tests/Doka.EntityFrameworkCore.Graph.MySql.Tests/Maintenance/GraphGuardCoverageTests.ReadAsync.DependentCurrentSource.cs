@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects a revoked actual owner-page relation before dependent publication.</summary>
     [Theory]
     [MemberData(nameof(SourceDependencyLifetimes))]
@@ -60,18 +62,7 @@ public sealed partial class GraphGuardCoverageTests
 
         await origin.EnsureNativeRelationAsync(cancellationToken);
         var relation = origin.NativeRelation;
-        var row = Expression.Parameter(source.Metadata.ClrType, "dependent");
-        var parent = Expression.Parameter(source.Metadata.ClrType, "origin");
-        var equal = GraphRelationalProjection.Equal(
-            GraphRelationalProjection.Property(row, key),
-            GraphRelationalProjection.Property(parent, key));
-
-        var participation = Expression.Lambda(
-            MySqlGraphSourceQuery.Any(
-                relation.Query,
-                Expression.Lambda(equal, parent)),
-            row);
-
+        var participation = SameKeyParticipation(source, key, relation.Query);
         using var dependent = maintenance.OpenFeatureSource(
             source,
             MySqlGraphWriteProtection.MaintenanceScope.RequiredProperties(source),

@@ -60,12 +60,7 @@ public sealed class ProviderHostReceiptTests
         }
 
         using var interceptor = new ReceiptInterceptor(fault);
-        await using var host = database.CreateContext<ProviderContext>(options => new ProviderContext(
-
-            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
-            // ReSharper disable once AccessToDisposedClosure
-            new DbContextOptionsBuilder<ProviderContext>(options).AddInterceptors(interceptor)
-                .Options));
+        await using var host = CreateInterceptedHost(database, interceptor);
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
@@ -75,8 +70,7 @@ public sealed class ProviderHostReceiptTests
             .Inputs
             .Where(row => row.Id == 1)
             .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Correlation, "outer-prefix"),
+                update => update.SetProperty(row => row.Correlation, "outer-prefix"),
                 cancellationToken);
 
         var tracked = await host.Edges.SingleAsync(cancellationToken);
@@ -92,8 +86,6 @@ public sealed class ProviderHostReceiptTests
 
                 // WHY: The actual EF save is the behavior under test; a Graph writer would bypass
                 // the native command/parameter/reader receipt boundary these faults attempt to forge.
-                // WHY: SaveGraphHostChangesAsync awaits this save callback before the captured Host scope is disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 return await host.SaveChangesAsync(callbackCancellationToken);
             },
             cancellationToken));
@@ -137,12 +129,56 @@ public sealed class ProviderHostReceiptTests
             .SingleAsync(cancellationToken);
 
         // Assert
+        AssertRejectedAsInvalidRequest(failure);
+        Assert.Equal(1, callbacks);
+        AssertFaultReceipts(fault, interceptor, suppliedReaderClosed, originalReaderClosed);
+        AssertSavedStateRestored(stored, prefix, recovered);
+        Assert.Same(transaction, retainedTransaction);
+        Assert.Equal(AttemptedLabel, retainedTrackedLabel);
+        Assert.Equal(EntityState.Modified, retainedState);
+        Assert.Equal("edge-11", committedLabel);
+        Assert.Equal("outer-prefix", committedPrefix);
+    }
+
+    private static ProviderContext CreateInterceptedHost(
+        ProviderDatabase database,
+        ReceiptInterceptor interceptor
+    ) => database.CreateContext<ProviderContext>(options => new ProviderContext(
+        new DbContextOptionsBuilder<ProviderContext>(options).AddInterceptors(interceptor)
+            .Options));
+
+    private static void AssertRejectedAsInvalidRequest(
+        Exception? failure
+    )
+    {
         var rejected = failure is DbUpdateException { InnerException: GraphQueryException nested }
             ? nested
             : Assert.IsType<GraphQueryException>(failure);
 
         Assert.Equal(GraphQueryFailureReason.InvalidRequest, rejected.Reason);
-        Assert.Equal(1, callbacks);
+    }
+
+    private static void AssertSavedStateRestored(
+        ProviderEdge stored,
+        string prefix,
+        List<NodeReference<long, long>> recovered
+    )
+    {
+        Assert.Equal("edge-11", stored.Label);
+        Assert.Equal("outer-prefix", prefix);
+        Assert.Equal(
+            4L,
+            Assert.Single(recovered)
+                .Key);
+    }
+
+    private static void AssertFaultReceipts(
+        string fault,
+        ReceiptInterceptor interceptor,
+        bool? suppliedReaderClosed,
+        bool? originalReaderClosed
+    )
+    {
         Assert.Equal(1, interceptor.ExecutingCount);
         Assert.Equal(
             fault is "replaced-reader" or "missing-reader"
@@ -161,26 +197,12 @@ public sealed class ProviderHostReceiptTests
                 ? true
                 : null,
             originalReaderClosed);
-
-        Assert.Equal("edge-11", stored.Label);
-        Assert.Equal("outer-prefix", prefix);
-        Assert.Equal(
-            4L,
-            Assert.Single(recovered)
-                .Key);
-
-        Assert.Same(transaction, retainedTransaction);
-        Assert.Equal(AttemptedLabel, retainedTrackedLabel);
-        Assert.Equal(EntityState.Modified, retainedState);
-        Assert.Equal("edge-11", committedLabel);
-        Assert.Equal("outer-prefix", committedPrefix);
     }
 
     /// <summary>
     /// Changes only one real EF save command; fixture preparation and Graph native reads are untouched.
     /// </summary>
-    private sealed class ReceiptInterceptor
-        : DbCommandInterceptor, IDisposable
+    private sealed class ReceiptInterceptor : DbCommandInterceptor, IDisposable
     {
         private readonly string _fault;
 
@@ -215,13 +237,12 @@ public sealed class ProviderHostReceiptTests
             InterceptionResult<DbDataReader> result
         ) => Executing(command, eventData, result);
 
-        public override ValueTask<InterceptionResult<DbDataReader>>
-            ReaderExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken = default
-            ) => new(Executing(command, eventData, result));
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        ) => new(Executing(command, eventData, result));
 
         public override DbDataReader ReaderExecuted(
             DbCommand command,
@@ -256,8 +277,7 @@ public sealed class ProviderHostReceiptTests
             switch (_fault)
             {
                 case "suppressed":
-                    return InterceptionResult<DbDataReader>
-                        .SuppressWithResult(CreateSynthetic());
+                    return InterceptionResult<DbDataReader>.SuppressWithResult(CreateSynthetic());
                 case "parameter":
                     for (var index = 0; index < command.Parameters.Count; index++)
                     {

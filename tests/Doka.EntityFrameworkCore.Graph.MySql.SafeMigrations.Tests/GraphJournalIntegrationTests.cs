@@ -14,8 +14,8 @@ public sealed class GraphJournalIntegrationTests
     }
 
     /// <summary>Exercises both registration orders against all selected MariaDB profiles.</summary>
-    public static IEnumerable<TheoryDataRow<string, bool>> Targets => AllTargets
-        .Where(row => row.Data.Item1.StartsWith("mariadb", StringComparison.Ordinal));
+    public static IEnumerable<TheoryDataRow<string, bool>> Targets
+        => AllTargets.Where(row => row.Data.Item1.StartsWith("mariadb", StringComparison.Ordinal));
 
     /// <summary>Includes the dedicated MySQL revision reached by the portable preference.</summary>
     public static IEnumerable<TheoryDataRow<string, bool>> AllTargets => GraphMigrationTargets
@@ -33,33 +33,28 @@ public sealed class GraphJournalIntegrationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, beforeGraph, cancellationToken);
-        var baseline = await database.ScaffoldAsync(
-            GraphMigrationStage.JournalHost,
-            "Host",
-            null,
-            cancellationToken);
+        var baseline = await database.ScaffoldAsync(GraphMigrationStage.JournalHost, "Host", null, cancellationToken);
 
         await database.MigrateAsync(baseline, cancellationToken);
         await database.SeedAsync(cancellationToken);
         var before = await database.ReadDataAsync(cancellationToken);
-        var chain = await database.ScaffoldAsync(
-            Journal(target),
-            "Install",
-            baseline,
-            cancellationToken);
+        var chain = await database.ScaffoldAsync(Journal(target), "Install", baseline, cancellationToken);
 
         // Act
         await database.MigrateAsync(chain, cancellationToken);
         var installed = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
         var captured = await JournalMigrationEvidence.CaptureCountAsync(database, chain, cancellationToken);
         await database.MigrateAsync(chain, cancellationToken, baseline.MigrationIds[^1]);
+        var remaining = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
+        var dataAfterRemoval = await database.ReadDataAsync(cancellationToken);
+        var historyAfterRemoval = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
         Assert.Equal(11, installed);
         Assert.Equal(1, captured);
-        Assert.Equal(0, await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken));
-        Assert.Equal(before, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(baseline.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(0, remaining);
+        Assert.Equal(before, dataAfterRemoval);
+        Assert.Equal(baseline.MigrationIds, historyAfterRemoval);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -72,11 +67,7 @@ public sealed class GraphJournalIntegrationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, beforeGraph, cancellationToken);
-        var baseline = await database.ScaffoldAsync(
-            Journal(target),
-            "Install",
-            null,
-            cancellationToken);
+        var baseline = await database.ScaffoldAsync(Journal(target), "Install", null, cancellationToken);
 
         await database.MigrateAsync(baseline, cancellationToken);
         await database.SeedAsync(cancellationToken);
@@ -92,12 +83,14 @@ public sealed class GraphJournalIntegrationTests
         var upgraded = await JournalMigrationEvidence.CaptureCountAsync(database, chain, cancellationToken);
         await database.MigrateAsync(chain, cancellationToken, baseline.MigrationIds[^1]);
         var restored = await JournalMigrationEvidence.CaptureCountAsync(database, baseline, cancellationToken);
+        var dataAfterRestore = await database.ReadDataAsync(cancellationToken);
+        var historyAfterRestore = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, upgraded);
         Assert.Equal(1, restored);
-        Assert.Equal(before, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(baseline.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(before, dataAfterRestore);
+        Assert.Equal(baseline.MigrationIds, historyAfterRestore);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -110,11 +103,7 @@ public sealed class GraphJournalIntegrationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, beforeGraph, cancellationToken);
-        var chain = await database.ScaffoldAsync(
-            Journal(target),
-            "Install",
-            null,
-            cancellationToken);
+        var chain = await database.ScaffoldAsync(Journal(target), "Install", null, cancellationToken);
 
         await database.MigrateAsync(chain, cancellationToken);
         await using var context = database.CreateContext(chain.Stage, chain.Assembly);
@@ -133,24 +122,31 @@ public sealed class GraphJournalIntegrationTests
         }
 
         // Act
-        // WHY: The exception probe awaits the entire migration before database disposal.
-        // ReSharper disable once AccessToDisposedClosure
         var error = await Record.ExceptionAsync(() => database.MigrateAsync(
             chain,
             cancellationToken,
             Migration.InitialDatabase));
 
+        var remaining = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
+        var historyAfterRefusal = await database.ReadHistoryAsync(cancellationToken);
+
         // Assert
         Assert.NotNull(error);
         Assert.Contains("journal", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(
-            beforeGraph ? "owner or schema mismatch" : "missing doka_graph_E_UPDATE",
+            beforeGraph
+                ? "owner or schema mismatch"
+                : "missing doka_graph_E_UPDATE",
             error.Message,
             StringComparison.Ordinal);
-        var remaining = await JournalMigrationEvidence.JournalObjectCountAsync(database, cancellationToken);
 
-        Assert.Equal(beforeGraph ? 11 : 10, remaining);
-        Assert.Equal(chain.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(
+            beforeGraph
+                ? 11
+                : 10,
+            remaining);
+
+        Assert.Equal(chain.MigrationIds, historyAfterRefusal);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -163,23 +159,16 @@ public sealed class GraphJournalIntegrationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, beforeGraph, cancellationToken);
-        var baseline = await database.ScaffoldAsync(
-            GraphMigrationStage.JournalHost,
-            "Host",
-            null,
-            cancellationToken);
+        var baseline = await database.ScaffoldAsync(GraphMigrationStage.JournalHost, "Host", null, cancellationToken);
 
         await database.MigrateAsync(baseline, cancellationToken);
-        var chain = await database.ScaffoldAsync(
-            Journal(target),
-            "Install",
-            baseline,
-            cancellationToken);
+        var chain = await database.ScaffoldAsync(Journal(target), "Install", baseline, cancellationToken);
 
         await using var context = database.CreateContext(chain.Stage, chain.Assembly);
         var runner = context.GetService<ISafeMigrationRunner>();
         var options = new SafeMigrationRunOptions("graph-journal-installation");
-        var operations = chain.GetMigration(context, 1).UpOperations;
+        var operations = chain.GetMigration(context, 1)
+            .UpOperations;
 
         // Act
         var preflight = await runner.AnalyzePendingMigrationsAsync(context, options, cancellationToken);
@@ -188,32 +177,43 @@ public sealed class GraphJournalIntegrationTests
         var postflight = await runner.VerifyAsync(context, operations, options, cancellationToken);
         var replay = await runner.AnalyzeAsync(context, operations, options, cancellationToken);
         var connection = context.GetService<IRelationalConnection>();
-        var commands = context.GetService<IMigrationsSqlGenerator>().Generate(operations, context.Model);
+        var commands = context
+            .GetService<IMigrationsSqlGenerator>()
+            .Generate(operations, context.Model);
 
         // WHY: Replaying through EF's migration history alone would never invoke the guard again.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < commands.Count; index++)
         {
-            await commands[index].ExecuteNonQueryAsync(connection, cancellationToken: cancellationToken);
+            await commands[index]
+                .ExecuteNonQueryAsync(connection, cancellationToken: cancellationToken);
         }
 
-        var unchanged = await database.ScaffoldAsync(
-            Journal(target),
-            "NoChanges",
-            chain,
-            cancellationToken);
+        var unchanged = await database.ScaffoldAsync(Journal(target), "NoChanges", chain, cancellationToken);
 
         await using var reloaded = database.CreateContext(unchanged.Stage, unchanged.Assembly);
         var empty = unchanged.GetMigration(reloaded, 2);
+        var historyAfterReplay = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
         Assert.Empty(empty.UpOperations);
         Assert.Empty(empty.DownOperations);
         Assert.Equal(0, pending);
-        Assert.Equal(SafeMigrationAction.Apply, Assert.Single(preflight.Assessments).Action);
-        Assert.True(Assert.Single(postflight.Assessments).PostconditionSatisfied);
-        Assert.Equal(SafeMigrationAction.NoOp, Assert.Single(replay.Assessments).Action);
-        Assert.Equal(chain.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(
+            SafeMigrationAction.Apply,
+            Assert.Single(preflight.Assessments)
+                .Action);
+
+        Assert.True(
+            Assert.Single(postflight.Assessments)
+                .PostconditionSatisfied);
+
+        Assert.Equal(
+            SafeMigrationAction.NoOp,
+            Assert.Single(replay.Assessments)
+                .Action);
+
+        Assert.Equal(chain.MigrationIds, historyAfterReplay);
     }
 
     private static TheoryDataRow<string, bool>[] RegistrationOrders(

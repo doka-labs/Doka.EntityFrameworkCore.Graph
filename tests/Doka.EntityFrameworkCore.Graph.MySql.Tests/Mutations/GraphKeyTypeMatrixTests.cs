@@ -70,41 +70,77 @@ public sealed class GraphKeyTypeMatrixTests
     /// </summary>
     [Theory]
     [MemberData(nameof(KeyTypes))]
-    public Task RemoveAsync_NodeKeyType_RunsTheProofFeatureAndLifecycleSequence(
+    public async Task RemoveAsync_NodeKeyType_RunsTheProofFeatureAndLifecycleSequence(
         string target,
         string type
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var scenario = await ArrangeAsync(target, type, cancellationToken);
+
+        // Act
+        var outcome = await scenario.RunLifecycleAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(GraphChangeOutcome.Changed, outcome.Extended);
+        Assert.Equal(1, outcome.WindowsAfterExtension);
+        Assert.Equal(GraphRemoveOutcome.Removed, outcome.Removed);
+        Assert.Equal(GraphRemoveOutcome.AlreadyAbsent, outcome.Repeated);
+        Assert.Equal(0, outcome.RemainingEdges);
+        Assert.Equal(0, outcome.RemainingWindows);
+        Assert.Equal(2, outcome.RemainingNodes);
+    }
+
+    private Task<ILifecycleScenario> ArrangeAsync(
+        string target,
+        string type,
+        CancellationToken cancellationToken
     ) => type switch
     {
-        "sbyte" => RunAsync<sbyte>(target, -3, 4, 5, null),
-        "byte" => RunAsync<byte>(target, 3, 250, 251, null),
-        "short" => RunAsync<short>(target, -300, 400, 401, null),
-        "ushort" => RunAsync<ushort>(target, 300, 65000, 65001, null),
-        "int" => RunAsync(target, -70000, 80000, 80001, null),
-        "uint" => RunAsync<uint>(target, 70000, 4000000000, 4000000001, null),
-        "long" => RunAsync(target, -9000000000L, 9000000000L, 9000000001L, null),
-        "bit" => RunAsync(target, 1UL, 2UL, ulong.MaxValue, "bit(64)"),
-        "ulong" => RunAsync(target, 9000000000UL, 18000000000000000000UL, 18000000000000000001UL, null),
-        "decimal" => RunAsync(target, 1.25m, 2.5m, 3.75m, "decimal(10,2)"),
-        "string" => RunAsync(target, "first", "second", "edge", "varchar(32)"),
-        "bytes" => RunAsync<byte[]>(target, [1, 2], [3, 4, 5], [6], "varbinary(16)"),
-        "char" => RunAsync(target, 'a', 'b', 'c', null),
-        "int-in-bigint" => RunAsync(target, -70000, 80000, 80001, "bigint"),
-        "short-in-int" => RunAsync<short>(target, -300, 400, 401, "int"),
-        "sbyte-in-smallint" => RunAsync<sbyte>(target, -3, 4, 5, "smallint"),
-        "long-in-int" => RunAsync(target, -70000L, 80000L, 80001L, "int"),
-        "int-in-smallint" => RunAsync(target, -300, 400, 401, "smallint"),
-        "ushort-in-int-unsigned" => RunAsync<ushort>(target, 300, 65000, 65001, "int unsigned"),
-        "byte-in-smallint-unsigned" => RunAsync<byte>(target, 3, 250, 251, "smallint unsigned"),
-        "uint-in-bigint-unsigned" => RunAsync<uint>(target, 70000, 4000000000, 4000000001, "bigint unsigned"),
-        "bytes-binary16" => RunAsync(target, Bytes16(1), Bytes16(2), Bytes16(3), "binary(16)"),
-        "integer-alias" => RunAsync(target, -70000, 80000, 80001, "integer"),
-        "numeric-alias" => RunAsync(target, 1.25m, 2.5m, 3.75m, "numeric(10,2)"),
-        _ => RunAsync(
+        "sbyte" => ArrangeAsync<sbyte>(target, -3, 4, 5, null, cancellationToken),
+        "byte" => ArrangeAsync<byte>(target, 3, 250, 251, null, cancellationToken),
+        "short" => ArrangeAsync<short>(target, -300, 400, 401, null, cancellationToken),
+        "ushort" => ArrangeAsync<ushort>(target, 300, 65000, 65001, null, cancellationToken),
+        "int" => ArrangeAsync(target, -70000, 80000, 80001, null, cancellationToken),
+        "uint" => ArrangeAsync<uint>(target, 70000, 4000000000, 4000000001, null, cancellationToken),
+        "long" => ArrangeAsync(target, -9000000000L, 9000000000L, 9000000001L, null, cancellationToken),
+        "bit" => ArrangeAsync(target, 1UL, 2UL, ulong.MaxValue, "bit(64)", cancellationToken),
+        "ulong" => ArrangeAsync(
+            target,
+            9000000000UL,
+            18000000000000000000UL,
+            18000000000000000001UL,
+            null,
+            cancellationToken),
+        "decimal" => ArrangeAsync(target, 1.25m, 2.5m, 3.75m, "decimal(10,2)", cancellationToken),
+        "string" => ArrangeAsync(target, "first", "second", "edge", "varchar(32)", cancellationToken),
+        "bytes" => ArrangeAsync<byte[]>(target, [1, 2], [3, 4, 5], [6], "varbinary(16)", cancellationToken),
+        "char" => ArrangeAsync(target, 'a', 'b', 'c', null, cancellationToken),
+        "int-in-bigint" => ArrangeAsync(target, -70000, 80000, 80001, "bigint", cancellationToken),
+        "short-in-int" => ArrangeAsync<short>(target, -300, 400, 401, "int", cancellationToken),
+        "sbyte-in-smallint" => ArrangeAsync<sbyte>(target, -3, 4, 5, "smallint", cancellationToken),
+        "long-in-int" => ArrangeAsync(target, -70000L, 80000L, 80001L, "int", cancellationToken),
+        "int-in-smallint" => ArrangeAsync(target, -300, 400, 401, "smallint", cancellationToken),
+        "ushort-in-int-unsigned" => ArrangeAsync<ushort>(target, 300, 65000, 65001, "int unsigned", cancellationToken),
+        "byte-in-smallint-unsigned" => ArrangeAsync<byte>(target, 3, 250, 251, "smallint unsigned", cancellationToken),
+        "uint-in-bigint-unsigned" => ArrangeAsync<uint>(
+            target,
+            70000,
+            4000000000,
+            4000000001,
+            "bigint unsigned",
+            cancellationToken),
+        "bytes-binary16" => ArrangeAsync(target, Bytes16(1), Bytes16(2), Bytes16(3), "binary(16)", cancellationToken),
+        "integer-alias" => ArrangeAsync(target, -70000, 80000, 80001, "integer", cancellationToken),
+        "numeric-alias" => ArrangeAsync(target, 1.25m, 2.5m, 3.75m, "numeric(10,2)", cancellationToken),
+        _ => ArrangeAsync(
             target,
             Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e"),
             Guid.Parse("7c9e6679-7425-40de-944b-e07fc1f90ae7"),
             Guid.Parse("1b4e28ba-2fa1-11d2-883f-0016d3cca427"),
-            null),
+            null,
+            cancellationToken),
     };
 
     private static byte[] Bytes16(
@@ -118,18 +154,17 @@ public sealed class GraphKeyTypeMatrixTests
         return bytes;
     }
 
-    private async Task RunAsync<TKey>(
+    private async Task<ILifecycleScenario> ArrangeAsync<TKey>(
         string target,
         TKey first,
         TKey second,
         TKey edgeKey,
-        string? columnType
+        string? columnType,
+        CancellationToken cancellationToken
     )
         where TKey : notnull
     {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(
+        var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure<TKey>(model, columnType),
             hostFilters: false,
@@ -184,8 +219,8 @@ public sealed class GraphKeyTypeMatrixTests
             await save.CommitAsync(cancellationToken);
         }
 
-        await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(
+        var context = database.CreateContext();
+        var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
@@ -198,48 +233,7 @@ public sealed class GraphKeyTypeMatrixTests
             .Maintenance()
             .InitializePrivateProofsAsync(cancellationToken);
 
-        // Act
-        var edge = graph
-            .Mutations()
-            .Edge(edgeKey);
-
-        var extended = await edge.Availability.ExtendAsync(
-            GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
-            cancellationToken);
-
-        var windows = await context
-            .Set<MatrixWindow<TKey>>()
-            .CountAsync(cancellationToken);
-
-        var version = await edge.ReadVersionAsync(cancellationToken);
-        var removed = await edge
-            .IfVersion(version)
-            .RemoveAsync(cancellationToken);
-
-        var repeated = await edge.RemoveAsync(cancellationToken);
-
-        // Assert
-        Assert.Equal(GraphChangeOutcome.Changed, extended.Outcome);
-        Assert.Equal(1, windows);
-        Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
-        Assert.Equal(GraphRemoveOutcome.AlreadyAbsent, repeated.Outcome);
-        Assert.Equal(
-            0,
-            await context
-                .Set<MatrixEdge<TKey>>()
-                .CountAsync(cancellationToken));
-
-        Assert.Equal(
-            0,
-            await context
-                .Set<MatrixWindow<TKey>>()
-                .CountAsync(cancellationToken));
-
-        Assert.Equal(
-            2,
-            await context
-                .Set<MatrixNode<TKey>>()
-                .CountAsync(cancellationToken));
+        return new LifecycleScenario<TKey>(database, context, transaction, graph, edgeKey);
     }
 
     private static void Configure<TKey>(
@@ -329,6 +323,102 @@ public sealed class GraphKeyTypeMatrixTests
                         .HasEdgeKey(row => row.EdgeId)
                         .HasWindow(row => row.Start, row => row.End))));
         });
+    }
+
+    /// <summary>Runs the proof, feature and lifecycle sequence of one key type and reads its final state.</summary>
+    private interface ILifecycleScenario : IAsyncDisposable
+    {
+        Task<LifecycleOutcome> RunLifecycleAsync(
+            CancellationToken cancellationToken
+        );
+    }
+
+    private sealed record LifecycleOutcome(
+        GraphChangeOutcome Extended,
+        int WindowsAfterExtension,
+        GraphRemoveOutcome Removed,
+        GraphRemoveOutcome Repeated,
+        int RemainingEdges,
+        int RemainingWindows,
+        int RemainingNodes
+    );
+
+    /// <summary>Owns the database, context and transaction of one key-type case until the test ends.</summary>
+    private sealed class LifecycleScenario<TKey> : ILifecycleScenario
+        where TKey : notnull
+    {
+        private readonly NativeContext _context;
+        private readonly NativeDatabase _database;
+        private readonly TKey _edgeKey;
+        private readonly GraphScope<long, TKey, TKey> _graph;
+        private readonly IDbContextTransaction _transaction;
+
+        internal LifecycleScenario(
+            NativeDatabase database,
+            NativeContext context,
+            IDbContextTransaction transaction,
+            GraphScope<long, TKey, TKey> graph,
+            TKey edgeKey
+        )
+        {
+            _database = database;
+            _context = context;
+            _transaction = transaction;
+            _graph = graph;
+            _edgeKey = edgeKey;
+        }
+
+        public async Task<LifecycleOutcome> RunLifecycleAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            var edge = _graph
+                .Mutations()
+                .Edge(_edgeKey);
+
+            var extended = await edge.Availability.ExtendAsync(
+                GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
+                cancellationToken);
+
+            var windows = await _context
+                .Set<MatrixWindow<TKey>>()
+                .CountAsync(cancellationToken);
+
+            var version = await edge.ReadVersionAsync(cancellationToken);
+            var removed = await edge
+                .IfVersion(version)
+                .RemoveAsync(cancellationToken);
+
+            var repeated = await edge.RemoveAsync(cancellationToken);
+
+            var remainingEdges = await _context
+                .Set<MatrixEdge<TKey>>()
+                .CountAsync(cancellationToken);
+
+            var remainingWindows = await _context
+                .Set<MatrixWindow<TKey>>()
+                .CountAsync(cancellationToken);
+
+            var remainingNodes = await _context
+                .Set<MatrixNode<TKey>>()
+                .CountAsync(cancellationToken);
+
+            return new LifecycleOutcome(
+                extended.Outcome,
+                windows,
+                removed.Outcome,
+                repeated.Outcome,
+                remainingEdges,
+                remainingWindows,
+                remainingNodes);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _transaction.DisposeAsync();
+            await _context.DisposeAsync();
+            await _database.DisposeAsync();
+        }
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -23,8 +23,9 @@ public sealed partial class RoutingTemporalConsumerTests
             RoutingConsumerSeed.Link(12, 2, 4),
             RoutingConsumerSeed.Link(13, 1, 4, 9));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await RoutingConsumerSeed
             .Writer(host)
@@ -58,6 +59,11 @@ public sealed partial class RoutingTemporalConsumerTests
             .PathsBetween(1, 4)
             .MinimumAsync(cancellationToken);
 
+        var storedStops = await host
+            .Stops
+            .AsNoTracking()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.DoesNotContain(nodes, node => node.Key == 2);
         Assert.Equal(
@@ -77,14 +83,11 @@ public sealed partial class RoutingTemporalConsumerTests
 
         Assert.Equal(9L, weighted.Path!.Cost);
         Assert.Equal(2L, structural.Path!.Cost);
-        Assert.Equal(
-            6,
-            await host
-                .Stops
-                .AsNoTracking()
-                .CountAsync(cancellationToken));
+        Assert.Equal(6, storedStops);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Calendar missing-day policies retain the requested phase through February and March.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
@@ -103,8 +106,9 @@ public sealed partial class RoutingTemporalConsumerTests
             RoutingConsumerSeed.Link(11, 1, 2),
             RoutingConsumerSeed.Link(12, 1, 4));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = RoutingConsumerSeed.Writer(host);
         await writer

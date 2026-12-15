@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencySchemaTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Withdraws derived participation while preserving physical Host rows and isolated-node maps.
     /// </summary>
@@ -172,8 +174,7 @@ public sealed partial class GraphAdjacencySchemaTests
             cancellationToken);
 
         await frame.CompensateAsync(
-            failure
-            ?? throw new InvalidOperationException("The unowned snapshot was accepted."),
+            failure ?? throw new InvalidOperationException("The unowned snapshot was accepted."),
             CancellationToken.None);
 
         // Assert
@@ -255,6 +256,8 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Deletes derived rows before the original while retaining the complete relation in another scope.
     /// </summary>

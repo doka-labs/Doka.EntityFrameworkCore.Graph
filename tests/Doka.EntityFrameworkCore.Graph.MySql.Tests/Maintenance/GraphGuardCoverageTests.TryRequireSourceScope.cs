@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Protects an auxiliary scope without parents while preserving disjoint graph writes.</summary>
     [Theory]
     [MemberData(nameof(CurrentPrimaryPopulations))]

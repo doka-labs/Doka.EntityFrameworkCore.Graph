@@ -44,6 +44,7 @@
   </Folder>
 
   <Folder Name="/src/EntityFrameworkCore/">
+    <Project Path="src/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.csproj" />
     <Project Path="src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
     <Project Path="src/Doka.EntityFrameworkCore.Graph.Postgres/Doka.EntityFrameworkCore.Graph.Postgres.csproj" />
     <Project Path="src/Doka.EntityFrameworkCore.Graph.Sqlite/Doka.EntityFrameworkCore.Graph.Sqlite.csproj" />
@@ -56,6 +57,7 @@
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests.csproj" />
+    <Project Path="tests/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests.csproj" />
@@ -75,14 +77,6 @@
 
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks.csproj" />
-  </Folder>
-
-  <Folder Name="/integrations/">
-    <Project Path="integrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.csproj" />
-  </Folder>
-
-  <Folder Name="/tests/integrations/">
-    <Project Path="tests/integrations/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests.csproj" />
   </Folder>
 
 </Solution>

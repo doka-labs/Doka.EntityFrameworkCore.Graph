@@ -26,6 +26,8 @@ public sealed partial class GraphDerivedReadEligibilityTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>One frozen save admits both mapped feature definitions without widening an active frame.</summary>
     [Theory]
     [MemberData(nameof(HostSaveEnvelopes))]
@@ -40,8 +42,9 @@ public sealed partial class GraphDerivedReadEligibilityTests
         await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using var host = Context(database, "static", 0);
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await Scope(host)
             .Maintenance()

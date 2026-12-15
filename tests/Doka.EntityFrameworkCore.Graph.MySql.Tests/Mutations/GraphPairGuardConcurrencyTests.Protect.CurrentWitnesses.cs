@@ -37,16 +37,15 @@ public sealed partial class GraphPairGuardConcurrencyTests
         var actualId = from.Value(from.Source.Metadata.FindProperty(nameof(GuardNode.StorageId))!);
         var arcs = protection.Arcs.Count;
         var retained = protection.GenerationState.Generations.ToArray();
-        var compactNodes = protection.Descriptor.Adjacency?.Tables
-                .Any(table => table.Role is GraphAdjacencyTableRole.CompactNode)
+        var compactNodes =
+            protection.Descriptor.Adjacency?.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactNode)
             ?? false;
 
-        var compactOriginals = protection.Descriptor.Adjacency?.Tables
-                .Any(table => table.Role is GraphAdjacencyTableRole.CompactOriginal)
+        var compactOriginals =
+            protection.Descriptor.Adjacency?.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactOriginal)
             ?? false;
 
-        var converter = from.Source.Metadata.FindProperty(nameof(GuardNode.StorageId))!
-            .GetRelationalTypeMapping()
+        var converter = from.Source.Metadata.FindProperty(nameof(GuardNode.StorageId))!.GetRelationalTypeMapping()
             .Converter;
 
         // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
@@ -194,20 +193,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
         await using var database = await CreateAsync(target, "none", named: false, cancellationToken);
         await using (var seed = database.CreateContext())
         {
-            seed.Add(
-                new GuardOriginalA
-                {
-                    Graph = 7,
-                    Tenant = 1,
-                    StorageId = s_originalId,
-                    Name = "hidden",
-                    From = FirstName,
-                    To = SecondName,
-                    Enabled = !sourceExcluded,
-                    Deleted = !sourceExcluded,
-                    Payload = "before",
-                });
-
+            seed.Add(HiddenOriginal(sourceExcluded));
             await seed.SaveChangesAsync(cancellationToken);
         }
 
@@ -248,9 +234,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
             pending = writer
                 .Set<GuardOriginalA>()
                 .IgnoreQueryFilters()
-                .Where(row => row.Graph == 7
-                    && row.Tenant == 1
-                    && row.StorageId == s_originalId)
+                .Where(row => row.Graph == 7 && row.Tenant == 1 && row.StorageId == s_originalId)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Payload, "after"), watchdog.Token);
 
             blocked = await WriterReadBasisFixture.WaitForLockAsync(audit, pending, waiter, holder, watchdog.Token);
@@ -361,4 +345,19 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.True(facts.FinalIdentityVerified);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
+
+    private static GuardOriginalA HiddenOriginal(
+        bool sourceExcluded
+    ) => new()
+    {
+        Graph = 7,
+        Tenant = 1,
+        StorageId = s_originalId,
+        Name = "hidden",
+        From = FirstName,
+        To = SecondName,
+        Enabled = !sourceExcluded,
+        Deleted = !sourceExcluded,
+        Payload = "before",
+    };
 }

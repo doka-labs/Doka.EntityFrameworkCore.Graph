@@ -36,10 +36,8 @@ public sealed partial class GraphWriteReadBasisTests
             options,
             false,
             true,
-            configureServices: static services =>
-                services.Replace(
-                    ServiceDescriptor.Singleton<
-                        IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
+            configureServices: static services => services.Replace(
+                ServiceDescriptor.Singleton<IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
 
         var observer = new WriterReadBasisContext(options.Options, WriterReadFilterProfile.Flat)
         {
@@ -75,6 +73,17 @@ public sealed partial class GraphWriteReadBasisTests
             ? model.SharedTypeEntity<CurrentRow>(SharedName)
             : model.Entity<CurrentRow>();
 
+        ConfigureCurrentRowKey(row, profile);
+        ConfigureCurrentRowShape(model, row, profile, materialization);
+        ConfigureCurrentEdges(model, profile);
+        ConfigureCurrentGraph(model, profile);
+    }
+
+    private static void ConfigureCurrentRowKey(
+        EntityTypeBuilder<CurrentRow> row,
+        string profile
+    )
+    {
         row
             .ToTable("CurrentNodes")
             .UseStorageEngine("InnoDB");
@@ -136,7 +145,15 @@ public sealed partial class GraphWriteReadBasisTests
         row
             .Property(value => value.Payload)
             .HasMaxLength(512);
+    }
 
+    private static void ConfigureCurrentRowShape(
+        ModelBuilder model,
+        EntityTypeBuilder<CurrentRow> row,
+        string profile,
+        SuccessorMaterialization? materialization
+    )
+    {
         if (materialization is not null)
         {
             // WHY: Native key snapshots do not call Host comparers. A real model decoder failure
@@ -194,7 +211,13 @@ public sealed partial class GraphWriteReadBasisTests
             model.Ignore<CurrentLeaf>();
             model.Ignore<CurrentSibling>();
         }
+    }
 
+    private static void ConfigureCurrentEdges(
+        ModelBuilder model,
+        string profile
+    )
+    {
         model
             .Entity<CurrentEdge>()
             .ToTable("CurrentEdges")
@@ -237,7 +260,13 @@ public sealed partial class GraphWriteReadBasisTests
                 .HasColumnType("char(36)")
                 .UseCollation("ascii_bin");
         }
+    }
 
+    private static void ConfigureCurrentGraph(
+        ModelBuilder model,
+        string profile
+    )
+    {
         var scope = GraphKey.Components(
             (CurrentScopeKey value) => new
             {
@@ -254,76 +283,48 @@ public sealed partial class GraphWriteReadBasisTests
             },
             parts => new CurrentNodeKey(parts.Kind, parts.Id));
 
+        Action<NodeBuilder<TRow>> Rows<TRow>(
+            Expression<Func<TRow, bool>> where
+        )
+            where TRow : CurrentRow => source => source
+            .HasGraphKey(
+                scope,
+                value => new
+                {
+                    value.Tenant,
+                    value.Graph,
+                })
+            .HasNodeKey(
+                key,
+                value => new
+                {
+                    Kind = (byte)0,
+                    Id = value.PublicId,
+                })
+            .WhereSource(where);
+
         model.HasGraph<CurrentGraph>(graph =>
         {
             graph.IsDirected();
-            graph.Instances<CurrentScope>(source => source
-                .HasGraphKey(
-                    scope,
-                    value => new
-                    {
-                        value.Tenant,
-                        value.Graph,
-                    }));
+            graph.Instances<CurrentScope>(source => source.HasGraphKey(
+                scope,
+                value => new
+                {
+                    value.Tenant,
+                    value.Graph,
+                }));
 
             if (profile is "tph")
             {
-                graph.HostNodes<CurrentLeaf>(source => source
-                    .HasGraphKey(
-                        scope,
-                        value => new
-                        {
-                            value.Tenant,
-                            value.Graph,
-                        })
-                    .HasNodeKey(
-                        key,
-                        value => new
-                        {
-                            Kind = (byte)0,
-                            Id = value.PublicId,
-                        })
-                    .WhereSource(value => value.Enabled));
+                graph.HostNodes(Rows<CurrentLeaf>(value => value.Enabled));
             }
             else if (profile is "shared")
             {
-                graph.HostNodes<CurrentRow>(
-                    SharedName,
-                    source => source
-                        .HasGraphKey(
-                            scope,
-                            value => new
-                            {
-                                value.Tenant,
-                                value.Graph,
-                            })
-                        .HasNodeKey(
-                            key,
-                            value => new
-                            {
-                                Kind = (byte)0,
-                                Id = value.PublicId,
-                            })
-                        .WhereSource(value => value.Enabled));
+                graph.HostNodes(SharedName, Rows<CurrentRow>(value => value.Enabled));
             }
             else
             {
-                graph.HostNodes<CurrentRow>(source => source
-                    .HasGraphKey(
-                        scope,
-                        value => new
-                        {
-                            value.Tenant,
-                            value.Graph,
-                        })
-                    .HasNodeKey(
-                        key,
-                        value => new
-                        {
-                            Kind = (byte)0,
-                            Id = value.PublicId,
-                        })
-                    .WhereSource(Predicate(profile)));
+                graph.HostNodes(Rows(Predicate(profile)));
             }
 
             graph.Edges<CurrentEdge>(source => source

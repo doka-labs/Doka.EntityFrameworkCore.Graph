@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class SharedTableReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Validates each independently selected healthy or corrupted compact native witness.</summary>
     /// <param name="target">The selected native server.</param>
     /// <param name="required">Whether the shared-row navigation is required.</param>
@@ -69,8 +71,8 @@ public sealed partial class SharedTableReadBasisTests
                 .Single(candidate => typeof(IModel).IsAssignableFrom(candidate)
                     && candidate.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
-            compiledModel = (IModel)type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-                .GetValue(null)!;
+            compiledModel =
+                (IModel)type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
         }
 
         await using var context = database.CreateContext(model: compiledModel);
@@ -134,9 +136,7 @@ public sealed partial class SharedTableReadBasisTests
         {
             decoded = await context
                 .Set<Detail>()
-                .Where(row => row.GraphId == 7
-                    && row.Id == 11
-                    && row.Partition == "ALPHA")
+                .Where(row => row.GraphId == 7 && row.Id == 11 && row.Partition == "ALPHA")
                 .OrderBy(row => row.Storage)
                 .Select(row => row.Storage)
                 .ToArrayAsync(cancellationToken);
@@ -155,8 +155,10 @@ public sealed partial class SharedTableReadBasisTests
                 $$"""UPDATE {{map.Address}} SET {{physical}}=102 WHERE {{identity}}""",
                 cancellationToken);
 
-            foreignKeys =
-                await MaintenanceFixture.ScalarAsync(context, "SELECT @@FOREIGN_KEY_CHECKS", cancellationToken);
+            foreignKeys = await MaintenanceFixture.ScalarAsync(
+                context,
+                "SELECT @@FOREIGN_KEY_CHECKS",
+                cancellationToken);
         }
 
         await using var verification = corruptWitness

@@ -56,8 +56,7 @@ public sealed class PublicQueryContractTests
             .ToListAsync(cancellationToken);
 
         var reversePairs = await graph
-            .ConnectionsTo(node => node.Key.Kind == ScimResourceKinds.Group
-                && node.Key.Id == "C")
+            .ConnectionsTo(node => node.Key.Kind == ScimResourceKinds.Group && node.Key.Id == "C")
             .ToListAsync(cancellationToken);
 
         var incoming = await graph
@@ -79,8 +78,7 @@ public sealed class PublicQueryContractTests
             .ToListAsync(cancellationToken);
 
         var selfPairs = await graph
-            .ConnectionsFrom(node => node.Key.Kind == ScimResourceKinds.Group
-                && node.Key.Id == "C")
+            .ConnectionsFrom(node => node.Key.Kind == ScimResourceKinds.Group && node.Key.Id == "C")
             .IncludingSelfPairs()
             .ToListAsync(cancellationToken);
 
@@ -100,16 +98,7 @@ public sealed class PublicQueryContractTests
         Assert.All(reversePairs, pair => Assert.Equal(c, pair.Target.Key));
         Assert.Equal(4, incoming.Count);
         Assert.Equal(4, oriented.Count);
-        Assert.All(
-            oriented,
-            step =>
-            {
-                Assert.True(step.IsReversed);
-                Assert.Equal(c, step.From.Key);
-                Assert.Equal(c, step.Edge.Target);
-                Assert.Equal(step.Edge.Source, step.To.Key);
-            });
-
+        AssertReversedInto(oriented, c);
         Assert.True(
             original
                 .Select(edge => edge.Key)
@@ -122,6 +111,23 @@ public sealed class PublicQueryContractTests
                 .Key);
 
         Assert.Contains(selfPairs, pair => pair.Source.Key == c && pair.Target.Key == c);
+    }
+
+    private static void AssertReversedInto<TEdgeKey>(
+        IEnumerable<GraphStep<Guid, ScimResourceKey, TEdgeKey>> oriented,
+        ScimResourceKey target
+    )
+        where TEdgeKey : notnull
+    {
+        Assert.All(
+            oriented,
+            step =>
+            {
+                Assert.True(step.IsReversed);
+                Assert.Equal(target, step.From.Key);
+                Assert.Equal(target, step.Edge.Target);
+                Assert.Equal(step.Edge.Source, step.To.Key);
+            });
     }
 
     /// <summary>Composes graph and Host existence, typed projection and explicit no-tracking output natively.</summary>
@@ -161,17 +167,13 @@ public sealed class PublicQueryContractTests
 
         var hostExists = await graph
             .Nodes
-            .WhereExists(
-                resources,
-                (node, resource) => node.Key.Kind == resource.Kind && node.Key.Id == resource.Id)
+            .WhereExists(resources, (node, resource) => node.Key.Kind == resource.Kind && node.Key.Id == resource.Id)
             .AnyAsync(cancellationToken);
 
         var reached = graph.ReachableFrom(ScimMembershipConsumerTests.UserKey);
         var hostOutput = await graph
             .Host(resources)
-            .GraphWhereExists(
-                reached,
-                (resource, node) => resource.Kind == node.Key.Kind && resource.Id == node.Key.Id)
+            .GraphWhereExists(reached, (resource, node) => resource.Kind == node.Key.Kind && resource.Id == node.Key.Id)
             .OrderByDescending(resource => resource.DisplayName)
             .ThenBy(resource => resource.Id)
             .Select(resource => resource.Id)
@@ -228,9 +230,7 @@ public sealed class PublicQueryContractTests
 
         var service = new ScimMembershipService(context);
         var query = service
-            .TransitiveGroups(
-                ScimMembershipConsumerTests.DirectoryId,
-                ScimMembershipConsumerTests.UserKey)
+            .TransitiveGroups(ScimMembershipConsumerTests.DirectoryId, ScimMembershipConsumerTests.UserKey)
             .OrderBy(row => row.Value);
 
         // Act

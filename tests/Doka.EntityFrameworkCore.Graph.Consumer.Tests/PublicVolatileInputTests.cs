@@ -39,6 +39,8 @@ public sealed class PublicVolatileInputTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves shared native values, multiplicity, native parameters, and private cleanup.</summary>
     [Theory]
     [MemberData(nameof(InputCases))]
@@ -56,16 +58,11 @@ public sealed class PublicVolatileInputTests
                 .Options));
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
-        host.Nodes.AddRange(new VolatileNode { Id = 1 }, new VolatileNode { Id = 2 });
-
-        for (var index = 0; index < InputCount; index++)
-        {
-            host.Inputs.Add(new VolatileSeed { Id = index + 1 });
-        }
-
+        AddVolatileRows(host);
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         long offset = kind == 1
@@ -189,6 +186,18 @@ public sealed class PublicVolatileInputTests
         Assert.Empty(host.ChangeTracker.Entries());
     }
 
+    private static void AddVolatileRows(
+        VolatileContext host
+    )
+    {
+        host.Nodes.AddRange(new VolatileNode { Id = 1 }, new VolatileNode { Id = 2 });
+
+        for (var index = 0; index < InputCount; index++)
+        {
+            host.Inputs.Add(new VolatileSeed { Id = index + 1 });
+        }
+    }
+
     private static async Task<int> ObserveAbsentAsync(
         DbContext host,
         IReadOnlyCollection<string> addresses,
@@ -280,8 +289,7 @@ public sealed class PublicVolatileInputTests
     {
         public VolatileContext(
             DbContextOptions<VolatileContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<VolatileNode> Nodes => Set<VolatileNode>();
         internal DbSet<VolatileEdge> Edges => Set<VolatileEdge>();

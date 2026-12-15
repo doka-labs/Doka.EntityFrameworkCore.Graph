@@ -36,12 +36,14 @@ public sealed partial class GraphJournalTests
         await Capture(host)
             .RemoveEdgeAsync("b", "c", result.ReadAsync, cancellationToken);
 
+        var journalRows = await JournalRowsAsync(host, cancellationToken);
+
         // Assert
         Assert.Same(rejected, failure);
         AssertCaptured(database);
         Assert.Equal([("A", "C"), ("B", "C")], result.Removed);
         Assert.Empty(result.Added);
-        Assert.Equal(0, await JournalRowsAsync(host, cancellationToken));
+        Assert.Equal(0, journalRows);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -160,17 +162,18 @@ public sealed partial class GraphJournalTests
                 },
                 cancellationToken));
 
+        var remainingLinks = await host
+            .Set<Link>()
+            .CountAsync(cancellationToken);
+
+        var journalRows = await JournalRowsAsync(host, cancellationToken);
+
         // Assert
         Assert.Equal(1, escaped);
         Assert.IsType<GraphMutationRejectedException>(failure);
         Assert.False(published);
-        Assert.Equal(
-            3,
-            await host
-                .Set<Link>()
-                .CountAsync(cancellationToken));
-
-        Assert.Equal(0, await JournalRowsAsync(host, cancellationToken));
+        Assert.Equal(3, remainingLinks);
+        Assert.Equal(0, journalRows);
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -250,17 +253,17 @@ public sealed partial class GraphJournalTests
                 source.Token));
 
         var declaration = await ReadDefinitionAsync(host, cancellationToken);
+        var remainingLinks = await host
+            .Set<Link>()
+            .CountAsync(cancellationToken);
+
+        var journalRows = await JournalRowsAsync(host, cancellationToken);
 
         // Assert
         Assert.IsAssignableFrom<OperationCanceledException>(failure);
         Assert.DoesNotContain("TEMPORARY", declaration, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(
-            3,
-            await host
-                .Set<Link>()
-                .CountAsync(cancellationToken));
-
-        Assert.Equal(0, await JournalRowsAsync(host, cancellationToken));
+        Assert.Equal(3, remainingLinks);
+        Assert.Equal(0, journalRows);
     }
 
     private static async Task<string> ReadDefinitionAsync(

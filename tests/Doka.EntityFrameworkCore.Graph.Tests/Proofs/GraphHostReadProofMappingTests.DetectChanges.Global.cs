@@ -158,66 +158,7 @@ public sealed partial class GraphHostReadProofMappingTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model =>
-        {
-            model
-                .Entity<NavigationFilterNode>()
-                .ToTable("NavigationFilterNodes")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.StorageId);
-
-            model
-                .Entity<NavigationFilterNode>()
-                .Property(row => row.StorageId)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<NavigationFilterNode>()
-                .HasOne(row => row.Rule)
-                .WithMany()
-                .HasForeignKey(row => row.RuleId);
-
-            model
-                .Entity<NavigationFilterNode>()
-                .HasQueryFilter(row => row.Rule.Enabled);
-
-            model
-                .Entity<NavigationFilterRule>()
-                .ToTable("NavigationFilterRules")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.Id);
-
-            model
-                .Entity<NavigationFilterRule>()
-                .Property(row => row.Payload)
-                .HasMaxLength(256);
-
-            model
-                .Entity<CoverageScope>()
-                .ToTable("NavigationFilterScopes")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.Id);
-
-            model.HasGraph<NavigationFilterGraph>(graph =>
-            {
-                graph.IsDirected();
-                graph.Instances<CoverageScope>(instance => instance
-                    .HasGraphKey(row => row.Id)
-                    .HasVersion(row => row.Revision)
-                    .HasIncarnation(row => row.Incarnation));
-
-                graph.HostNodes<NavigationFilterNode>(source => source
-                    .HasGraphKey(row => row.ScopeId)
-                    .HasNodeKey(row => row.Id));
-
-                graph.HasHostReadProof<long>(
-                    "navigation",
-                    proof => proof
-                        .FromInstance<CoverageScope>()
-                        .HostNodes<NavigationFilterNode>()
-                        .Dependency<NavigationFilterRule>(row => row.ScopeId));
-            });
-        });
+        using var context = fixture.Create(ConfigureNavigationFilter);
 
         var node = new NavigationFilterNode
         {
@@ -271,5 +212,68 @@ public sealed partial class GraphHostReadProofMappingTests
                 .SelectedWriteProperties);
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void ConfigureNavigationFilter(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<NavigationFilterNode>()
+            .ToTable("NavigationFilterNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<NavigationFilterNode>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<NavigationFilterNode>()
+            .HasOne(row => row.Rule)
+            .WithMany()
+            .HasForeignKey(row => row.RuleId);
+
+        model
+            .Entity<NavigationFilterNode>()
+            .HasQueryFilter(row => row.Rule.Enabled);
+
+        model
+            .Entity<NavigationFilterRule>()
+            .ToTable("NavigationFilterRules")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<NavigationFilterRule>()
+            .Property(row => row.Payload)
+            .HasMaxLength(256);
+
+        model
+            .Entity<CoverageScope>()
+            .ToTable("NavigationFilterScopes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model.HasGraph<NavigationFilterGraph>(graph =>
+        {
+            graph.IsDirected();
+            graph.Instances<CoverageScope>(instance => instance
+                .HasGraphKey(row => row.Id)
+                .HasVersion(row => row.Revision)
+                .HasIncarnation(row => row.Incarnation));
+
+            graph.HostNodes<NavigationFilterNode>(source => source
+                .HasGraphKey(row => row.ScopeId)
+                .HasNodeKey(row => row.Id));
+
+            graph.HasHostReadProof<long>(
+                "navigation",
+                proof => proof
+                    .FromInstance<CoverageScope>()
+                    .HostNodes<NavigationFilterNode>()
+                    .Dependency<NavigationFilterRule>(row => row.ScopeId));
+        });
     }
 }

@@ -89,23 +89,8 @@ internal static partial class MySqlGraphNativeTableFacts
             // WHY: Reentrant EF interceptors must not start another observation while either
             // the native reader or its wrapping EF reader is still owned by this scope.
             using var observation = _scope.BeginNativeScalarObservation(cancellationToken);
-            var text = owner
-                    .Context
-                    .GetService<IRelationalTypeMappingSource>()
-                    .FindMapping(typeof(string))
-                ?? throw Unqualified("Group qualification requires the existing text mapping.");
-
-            var sql = mapping.Inventory(facts, journal is not null, owner.Context.GetService<ISqlGenerationHelper>());
-            if (rangeBinding is not null)
-            {
-                // WHY: Inspect the original transaction before the catalog result sets. A cached
-                // inventory must never be treated as evidence of current session activity.
-                sql = $"""
-                    {MySqlGraphRuntimeFacts.MariaDbTransactionStateSql};
-                    {sql}
-                    """;
-            }
-
+            var text = InventoryTextMapping(owner);
+            var sql = InventorySql(mapping, owner, facts, journal is not null, rangeBinding is not null);
             RelationalDataReader? reader = null;
             Exception? failure = null;
             Dictionary<StoreObjectIdentifier, Observation> observed = new(3);
@@ -116,10 +101,7 @@ internal static partial class MySqlGraphNativeTableFacts
             try
             {
                 var result = await owner
-                    .ReadAsync(
-                        sql,
-                        mapping.Parameters(text),
-                        cancellationToken)
+                    .ReadAsync(sql, mapping.Parameters(text), cancellationToken)
                     .ConfigureAwait(false);
 
                 reader = result.Reader;
@@ -158,6 +140,49 @@ internal static partial class MySqlGraphNativeTableFacts
                 return false;
             }
 
+            PublishInventory(facts, observed, indexes, columns);
+
+            return rangeBinding is not null;
+        }
+
+        private static RelationalTypeMapping InventoryTextMapping(
+            MySqlGraphNativeMetadataReader owner
+        ) => owner
+                .Context
+                .GetService<IRelationalTypeMappingSource>()
+                .FindMapping(typeof(string))
+            ?? throw Unqualified("Group qualification requires the existing text mapping.");
+
+        private static string InventorySql(
+            SourceLayout mapping,
+            MySqlGraphNativeMetadataReader owner,
+            MySqlGraphRuntimeFacts facts,
+            bool protectedSources,
+            bool rangeActivity
+        )
+        {
+            var sql = mapping.Inventory(facts, protectedSources, owner.Context.GetService<ISqlGenerationHelper>());
+            if (!rangeActivity)
+            {
+                return sql;
+            }
+
+            // WHY: Inspect the original transaction before the catalog result sets. A cached
+            // inventory must never be treated as evidence of current session activity.
+            return $"""
+                {MySqlGraphRuntimeFacts.MariaDbTransactionStateSql};
+                {sql}
+                """;
+        }
+
+        /// <summary>Publishes the observed tables, indexes and source columns as this group's proofs.</summary>
+        private void PublishInventory(
+            MySqlGraphRuntimeFacts facts,
+            Dictionary<StoreObjectIdentifier, Observation> observed,
+            Dictionary<StoreObjectIdentifier, List<IndexFact>> indexes,
+            Dictionary<Address, Coordinate> columns
+        )
+        {
             if (_invalidated || _tables is not null)
             {
                 throw Unqualified("A group inventory requires a fresh forward metadata owner.");
@@ -169,8 +194,6 @@ internal static partial class MySqlGraphNativeTableFacts
             _tables = observed;
             _nativeCatalogQualified = true;
             facts.RetainProtectedEngines(observed.Keys);
-
-            return rangeBinding is not null;
         }
 
         private async Task ReadInventoryAsync(
@@ -206,8 +229,7 @@ internal static partial class MySqlGraphNativeTableFacts
                 }
             }
 
-            if (allowFallback
-                && data.FieldCount == 1)
+            if (allowFallback && data.FieldCount == 1)
             {
                 // WHY: A noncanonical or absent installation uses ordinary per-table diagnostics.
                 // Do not publish any fact or bypass any physical read on this branch.

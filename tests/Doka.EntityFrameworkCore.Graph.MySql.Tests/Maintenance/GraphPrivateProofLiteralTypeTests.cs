@@ -15,6 +15,8 @@ public sealed class GraphPrivateProofLiteralTypeTests
     /// <summary>Uses the same selected real server profiles as installed proof qualification.</summary>
     public static TheoryData<string> Targets => GraphPrivateProofStorageTests.Targets;
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks native column, binary-parameter and installed-constraint behavior together.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -26,33 +28,7 @@ public sealed class GraphPrivateProofLiteralTypeTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                NativeGraphDefinitions.ConfigureScalar(model);
-                model
-                    .HasCharSet("utf8mb4")
-                    .UseCollation("utf8mb4_bin");
-
-                foreach (var (table, sql) in new[]
-                    {
-                        ("NumericLiteralCheck", "`Value` = 1"), ("StringLiteralCheck", "`Value` = '1'"),
-                    })
-                {
-                    var entity = model.SharedTypeEntity<Dictionary<string, object>>(table);
-                    entity
-                        .Property<int>("Id")
-                        .ValueGeneratedNever();
-
-                    entity.HasKey("Id");
-                    entity
-                        .Property<string>("Value")
-                        .HasMaxLength(32)
-                        .IsRequired();
-
-                    entity.ToTable(table, builder => builder.HasCheckConstraint(table + "Constraint", sql));
-                    entity.UseStorageEngine("InnoDB");
-                }
-            },
+            ConfigureLiteralChecks,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -113,6 +89,14 @@ public sealed class GraphPrivateProofLiteralTypeTests
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var native = Assert.IsType<MySqlDataReader>(reader);
+        var firstRowRead = await native.ReadAsync(cancellationToken);
+        var storedHex = native.GetString(0);
+        var columnMatchesNumber = native.GetBoolean(1);
+        var columnMatchesString = native.GetBoolean(2);
+        var parameterMatchesNumber = native.GetBoolean(3);
+        var parameterMatchesString = native.GetBoolean(4);
+        var secondRowRead = await native.ReadAsync(cancellationToken);
+        var nextResultRead = await native.NextResultAsync(cancellationToken);
 
         // Assert
         var evidence = JsonSerializer.Serialize(
@@ -142,15 +126,45 @@ public sealed class GraphPrivateProofLiteralTypeTests
                 .Number);
 
         Assert.NotEqual(numberClause, stringClause);
-        Assert.True(await native.ReadAsync(cancellationToken));
-        Assert.Equal("3031", native.GetString(0));
-        Assert.True(native.GetBoolean(1));
-        Assert.False(native.GetBoolean(2));
-        Assert.True(native.GetBoolean(3));
-        Assert.False(native.GetBoolean(4));
-        Assert.False(await native.ReadAsync(cancellationToken));
-        Assert.False(await native.NextResultAsync(cancellationToken));
+        Assert.True(firstRowRead);
+        Assert.Equal("3031", storedHex);
+        Assert.True(columnMatchesNumber);
+        Assert.False(columnMatchesString);
+        Assert.True(parameterMatchesNumber);
+        Assert.False(parameterMatchesString);
+        Assert.False(secondRowRead);
+        Assert.False(nextResultRead);
         Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    private static void ConfigureLiteralChecks(
+        ModelBuilder model
+    )
+    {
+        NativeGraphDefinitions.ConfigureScalar(model);
+        model
+            .HasCharSet("utf8mb4")
+            .UseCollation("utf8mb4_bin");
+
+        foreach (var (table, sql) in new[]
+            {
+                ("NumericLiteralCheck", "`Value` = 1"), ("StringLiteralCheck", "`Value` = '1'"),
+            })
+        {
+            var entity = model.SharedTypeEntity<Dictionary<string, object>>(table);
+            entity
+                .Property<int>("Id")
+                .ValueGeneratedNever();
+
+            entity.HasKey("Id");
+            entity
+                .Property<string>("Value")
+                .HasMaxLength(32)
+                .IsRequired();
+
+            entity.ToTable(table, builder => builder.HasCheckConstraint(table + "Constraint", sql));
+            entity.UseStorageEngine("InnoDB");
+        }
     }
 
     private static async Task InsertAsync(

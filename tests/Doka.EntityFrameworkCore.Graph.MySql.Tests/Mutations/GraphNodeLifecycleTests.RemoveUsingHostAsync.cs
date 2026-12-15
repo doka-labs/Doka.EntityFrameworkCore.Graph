@@ -28,8 +28,9 @@ public sealed partial class GraphNodeLifecycleTests
             .Set<NativeNode>()
             .SingleAsync(row => row.Id == 1, cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => host
@@ -40,28 +41,14 @@ public sealed partial class GraphNodeLifecycleTests
             .RemoveUsingHostAsync(
                 async signalCancellationToken =>
                 {
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     host.Remove(node);
 
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     host
                         .Entry(owner)
                         .Property("Alive")
                         .CurrentValue = false;
 
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    await host.SaveGraphHostChangesAsync(
-
-                        // WHY: The awaited Host save runs this save callback before the context is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
-                        host.SaveChangesAsync,
-                        signalCancellationToken);
+                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, signalCancellationToken);
                 },
                 cancellationToken));
 

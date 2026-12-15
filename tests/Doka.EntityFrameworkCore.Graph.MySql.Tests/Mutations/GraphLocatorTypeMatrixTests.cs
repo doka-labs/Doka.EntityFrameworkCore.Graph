@@ -41,12 +41,34 @@ public sealed class GraphLocatorTypeMatrixTests
     /// <summary>Exercises physical locator order independently of the graph's logical long identities.</summary>
     [Theory]
     [MemberData(nameof(LocatorTypes))]
-    public Task RemoveAsync_NativeLocator_PreservesTheOtherRows(
+    public async Task RemoveAsync_NativeLocator_PreservesTheOtherRows(
         string target,
         string type
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var scenario = await ArrangeAsync(target, type, cancellationToken);
+
+        // Act
+        var outcome = await scenario.RemoveForwardEdgeAsync(cancellationToken);
+
+        // Assert
+        Assert.True(outcome.ForwardBefore);
+        Assert.True(outcome.BackwardBefore);
+        Assert.False(outcome.ForwardAfter);
+        Assert.True(outcome.BackwardAfter);
+        Assert.Equal(102L, outcome.RemainingEdge);
+        Assert.Equal(2, outcome.RemainingNodes);
+    }
+
+    private Task<ILocatorScenario> ArrangeAsync(
+        string target,
+        string type,
+        CancellationToken cancellationToken
     ) => type switch
     {
-        "datetime" => RunAsync(
+        "datetime" => ArrangeAsync(
             target,
             new DateTime(
                 2026,
@@ -78,25 +100,28 @@ public sealed class GraphLocatorTypeMatrixTests
                 0,
                 3,
                 DateTimeKind.Unspecified),
-            "datetime(6)"),
-        "date" => RunAsync(
+            "datetime(6)",
+            cancellationToken),
+        "date" => ArrangeAsync(
             target,
             new DateOnly(2026, 1, 1),
             new DateOnly(2026, 1, 2),
             new DateOnly(2026, 1, 3),
-            "date"),
-        "time" => RunAsync(
+            "date",
+            cancellationToken),
+        "time" => ArrangeAsync(
             target,
             new TimeOnly(10, 0, 0, 0, 1),
             new TimeOnly(10, 0, 0, 0, 2),
             new TimeOnly(10, 0, 0, 0, 3),
-            "time(6)"),
-        "float" => RunAsync(target, 1.1f, 2.2f, 3.3f, "float"),
-        "double" => RunAsync(target, 1.1d, 2.2d, 3.3d, "double"),
-        "bit" => RunAsync(target, 1UL, 2UL, 3UL, "bit(8)"),
-        "enum" => RunAsync(target, "z", "a", "m", "enum('z','a','m')"),
-        "set" => RunAsync(target, "z", "a", "z,a", "set('z','a')"),
-        _ => RunAsync<short>(target, 2001, 2002, 2003, "year"),
+            "time(6)",
+            cancellationToken),
+        "float" => ArrangeAsync(target, 1.1f, 2.2f, 3.3f, "float", cancellationToken),
+        "double" => ArrangeAsync(target, 1.1d, 2.2d, 3.3d, "double", cancellationToken),
+        "bit" => ArrangeAsync(target, 1UL, 2UL, 3UL, "bit(8)", cancellationToken),
+        "enum" => ArrangeAsync(target, "z", "a", "m", "enum('z','a','m')", cancellationToken),
+        "set" => ArrangeAsync(target, "z", "a", "z,a", "set('z','a')", cancellationToken),
+        _ => ArrangeAsync<short>(target, 2001, 2002, 2003, "year", cancellationToken),
     };
 
     /// <summary>Pairs each native target with out-of-order enumeration labels and set members.</summary>
@@ -182,25 +207,24 @@ public sealed class GraphLocatorTypeMatrixTests
         Assert.Equal(0L, execution.RetainedRecords);
     }
 
-    private async Task RunAsync<TLocator>(
+    private async Task<ILocatorScenario> ArrangeAsync<TLocator>(
         string target,
         TLocator first,
         TLocator second,
         TLocator edge,
-        string columnType
+        string columnType,
+        CancellationToken cancellationToken
     )
         where TLocator : notnull
     {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(
+        var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure<TLocator>(model, columnType),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
-        await using var context = database.CreateContext();
+        var context = database.CreateContext();
         context.Add(
             new LocatorNode<TLocator>
             {
@@ -234,7 +258,7 @@ public sealed class GraphLocatorTypeMatrixTests
             });
 
         await context.SaveChangesAsync(cancellationToken);
-        await using var transaction = await context.Database.BeginTransactionAsync(
+        var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
@@ -243,31 +267,7 @@ public sealed class GraphLocatorTypeMatrixTests
             .InGraph(7L)
             .Structural();
 
-        // Act
-        var forward = await graph.CanReachAsync(1L, 2L, cancellationToken);
-        var backward = await graph.CanReachAsync(2L, 1L, cancellationToken);
-        await graph
-            .Mutations()
-            .Edge(101L)
-            .RemoveAsync(cancellationToken);
-
-        // Assert
-        Assert.True(forward);
-        Assert.True(backward);
-        Assert.False(await graph.CanReachAsync(1L, 2L, cancellationToken));
-        Assert.True(await graph.CanReachAsync(2L, 1L, cancellationToken));
-        Assert.Equal(
-            102L,
-            await context
-                .Set<LocatorEdge<TLocator>>()
-                .Select(row => row.Id)
-                .SingleAsync(cancellationToken));
-
-        Assert.Equal(
-            2,
-            await context
-                .Set<LocatorNode<TLocator>>()
-                .CountAsync(cancellationToken));
+        return new LocatorScenario<TLocator>(database, context, transaction, graph);
     }
 
     private static void Configure<TLocator>(
@@ -312,6 +312,84 @@ public sealed class GraphLocatorTypeMatrixTests
                 .HasSource(row => row.From)
                 .HasTarget(row => row.To));
         });
+    }
+
+    /// <summary>Removes the forward edge of one locator type and reads reachability and rows around it.</summary>
+    private interface ILocatorScenario : IAsyncDisposable
+    {
+        Task<LocatorOutcome> RemoveForwardEdgeAsync(
+            CancellationToken cancellationToken
+        );
+    }
+
+    private sealed record LocatorOutcome(
+        bool ForwardBefore,
+        bool BackwardBefore,
+        bool ForwardAfter,
+        bool BackwardAfter,
+        long RemainingEdge,
+        int RemainingNodes
+    );
+
+    /// <summary>Owns the database, context and transaction of one locator case until the test ends.</summary>
+    private sealed class LocatorScenario<TLocator> : ILocatorScenario
+        where TLocator : notnull
+    {
+        private readonly NativeContext _context;
+        private readonly NativeDatabase _database;
+        private readonly GraphScope<long, long, long> _graph;
+        private readonly IDbContextTransaction _transaction;
+
+        internal LocatorScenario(
+            NativeDatabase database,
+            NativeContext context,
+            IDbContextTransaction transaction,
+            GraphScope<long, long, long> graph
+        )
+        {
+            _database = database;
+            _context = context;
+            _transaction = transaction;
+            _graph = graph;
+        }
+
+        public async Task<LocatorOutcome> RemoveForwardEdgeAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            var forwardBefore = await _graph.CanReachAsync(1L, 2L, cancellationToken);
+            var backwardBefore = await _graph.CanReachAsync(2L, 1L, cancellationToken);
+            await _graph
+                .Mutations()
+                .Edge(101L)
+                .RemoveAsync(cancellationToken);
+
+            var forwardAfter = await _graph.CanReachAsync(1L, 2L, cancellationToken);
+            var backwardAfter = await _graph.CanReachAsync(2L, 1L, cancellationToken);
+            var remainingEdge = await _context
+                .Set<LocatorEdge<TLocator>>()
+                .Select(row => row.Id)
+                .SingleAsync(cancellationToken);
+
+            var remainingNodes = await _context
+                .Set<LocatorNode<TLocator>>()
+                .CountAsync(cancellationToken);
+
+            return new LocatorOutcome(
+                forwardBefore,
+                backwardBefore,
+                forwardAfter,
+                backwardAfter,
+                remainingEdge,
+                remainingNodes);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _transaction.DisposeAsync();
+            await _context.DisposeAsync();
+            await _database.DisposeAsync();
+        }
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

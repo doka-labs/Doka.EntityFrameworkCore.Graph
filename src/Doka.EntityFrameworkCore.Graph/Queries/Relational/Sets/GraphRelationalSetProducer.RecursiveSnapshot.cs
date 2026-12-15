@@ -31,6 +31,30 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .CreateLookupAsync([pairs], cancellationToken)
             .ConfigureAwait(false);
 
+        var projection = DeltaProjection(before, after, origins, keys, pairs);
+
+        await Tables
+            .AppendSelectAsync(
+                _visited,
+                [.. pairs, "EffectKind"],
+                projection,
+                cancellationToken,
+                before.Tables,
+                after.Tables)
+            .ConfigureAwait(false);
+
+        validate(cancellationToken);
+    }
+
+    /// <summary>Builds the walk over both snapshots that keeps each pair present on exactly one side.</summary>
+    private string DeltaProjection(
+        GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> before,
+        GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> after,
+        string[] origins,
+        string[] keys,
+        string[] pairs
+    )
+    {
         var previous = before.Tables.RelationSql(before._visited);
         var current = after.Tables.RelationSql(after._visited);
         var pairNames = string.Join(", ", pairs.Select(Tables.Quote));
@@ -71,7 +95,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         // WHY: Both walks start at positive first hops. UNION visits each pair once per side,
         // so a singleton group has exactly one owner and retains that side's spelling.
-        var projection = $$"""
+        return $$"""
             WITH RECURSIVE {{pairDefinitions}}dg_sources ({{string.Join(", ", keys.Select(Tables.Quote))}}) AS (
                 {{changes}}
                 UNION
@@ -89,24 +113,10 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             ) AS dg_pairs GROUP BY {{pairNames}} HAVING COUNT(*) = 1
             """;
 
-        await Tables
-            .AppendSelectAsync(
-                _visited,
-                [.. pairs, "EffectKind"],
-                projection,
-                cancellationToken,
-                before.Tables,
-                after.Tables)
-            .ConfigureAwait(false);
-
-        validate(cancellationToken);
-
         string Qualified(
             string alias,
             string[] columns
-        ) => string.Join(
-            ", ",
-            columns.Select(column => $"{alias}.{Tables.Quote(column)}"));
+        ) => string.Join(", ", columns.Select(column => $"{alias}.{Tables.Quote(column)}"));
 
         string Walk(
             string facts,
@@ -154,12 +164,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
             before._restrictedOrigins = await before
                 .Tables
-                .AppendSelectAsync(
-                    before.Next,
-                    ["K0"],
-                    origins,
-                    cancellationToken,
-                    after.Tables)
+                .AppendSelectAsync(before.Next, ["K0"], origins, cancellationToken, after.Tables)
                 .ConfigureAwait(false);
 
             validate(cancellationToken);

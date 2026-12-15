@@ -18,6 +18,19 @@ public sealed partial class SharedTableReadBasisTests
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
 
+        ConfigureOwnersAndNodes(model);
+        ConfigureSharedRows(model, nullablePresence);
+        ConfigureDetailRelation(model, required, filters);
+        ConfigureRules(model, dependencies);
+        ConfigureGraphColumns(model);
+        ConfigureSharedGraph(model, principal, configured, dependencies, coverDependency, compactOriginals);
+        ConfigureAliasGraph(model);
+    }
+
+    private static void ConfigureOwnersAndNodes(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<Owner>()
             .ToTable("SharedOwners")
@@ -44,7 +57,13 @@ public sealed partial class SharedTableReadBasisTests
             .Entity<Node>()
             .Property(row => row.Id)
             .ValueGeneratedNever();
+    }
 
+    private static void ConfigureSharedRows(
+        ModelBuilder model,
+        bool nullablePresence
+    )
+    {
         model
             .Entity<Principal>()
             .ToTable("SharedRows")
@@ -123,7 +142,14 @@ public sealed partial class SharedTableReadBasisTests
                 .Entity<Detail>()
                 .Property<int?>("NullablePresence");
         }
+    }
 
+    private static void ConfigureDetailRelation(
+        ModelBuilder model,
+        bool required,
+        bool filters
+    )
+    {
         model
             .Entity<Principal>()
             .HasOne(row => row.Detail)
@@ -149,7 +175,13 @@ public sealed partial class SharedTableReadBasisTests
                 .Entity<Detail>()
                 .HasQueryFilter("dependent-visibility", row => row.Visible);
         }
+    }
 
+    private static void ConfigureRules(
+        ModelBuilder model,
+        bool dependencies
+    )
+    {
         if (dependencies)
         {
             model
@@ -189,7 +221,12 @@ public sealed partial class SharedTableReadBasisTests
                 .Entity<Detail>()
                 .Ignore(row => row.Rules);
         }
+    }
 
+    private static void ConfigureGraphColumns(
+        ModelBuilder model
+    )
+    {
         foreach (var type in new[] { typeof(Principal), typeof(Detail) })
         {
             foreach (var name in new[]
@@ -208,7 +245,17 @@ public sealed partial class SharedTableReadBasisTests
                     .HasColumnName(name);
             }
         }
+    }
 
+    private static void ConfigureSharedGraph(
+        ModelBuilder model,
+        bool principal,
+        bool configured,
+        bool dependencies,
+        bool coverDependency,
+        bool compactOriginals
+    )
+    {
         model.HasGraph<SharedGraph>(graph =>
         {
             graph
@@ -290,7 +337,12 @@ public sealed partial class SharedTableReadBasisTests
                 }
             });
         });
+    }
 
+    private static void ConfigureAliasGraph(
+        ModelBuilder model
+    )
+    {
         model.HasGraph<AliasGraph>(graph =>
         {
             graph
@@ -347,8 +399,7 @@ public sealed partial class SharedTableReadBasisTests
         public DisposeFailure(
             DbDataReader inner,
             Exception failure
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _failure = failure;
         }
@@ -381,8 +432,7 @@ public sealed partial class SharedTableReadBasisTests
     {
         public FilteredContext(
             DbContextOptions<FilteredContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         /// <summary>Gets or sets the actual context-owned filter operand.</summary>
         public long CurrentGraph { get; init; }

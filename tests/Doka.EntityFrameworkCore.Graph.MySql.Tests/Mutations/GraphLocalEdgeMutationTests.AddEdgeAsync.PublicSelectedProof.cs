@@ -21,10 +21,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         var capture = new NativeOwnerFailure();
         await using var host = database.CreateContext(interceptor: capture);
         await SeedProofAsync(host, advance: true, cancellationToken);
-        var originalSentinel = await host
-            .Set<NativeNode>()
-            .Where(row => row.Id == 3L)
-            .Select(row => row.Payload)
+        var originalSentinel = await SentinelNodePayloads(host)
             .SingleAsync(cancellationToken);
 
         if (!database.Target.IsMariaDb)
@@ -71,10 +68,7 @@ public sealed partial class GraphLocalEdgeMutationTests
                 cancellationToken);
 
         var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(host, cancellationToken);
-        var sentinel = await host
-            .Set<NativeNode>()
-            .Where(row => row.Id == 3L)
-            .Select(row => row.Payload)
+        var sentinel = await SentinelNodePayloads(host)
             .SingleAsync(cancellationToken);
 
         // Assert
@@ -82,18 +76,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         Assert.True(failure is MySqlException, failure?.ToString());
         var native = Assert.IsType<MySqlException>(failure);
-        Assert.Equal(
-            database.Target.IsMariaDb
-                ? 1020
-                : 1213,
-            native.Number);
-
-        Assert.Equal(
-            database.Target.IsMariaDb
-                ? "HY000"
-                : "40001",
-            native.SqlState);
-
+        AssertSnapshotConflict(native, database.Target.IsMariaDb);
         Assert.Same(capture.Failure, native);
         Assert.Equal(1, capture.Failures);
         Assert.Contains("LocalProofOwners", capture.Sql, StringComparison.Ordinal);
@@ -108,8 +91,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Equal(originalSentinel, sentinel);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Equal(0, database.Probe.HostConstructions);
@@ -231,10 +213,34 @@ public sealed partial class GraphLocalEdgeMutationTests
             Assert.Equal(0, count);
             Assert.DoesNotContain(
                 database.Probe.Commands,
-                command => command.Sql
-                    .StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
+                command => command.Sql.StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
         }
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    private static IQueryable<string?> SentinelNodePayloads(
+        DbContext host
+    ) => host
+        .Set<NativeNode>()
+        .Where(row => row.Id == 3L)
+        .Select(row => row.Payload);
+
+    private static void AssertSnapshotConflict(
+        MySqlException native,
+        bool isMariaDb
+    )
+    {
+        Assert.Equal(
+            isMariaDb
+                ? 1020
+                : 1213,
+            native.Number);
+
+        Assert.Equal(
+            isMariaDb
+                ? "HY000"
+                : "40001",
+            native.SqlState);
     }
 }

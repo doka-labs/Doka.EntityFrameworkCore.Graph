@@ -25,20 +25,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         await using var writerTransaction = await writer.Database.BeginTransactionAsync(cancellationToken);
-        var binding = host
-            .Graph<GuardFixedGraph>()
-            .InGraph(11L)
-            .Mutations()
-            .Binding;
-
-        var from = new GuardNodeKey(7, "RESUME");
-        var to = new GuardNodeKey(7, SecondName);
-        var request = new GraphEdgeAddRequest<long, GuardNodeKey, SimpleEdgeKey<GuardNodeKey>>(
-            binding,
-            new SimpleEdgeKey<GuardNodeKey>(from, to, EdgeKind.Undirected),
-            new EdgeInput<GuardNodeKey>(from, to),
-            default);
-
+        var request = FixedInstanceEdgeAdd(host);
+        var binding = request.Binding;
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(
@@ -374,5 +362,25 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.False(facts.EffectsMayHaveDispatched);
         Assert.True(facts.CompletionValidated);
         Assert.Empty(facts.CleanupFailures);
+    }
+
+    private static GraphEdgeAddRequest<long, GuardNodeKey, SimpleEdgeKey<GuardNodeKey>> FixedInstanceEdgeAdd(
+        NativeContext host
+    )
+    {
+        var binding = host
+            .Graph<GuardFixedGraph>()
+            .InGraph(11L)
+            .Mutations()
+            .Binding;
+
+        var from = new GuardNodeKey(7, "RESUME");
+        var to = new GuardNodeKey(7, SecondName);
+
+        return new GraphEdgeAddRequest<long, GuardNodeKey, SimpleEdgeKey<GuardNodeKey>>(
+            binding,
+            new SimpleEdgeKey<GuardNodeKey>(from, to, EdgeKind.Undirected),
+            new EdgeInput<GuardNodeKey>(from, to),
+            default);
     }
 }

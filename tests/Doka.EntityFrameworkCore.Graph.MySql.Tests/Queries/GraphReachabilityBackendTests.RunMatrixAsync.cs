@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphReachabilityBackendTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks selected and reference routes against literal forward/reverse answers.</summary>
     /// <param name="target">The selected MariaDB target.</param>
     /// <param name="profile">The actual mapping and request prerequisites that determine route selection.</param>
@@ -122,8 +124,7 @@ public sealed partial class GraphReachabilityBackendTests
 
                 Assert.Contains(
                     item.Reference.Commands,
-                    command =>
-                        command.Sql.Contains(edgeTable, StringComparison.Ordinal));
+                    command => command.Sql.Contains(edgeTable, StringComparison.Ordinal));
 
                 AssertSelectedRoute(item.Selected.Commands, profile);
             }

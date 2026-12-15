@@ -15,6 +15,8 @@ public sealed class GraphWeightedCandidateNativeTests
         _output = output;
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Preserves native exact results, relevance, witness identity and owned cleanup for every candidate.
     /// </summary>
@@ -47,13 +49,14 @@ public sealed class GraphWeightedCandidateNativeTests
             """,
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
-        var results = new List<(GraphCostPathResult<long, long, long, long> Integer,
-            GraphCostPathResult<long, long, long, decimal> Fraction,
-            GraphSignedCostResult<long, long, long, long> Finite,
-            GraphSignedCostResult<long, long, long, long> Cycle, int Commands, int Strategy)>();
+        var results =
+            new List<(GraphCostPathResult<long, long, long, long> Integer,
+                GraphCostPathResult<long, long, long, decimal> Fraction, GraphSignedCostResult<long, long, long, long>
+                Finite, GraphSignedCostResult<long, long, long, long> Cycle, int Commands, int Strategy)>();
 
         List<GraphExecutionObservations.Snapshot> ownerReports = [];
         List<GraphExecutionObservations.Snapshot> indexedReports = [];
@@ -91,11 +94,10 @@ public sealed class GraphWeightedCandidateNativeTests
             var observed = scope.WithQueryOptions(
                 new GraphQueryOptions
                 {
-                    Algorithms = GraphComparisonChoices.Costs((GraphCostSearchStrategy)selected)
-                        with
-                        {
-                            CostDiagnostics = diagnostics,
-                        },
+                    Algorithms = GraphComparisonChoices.Costs((GraphCostSearchStrategy)selected) with
+                    {
+                        CostDiagnostics = diagnostics,
+                    },
                 });
 
             var integer = await observed
@@ -192,8 +194,7 @@ public sealed class GraphWeightedCandidateNativeTests
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.All(
             indexedReports,
-            report => Assert.True(
-                report.Work(GraphObservationMetric.WeightedFrontierReplacements) > 0));
+            report => Assert.True(report.Work(GraphObservationMetric.WeightedFrontierReplacements) > 0));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, host.Database.CurrentTransaction);

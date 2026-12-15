@@ -21,8 +21,9 @@ public sealed partial class GraphHostEdgeEffectTests
 
         await using var host = database.CreateContext();
         await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<HostEffectGraph>()
@@ -66,9 +67,7 @@ public sealed partial class GraphHostEdgeEffectTests
                                         Payload = "created",
                                     });
 
-                                await host.SaveGraphHostChangesAsync(
-                                    host.SaveChangesAsync,
-                                    saveCancellationToken);
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
                             },
                             signalCancellationToken);
                 },
@@ -122,8 +121,9 @@ public sealed partial class GraphHostEdgeEffectTests
 
         await using var host = database.CreateContext();
         await SeedEdgeAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<HostEffectGraph>()
@@ -153,25 +153,8 @@ public sealed partial class GraphHostEdgeEffectTests
                                     .Set<NativeEdge>()
                                     .SingleAsync(saveCancellationToken);
 
-                                if (mode == 1)
-                                {
-                                    row.Payload = "after";
-                                }
-                                else if (mode == 2)
-                                {
-                                    row.TenantId = 99;
-                                }
-                                else
-                                {
-                                    host
-                                        .Entry(row)
-                                        .Property(edge => edge.Payload)
-                                        .IsModified = true;
-                                }
-
-                                await host.SaveGraphHostChangesAsync(
-                                    host.SaveChangesAsync,
-                                    saveCancellationToken);
+                                ApplyEdgeDataChange(host, row, mode);
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
                             },
                             signalCancellationToken);
                 },
@@ -237,8 +220,9 @@ public sealed partial class GraphHostEdgeEffectTests
 
         await using var host = database.CreateContext();
         await SeedEdgeAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<HostEffectGraph>()
@@ -269,9 +253,7 @@ public sealed partial class GraphHostEdgeEffectTests
                                     .SingleAsync(saveCancellationToken);
 
                                 row.ToId = 3;
-                                await host.SaveGraphHostChangesAsync(
-                                    host.SaveChangesAsync,
-                                    saveCancellationToken);
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
                             },
                             signalCancellationToken);
                 },
@@ -300,5 +282,28 @@ public sealed partial class GraphHostEdgeEffectTests
         Assert.All(output, effect => Assert.Equal(0, effect.OperationIndex));
         Assert.Equal(3, actual);
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static void ApplyEdgeDataChange(
+        DbContext host,
+        NativeEdge row,
+        int mode
+    )
+    {
+        if (mode == 1)
+        {
+            row.Payload = "after";
+        }
+        else if (mode == 2)
+        {
+            row.TenantId = 99;
+        }
+        else
+        {
+            host
+                .Entry(row)
+                .Property(edge => edge.Payload)
+                .IsModified = true;
+        }
     }
 }

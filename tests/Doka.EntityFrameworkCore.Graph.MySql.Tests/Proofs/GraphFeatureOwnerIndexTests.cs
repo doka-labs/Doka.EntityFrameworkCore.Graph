@@ -50,15 +50,76 @@ public sealed class GraphFeatureOwnerIndexTests
             cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var start = new DateTime(
-            2026,
-            1,
-            1,
-            0,
-            0,
-            0,
-            DateTimeKind.Utc);
+        AddCrossDomainOwnerRows(context);
+        await context.SaveChangesAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var binding = GraphBinding.Create(context, typeof(FeatureGraph));
+        var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
+        frame.BindHostDefinitions([binding]);
+        var definitions = OwnerIndexDefinitions(scoped);
+        List<string> qualified = [];
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () =>
+        {
+            foreach (var definitionValue in definitions)
+            {
+                var (type, names) = definitionValue;
+                var entity = context.Model.FindEntityType(type)!;
+                var table = new MySqlGraphMutationTable(entity, context.GetService<ISqlGenerationHelper>());
+                var prefix = names
+                    .Select(name => entity.FindProperty(name)!)
+                    .ToArray();
+
+                qualified.Add(
+                    await MySqlGraphNativeIndexQualification.QualifyIndexAsync(
+                        frame,
+                        table,
+                        prefix,
+                        cancellationToken));
+            }
+        });
+
+        var matches = await context
+            .Set<FeatureNode>()
+            .CountAsync(row => row.Id == "ALPHA", cancellationToken);
+
+        var rules = await context
+            .Set<FeatureRule>()
+            .CountAsync(row => row.Id == 101, cancellationToken);
+
+        if (failure is null)
+        {
+            await frame.CompleteAsync(cancellationToken);
+        }
+        else
+        {
+            await frame.CompensateAsync(failure, cancellationToken);
+        }
+
+        // Assert
+        Assert.Null(failure);
+        Assert.Equal(definitions.Length, qualified.Count);
+        Assert.All(qualified, name => Assert.False(string.IsNullOrEmpty(name)));
+        Assert.Equal(2, matches);
+        Assert.Equal(2, rules);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.DoesNotContain(
+            context.Model.FindEntityType(typeof(FeatureRule))!.GetIndexes(),
+            index => index is { IsUnique: true, Properties: [{ Name: "Id" }] });
+    }
+
+    private static void AddCrossDomainOwnerRows(
+        DbContext context
+    )
+    {
         context.AddRange(
             new FeatureInstance
             {
@@ -121,6 +182,22 @@ public sealed class GraphFeatureOwnerIndexTests
                 To = "BETA",
             });
 
+        AddOwnedAuxiliaryRows(context);
+    }
+
+    private static void AddOwnedAuxiliaryRows(
+        DbContext context
+    )
+    {
+        var start = new DateTime(
+            2026,
+            1,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Utc);
+
         context.AddRange(
             new FeatureRule
             {
@@ -177,20 +254,13 @@ public sealed class GraphFeatureOwnerIndexTests
                 Kind = GraphDurationSectionKind.Constant,
                 Duration = TimeSpan.FromMinutes(5),
             });
+    }
 
-        await context.SaveChangesAsync(cancellationToken);
-        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        var binding = GraphBinding.Create(context, typeof(FeatureGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
-        var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(
-            binding,
-            execution,
-            boundary,
-            cancellationToken);
-
-        frame.BindHostDefinitions([binding]);
-        (Type, string[])[] definitions =
+    private static (Type, string[])[] OwnerIndexDefinitions(
+        bool scoped
+    )
+    {
+        return
         [
             (typeof(FeatureNode), ["Id"]),
             (typeof(FeatureEdge), ["Id"]),
@@ -208,57 +278,5 @@ public sealed class GraphFeatureOwnerIndexTests
                 ? ["Tenant", "Graph", "Owner"]
                 : ["Owner"]),
         ];
-
-        List<string> qualified = [];
-
-        // Act
-        var failure = await Record.ExceptionAsync(async () =>
-        {
-            foreach (var definitionValue in definitions)
-            {
-                var (type, names) = definitionValue;
-                var entity = context.Model.FindEntityType(type)!;
-                var table = new MySqlGraphMutationTable(entity, context.GetService<ISqlGenerationHelper>());
-                var prefix = names
-                    .Select(name => entity.FindProperty(name)!)
-                    .ToArray();
-
-                qualified.Add(
-                    await MySqlGraphNativeIndexQualification.QualifyIndexAsync(
-                        frame,
-                        table,
-                        prefix,
-                        cancellationToken));
-            }
-        });
-
-        var matches = await context
-            .Set<FeatureNode>()
-            .CountAsync(row => row.Id == "ALPHA", cancellationToken);
-
-        var rules = await context
-            .Set<FeatureRule>()
-            .CountAsync(row => row.Id == 101, cancellationToken);
-
-        if (failure is null)
-        {
-            await frame.CompleteAsync(cancellationToken);
-        }
-        else
-        {
-            await frame.CompensateAsync(failure, cancellationToken);
-        }
-
-        // Assert
-        Assert.Null(failure);
-        Assert.Equal(definitions.Length, qualified.Count);
-        Assert.All(qualified, name => Assert.False(string.IsNullOrEmpty(name)));
-        Assert.Equal(2, matches);
-        Assert.Equal(2, rules);
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.DoesNotContain(
-            context.Model.FindEntityType(typeof(FeatureRule))!.GetIndexes(),
-            index =>
-                index is { IsUnique: true, Properties: [{ Name: "Id" }] });
     }
 }

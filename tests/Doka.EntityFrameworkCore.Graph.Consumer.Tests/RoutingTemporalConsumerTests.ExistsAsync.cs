@@ -23,8 +23,9 @@ public sealed partial class RoutingTemporalConsumerTests
             RoutingConsumerSeed.Link(13, 1, 4, seconds: 0),
             RoutingConsumerSeed.Link(14, 1, 5, seconds: 0));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = RoutingConsumerSeed.Writer(host);
 
@@ -36,74 +37,7 @@ public sealed partial class RoutingTemporalConsumerTests
                 .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
         }
 
-        var marchAnchor = new DateTime(
-            2026,
-            3,
-            1,
-            0,
-            0,
-            0,
-            DateTimeKind.Utc);
-
-        var octoberAnchor = new DateTime(
-            2026,
-            10,
-            1,
-            0,
-            0,
-            0,
-            DateTimeKind.Utc);
-
-        host.CalendarRules.AddRange(
-            new RoutingCalendarRule
-            {
-                Id = 31,
-                LinkId = 11,
-                ZoneId = "Europe/Berlin",
-                AnchorUtc = marchAnchor,
-                Day = 29,
-                LocalStart = TimeSpan.FromMinutes(150),
-                WindowDuration = TimeSpan.FromMinutes(10),
-                Gap = GraphClockGap.SkipOccurrence,
-                Count = 1,
-            },
-            new RoutingCalendarRule
-            {
-                Id = 32,
-                LinkId = 12,
-                ZoneId = "Europe/Berlin",
-                AnchorUtc = marchAnchor,
-                Day = 29,
-                LocalStart = TimeSpan.FromMinutes(150),
-                WindowDuration = TimeSpan.FromMinutes(10),
-                Gap = GraphClockGap.ShiftForward,
-                Count = 1,
-            },
-            new RoutingCalendarRule
-            {
-                Id = 33,
-                LinkId = 13,
-                ZoneId = "Europe/Berlin",
-                AnchorUtc = octoberAnchor,
-                Day = 25,
-                LocalStart = TimeSpan.FromMinutes(150),
-                WindowDuration = TimeSpan.FromMinutes(10),
-                Fold = GraphClockFold.Earlier,
-                Count = 1,
-            },
-            new RoutingCalendarRule
-            {
-                Id = 34,
-                LinkId = 14,
-                ZoneId = "Europe/Berlin",
-                AnchorUtc = octoberAnchor,
-                Day = 25,
-                LocalStart = TimeSpan.FromMinutes(150),
-                WindowDuration = TimeSpan.FromMinutes(10),
-                Fold = GraphClockFold.Later,
-                Count = 1,
-            });
-
+        host.CalendarRules.AddRange(ClockTransitionRules());
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var march = new DateTime(
@@ -155,5 +89,78 @@ public sealed partial class RoutingTemporalConsumerTests
         Assert.Equal(october.AddMinutes(30), earlier.Journey!.FirstDepartureUtc);
         Assert.Equal(october.AddMinutes(90), later.Journey!.FirstDepartureUtc);
         Assert.Equal(TimeSpan.Zero, shifted.Journey.Duration);
+    }
+
+    private static RoutingCalendarRule[] ClockTransitionRules()
+    {
+        var marchAnchor = new DateTime(
+            2026,
+            3,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Utc);
+
+        var octoberAnchor = new DateTime(
+            2026,
+            10,
+            1,
+            0,
+            0,
+            0,
+            DateTimeKind.Utc);
+
+        return
+        [
+            new RoutingCalendarRule
+            {
+                Id = 31,
+                LinkId = 11,
+                ZoneId = "Europe/Berlin",
+                AnchorUtc = marchAnchor,
+                Day = 29,
+                LocalStart = TimeSpan.FromMinutes(150),
+                WindowDuration = TimeSpan.FromMinutes(10),
+                Gap = GraphClockGap.SkipOccurrence,
+                Count = 1,
+            },
+            new RoutingCalendarRule
+            {
+                Id = 32,
+                LinkId = 12,
+                ZoneId = "Europe/Berlin",
+                AnchorUtc = marchAnchor,
+                Day = 29,
+                LocalStart = TimeSpan.FromMinutes(150),
+                WindowDuration = TimeSpan.FromMinutes(10),
+                Gap = GraphClockGap.ShiftForward,
+                Count = 1,
+            },
+            new RoutingCalendarRule
+            {
+                Id = 33,
+                LinkId = 13,
+                ZoneId = "Europe/Berlin",
+                AnchorUtc = octoberAnchor,
+                Day = 25,
+                LocalStart = TimeSpan.FromMinutes(150),
+                WindowDuration = TimeSpan.FromMinutes(10),
+                Fold = GraphClockFold.Earlier,
+                Count = 1,
+            },
+            new RoutingCalendarRule
+            {
+                Id = 34,
+                LinkId = 14,
+                ZoneId = "Europe/Berlin",
+                AnchorUtc = octoberAnchor,
+                Day = 25,
+                LocalStart = TimeSpan.FromMinutes(150),
+                WindowDuration = TimeSpan.FromMinutes(10),
+                Fold = GraphClockFold.Later,
+                Count = 1,
+            },
+        ];
     }
 }

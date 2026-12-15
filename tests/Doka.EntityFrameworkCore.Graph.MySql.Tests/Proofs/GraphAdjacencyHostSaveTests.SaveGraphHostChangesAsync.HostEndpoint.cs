@@ -24,9 +24,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
         edge.ToId = 3;
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var graph = context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
@@ -71,9 +69,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
         context.Remove(edge);
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(
             context,
@@ -130,8 +126,10 @@ public sealed partial class GraphAdjacencyHostSaveTests
             context.SaveChangesAsync,
             cancellationToken));
 
-        var originals =
-            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeEdges`", cancellationToken);
+        var originals = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `NativeEdges`",
+            cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(
             context,
@@ -184,8 +182,10 @@ public sealed partial class GraphAdjacencyHostSaveTests
             },
             cancellationToken));
 
-        var originals =
-            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeEdges`", cancellationToken);
+        var originals = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `NativeEdges`",
+            cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(
             context,
@@ -258,18 +258,18 @@ public sealed partial class GraphAdjacencyHostSaveTests
             "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
             cancellationToken);
 
+        var storedEdge = await context
+            .Set<NativeEdge>()
+            .AsNoTracking()
+            .SingleAsync(cancellationToken);
+
         // Assert
         Assert.IsType<InvalidOperationException>(failure);
         Assert.Contains("part of a key", failure.Message, StringComparison.Ordinal);
         Assert.True(previous);
         Assert.False(current);
         Assert.Equal(1, arcs);
-        Assert.Equal(
-            7,
-            (await context
-                .Set<NativeEdge>()
-                .AsNoTracking()
-                .SingleAsync(cancellationToken)).GraphId);
+        Assert.Equal(7, storedEdge.GraphId);
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -299,8 +299,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
 
         var targetColumns = string.Join(
             ",",
-            columns.Select(property =>
-                sql.DelimitIdentifier(property.GetColumnName(table)!)));
+            columns.Select(property => sql.DelimitIdentifier(property.GetColumnName(table)!)));
 
         var sourceColumns = string.Join(
             ",",
@@ -333,9 +332,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
             });
 
         // Act
-        await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(
             context,

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class SharedTableReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Independent predicate roots require their own complete actual protected union.</summary>
     [Theory]
     [MemberData(nameof(DependencyCases))]
@@ -43,12 +45,16 @@ public sealed partial class SharedTableReadBasisTests
 
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         List<long> ids = [];
         using var guard = new MySqlGraphNativeProofGuard(frame);
@@ -67,8 +73,13 @@ public sealed partial class SharedTableReadBasisTests
                 ],
                 cancellationToken);
 
-            using var scope =
-                await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken);
+            using var scope = await MySqlGraphWriteProtection.InspectAsync(
+                frame,
+                binding,
+                7L,
+                [source],
+                guard,
+                cancellationToken);
 
             using var current = scope.OpenSource(source);
             using var page = await current.ReadAsync(8, cancellationToken)
@@ -96,6 +107,19 @@ public sealed partial class SharedTableReadBasisTests
         guard.Dispose();
 
         // Assert
+        AssertCoverageOutcome(coverage, failure, ids);
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    private static void AssertCoverageOutcome(
+        string coverage,
+        Exception? failure,
+        List<long> ids
+    )
+    {
         if (coverage is "complete")
         {
             Assert.Null(failure);
@@ -106,9 +130,5 @@ public sealed partial class SharedTableReadBasisTests
             Assert.NotNull(failure);
             Assert.Empty(ids);
         }
-
-        Assert.Equal(0L, execution.RetainedRecords);
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Empty(context.ChangeTracker.Entries());
     }
 }
