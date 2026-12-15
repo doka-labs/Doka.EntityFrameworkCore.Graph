@@ -13,13 +13,15 @@ internal sealed class GraphSourceExplainObserver : DbCommandInterceptor
     // WHY: This linked source compiles in test assemblies with different global imports.
     private readonly JsonValueKind _rootKind;
     private readonly Func<DbCommand, string?> _shape;
+    private readonly Func<string, string>? _statement;
 
     public GraphSourceExplainObserver(
         string prefix,
         JsonValueKind rootKind,
         Func<DbCommand, string?> shape,
         Func<DbParameter, string?> nativeType,
-        Func<DbException, int?> nativeError
+        Func<DbException, int?> nativeError,
+        Func<string, string>? statement = null
     )
     {
         _prefix = prefix;
@@ -27,6 +29,7 @@ internal sealed class GraphSourceExplainObserver : DbCommandInterceptor
         _shape = shape;
         _nativeType = nativeType;
         _nativeError = nativeError;
+        _statement = statement;
     }
 
     /// <summary>Gets detached native plans and explicit diagnostic failures for captured source shapes.</summary>
@@ -54,7 +57,7 @@ internal sealed class GraphSourceExplainObserver : DbCommandInterceptor
             ?? throw new InvalidOperationException("A source diagnostic requires its actual native connection.");
 
         await using var explain = connection.CreateCommand();
-        explain.CommandText = $$"""{{_prefix}}{{command.CommandText}}""";
+        explain.CommandText = _prefix + (_statement?.Invoke(command.CommandText) ?? command.CommandText);
         explain.CommandTimeout = command.CommandTimeout;
         explain.Transaction = command.Transaction;
         List<GraphExplainParameter> parameters = [];

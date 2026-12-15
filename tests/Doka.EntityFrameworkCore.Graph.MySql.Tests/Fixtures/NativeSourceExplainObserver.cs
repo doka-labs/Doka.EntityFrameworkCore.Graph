@@ -11,7 +11,10 @@ internal static class NativeSourceExplainObserver
         JsonValueKind.Object,
         shape ?? Shape,
         static parameter => (parameter as MySqlParameter)?.MySqlDbType.ToString(),
-        static failure => (failure as MySqlException)?.Number);
+        static failure => (failure as MySqlException)?.Number,
+
+        // WHY: MariaDB accepts EXPLAIN only behind the statement settings, not in front of them.
+        GraphStatementText.WithoutSortSetting);
 
     private static string? Shape(
         DbCommand command
