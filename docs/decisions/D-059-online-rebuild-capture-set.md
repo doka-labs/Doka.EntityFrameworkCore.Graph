@@ -243,9 +243,9 @@ phase object or relying on process-local last-operation state.
 - [Shared invocation and recovery](../../src/Doka.EntityFrameworkCore.Graph/Maintenance/GraphMaintenance.Online.cs).
 - [Portable generation transitions](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Relational/Adjacency/GraphRelationalAdjacencyState.Online.cs).
 - [Native missing-owner query](../../src/Doka.EntityFrameworkCore.Graph/Storage/Relational/Mutations/GraphRelationalDbMutationStore.Online.cs).
-- [Public provider acceptance](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderOnlineRebuildTests.cs).
-- [Committed batch and actual transaction proofs](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderOnlineRebuildTests.CommitProof.cs).
-- [Retained phases and lost recovery responses](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderOnlineRebuildTests.FailureProtocol.cs).
+- [Public provider acceptance](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Maintenance/ProviderOnlineRebuildTests.cs).
+- [Committed batch and actual transaction proofs](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Maintenance/ProviderOnlineRebuildTests.CommitProof.cs).
+- [Retained phases and lost recovery responses](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Maintenance/ProviderOnlineRebuildTests.FailureProtocol.cs).
 - [Actual native source eligibility](../../src/Doka.EntityFrameworkCore.Graph/Traversal/Relational/Adjacency/GraphDerivedReadEligibility.cs).
 - [Native read-family eligibility acceptance](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphDerivedReadEligibilityTests.cs).
 

@@ -188,7 +188,7 @@ available for correctness and footprint comparisons.
 - [Availability evidence helper](../../src/Doka.Graph/Journeys/GraphJourneyContinuation.cs).
 - [Continuation and bound regressions](../../tests/Doka.Graph.Tests/Journeys/GraphJourneyContinuationTests.cs).
 - [Public cycle consumer](../../tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/RoutingJourneyConsumerTests.cs).
-- [Native calendar consumers](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderCalendarConsumerTests.cs).
+- [Native calendar consumers](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Consumers/ProviderCalendarConsumerTests.cs).
 
 Evidence basis: Repository source and runtime evidence only.
 

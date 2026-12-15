@@ -274,7 +274,7 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [Independent oracle](../../tests/Doka.Graph.Tests/Paths/GraphCostOracleTests.cs).
 - [Owner and failure probes](../../tests/Doka.Graph.Tests/Paths/GraphWeightedCandidateTests.cs).
 - [Joint native provider consumers](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphWeightedCandidateNativeTests.cs).
-- [Portable native provider consumers](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderWeightedCandidateTests.cs).
+- [Portable native provider consumers](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Traversal/ProviderWeightedCandidateTests.cs).
 - [Comparison method and limits](../performance/weighted-searches.md).
 
 Evidence basis: Repository contracts, explicit proofs and executable evidence only.

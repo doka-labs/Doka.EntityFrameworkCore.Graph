@@ -263,7 +263,7 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [Endpoint witness delete actions](../../src/Doka.EntityFrameworkCore.Graph/Adjacency/GraphAdjacencyEndpointDeletion.cs).
 - [MySQL foreign key handling](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphRuntimeFacts.cs).
 - [Native node deletion regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphAdjacencyNodeDeletionTests.cs).
-- [Provider node deletion regressions](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderAdjacencyNodeDeletionTests.cs).
+- [Provider node deletion regressions](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Adjacency/ProviderAdjacencyNodeDeletionTests.cs).
 
 ### Sources
 

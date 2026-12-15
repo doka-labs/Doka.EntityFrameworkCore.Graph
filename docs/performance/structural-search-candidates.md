@@ -306,9 +306,9 @@ No provider performance ranking follows from these different granularities.
 - [Prefetch ownership](../../tests/Doka.Graph.Tests/Traversal/GraphEdgePrefetchTests.cs)
   covers deferred examination, source bounds, canonical lookup, cancellation and
   a comparer that becomes throwing during preparation.
-- [Portable native structural comparison](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderStructuralComparisonTests.cs)
+- [Portable native structural comparison](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Traversal/ProviderStructuralComparisonTests.cs)
   checks both workspace lifetimes, literal paths and actual future-source reads.
-- [Native canonical failure boundaries](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderDiscoveryFailureTests.cs)
+- [Native canonical failure boundaries](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Traversal/ProviderDiscoveryFailureTests.cs)
   checks executed-reader cancellation, exact/exploratory budget stops and actual
   remaining workspace populations.
 - [Joint MySQL/MariaDB comparison](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphReachabilityBackendTests.Comparisons.cs)
@@ -316,7 +316,7 @@ No provider performance ranking follows from these different granularities.
 - [Native observation controls](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderContract/ProviderNativeCommandProbeTests.cs)
   distinguish EF/direct-ADO coverage, exact native connection ownership, callback
   detachment and failed-command recovery; native counts contain no SQL payload.
-- [Portable native journeys](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderJourneyComparisonTests.cs)
+- [Portable native journeys](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Journeys/ProviderJourneyComparisonTests.cs)
   and [joint MySQL/MariaDB journeys](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Journeys/GraphJourneyNativeTests.Comparisons.cs)
   compare both optima over actual constant, affine, non-FIFO, waiting, repeated-node
   and availability inputs with bounded conservative reference domains.
