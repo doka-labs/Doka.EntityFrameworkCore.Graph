@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
-## [10.0.1] - 2026-12-15
+## [10.0.1] - 2026-12-16
 
 A patch release for MariaDB and MySQL. The public API and the database
 structures are unchanged; to update from 10.0.0, change the package version.

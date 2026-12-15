@@ -123,8 +123,8 @@ public sealed partial class GraphScalabilityStressTests
         DbCommand command
     )
     {
-        if (!command
-                .CommandText
+        if (!GraphStatementText
+                .WithoutSortSetting(command.CommandText)
                 .TrimStart()
                 .StartsWith("SELECT ", StringComparison.OrdinalIgnoreCase)
             || !command.CommandText.Contains("`ScaleEdges`", StringComparison.Ordinal)
