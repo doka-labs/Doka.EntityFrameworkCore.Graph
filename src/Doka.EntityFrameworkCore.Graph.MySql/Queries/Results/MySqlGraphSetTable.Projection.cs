@@ -348,7 +348,12 @@ internal sealed partial class MySqlGraphSetTable
 
             _context.Validate(cancellationToken);
             var receipt = await MySqlGraphNativeReceipt
-                    .ReadProjectionAsync(frame, statement, parameters, true, cancellationToken)
+                    .ReadProjectionAsync(
+                        frame,
+                        MySqlGraphExactSort.Apply(statement, mariaDb: true),
+                        parameters,
+                        true,
+                        cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw new InvalidOperationException("The snapshot has no projection receipt.");
 

@@ -103,7 +103,7 @@ node adjacency. Opaque identifiers preserve case and trailing spaces through
 the selected native comparison. This is the published example mapping, rather
 than the simplified Int64 large-workload model below.
 
-The [footprint regression](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderScimHostSaveFootprintTests.cs)
+The [footprint regression](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Consumers/ProviderScimHostSaveFootprintTests.cs)
 creates two independently owned databases containing the same foreground and
 either 8 or 40 additional resources/memberships in the same graph instance. Both
 contexts use their actual measured native connection and mutation-qualified

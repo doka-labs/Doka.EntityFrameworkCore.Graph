@@ -143,7 +143,7 @@ witnesses, reverse absence, zero-edge reflexive paths, required missing targets
 and explicit undecided budget stops.
 
 The [portable family
-tests](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderFamilyTreeConsumerTests.cs)
+tests](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Consumers/ProviderFamilyTreeConsumerTests.cs)
 reuse the same Host seed on selected PostgreSQL and SQLite profiles, with the
 existing bounded SQL Server qualification policy. Tests and source availability
 remain distinct from executed native results.

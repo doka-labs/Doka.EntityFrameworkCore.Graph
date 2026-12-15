@@ -38,10 +38,12 @@ public sealed partial class GraphNativeProtectionReadLifetimeTests
         {
             if (Armed
                 && TableAddress is { } address
-                && command.CommandText.StartsWith("SELECT ", StringComparison.Ordinal)
+                && GraphStatementText
+                    .WithoutSortSetting(command.CommandText)
+                    .StartsWith("SELECT ", StringComparison.Ordinal)
                 && command.CommandText.Contains($$""" FROM {{address}}""", StringComparison.Ordinal)
                 && command.CommandText.Contains(" FOR UPDATE", StringComparison.Ordinal)
-                && MatchesRead(command.CommandText))
+                && MatchesRead(GraphStatementText.WithoutSortSetting(command.CommandText)))
             {
                 _observedCommand = command;
                 NativeCommand = command is MySqlCommand;

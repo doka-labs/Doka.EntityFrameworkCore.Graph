@@ -229,7 +229,7 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
             _commands.Add(
                 new NativeCommandObservation(
                     kind,
-                    command.CommandText,
+                    GraphStatementText.WithoutSortSetting(command.CommandText),
                     Array.AsReadOnly(parameters),
                     command.Transaction is not null,
                     open));

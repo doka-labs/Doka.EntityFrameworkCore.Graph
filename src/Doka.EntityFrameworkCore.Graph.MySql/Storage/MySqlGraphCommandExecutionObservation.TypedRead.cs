@@ -95,6 +95,8 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
                 }
             }
 
+            // WHY: The sealed text must be the dispatched one. The interceptor would otherwise change it after the seal.
+            MySqlGraphExactSortInterceptor.Apply(command, _lease.Context);
             _envelope = _envelope.SealTyped(command.CommandText, command.CommandTimeout, parameters);
         }
     }

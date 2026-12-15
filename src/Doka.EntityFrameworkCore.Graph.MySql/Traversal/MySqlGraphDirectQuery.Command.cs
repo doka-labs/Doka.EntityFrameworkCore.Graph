@@ -19,9 +19,8 @@ internal sealed partial class MySqlGraphDirectQuery
             var alias = helper.DelimitIdentifier("wire");
             var modelAlias = helper.DelimitIdentifier("model");
             var sql = new StringBuilder();
+            var semijoin = mariaDb && HasUnsignedAboveSignedRange(command.Parameters)
 
-            if (mariaDb && HasUnsignedAboveSignedRange(command.Parameters))
-            {
                 // WHY: MariaDB 10.11.19, 11.4.13, 11.8.9 and 12.3.3 return no row for a key above 2^63 when an EXISTS
                 // over derived tables nests a filtered derived table, a shape owner-membership reads produce:
                 // SELECT COUNT(*) FROM (SELECT id AS L0 FROM s WHERE id = 18000000000000000001) d WHERE EXISTS (
@@ -34,8 +33,8 @@ internal sealed partial class MySqlGraphDirectQuery
                 // full scan. SET STATEMENT confines it to this one statement and leaves the Host session unchanged.
                 // https://mariadb.com/kb/en/set-statement/
                 // https://mariadb.com/kb/en/optimizer-switch/
-                sql.Append("SET STATEMENT optimizer_switch='semijoin=off' FOR ");
-            }
+                ? "optimizer_switch='semijoin=off'"
+                : null;
 
             sql.Append("SELECT ");
             var table = SingleTable(Source);
@@ -64,7 +63,8 @@ internal sealed partial class MySqlGraphDirectQuery
                         : " LOCK IN SHARE MODE");
             }
 
-            command.CommandText = sql.ToString();
+            // WHY: Pages continue after the last key of the previous page. A truncated order would skip rows between them.
+            command.CommandText = MySqlGraphExactSort.Apply(sql.ToString(), mariaDb, semijoin);
             RequireDependency();
             RequireSourceColumns();
             Frame.Validate(Frame.Execution.CancellationToken);

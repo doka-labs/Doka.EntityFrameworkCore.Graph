@@ -14,6 +14,7 @@ internal sealed class MySqlGraphHostProofRegistration : IGraphHostProofRegistrat
             => new MySqlGraphHostProofConnectionObserver()),
         ServiceDescriptor.Scoped<IInterceptor>(provider
             => provider.GetRequiredService<MySqlGraphHostProofConnectionObserver>()),
+        ServiceDescriptor.Singleton<IInterceptor>(new MySqlGraphExactSortInterceptor()),
         ServiceDescriptor.Scoped<GraphHostSaveCoordinator, MySqlGraphHostSaveCoordinator>(),
     ];
 

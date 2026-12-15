@@ -78,12 +78,15 @@ public sealed partial class GraphHostProofRegistrationTests
             Assert.IsType<MySqlGraphHostProofCommandDiagnostics>(command)
                 .State);
 
-        Assert.DoesNotContain(
-            interceptors,
-            item => item is IDbCommandInterceptor
-                && item.GetType()
-                    .Assembly
-                == typeof(MySqlGraphHostProofCommandDiagnostics).Assembly);
+        // WHY: The wrapped diagnostics logger already observes every command, so a second observer would report each
+        // one twice. The sort setting only rewrites marked Graph reads; installing twice must register it once.
+        Assert.IsType<MySqlGraphExactSortInterceptor>(
+            Assert.Single(
+                interceptors,
+                item => item is IDbCommandInterceptor
+                    && item.GetType()
+                        .Assembly
+                    == typeof(MySqlGraphHostProofCommandDiagnostics).Assembly));
 
         Assert.Empty(operationalRequests);
     }

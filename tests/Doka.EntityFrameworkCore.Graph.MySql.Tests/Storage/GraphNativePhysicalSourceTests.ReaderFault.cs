@@ -43,10 +43,10 @@ public sealed partial class GraphNativePhysicalSourceTests
             CancellationToken cancellationToken = default
         )
         {
-            if (Matches(command.CommandText)
+            if (Matches(GraphStatementText.WithoutSortSetting(command.CommandText))
                 && _mode is "suppress" or "rewrite" or "throw")
             {
-                RecordCall(command.CommandText);
+                RecordCall(GraphStatementText.WithoutSortSetting(command.CommandText));
 
                 if (_mode == "throw")
                 {
@@ -76,10 +76,10 @@ public sealed partial class GraphNativePhysicalSourceTests
             CancellationToken cancellationToken = default
         )
         {
-            if (Matches(command.CommandText)
+            if (Matches(GraphStatementText.WithoutSortSetting(command.CommandText))
                 && _mode is "wrap" or "dispose")
             {
-                RecordCall(command.CommandText);
+                RecordCall(GraphStatementText.WithoutSortSetting(command.CommandText));
                 var observation = new PhysicalReadObservation();
                 var wrapper = new PhysicalReader(
                     result,

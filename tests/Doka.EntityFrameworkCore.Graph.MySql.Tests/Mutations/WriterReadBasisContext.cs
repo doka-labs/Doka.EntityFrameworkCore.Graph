@@ -89,7 +89,7 @@ public sealed class WriterReadBasisContext : DbContext
             _nativeCommands.Add(
                 new NativeCommandObservation(
                     kind,
-                    command.CommandText,
+                    GraphStatementText.WithoutSortSetting(command.CommandText),
                     parameters,
                     command.Transaction is not null,
                     NativeOpenReaders));

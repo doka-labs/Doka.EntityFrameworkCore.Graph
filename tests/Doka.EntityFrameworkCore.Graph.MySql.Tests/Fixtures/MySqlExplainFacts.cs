@@ -3,8 +3,6 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Selects native diagnostic formats and preserves the inspected session's original configuration.</summary>
 internal static class MySqlExplainFacts
 {
-    private const string StatementSwitch = "SET STATEMENT optimizer_switch='semijoin=off' FOR ";
-
     /// <summary>Requests actual tabular fields explicitly when MySQL's default may instead be JSON.</summary>
     internal static string TraditionalPrefix(
         DbContext context
@@ -47,14 +45,24 @@ internal static class MySqlExplainFacts
     ) => rows.Any(row => row.SelectType is "SIMPLE" or "PRIMARY" && !string.IsNullOrEmpty(row.Table));
 
     /// <summary>
-    /// Explains a Graph wire statement as JSON; a MariaDB statement-scoped optimizer switch stays the outer clause so the
-    /// plan is the one the statement actually runs with.
+    /// Explains a Graph wire statement as JSON; MariaDB statement settings stay the outer clause so the plan is the one the
+    /// statement actually runs with.
     /// </summary>
     internal static string LinearJsonText(
         string statement
-    ) => statement.StartsWith(StatementSwitch, StringComparison.Ordinal)
-        ? StatementSwitch + "EXPLAIN FORMAT=JSON " + statement[StatementSwitch.Length..]
-        : "EXPLAIN FORMAT=JSON " + statement;
+    ) => statement.Insert(SettingsLength(statement), "EXPLAIN FORMAT=JSON ");
+
+    /// <summary>Returns the length of the leading MariaDB statement settings, or zero without any.</summary>
+    private static int SettingsLength(
+        string statement
+    )
+    {
+        const string end = " FOR ";
+
+        return statement.StartsWith("SET STATEMENT ", StringComparison.Ordinal)
+            ? statement.IndexOf(end, StringComparison.Ordinal) + end.Length
+            : 0;
+    }
 
     /// <summary>Reads exact legacy index-part metadata and restores the actual session's JSON schema setting.</summary>
     internal static async Task<string> ReadLinearJsonAsync(
@@ -64,9 +72,7 @@ internal static class MySqlExplainFacts
     {
         Assert.StartsWith(
             "EXPLAIN FORMAT=JSON ",
-            command.CommandText.StartsWith(StatementSwitch, StringComparison.Ordinal)
-                ? command.CommandText[StatementSwitch.Length..]
-                : command.CommandText,
+            command.CommandText[SettingsLength(command.CommandText)..],
             StringComparison.Ordinal);
 
         var connection = command.Connection

@@ -59,7 +59,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             CancellationToken cancellationToken = default
         )
         {
-            if (Matches(command.CommandText))
+            if (Matches(GraphStatementText.WithoutSortSetting(command.CommandText)))
             {
                 Executed++;
             }
@@ -71,7 +71,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             DbCommand command
         )
         {
-            if (!Matches(command.CommandText))
+            if (!Matches(GraphStatementText.WithoutSortSetting(command.CommandText)))
             {
                 return;
             }

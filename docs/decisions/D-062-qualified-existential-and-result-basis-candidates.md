@@ -261,7 +261,7 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [Existential qualification](../../src/Doka.EntityFrameworkCore.Graph/Queries/Sets/GraphQueryExistential.cs).
 - [Central native origin reduction](../../src/Doka.EntityFrameworkCore.Graph/Queries/Relational/Sets/GraphResultOriginLimit.cs).
 - [Composed native basis](../../src/Doka.EntityFrameworkCore.Graph/Queries/Paging/GraphQueryPageBasis.cs).
-- [Native provider consumers](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderSetCandidateTests.cs).
+- [Native provider consumers](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Queries/ProviderSetCandidateTests.cs).
 - [Joint provider consumers and adversarial controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphSetCandidateTests.cs).
 
 ### Sources

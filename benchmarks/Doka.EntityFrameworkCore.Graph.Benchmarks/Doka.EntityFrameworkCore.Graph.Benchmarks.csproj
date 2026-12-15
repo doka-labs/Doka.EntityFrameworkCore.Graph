@@ -22,6 +22,7 @@
     <Compile Include="../../tests/Shared/MySql/INativeHostEntity.cs" Link="Native/INativeHostEntity.cs" />
     <Compile Include="../../tests/Shared/MySql/NativeCode.cs" Link="Native/NativeCode.cs" />
     <Compile Include="../../tests/Shared/MySql/NativeCodeConverter.cs" Link="Native/NativeCodeConverter.cs" />
+    <Compile Include="../../tests/Shared/MySql/GraphStatementText.cs" Link="Native/GraphStatementText.cs" />
     <Compile Include="../../tests/Shared/MySql/NativeCommandProbe.cs" Link="Native/NativeCommandProbe.cs" />
     <Compile Include="../../tests/Shared/MySql/NativeParameterObservation.cs" Link="Native/NativeParameterObservation.cs" />
     <Compile Include="../../tests/Shared/MySql/NativeCommandObservation.cs" Link="Native/NativeCommandObservation.cs" />

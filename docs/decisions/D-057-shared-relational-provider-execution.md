@@ -424,12 +424,12 @@ it supplies no allocation threshold or complete-suite claim.
   [SQLite query adapter](../../src/Doka.EntityFrameworkCore.Graph.Sqlite/Queries/SqliteGraphQueryExecutor.cs)
   and [MySQL native query owner](../../src/Doka.EntityFrameworkCore.Graph.MySql/Reachability/MySqlGraphQueryExecutor.cs)
   retain actual provider binding instead of a generic session proof.
-- [Native pair worksets](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderPairWorksetTests.cs),
-  [index/migration contracts](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderIndexMigrationTests.cs),
-  [native payload projections](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderPayloadProjectionTests.cs)
-  and [native failures](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderFailureTests.cs)
+- [Native pair worksets](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Worksets/ProviderPairWorksetTests.cs),
+  [index/migration contracts](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Mapping/ProviderIndexMigrationTests.cs),
+  [native payload projections](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Mutations/ProviderPayloadProjectionTests.cs)
+  and [native failures](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Provider/ProviderFailureTests.cs)
   exercise actual provider behavior, not only metadata construction.
-- [Timestamp transport contracts](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderTimestampContractTests.cs)
+- [Timestamp transport contracts](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Mutations/ProviderTimestampContractTests.cs)
   qualify Graph/Host codec separation on their applicable PostgreSQL inputs.
 - [Single physical result-root controls](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphEntityProjectionSingleRootTests.cs),
   [native temporal endpoint masks](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphTemporalAdmissionMaskTests.cs)

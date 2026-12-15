@@ -17,7 +17,9 @@ internal static class NativeSourceExplainObserver
         DbCommand command
     )
     {
-        var sql = command.CommandText.TrimStart();
+        var sql = GraphStatementText
+            .WithoutSortSetting(command.CommandText)
+            .TrimStart();
 
         if (sql.StartsWith("WITH RECURSIVE ", StringComparison.OrdinalIgnoreCase))
         {

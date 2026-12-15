@@ -4,6 +4,27 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [10.0.1] - 2026-12-15
+
+A patch release for MariaDB and MySQL. The public API and the database
+structures are unchanged; to update from 10.0.0, change the package version.
+
+### Fixed
+
+- On MariaDB and MySQL, graph reads and writes no longer depend on
+  `max_sort_length` of the Host session. With keys longer than that setting,
+  reachability changes from the change journal could report paths as removed
+  that never existed, and paged reads could repeat or omit rows; MariaDB 11.8
+  and later rejected the operation instead. The default of 1024 bytes affects
+  only very long keys. Graph sets the length for its own statements and leaves
+  the session unchanged
+  ([details](docs/guides/provider-setup.md#sort-length-on-mariadb-and-mysql)).
+- The documentation now names a limitation that 10.0.0 already had: on MariaDB
+  and MySQL, concurrent mutation groups of different instances can deadlock
+  while these instances have no edges, and the application repeats the unit of
+  work
+  ([details](docs/guides/provider-setup.md#concurrent-groups-of-different-instances-on-mariadb-and-mysql)).
+
 ## [10.0.0] - 2026-12-15
 
 The first stable version. It adds typed graph operations to existing EF Core
@@ -120,7 +141,8 @@ From this version on, a breaking change needs a new major version.
 - `Doka.EntityFrameworkCore.Graph.MySql`: adjacency on MySQL 9.6 and later requires the server option `innodb_native_foreign_keys=ON`, because the default SQL-layer foreign key handling can leave rows of a cascading delete behind.
 - All six packages carry their own package icon.
 
-[Unreleased]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0...HEAD
+[Unreleased]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.1...HEAD
+[10.0.1]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0...v10.0.1
 [10.0.0]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.2...v10.0.0
 [10.0.0-rc.2]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.1...v10.0.0-rc.2
 [10.0.0-rc.1]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/releases/tag/v10.0.0-rc.1

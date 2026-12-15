@@ -343,7 +343,7 @@ registration order, safe-operation replay independently of the history shortcut,
 catalog drift rejection, and native script generation or explicit rejection.
 Drift checks compare data, catalog and history before and after rejection.
 
-The [initial-operation test](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderIndexMigrationTests.cs)
+The [initial-operation test](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Mapping/ProviderIndexMigrationTests.cs)
 covers ordered native indexes and constraints. Generating operations
 from an empty model and executing their SQL alone does not establish migration
 history, snapshot-to-next-scaffold, or downgrade compatibility.

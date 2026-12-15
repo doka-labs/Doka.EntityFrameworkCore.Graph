@@ -133,11 +133,11 @@ initial view keeps the seed pairs out of its visited pairs in the same way.
 
 - [GraphConnectionQuery.cs](../../src/Doka.EntityFrameworkCore.Graph/Queries/Sets/GraphConnectionQuery.cs)
 - [GraphRelationalSetProducer.Production.cs](../../src/Doka.EntityFrameworkCore.Graph/Queries/Relational/Sets/GraphRelationalSetProducer.Production.cs)
-- [ProviderCyclicSelfPairTests.cs](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderCyclicSelfPairTests.cs)
+- [ProviderCyclicSelfPairTests.cs](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Queries/ProviderCyclicSelfPairTests.cs)
 - [GraphReachabilityDeltaRequest.cs](../../src/Doka.EntityFrameworkCore.Graph/Mutations/GraphReachabilityDeltaRequest.cs)
 - [GraphRelationalMutationDelta.cs](../../src/Doka.EntityFrameworkCore.Graph/Mutations/Relational/GraphRelationalMutationDelta.cs)
 - [MySqlGraphMutationDelta.cs](../../src/Doka.EntityFrameworkCore.Graph.MySql/Mutations/MySqlGraphMutationDelta.cs)
-- [ProviderCyclicSelfPairDeltaTests.cs](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderCyclicSelfPairDeltaTests.cs)
+- [ProviderCyclicSelfPairDeltaTests.cs](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Mutations/ProviderCyclicSelfPairDeltaTests.cs)
 - [GraphCyclicSelfPairDeltaTests.cs](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Mutations/GraphCyclicSelfPairDeltaTests.cs)
 
 ### Sources

@@ -396,7 +396,7 @@ Executable evidence and reproduction inputs are maintained in:
 - [Independent weighted oracles](../../tests/Doka.Graph.Tests/Paths/GraphCostOracleTests.cs).
 - [Weighted ownership and representation controls](../../tests/Doka.Graph.Tests/Paths/GraphWeightedCandidateTests.cs).
 - [Joint-provider weighted consumers](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphWeightedCandidateNativeTests.cs).
-- [Portable weighted consumers](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderWeightedCandidateTests.cs).
-- [Portable structural/native command comparisons](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderStructuralComparisonTests.cs).
+- [Portable weighted consumers](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Traversal/ProviderWeightedCandidateTests.cs).
+- [Portable structural/native command comparisons](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Traversal/ProviderStructuralComparisonTests.cs).
 
 Fixture presence is not evidence that an unexecuted engine/version passed.
