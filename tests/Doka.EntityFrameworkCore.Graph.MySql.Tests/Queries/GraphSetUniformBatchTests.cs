@@ -235,6 +235,8 @@ public sealed class GraphSetUniformBatchTests
             DbCommand command
         ) => Armed
             && Address is { } address
-            && command.CommandText.StartsWith($$"""INSERT INTO {{address}} """, StringComparison.Ordinal);
+            && GraphStatementText
+                .WithoutSortSetting(command.CommandText)
+                .StartsWith($$"""INSERT INTO {{address}} """, StringComparison.Ordinal);
     }
 }

@@ -49,6 +49,13 @@ internal sealed class MySqlGraphPagingPostprocessorFactory : IQueryTranslationPo
             var graphOutput = _compilation.Tags.Remove(GraphQueryRelation.NativeOutputTag);
             var initialization = _compilation.Tags.Remove(MySqlGraphPrivateProofInitializationScope.QueryTag);
 
+            if (graphOutput)
+            {
+                // WHY: This marker must reach the command text. Results are read in key order, and a page continues
+                // after the last key of the previous one.
+                _compilation.Tags.Add(MySqlGraphExactSort.Tag);
+            }
+
             // WHY: Private markers are translation metadata; Host tags remain on the original native pipeline.
             var translated = _inner.Process(query);
 

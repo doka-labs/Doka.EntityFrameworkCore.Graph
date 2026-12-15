@@ -110,7 +110,7 @@ public sealed partial class GraphRawSourceLineageTests
                     ?.StartsWith("<derived", StringComparison.Ordinal) is true),
             table => Assert.True(!table.TryGetProperty("rows", out var rows) || rows.GetInt64() <= 2));
 
-        Assert.DoesNotContain("SET STATEMENT", ordinary, StringComparison.Ordinal);
+        Assert.DoesNotContain("optimizer_switch", ordinary, StringComparison.Ordinal);
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Empty(context.ChangeTracker.Entries());
     }

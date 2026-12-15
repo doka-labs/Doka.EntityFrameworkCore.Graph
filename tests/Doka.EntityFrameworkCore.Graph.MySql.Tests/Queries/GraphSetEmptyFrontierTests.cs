@@ -465,7 +465,7 @@ public sealed class GraphSetEmptyFrontierTests
         )
         {
             if (!Canceled
-                && Transition(command.CommandText) == "DELETE current"
+                && Transition(GraphStatementText.WithoutSortSetting(command.CommandText)) == "DELETE current"
                 && ++_releases == _ordinal)
             {
                 Canceled = true;

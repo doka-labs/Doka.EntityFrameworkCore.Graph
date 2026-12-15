@@ -29,7 +29,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             CancellationToken cancellationToken = default
         )
         {
-            if (IsPoint(command.CommandText)
+            if (IsPoint(GraphStatementText.WithoutSortSetting(command.CommandText))
                 && _mode is "suppress" or "rewrite" or "throw")
             {
                 Calls++;
@@ -62,7 +62,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             CancellationToken cancellationToken = default
         )
         {
-            if (IsPoint(command.CommandText)
+            if (IsPoint(GraphStatementText.WithoutSortSetting(command.CommandText))
                 && _mode is "wrap" or "dispose")
             {
                 Calls++;

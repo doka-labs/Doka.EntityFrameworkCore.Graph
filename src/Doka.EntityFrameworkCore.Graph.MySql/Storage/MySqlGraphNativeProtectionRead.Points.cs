@@ -94,7 +94,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 .Append(" FOR UPDATE");
 
             return await read
-                .DispatchAsync(sql.ToString(), parameters, cancellationToken)
+                .DispatchAsync(sql.ToString(), parameters, cancellationToken, sorted: true)
                 .ConfigureAwait(false);
         }
         catch (Exception primary)

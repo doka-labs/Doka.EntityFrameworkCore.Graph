@@ -313,7 +313,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 forceIndex);
 
             return await read
-                .DispatchAsync(statement.Sql, statement.Parameters, cancellationToken)
+                .DispatchAsync(statement.Sql, statement.Parameters, cancellationToken, sorted: true)
                 .ConfigureAwait(false);
         }
         catch (Exception primary)
@@ -375,7 +375,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 """;
 
             return await read
-                .DispatchAsync(sql, parameters, cancellationToken)
+                .DispatchAsync(sql, parameters, cancellationToken, sorted: true)
                 .ConfigureAwait(false);
         }
         catch (Exception primary)

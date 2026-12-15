@@ -152,6 +152,7 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
             if (capacity == 0)
             {
                 var probe = query
+                    .TagWith(MySqlGraphExactSort.Tag)
                     .Select(_ => 1)
                     .Take(1)
                     .AsAsyncEnumerable()
@@ -172,6 +173,7 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
                 reserved = true;
                 rows = [];
                 var enumerator = query
+                    .TagWith(MySqlGraphExactSort.Tag)
                     .Take(capacity)
                     .AsAsyncEnumerable()
                     .GetAsyncEnumerator(cancellationToken);
@@ -285,6 +287,7 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
             using var observation = lease?.ObserveEfQueryExecution() ?? default;
 
             if (await query
+                .TagWith(MySqlGraphExactSort.Tag)
                 .AnyAsync(cancellationToken)
                 .ConfigureAwait(false))
             {
@@ -301,6 +304,7 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
         {
             using var observation = lease?.ObserveEfQueryExecution() ?? default;
             var rows = await query
+                .TagWith(MySqlGraphExactSort.Tag)
                 .Take(capacity)
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);

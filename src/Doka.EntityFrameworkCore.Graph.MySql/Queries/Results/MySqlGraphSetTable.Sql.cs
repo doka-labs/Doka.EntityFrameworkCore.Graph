@@ -113,6 +113,9 @@ internal sealed partial class MySqlGraphSetTable
         bool compactCommand = false
     )
     {
+        // WHY: Native transitions rank, group and deduplicate by mapped keys of any length.
+        sql = MySqlGraphExactSort.Apply(sql, Session.RuntimeFacts.IsMariaDb);
+
         if (compactCommand && Session.MutationOwner?.Journal is { Definition.IsMySql: false } journal)
         {
             // WHY: Inspect diagnostics inside the same command. A separate SHOW can only observe

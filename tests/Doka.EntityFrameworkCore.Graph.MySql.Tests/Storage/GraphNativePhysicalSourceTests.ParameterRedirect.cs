@@ -52,7 +52,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             DbCommand command
         )
         {
-            if (!IsPhysical(command.CommandText)
+            if (!IsPhysical(GraphStatementText.WithoutSortSetting(command.CommandText))
                 || command.CommandText.Contains(" LIMIT ", StringComparison.Ordinal) != _pageBoundary)
             {
                 return;

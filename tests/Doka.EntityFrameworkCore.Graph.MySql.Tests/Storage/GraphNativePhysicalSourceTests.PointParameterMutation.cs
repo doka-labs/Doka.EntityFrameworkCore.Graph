@@ -50,7 +50,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             DbCommand command
         )
         {
-            if (!IsPoint(command.CommandText))
+            if (!IsPoint(GraphStatementText.WithoutSortSetting(command.CommandText)))
             {
                 return;
             }

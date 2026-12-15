@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- On MariaDB and MySQL, graph reads and writes no longer depend on
+  `max_sort_length` of the Host session. With keys longer than that setting,
+  reachability changes from the change journal could report paths as removed
+  that never existed, and paged reads could repeat or omit rows; MariaDB 11.8
+  and later rejected the operation instead. The default of 1024 bytes affects
+  only very long keys. Graph sets the length for its own statements and leaves
+  the session unchanged.
+
+### Documentation
+
+- The provider guide and the limitations describe the deadlock that concurrent
+  mutation groups of different instances can get on MariaDB and MySQL while
+  these instances have no edges, and that the application repeats the unit of
+  work.
+
 ## [10.0.0] - 2026-12-15
 
 The first stable version. It adds typed graph operations to existing EF Core

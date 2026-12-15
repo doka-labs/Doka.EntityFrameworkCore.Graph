@@ -84,6 +84,15 @@ key when designing a new table for frequent mutations. Physical cursor
 order is private and does not specify the order of graph results.
 See [D-048](../decisions/D-048-current-native-upper-bounds-for-physical-pages.md).
 
+### Sort length on MariaDB and MySQL
+
+Both servers sort by at most `max_sort_length` bytes of a value and treat
+longer values with the same prefix as equal. Graph sets the length that its
+keys need for each of its own statements, with `SET STATEMENT` on MariaDB and
+the `SET_VAR` hint on MySQL. The value of the Host session stays unchanged and
+still applies to the queries of the application. A `sort_buffer_size` far below
+the server default can fail with error 1038 for long keys.
+
 ## Read and write isolation
 
 | Adapter | Multi-step graph read | Mutation, coordinated Host save and protected maintenance | Runtime failure and Host action |
@@ -107,6 +116,20 @@ A qualified single-command operation can use its native statement view without
 an additional Graph-created transaction. For a workflow that mixes reads and
 writes, start with the adapter's write level. `ReadCommitted` and an EF default
 `SaveChanges` transaction do not satisfy the above multi-step contract.
+
+### Concurrent groups of different instances on MariaDB and MySQL
+
+A mutation group locks the edge range of its instance. Under `RepeatableRead`,
+InnoDB then also locks the gaps at both ends of that range, up to the next
+stored row. Two instances without edges can share one gap. When two
+transactions hold it and both insert their first edge, InnoDB ends one of them
+with deadlock error 1213. Stored edges separate the ranges, so the conflict
+becomes rare once the instances have edges.
+
+Treat this error like every other native conflict: repeat the complete unit of
+work as described under [Retry ownership](#retry-ownership). An EF Core
+execution strategy of the application can do this. An application that creates
+many instances at the same time should enable one.
 
 ### Protected inspection versus ordinary reads
 

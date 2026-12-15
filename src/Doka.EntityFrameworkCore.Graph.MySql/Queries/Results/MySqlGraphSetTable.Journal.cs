@@ -105,7 +105,7 @@ internal sealed partial class MySqlGraphSetTable
     )
     {
         var seed = await journal
-            .SeedAsync(sql.ClassifyAndSeed, parameters, cancellationToken)
+            .SeedAsync(MySqlGraphExactSort.Apply(sql.ClassifyAndSeed, mariaDb: true), parameters, cancellationToken)
             .ConfigureAwait(false);
 
         _context.Validate(cancellationToken);
@@ -149,7 +149,7 @@ internal sealed partial class MySqlGraphSetTable
         var receipt = await MySqlGraphNativeReceipt
                 .ReadProjectionAsync(
                     frame,
-                    sql.Traverse(seed, SplitJournalTable, inline),
+                    MySqlGraphExactSort.Apply(sql.Traverse(seed, SplitJournalTable, inline), mariaDb: true),
                     parameters,
                     inline,
                     cancellationToken)

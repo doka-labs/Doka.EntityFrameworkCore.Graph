@@ -20,7 +20,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead
     private async ValueTask<MySqlGraphNativeProtectionRead> DispatchAsync(
         string sql,
         IReadOnlyList<MySqlGraphParameter> parameters,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool sorted = false
     )
     {
         RequirePendingTable(_scope, _table);
@@ -32,8 +33,13 @@ internal sealed partial class MySqlGraphNativeProtectionRead
             .EnsureTransactionalAsync(_scope.Lease, _scope.Execution, [_table.Metadata], cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: A page or point batch is matched by its native key order, which a secondary access path has to sort.
+        var statement = sorted
+            ? MySqlGraphExactSort.Apply(sql, facts.IsMariaDb)
+            : sql;
+
         await MySqlGraphCommand
-            .ReadProtectionAsync(_scope.Lease, _scope.Execution, sql, parameters, this, cancellationToken)
+            .ReadProtectionAsync(_scope.Lease, _scope.Execution, statement, parameters, this, cancellationToken)
             .ConfigureAwait(false);
 
         return this;
