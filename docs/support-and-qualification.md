@@ -115,6 +115,38 @@ every pull request enforces:
 | `Doka.EntityFrameworkCore.Graph.Sqlite` | 97 % | 83 % |
 | `Doka.EntityFrameworkCore.Graph.SqlServer` | 80 % | 61 % |
 
+The classes that protect, change and check stored graphs have floors of their
+own, so that a large assembly cannot hide a loss in one of them. A class
+includes its async methods and iterators:
+
+| Class | Minimum line coverage | Minimum branch coverage |
+| --- | --- | --- |
+| `` GraphJourneySearch`3 `` | 93 % | 90 % |
+| `GraphTimePolicy` | 98 % | 98 % |
+| `` GraphTraversal`3 `` | 96 % | 84 % |
+| `GraphWindowSet` | 98 % | 96 % |
+| `GraphModelValidator` | 87 % | 76 % |
+| `GraphPrivateProofSchema` | 87 % | 72 % |
+| `GraphRelationalDbMutationStore` | 78 % | 69 % |
+| `GraphRelationalHostSaveCoordinator` | 91 % | 75 % |
+| `GraphRelationalMutationBoundaryRunner` | 93 % | 88 % |
+| `GraphRelationalMutationExecutor` | 89 % | 71 % |
+| `MySqlGraphAdjacencyStore` | 95 % | 87 % |
+| `MySqlGraphEdgeWriter` | 90 % | 69 % |
+| `MySqlGraphHostProofStore` | 90 % | 67 % |
+| `MySqlGraphJournalLease` | 95 % | 72 % |
+| `MySqlGraphJournalWalk` | 98 % | 86 % |
+| `MySqlGraphMutationScope` | 92 % | 82 % |
+| `MySqlGraphNativeProtectionRead` | 90 % | 69 % |
+| `MySqlGraphSetTable` | 93 % | 78 % |
+| `MySqlGraphWriteProtection` | 91 % | 77 % |
+| `PostgresGraphMutationDialect` | 97 % | 92 % |
+| `PostgresGraphReadPlatform/Session` | 92 % | 79 % |
+| `SqliteGraphMutationDialect` | 98 % | 81 % |
+| `SqliteGraphReadPlatform/Session` | 95 % | 78 % |
+| `SqlServerGraphMutationDialect` | 93 % | 59 % |
+| `SqlServerGraphReadPlatform/Session` | 88 % | 67 % |
+
 ## Performance evidence
 
 `benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks` measures the documented

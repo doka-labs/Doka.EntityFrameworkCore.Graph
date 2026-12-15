@@ -33,7 +33,158 @@
       "minimumBranchPercent": 61
     }
   ],
-  "criticalClasses": [],
+  "criticalClasses": [
+    {
+      "assembly": "Doka.Graph",
+      "name": "Doka.Graph.GraphJourneySearch`3",
+      "minimumLinePercent": 93,
+      "minimumBranchPercent": 90
+    },
+    {
+      "assembly": "Doka.Graph",
+      "name": "Doka.Graph.GraphTimePolicy",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 98
+    },
+    {
+      "assembly": "Doka.Graph",
+      "name": "Doka.Graph.GraphTraversal`3",
+      "minimumLinePercent": 96,
+      "minimumBranchPercent": 84
+    },
+    {
+      "assembly": "Doka.Graph",
+      "name": "Doka.Graph.GraphWindowSet",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 96
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphModelValidator",
+      "minimumLinePercent": 87,
+      "minimumBranchPercent": 76
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphPrivateProofSchema",
+      "minimumLinePercent": 87,
+      "minimumBranchPercent": 72
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphRelationalDbMutationStore",
+      "minimumLinePercent": 78,
+      "minimumBranchPercent": 69
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphRelationalHostSaveCoordinator",
+      "minimumLinePercent": 91,
+      "minimumBranchPercent": 75
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphRelationalMutationBoundaryRunner",
+      "minimumLinePercent": 93,
+      "minimumBranchPercent": 88
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphRelationalMutationExecutor",
+      "minimumLinePercent": 89,
+      "minimumBranchPercent": 71
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphAdjacencyStore",
+      "minimumLinePercent": 95,
+      "minimumBranchPercent": 87
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphEdgeWriter",
+      "minimumLinePercent": 90,
+      "minimumBranchPercent": 69
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphHostProofStore",
+      "minimumLinePercent": 90,
+      "minimumBranchPercent": 67
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphJournalLease",
+      "minimumLinePercent": 95,
+      "minimumBranchPercent": 72
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphJournalWalk",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 86
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphMutationScope",
+      "minimumLinePercent": 92,
+      "minimumBranchPercent": 82
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphNativeProtectionRead",
+      "minimumLinePercent": 90,
+      "minimumBranchPercent": 69
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphSetTable",
+      "minimumLinePercent": 93,
+      "minimumBranchPercent": 78
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphWriteProtection",
+      "minimumLinePercent": 91,
+      "minimumBranchPercent": 77
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.Postgres",
+      "name": "Doka.EntityFrameworkCore.Graph.Postgres.PostgresGraphMutationDialect",
+      "minimumLinePercent": 97,
+      "minimumBranchPercent": 92
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.Postgres",
+      "name": "Doka.EntityFrameworkCore.Graph.Postgres.PostgresGraphReadPlatform/Session",
+      "minimumLinePercent": 92,
+      "minimumBranchPercent": 79
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.Sqlite",
+      "name": "Doka.EntityFrameworkCore.Graph.Sqlite.SqliteGraphMutationDialect",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 81
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.Sqlite",
+      "name": "Doka.EntityFrameworkCore.Graph.Sqlite.SqliteGraphReadPlatform/Session",
+      "minimumLinePercent": 95,
+      "minimumBranchPercent": 78
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.SqlServer",
+      "name": "Doka.EntityFrameworkCore.Graph.SqlServer.SqlServerGraphMutationDialect",
+      "minimumLinePercent": 93,
+      "minimumBranchPercent": 59
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.SqlServer",
+      "name": "Doka.EntityFrameworkCore.Graph.SqlServer.SqlServerGraphReadPlatform/Session",
+      "minimumLinePercent": 88,
+      "minimumBranchPercent": 67
+    }
+  ],
   "patch": null,
   "regression": null
 }
